@@ -40,14 +40,24 @@ const Aneis = (() => {
   const rel = new THREE.Vector3(), eixo = new THREE.Vector3(), np = new THREE.Vector3(), nd = new THREE.Vector3(),
     u0 = new THREE.Vector3(), side = new THREE.Vector3(), up2 = new THREE.Vector3(), pf = new THREE.Vector3(), r2 = new THREE.Vector3(), tv = new THREE.Vector3(), tw = new THREE.Vector3();
   const api = { corpos: [], nivel: 0, fac: 1, ventoF: 0 };
-  let passo = 0, manobra = 'reto', restante = 4;
+  let passo = 0, manobra = 'reto', restante = 4, agora = 0, recuperando = false;
+  const saindo = []; // anéis em animação de saída
   const piso = (c, d) => api.solo ? api.solo(c, d) : c.R;
   function corpoPerto(p) {
     let b = null, bd = 1e18;
     for (const c of api.corpos) { const d = p.distanceTo(c.mesh.position) - c.R; if (d < bd) { bd = d; b = c; } }
     return b && bd < b.R * 3 ? b : null;
   }
-  function gerar() {
+  // cria o anel com os vetores de trabalho (pf, nd, side, up2). Nasce crescendo (atraso em ms permite aparecer em sequência).
+  // facil: anel de recuperação, um pouco maior e sem as pegadinhas do mundo (só a cor da dificuldade)
+  function emitir(c, pf0, atraso, facil) {
+    const m = new THREE.Mesh(geo, mats[pf0.t][0]), esc = pf0.esc * api.fac * (facil ? 1.25 : 1), f = facil ? 0 : 1;
+    m.position.copy(pf); m.scale.setScalar(.001); m.visible = false; m.lookAt(tv.copy(pf).add(nd)); scene.add(m);
+    lista.push({ m, p: pf.clone(), base: pf.clone(), corpo: c, off: c ? pf.clone().sub(c.mesh.position) : null, dp: new THREE.Vector3(), side: side.clone(), up: up2.clone(), d: nd.clone(), d0: nd.clone(), pd: null, tier: pf0.t, esc, escAtual: esc,
+      mov: f * (pf0.mov || 0), pulso: f * (pf0.pulso || 0), pisca: f * (pf0.pisca || 0), orbita: f * (pf0.orbita || 0), gira: f * (pf0.gira || 0), vida: f * (pf0.vida || 0), facil: !!facil, ap0: null, atraso: atraso || 0,
+      aberto: true, rest: null, nasc: null, freq: (1 + Math.random() * .6) * (pf0.t >= 4 ? 1.6 : 1), ph: Math.random() * 6.28 });
+  }
+  function gerar(atraso) {
     const c = corpoPerto(ultimoP), pf0 = perfilDe(c);
     if (c) {
       rel.copy(ultimoP).sub(c.mesh.position);
@@ -58,7 +68,7 @@ const Aneis = (() => {
       rel.applyAxisAngle(eixo, (pf0.arc + Math.random() * 70 + api.nivel * 8) / r0);
       u0.copy(rel).normalize(); const pz = piso(c, u0);
       const folga = pf0.orbita ? 40 : 0; // anéis que circulam precisam de mais altura
-      rel.setLength(Utils.clamp(r0 * (1 + (Math.random() - .5) * .14), pz + 75 + folga, pz + 150 + folga));
+      rel.setLength(Utils.clamp(r0 + (Math.random() - .5) * 60, pz + 75 + folga, Math.max(pz + 150 + folga, r0 - 250))); // alto demais? os anéis descem em espiral até a faixa de voo
       np.copy(c.mesh.position).add(rel);
       nd.crossVectors(eixo, rel).normalize(); u0.copy(rel).normalize();
     } else {
@@ -76,16 +86,17 @@ const Aneis = (() => {
       r2.copy(pf).sub(k.mesh.position);
       { const l2 = r2.length(), mn = piso(k, u0.copy(r2).multiplyScalar(1 / l2)) + 75 + (pf0.orbita ? 40 : 0); if (l2 < mn) pf.copy(k.mesh.position).add(r2.setLength(mn)); }
     }
-    const m = new THREE.Mesh(geo, mats[pf0.t][0]), esc = pf0.esc * api.fac;
-    m.position.copy(pf); m.scale.setScalar(esc); m.lookAt(pf.clone().add(nd)); scene.add(m);
-    lista.push({ m, p: pf.clone(), base: pf.clone(), corpo: c, off: c ? pf.clone().sub(c.mesh.position) : null, dp: new THREE.Vector3(), side: side.clone(), up: up2.clone(), d: nd.clone(), d0: nd.clone(), pd: null, tier: pf0.t, esc, escAtual: esc,
-      mov: pf0.mov || 0, pulso: pf0.pulso || 0, pisca: pf0.pisca || 0, orbita: pf0.orbita || 0, gira: pf0.gira || 0, vida: pf0.vida || 0,
-      aberto: true, rest: null, nasc: null, freq: (1 + Math.random() * .6) * (pf0.t >= 4 ? 1.6 : 1), ph: Math.random() * 6.28 });
+    emitir(c, pf0, atraso, false);
     ultimoP.copy(np); ultimoD.copy(nd);
     if (--restante <= 0) { manobra = pf0.est[(Math.random() * pf0.est.length) | 0]; restante = 5 + ((Math.random() * 4) | 0); passo = 0; }
   }
   function atualizar(t) { // cada anel segue a mecânica do seu mundo
-    const s = t * .001;
+    const s = t * .001; agora = t;
+    for (let i = saindo.length - 1; i >= 0; i--) { // anéis apagados somem em sequência (encolhendo e girando)
+      const o = saindo[i], q = (t - o.ini) / o.dur;
+      if (q >= 1) { scene.remove(o.m); saindo.splice(i, 1); continue; }
+      if (q > 0) { o.m.scale.setScalar(Math.max(.001, o.esc * (1 - q) * (1 - q))); o.m.rotation.z += .22; }
+    }
     for (let i = 0; i < lista.length; i++) {
       const r = lista[i];
       if (r.corpo) r.base.copy(r.corpo.mesh.position).add(r.off);
@@ -101,7 +112,9 @@ const Aneis = (() => {
         if (r.nasc === null) r.nasc = t; r.rest = r.vida - (t - r.nasc) * .001;
         if (r.rest < 3) k *= 1 + .12 * Math.sin(t * .03);
       } else r.rest = null;
-      r.escAtual = r.esc * k; r.m.scale.setScalar(r.escAtual);
+      if (r.ap0 === null) r.ap0 = t + r.atraso; // nascimento: cresce em ~0,28 s depois do atraso
+      const ap = Math.min(1, Math.max(0, (t - r.ap0) / 280)); k *= ap * ap * (3 - 2 * ap); r.m.visible = ap > 0;
+      r.escAtual = r.esc * k; r.m.scale.setScalar(Math.max(.001, r.escAtual));
     }
   }
   // raio de passagem: anel inclinado "fecha" a abertura vista pela nave
@@ -114,11 +127,35 @@ const Aneis = (() => {
     out.normalize().multiplyScalar(p.vento * g * sg); api.ventoF = g; return out;
   }
   function marcar() { lista.forEach((r, i) => { r.m.material = (i === 0 && !r.aberto) ? matFechado : mats[r.tier][i ? 0 : 1]; }); }
-  function limpar() { for (const r of lista) scene.remove(r.m); lista.length = 0; }
+  function limpar() { for (const r of lista) scene.remove(r.m); for (const o of saindo) scene.remove(o.m); lista.length = 0; saindo.length = 0; recuperando = false; }
+  // apaga TODOS os anéis em sequência (do mais próximo ao mais distante)
+  function apagarTudo() {
+    for (let i = 0; i < lista.length; i++) { const r = lista[i]; saindo.push({ m: r.m, esc: Math.max(r.escAtual, r.esc * .3), ini: agora + i * 90, dur: 320 }); }
+    lista.length = 0; recuperando = false;
+  }
+  // errou/perdeu a cadeia: apaga tudo e põe UM anel novo bem à frente, na linha de voo. Ao passar nele, a cadeia é gerada em sequência.
+  function recuperar(pos, nose, vel, speed) {
+    apagarTudo();
+    const dir = vel && vel.lengthSq() > 4 ? tv.copy(vel).normalize() : tv.copy(nose).normalize();
+    nd.copy(dir); np.copy(pos).addScaledVector(dir, Utils.clamp((speed || 60) * 1.5, 170, 420));
+    const c = corpoPerto(np), pf0 = perfilDe(c);
+    if (c) { // nunca nasce dentro do chão: sobe até a faixa de voo
+      rel.copy(np).sub(c.mesh.position); const l = rel.length() || 1; u0.copy(rel).multiplyScalar(1 / l);
+      const minR = piso(c, u0) + 75 + (pf0.orbita ? 40 : 0); if (l < minR) np.copy(c.mesh.position).addScaledVector(u0, minR);
+    } else u0.set(0, 1, 0);
+    side.crossVectors(nd, u0); if (side.lengthSq() < 1e-6) side.set(1, 0, 0); side.normalize(); up2.crossVectors(side, nd).normalize();
+    pf.copy(np); emitir(c, pf0, 0, true);
+    ultimoP.copy(np); ultimoD.copy(nd); manobra = 'reto'; restante = 3; passo = 0; recuperando = true;
+  }
+  // anel acertado: sai da lista; se era o anel de recuperação, nasce a cadeia inteira à frente (em sequência), senão só repõe um
+  function consumir(r) {
+    scene.remove(r.m); lista.shift();
+    if (recuperando) { recuperando = false; for (let i = 0; lista.length < 6; i++) gerar(i * 140); } else gerar(0);
+  }
   function reiniciar(pos, vel) {
     limpar(); ultimoP.copy(pos); manobra = 'reto'; restante = 3; passo = 0;
     if (vel && vel.lengthSq() > 1) ultimoD.copy(vel).normalize();
-    while (lista.length < 6) gerar();
+    for (let i = 0; lista.length < 6; i++) gerar(i * 110);
   }
-  return Object.assign(api, { lista, gerar, reiniciar, limpar, atualizar, marcar, perfilDe, mats, matFechado, NOMES, PTS, CSS, RR, raioFator, vento });
+  return Object.assign(api, { lista, gerar, reiniciar, limpar, apagarTudo, recuperar, consumir, apagando: () => saindo.length > 0, atualizar, marcar, perfilDe, mats, matFechado, NOMES, PTS, CSS, RR, raioFator, vento });
 })();

@@ -23,7 +23,8 @@ const Jogo = (() => {
     keys = {}, mouseR = 0, tb = 0, down = false, wasBoost = false, arMode = '', pousado = false, alt = 0, calor = 0,
     infl = 1, rk = 0, hiper = false, visitados = new Set(), nTr = 0, timer = 30, combo = 0, comboT = 0, impT = 0, tickT = 0, chama = 0, ema = 16.7, pr = Cena.coarse ? Math.min(Cena.prMax, 1.25) : 1, tAdj = 0, tUp = 0, Pprev = null, bank = 0, yawAcc = 0;
   const info = { rho: 1, up: V(), cor: terra.sky, terra: true };
-  const vtmp = V(), tmp2 = V(), tmp3 = V(); let avisoP = null, sunHeat = 0;
+  const setT = (el, t) => { if (el._t !== t) { el._t = t; el.textContent = t; } }; // evita reflow do DOM quando nada mudou
+  const vtmp = V(), tmp2 = V(), tmp3 = V(); let avisoP = null, sunHeat = 0, zonaOn = false, atrasT = 0;
   try { best = +localStorage.getItem('elytraBest') || 0; } catch (_) {}
   $('rec').textContent = best;
 
@@ -148,12 +149,16 @@ const Jogo = (() => {
     if (Math.floor(count / Config.aneisParaBoost) > Math.floor(antes / Config.aneisParaBoost)) { Boosts.sortear(); Faiscas.estouro(r.p, 40, Math.random(), 30); }
     if (count > best) { best = count; $('rec').textContent = best; try { localStorage.setItem('elytraBest', best); } catch (_) {} }
     $('n').textContent = count;
-    scene.remove(r.m); Aneis.lista.shift(); Aneis.gerar();
+    Aneis.consumir(r); atrasT = 0; // se era o anel de recuperação, a cadeia nova nasce em sequência à frente
   }
 
-  function perderAnel(r, txt) { // anel fechado ou apagado: perde tempo e combo, e segue para o próximo
-    timer -= 2; combo = 0; comboT = 0; Boosts.mostrar(txt); AudioFX.bate(); vibra([40, 30, 40]);
-    Faiscas.estouro(r.p, 14, .0, 14); scene.remove(r.m); Aneis.lista.shift(); Aneis.gerar();
+  // Errou (passou batido, anel fechado, anel apagado ou ficou para trás): perde o combo, e TODOS os anéis são apagados em sequência.
+  // Um anel novo nasce à frente na sua linha de voo; ao passar por ele a cadeia é gerada de novo. Nunca é preciso voltar.
+  function errou(txt, custo, r) {
+    if (custo) timer -= custo;
+    combo = 0; comboT = 0; atrasT = 0; Boosts.mostrar(txt); AudioFX.bate(); vibra(custo ? [40, 30, 40] : 25);
+    if (r) Faiscas.estouro(r.p, 14, .0, 14);
+    Aneis.recuperar(pos, nose, vel, speed);
   }
   function fim(msg) {
     AudioFX.falha(); Boosts.mostrar((msg || 'tempo esgotado') + ' · ' + count + ' anéis');
@@ -189,7 +194,7 @@ const Jogo = (() => {
     nose.set(0, 0, -1).applyQuaternion(q); upV.set(0, 1, 0).applyQuaternion(q);
     info.rho = P.rho0 * Math.exp(-alt / (P.H * 4)); info.cor = P.sky; info.terra = P === terra; info.up.copy(radial);
     const esp = Espaco.atualizar(dt, pos.x, pos.z, P === terra ? alt / Config.bloco : 1e5, 0, t, info);
-    const livre = rho < .01 && alt > Math.max(700, P.R * .25); // longe de ar e de chão: pode ligar a hipervelocidade
+    const livre = rho < .01 && alt > Math.max(700, Math.min(P.R * .25, 1800)); // longe de ar e de chão: pode ligar a hipervelocidade
     boostSeg = (boost && livre && !hiper) ? boostSeg + dt : 0;
     if (!hiper && boost && livre && boostSeg >= Config.warpCarga) { hiper = true; speed = Math.max(speed, 400); AudioFX.warpIn(); elFlash.style.opacity = .6; Boosts.mostrar('hipervelocidade'); }
     const cz = Cosmos.atualizar(dt, t, { pos, dir: nose, camPos: cam.position, boost, boostSeg, altM: 0, hiper, vel: speed, dia: esp.dia });
@@ -204,7 +209,7 @@ const Jogo = (() => {
       const vLim = Utils.clamp(alt * .9, 240, 20000);
       speed = Math.min(speed * Math.exp(1.3 * dt), vLim);
       pos.addScaledVector(nose, speed * dt);
-      if (alt < Math.max(500, P.R * .2) || keys.KeyX) { // chegou perto de um mundo (ou X): sai da hipervelocidade
+      if (alt < Math.max(500, Math.min(P.R * .2, 1500)) || keys.KeyX) { // chegou perto de um mundo (ou X): sai da hipervelocidade
         hiper = false; speed = Math.min(speed, 220); AudioFX.warpOut(); elFlash.style.opacity = .5;
         if (P !== terra && !visitados.has(P.nome) && P.nome) { visitados.add(P.nome); bonus(P.nome + ' · +' + (P.sol ? 10 : 5), P.sol ? 10 : 5); timer = Math.min(40, timer + 8); }
         vel.copy(nose).multiplyScalar(speed); Aneis.reiniciar(pos, vel); Pprev = null;
@@ -255,31 +260,41 @@ const Jogo = (() => {
     // anéis
     const aneis = Aneis.lista;
     Aneis.marcar(); Aneis.atualizar(t);
+    // zona de anéis: só existem perto de um mundo. No espaço aberto e na hiperviagem eles somem (em sequência) e
+    // voltam ao entrar na zona de outro mundo, então explorar não gera anéis em lugar nenhum.
+    const Z = Utils.clamp(P.R * 1.2, 1800, 6000);
+    if (hiper) zonaOn = false; else if (!zonaOn && alt < Z) zonaOn = true; else if (zonaOn && alt > Z * 1.25) zonaOn = false;
+    if (!zonaOn) { if (aneis.length) Aneis.apagarTudo(); atrasT = 0; }
+    else if (!aneis.length && !Aneis.apagando()) Aneis.recuperar(pos, nose, vel, speed);
     const r = aneis[0];
-    if (r && !hiper) {
-      if (r.rest !== null && r.rest <= 0) perderAnel(r, 'O ANEL SE APAGOU · -2s');
+    if (r && zonaOn) {
+      if (r.rest !== null && r.rest <= 0) errou('O ANEL SE APAGOU · -2s', 2, r);
       else {
-        const d = tmp.copy(pos).sub(r.p).dot(r.d);
-        if (r.pd !== null && (r.pd < 0) !== (d < 0)) {
-          const f = r.pd / (r.pd - d), dist = tmp.copy(prev).sub(tmp2.copy(r.p).sub(r.dp)).lerp(tmp3.copy(pos).sub(r.p), f).length(), raio = RR * Aneis.raioFator(r, nose) * (Boosts.tem('ima') ? 1.8 : 1);
-          if (dist < raio) { if (r.aberto) aoAtravessar(r, dist / raio); else perderAnel(r, 'ANEL FECHADO · -2s'); }
+        // cruzou o plano do anel pelo SEU movimento (o anel também pode estar se mexendo)
+        const dN = tmp.copy(pos).sub(r.p).dot(r.d), dP = tmp2.copy(prev).sub(r.p).add(r.dp).dot(r.d);
+        if ((dP < 0) !== (dN < 0)) {
+          const f = dP / (dP - dN), dist = tmp.copy(prev).sub(tmp2.copy(r.p).sub(r.dp)).lerp(tmp3.copy(pos).sub(r.p), f).length(), raio = RR * Aneis.raioFator(r, nose) * (Boosts.tem('ima') ? 1.8 : 1);
+          if (dist < raio) { if (r.aberto) aoAtravessar(r, dist / raio); else errou('ANEL FECHADO · -2s', 2, r); }
+          else errou('PASSOU BATIDO · anéis renovados', 0, r);
+        } else { // ficou para trás sem cruzar (curva larga, meia-volta): também conta como errado, sem precisar voltar
+          tmp.copy(r.p).sub(pos); const dd = tmp.length();
+          if (dd > 1800) errou('ANEL PERDIDO · anéis renovados', 0, r);
+          else if (dd > 380 && tmp.dot(nose) < -.1 * dd) { atrasT += dt; if (atrasT > .8) errou('ANEL PERDIDO · anéis renovados', 0, r); } else atrasT = 0;
         }
-        r.pd = d;
       }
     }
-    if (aneis[0] && !hiper && pos.distanceTo(aneis[0].p) > 1500) Aneis.reiniciar(pos, vel);
     Boosts.atualizar(dt, count);
     Bots.atualizar(dt, t, pos); if ((++rk & 15) === 0) { const peq = innerHeight < 480 || innerWidth < 640; rankEl.style.fontSize = peq ? '10px' : '12px'; rankEl.style.top = 'calc(env(safe-area-inset-top,0px) + ' + (peq ? 70 : 96) + 'px)'; rankEl.innerHTML = Bots.placar(count, peq ? 5 : 9); }
     bank += (Utils.clamp(dt > 0 ? yawAcc / dt * .22 : 0, -.7, .7) - bank) * Math.min(1, 5 * dt);
     atualizarCamera(dt); trilha(dt, boost, hiper);
     cam.fov += ((hiper ? 100 : 70 + (speed - 24) * .22) - cam.fov) * Math.min(1, 3 * dt); cam.updateProjectionMatrix();
     // HUD
-    if (hiper) { $('sp').textContent = (speed / Config.warpVel).toFixed(1) + 'c'; $('un').textContent = 'luz'; }
-    else { $('sp').textContent = Math.round(speed * 3.6 / 1.5); $('un').textContent = 'km/h'; }
-    $('al').textContent = Math.round(alt);
-    const eT = $('tempo'); eT.textContent = '⏱ ' + Math.max(0, timer).toFixed(0) + 's' + (combo > 1 ? '  ×' + combo : ''); eT.style.color = timer < 8 ? '#ff6a5a' : '#fff';
+    if (hiper) { setT($('sp'), (speed / Config.warpVel).toFixed(1) + 'c'); setT($('un'), 'luz'); }
+    else { setT($('sp'), Math.round(speed * 3.6 / 1.5)); setT($('un'), 'km/h'); }
+    setT($('al'), Math.round(alt));
+    const eT = $('tempo'); setT(eT, '⏱ ' + Math.max(0, timer).toFixed(0) + 's' + (combo > 1 ? '  ×' + combo : '')); eT.style.color = timer < 8 ? '#ff6a5a' : '#fff';
     let dtx = hiper ? 'hipervelocidade · X sai · freia sozinho perto de planetas' : (livre ? (boost ? 'carregando hipervelocidade…' : 'segure o foguete 1 s: hipervelocidade · T trava um alvo') : '');
-    $('dest').textContent = dtx || '';
+    setT($('dest'), dtx || '');
     const al = Cosmos.fixoAtual() ? Cosmos.alvoAtual(pos, nose) : null;
     if (al) {
       tmp.copy(al.pos).project(cam); let mx = tmp.x, my = tmp.y; const atras = tmp.z > 1; if (atras) { mx = -mx; my = -my; }
@@ -288,17 +303,18 @@ const Jogo = (() => {
       mira.style.display = 'block'; mira.textContent = (vis ? '◎ ' : '➤ ') + al.nome + ' · ' + (pos.distanceTo(al.pos) / 1000).toFixed(1) + 'k';
       mira.style.transform = 'translate(' + ((mx * .5 + .5) * innerWidth - 8) + 'px,' + ((-my * .5 + .5) * innerHeight - 8) + 'px)';
     } else mira.style.display = 'none';
-    $('sys').textContent = Cosmos.contagem() ? ' · ' + Cosmos.contagem() + ' sistemas' : '';
+    setT($('sys'), Cosmos.contagem() ? ' · ' + Cosmos.contagem() + ' sistemas' : '');
     const fop = parseFloat(elFlash.style.opacity || 0); if (fop > 0) elFlash.style.opacity = Math.max(0, fop - dt * 1.1);
     const rh = aneis[0] && !hiper ? aneis[0] : null;
     elZone.style.color = rh ? Aneis.CSS[rh.tier] : ''; elZone.style.opacity = rh ? 1 : '';
     arEl.style.color = rh ? Aneis.CSS[rh.tier] : '';
     let mt = ''; if (rh) { if (rh.pisca) mt = rh.aberto ? '✔ ABERTO' : '✖ FECHADO'; if (rh.rest !== null) mt += (mt ? ' · ' : '') + '⏳ ' + Math.max(0, rh.rest).toFixed(0) + 's'; if (Aneis.ventoF > .35) mt += (mt ? ' · ' : '') + '💨 vento'; }
-    $('mec').textContent = mt; $('mec').style.color = rh ? Aneis.CSS[rh.tier] : '';
-    elZone.textContent = ((aneis[0] && !hiper) ? Aneis.NOMES[aneis[0].tier] + ' · ' : '') + (hiper ? 'hipervelocidade' : sunHeat > .05 ? 'CALOR SOLAR · Sol' : calor > .45 ? 'REENTRADA · ' + P.nome : pousado ? P.nome + ' · solo'
-      : rho > .02 ? P.nome + ' · atmosfera' : alt < P.R * 2.5 ? 'gravidade ' + P.nome : 'espaço');
+    setT($('mec'), mt); $('mec').style.color = rh ? Aneis.CSS[rh.tier] : '';
+    setT(elZone, ((aneis[0] && !hiper) ? Aneis.NOMES[aneis[0].tier] + ' · ' : '') + (hiper ? 'hipervelocidade' : sunHeat > .05 ? 'CALOR SOLAR · Sol' : calor > .45 ? 'REENTRADA · ' + P.nome : pousado ? P.nome + ' · solo'
+      : rho > .02 ? P.nome + ' · atmosfera' : alt < P.R * 2.5 ? 'gravidade ' + P.nome : 'espaço'));
+    arEl.style.display = aneis[0] ? '' : 'none'; // sem anéis (espaço aberto), sem seta
     if (aneis[0]) {
-      $('dist').textContent = Math.round(pos.distanceTo(aneis[0].p));
+      setT($('dist'), Math.round(pos.distanceTo(aneis[0].p)));
       const v = aneis[0].p.clone().project(cam);
       let sx = v.x, sy = v.y; const atras = v.z > 1;
       if (atras) { sx = -sx; sy = -sy; }
@@ -317,7 +333,7 @@ const Jogo = (() => {
     if (started && t - tAdj > 1500) {
       tAdj = t; let np = pr;
       if (ema > 23) { np = Math.max(.5, pr - .15); tUp = t + 8000; } else if (ema < 17.5 && pr < Cena.prMax && t > tUp) np = Math.min(Cena.prMax, pr + .1);
-      if (Math.abs(np - pr) > 1e-3) { pr = np; ren.setPixelRatio(pr); ren.setSize(innerWidth, innerHeight); }
+      if (Math.abs(np - pr) > 1e-3) { pr = np; ren.setPixelRatio(pr); ren.setSize(innerWidth, innerHeight); Espaco.nuvensQ(pr < .8 ? .5 : 1); }
     }
     Faiscas.atualizar(dt);
     ren.render(scene, cam);

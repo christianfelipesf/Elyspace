@@ -133,14 +133,14 @@ float a=pow(f,2.4)*uInt*(.3+.7*l+.35*tw);vec3 c=mix(uCor*(.45+.75*l),vec3(1.,.5,
   // crepúsculo alaranjado e noite escura. Puffs somem suavemente perto da câmera (dá para atravessar a nuvem).
   function nuvens3D(R, lite) {
     const MAXI = lite ? 1500 : 3200, NC = lite ? 90 : 170;
-    const uni = THREE.UniformsUtils.merge([THREE.UniformsLib.fog]); uni.uSol = uSol; // uSol compartilhado: não clonar
+    const uni = THREE.UniformsUtils.merge([THREE.UniformsLib.fog]); uni.uSol = uSol; uni.uMaxD = { value: 1e9 }; // uSol compartilhado: não clonar
     const mat = new THREE.ShaderMaterial({ uniforms: uni, transparent: true, depthWrite: false, fog: true,
-      vertexShader: `attribute vec4 aS;varying vec2 vUv;varying vec3 vC,vCen;varying float vSeed,vH,vD;
+      vertexShader: `uniform float uMaxD;attribute vec4 aS;varying vec2 vUv;varying vec3 vC,vCen;varying float vSeed,vH,vD;
 #include <fog_pars_vertex>
 void main(){vec3 c=(modelMatrix*instanceMatrix*vec4(0.,0.,0.,1.)).xyz;vC=c;vCen=(modelMatrix*vec4(0.,0.,0.,1.)).xyz;
 vec3 rt=vec3(viewMatrix[0][0],viewMatrix[1][0],viewMatrix[2][0]),up=vec3(viewMatrix[0][1],viewMatrix[1][1],viewMatrix[2][1]);
 vUv=position.xy;vSeed=aS.y;vH=aS.z;vec3 w=c+(rt*position.x+up*position.y)*aS.x;
-vec4 mvPosition=viewMatrix*vec4(w,1.);vD=length(mvPosition.xyz);gl_Position=projectionMatrix*mvPosition;
+vec4 mvPosition=viewMatrix*vec4(w,1.);vD=length(mvPosition.xyz);gl_Position=vD>uMaxD?vec4(2.,2.,2.,1.):projectionMatrix*mvPosition; // além da névoa: nem rasteriza
 #include <fog_vertex>
 }`,
       fragmentShader: `precision highp float;uniform vec3 uSol;varying vec2 vUv;varying vec3 vC,vCen;varying float vSeed,vH,vD;
@@ -154,7 +154,7 @@ a*=smoothstep(40.,190.,vD);
 vec3 nv=normalize(vec3(vUv,sqrt(max(1.-r2,0.))));
 vec3 Ls=normalize((viewMatrix*vec4(uSol,0.)).xyz);float lam=dot(nv,Ls)*.5+.5;
 vec3 Rr=normalize(vC-vCen);float nl=dot(Rr,uSol),day=smoothstep(-.1,.28,nl);
-float vol=mix(.55,1.,lam)*(.8+.2*vH)*(.9+.1*n);
+float vol=.64+.36*(.55*(.35+.65*vH)+.45*lam)*(.92+.08*n);
 vec3 dayC=mix(vec3(.58,.66,.82),vec3(1.,.99,.96),vol);
 vec3 nightC=mix(vec3(.05,.07,.14),vec3(.14,.17,.27),.5*vH+.5*lam*.5);
 vec3 c=mix(nightC,dayC,day);

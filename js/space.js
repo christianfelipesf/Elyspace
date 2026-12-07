@@ -59,7 +59,8 @@ gl_FragColor=vec4(c,uA);}` }));
   const cTop = new THREE.Color(), cHor = new THREE.Color(), TOPD = new THREE.Color(0x2c78d6), HORD = new THREE.Color(0xbfe6ff), TOPN = new THREE.Color(0x061029), HORN = new THREE.Color(0x1a2a55), cGr = new THREE.Color(0x707884);
   const R = Config.terraR;
   const T = Planetas.criar('Terra', 'oceano', 3, R, 0x4aa8ff);
-  const terra = T.mesh, brilho = T.casca, nuvens = T.nuvens;
+  const terra = T.mesh, brilho = T.casca, nuvens = T.nuvens, imN = nuvens.children[0], nuvensMat = imN.material, nuvensMax = imN.count;
+  const nuvensQ = q => { imN.count = Math.max(200, Math.floor(nuvensMax * q)); }; // menos nuvens quando o FPS cai
   // Sem planetas falsos no céu: todos os planetas do jogo são reais,
   // orbitam de verdade e podem ser visitados com a dobra espacial.
   scene.add(domo, solGlow, solMesh, estrelas, terra, brilho, nuvens);
@@ -120,10 +121,12 @@ gl_FragColor=vec4(c,uA);}` }));
     Planetas.uSol.value.copy(sd); Planetas.uT.value = t;
     terra.position.set(0, Mundo_Gen.SEA * Mundo_Gen.B - R, 0);
     brilho.position.copy(terra.position); nuvens.position.copy(terra.position); nuvens.rotation.y += dt * .004;
+    nuvens.visible = cam.position.distanceTo(terra.position) < Config.terraR * 14; // longe da Terra as nuvens nem entram no desenho
+    nuvensMat.uniforms.uMaxD.value = scene.fog.far * 1.05;
     const alvoClima = climaA * noTerra * (1 - Utils.suave(250, 700, pyM));
     const fria = Utils.vn(cp.x * .003 + 300, cp.z * .003 + 300) - pyM / 900 < .3;
     Clima.atualizar(dt, alvoClima, fria && alvoClima > .02, cp, t);
     return { espacial, dia, clarão };
   }
-  return { atualizar, solPos, solV, solMesh, RSOL };
+  return { atualizar, nuvensQ, solPos, solV, solMesh, RSOL };
 })();

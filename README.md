@@ -1,2 +1,116 @@
-# Elyspace
+# Elytra Infinito
 
+Jogo 3D de voo planador no navegador (Three.js). Voe baixo sobre a Terra, atravesse anéis para ganhar tempo, ligue a hipervelocidade, visite todos os planetas do Sistema Solar (e o **Sol**) e dispute o placar com **8 pilotos IA**.
+
+Funciona em computador e celular. Não precisa instalar nada além de um servidor estático.
+
+## Como rodar
+
+O jogo é só HTML + JS + CSS. O Three.js (r128) vem do CDN da cdnjs, então é preciso internet na primeira carga.
+
+```bash
+# dentro da pasta do projeto
+python3 -m http.server 8000
+# abra http://localhost:8000
+```
+
+Abrir o `index.html` direto (`file://`) também funciona, mas ícones e manifest só carregam via servidor. Para publicar, basta enviar a pasta inteira para qualquer hospedagem estática (GitHub Pages, Netlify, etc.).
+
+## Controles
+
+| Ação | Computador | Celular |
+|---|---|---|
+| Apontar a nave | Mouse (trava o cursor) ou WASD | Arrastar um dedo na tela |
+| Foguete / hipervelocidade | `Espaço` (segure 1 s no espaço) | Segurar **▲** |
+| Mirar alvo da dobra | `T` | **⌖** |
+| Reiniciar | `R` | **↺** |
+| Sair da hipervelocidade | `X` | — |
+| Tela cheia | — | **⛶** |
+
+No celular um dedo mira e o outro segura o foguete (os toques são independentes). O celular vibra ao passar nos anéis.
+
+## Como jogar
+
+- Atravesse os anéis em sequência. Cada um dá tempo; anéis seguidos formam **combo**; passar perto do centro dá o bônus **PERFEITO** (+1 ponto, +1,5 s).
+- Bater no chão em velocidade custa 3 s. Quando o tempo acaba, você volta para a Terra e zera a contagem.
+- Boosts aparecem a cada 5 anéis (ímã, ponto duplo, etc.).
+- Com a nave livre no espaço, **segure o foguete por 1 s** para entrar em hipervelocidade, mire com `T` e chegue perto de um mundo: a nave freia sozinha. Visitar um mundo novo dá bônus (+5; o Sol dá +10).
+
+## Errou o anel? Não precisa voltar
+
+- Se você **passa do anel fora do raio**, cruza um anel **fechado**, o anel **se apaga** ou ele fica para trás (curva larga, meia-volta), todos os anéis são apagados **em sequência** e **um anel novo** nasce logo à frente, na sua linha de voo (um pouco maior e sem as pegadinhas do mundo, só com a cor da dificuldade).
+- Ao passar por esse anel, a **cadeia inteira é gerada em sequência** à frente. Errar só custa o combo (e 2 s nos casos de anel fechado ou apagado).
+- Os anéis só existem na **zona de anéis** de cada mundo. No espaço aberto e na hiperviagem eles somem (em sequência) e nada é gerado, então explorar não cria anéis soltos. Ao entrar na zona de um mundo, um anel novo aparece à frente.
+
+## Dificuldades e mecânicas por planeta
+
+A cor do anel indica a dificuldade. Cada mundo tem seu próprio jeito de pegar o anel.
+
+| Cor | Dificuldade | Mundo | Mecânica |
+|---|---|---|---|
+| ciano | Normal | Terra, Lua | Anéis fixos. A Lua tem baixa gravidade e anéis em ondas. |
+| amarelo | Difícil | Mercúrio | O anel só fica aceso a intervalos; cruzar apagado custa 2 s. |
+| amarelo | Difícil | Marte | Poeira balança os anéis e empurra a nave. |
+| laranja | Muito difícil | Vênus | Os anéis abrem e fecham (pulsam). |
+| laranja | Muito difícil | Saturno | Os anéis andam em círculos. |
+| vermelho | Extremo | Júpiter | Vento lateral forte; o anel se apaga em 20 s. |
+| vermelho | Extremo | Urano | Anéis inclinados giram como pião; torto, a abertura encolhe. |
+| roxo | Impossível | Netuno | Vendaval, anéis minúsculos que giram, pulsam e somem em 12 s. |
+| roxo | Impossível | **Sol** | Calor extremo (o relógio corre mais rápido), vento solar, anéis que piscam e somem em 14 s. **Tocar a superfície derrete a nave.** |
+
+Mundos de outros sistemas recebem dificuldade de 2 a 4 e perigos sorteados.
+
+## Pilotos IA
+
+Oito bots (NOVA, KAIRO, ZEPH, LYRA, ORION, VEGA, TALOS, RAIA) com habilidade e ousadia diferentes:
+
+- Escolhem o próximo mundo pelo retorno esperado (pontos x chance, menos concorrência e distância).
+- **Aprendem**: começam com um palpite otimista ou pessimista sobre cada mundo e corrigem a cada anel que acertam ou erram.
+- Viajam em hipervelocidade com rastro de luz, desviando de planetas, e coletam anéis com a dificuldade e a mecânica do mundo.
+- De vez em quando fazem uma **viagem por curiosidade**: vão olhar um mundo (às vezes o Sol, sempre em altitude segura), sem coletar nada, e depois seguem viagem.
+- O canto inferior esquerdo mostra um feed de eventos e o placar mostra onde cada um está.
+
+## Visual
+
+- Dia/noite com o Sol de verdade em órbita; o lado escuro tem luz de céu, atmosfera e luzes de cidade.
+- Nuvens volumétricas (aglomerados de puffs com sombreamento 3D, crepúsculo e noite).
+- Clima (chuva, relâmpagos), atmosferas, estrelas, nebulosas e outros sistemas estelares.
+
+## Desempenho
+
+O jogo ajusta a resolução sozinho conforme o FPS (de 0,5 a 1,75 do pixel do aparelho) e reduz as nuvens quando está pesado. Dicas:
+
+- No celular o antialiasing fica desligado e as nuvens usam menos puffs.
+- Em máquinas fracas, reduza `NC` e `MAXI` em `nuvens3D` (`js/planetas.js`).
+- As nuvens somem do desenho longe da Terra, e puffs além da névoa nem são rasterizados.
+
+## Estrutura
+
+```
+index.html            página, HUD e menu
+manifest.webmanifest  nome e ícones (instalar na tela inicial)
+icons/                favicon, ícone do app (PNG/SVG) e ícone maskable
+css/style.css
+js/config.js          constantes (raio da Terra, tamanho dos anéis...)
+js/utils.js           utilidades e geração do mundo
+js/scene.js           renderer, câmera, luzes, resize
+js/planetas.js        shaders de planetas, atmosfera, nuvens, física por mundo
+js/terrain.js         avatar do jogador
+js/space.js           Sol, Lua, estrelas, céu e ciclo dia/noite
+js/cosmos.js          planetas, sistemas, destinos da dobra
+js/rings.js           anéis: perfis de dificuldade e mecânicas por mundo
+js/bots.js            pilotos IA
+js/boosts.js, weather.js, particles.js, audio.js
+js/game.js            laço principal, física, HUD, controles
+```
+
+## Ajustes rápidos
+
+- Dificuldade e mecânica de cada mundo: objeto `PERF` em `js/rings.js` (`esc` tamanho, `vento`, `vida`, `mov`, `pulso`, `pisca`, `orbita`, `gira`).
+- Habilidade e ousadia dos bots: lista `DEF` em `js/bots.js`.
+- Tamanho e distância do Sol: `RSOL` e `DSOL` em `js/space.js`.
+- Brilho da noite: o termo `night` no shader de planetas em `js/planetas.js`.
+
+## Créditos
+
+Feito com [Three.js](https://threejs.org/) r128. Sem imagens externas: tudo é gerado por código.

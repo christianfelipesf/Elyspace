@@ -42,24 +42,29 @@ const Bots = (() => {
   }
   function escolher(b) {
     let melhor = null, ev = -1;
-    const explorar = Math.random() < .12; // às vezes testa um mundo novo
+    b.proxCuriosa = false;
+    if (Math.random() < .07 + .06 * b.ousadia) { // às vezes o bot só vai dar uma olhada, sem coletar nada
+      const alvos = C.corpos.filter(c => c !== b.alvo); b.proxCuriosa = true; return alvos[(Math.random() * alvos.length) | 0];
+    }
     for (const c of C.corpos) {
       if (c === b.alvo) continue;
       const d = c.mesh.position.distanceTo(b.pos); if (d > 150000 && b.hab < .9) continue;
       const t = tierDe(c); let n = 0; for (const o of bots) if (o !== b && (o.alvo === c)) n++;
       let v = Aneis.PTS[t] * pEst(b, c) * (1 + b.ousadia * t * .25) / (1 + .6 * n) / (1 + d / 120000) * (.8 + Math.random() * .4);
-      if (explorar) v = Math.random();
       if (v > ev) { ev = v; melhor = c; }
     }
     return melhor;
   }
   function coletar(b, c, calado) {
-    b.alvo = c; b.estado = 'coletar'; b.tAcao = 55 + Math.random() * 70;
+    b.alvo = c; b.estado = 'coletar'; b.tAcao = 55 + Math.random() * 70; b.sup = null; b.supT = 0;
+    b.curioso = !!b.proxCuriosa && !calado; b.proxCuriosa = false;
+    if (b.curioso) b.tAcao = 14 + Math.random() * 10; // só uma visita rápida
     b.rel.copy(b.pos).sub(c.mesh.position); b.r = b.rel.length(); b.rel.normalize();
     tmp.set(Math.random() - .5, Math.random() - .5, Math.random() - .5); b.axis.crossVectors(b.rel, tmp);
     if (b.axis.lengthSq() < 1e-4) b.axis.set(0, 1, 0); b.axis.normalize();
-    b.vel = 90; b.tRest = 3 + Math.random() * 3; b.penal = 0; b.erroT = 0;
-    const pf = Aneis.perfilDe(c); if (pf.t >= 3 && !calado) feed('◆ ' + b.nome + ' chegou em ' + nomeDe(c) + ' (' + Aneis.NOMES[pf.t] + ')', css(b.cor));
+    b.vel = 90; b.tRest = b.curioso ? 1e9 : 3 + Math.random() * 3; b.penal = 0; b.erroT = 0;
+    const pf = Aneis.perfilDe(c); if (b.curioso) feed('◆ ' + b.nome + ' foi dar uma olhada em ' + nomeDe(c) + ' (curiosidade)', css(b.cor));
+    else if (pf.t >= 3 && !calado) feed('◆ ' + b.nome + ' chegou em ' + nomeDe(c) + ' (' + Aneis.NOMES[pf.t] + ')', css(b.cor));
   }
   function iniciar(ctx) {
     C = ctx;
@@ -104,23 +109,26 @@ const Bots = (() => {
         for (const o of C.corpos) {
           if (o === c) continue;
           tmp2.copy(o.mesh.position).sub(b.pos); const pr = tmp2.dot(b.nose);
-          if (pr > 0 && pr < b.vel * 3 + o.R * 2) { tmp2.addScaledVector(b.nose, -pr); const pl = tmp2.length(); if (pl < o.R * 1.3 + 300) av.addScaledVector(tmp2, -1 / Math.max(pl, 1)); }
+          if (pr > 0 && pr < b.vel * 3 + o.R * 2) { tmp2.addScaledVector(b.nose, -pr); const pl = tmp2.length(); if (pl < o.R * (o.sol ? 2.2 : 1.3) + 300) av.addScaledVector(tmp2, -1 / Math.max(pl, 1)); }
         }
         tmp.addScaledVector(av, 1.5).normalize();
         b.nose.lerp(tmp, Math.min(1, 3 * dt)).normalize();
         b.vel = Math.min(Math.max(b.vel, 400) * Math.exp(1.3 * dt), Utils.clamp(alt * .9, 240, 15000));
         b.pos.addScaledVector(b.nose, b.vel * dt);
+        for (const o of C.corpos) { if (o === c) continue; tmp2.copy(b.pos).sub(o.mesh.position); const l = tmp2.length(); if (l < o.R + 60) b.pos.copy(o.mesh.position).addScaledVector(tmp2.multiplyScalar(1 / l), o.R + 60); } // nunca atravessa um mundo
         if (alt < Math.max(500, c.R * .2)) coletar(b, c);
       } else {
         const pf = Aneis.perfilDe(c), tier = pf.t;
         b.vel += ((60 + 40 * b.hab) * (b.penal > 0 ? .6 : 1) - b.vel) * Math.min(1, 2 * dt);
         b.rel.applyAxisAngle(b.axis, b.vel / b.r * dt);
-        b.r += (C.superf(c, b.rel) + (c === C.terra ? 130 : 150) + (b.penal > 0 ? 90 : 0) - b.r) * Math.min(1, 2 * dt);
+        b.supT -= dt; if (b.sup === null || b.supT <= 0) { b.sup = C.superf(c, b.rel); b.supT = .2 + Math.random() * .1; } // relevo da Terra é caro: atualiza ~5x por segundo
+        const folga = b.curioso ? (c.sol ? 9000 : 450 + c.R * .08) : (c === C.terra ? 130 : 150) + (b.penal > 0 ? 90 : 0); // no Sol, curiosos ficam acima da zona de calor
+        b.r += (b.sup + folga - b.r) * Math.min(1, 2 * dt);
         b.pos.copy(c.mesh.position).addScaledVector(b.rel, b.r);
         b.nose.crossVectors(b.axis, b.rel).normalize(); up = b.rel;
         b.penal = Math.max(0, b.penal - dt); b.erroT = Math.max(0, b.erroT - dt); b.tRest -= dt; b.tAcao -= dt;
         // anel virtual à frente na órbita: mesma cor e mesma mecânica do mundo (pisca, pulsa, gira)
-        const perto = b.pos.distanceTo(pp) < 6000; b.anel.visible = perto;
+        const perto = !b.curioso && b.pos.distanceTo(pp) < 6000; b.anel.visible = perto;
         if (perto) {
           tmp2.copy(b.rel).applyAxisAngle(b.axis, b.vel * Math.max(0, b.tRest) / b.r);
           b.anel.position.copy(c.mesh.position).addScaledVector(tmp2, b.r);
@@ -150,10 +158,10 @@ const Bots = (() => {
         const p = b.rastro.geometry.attributes.position, L = Math.min(b.vel * .25, d * .2 + 40);
         p.setXYZ(0, b.pos.x, b.pos.y, b.pos.z); p.setXYZ(1, b.pos.x - b.nose.x * L, b.pos.y - b.nose.y * L, b.pos.z - b.nose.z * L); p.needsUpdate = true;
       }
-      tmp.copy(b.pos).project(cam);
-      const ok = tmp.z < 1 && d < 15000 && Math.abs(tmp.x) < .95 && Math.abs(tmp.y) < .9;
-      b.lab.style.display = ok ? 'block' : 'none';
-      if (ok) { b.lab.textContent = '◆ ' + b.nome + ' · ' + b.pts; b.lab.style.transform = 'translate(' + ((tmp.x * .5 + .5) * innerWidth + 10) + 'px,' + ((-tmp.y * .5 + .5) * innerHeight - 14) + 'px)'; }
+      let ok = false;
+      if (d < 15000) { tmp.copy(b.pos).project(cam); ok = tmp.z < 1 && Math.abs(tmp.x) < .95 && Math.abs(tmp.y) < .9; }
+      if (ok !== b.labOn) { b.labOn = ok; b.lab.style.display = ok ? 'block' : 'none'; }
+      if (ok) { const tx = '◆ ' + b.nome + ' · ' + b.pts + (b.curioso ? ' · 👀' : ''); if (b.labT !== tx) { b.labT = tx; b.lab.textContent = tx; } b.lab.style.transform = 'translate(' + ((tmp.x * .5 + .5) * innerWidth + 10) + 'px,' + ((-tmp.y * .5 + .5) * innerHeight - 14) + 'px)'; }
     }
   }
   function placar(voce, max) {
