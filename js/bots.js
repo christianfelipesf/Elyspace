@@ -1,0 +1,166 @@
+'use strict';
+/* Bots — pilotos IA com personalidade. Cada um tem habilidade e ousadia, APRENDE com o que acontece (memória por mundo:
+   começa com um palpite otimista/pessimista e corrige a cada anel), escolhe o próximo mundo pelo retorno esperado
+   (pontos × chance − concorrência − distância), viaja em hipervelocidade desviando de planetas, e orbita coletando anéis
+   na dificuldade e com a mecânica daquele mundo. Os melhores arriscam os impossíveis; os cautelosos ficam nos fáceis. */
+const Bots = (() => {
+  const { scene, cam } = Cena, V = () => new THREE.Vector3();
+  // [nome, habilidade, ousadia, cor]
+  const DEF = [['NOVA', .5, .2, 0xff6ad5], ['KAIRO', .62, .5, 0x7dff6a], ['ZEPH', .72, .3, 0xffb347], ['LYRA', .82, .6, 0x6ab7ff],
+    ['ORION', .93, .9, 0xc99bff], ['VEGA', .58, .8, 0xff5a5a], ['TALOS', .76, .1, 0x5affea], ['RAIA', .88, .45, 0xfff06a]];
+  const bots = []; let C = null;
+  const Z0 = V(), m4 = new THREE.Matrix4(), tmp = V(), tmp2 = V(), av = V(), tmp3 = V(), Yup = new THREE.Vector3(0, 1, 0);
+  const cv = document.createElement('canvas'); cv.width = cv.height = 32;
+  const cx = cv.getContext('2d'), gr = cx.createRadialGradient(16, 16, 0, 16, 16, 16);
+  gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(.35, 'rgba(255,255,255,.5)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+  cx.fillStyle = gr; cx.fillRect(0, 0, 32, 32); const tex = new THREE.CanvasTexture(cv);
+  const gCorpo = new THREE.ConeGeometry(.6, 3.2, 5); gCorpo.rotateX(-Math.PI / 2);
+  const gAsa = new THREE.BoxGeometry(4, .12, 1.3), gAnel = new THREE.TorusGeometry(Config.anelRaio - 2, 2.2, 6, 24);
+  const matErro = new THREE.MeshBasicMaterial({ color: 0xff2a2a, fog: false });
+  const css = c => '#' + c.toString(16).padStart(6, '0');
+  const tierDe = c => Aneis.perfilDe(c).t, nomeDe = c => c.nome || 'sistema distante';
+  // feed de eventos (canto inferior esquerdo)
+  const feedEl = document.createElement('div');
+  feedEl.style.cssText = 'position:fixed;left:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 70px);font:600 11px sans-serif;z-index:3;pointer-events:none;text-shadow:0 0 4px #000;line-height:1.5;max-width:60vw';
+  document.body.appendChild(feedEl);
+  function feed(txt, cor) {
+    const d = document.createElement('div'); d.style.cssText = 'color:' + cor + ';transition:opacity .6s'; d.textContent = txt; feedEl.appendChild(d);
+    while (feedEl.children.length > 4) feedEl.removeChild(feedEl.firstChild);
+    setTimeout(() => { d.style.opacity = 0; setTimeout(() => d.remove(), 700); }, 5000);
+  }
+  // chance REAL de acertar um anel naquele mundo (depende da habilidade, da dificuldade e das mecânicas)
+  function pReal(hab, c) {
+    const pf = Aneis.perfilDe(c), base = 1.15 * hab - .22 * pf.t;
+    const pen = (pf.pisca ? .05 : 0) + (pf.orbita ? .07 : 0) + (pf.gira ? .12 : 0) + (pf.vento ? .08 : 0) + (pf.vida ? .08 : 0) + (pf.mov ? .04 : 0) + (pf.pulso ? .05 : 0);
+    return Utils.clamp(base * (1 - pen * (1.25 - hab)), .03, .97);
+  }
+  // o que o bot ACHA que vai conseguir: palpite inicial enviesado, corrigido pela experiência
+  function pEst(b, c) {
+    const k = c.nome || '?', m = b.mem[k] || (b.mem[k] = { n: 0, ok: 0, vies: (Math.random() - .5) * .5 * (1 + b.ousadia) });
+    const prior = Utils.clamp(pReal(b.hab, c) + m.vies, .05, .98);
+    return (m.ok + prior * 3) / (m.n + 3);
+  }
+  function escolher(b) {
+    let melhor = null, ev = -1;
+    const explorar = Math.random() < .12; // às vezes testa um mundo novo
+    for (const c of C.corpos) {
+      if (c === b.alvo) continue;
+      const d = c.mesh.position.distanceTo(b.pos); if (d > 150000 && b.hab < .9) continue;
+      const t = tierDe(c); let n = 0; for (const o of bots) if (o !== b && (o.alvo === c)) n++;
+      let v = Aneis.PTS[t] * pEst(b, c) * (1 + b.ousadia * t * .25) / (1 + .6 * n) / (1 + d / 120000) * (.8 + Math.random() * .4);
+      if (explorar) v = Math.random();
+      if (v > ev) { ev = v; melhor = c; }
+    }
+    return melhor;
+  }
+  function coletar(b, c, calado) {
+    b.alvo = c; b.estado = 'coletar'; b.tAcao = 55 + Math.random() * 70;
+    b.rel.copy(b.pos).sub(c.mesh.position); b.r = b.rel.length(); b.rel.normalize();
+    tmp.set(Math.random() - .5, Math.random() - .5, Math.random() - .5); b.axis.crossVectors(b.rel, tmp);
+    if (b.axis.lengthSq() < 1e-4) b.axis.set(0, 1, 0); b.axis.normalize();
+    b.vel = 90; b.tRest = 3 + Math.random() * 3; b.penal = 0; b.erroT = 0;
+    const pf = Aneis.perfilDe(c); if (pf.t >= 3 && !calado) feed('◆ ' + b.nome + ' chegou em ' + nomeDe(c) + ' (' + Aneis.NOMES[pf.t] + ')', css(b.cor));
+  }
+  function iniciar(ctx) {
+    C = ctx;
+    DEF.forEach(([nome, hab, ousadia, cor], idx) => {
+      const mat = new THREE.MeshBasicMaterial({ color: cor }), mesh = new THREE.Group();
+      mesh.add(new THREE.Mesh(gCorpo, mat)); const asa = new THREE.Mesh(gAsa, mat); asa.position.z = .5; mesh.add(asa); mesh.scale.setScalar(2.4);
+      const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, color: cor, transparent: true, opacity: .85, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
+      const anel = new THREE.Mesh(gAnel, Aneis.mats[0][0]); anel.visible = false;
+      const rastro = new THREE.Line(new THREE.BufferGeometry().setFromPoints([V(), V()]), new THREE.LineBasicMaterial({ color: cor, transparent: true, opacity: .8, blending: THREE.AdditiveBlending, fog: false }));
+      rastro.frustumCulled = false; rastro.visible = false;
+      const lab = document.createElement('div');
+      lab.style.cssText = 'position:fixed;left:0;top:0;pointer-events:none;font:600 11px sans-serif;z-index:2;display:none;text-shadow:0 0 4px #000;white-space:nowrap;color:' + css(cor);
+      document.body.appendChild(lab); scene.add(mesh, glow, anel, rastro);
+      const b = { nome, hab, ousadia, cor, mesh, glow, anel, rastro, lab, pos: V(), nose: V(0, 0, -1), rel: V(), axis: V(), vel: 90, r: 1, pts: 0, estado: 'coletar', alvo: null,
+        tAcao: 0, tRest: 4, penal: 0, erroT: 0, mem: {}, ph: Math.random() * 6.28, seq: 0 };
+      // os 3 primeiros começam perto da Terra (e do jogador); os outros espalhados
+      const locais = C.corpos.filter(c => c.mesh.position.length() < 150000), c = idx < 3 ? C.terra : locais[(Math.random() * locais.length) | 0];
+      if (idx < 3) { tmp.set(1, (Math.random() - .5) * .5, (Math.random() - .5) * .5).normalize(); b.pos.copy(c.mesh.position).addScaledVector(tmp, c.R + 260 + idx * 120); }
+      else { tmp.set(Math.random() - .5, Math.random() - .5, Math.random() - .5).normalize(); b.pos.copy(c.mesh.position).addScaledVector(tmp, c.R + 300); }
+      coletar(b, c, true); bots.push(b);
+    });
+  }
+  function resultado(b, c, pf, ok, perto, t) {
+    const m = b.mem[c.nome || '?'] || (b.mem[c.nome || '?'] = { n: 0, ok: 0, vies: 0 }); m.n++; if (ok) m.ok++;
+    const cor = css(b.cor);
+    if (ok) {
+      b.pts += Aneis.PTS[pf.t]; b.seq++;
+      if (perto) { Faiscas.estouro(b.anel.position, 10, new THREE.Color(b.cor).getHSL({ h: 0, s: 0, l: 0 }).h, 12); }
+      if (pf.t >= 2 && Math.random() < .5) feed('◆ ' + b.nome + ' pegou anel ' + Aneis.NOMES[pf.t] + ' em ' + nomeDe(c) + ' +' + Aneis.PTS[pf.t], cor);
+    } else {
+      b.penal = 2.2; b.erroT = .7; b.seq = 0;
+      if (pf.t >= 4 && Math.random() < .6) feed('✖ ' + b.nome + ' falhou em ' + nomeDe(c), cor);
+    }
+  }
+  function atualizar(dt, t, pp) {
+    if (!C || dt <= 0) return;
+    for (const b of bots) {
+      const c = b.alvo; let up = Yup;
+      if (b.estado === 'viajar') {
+        tmp.copy(c.mesh.position).sub(b.pos); const dist = tmp.length(), alt = dist - c.R; tmp.multiplyScalar(1 / dist);
+        av.set(0, 0, 0); // desvia de planetas no caminho
+        for (const o of C.corpos) {
+          if (o === c) continue;
+          tmp2.copy(o.mesh.position).sub(b.pos); const pr = tmp2.dot(b.nose);
+          if (pr > 0 && pr < b.vel * 3 + o.R * 2) { tmp2.addScaledVector(b.nose, -pr); const pl = tmp2.length(); if (pl < o.R * 1.3 + 300) av.addScaledVector(tmp2, -1 / Math.max(pl, 1)); }
+        }
+        tmp.addScaledVector(av, 1.5).normalize();
+        b.nose.lerp(tmp, Math.min(1, 3 * dt)).normalize();
+        b.vel = Math.min(Math.max(b.vel, 400) * Math.exp(1.3 * dt), Utils.clamp(alt * .9, 240, 15000));
+        b.pos.addScaledVector(b.nose, b.vel * dt);
+        if (alt < Math.max(500, c.R * .2)) coletar(b, c);
+      } else {
+        const pf = Aneis.perfilDe(c), tier = pf.t;
+        b.vel += ((60 + 40 * b.hab) * (b.penal > 0 ? .6 : 1) - b.vel) * Math.min(1, 2 * dt);
+        b.rel.applyAxisAngle(b.axis, b.vel / b.r * dt);
+        b.r += (C.superf(c, b.rel) + (c === C.terra ? 130 : 150) + (b.penal > 0 ? 90 : 0) - b.r) * Math.min(1, 2 * dt);
+        b.pos.copy(c.mesh.position).addScaledVector(b.rel, b.r);
+        b.nose.crossVectors(b.axis, b.rel).normalize(); up = b.rel;
+        b.penal = Math.max(0, b.penal - dt); b.erroT = Math.max(0, b.erroT - dt); b.tRest -= dt; b.tAcao -= dt;
+        // anel virtual à frente na órbita: mesma cor e mesma mecânica do mundo (pisca, pulsa, gira)
+        const perto = b.pos.distanceTo(pp) < 6000; b.anel.visible = perto;
+        if (perto) {
+          tmp2.copy(b.rel).applyAxisAngle(b.axis, b.vel * Math.max(0, b.tRest) / b.r);
+          b.anel.position.copy(c.mesh.position).addScaledVector(tmp2, b.r);
+          const aberto = !pf.pisca || ((((t * .0004 + b.ph) % 1) + 1) % 1 < .55);
+          b.anel.material = b.erroT > 0 ? matErro : (aberto ? Aneis.mats[tier][1] : Aneis.matFechado);
+          b.anel.scale.setScalar(pf.esc * (pf.pulso ? .6 + .4 * (.5 + .5 * Math.sin(t * .0012 + b.ph)) : 1));
+          tmp.crossVectors(b.axis, tmp2).normalize();
+          if (pf.gira) tmp.applyAxisAngle(tmp2, Math.sin(t * .0008 + b.ph) * 1.1);
+          b.anel.lookAt(tmp3.copy(tmp).add(b.anel.position));
+        }
+        if (b.tRest <= 0) {
+          resultado(b, c, pf, Math.random() < pReal(b.hab, c), perto, t);
+          b.tRest = 3.5 + tier * 1.1 + Math.random() * 2 + (pf.pisca ? .8 : 0);
+        }
+        if (b.tAcao <= 0) {
+          const novo = escolher(b) || c;
+          if (novo !== c) feed('◆ ' + b.nome + ' → ' + nomeDe(novo) + ' (' + Aneis.NOMES[tierDe(novo)] + ')', css(b.cor));
+          b.alvo = novo; b.estado = 'viajar'; b.vel = Math.max(b.vel, 400); b.anel.visible = false;
+        }
+      }
+      // visual: nave, brilho, rastro de hipervelocidade, etiqueta
+      m4.lookAt(Z0, b.nose, up); b.mesh.quaternion.setFromRotationMatrix(m4); b.mesh.position.copy(b.pos);
+      const d = b.pos.distanceTo(cam.position), viaja = b.estado === 'viajar';
+      b.glow.position.copy(b.pos); b.glow.scale.setScalar(Utils.clamp(d * .012, 8, 500) * (viaja ? 1.6 : 1));
+      b.rastro.visible = viaja && d < 60000;
+      if (b.rastro.visible) {
+        const p = b.rastro.geometry.attributes.position, L = Math.min(b.vel * .25, d * .2 + 40);
+        p.setXYZ(0, b.pos.x, b.pos.y, b.pos.z); p.setXYZ(1, b.pos.x - b.nose.x * L, b.pos.y - b.nose.y * L, b.pos.z - b.nose.z * L); p.needsUpdate = true;
+      }
+      tmp.copy(b.pos).project(cam);
+      const ok = tmp.z < 1 && d < 15000 && Math.abs(tmp.x) < .95 && Math.abs(tmp.y) < .9;
+      b.lab.style.display = ok ? 'block' : 'none';
+      if (ok) { b.lab.textContent = '◆ ' + b.nome + ' · ' + b.pts; b.lab.style.transform = 'translate(' + ((tmp.x * .5 + .5) * innerWidth + 10) + 'px,' + ((-tmp.y * .5 + .5) * innerHeight - 14) + 'px)'; }
+    }
+  }
+  function placar(voce, max) {
+    let l = [{ n: 'VOCÊ', p: voce, w: '', c: '#fff', tc: '' }].concat(bots.map(b => ({ n: b.nome, p: b.pts, w: b.estado === 'viajar' ? '→ ' + nomeDe(b.alvo) : nomeDe(b.alvo), c: css(b.cor), tc: Aneis.CSS[tierDe(b.alvo)] })));
+    l.sort((a, b) => b.p - a.p);
+    if (max && l.length > max) { const iv = l.findIndex(e => e.n === 'VOCÊ'); const topo = l.slice(0, max - 1); l = iv < max - 1 ? l.slice(0, max) : topo.concat(l[iv]); }
+    return l.map((e, i) => '<div style="color:' + e.c + '">' + (i + 1) + '. ' + e.n + ' <b>' + e.p + '</b> <small style="opacity:.8">' + (e.tc ? '<span style="color:' + e.tc + '">●</span> ' : '') + e.w + '</small></div>').join('');
+  }
+  return { iniciar, atualizar, placar, bots };
+})();

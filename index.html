@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="theme-color" content="#060a1c">
+<title>Elytra Infinito</title>
+<link rel="stylesheet" href="css/style.css">
+</head><body>
+<div id="hud"><div><span class="n" id="n">0</span><span class="dim"> anéis</span><br><span class="dim">rec </span><span id="rec">0</span><br><span class="dim" id="prog"></span><br><span class="dim" id="zone">terra</span><span class="dim" id="sys"></span><br><span class="dim" id="mec"></span><div id="fx"></div></div><div style="text-align:right"><span class="n" id="sp">0</span> <span class="dim" id="un">m/s</span><br><span id="al">0</span><span class="dim"> m</span><br><span class="dim" id="dest"></span></div></div>
+<div id="tempo"></div>
+<div id="boost"></div>
+<div id="flash"></div>
+<div id="fogo"></div>
+<div id="ar"></div>
+<button id="b" class="tbtn" aria-label="foguete">▲</button>
+<div id="tc"><button id="bt" class="tbtn" aria-label="mirar alvo">⌖</button><button id="br" class="tbtn" aria-label="reiniciar">↺</button><button id="bf" class="tbtn" aria-label="tela cheia">⛶</button></div>
+<div id="ov"><h1>ELYTRA</h1><p>Voe baixo sobre a Terra e atravesse os anéis: cada um dá tempo. Anéis seguidos formam combo; passar no centro dá bônus PERFEITO.<br><span class="pc">Mouse/arrastar ou WASD: apontar · ESPAÇO: foguete · R: reiniciar.</span><span class="tc">Arraste um dedo na tela: apontar · segure ▲: foguete · ⌖ alvo · ↺ reiniciar · ⛶ tela cheia.</span> Bater no chão rápido custa 3 s.</p>
+<p>Cada planeta tem sua dificuldade (cor) e seu jeito de pegar o anel:<br>
+<span style="color:#44ddff">● Terra e Lua · normal</span> · <span style="color:#ffd740">● Mercúrio (só abre a intervalos), Marte (poeira balança)</span><br>
+<span style="color:#ff8a1f">● Vênus (abre e fecha), Saturno (anéis em círculo)</span> · <span style="color:#ff3b3b">● Júpiter (vento, anéis se apagam), Urano (anéis girando)</span><br>
+<span style="color:#c13bff">● Netuno · impossível: vendaval, minúsculos, giram, pulsam e somem</span><br>
+<span style="color:#ffb050">☀ Sol: voe até ele com a dobra (T para mirar). Calor extremo drena o tempo, e tocar a superfície derrete a nave!</span><br>8 pilotos IA aprendem quais mundos rendem mais, viajam entre planetas e disputam o placar com você.</p>
+<p>No espaço, segure o foguete 1 s para ligar a hipervelocidade: você pilota livre, mira onde quiser e a nave freia sozinha perto dos planetas. T trava um alvo (marcador na tela), X sai.<br>Lua, Mercúrio, Vênus, Marte, Júpiter, Saturno, Urano e Netuno têm gravidade e pouso.</p><p><span class="pc">Clique</span><span class="tc">Toque</span> para voar</p></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="js/config.js"></script>
+<script src="js/utils.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/scene.js"></script>
+<script src="js/terrain.js"></script>
+<script src="js/particles.js"></script>
+<script src="js/weather.js"></script>
+<script src="js/planetas.js"></script>
+<script src="js/space.js"></script>
+<script src="js/rings.js"></script>
+<script src="js/boosts.js"></script>
+<script src="js/cosmos.js"></script>
+<script src="js/bots.js"></script>
+<script src="js/game.js"></script>
+</body></html>
