@@ -24,7 +24,11 @@ const Jogo = (() => {
     infl = 1, rk = 0, hiper = false, visitados = new Set(), nTr = 0, timer = 30, combo = 0, comboT = 0, impT = 0, tickT = 0, chama = 0, ema = 16.7, pr = Cena.coarse ? Math.min(Cena.prMax, 1.25) : 1, tAdj = 0, tUp = 0, Pprev = null, bank = 0, yawAcc = 0;
   const info = { rho: 1, up: V(), cor: terra.sky, terra: true };
   const setT = (el, t) => { if (el._t !== t) { el._t = t; el.textContent = t; } }; // evita reflow do DOM quando nada mudou
-  const vtmp = V(), tmp2 = V(), tmp3 = V(); let avisoP = null, sunHeat = 0, zonaOn = false, atrasT = 0;
+  const vtmp = V(), tmp2 = V(), tmp3 = V(), rV = V(), qB2 = new THREE.Quaternion(); let fitaE = null, fitaD = null; let avisoP = null, sunHeat = 0, zonaOn = false, atrasT = 0;
+  // ---- preferências (salvas no aparelho)
+  const cfg = Object.assign({ giro: false, giroSens: 1, invY: false, fp: false, mudo: false, visuais: false, vibra: true },
+    (() => { try { return JSON.parse(localStorage.getItem('elytraCfg') || '{}'); } catch (_) { return {}; } })());
+  const salvarCfg = () => { try { localStorage.setItem('elytraCfg', JSON.stringify(cfg)); } catch (_) {} };
   try { best = +localStorage.getItem('elytraBest') || 0; } catch (_) {}
   $('rec').textContent = best;
 
@@ -40,7 +44,7 @@ const Jogo = (() => {
   function olhar(d, up, out) { m4.lookAt(Z0, d, up); return out.setFromRotationMatrix(m4); }
   function respawn() { // voando baixo sobre a Terra, já contornando o globo
     dirC.set(1, 0, 0); pos.copy(CE).addScaledVector(dirC, terra.R + Planetas.alturaTerra(1, 0, 0) + 110);
-    olhar(tmp.set(0, 0, -1), dirC, q); camQ.copy(q); speed = 40; Pprev = null; calor = 0; nTr = 0; hiper = false;
+    olhar(tmp.set(0, 0, -1), dirC, q); camQ.copy(q); speed = 40; Pprev = null; calor = 0; trilhaReset(); hiper = false;
     nose.set(0, 0, -1).applyQuaternion(q); vel.copy(nose).multiplyScalar(speed);
     Aneis.reiniciar(pos, vel);
   }
@@ -50,7 +54,10 @@ const Jogo = (() => {
   addEventListener('mouseup', e => { if (e.button === 2) mouseR = 0; down = false; });
   addEventListener('mousemove', e => { if (started && (document.pointerLockElement || down)) guiar(e.movementX, e.movementY, .0022); });
   addEventListener('contextmenu', e => e.preventDefault());
-  addEventListener('keydown', e => { keys[e.code] = 1; if (e.code === 'Space') e.preventDefault(); if (e.code === 'KeyR' && started) respawn(); if (e.code === 'KeyT' && started) alvoT(); });
+  addEventListener('keydown', e => { keys[e.code] = 1; if (e.code === 'Space') e.preventDefault(); if (e.code === 'KeyR' && started) respawn(); if (e.code === 'KeyT' && started) alvoT();
+    if (e.code === 'KeyV' && started) mudarFp();
+    if (e.code === 'KeyM') mudarSom();
+    if (e.code === 'KeyO') opcoes($('cfg').style.display === 'none'); });
   addEventListener('keyup', e => keys[e.code] = 0);
   // Toque: um dedo livre aponta a nave (rastreado pelo id, então segurar o foguete com o outro dedo não atrapalha)
   let sid = null, slt = null;
@@ -70,7 +77,49 @@ const Jogo = (() => {
   };
   let wl = null; const manterTela = async () => { try { if (navigator.wakeLock && !wl) { wl = await navigator.wakeLock.request('screen'); wl.addEventListener('release', () => wl = null); } } catch (_) {} };
   document.addEventListener('visibilitychange', () => { if (!document.hidden && started) manterTela(); });
-  const vibra = ms => { if (Cena.coarse && navigator.vibrate) try { navigator.vibrate(ms); } catch (_) {} };
+  const vibra = ms => { if (Cena.coarse && cfg.vibra && navigator.vibrate) try { navigator.vibrate(ms); } catch (_) {} };
+  // ---- giroscópio: girar o celular gira a nave (como uma janela). Usa a velocidade de rotação, então não precisa calibrar.
+  let gx = 0, gy = 0, gVisto = false;
+  const onMotion = e => {
+    const r = e.rotationRate; if (!r) return; gVisto = true;
+    const ang = ((((screen.orientation && typeof screen.orientation.angle === 'number') ? screen.orientation.angle : (window.orientation || 0)) % 360) + 360) % 360;
+    const b = r.beta || 0, g = r.gamma || 0; let cima, dir; // taxas em torno do eixo vertical e do horizontal DA TELA (graus/s)
+    if (ang === 90) { cima = b; dir = -g; } else if (ang === 270) { cima = -b; dir = g; } else if (ang === 180) { cima = -g; dir = -b; } else { cima = g; dir = b; }
+    gx = cima * Math.PI / 180; gy = dir * Math.PI / 180;
+  };
+  async function giroLigar(on) {
+    if (!on) { removeEventListener('devicemotion', onMotion); gx = gy = 0; cfg.giro = false; return false; }
+    if (typeof DeviceMotionEvent === 'undefined') { Boosts.mostrar('giroscópio indisponível neste aparelho'); return false; }
+    try {
+      if (typeof DeviceMotionEvent.requestPermission === 'function') { // iPhone/iPad: precisa pedir permissão num toque
+        if (await DeviceMotionEvent.requestPermission() !== 'granted') { Boosts.mostrar('permissão do giroscópio negada'); return false; }
+      }
+    } catch (_) { Boosts.mostrar('não foi possível ativar o giroscópio'); return false; }
+    gVisto = false; addEventListener('devicemotion', onMotion); cfg.giro = true;
+    setTimeout(() => { if (cfg.giro && !gVisto) Boosts.mostrar('o giroscópio não respondeu (o site precisa estar em HTTPS)'); }, 2200);
+    return true;
+  }
+  function aplicarCfg() {
+    AudioFX.mutar(cfg.mudo); Feedback.modo(cfg.visuais || cfg.mudo);
+    $('bs').textContent = cfg.mudo ? '🔇' : '🔊'; $('bv').classList.toggle('on', cfg.fp); $('bg').classList.toggle('on', cfg.giro);
+    $('cFp').checked = cfg.fp; $('cSom').checked = !cfg.mudo; $('cVis').checked = cfg.visuais; $('cGiro').checked = cfg.giro;
+    $('cSens').value = cfg.giroSens; $('cInv').checked = cfg.invY; $('cVib').checked = cfg.vibra; salvarCfg();
+  }
+  const mudarFp = () => { cfg.fp = !cfg.fp; aplicarCfg(); Boosts.mostrar(cfg.fp ? 'primeira pessoa' : 'terceira pessoa'); };
+  const mudarSom = () => { cfg.mudo = !cfg.mudo; aplicarCfg(); Boosts.mostrar(cfg.mudo ? 'sem som · indicadores visuais ligados' : 'som ligado'); };
+  const mudarGiro = async () => { const ok = await giroLigar(!cfg.giro); if (ok) Boosts.mostrar('giroscópio ligado'); aplicarCfg(); };
+  const opcoes = on => { $('cfg').style.display = on ? 'flex' : 'none'; if (on) { try { document.exitPointerLock(); } catch (_) {} } };
+  $('bv').onclick = mudarFp; $('bs').onclick = mudarSom; $('bg').onclick = mudarGiro; $('bo').onclick = () => opcoes($('cfg').style.display === 'none');
+  $('cFecha').onclick = () => opcoes(false);
+  $('cFp').onchange = e => { cfg.fp = e.target.checked; aplicarCfg(); };
+  $('cSom').onchange = e => { cfg.mudo = !e.target.checked; aplicarCfg(); };
+  $('cVis').onchange = e => { cfg.visuais = e.target.checked; aplicarCfg(); };
+  $('cGiro').onchange = async e => { await giroLigar(e.target.checked); aplicarCfg(); };
+  $('cSens').oninput = e => { cfg.giroSens = +e.target.value; salvarCfg(); };
+  $('cInv').onchange = e => { cfg.invY = e.target.checked; aplicarCfg(); };
+  $('cVib').onchange = e => { cfg.vibra = e.target.checked; aplicarCfg(); };
+  if (cfg.giro) { if (typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function') cfg.giro = false; else addEventListener('devicemotion', onMotion); }
+  aplicarCfg();
   $('ov').onclick = () => { started = true; AudioFX.destravar(); $('ov').style.display = 'none'; manterTela(); try { ren.domElement.requestPointerLock(); } catch (_) {} };
 
   // chamas 3D (propulsor e reentrada) presas à nave
@@ -81,35 +130,63 @@ const Jogo = (() => {
   bolha.position.z = -1.2; Terreno.eu.add(chamaA, chamaB, plasmaA, plasmaB, bolha);
   function fogos(boost) {
     const f = .85 + Math.random() * .3;
-    chamaA.visible = chamaB.visible = boost; chamaA.material.opacity = .7; chamaB.material.opacity = .9; chamaA.scale.set(f, f, f); chamaB.scale.set(f, f, f * 1.1);
+    chamaA.visible = chamaB.visible = boost; chamaA.material.opacity = .45; chamaB.material.opacity = .6; chamaA.scale.set(f * .6, f * .6, f * .65); chamaB.scale.set(f * .6, f * .6, f * .7);
     const on = calor > .03; plasmaA.visible = plasmaB.visible = bolha.visible = on;
     if (on) { plasmaA.material.opacity = calor * .55; plasmaB.material.opacity = calor * .7; bolha.material.opacity = calor * .5;
       plasmaA.scale.set(f, f, f * (.6 + calor)); plasmaB.scale.set(f, f, f * (.6 + calor)); bolha.scale.setScalar((.8 + calor * .5) * f); }
   }
-  // rasto: fita que gira para a câmera e some pela ponta
-  const NT = 40, hist = Array.from({ length: NT }, () => V()), tgeo = new THREE.BufferGeometry(), tP = new Float32Array(NT * 6), tC = new Float32Array(NT * 6), idx = [];
-  for (let i = 0; i < NT - 1; i++) { const a = i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
-  tgeo.setAttribute('position', new THREE.BufferAttribute(tP, 3)); tgeo.setAttribute('color', new THREE.BufferAttribute(tC, 3)); tgeo.setIndex(idx);
-  const trilhaM = new THREE.Mesh(tgeo, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false }));
-  trilhaM.frustumCulled = false; scene.add(trilhaM);
-  const tcol = new THREE.Color(.3, .8, 1), tAlvo = new THREE.Color(), sideV = V(), tanV = V(), toC = V();
-  function trilha(dt, boost, warp) {
-    trilhaM.visible = !warp; if (warp) { nTr = 0; return; }
-    tmp.copy(pos).addScaledVector(nose, -3.5);
-    if (!nTr || tmp.distanceToSquared(hist[0]) > 9) { const h = hist.pop(); h.copy(tmp); hist.unshift(h); nTr = Math.min(NT, nTr + 1); } else hist[0].copy(tmp);
-    if (calor > .1) tAlvo.setRGB(1, .3, .08); else if (boost) tAlvo.setRGB(1, .55, .15); else tAlvo.setRGB(.3, .8, 1);
-    tcol.lerp(tAlvo, Math.min(1, 6 * dt));
-    const w0 = boost ? 1.8 : 1.1;
+  // Rastros: uma fita em cada ponta de asa (como vórtices). Amostrada por distância (não depende do FPS), afina até sumir,
+  // bordas suaves por textura e largura estável: usa o "lado" da nave e só se vira para a câmera quando não há risco de torcer.
+  const NT = 36, SP2 = 1.3 * 1.3;
+  const tcv = document.createElement('canvas'); tcv.width = 64; tcv.height = 4;
+  { const c = tcv.getContext('2d'), g = c.createLinearGradient(0, 0, 64, 0); g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(.5, 'rgba(255,255,255,1)'); g.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = g; c.fillRect(0, 0, 64, 4); }
+  const tMat = new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(tcv), vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: false }); // mistura normal + alpha por vértice: aparece no céu claro e no escuro
+  const tIdx = []; for (let i = 0; i < NT - 1; i++) { const a = i * 2; tIdx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
+  function mkFita() {
+    const P = new Float32Array(NT * 6), C = new Float32Array(NT * 8), U = new Float32Array(NT * 4), g = new THREE.BufferGeometry();
+    for (let i = 0; i < NT; i++) { const v = i / (NT - 1); U[i * 4] = 0; U[i * 4 + 1] = v; U[i * 4 + 2] = 1; U[i * 4 + 3] = v; }
+    g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('color', new THREE.BufferAttribute(C, 4)); g.setAttribute('uv', new THREE.BufferAttribute(U, 2)); g.setIndex(tIdx);
+    const m = new THREE.Mesh(g, tMat); m.frustumCulled = false; scene.add(m);
+    return { P, C, g, m, n: 0, h: Array.from({ length: NT }, () => ({ p: V(), r: V() })) };
+  }
+  fitaE = mkFita(); fitaD = mkFita();
+  const tcol = new THREE.Color(.82, .95, 1), tAlvo = new THREE.Color(), tipV = V(), rtV = V(), tgV = V(), cmV = V(), scV = V();
+  function trilhaReset() { if (fitaE) fitaE.n = fitaD.n = 0; }
+  function empurra(f, p, r) { // h[0] é a ponta "viva" (acompanha a nave todo quadro); h[1..] são amostras fixas a cada ~1,3 u
+    if (f.n && p.distanceToSquared(f.h[0].p) > 6400) f.n = 0; // teleporte/respawn: recomeça a fita
+    if (!f.n) { f.h[0].p.copy(p); f.h[0].r.copy(r); f.n = 1; return; }
+    if (f.n < 2 || p.distanceToSquared(f.h[1].p) > SP2) { f.h.unshift(f.h.pop()); f.n = Math.min(NT, f.n + 1); }
+    f.h[0].p.copy(p); f.h[0].r.copy(r);
+  }
+  function montaFita(f, w0, inten) {
+    const n = f.n; f.m.visible = n > 1; if (n < 2) return;
     for (let i = 0; i < NT; i++) {
-      const a = hist[Math.min(i, nTr - 1)], b = hist[Math.min(i + 1, nTr - 1)], c0 = hist[Math.max(i - 1, 0)];
-      tanV.copy(c0).sub(b); if (tanV.lengthSq() < 1e-6) tanV.copy(nose); tanV.normalize();
-      toC.copy(cam.position).sub(a); sideV.crossVectors(tanV, toC).normalize();
-      const f = i < nTr ? 1 - i / nTr : 0, w = w0 * f, k = i * 6, cc = f * f * .9;
-      tP[k] = a.x + sideV.x * w; tP[k + 1] = a.y + sideV.y * w; tP[k + 2] = a.z + sideV.z * w;
-      tP[k + 3] = a.x - sideV.x * w; tP[k + 4] = a.y - sideV.y * w; tP[k + 5] = a.z - sideV.z * w;
-      tC[k] = tC[k + 3] = tcol.r * cc; tC[k + 1] = tC[k + 4] = tcol.g * cc; tC[k + 2] = tC[k + 5] = tcol.b * cc;
+      const j = Math.min(i, n - 1), a = f.h[j].p, nx = f.h[Math.max(j - 1, 0)].p, pv = f.h[Math.min(j + 1, n - 1)].p;
+      tgV.copy(nx).sub(pv); if (tgV.lengthSq() < 1e-6) tgV.copy(nose); tgV.normalize();
+      cmV.copy(cam.position).sub(a); const dc = cmV.length() || 1;
+      scV.crossVectors(tgV, cmV); const sl = scV.length() / dc; // seno do ângulo entre a fita e o olhar
+      if (scV.dot(f.h[j].r) < 0) scV.negate();
+      if (sl > 1e-4) scV.multiplyScalar(1 / (sl * dc)); // normaliza
+      const k = Utils.clamp(sl * 3, 0, 1);
+      rtV.copy(f.h[j].r).multiplyScalar(1 - k).addScaledVector(scV, k); if (rtV.lengthSq() < 1e-6) rtV.copy(f.h[j].r); rtV.normalize();
+      const u = j / (n - 1), fade = i < n ? 1 - u : 0, w = w0 * Math.pow(fade, .8), c = fade * fade * inten, o = i * 6;
+      f.P[o] = a.x + rtV.x * w; f.P[o + 1] = a.y + rtV.y * w; f.P[o + 2] = a.z + rtV.z * w;
+      f.P[o + 3] = a.x - rtV.x * w; f.P[o + 4] = a.y - rtV.y * w; f.P[o + 5] = a.z - rtV.z * w;
+      const q4 = i * 8; f.C[q4] = f.C[q4 + 4] = tcol.r; f.C[q4 + 1] = f.C[q4 + 5] = tcol.g; f.C[q4 + 2] = f.C[q4 + 6] = tcol.b; f.C[q4 + 3] = f.C[q4 + 7] = c;
     }
-    tgeo.attributes.position.needsUpdate = tgeo.attributes.color.needsUpdate = true;
+    f.g.attributes.position.needsUpdate = f.g.attributes.color.needsUpdate = true;
+  }
+  function trilha(dt, boost, warp) {
+    if (warp) { fitaE.m.visible = fitaD.m.visible = false; trilhaReset(); return; }
+    rtV.set(1, 0, 0).applyQuaternion(Terreno.eu.quaternion); // lado direito da nave (inclui a inclinação)
+    for (const lado of [-1, 1]) { // ponta de cada asa
+      tipV.set(4.8 * lado, -.15, 2.1).applyQuaternion(Terreno.eu.quaternion).add(pos);
+      empurra(lado < 0 ? fitaE : fitaD, tipV, rtV);
+    }
+    if (calor > .1) tAlvo.setRGB(1, .35, .12); else if (boost) tAlvo.setRGB(1, .72, .32); else tAlvo.setRGB(.82, .95, 1);
+    tcol.lerp(tAlvo, Math.min(1, 6 * dt));
+    const inten = Utils.clamp(speed / 90, .3, 1) * (boost ? .85 : .7), w0 = boost ? .75 : .5; // mais discreto que antes
+    montaFita(fitaE, w0, inten); montaFita(fitaD, w0, inten);
   }
   const rankEl = document.createElement('div');
   rankEl.style.cssText = 'position:fixed;right:10px;top:calc(env(safe-area-inset-top,0px) + 96px);font:600 12px sans-serif;z-index:3;pointer-events:none;text-shadow:0 0 4px #000;text-align:right;line-height:1.35';
@@ -122,13 +199,20 @@ const Jogo = (() => {
   function atualizarCamera(dt) {
     Terreno.eu.position.copy(pos);
     qB.setFromAxisAngle(Za, bank); Terreno.eu.quaternion.copy(q).multiply(qB);
-    camQ.slerp(q, Math.min(1, 10 * dt));
-    tmp.set(0, 3.5, 13 + Math.min(speed * .05, 8)).applyQuaternion(camQ);
-    cam.quaternion.copy(camQ); cam.position.copy(pos).add(tmp);
+    Terreno.eu.visible = !cfg.fp;
+    if (cfg.fp) { // primeira pessoa: câmera na cabeça, acompanha parte da inclinação; avatar escondido (as fitas das asas continuam)
+      qB2.setFromAxisAngle(Za, bank * .6); cam.quaternion.copy(q).multiply(qB2); camQ.copy(q);
+      tmp.set(0, .7, -1.8).applyQuaternion(cam.quaternion); cam.position.copy(pos).add(tmp);
+    } else {
+      camQ.slerp(q, Math.min(1, 10 * dt));
+      tmp.set(0, 3.5, 13 + Math.min(speed * .05, 8)).applyQuaternion(camQ);
+      cam.quaternion.copy(camQ); cam.position.copy(pos).add(tmp);
+    }
     for (const c of corpos) { // câmera nunca entra no terreno nem nos mundos
       const d = cam.position.distanceTo(c.mesh.position);
       if (d < c.R + 200) { dirC.copy(cam.position).sub(c.mesh.position).multiplyScalar(1 / d); const rs = superf(c, dirC) + 4; if (d < rs) cam.position.copy(c.mesh.position).addScaledVector(dirC, rs); }
     }
+    Feedback.aplicar(dt, cam); // tremida de câmera + vinheta de alerta
   }
   function bonus(txt, n) {
     count += n; if (count > best) { best = count; $('rec').textContent = best; try { localStorage.setItem('elytraBest', best); } catch (_) {} }
@@ -139,14 +223,14 @@ const Jogo = (() => {
     combo = comboT > 0 ? combo + 1 : 1; comboT = 5;
     timer = Math.min(40, timer + Math.max(2.5, 6 - nivel0 * .35) * (1 + .3 * tr) + (perfeito ? 1.5 : 0)); // anel difícil dá mais tempo; no centro, mais ainda
     count += pts + (combo % 5 === 0 ? 1 : 0) + (perfeito ? 1 : 0);
-    vibra(perfeito ? 35 : 18);
+    vibra(perfeito ? 35 : 18); Feedback.acerto(Aneis.CSS[tr], pts + (perfeito ? 1 : 0), perfeito, combo);
     if (tr > 0 || perfeito) Boosts.mostrar((perfeito ? 'PERFEITO · ' : '') + Aneis.NOMES[tr] + ' +' + (pts + (perfeito ? 1 : 0))); else if (combo % 5 === 0) Boosts.mostrar('combo ×' + combo);
     Aneis.nivel = Math.floor(count / 10); Aneis.fac = Math.max(.5, 1 - Aneis.nivel * .06);
     speed = Math.min(speed + 14, Boosts.tem('nitro') ? Config.velMaxEspaco : Config.velMax);
     for (let k = 0; k < 2; k++) { tmp.set(Math.random() - .5, Math.random() - .5, Math.random() - .5).multiplyScalar(60).add(r.p); Faiscas.estouro(tmp, 16, Math.random(), 22); }
     AudioFX.anel(combo);
     if (Math.floor(count / 10) > Math.floor(antes / 10)) { AudioFX.nivel(); Boosts.mostrar('nível ' + (1 + Math.floor(count / 10))); }
-    if (Math.floor(count / Config.aneisParaBoost) > Math.floor(antes / Config.aneisParaBoost)) { Boosts.sortear(); Faiscas.estouro(r.p, 40, Math.random(), 30); }
+    if (Math.floor(count / Config.aneisParaBoost) > Math.floor(antes / Config.aneisParaBoost)) { Boosts.sortear(); Feedback.boost(); Faiscas.estouro(r.p, 40, Math.random(), 30); }
     if (count > best) { best = count; $('rec').textContent = best; try { localStorage.setItem('elytraBest', best); } catch (_) {} }
     $('n').textContent = count;
     Aneis.consumir(r); atrasT = 0; // se era o anel de recuperação, a cadeia nova nasce em sequência à frente
@@ -157,11 +241,12 @@ const Jogo = (() => {
   function errou(txt, custo, r) {
     if (custo) timer -= custo;
     combo = 0; comboT = 0; atrasT = 0; Boosts.mostrar(txt); AudioFX.bate(); vibra(custo ? [40, 30, 40] : 25);
+    Feedback.erro(custo);
     if (r) Faiscas.estouro(r.p, 14, .0, 14);
     Aneis.recuperar(pos, nose, vel, speed);
   }
   function fim(msg) {
-    AudioFX.falha(); Boosts.mostrar((msg || 'tempo esgotado') + ' · ' + count + ' anéis');
+    AudioFX.falha(); Feedback.impacto(1); Boosts.mostrar((msg || 'tempo esgotado') + ' · ' + count + ' anéis');
     count = 0; $('n').textContent = 0; timer = 30; combo = 0; Aneis.nivel = 0; Aneis.fac = 1; respawn();
   }
   function update(dt, t) {
@@ -172,6 +257,7 @@ const Jogo = (() => {
     if (keys.KeyD || keys.ArrowRight) yaw(-1.6 * kf * dt);
     if (keys.KeyW || keys.ArrowUp) pitch(-1.2 * kf * dt);
     if (keys.KeyS || keys.ArrowDown) pitch(1.2 * kf * dt);
+    if (cfg.giro && started) { const dz = .04; if (Math.abs(gx) > dz) yaw(gx * 1.5 * cfg.giroSens * kf * dt); if (Math.abs(gy) > dz) pitch(gy * (cfg.invY ? -1 : 1) * 1.5 * cfg.giroSens * kf * dt); }
     const boost = !!(keys.Space || keys.ShiftLeft || keys.ShiftRight || mouseR || tb || Boosts.tem('turbo'));
     // mundo mais próximo: ar, céu, altitude, "para cima" local
     let P = terra, pa = 1e18, pd = 1;
@@ -201,10 +287,10 @@ const Jogo = (() => {
     travado = hiper; pousado = false;
     if (started && !hiper) { // relógio: cada anel dá tempo; sem tempo, recomeça
       timer -= dt * (1 + sunHeat * 1.6); impT -= dt; comboT = Math.max(0, comboT - dt); if (!comboT) combo = 0;
-      if (timer < 8 && timer > 0) { tickT -= dt; if (tickT <= 0) { tickT = timer < 4 ? .4 : .8; AudioFX.tick(); } }
+      if (timer < 8 && timer > 0) { tickT -= dt; if (tickT <= 0) { tickT = timer < 4 ? .4 : .8; AudioFX.tick(); Feedback.tique(timer < 4); } }
       if (timer <= 0) fim();
     }
-    AudioFX.carga(!hiper && boost && livre ? Math.min(1, boostSeg / Config.warpCarga) : -1);
+    { const fc = !hiper && boost && livre ? Math.min(1, boostSeg / Config.warpCarga) : -1; AudioFX.carga(fc); Feedback.carga(fc); }
     if (hiper) { // VIAGEM LIVRE: você pilota; o limite de velocidade cai com a distância ao chão (freio automático)
       const vLim = Utils.clamp(alt * .9, 240, 20000);
       speed = Math.min(speed * Math.exp(1.3 * dt), vLim);
@@ -243,7 +329,7 @@ const Jogo = (() => {
         if (dd < rs && c.sol) { fim('derreteu no Sol'); break; }
         if (dd < rs) {
           pos.copy(c.mesh.position).addScaledVector(dirC, rs); pousado = true;
-          if (speed > 45) { Faiscas.estouro(pos, 40, .08, 14); speed = 45; if (impT <= 0) { impT = .6; timer -= 3; AudioFX.bate(); } }
+          if (speed > 45) { Faiscas.estouro(pos, 40, .08, 14); speed = 45; if (impT <= 0) { impT = .6; timer -= 3; AudioFX.bate(); Feedback.impacto(.8); } }
           else if (!boost) speed += (13 - speed) * Math.min(1, 2 * dt); // táxi no chão
           if (nose.dot(dirC) < .05) giro(Xa, 1.5 * dt); // o nariz sobe sozinho: não cava o chão
         }
@@ -287,7 +373,8 @@ const Jogo = (() => {
     Bots.atualizar(dt, t, pos); if ((++rk & 15) === 0) { const peq = innerHeight < 480 || innerWidth < 640; rankEl.style.fontSize = peq ? '10px' : '12px'; rankEl.style.top = 'calc(env(safe-area-inset-top,0px) + ' + (peq ? 70 : 96) + 'px)'; rankEl.innerHTML = Bots.placar(count, peq ? 5 : 9); }
     bank += (Utils.clamp(dt > 0 ? yawAcc / dt * .22 : 0, -.7, .7) - bank) * Math.min(1, 5 * dt);
     atualizarCamera(dt); trilha(dt, boost, hiper);
-    cam.fov += ((hiper ? 100 : 70 + (speed - 24) * .22) - cam.fov) * Math.min(1, 3 * dt); cam.updateProjectionMatrix();
+    Feedback.seq(count % Config.aneisParaBoost, Config.aneisParaBoost, combo); rV.set(1, 0, 0).applyQuaternion(cam.quaternion); Feedback.vento(Aneis.ventoF, vtmp.dot(rV));
+    cam.fov += ((hiper ? 100 : 70 + (speed - 24) * .22 + (cfg.fp ? 12 : 0)) - cam.fov) * Math.min(1, 3 * dt); cam.updateProjectionMatrix();
     // HUD
     if (hiper) { setT($('sp'), (speed / Config.warpVel).toFixed(1) + 'c'); setT($('un'), 'luz'); }
     else { setT($('sp'), Math.round(speed * 3.6 / 1.5)); setT($('un'), 'km/h'); }

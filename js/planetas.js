@@ -135,28 +135,32 @@ float a=pow(f,2.4)*uInt*(.3+.7*l+.35*tw);vec3 c=mix(uCor*(.45+.75*l),vec3(1.,.5,
     const MAXI = lite ? 1500 : 3200, NC = lite ? 90 : 170;
     const uni = THREE.UniformsUtils.merge([THREE.UniformsLib.fog]); uni.uSol = uSol; uni.uMaxD = { value: 1e9 }; // uSol compartilhado: não clonar
     const mat = new THREE.ShaderMaterial({ uniforms: uni, transparent: true, depthWrite: false, fog: true,
-      vertexShader: `uniform float uMaxD;attribute vec4 aS;varying vec2 vUv;varying vec3 vC,vCen;varying float vSeed,vH,vD;
+      vertexShader: `uniform float uMaxD;attribute vec4 aS;varying vec2 vUv;varying vec3 vC,vCen;varying float vSeed,vH,vD,vSz;
 #include <fog_pars_vertex>
 void main(){vec3 c=(modelMatrix*instanceMatrix*vec4(0.,0.,0.,1.)).xyz;vC=c;vCen=(modelMatrix*vec4(0.,0.,0.,1.)).xyz;
 vec3 rt=vec3(viewMatrix[0][0],viewMatrix[1][0],viewMatrix[2][0]),up=vec3(viewMatrix[0][1],viewMatrix[1][1],viewMatrix[2][1]);
-vUv=position.xy;vSeed=aS.y;vH=aS.z;vec3 w=c+(rt*position.x+up*position.y)*aS.x;
+vUv=position.xy;vSeed=aS.y;vH=aS.z;vSz=aS.x;vec3 w=c+(rt*position.x+up*position.y)*aS.x;
 vec4 mvPosition=viewMatrix*vec4(w,1.);vD=length(mvPosition.xyz);gl_Position=vD>uMaxD?vec4(2.,2.,2.,1.):projectionMatrix*mvPosition; // além da névoa: nem rasteriza
 #include <fog_vertex>
 }`,
-      fragmentShader: `precision highp float;uniform vec3 uSol;varying vec2 vUv;varying vec3 vC,vCen;varying float vSeed,vH,vD;
+      fragmentShader: `precision highp float;uniform vec3 uSol;varying vec2 vUv;varying vec3 vC,vCen;varying float vSeed,vH,vD,vSz;
 #include <fog_pars_fragment>
-float h2(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
-float n2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h2(i),h2(i+vec2(1.,0.)),f.x),mix(h2(i+vec2(0.,1.)),h2(i+vec2(1.,1.)),f.x),f.y);}
+float h3(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
+float n3(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);
+return mix(mix(mix(h3(i),h3(i+vec3(1.,0.,0.)),f.x),mix(h3(i+vec3(0.,1.,0.)),h3(i+vec3(1.,1.,0.)),f.x),f.y),mix(mix(h3(i+vec3(0.,0.,1.)),h3(i+vec3(1.,0.,1.)),f.x),mix(h3(i+vec3(0.,1.,1.)),h3(i+vec3(1.,1.,1.)),f.x),f.y),f.z);}
 void main(){float r2=dot(vUv,vUv);if(r2>1.)discard;
-vec2 q=vUv*1.7+vSeed*37.;float n=n2(q)*.55+n2(q*2.1+7.)*.3+n2(q*4.3+3.)*.15;
-float a=smoothstep(1.,.2,sqrt(r2)+(n-.5)*.75);if(a<.02)discard;
+// o puff é uma ESFERA de verdade: normal e ponto da superfície em coordenadas do MUNDO. Ruído e luz não dependem de como a câmera gira
+vec3 rt=vec3(viewMatrix[0][0],viewMatrix[1][0],viewMatrix[2][0]),up=vec3(viewMatrix[0][1],viewMatrix[1][1],viewMatrix[2][1]),fw=vec3(viewMatrix[0][2],viewMatrix[1][2],viewMatrix[2][2]);
+vec3 N=normalize(rt*vUv.x+up*vUv.y+fw*sqrt(1.-r2));
+vec3 W=vC+N*vSz;
+float n=n3(W*.028+vSeed*19.)*.6+n3(W*.07+3.)*.28+n3(W*.17)*.12;
+float a=smoothstep(1.,.25,sqrt(r2)+(n-.5)*.62);if(a<.02)discard;
 a*=smoothstep(40.,190.,vD);
-vec3 nv=normalize(vec3(vUv,sqrt(max(1.-r2,0.))));
-vec3 Ls=normalize((viewMatrix*vec4(uSol,0.)).xyz);float lam=dot(nv,Ls)*.5+.5;
 vec3 Rr=normalize(vC-vCen);float nl=dot(Rr,uSol),day=smoothstep(-.1,.28,nl);
-float vol=.64+.36*(.55*(.35+.65*vH)+.45*lam)*(.92+.08*n);
-vec3 dayC=mix(vec3(.58,.66,.82),vec3(1.,.99,.96),vol);
-vec3 nightC=mix(vec3(.05,.07,.14),vec3(.14,.17,.27),.5*vH+.5*lam*.5);
+float lam=dot(N,uSol)*.5+.5;
+float vol=.6+.4*clamp(.6*lam+.4*(.3+.7*vH),0.,1.)+(n-.5)*.1;
+vec3 dayC=mix(vec3(.6,.68,.84),vec3(1.,.99,.96),vol);
+vec3 nightC=mix(vec3(.05,.07,.14),vec3(.14,.17,.27),.5*vH+.25*lam);
 vec3 c=mix(nightC,dayC,day);
 c+=vec3(.9,.4,.14)*exp(-pow(nl*5.,2.))*lam*.5;
 gl_FragColor=vec4(c,a*.92);

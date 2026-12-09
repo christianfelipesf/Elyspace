@@ -17,7 +17,16 @@
 <div id="fogo"></div>
 <div id="ar"></div>
 <button id="b" class="tbtn" aria-label="foguete">▲</button>
-<div id="tc"><button id="bt" class="tbtn" aria-label="mirar alvo">⌖</button><button id="br" class="tbtn" aria-label="reiniciar">↺</button><button id="bf" class="tbtn" aria-label="tela cheia">⛶</button></div>
+<div id="tc"><button id="bt" class="tbtn" aria-label="mirar alvo">⌖</button><button id="br" class="tbtn" aria-label="reiniciar">↺</button><button id="bv" class="tbtn" aria-label="primeira pessoa">👁</button><button id="bg" class="tbtn" aria-label="giroscópio">⟲</button><button id="bs" class="tbtn" aria-label="som">🔊</button><button id="bo" class="tbtn" aria-label="opções">⚙</button><button id="bf" class="tbtn" aria-label="tela cheia">⛶</button></div>
+<div id="cfg" class="tbtn" style="display:none"><b>Opções</b>
+<label><input type="checkbox" id="cFp"> Primeira pessoa <small>(V)</small></label>
+<label><input type="checkbox" id="cSom" checked> Som ligado <small>(M)</small></label>
+<label><input type="checkbox" id="cVis"> Indicadores visuais <small>(automático sem som)</small></label>
+<label class="so-cel"><input type="checkbox" id="cGiro"> Controle por giroscópio</label>
+<label class="so-cel">Sensibilidade do giro <input type="range" id="cSens" min="0.4" max="2.5" step="0.1" value="1"></label>
+<label class="so-cel"><input type="checkbox" id="cInv"> Inverter vertical do giro</label>
+<label class="so-cel"><input type="checkbox" id="cVib" checked> Vibração</label>
+<button id="cFecha" class="tbtn">fechar</button></div>
 <div id="ov"><h1>ELYTRA</h1><p>Voe baixo sobre a Terra e atravesse os anéis: cada um dá tempo. Anéis seguidos formam combo; passar no centro dá bônus PERFEITO.<br><span class="pc">Mouse/arrastar ou WASD: apontar · ESPAÇO: foguete · R: reiniciar.</span><span class="tc">Arraste um dedo na tela: apontar · segure ▲: foguete · ⌖ alvo · ↺ reiniciar · ⛶ tela cheia.</span> Bater no chão rápido custa 3 s.</p>
 <p>Cada planeta tem sua dificuldade (cor) e seu jeito de pegar o anel:<br>
 <span style="color:#44ddff">● Terra e Lua · normal</span> · <span style="color:#ffd740">● Mercúrio (só abre a intervalos), Marte (poeira balança)</span><br>
@@ -39,5 +48,6 @@
 <script src="js/boosts.js"></script>
 <script src="js/cosmos.js"></script>
 <script src="js/bots.js"></script>
+<script src="js/feedback.js"></script>
 <script src="js/game.js"></script>
 </body></html>

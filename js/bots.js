@@ -21,6 +21,7 @@ const Bots = (() => {
   const tierDe = c => Aneis.perfilDe(c).t, nomeDe = c => c.nome || 'sistema distante';
   // feed de eventos (canto inferior esquerdo)
   const feedEl = document.createElement('div');
+  feedEl.id = 'feed';
   feedEl.style.cssText = 'position:fixed;left:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 70px);font:600 11px sans-serif;z-index:3;pointer-events:none;text-shadow:0 0 4px #000;line-height:1.5;max-width:60vw';
   document.body.appendChild(feedEl);
   function feed(txt, cor) {

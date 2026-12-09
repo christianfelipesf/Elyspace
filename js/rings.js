@@ -38,7 +38,7 @@ const Aneis = (() => {
   }
   const lista = [], ultimoP = new THREE.Vector3(), ultimoD = new THREE.Vector3(0, 0, -1);
   const rel = new THREE.Vector3(), eixo = new THREE.Vector3(), np = new THREE.Vector3(), nd = new THREE.Vector3(),
-    u0 = new THREE.Vector3(), side = new THREE.Vector3(), up2 = new THREE.Vector3(), pf = new THREE.Vector3(), r2 = new THREE.Vector3(), tv = new THREE.Vector3(), tw = new THREE.Vector3();
+    u0 = new THREE.Vector3(), side = new THREE.Vector3(), up2 = new THREE.Vector3(), pf = new THREE.Vector3(), r2 = new THREE.Vector3(), tv = new THREE.Vector3(), tw = new THREE.Vector3(), dirN = new THREE.Vector3(), dn2 = new THREE.Vector3();
   const api = { corpos: [], nivel: 0, fac: 1, ventoF: 0 };
   let passo = 0, manobra = 'reto', restante = 4, agora = 0, recuperando = false;
   const saindo = []; // anéis em animação de saída
@@ -52,10 +52,26 @@ const Aneis = (() => {
   // facil: anel de recuperação, um pouco maior e sem as pegadinhas do mundo (só a cor da dificuldade)
   function emitir(c, pf0, atraso, facil) {
     const m = new THREE.Mesh(geo, mats[pf0.t][0]), esc = pf0.esc * api.fac * (facil ? 1.25 : 1), f = facil ? 0 : 1;
-    m.position.copy(pf); m.scale.setScalar(.001); m.visible = false; m.lookAt(tv.copy(pf).add(nd)); scene.add(m);
-    lista.push({ m, p: pf.clone(), base: pf.clone(), corpo: c, off: c ? pf.clone().sub(c.mesh.position) : null, dp: new THREE.Vector3(), side: side.clone(), up: up2.clone(), d: nd.clone(), d0: nd.clone(), pd: null, tier: pf0.t, esc, escAtual: esc,
+    const uref = c ? pf.clone().sub(c.mesh.position).normalize() : new THREE.Vector3(0, 1, 0); // "para cima" local (radial do mundo)
+    const sdv = new THREE.Vector3().crossVectors(dirN, uref); if (sdv.lengthSq() < 1e-4) sdv.copy(side); sdv.normalize();
+    const upv = new THREE.Vector3().crossVectors(sdv, dirN).normalize();
+    m.position.copy(pf); m.scale.setScalar(.001); m.visible = false; m.lookAt(tv.copy(pf).add(dirN)); scene.add(m);
+    lista.push({ m, p: pf.clone(), base: pf.clone(), corpo: c, off: c ? pf.clone().sub(c.mesh.position) : null, dp: new THREE.Vector3(), side: sdv, up: upv, d: dirN.clone(), d0: dirN.clone(), dIn: dirN.clone(), uref,
+      jy: facil ? 0 : (Math.random() - .5) * .8, jp: facil ? 0 : (Math.random() - .5) * (Math.random() < .25 ? 1.5 : .7), pd: null, tier: pf0.t, esc, escAtual: esc,
       mov: f * (pf0.mov || 0), pulso: f * (pf0.pulso || 0), pisca: f * (pf0.pisca || 0), orbita: f * (pf0.orbita || 0), gira: f * (pf0.gira || 0), vida: f * (pf0.vida || 0), facil: !!facil, ap0: null, atraso: atraso || 0,
       aberto: true, rest: null, nasc: null, freq: (1 + Math.random() * .6) * (pf0.t >= 4 ? 1.6 : 1), ph: Math.random() * 6.28 });
+  }
+  // O anel acompanha o caminho: a normal vira a média da direção de chegada e de saída (e ganha uma pequena variação), então
+  // os anéis inclinam em curvas, descem/sobem em ondas e ficam virados para cima ou para o lado em loops, como túneis.
+  function alinhar(prev, pnew) {
+    tv.copy(pnew).sub(prev.base).normalize();
+    dn2.copy(prev.dIn).add(tv); if (dn2.lengthSq() < 1e-4) dn2.copy(tv); dn2.normalize();
+    dn2.applyAxisAngle(prev.up, prev.jy).applyAxisAngle(prev.side, prev.jp).normalize();
+    if (dn2.dot(tv) < .72) dn2.lerp(tv, .5).normalize(); // sem exagero: continua de frente para quem vem pelo caminho
+    prev.d0.copy(dn2); prev.d.copy(dn2);
+    prev.side.crossVectors(dn2, prev.uref); if (prev.side.lengthSq() < 1e-4) prev.side.set(1, 0, 0); prev.side.normalize();
+    prev.up.crossVectors(prev.side, dn2).normalize();
+    prev.m.lookAt(tv.copy(prev.p).add(dn2));
   }
   function gerar(atraso) {
     const c = corpoPerto(ultimoP), pf0 = perfilDe(c);
@@ -86,6 +102,8 @@ const Aneis = (() => {
       r2.copy(pf).sub(k.mesh.position);
       { const l2 = r2.length(), mn = piso(k, u0.copy(r2).multiplyScalar(1 / l2)) + 75 + (pf0.orbita ? 40 : 0); if (l2 < mn) pf.copy(k.mesh.position).add(r2.setLength(mn)); }
     }
+    const ult = lista.length ? lista[lista.length - 1] : null;
+    if (ult) { dirN.copy(pf).sub(ult.base).normalize(); alinhar(ult, pf); } else dirN.copy(nd);
     emitir(c, pf0, atraso, false);
     ultimoP.copy(np); ultimoD.copy(nd);
     if (--restante <= 0) { manobra = pf0.est[(Math.random() * pf0.est.length) | 0]; restante = 5 + ((Math.random() * 4) | 0); passo = 0; }
@@ -118,7 +136,7 @@ const Aneis = (() => {
     }
   }
   // raio de passagem: anel inclinado "fecha" a abertura vista pela nave
-  const raioFator = (r, nose) => r.escAtual * (r.gira ? Math.max(.45, Math.abs(nose.dot(r.d))) : 1);
+  const raioFator = (r, nose) => { const c = Math.abs(nose.dot(r.d)); return r.escAtual * (r.gira ? Math.max(.45, c) : .78 + .22 * c); };
   function vento(c, t, nose, radial, out) { // rajadas laterais (só mundos com vento)
     const p = perfilDe(c); out.set(0, 0, 0); api.ventoF = 0;
     if (!p.vento) return out;
@@ -144,7 +162,7 @@ const Aneis = (() => {
       const minR = piso(c, u0) + 75 + (pf0.orbita ? 40 : 0); if (l < minR) np.copy(c.mesh.position).addScaledVector(u0, minR);
     } else u0.set(0, 1, 0);
     side.crossVectors(nd, u0); if (side.lengthSq() < 1e-6) side.set(1, 0, 0); side.normalize(); up2.crossVectors(side, nd).normalize();
-    pf.copy(np); emitir(c, pf0, 0, true);
+    pf.copy(np); dirN.copy(nd); emitir(c, pf0, 0, true);
     ultimoP.copy(np); ultimoD.copy(nd); manobra = 'reto'; restante = 3; passo = 0; recuperando = true;
   }
   // anel acertado: sai da lista; se era o anel de recuperação, nasce a cadeia inteira à frente (em sequência), senão só repõe um

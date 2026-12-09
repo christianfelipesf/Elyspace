@@ -2,13 +2,13 @@
 /* Áudio — tudo sintetizado: motor, vento, carga/entrada/saída da dobra, anéis em escala pentatônica
    que sobe a cada combo (viciante), fanfarra de nível, alerta de tempo e falha. */
 const AudioFX = (() => {
-  let ctx = null, mg, motorG, motorF, ventoG, cargaG, cargaO, cargaF;
+  let ctx = null, mudo = false, mg, motorG, motorF, ventoG, cargaG, cargaO, cargaF;
   const PEN = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24];
   function pronta() {
     if (!ctx) {
       try {
         ctx = new (window.AudioContext || window.webkitAudioContext)();
-        mg = ctx.createGain(); mg.gain.value = .8; mg.connect(ctx.destination); iniciar();
+        mg = ctx.createGain(); mg.gain.value = mudo ? 0 : .8; mg.connect(ctx.destination); iniciar();
       } catch (_) { ctx = null; }
     }
     return ctx;
@@ -42,6 +42,8 @@ const AudioFX = (() => {
   }
   return {
     destravar() { pronta(); },
+    mutar(v) { mudo = !!v; if (mg) mg.gain.setTargetAtTime(mudo ? 0 : .8, ctx.currentTime, .03); },
+    get mudo() { return mudo; },
     // contínuos (chamados todo quadro)
     motor(on, vel) { if (!ctx) return; const t = ctx.currentTime; motorG.gain.setTargetAtTime(on ? .17 : 0, t, .08); motorF.frequency.setTargetAtTime(300 + vel * 3, t, .1); },
     vento(vel, rho) { if (!ctx) return; ventoG.gain.setTargetAtTime(Math.min(.12, vel / 160 * Math.min(1, rho) * .12), ctx.currentTime, .15); },

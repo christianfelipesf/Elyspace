@@ -31,3 +31,19 @@ canvas{display:block}
   #ov{gap:6px;padding:10px}#ov h1{font-size:18px}#ov p{font-size:11px;max-width:92vw}
 }
 @media (max-height:420px){#ov p:nth-of-type(3){display:none}}
+
+#tc{flex-wrap:wrap;max-width:200px}
+#tc .tbtn.on{background:#44ddff55;border-color:#44ddff}
+#cfg{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:20;background:#0a1228ee;border:1px solid #ffffff33;border-radius:12px;padding:14px 18px;color:#fff;font:13px sans-serif;display:flex;flex-direction:column;gap:9px;max-width:88vw;max-height:88vh;overflow:auto}
+#cfg[style*="display: none"]{display:none!important}
+#cfg label{display:flex;align-items:center;gap:8px}
+#cfg small{opacity:.55}
+#cfg input[type=checkbox]{width:18px;height:18px}
+#cfg #cFecha{margin-top:4px;padding:8px;border-radius:8px;border:1px solid #ffffff44;background:#ffffff18;font-size:13px}
+.so-cel{display:none!important}
+@media (pointer:coarse){.so-cel{display:flex!important}}
+@media (pointer:coarse){#tc{bottom:calc(env(safe-area-inset-bottom,0px) + 14px)}}
+
+#tc{max-width:190px;gap:8px}
+#tc .tbtn{width:40px;height:40px;font-size:17px}
+@media (pointer:coarse){#feed{bottom:calc(env(safe-area-inset-bottom,0px) + 112px)!important}}
