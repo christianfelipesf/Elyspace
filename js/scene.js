@@ -6,16 +6,18 @@ const Cena = (() => {
   const coarse = matchMedia('(pointer:coarse)').matches; // celular/tablet
   const prMax = Math.min(window.devicePixelRatio || 1, coarse ? 1.75 : 1.5);
   const ren = new THREE.WebGLRenderer({ antialias: !coarse, powerPreference: 'high-performance' });
-  ren.setPixelRatio(Math.min(prMax, coarse ? 1.25 : 1));
-  ren.setSize(innerWidth, innerHeight);
+  ren.setPixelRatio(Math.min(prMax, coarse ? 1.25 : 1.5));
+  const viewport = () => ({ w: Math.round(window.visualViewport?.width || innerWidth), h: Math.round(window.visualViewport?.height || innerHeight) });
+  const vp = viewport();
+  ren.setSize(vp.w, vp.h);
   document.body.prepend(ren.domElement);
   const CEU = new THREE.Color(0x9ad0f0);
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(CEU);
   scene.fog = new THREE.Fog(CEU.getHex(), 250, 1000); // visibilidade aberta na base
-  const cam = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 1, 1000000);
+  const cam = new THREE.PerspectiveCamera(70, vp.w / vp.h, 1, 1000000);
   cam.rotation.order = 'YXZ';
-  const ajustar = () => { ren.setSize(innerWidth, innerHeight); cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); };
+  const ajustar = () => { const { w, h } = viewport(); ren.setSize(w, h); cam.aspect = w / h; cam.updateProjectionMatrix(); };
   addEventListener('resize', ajustar);
   addEventListener('orientationchange', () => setTimeout(ajustar, 300)); // iOS reporta o tamanho antigo logo após girar
   if (window.visualViewport) visualViewport.addEventListener('resize', ajustar);

@@ -48,6 +48,23 @@ const Terreno = (() => {
   const console_ = barra(1, .34, .12, mold); // console principal
   const pala = barra(1, .07, .3, mold2); // quebra-sol sobre o console
   const faixa = barra(1, .03, .02, linha); // filete luminoso do console
+  const teto = barra(1, 1, .16, mold2), piso = barra(1, 1, .16, mold);
+  const paredeE = barra(1, 1, .16, mold), paredeD = barra(1, 1, .16, mold);
+  // Painel frontal da cabine com uma única abertura de para-brisa arredondada.
+  // A moldura fecha as quinas sem peças triangulares soltas.
+  const molduraForma = new THREE.Shape();
+  molduraForma.moveTo(-1.3, -1.3); molduraForma.lineTo(1.3, -1.3); molduraForma.lineTo(1.3, 1.3);
+  molduraForma.lineTo(-1.3, 1.3); molduraForma.closePath();
+  const aberturaForma = new THREE.Path();
+  aberturaForma.moveTo(-.88, -.9); aberturaForma.lineTo(.88, -.9);
+  aberturaForma.quadraticCurveTo(.96, -.9, .96, -.82); aberturaForma.lineTo(.96, .67);
+  aberturaForma.quadraticCurveTo(.96, .75, .9, .79); aberturaForma.lineTo(.8, .94);
+  aberturaForma.quadraticCurveTo(.76, .99, .69, .99); aberturaForma.lineTo(-.69, .99);
+  aberturaForma.quadraticCurveTo(-.76, .99, -.8, .94); aberturaForma.lineTo(-.9, .79);
+  aberturaForma.quadraticCurveTo(-.96, .75, -.96, .67); aberturaForma.lineTo(-.96, -.82);
+  aberturaForma.quadraticCurveTo(-.96, -.9, -.88, -.9); aberturaForma.closePath();
+  molduraForma.holes.push(aberturaForma);
+  const molduraCanopy = new THREE.Mesh(new THREE.ShapeGeometry(molduraForma), mold2);
   const consE = barra(1, .22, .5, mold2), consD = barra(1, .22, .5, mold2); // consoles laterais
   const montE = barra(.07, 1, .07, mold), montD = barra(.07, 1, .07, mold); // colunas do canopy
   const arcoE = barra(.07, 1, .07, mold), arcoD = barra(.07, 1, .07, mold), arcoC = barra(1, .07, .07, mold); // arco do teto
@@ -56,12 +73,15 @@ const Terreno = (() => {
   const punho = barra(.07, .13, .1, mold2); punho.position.y = .5;
   const gatilho = new THREE.Mesh(new THREE.SphereGeometry(.022, 6, 6), linha); gatilho.position.set(0, .58, -.06);
   manche.add(haste, punho, gatilho);
-  // vidro do canopy: película quase invisível + reflexo diagonal (não tapa a visão)
-  const vidroMat = new THREE.MeshBasicMaterial({ color: 0x9adfff, transparent: true, opacity: .055, depthWrite: false, fog: false, side: THREE.DoubleSide });
-  const vidro = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), vidroMat);
-  const reflexMat = new THREE.MeshBasicMaterial({ color: 0xbff3ff, transparent: true, opacity: .028, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, side: THREE.DoubleSide });
+  // Vidro azul claro: visível contra o céu, mas transparente o bastante para pilotar.
+  const vidroMat = new THREE.MeshBasicMaterial({ color: 0x83dff8, transparent: true, opacity: .14, depthWrite: false, fog: false, side: THREE.DoubleSide });
+  // Para-brisa contínuo até além das quinas do frustum, sem recortes diagonais.
+  const vidro = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), vidroMat);
+  const reflexMat = new THREE.MeshBasicMaterial({ color: 0xbff3ff, transparent: true, opacity: .025, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, side: THREE.DoubleSide });
   const reflexo = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), reflexMat); reflexo.rotation.z = -.5;
   const vidroE = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), vidroMat), vidroD = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), vidroMat);
+  // O jogador está dentro da fuselagem: não mostre as longarinas externas pelas laterais.
+  montE.visible = montD.visible = arcoE.visible = arcoD.visible = arcoC.visible = false;
   // botões do console: cada um com material próprio para poder piscar
   const CORES_BOTAO = [0x44ddff, 0xffb040, 0x51ff9a, 0x44ddff, 0xff5a5a, 0xffb040, 0x44ddff, 0x51ff9a, 0xffb040, 0x44ddff, 0x51ff9a, 0xffb040];
   const botoes = CORES_BOTAO.map((c, i) => {
@@ -83,17 +103,22 @@ const Terreno = (() => {
   const miraMat = new THREE.MeshBasicMaterial({ color: 0x44ddff, fog: false, side: THREE.DoubleSide });
   const mira = new THREE.Mesh(new THREE.TorusGeometry(.09, .01, 6, 24), miraMat);
   const pto = new THREE.Mesh(new THREE.SphereGeometry(.018, 6, 6), miraMat);
-  cock.add(console_, pala, faixa, consE, consD, montE, montD, arcoE, arcoD, arcoC, manche, mira, pto, vidro, reflexo, vidroE, vidroD);
+  cock.add(console_, pala, faixa, teto, piso, paredeE, paredeD, molduraCanopy, consE, consD, montE, montD, arcoE, arcoD, arcoC, manche, mira, pto, vidro, reflexo, vidroE, vidroD);
   // molduras das telas do console
   const moldTela = esc(0x050a18);
   const telaNavMold = barra(1, .62, .03, moldTela), telaVelMold = barra(1, .44, .03, moldTela);
   cock.add(telaNavMold, telaVelMold);
   // velocímetro: número + barra de velocidade desenhados no próprio console
-  const velCanvas = document.createElement('canvas'); velCanvas.width = 256; velCanvas.height = 128;
-  const velCtx = velCanvas.getContext('2d');
-  const velTex = new THREE.CanvasTexture(velCanvas); velTex.minFilter = THREE.LinearFilter; velTex.generateMipmaps = false;
+  const velCanvas = document.createElement('canvas'); velCanvas.width = 512; velCanvas.height = 256;
+  const velCtx = velCanvas.getContext('2d'); velCtx.setTransform(2, 0, 0, 2, 0, 0);
+  const nitidezTela = tex => {
+    if (THREE.SRGBColorSpace) tex.colorSpace = THREE.SRGBColorSpace;
+    else if (THREE.sRGBEncoding !== undefined) tex.encoding = THREE.sRGBEncoding;
+    tex.minFilter = THREE.LinearMipmapLinearFilter; tex.magFilter = THREE.LinearFilter; tex.generateMipmaps = true;
+  };
+  const velTex = new THREE.CanvasTexture(velCanvas); nitidezTela(velTex);
   const velor = new THREE.Mesh(new THREE.PlaneGeometry(1, .5),
-    new THREE.MeshBasicMaterial({ map: velTex, transparent: true, depthWrite: false, fog: false, side: THREE.DoubleSide }));
+    new THREE.MeshBasicMaterial({ map: velTex, transparent: true, depthWrite: false, fog: false, side: THREE.DoubleSide, toneMapped: false }));
   cock.add(velor);
   let velTxt = '';
   function velocimetro(valor, unidade, frac, cor) { // redesenha só quando algo muda
@@ -105,19 +130,25 @@ const Terreno = (() => {
     velCtx.strokeStyle = c; velCtx.globalAlpha = .5; velCtx.strokeRect(3, 3, W - 6, H - 6); velCtx.globalAlpha = 1;
     velCtx.font = '600 17px sans-serif'; velCtx.textAlign = 'center'; velCtx.fillStyle = '#8fb8d8';
     velCtx.fillText('VELOCIDADE', W / 2, 24);
-    velCtx.font = '700 54px sans-serif'; velCtx.shadowColor = c; velCtx.shadowBlur = 12; velCtx.fillStyle = '#eaf9ff';
-    velCtx.fillText(String(valor), W / 2, 76); velCtx.shadowBlur = 0;
+    const numero = String(valor);
+    let fonteNumero = 54;
+    velCtx.font = '700 ' + fonteNumero + 'px sans-serif';
+    while (velCtx.measureText(numero).width > W - 32 && fonteNumero > 30) {
+      fonteNumero -= 2; velCtx.font = '700 ' + fonteNumero + 'px sans-serif';
+    }
+    velCtx.fillStyle = '#eaf9ff';
+    velCtx.fillText(numero, W / 2, 76, W - 24);
     velCtx.font = '600 16px sans-serif'; velCtx.fillStyle = '#8fb8d8'; velCtx.fillText(unidade || '', W / 2, 96);
     velCtx.fillStyle = 'rgba(255,255,255,.16)'; velCtx.fillRect(18, 106, W - 36, 10);
     velCtx.fillStyle = c; velCtx.fillRect(18, 106, (W - 36) * Math.max(0, Math.min(1, frac || 0)), 10);
     velTex.needsUpdate = true;
   }
   // tela de navegação: local, modo (voo/carga/dobra), altitude e alvo
-  const navCanvas = document.createElement('canvas'); navCanvas.width = 512; navCanvas.height = 288;
-  const navCtx = navCanvas.getContext('2d');
-  const navTex = new THREE.CanvasTexture(navCanvas); navTex.minFilter = THREE.LinearFilter; navTex.generateMipmaps = false;
+  const navCanvas = document.createElement('canvas'); navCanvas.width = 1024; navCanvas.height = 576;
+  const navCtx = navCanvas.getContext('2d'); navCtx.setTransform(2, 0, 0, 2, 0, 0);
+  const navTex = new THREE.CanvasTexture(navCanvas); nitidezTela(navTex);
   const telaNav = new THREE.Mesh(new THREE.PlaneGeometry(1, .5625),
-    new THREE.MeshBasicMaterial({ map: navTex, transparent: true, depthWrite: false, fog: false, side: THREE.DoubleSide }));
+    new THREE.MeshBasicMaterial({ map: navTex, transparent: true, depthWrite: false, fog: false, side: THREE.DoubleSide, toneMapped: false }));
   cock.add(telaNav);
   let navTxt = '';
   function painel(info) { // info: {local, modo, cor, alt, alvo, barra, rotulo}
@@ -128,13 +159,13 @@ const Terreno = (() => {
     x.clearRect(0, 0, W, H); x.fillStyle = 'rgba(4,12,26,.94)'; x.fillRect(0, 0, W, H);
     x.strokeStyle = c; x.globalAlpha = .55; x.lineWidth = 3; x.strokeRect(5, 5, W - 10, H - 10); x.globalAlpha = 1;
     x.font = '600 22px sans-serif'; x.fillStyle = '#8fb8d8'; x.fillText('NAVEGAÇÃO', 26, 42);
-    x.font = '700 44px sans-serif'; x.shadowColor = c; x.shadowBlur = 10; x.fillStyle = '#eaf9ff';
-    x.fillText(String(info.local || '—').toUpperCase(), 26, 96); x.shadowBlur = 0;
-    x.font = '700 30px sans-serif'; x.fillStyle = c; x.fillText(String(info.modo || 'VOO'), 26, 142);
+    x.font = '700 44px sans-serif'; x.fillStyle = '#eaf9ff';
+    x.fillText(String(info.local || '—').toUpperCase(), 26, 96, W - 52);
+    x.font = '700 30px sans-serif'; x.fillStyle = c; x.fillText(String(info.modo || 'VOO'), 26, 142, W - 52);
     x.font = '600 24px sans-serif'; x.fillStyle = '#cfe8ff';
-    x.fillText('ALT  ' + altQ + ' m', 26, 182);
-    x.fillText('ALVO  ' + (info.alvo || '—'), 26, 218);
-    x.font = '600 18px sans-serif'; x.fillStyle = '#8fb8d8'; x.fillText(info.rotulo || '', 26, 248);
+    x.fillText('ALT  ' + altQ + ' m', 26, 182, W - 52);
+    x.fillText('ALVO  ' + (info.alvo || '—'), 26, 218, W - 52);
+    x.font = '600 18px sans-serif'; x.fillStyle = '#8fb8d8'; x.fillText(info.rotulo || '', 26, 248, 205);
     x.fillStyle = 'rgba(255,255,255,.16)'; x.fillRect(150, 234, W - 176, 14);
     x.fillStyle = c; x.fillRect(150, 234, (W - 176) * Math.max(0, Math.min(1, info.barra || 0)), 14);
     navTex.needsUpdate = true;
@@ -161,7 +192,7 @@ const Terreno = (() => {
     miraMat.color.setHex(warp ? 0xffb040 : st.carga > 0 ? 0xffd740 : 0x44ddff);
     const pulso = st.carga > 0 ? 1 + st.carga * .35 + .06 * Math.sin(t * 10) : 1;
     mira.scale.setScalar(pulso);
-    vidroMat.opacity = .045 + .05 * (st.frac || 0) + (st.calor > .2 ? .03 : 0);
+    vidroMat.opacity = .14 + .04 * (st.frac || 0) + (st.calor > .2 ? .025 : 0);
     canopy.material.opacity = .45 + .2 * (st.frac || 0);
   }
   cock.traverse(o => { if (o.isMesh) o.frustumCulled = false; });
@@ -169,31 +200,48 @@ const Terreno = (() => {
   Cena.cam.add(cock); scene.add(Cena.cam);
   const CD = 2.4; // profundidade do cockpit à frente da câmera (near = 1)
   function ajustarCockpit(fov, aspect) { // cola as peças nas bordas da visão atual
-    const t = Math.tan(fov * Math.PI / 360), vh = CD * t, vw = vh * Math.max(.5, aspect);
-    const yC = -vh * .86; // altura do console
-    console_.scale.set(vw * 2.4, 1, 1); console_.position.set(0, yC, -CD);
+    const t = Math.tan(fov * Math.PI / 360), vh = CD * t, vw = vh * Math.max(.1, aspect);
+    // Dimensionar tudo no frustum real evita o corte e a sobreposição em retrato.
+    const yC = -vh * .74; // deixa margem para o console e os comandos na parte inferior
+    console_.scale.set(vw * 2.4, 1.5, 1); console_.position.set(0, yC, -CD);
     pala.scale.set(vw * 2.4, 1, 1); pala.position.set(0, yC + .2, -CD + .08); pala.rotation.x = -.25;
     faixa.scale.set(vw * 2.4, 1, 1); faixa.position.set(0, yC + .185, -CD + .065);
-    consE.scale.set(vw * .4, 1, 1); consE.position.set(-vw * .78, -vh * 1.0, -CD + .2); consE.rotation.y = .45;
-    consD.scale.set(vw * .4, 1, 1); consD.position.set(vw * .78, -vh * 1.0, -CD + .2); consD.rotation.y = -.45;
-    montE.scale.set(1, vh * 2.4, 1); montE.position.set(-vw * .99, vh * .1, -CD); montE.rotation.z = .22;
-    montD.scale.set(1, vh * 2.4, 1); montD.position.set(vw * .99, vh * .1, -CD); montD.rotation.z = -.22;
-    arcoE.scale.set(1, vh * .55, 1); arcoE.position.set(-vw * 1.0, vh * .8, -CD); arcoE.rotation.z = .5;
-    arcoD.scale.set(1, vh * .55, 1); arcoD.position.set(vw * 1.0, vh * .8, -CD); arcoD.rotation.z = -.5;
-    arcoC.scale.set(vw * 2.2, 1, 1); arcoC.position.set(0, vh * 1.03, -CD);
-    manche.position.set(0, -vh * .62, -1.55); manche.scale.setScalar(Math.max(.6, vh * .4)); manche.rotation.x = .18; // fino, levemente inclinado, acima do console
-    for (let i = 0; i < luzes.length; i++) luzes[i].position.set(-vw * .52 + i * vw * .075, yC + .13, -CD + .07);
-    for (let i = 0; i < botoes.length; i++) botoes[i].position.set(-vw * .3 + (i % 6) * vw * .085, yC + (i < 6 ? .02 : -.09), -CD + .075);
-    for (let i = 0; i < chaves.length; i++) chaves[i].position.set(vw * .1 + i * vw * .055, yC - .02, -CD + .075);
-    telaNavMold.scale.set(vw * .62, .78, 1); telaNavMold.position.set(-vw * .52, yC + .15, -CD + .08);
-    telaNav.scale.set(vw * .58, .72, 1); telaNav.position.set(-vw * .52, yC + .15, -CD + .24); // longe da moldura: sem briga de profundidade
-    telaVelMold.scale.set(vw * .52, .82, 1); telaVelMold.position.set(vw * .52, yC + .15, -CD + .08);
-    velor.scale.set(vw * .48, .75, 1); velor.position.set(vw * .52, yC + .15, -CD + .24);
-    vidro.scale.set(vw * 1.9, vh * 1.45, 1); vidro.position.set(0, vh * .12, -CD - .1);
-    reflexo.scale.set(vw * .8, vh * .07, 1); reflexo.position.set(-vw * .4, vh * .62, -CD - .09);
-    vidroE.scale.set(vw * .55, vh * 1.15, 1); vidroE.position.set(-vw * 1.03, vh * .08, -CD - .02); vidroE.rotation.y = .5;
-    vidroD.scale.set(vw * .55, vh * 1.15, 1); vidroD.position.set(vw * 1.03, vh * .08, -CD - .02); vidroD.rotation.y = -.5;
+    consE.scale.set(vw * .38, 1, 1); consE.position.set(-vw * .78, -vh * 1.0, -CD + .2); consE.rotation.y = .45;
+    consD.scale.set(vw * .38, 1, 1); consD.position.set(vw * .78, -vh * 1.0, -CD + .2); consD.rotation.y = -.45;
+    montE.scale.set(1, vh * 2.7, 1); montE.position.set(-vw * 1.55, vh * .52, -CD); montE.rotation.z = .1;
+    montD.scale.set(1, vh * 2.7, 1); montD.position.set(vw * 1.55, vh * .52, -CD); montD.rotation.z = -.1;
+    arcoE.scale.set(1, vh * .28, 1); arcoE.position.set(-vw * 1.55, vh * 1.85, -CD); arcoE.rotation.z = .18;
+    arcoD.scale.set(1, vh * .28, 1); arcoD.position.set(vw * 1.55, vh * 1.85, -CD); arcoD.rotation.z = -.18;
+    arcoC.scale.set(vw * 3.2, 1, 1); arcoC.position.set(0, vh * 2.0, -CD);
+    manche.position.set(vw * .2, yC - .06, -CD + .15); manche.scale.setScalar(Math.max(.42, Math.min(.8, vh * .34))); manche.rotation.x = .18; // manche 3D pequeno, preso ao console
+    for (let i = 0; i < luzes.length; i++) luzes[i].position.set(-vw * .52 + i * vw * .075, yC - .08, -CD + .07);
+    for (let i = 0; i < botoes.length; i++) {
+      botoes[i].scale.setScalar(Math.min(1.3, Math.max(.72, vw * .22)));
+      botoes[i].position.set(-vw * .3 + (i % 6) * vw * .085, yC - .12 - (i < 6 ? 0 : .09), -CD + .075);
+    }
+    for (let i = 0; i < chaves.length; i++) chaves[i].position.set(vw * .1 + i * vw * .055, yC - .2, -CD + .075);
+    // Cada display conserva a proporção nativa da textura para não deformar os caracteres.
+    const navW = vw * .52, velW = vw * .4, telaY = yC + .48;
+    telaNavMold.scale.set(vw * .54, (navW * .5625 + .08) / .62, 1); telaNavMold.position.set(-vw * .55, telaY, -CD + .08);
+    telaNav.scale.set(navW, navW, 1); telaNav.position.set(-vw * .55, telaY, -CD + .24);
+    telaVelMold.scale.set(vw * .42, (velW * .5 + .08) / .44, 1); telaVelMold.position.set(vw * .49, telaY, -CD + .08);
+    velor.scale.set(velW, velW, 1); velor.position.set(vw * .49, telaY, -CD + .24);
+    // Vidro ultrapassa o frustum para não abrir frestas ao variar FOV/aspecto.
+    vidro.scale.set(vw * 1.8, vh * 2.2, 1); vidro.position.set(0, 0, -CD - .1);
+    reflexo.scale.set(vw * .7, vh * .025, 1); reflexo.position.set(-vw * .35, vh * .62, -CD - .09);
+    vidroE.visible = vidroD.visible = true;
+    vidroE.scale.set(vw * .4, vh * 3.1, 1); vidroE.position.set(-vw * 1.4, vh * .05, -CD - .02); vidroE.rotation.y = .5;
+    vidroD.scale.set(vw * .4, vh * 3.1, 1); vidroD.position.set(vw * 1.4, vh * .05, -CD - .02); vidroD.rotation.y = -.5;
+    molduraCanopy.scale.set(vw / .58, vh / .58, 1);
+    molduraCanopy.position.set(0, vh * .28 / .58, -CD - .22);
+    teto.scale.set(vw * 3.4, vh * .25, 1); teto.position.set(0, vh * 2.04, -CD + .15);
+    piso.scale.set(vw * 3.4, vh * .36, 1); piso.position.set(0, -vh * .965, -CD + .15);
+    paredeE.scale.set(vw * .14, vh * 2.4, 1); paredeE.position.set(-vw * 1.57, vh * .38, -CD + .15);
+    paredeD.scale.set(vw * .14, vh * 2.4, 1); paredeD.position.set(vw * 1.57, vh * .38, -CD + .15);
     mira.position.set(0, -.05, -CD); pto.position.set(0, -.05, -CD);
+    // Compacta o conjunto no plano da tela, preserva a profundidade 3D e ancora a base.
+    cock.scale.set(.58, .58, 1);
+    cock.position.set(0, -vh * .28, 0);
     return { vh, vw };
   }
   return { eu, cock, ajustarCockpit, velocimetro, painel, atualizar };

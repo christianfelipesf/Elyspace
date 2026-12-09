@@ -54,3 +54,23 @@ body.fp #hudR{opacity:.55}
 #feed{bottom:calc(env(safe-area-inset-bottom,0px) + 118px)!important;max-width:52vw}
 @media (pointer:coarse){#feed{bottom:calc(env(safe-area-inset-bottom,0px) + 132px)!important}}
 @media (max-width:640px){#tempo{top:calc(env(safe-area-inset-top,0px) + 64px);font-size:14px}#hud>div{padding:5px 7px}#hudR{max-width:38vw}#hudL{max-width:46vw}}
+
+/* Controles e dados mantêm dimensões previsíveis em telas estreitas e baixas. */
+html,body{width:100%;min-width:0;min-height:100%;overscroll-behavior:none}
+canvas{display:block}
+#hud{box-sizing:border-box;padding-left:calc(env(safe-area-inset-left,0px) + 12px);padding-right:calc(env(safe-area-inset-right,0px) + 12px)}
+#hud>div{box-sizing:border-box;overflow:hidden;overflow-wrap:anywhere}
+#hudL{width:min(52vw,260px)}#hudR{width:min(40vw,210px)}
+#hud .n{font-variant-numeric:tabular-nums}
+#tc{box-sizing:border-box;max-width:min(188px,48vw);gap:clamp(5px,1.4vw,9px)}
+#tc .tbtn{flex:0 0 clamp(36px,10vw,42px);width:clamp(36px,10vw,42px);height:clamp(36px,10vw,42px);font-size:clamp(15px,4.4vw,18px);display:grid;place-items:center}
+#tempo{max-width:calc(100vw - 24px);box-sizing:border-box;white-space:nowrap;font-variant-numeric:tabular-nums}
+#boost{box-sizing:border-box}
+@media (max-width:640px){#hudL{width:auto;max-width:47vw}#hudR{width:auto;max-width:40vw}#tempo{top:calc(env(safe-area-inset-top,0px) + 10px)}}
+@media (max-height:480px){#tc{bottom:calc(env(safe-area-inset-bottom,0px) + 8px)}#b{width:60px;height:60px;bottom:calc(env(safe-area-inset-bottom,0px) + 10px)}#tempo{top:calc(env(safe-area-inset-top,0px) + 8px)}}
+#quick{position:fixed;right:14px;bottom:14px;display:flex;gap:8px;z-index:4}
+#quick .tbtn{border:1px solid #ffffff44;border-radius:999px;background:#071126b8;color:#fff;padding:9px 13px;font-size:13px;backdrop-filter:blur(8px)}
+#quick .tbtn.on,#tc .tbtn.on{border-color:#44ddff;background:#0b6a8888;box-shadow:0 0 14px #44ddff55}
+#quick span{margin-left:5px;font-size:11px;letter-spacing:.03em}
+body.clean #hud,body.clean #tempo,body.clean #boost,body.clean #ar,body.clean #feed,body.clean #rank,body.clean #target-marker{display:none!important}
+@media (pointer:coarse){#quick{display:none}#tc{max-width:min(196px,48vw)}}

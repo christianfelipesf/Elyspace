@@ -21,7 +21,8 @@ const Jogo = (() => {
 
   let count = 0, best = 0, started = false, boostSeg = 0, warpOn = false, travado = false, speedW = 0, speed = 40,
     keys = {}, mouseR = 0, tb = 0, down = false, wasBoost = false, arMode = '', pousado = false, alt = 0, calor = 0,
-    infl = 1, rk = 0, hiper = false, visitados = new Set(), nTr = 0, timer = 30, combo = 0, comboT = 0, impT = 0, tickT = 0, chama = 0, ema = 16.7, pr = Cena.coarse ? Math.min(Cena.prMax, 1.25) : 1, tAdj = 0, tUp = 0, Pprev = null, bank = 0, yawAcc = 0;
+    infl = 1, rk = 0, hiper = false, visitados = new Set(), nTr = 0, timer = 30, combo = 0, comboT = 0, impT = 0, tickT = 0, chama = 0, ema = 16.7, pr = Math.min(Cena.prMax, Cena.coarse ? 1.25 : 1.5), tAdj = 0, tUp = 0, Pprev = null, bank = 0, yawAcc = 0;
+  let cleanMode = false, autoPilot = false, autoTravel = false, autoTravelT = 0, autoRingMark = 0, autoTarget = null, autoLivre = false, autoBrakeT = 0, autoCancelWarp = false;
   const info = { rho: 1, up: V(), cor: terra.sky, terra: true };
   const setT = (el, t) => { if (el._t !== t) { el._t = t; el.textContent = t; } }; // evita reflow do DOM quando nada mudou
   const vtmp = V(), tmp2 = V(), tmp3 = V(), rV = V(), qB2 = new THREE.Quaternion(); let fitaE = null, fitaD = null; let avisoP = null, sunHeat = 0, zonaOn = false, atrasT = 0;
@@ -41,7 +42,11 @@ const Jogo = (() => {
     if (infl > .3 && s1 > .985 && s1 > s0) { q.copy(qs); nose.set(0, 0, -1).applyQuaternion(q); }
   }
   const guiar = (dx, dy, s) => { const f = travado ? .45 : 1; yaw(-dx * s * f); pitch(-dy * s * f); };
-  function olhar(d, up, out) { m4.lookAt(Z0, d, up); return out.setFromRotationMatrix(m4); }
+  function olhar(d, up, out) {
+    const u = tmp3.copy(up);
+    if (Math.abs(u.dot(d)) > .98) u.set(Math.abs(d.x) < .8 ? 1 : 0, 0, Math.abs(d.x) < .8 ? 0 : 1);
+    m4.lookAt(Z0, d, u); return out.setFromRotationMatrix(m4);
+  }
   function respawn() { // voando baixo sobre a Terra, já contornando o globo
     dirC.set(1, 0, 0); pos.copy(CE).addScaledVector(dirC, terra.R + Planetas.alturaTerra(1, 0, 0) + 110);
     olhar(tmp.set(0, 0, -1), dirC, q); camQ.copy(q); speed = 40; Pprev = null; calor = 0; trilhaReset(); hiper = false;
@@ -50,11 +55,15 @@ const Jogo = (() => {
   }
   respawn();
 
-  addEventListener('mousedown', e => { if (!started) return; if (e.button === 2) mouseR = 1; else { down = true; try { ren.domElement.requestPointerLock(); } catch (_) {} } });
+  addEventListener('mousedown', e => { if (!started || (e.target.closest && e.target.closest('.tbtn'))) return; if (e.button === 2) mouseR = 1; else { desligarPiloto(); down = true; try { ren.domElement.requestPointerLock(); } catch (_) {} } });
   addEventListener('mouseup', e => { if (e.button === 2) mouseR = 0; down = false; });
   addEventListener('mousemove', e => { if (started && (document.pointerLockElement || down)) guiar(e.movementX, e.movementY, .0022); });
   addEventListener('contextmenu', e => e.preventDefault());
-  addEventListener('keydown', e => { keys[e.code] = 1; if (e.code === 'Space') e.preventDefault(); if (e.code === 'KeyR' && started) respawn(); if (e.code === 'KeyT' && started) alvoT();
+  addEventListener('keydown', e => { keys[e.code] = 1; if (e.code === 'Space') e.preventDefault();
+    if (!e.repeat && e.code === 'KeyH') mudarClean();
+    if (!e.repeat && e.code === 'KeyP' && started) mudarPiloto();
+    if (['KeyA','KeyD','KeyW','KeyS','ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.code)) desligarPiloto();
+    if (e.code === 'KeyR' && started) respawn(); if (e.code === 'KeyT' && started) alvoT();
     if (e.code === 'KeyV' && started) mudarFp();
     if (e.code === 'KeyM') mudarSom();
     if (e.code === 'KeyO') opcoes($('cfg').style.display === 'none'); });
@@ -62,7 +71,7 @@ const Jogo = (() => {
   // Toque: um dedo livre aponta a nave (rastreado pelo id, então segurar o foguete com o outro dedo não atrapalha)
   let sid = null, slt = null;
   const ehBotao = t => t.target && t.target.closest && t.target.closest('.tbtn');
-  addEventListener('touchstart', e => { if (!started) return; for (const t of e.changedTouches) if (sid === null && !ehBotao(t)) { sid = t.identifier; slt = [t.clientX, t.clientY]; } }, { passive: true });
+  addEventListener('touchstart', e => { if (!started) return; for (const t of e.changedTouches) if (sid === null && !ehBotao(t)) { desligarPiloto(); sid = t.identifier; slt = [t.clientX, t.clientY]; } }, { passive: true });
   addEventListener('touchmove', e => { if (sid === null) return; e.preventDefault(); for (const t of e.changedTouches) if (t.identifier === sid) { guiar(t.clientX - slt[0], t.clientY - slt[1], .0048); slt = [t.clientX, t.clientY]; } }, { passive: false });
   const fimToque = e => { for (const t of e.changedTouches) if (t.identifier === sid) sid = null; };
   addEventListener('touchend', fimToque); addEventListener('touchcancel', fimToque);
@@ -70,6 +79,30 @@ const Jogo = (() => {
   bt.onpointerdown = e => { tb = 1; try { bt.setPointerCapture(e.pointerId); } catch (_) {} };
   bt.onpointerup = bt.onpointercancel = () => tb = 0;
   const alvoT = () => { const a = Cosmos.ciclar(pos); Boosts.mostrar(a ? 'alvo da dobra: ' + a.nome : 'sem alvo'); };
+  function atualizarBotoesModo() {
+    document.body.classList.toggle('clean', cleanMode);
+    for (const id of ['bc', 'bcDesk']) { const b = $(id); b.classList.toggle('on', cleanMode); b.setAttribute('aria-pressed', String(cleanMode)); }
+    for (const id of ['bp', 'bpDesk']) { const b = $(id); b.classList.toggle('on', autoPilot); b.setAttribute('aria-pressed', String(autoPilot)); }
+  }
+  function mudarClean() { cleanMode = !cleanMode; atualizarBotoesModo(); }
+  function desligarPiloto() {
+    if (!autoPilot) return;
+    autoPilot = false; autoTravel = false; autoTravelT = 0; autoTarget = null; autoRingMark = count;
+    autoLivre = false; boostSeg = 0; autoBrakeT = 1.5; autoCancelWarp = hiper;
+    if (hiper) {
+      hiper = false; travado = false; speed = Config.velBase; vel.copy(nose).multiplyScalar(speed); Pprev = null;
+      Aneis.reiniciar(pos, vel); AudioFX.warpOut(); elFlash.style.opacity = .45;
+    }
+    atualizarBotoesModo();
+  }
+  function mudarPiloto() {
+    if (autoPilot) { desligarPiloto(); Boosts.mostrar('piloto automático desligado'); return; }
+    autoPilot = true; autoTravel = false; autoTravelT = 0; autoRingMark = count;
+    autoTarget = Cosmos.fixoAtual() || Cosmos.ciclar(pos); autoBrakeT = 0; autoCancelWarp = false;
+    atualizarBotoesModo(); Boosts.mostrar('piloto automático ligado · P desliga');
+  }
+  $('bc').onclick = $('bcDesk').onclick = mudarClean;
+  $('bp').onclick = $('bpDesk').onclick = () => { if (started) mudarPiloto(); };
   $('bt').onclick = () => { if (started) alvoT(); };
   $('br').onclick = () => { if (started) respawn(); };
   $('bf').onclick = () => { // tela cheia + paisagem (onde o aparelho permite)
@@ -183,7 +216,8 @@ const Jogo = (() => {
     f.g.attributes.position.needsUpdate = f.g.attributes.color.needsUpdate = true;
   }
   function trilha(dt, boost, warp) {
-    if (warp) { fitaE.m.visible = fitaD.m.visible = false; trilhaReset(); return; }
+    // Rastros ficam do lado de fora das asas; não os desenhe dentro do cockpit.
+    if (cfg.fp || warp) { fitaE.m.visible = fitaD.m.visible = false; trilhaReset(); return; }
     rtV.set(1, 0, 0).applyQuaternion(Terreno.eu.quaternion); // lado direito da nave (inclui a inclinação)
     for (const lado of [-1, 1]) { // ponta de cada asa
       tipV.set(4.8 * lado, -.15, 2.1).applyQuaternion(Terreno.eu.quaternion).add(pos);
@@ -195,10 +229,12 @@ const Jogo = (() => {
     montaFita(fitaE, w0, inten); montaFita(fitaD, w0, inten);
   }
   const rankEl = document.createElement('div');
+  rankEl.id = 'rank';
   rankEl.style.cssText = 'position:fixed;right:10px;top:calc(env(safe-area-inset-top,0px) + 118px);font:600 12px sans-serif;z-index:3;pointer-events:none;text-shadow:0 0 4px #000;text-align:right;line-height:1.35;background:rgba(6,12,28,.55);border:1px solid rgba(255,255,255,.12);border-radius:10px;padding:6px 8px;max-width:46vw';
   document.body.appendChild(rankEl);
   // marcador do alvo da dobra
   const mira = document.createElement('div');
+  mira.id = 'target-marker';
   mira.style.cssText = 'position:fixed;left:0;top:0;pointer-events:none;color:#7fe;font:600 12px sans-serif;z-index:3;display:none;text-shadow:0 0 4px #000;white-space:nowrap';
   document.body.appendChild(mira);
   const arEl = $('ar'), elZone = $('zone'), elFlash = $('flash'), elFogo = $('fogo');
@@ -270,12 +306,37 @@ const Jogo = (() => {
     prev.copy(pos); yawAcc = 0;
     const kf = travado ? .45 : 1; // em hipervelocidade a mira fica mais mansa
     nose.set(0, 0, -1).applyQuaternion(q);
+    if (autoPilot && started) {
+      if (!autoTravel && !hiper) {
+        autoTravelT += dt;
+        if ((count - autoRingMark >= 12 || autoTravelT > 55) && autoTarget) autoTravel = true;
+      }
+      let orientar = false, perseguindoAnel = false;
+      if (autoTravel && autoTarget) {
+        if (hiper || autoLivre) tmp.copy(autoTarget.pos).sub(pos); else tmp.copy(radial);
+        orientar = true;
+      } else if (!hiper && Aneis.lista.length) { tmp.copy(Aneis.lista[0].p).sub(pos); orientar = true; perseguindoAnel = true; }
+      if (orientar && tmp.lengthSq() > 1) {
+        tmp.normalize();
+        // Não inverte a nave para perseguir um anel que já ficou para trás.
+        if (!perseguindoAnel || nose.dot(tmp) > .28) {
+          olhar(tmp, radial.lengthSq() > .5 ? radial : Ya, qd);
+          q.slerp(qd, Math.min(1, 2.8 * dt));
+        }
+        nose.set(0, 0, -1).applyQuaternion(q).normalize();
+      }
+    }
     if (keys.KeyA || keys.ArrowLeft) yaw(1.6 * kf * dt);
     if (keys.KeyD || keys.ArrowRight) yaw(-1.6 * kf * dt);
     if (keys.KeyW || keys.ArrowUp) pitch(-1.2 * kf * dt);
     if (keys.KeyS || keys.ArrowDown) pitch(1.2 * kf * dt);
     if (cfg.giro && started) { const dz = .06; if (Math.abs(gx) > dz) yaw((gx - Math.sign(gx) * dz) * 1.5 * cfg.giroSens * kf * dt); if (Math.abs(gy) > dz) pitch((gy - Math.sign(gy) * dz) * (cfg.invY ? -1 : 1) * 1.5 * cfg.giroSens * kf * dt); }
-    const boost = !!(keys.Space || keys.ShiftLeft || keys.ShiftRight || mouseR || tb || Boosts.tem('turbo'));
+    const boostManual = !!(keys.Space || keys.ShiftLeft || keys.ShiftRight || mouseR || tb), turbo = Boosts.tem('turbo');
+    let boost = boostManual || turbo;
+    if (autoBrakeT > 0) {
+      if (!autoPilot && !boostManual && !turbo && !hiper) speed += (Config.velBase - speed) * Math.min(1, 4 * dt);
+      autoBrakeT = Math.max(0, autoBrakeT - dt);
+    }
     // mundo mais próximo: ar, céu, altitude, "para cima" local
     let P = terra, pa = 1e18, pd = 1;
     for (const c of corpos) { const d = pos.distanceTo(c.mesh.position), al = d - c.R; if (al < pa) { pa = al; P = c; pd = d; } }
@@ -284,6 +345,12 @@ const Jogo = (() => {
     if (started && !hiper && P !== avisoP && alt < P.R * 1.6) { avisoP = P; const dsc = Aneis.perfilDe(P).desc; if (dsc) Boosts.mostrar(dsc); }
     radial.copy(pos).sub(P.mesh.position).multiplyScalar(1 / Math.max(1, pd));
     const rho = P.rho0 * Math.exp(-alt / P.H);
+    const livre = rho < .01 && alt > Math.max(700, Math.min(P.R * .25, 1800));
+    autoLivre = livre;
+    if (autoPilot && autoTravel && started) boost = true;
+    else if (autoPilot && started && !hiper && Aneis.lista.length &&
+      speed < (livre ? Config.velMaxEspaco : Config.velMax) * .9 &&
+      pos.distanceTo(Aneis.lista[0].p) > 900) boost = true;
     infl = travado ? 0 : 1 - Utils.suave(P.R * .8, P.R * 2.5, alt);
     if (dt > 0 && infl > 0) {
       // Gravidade como alinhamento: gira o foguete junto com a curvatura do mundo (contorna o globo)...
@@ -297,10 +364,16 @@ const Jogo = (() => {
     nose.set(0, 0, -1).applyQuaternion(q); upV.set(0, 1, 0).applyQuaternion(q);
     info.rho = P.rho0 * Math.exp(-alt / (P.H * 4)); info.cor = P.sky; info.terra = P === terra; info.up.copy(radial);
     const esp = Espaco.atualizar(dt, pos.x, pos.z, P === terra ? alt / Config.bloco : 1e5, 0, t, info);
-    const livre = rho < .01 && alt > Math.max(700, Math.min(P.R * .25, 1800)); // longe de ar e de chão: pode ligar a hipervelocidade
-    boostSeg = (boost && livre && !hiper) ? boostSeg + dt : 0;
+    boostSeg = (boost && livre && !hiper && (!autoPilot || autoTravel)) ? boostSeg + dt : 0;
     if (!hiper && boost && livre && boostSeg >= Config.warpCarga) { hiper = true; speed = Math.max(speed, 400); AudioFX.warpIn(); elFlash.style.opacity = .6; Boosts.mostrar('hipervelocidade'); }
-    const cz = Cosmos.atualizar(dt, t, { pos, dir: nose, camPos: cam.position, boost, boostSeg, altM: 0, hiper, vel: speed, dia: esp.dia });
+    const cancelarDobra = autoCancelWarp;
+    const cz = Cosmos.atualizar(dt, t, { pos, dir: nose, camPos: cam.position, boost, boostSeg, cancelar: cancelarDobra, altM: 0, hiper, vel: speed, dia: esp.dia });
+    autoCancelWarp = false;
+    if (cz.alvoDir && hiper) {
+      olhar(cz.alvoDir, radial.lengthSq() > .5 ? radial : Ya, qd);
+      q.slerp(qd, Math.min(1, 2.8 * dt));
+      nose.set(0, 0, -1).applyQuaternion(q).normalize();
+    }
     travado = hiper; pousado = false;
     if (started && !hiper) { // relógio: cada anel dá tempo; sem tempo, recomeça
       timer -= dt * (1 + sunHeat * 1.6); impT -= dt; comboT = Math.max(0, comboT - dt); if (!comboT) combo = 0;
@@ -316,6 +389,7 @@ const Jogo = (() => {
         hiper = false; speed = Math.min(speed, 220); AudioFX.warpOut(); elFlash.style.opacity = .5;
         if (P !== terra && !visitados.has(P.nome) && P.nome) { visitados.add(P.nome); bonus(P.nome + ' · +' + (P.sol ? 10 : 5), P.sol ? 10 : 5); timer = Math.min(40, timer + 8); }
         vel.copy(nose).multiplyScalar(speed); Aneis.reiniciar(pos, vel); Pprev = null;
+        autoCancelWarp = false;
       }
     } else {
       // física arcade leve: subir cansa, mergulhar acelera; o ar puxa para o cruzeiro; o propulsor é forte
@@ -351,6 +425,9 @@ const Jogo = (() => {
           if (nose.dot(dirC) < .05) giro(Xa, 1.5 * dt); // o nariz sobe sozinho: não cava o chão
         }
       }
+    }
+    if (autoPilot && autoTravel && !hiper && autoTarget && autoTravelT > 8 && pos.distanceTo(autoTarget.pos) < (autoTarget.chegada || 2500) + 3500) {
+      autoTravel = false; autoTravelT = 0; autoRingMark = count; autoTarget = Cosmos.ciclar(pos);
     }
     vel.copy(nose).multiplyScalar(speed);
     // fogo de reentrada: só mergulho rápido dentro do ar
