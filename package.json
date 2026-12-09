@@ -1,0 +1,24 @@
+{
+  "name": "elyspace",
+  "version": "1.0.0",
+  "description": "Jogo 3D de voo planador no navegador (Three.js). Voe baixo sobre a Terra, atravesse anéis para ganhar tempo, ligue a hipervelocidade, visite todos os planetas do Sistema Solar (e o **Sol**) e dispute o placar com **8 pilotos IA**.",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/christianfelipesf/Elyspace.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/christianfelipesf/Elyspace/issues"
+  },
+  "homepage": "https://github.com/christianfelipesf/Elyspace#readme",
+  "devDependencies": {
+    "playwright": "^1.65.2"
+  }
+}

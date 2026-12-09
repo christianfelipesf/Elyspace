@@ -6,10 +6,10 @@
    - flash vermelho nas bordas ao errar / bater / tempo baixo (no lugar do "tick")
    - sequência: bolinhas até o próximo boost + barra de combo
    - anel de carga da hipervelocidade e indicador lateral de vento
-   O modo visual liga sozinho quando o som está desligado (ou nas opções).
+   Os efeitos ficam sempre ligados, com ou sem som.
    ============================================================ */
 const Feedback = (() => {
-  let on = false, vA = 0, vC = '#ff3b3b', amp = 0, tS = 0, ultSeq = '';
+  let on = true, vA = 0, vC = '#ff3b3b', amp = 0, tS = 0, ultSeq = ''; // efeitos sempre ligados, com ou sem som
   const raiz = document.createElement('div');
   raiz.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:2;overflow:hidden';
   const mk = (css, pai) => { const d = document.createElement('div'); d.style.cssText = css; (pai || raiz).appendChild(d); return d; };
@@ -35,37 +35,37 @@ const Feedback = (() => {
     an.onfinish = () => d.remove();
   }
   function texto(txt, cor, y = 40) {
-    const d = mk('position:absolute;left:50%;top:' + y + '%;transform:translateX(-50%);font:800 26px sans-serif;color:' + cor + ';text-shadow:0 0 10px ' + cor + ',0 0 3px #000;white-space:nowrap');
+    const d = mk('position:absolute;left:50%;top:' + y + '%;transform:translateX(-50%);font:700 15px sans-serif;letter-spacing:1px;color:' + cor + ';text-shadow:0 0 8px ' + cor + ',0 0 3px #000;white-space:nowrap;opacity:.9');
     d.textContent = txt;
-    const an = d.animate([{ transform: 'translate(-50%,0) scale(.7)', opacity: 0 }, { transform: 'translate(-50%,-14px) scale(1.1)', opacity: 1, offset: .25 }, { transform: 'translate(-50%,-56px) scale(1)', opacity: 0 }], { duration: 800, easing: 'ease-out' });
+    const an = d.animate([{ transform: 'translate(-50%,0) scale(.7)', opacity: 0 }, { transform: 'translate(-50%,-10px) scale(1)', opacity: .9, offset: .25 }, { transform: 'translate(-50%,-40px) scale(1)', opacity: 0 }], { duration: 700, easing: 'ease-out' });
     an.onfinish = () => d.remove();
   }
   return {
-    modo(v) { on = !!v; seq.style.display = on ? 'flex' : 'none'; if (!on) { carga.style.opacity = 0; bordaL.style.opacity = bordaR.style.opacity = 0; } },
+    modo(v) { on = true; seq.style.display = 'flex'; }, // sem "modo sem som": efeitos sempre visíveis
     ativo: () => on,
     flash, tremer,
     acerto(cor, pts, perfeito, combo) {
-      if (!on) return;
-      pulso(cor); texto('+' + pts, cor);
-      if (perfeito) { pulso('#ffe27a', 3.2, 640, 4); texto('PERFEITO', '#ffe27a', 32); flash('#ffe27a', .22); }
+      pulso(cor, perfeito ? 3.2 : 2.6, perfeito ? 640 : 520, perfeito ? 4 : 3); // o anel em destaque, sempre
+      if (perfeito) { texto('PERFEITO +' + pts, '#ffe27a', 32); flash('#ffe27a', .22); }
+      else if (combo % 10 === 0 || pts >= 5) texto('+' + pts, cor); // texto só em marco raro
       tremer(perfeito ? .3 : .18);
     },
-    erro(custo) { flash('#ff3b3b', custo ? .6 : .45); tremer(on ? (custo ? .55 : .4) : .22); },
+    erro(custo) { flash('#ff3b3b', custo ? .6 : .45); tremer(custo ? .55 : .4); },
     impacto(f) { flash('#ff8a30', .55 * f); tremer(1.2 * f); },
-    boost() { if (!on) return; flash('#ffd740', .35); pulso('#ffd740', 3.4, 700, 4); texto('BOOST!', '#ffd740', 36); tremer(.25); },
-    tique(urgente) { if (!on) return; flash('#ff2a2a', urgente ? .4 : .28); if (urgente) tremer(.08); }, // no lugar do "tic-tac" do relógio
+    boost() { flash('#ffd740', .35); pulso('#ffd740', 3.4, 700, 4); texto('BOOST!', '#ffd740', 36); tremer(.25); },
+    tique(urgente) { flash('#ff2a2a', urgente ? .4 : .28); if (urgente) tremer(.08); }, // vinheta junto do "tic-tac"
     carga(f) { // f<0: desligado; 0..1: progresso até a hipervelocidade
-      if (!on || f < 0) { carga.style.opacity = 0; return; }
+      if (f < 0) { carga.style.opacity = 0; return; }
       carga.style.opacity = 1; cargaArco.setAttribute('stroke-dasharray', (f * 100).toFixed(1) + ' 100');
     },
     seq(n, total, combo) { // bolinhas: quantos anéis faltam para o próximo boost + barra de combo
-      if (!on) return; const k = n + '/' + total + '/' + combo; if (k === ultSeq) return; ultSeq = k;
+      const k = n + '/' + total + '/' + combo; if (k === ultSeq) return; ultSeq = k;
       if (pips.children.length !== total) { pips.textContent = ''; for (let i = 0; i < total; i++) mk('width:10px;height:10px;border-radius:50%;border:2px solid #fff9;box-sizing:border-box', pips); }
       for (let i = 0; i < total; i++) { const p = pips.children[i]; p.style.background = i < n ? '#ffd740' : 'transparent'; p.style.borderColor = i < n ? '#ffd740' : '#fff9'; p.style.boxShadow = i < n ? '0 0 8px #ffd740' : 'none'; }
       barraF.style.width = Math.min(100, combo * 10) + '%'; comboT.textContent = combo > 1 ? 'combo ×' + combo : '';
     },
     vento(f, sinal) { // rajada: a borda do lado para onde o vento empurra acende
-      if (!on || f < .35) { bordaL.style.opacity = bordaR.style.opacity = 0; return; }
+      if (f < .35) { bordaL.style.opacity = bordaR.style.opacity = 0; return; }
       const o = Math.min(1, (f - .35) * 1.6); bordaR.style.opacity = sinal > 0 ? o : 0; bordaL.style.opacity = sinal > 0 ? 0 : o;
     },
     aplicar(dt, cam) { // chamada todo quadro depois da câmera: tremida + vinheta

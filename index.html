@@ -8,9 +8,9 @@
 <link rel="icon" type="image/svg+xml" href="icons/icon.svg"><link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><link rel="manifest" href="manifest.webmanifest">
 <title>Elytra Infinito</title>
-<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/style.css?v=19">
 </head><body>
-<div id="hud"><div><span class="n" id="n">0</span><span class="dim"> anéis</span><br><span class="dim">rec </span><span id="rec">0</span><br><span class="dim" id="prog"></span><br><span class="dim" id="zone">terra</span><span class="dim" id="sys"></span><br><span class="dim" id="mec"></span><div id="fx"></div></div><div style="text-align:right"><span class="n" id="sp">0</span> <span class="dim" id="un">m/s</span><br><span id="al">0</span><span class="dim"> m</span><br><span class="dim" id="dest"></span></div></div>
+<div id="hud"><div id="hudL"><span class="n" id="n">0</span><span class="dim"> anéis</span><br><span class="dim">rec </span><span id="rec">0</span><br><span class="dim" id="prog"></span><br><span class="dim" id="zone">terra</span><span class="dim" id="sys"></span><br><span class="dim" id="mec"></span><div id="fx"></div></div><div id="hudR"><span class="n" id="sp">0</span> <span class="dim" id="un">m/s</span><br><span id="al">0</span><span class="dim"> m</span><br><span class="dim" id="dest"></span></div></div>
 <div id="tempo"></div>
 <div id="boost"></div>
 <div id="flash"></div>
@@ -21,7 +21,7 @@
 <div id="cfg" class="tbtn" style="display:none"><b>Opções</b>
 <label><input type="checkbox" id="cFp"> Primeira pessoa <small>(V)</small></label>
 <label><input type="checkbox" id="cSom" checked> Som ligado <small>(M)</small></label>
-<label><input type="checkbox" id="cVis"> Indicadores visuais <small>(automático sem som)</small></label>
+<label><input type="checkbox" id="cVis" checked> Indicadores visuais <small>(sempre ligados)</small></label>
 <label class="so-cel"><input type="checkbox" id="cGiro"> Controle por giroscópio</label>
 <label class="so-cel">Sensibilidade do giro <input type="range" id="cSens" min="0.4" max="2.5" step="0.1" value="1"></label>
 <label class="so-cel"><input type="checkbox" id="cInv"> Inverter vertical do giro</label>
@@ -35,19 +35,19 @@
 <span style="color:#ffb050">☀ Sol: voe até ele com a dobra (T para mirar). Calor extremo drena o tempo, e tocar a superfície derrete a nave!</span><br>8 pilotos IA aprendem quais mundos rendem mais, viajam entre planetas e disputam o placar com você.</p>
 <p>No espaço, segure o foguete 1 s para ligar a hipervelocidade: você pilota livre, mira onde quiser e a nave freia sozinha perto dos planetas. T trava um alvo (marcador na tela), X sai.<br>Lua, Mercúrio, Vênus, Marte, Júpiter, Saturno, Urano e Netuno têm gravidade e pouso.</p><p><span class="pc">Clique</span><span class="tc">Toque</span> para voar</p></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="js/config.js"></script>
-<script src="js/utils.js"></script>
-<script src="js/audio.js"></script>
-<script src="js/scene.js"></script>
-<script src="js/terrain.js"></script>
-<script src="js/particles.js"></script>
-<script src="js/weather.js"></script>
-<script src="js/planetas.js"></script>
-<script src="js/space.js"></script>
-<script src="js/rings.js"></script>
-<script src="js/boosts.js"></script>
-<script src="js/cosmos.js"></script>
-<script src="js/bots.js"></script>
-<script src="js/feedback.js"></script>
-<script src="js/game.js"></script>
+<script src="js/config.js?v=19"></script>
+<script src="js/utils.js?v=19"></script>
+<script src="js/audio.js?v=19"></script>
+<script src="js/scene.js?v=19"></script>
+<script src="js/terrain.js?v=19"></script>
+<script src="js/particles.js?v=19"></script>
+<script src="js/weather.js?v=19"></script>
+<script src="js/planetas.js?v=19"></script>
+<script src="js/space.js?v=19"></script>
+<script src="js/rings.js?v=19"></script>
+<script src="js/boosts.js?v=19"></script>
+<script src="js/cosmos.js?v=19"></script>
+<script src="js/bots.js?v=19"></script>
+<script src="js/feedback.js?v=19"></script>
+<script src="js/game.js?v=19"></script>
 </body></html>

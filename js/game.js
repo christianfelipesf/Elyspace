@@ -79,13 +79,18 @@ const Jogo = (() => {
   document.addEventListener('visibilitychange', () => { if (!document.hidden && started) manterTela(); });
   const vibra = ms => { if (Cena.coarse && cfg.vibra && navigator.vibrate) try { navigator.vibrate(ms); } catch (_) {} };
   // ---- giroscópio: girar o celular gira a nave (como uma janela). Usa a velocidade de rotação, então não precisa calibrar.
+  // Filtro passa-baixa + limite: tira o tremor sem atrasar o comando.
   let gx = 0, gy = 0, gVisto = false;
+  const LIM = 2.6, SM = .3; // rad/s máx. e suavização
+  const filtra = (atual, alvo) => atual + (Utils.clamp(alvo, -LIM, LIM) - atual) * SM;
   const onMotion = e => {
-    const r = e.rotationRate; if (!r) return; gVisto = true;
+    const r = e.rotationRate; if (!r) return;
+    if (r.beta === null && r.gamma === null && r.alpha === null) return;
+    gVisto = true;
     const ang = ((((screen.orientation && typeof screen.orientation.angle === 'number') ? screen.orientation.angle : (window.orientation || 0)) % 360) + 360) % 360;
     const b = r.beta || 0, g = r.gamma || 0; let cima, dir; // taxas em torno do eixo vertical e do horizontal DA TELA (graus/s)
     if (ang === 90) { cima = b; dir = -g; } else if (ang === 270) { cima = -b; dir = g; } else if (ang === 180) { cima = -g; dir = -b; } else { cima = g; dir = b; }
-    gx = cima * Math.PI / 180; gy = dir * Math.PI / 180;
+    gx = filtra(gx, cima * Math.PI / 180); gy = filtra(gy, dir * Math.PI / 180);
   };
   async function giroLigar(on) {
     if (!on) { removeEventListener('devicemotion', onMotion); gx = gy = 0; cfg.giro = false; return false; }
@@ -100,13 +105,14 @@ const Jogo = (() => {
     return true;
   }
   function aplicarCfg() {
-    AudioFX.mutar(cfg.mudo); Feedback.modo(cfg.visuais || cfg.mudo);
+    AudioFX.mutar(cfg.mudo); Feedback.modo(true); // efeitos visuais sempre, com ou sem som
+    document.body.classList.toggle('fp', cfg.fp); // layout enxuto em primeira pessoa (o cockpit mostra velocidade/local)
     $('bs').textContent = cfg.mudo ? '🔇' : '🔊'; $('bv').classList.toggle('on', cfg.fp); $('bg').classList.toggle('on', cfg.giro);
     $('cFp').checked = cfg.fp; $('cSom').checked = !cfg.mudo; $('cVis').checked = cfg.visuais; $('cGiro').checked = cfg.giro;
     $('cSens').value = cfg.giroSens; $('cInv').checked = cfg.invY; $('cVib').checked = cfg.vibra; salvarCfg();
   }
   const mudarFp = () => { cfg.fp = !cfg.fp; aplicarCfg(); Boosts.mostrar(cfg.fp ? 'primeira pessoa' : 'terceira pessoa'); };
-  const mudarSom = () => { cfg.mudo = !cfg.mudo; aplicarCfg(); Boosts.mostrar(cfg.mudo ? 'sem som · indicadores visuais ligados' : 'som ligado'); };
+  const mudarSom = () => { cfg.mudo = !cfg.mudo; aplicarCfg(); Boosts.mostrar(cfg.mudo ? 'sem som' : 'som ligado'); };
   const mudarGiro = async () => { const ok = await giroLigar(!cfg.giro); if (ok) Boosts.mostrar('giroscópio ligado'); aplicarCfg(); };
   const opcoes = on => { $('cfg').style.display = on ? 'flex' : 'none'; if (on) { try { document.exitPointerLock(); } catch (_) {} } };
   $('bv').onclick = mudarFp; $('bs').onclick = mudarSom; $('bg').onclick = mudarGiro; $('bo').onclick = () => opcoes($('cfg').style.display === 'none');
@@ -189,7 +195,7 @@ const Jogo = (() => {
     montaFita(fitaE, w0, inten); montaFita(fitaD, w0, inten);
   }
   const rankEl = document.createElement('div');
-  rankEl.style.cssText = 'position:fixed;right:10px;top:calc(env(safe-area-inset-top,0px) + 96px);font:600 12px sans-serif;z-index:3;pointer-events:none;text-shadow:0 0 4px #000;text-align:right;line-height:1.35';
+  rankEl.style.cssText = 'position:fixed;right:10px;top:calc(env(safe-area-inset-top,0px) + 118px);font:600 12px sans-serif;z-index:3;pointer-events:none;text-shadow:0 0 4px #000;text-align:right;line-height:1.35;background:rgba(6,12,28,.55);border:1px solid rgba(255,255,255,.12);border-radius:10px;padding:6px 8px;max-width:46vw';
   document.body.appendChild(rankEl);
   // marcador do alvo da dobra
   const mira = document.createElement('div');
@@ -200,6 +206,17 @@ const Jogo = (() => {
     Terreno.eu.position.copy(pos);
     qB.setFromAxisAngle(Za, bank); Terreno.eu.quaternion.copy(q).multiply(qB);
     Terreno.eu.visible = !cfg.fp;
+    if (Terreno.cock) {
+      Terreno.cock.visible = cfg.fp;
+      if (cfg.fp && Terreno.ajustarCockpit) {
+        Terreno.ajustarCockpit(cam.fov, cam.aspect);
+        if (Terreno.velocimetro) Terreno.velocimetro(
+          hiper ? (speed / Config.warpVel).toFixed(1) : Math.round(speed * 3.6 / 1.5),
+          hiper ? 'c · dobra' : 'km/h',
+          hiper ? Utils.clamp(speed / Config.warpVel, 0, 1) : Utils.clamp(speed / Config.velMaxEspaco, 0, 1),
+          hiper ? '#ffb040' : '#44ddff');
+      }
+    }
     if (cfg.fp) { // primeira pessoa: câmera na cabeça, acompanha parte da inclinação; avatar escondido (as fitas das asas continuam)
       qB2.setFromAxisAngle(Za, bank * .6); cam.quaternion.copy(q).multiply(qB2); camQ.copy(q);
       tmp.set(0, .7, -1.8).applyQuaternion(cam.quaternion); cam.position.copy(pos).add(tmp);
@@ -219,12 +236,12 @@ const Jogo = (() => {
     $('n').textContent = count; Boosts.mostrar(txt); AudioFX.nivel();
   }
   function aoAtravessar(r, frac) {
-    const nivel0 = Math.floor(count / 10), tr = r.tier, pts = Aneis.PTS[tr] * Boosts.usarX2(), antes = count, perfeito = frac < .3;
+    const nivel0 = Math.floor(count / 10), tr = r.tier, pts = Aneis.PTS[tr] * Boosts.usarX2(), antes = count, perfeito = frac < .12; // centro de verdade: raro
     combo = comboT > 0 ? combo + 1 : 1; comboT = 5;
     timer = Math.min(40, timer + Math.max(2.5, 6 - nivel0 * .35) * (1 + .3 * tr) + (perfeito ? 1.5 : 0)); // anel difícil dá mais tempo; no centro, mais ainda
     count += pts + (combo % 5 === 0 ? 1 : 0) + (perfeito ? 1 : 0);
     vibra(perfeito ? 35 : 18); Feedback.acerto(Aneis.CSS[tr], pts + (perfeito ? 1 : 0), perfeito, combo);
-    if (tr > 0 || perfeito) Boosts.mostrar((perfeito ? 'PERFEITO · ' : '') + Aneis.NOMES[tr] + ' +' + (pts + (perfeito ? 1 : 0))); else if (combo % 5 === 0) Boosts.mostrar('combo ×' + combo);
+    if (perfeito) Boosts.mostrar('PERFEITO · +' + (pts + 1)); else if (combo % 10 === 0) Boosts.mostrar('combo ×' + combo); // banner só no raro
     Aneis.nivel = Math.floor(count / 10); Aneis.fac = Math.max(.5, 1 - Aneis.nivel * .06);
     speed = Math.min(speed + 14, Boosts.tem('nitro') ? Config.velMaxEspaco : Config.velMax);
     for (let k = 0; k < 2; k++) { tmp.set(Math.random() - .5, Math.random() - .5, Math.random() - .5).multiplyScalar(60).add(r.p); Faiscas.estouro(tmp, 16, Math.random(), 22); }
@@ -257,7 +274,7 @@ const Jogo = (() => {
     if (keys.KeyD || keys.ArrowRight) yaw(-1.6 * kf * dt);
     if (keys.KeyW || keys.ArrowUp) pitch(-1.2 * kf * dt);
     if (keys.KeyS || keys.ArrowDown) pitch(1.2 * kf * dt);
-    if (cfg.giro && started) { const dz = .04; if (Math.abs(gx) > dz) yaw(gx * 1.5 * cfg.giroSens * kf * dt); if (Math.abs(gy) > dz) pitch(gy * (cfg.invY ? -1 : 1) * 1.5 * cfg.giroSens * kf * dt); }
+    if (cfg.giro && started) { const dz = .06; if (Math.abs(gx) > dz) yaw((gx - Math.sign(gx) * dz) * 1.5 * cfg.giroSens * kf * dt); if (Math.abs(gy) > dz) pitch((gy - Math.sign(gy) * dz) * (cfg.invY ? -1 : 1) * 1.5 * cfg.giroSens * kf * dt); }
     const boost = !!(keys.Space || keys.ShiftLeft || keys.ShiftRight || mouseR || tb || Boosts.tem('turbo'));
     // mundo mais próximo: ar, céu, altitude, "para cima" local
     let P = terra, pa = 1e18, pd = 1;
@@ -370,9 +387,11 @@ const Jogo = (() => {
       }
     }
     Boosts.atualizar(dt, count);
-    Bots.atualizar(dt, t, pos); if ((++rk & 15) === 0) { const peq = innerHeight < 480 || innerWidth < 640; rankEl.style.fontSize = peq ? '10px' : '12px'; rankEl.style.top = 'calc(env(safe-area-inset-top,0px) + ' + (peq ? 70 : 96) + 'px)'; rankEl.innerHTML = Bots.placar(count, peq ? 5 : 9); }
+    Bots.atualizar(dt, t, pos); if ((++rk & 15) === 0) { const peq = innerHeight < 480 || innerWidth < 640; rankEl.style.fontSize = peq ? '10px' : '12px'; rankEl.style.top = 'calc(env(safe-area-inset-top,0px) + ' + (peq ? 88 : 118) + 'px)'; rankEl.innerHTML = Bots.placar(count, peq ? 5 : 9); }
     bank += (Utils.clamp(dt > 0 ? yawAcc / dt * .22 : 0, -.7, .7) - bank) * Math.min(1, 5 * dt);
     atualizarCamera(dt); trilha(dt, boost, hiper);
+    const cargaAtual = hiper ? 1 : (boost && livre ? Utils.clamp(boostSeg / Config.warpCarga, 0, 1) : 0);
+    if (Terreno.atualizar) Terreno.atualizar(t * .001, { boost, hiper, carga: cargaAtual, calor, frac: hiper ? Utils.clamp(speed / Config.warpVel, 0, 1) : Utils.clamp(speed / Config.velMaxEspaco, 0, 1) });
     Feedback.seq(count % Config.aneisParaBoost, Config.aneisParaBoost, combo); rV.set(1, 0, 0).applyQuaternion(cam.quaternion); Feedback.vento(Aneis.ventoF, vtmp.dot(rV));
     cam.fov += ((hiper ? 100 : 70 + (speed - 24) * .22 + (cfg.fp ? 12 : 0)) - cam.fov) * Math.min(1, 3 * dt); cam.updateProjectionMatrix();
     // HUD
@@ -390,6 +409,18 @@ const Jogo = (() => {
       mira.style.display = 'block'; mira.textContent = (vis ? '◎ ' : '➤ ') + al.nome + ' · ' + (pos.distanceTo(al.pos) / 1000).toFixed(1) + 'k';
       mira.style.transform = 'translate(' + ((mx * .5 + .5) * innerWidth - 8) + 'px,' + ((-my * .5 + .5) * innerHeight - 8) + 'px)';
     } else mira.style.display = 'none';
+    if (cfg.fp && Terreno.painel) { // tela de navegação do cockpit: local, modo, altitude e alvo
+      const emDobra = hiper, carregando = !hiper && cargaAtual > 0;
+      Terreno.painel({
+        local: hiper ? (P.nome || 'Espaço') : (alt < P.R * 2.5 ? (P.nome || 'Espaço') : 'Espaço'),
+        modo: emDobra ? 'DOBRA ESPACIAL' : carregando ? 'CARREGANDO DOBRA' : boost ? 'PROPULSOR' : pousado ? 'SOLO' : 'VOO',
+        cor: emDobra ? '#ffb040' : carregando ? '#ffd740' : '#44ddff',
+        alt,
+        alvo: al ? al.nome + ' · ' + (pos.distanceTo(al.pos) / 1000).toFixed(1) + 'k' : '—',
+        barra: emDobra ? Utils.clamp(speed / Config.warpVel, 0, 1) : carregando ? cargaAtual : Utils.clamp(speed / Config.velMaxEspaco, 0, 1),
+        rotulo: emDobra ? 'VELOCIDADE DA DOBRA' : carregando ? 'CARGA DA DOBRA' : 'VELOCIDADE',
+      });
+    }
     setT($('sys'), Cosmos.contagem() ? ' · ' + Cosmos.contagem() + ' sistemas' : '');
     const fop = parseFloat(elFlash.style.opacity || 0); if (fop > 0) elFlash.style.opacity = Math.max(0, fop - dt * 1.1);
     const rh = aneis[0] && !hiper ? aneis[0] : null;

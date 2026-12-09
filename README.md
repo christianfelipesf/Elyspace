@@ -35,8 +35,8 @@ No celular um dedo mira e o outro segura o foguete (os toques são independentes
 ### Giroscópio (celular)
 Ative em **⟲** ou nas opções. Girar o aparelho gira a nave, como uma janela: virar para os lados faz curva, inclinar o topo para cima/baixo sobe/desce. Usa a velocidade de rotação, então não precisa calibrar. Há sensibilidade e "inverter vertical" nas opções. No iPhone/iPad o sistema pede permissão ao tocar no botão. O giroscópio só funciona em **HTTPS** (ou localhost).
 
-### Jogando sem som
-Ao desligar o som (🔊/`M`), os **indicadores visuais** ligam sozinhos (ou force em Opções): tremida de câmera em impactos e acertos, pulso colorido e "+pontos" ao passar nos anéis (cor = dificuldade), flash vermelho nas bordas ao errar, bater ou quando o tempo está acabando (no lugar do "tic-tac"), bolinhas da sequência até o próximo boost com barra de combo, anel de carga da hipervelocidade e brilho na borda para o lado em que o vento empurra.
+### Indicadores visuais (sempre ligados)
+Os **indicadores visuais** aparecem sempre, com ou sem som: tremida de câmera em impactos e acertos, pulso colorido no anel ao passar (cor = dificuldade, texto só em PERFEITO raro ou marco de combo), flash vermelho nas bordas ao errar, bater ou quando o tempo está acabando (junto do "tic-tac"), bolinhas da sequência até o próximo boost com barra de combo, anel de carga da hipervelocidade e brilho na borda para o lado em que o vento empurra.
 
 ## Como jogar
 
@@ -114,7 +114,7 @@ js/space.js           Sol, Lua, estrelas, céu e ciclo dia/noite
 js/cosmos.js          planetas, sistemas, destinos da dobra
 js/rings.js           anéis: perfis de dificuldade e mecânicas por mundo
 js/bots.js            pilotos IA
-js/feedback.js       indicadores visuais (modo sem som)
+js/feedback.js       indicadores visuais (sempre ligados)
 js/boosts.js, weather.js, particles.js, audio.js
 js/game.js            laço principal, física, HUD, controles
 ```
