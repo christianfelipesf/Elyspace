@@ -129,3 +129,14 @@ js/game.js            laço principal, física, HUD, controles
 ## Créditos
 
 Feito com [Three.js](https://threejs.org/) r128. Sem imagens externas: tudo é gerado por código.
+
+## Cockpit de jato (1ª pessoa) — `js/cabine.js`
+Tecla **V** alterna a visão. A cabine é desenhada numa cena própria por cima do mundo:
+- **Quadro da canopy e painel** pintados em textura (aro com volume, rebites, retrovisor, consoles); refeitos a cada mudança de tela, em paisagem e retrato.
+- **Telas**: NAV (radar relativo ao nariz com alvo e próximo anel) e VOO (velocímetro, altitude, razão de subida, temperatura do casco, força G), mais luzes de alerta (ALERTA, CALOR, SOLO, GELO, PILOTO, PROP, DOBRA, CHUVA).
+- **Manche e manete em 3D** que se mexem com os comandos (inclusive os do piloto automático) e o propulsor.
+- **HUD**: horizonte e escada de arfagem (perto de um mundo), retículo, velocidade, altitude e avisos (PUXE ↑, reentrada).
+- **Vidro reativo**: gotas que escorrem (para baixo devagar, para cima e para os lados em velocidade), flocos de neve que derretem, gelo nas bordas, plasma e brilho laranja na reentrada (com tremor, luz laranja na cabine e interferência nas telas), calor do Sol, reflexo do Sol com arranhões, relâmpago e riscos de luz na dobra.
+
+## Piloto automático ao sair da Terra
+Em vez de apontar reto para cima, a subida agora é um arco: começa rasa (~17°) mantendo o rumo, vai ficando mais íngreme com a altitude e só perto do espaço curva para o alvo. A velocidade de giro é limitada, a nave inclina nas curvas e o "para cima" atual evita o giro de rolagem perto da vertical.

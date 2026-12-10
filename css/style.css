@@ -74,3 +74,7 @@ canvas{display:block}
 #quick span{margin-left:5px;font-size:11px;letter-spacing:.03em}
 body.clean #hud,body.clean #tempo,body.clean #boost,body.clean #ar,body.clean #feed,body.clean #rank,body.clean #target-marker{display:none!important}
 @media (pointer:coarse){#quick{display:none}#tc{max-width:min(196px,48vw)}}
+
+/* cockpit em primeira pessoa: o HUD do vidro some no modo clean; o painel de velocidade do HTML cede lugar aos instrumentos */
+body.clean #cabHud{display:none!important}
+body.fp #hudR{display:none}

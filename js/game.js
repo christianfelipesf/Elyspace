@@ -8,7 +8,7 @@ const Jogo = (() => {
   const pos = V(), vel = V(), prev = V(), nose = V(), upV = V(), tmp = V(), radial = V(), rPrev = V(), Z0 = V(), dirC = V(),
     Xa = new THREE.Vector3(1, 0, 0), Ya = new THREE.Vector3(0, 1, 0), Za = new THREE.Vector3(0, 0, 1);
   const q = new THREE.Quaternion(), qd = new THREE.Quaternion(), qt = new THREE.Quaternion(), qs = new THREE.Quaternion(), qI = new THREE.Quaternion(),
-    camQ = new THREE.Quaternion(), qB = new THREE.Quaternion(), m4 = new THREE.Matrix4();
+    camQ = new THREE.Quaternion(), qB = new THREE.Quaternion(), qAP = new THREE.Quaternion(), qDA = new THREE.Quaternion(), m4 = new THREE.Matrix4();
   const CE = Cosmos.CENTRO;
   const terra = Object.assign({ nome: 'Terra', mesh: { position: CE }, R: Config.terraR, v: V() }, Planetas.fisica('Terra', 'oceano', Config.terraR));
   const corpos = [terra];
@@ -21,7 +21,7 @@ const Jogo = (() => {
 
   let count = 0, best = 0, started = false, boostSeg = 0, warpOn = false, travado = false, speedW = 0, speed = 40,
     keys = {}, mouseR = 0, tb = 0, down = false, wasBoost = false, arMode = '', pousado = false, alt = 0, calor = 0,
-    infl = 1, rk = 0, hiper = false, visitados = new Set(), nTr = 0, timer = 30, combo = 0, comboT = 0, impT = 0, tickT = 0, chama = 0, ema = 16.7, pr = Math.min(Cena.prMax, Cena.coarse ? 1.25 : 1.5), tAdj = 0, tUp = 0, Pprev = null, bank = 0, yawAcc = 0;
+    infl = 1, rk = 0, hiper = false, visitados = new Set(), nTr = 0, timer = 30, combo = 0, comboT = 0, impT = 0, tickT = 0, chama = 0, ema = 16.7, pr = Math.min(Cena.prMax, Cena.coarse ? 1.25 : 1.5), tAdj = 0, tUp = 0, Pprev = null, bank = 0, yawAcc = 0, pitchAcc = 0, ctlYaw = 0, ctlPitch = 0, gCarga = 1;
   let cleanMode = false, autoPilot = false, autoTravel = false, autoTravelT = 0, autoRingMark = 0, autoTarget = null, autoLivre = false, autoBrakeT = 0, autoCancelWarp = false;
   const info = { rho: 1, up: V(), cor: terra.sky, terra: true };
   const setT = (el, t) => { if (el._t !== t) { el._t = t; el.textContent = t; } }; // evita reflow do DOM quando nada mudou
@@ -39,12 +39,12 @@ const Jogo = (() => {
     const s0 = Math.abs(nose.dot(radial)); qs.copy(q); giro(Xa, a);
     nose.set(0, 0, -1).applyQuaternion(q);
     const s1 = Math.abs(nose.dot(radial));
-    if (infl > .3 && s1 > .985 && s1 > s0) { q.copy(qs); nose.set(0, 0, -1).applyQuaternion(q); }
+    if (infl > .3 && s1 > .985 && s1 > s0) { q.copy(qs); nose.set(0, 0, -1).applyQuaternion(q); } else pitchAcc += a;
   }
   const guiar = (dx, dy, s) => { const f = travado ? .45 : 1; yaw(-dx * s * f); pitch(-dy * s * f); };
   function olhar(d, up, out) {
     const u = tmp3.copy(up);
-    if (Math.abs(u.dot(d)) > .98) u.set(Math.abs(d.x) < .8 ? 1 : 0, 0, Math.abs(d.x) < .8 ? 0 : 1);
+    if (Math.abs(u.dot(d)) > .98) { if (upV.lengthSq() > .5 && Math.abs(upV.dot(d)) < .9) u.copy(upV); else u.set(Math.abs(d.x) < .8 ? 1 : 0, 0, Math.abs(d.x) < .8 ? 0 : 1); }
     m4.lookAt(Z0, d, u); return out.setFromRotationMatrix(m4);
   }
   function respawn() { // voando baixo sobre a Terra, já contornando o globo
@@ -139,7 +139,7 @@ const Jogo = (() => {
   }
   function aplicarCfg() {
     AudioFX.mutar(cfg.mudo); Feedback.modo(true); // efeitos visuais sempre, com ou sem som
-    document.body.classList.toggle('fp', cfg.fp); // layout enxuto em primeira pessoa (o cockpit mostra velocidade/local)
+    Cabine.ligar(cfg.fp); document.body.classList.toggle('fp', cfg.fp); // layout enxuto em primeira pessoa (o cockpit mostra velocidade/local)
     $('bs').textContent = cfg.mudo ? '🔇' : '🔊'; $('bv').classList.toggle('on', cfg.fp); $('bg').classList.toggle('on', cfg.giro);
     $('cFp').checked = cfg.fp; $('cSom').checked = !cfg.mudo; $('cVis').checked = cfg.visuais; $('cGiro').checked = cfg.giro;
     $('cSens').value = cfg.giroSens; $('cInv').checked = cfg.invY; $('cVib').checked = cfg.vibra; salvarCfg();
@@ -242,20 +242,9 @@ const Jogo = (() => {
     Terreno.eu.position.copy(pos);
     qB.setFromAxisAngle(Za, bank); Terreno.eu.quaternion.copy(q).multiply(qB);
     Terreno.eu.visible = !cfg.fp;
-    if (Terreno.cock) {
-      Terreno.cock.visible = cfg.fp;
-      if (cfg.fp && Terreno.ajustarCockpit) {
-        Terreno.ajustarCockpit(cam.fov, cam.aspect);
-        if (Terreno.velocimetro) Terreno.velocimetro(
-          hiper ? (speed / Config.warpVel).toFixed(1) : Math.round(speed * 3.6 / 1.5),
-          hiper ? 'c · dobra' : 'km/h',
-          hiper ? Utils.clamp(speed / Config.warpVel, 0, 1) : Utils.clamp(speed / Config.velMaxEspaco, 0, 1),
-          hiper ? '#ffb040' : '#44ddff');
-      }
-    }
     if (cfg.fp) { // primeira pessoa: câmera na cabeça, acompanha parte da inclinação; avatar escondido (as fitas das asas continuam)
       qB2.setFromAxisAngle(Za, bank * .6); cam.quaternion.copy(q).multiply(qB2); camQ.copy(q);
-      tmp.set(0, .7, -1.8).applyQuaternion(cam.quaternion); cam.position.copy(pos).add(tmp);
+      tmp.set(0, .6, -1.3).applyQuaternion(cam.quaternion); cam.position.copy(pos).add(tmp);
     } else {
       camQ.slerp(q, Math.min(1, 10 * dt));
       tmp.set(0, 3.5, 13 + Math.min(speed * .05, 8)).applyQuaternion(camQ);
@@ -302,8 +291,26 @@ const Jogo = (() => {
     AudioFX.falha(); Feedback.impacto(1); Boosts.mostrar((msg || 'tempo esgotado') + ' · ' + count + ' anéis');
     count = 0; $('n').textContent = 0; timer = 30; combo = 0; Aneis.nivel = 0; Aneis.fac = 1; respawn();
   }
+  // Direção de subida do piloto automático: começa rasa, vai ficando íngreme com a altitude e só perto do
+  // espaço mistura com a direção do alvo. Mantém o rumo atual no começo e as asas sempre niveladas.
+  const saTg = V(), saHz = V(), saNz = V();
+  function saidaDaAtmosfera(out) {
+    const P = Pprev || terra, thr = Math.max(700, Math.min(P.R * .25, 1800)), h = Utils.clamp(alt / thr, 0, 1);
+    saTg.copy(autoTarget.pos).sub(pos).normalize();
+    saHz.copy(saTg).addScaledVector(radial, -saTg.dot(radial));
+    saNz.copy(nose).addScaledVector(radial, -nose.dot(radial));
+    if (saNz.lengthSq() < 1e-4) saNz.copy(saHz);
+    if (saHz.lengthSq() < 1e-4) saHz.copy(saNz);
+    if (saHz.lengthSq() < 1e-4) saHz.set(1, 0, 0).addScaledVector(radial, -radial.x);
+    saNz.normalize(); saHz.normalize();
+    saHz.lerp(saNz, 1 - Utils.suave(.12, .6, h)).normalize(); // sobe reto primeiro e só depois curva para o alvo
+    const ang = Utils.lerp(.3, 1.35, Utils.suave(0, 1, h));
+    out.copy(saHz).multiplyScalar(Math.cos(ang)).addScaledVector(radial, Math.sin(ang));
+    const w = Utils.suave(.65, 1, h) * Utils.suave(-.15, .2, saTg.dot(radial)); // alvo abaixo do horizonte: continua subindo
+    out.lerp(saTg, w).normalize();
+  }
   function update(dt, t) {
-    prev.copy(pos); yawAcc = 0;
+    prev.copy(pos); yawAcc = 0; pitchAcc = 0; const qAntes = qAP.copy(q);
     const kf = travado ? .45 : 1; // em hipervelocidade a mira fica mais mansa
     nose.set(0, 0, -1).applyQuaternion(q);
     if (autoPilot && started) {
@@ -311,9 +318,10 @@ const Jogo = (() => {
         autoTravelT += dt;
         if ((count - autoRingMark >= 12 || autoTravelT > 55) && autoTarget) autoTravel = true;
       }
-      let orientar = false, perseguindoAnel = false;
+      let orientar = false, perseguindoAnel = false, subindo = false;
       if (autoTravel && autoTarget) {
-        if (hiper || autoLivre) tmp.copy(autoTarget.pos).sub(pos); else tmp.copy(radial);
+        if (hiper || autoLivre) tmp.copy(autoTarget.pos).sub(pos);
+        else { subindo = true; saidaDaAtmosfera(tmp); } // saída em arco, sem puxar 90° de uma vez
         orientar = true;
       } else if (!hiper && Aneis.lista.length) { tmp.copy(Aneis.lista[0].p).sub(pos); orientar = true; perseguindoAnel = true; }
       if (orientar && tmp.lengthSq() > 1) {
@@ -321,9 +329,13 @@ const Jogo = (() => {
         // Não inverte a nave para perseguir um anel que já ficou para trás.
         if (!perseguindoAnel || nose.dot(tmp) > .28) {
           olhar(tmp, radial.lengthSq() > .5 ? radial : Ya, qd);
-          q.slerp(qd, Math.min(1, 2.8 * dt));
+          // limite de giro (rad/s): curva suave e natural em vez de chicote
+          const ang = 2 * Math.acos(Math.min(1, Math.abs(q.dot(qd)))), lim = (subindo ? .75 : hiper ? 1.6 : 1.5) * dt;
+          if (ang > 1e-4) q.slerp(qd, Math.min(1, Math.max(lim / ang, Math.min(1, .6 * dt))));
         }
         nose.set(0, 0, -1).applyQuaternion(q).normalize();
+        // o que o piloto automático girou conta como comando (inclina a nave nas curvas e mexe o manche)
+        qDA.copy(qAntes).conjugate().multiply(q); yawAcc += 2 * qDA.y; pitchAcc += 2 * qDA.x;
       }
     }
     if (keys.KeyA || keys.ArrowLeft) yaw(1.6 * kf * dt);
@@ -433,7 +445,7 @@ const Jogo = (() => {
     // fogo de reentrada: só mergulho rápido dentro do ar
     calor = hiper ? 0 : Utils.clamp(rho * 1.8 * Utils.clamp((speed - 70) / 70, 0, 1) * (radial.dot(nose) < 0 ? 1.5 : .5), 0, 1);
     if (calor > .45 && speed > 45) speed = Math.max(45, speed - calor * 30 * dt);
-    elFogo.style.opacity = Math.max(calor, sunHeat * .75).toFixed(2);
+    elFogo.style.opacity = cfg.fp ? 0 : Math.max(calor, sunHeat * .75).toFixed(2); // em 1ª pessoa quem mostra o fogo é o vidro da cabine
     AudioFX.motor(boost ? 1 : 0, speed); AudioFX.vento(speed, rho);
     fogos(boost);
     wasBoost = boost;
@@ -466,6 +478,7 @@ const Jogo = (() => {
     Boosts.atualizar(dt, count);
     Bots.atualizar(dt, t, pos); if ((++rk & 15) === 0) { const peq = innerHeight < 480 || innerWidth < 640; rankEl.style.fontSize = peq ? '10px' : '12px'; rankEl.style.top = 'calc(env(safe-area-inset-top,0px) + ' + (peq ? 88 : 118) + 'px)'; rankEl.innerHTML = Bots.placar(count, peq ? 5 : 9); }
     bank += (Utils.clamp(dt > 0 ? yawAcc / dt * .22 : 0, -.7, .7) - bank) * Math.min(1, 5 * dt);
+    if (dt > 0) { ctlYaw += (Utils.clamp(yawAcc / dt, -3, 3) - ctlYaw) * Math.min(1, 10 * dt); ctlPitch += (Utils.clamp(pitchAcc / dt, -3, 3) - ctlPitch) * Math.min(1, 10 * dt); gCarga += (1 + Utils.clamp(Math.abs(ctlPitch) * speed / 70, 0, 6) - gCarga) * Math.min(1, 4 * dt); }
     atualizarCamera(dt); trilha(dt, boost, hiper);
     const cargaAtual = hiper ? 1 : (boost && livre ? Utils.clamp(boostSeg / Config.warpCarga, 0, 1) : 0);
     if (Terreno.atualizar) Terreno.atualizar(t * .001, { boost, hiper, carga: cargaAtual, calor, frac: hiper ? Utils.clamp(speed / Config.warpVel, 0, 1) : Utils.clamp(speed / Config.velMaxEspaco, 0, 1) });
@@ -486,17 +499,22 @@ const Jogo = (() => {
       mira.style.display = 'block'; mira.textContent = (vis ? '◎ ' : '➤ ') + al.nome + ' · ' + (pos.distanceTo(al.pos) / 1000).toFixed(1) + 'k';
       mira.style.transform = 'translate(' + ((mx * .5 + .5) * innerWidth - 8) + 'px,' + ((-my * .5 + .5) * innerHeight - 8) + 'px)';
     } else mira.style.display = 'none';
-    if (cfg.fp && Terreno.painel) { // tela de navegação do cockpit: local, modo, altitude e alvo
-      const emDobra = hiper, carregando = !hiper && cargaAtual > 0;
-      Terreno.painel({
-        local: hiper ? (P.nome || 'Espaço') : (alt < P.R * 2.5 ? (P.nome || 'Espaço') : 'Espaço'),
-        modo: emDobra ? 'DOBRA ESPACIAL' : carregando ? 'CARREGANDO DOBRA' : boost ? 'PROPULSOR' : pousado ? 'SOLO' : 'VOO',
-        cor: emDobra ? '#ffb040' : carregando ? '#ffd740' : '#44ddff',
-        alt,
-        alvo: al ? al.nome + ' · ' + (pos.distanceTo(al.pos) / 1000).toFixed(1) + 'k' : '—',
-        barra: emDobra ? Utils.clamp(speed / Config.warpVel, 0, 1) : carregando ? cargaAtual : Utils.clamp(speed / Config.velMaxEspaco, 0, 1),
-        rotulo: emDobra ? 'VELOCIDADE DA DOBRA' : carregando ? 'CARGA DA DOBRA' : 'VELOCIDADE',
-      });
+    if (cfg.fp) { // cockpit: instrumentos, HUD e vidro reagem ao estado do voo
+      const emDobra = hiper, carregando = !hiper && cargaAtual > 0, cl = Clima.nivel();
+      cabSt.fp = true; cabSt.clean = cleanMode; cabSt.speed = speed; cabSt.vel = hiper ? (speed / Config.warpVel).toFixed(1) : Math.round(speed * 3.6 / 1.5);
+      cabSt.hiper = hiper; cabSt.boost = boost; cabSt.carga = cargaAtual; cabSt.calor = calor; cabSt.sunHeat = sunHeat; cabSt.alt = alt; cabSt.vs = speed * nose.dot(radial);
+      cabSt.perto = alt < P.R * 2.5; cabSt.pousado = pousado; cabSt.autoPilot = autoPilot; cabSt.autoTravel = autoTravel; cabSt.timer = timer;
+      cabSt.chuva = cl.chuva; cabSt.neve = cl.neve; cabSt.raio = esp.clarão || 0; cabSt.dia = esp.dia; cabSt.noEspaco = esp.espacial > .5;
+      cabSt.fov = cam.fov; cabSt.camQ = cam.quaternion; cabSt.camPos = cam.position; cabSt.q = q; cabSt.pos = pos; cabSt.nose = nose; cabSt.radial = radial;
+      cabSt.corpos = corposSol; cabSt.ctlYaw = ctlYaw; cabSt.ctlPitch = ctlPitch; cabSt.bank = bank; cabSt.g = gCarga;
+      cabSt.local = hiper ? (P.nome || 'Espaço') : (alt < P.R * 2.5 ? (P.nome || 'Espaço') : 'Espaço');
+      cabSt.modo = emDobra ? 'DOBRA' : carregando ? 'CARGA DOBRA' : boost ? 'PROPULSOR' : pousado ? 'SOLO' : 'VOO';
+      cabSt.cor = emDobra ? '#ffb040' : carregando ? '#ffd740' : '#44ddff';
+      cabSt.alvoNome = al ? al.nome : ''; cabSt.alvoDist = al ? pos.distanceTo(al.pos) / 1000 : -1; cabSt.alvoPos = al ? al.pos : null;
+      cabSt.anelPos = aneis[0] && !hiper ? aneis[0].p : null;
+      cabSt.barra = emDobra ? Utils.clamp(speed / Config.warpVel, 0, 1) : carregando ? cargaAtual : Utils.clamp(speed / Config.velMaxEspaco, 0, 1);
+      cabSt.rotulo = emDobra ? 'VELOCIDADE DA DOBRA' : carregando ? 'CARGA DA DOBRA' : 'VELOCIDADE';
+      Cabine.atualizar(dt, t * .001, cabSt);
     }
     setT($('sys'), Cosmos.contagem() ? ' · ' + Cosmos.contagem() + ' sistemas' : '');
     const fop = parseFloat(elFlash.style.opacity || 0); if (fop > 0) elFlash.style.opacity = Math.max(0, fop - dt * 1.1);
@@ -519,6 +537,8 @@ const Jogo = (() => {
       arEl.style.transform = 'translate(' + ((sx * .5 + .5) * innerWidth) + 'px,' + ((-sy * .5 + .5) * innerHeight) + 'px) rotate(' + (visivel ? 0 : Math.atan2(sx * innerWidth, sy * innerHeight)) + 'rad)';
     }
   }
+  const cabSt = {}, corposSol = corpos.filter(c => !c.sol);
+  Feedback.aoTremer(a => Cabine.tremer(a));
   let ultimoT = 0;
   function frame(t) {
     requestAnimationFrame(frame);
@@ -532,6 +552,7 @@ const Jogo = (() => {
     }
     Faiscas.atualizar(dt);
     ren.render(scene, cam);
+    if (cfg.fp) Cabine.desenhar();
   }
   requestAnimationFrame(frame);
   return { pos, vel, bonus };
