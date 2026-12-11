@@ -197,6 +197,12 @@ const Cabine = (() => {
     const cab = new THREE.Mesh(new THREE.BoxGeometry(.1, .17, .075), mPh(0x141c33)); cab.position.y = .56; pivMan2.add(cab);
     const bt = new THREE.Mesh(new THREE.SphereGeometry(.016, 8, 8), new THREE.MeshBasicMaterial({ color: 0x51ff9a })); bt.position.set(.0, .6, -.045); pivMan2.add(bt); }
   raiz.add(manete);
+  // pingente pendurado no espelho: pêndulo que balança com curvas, solavancos e turbulência
+  const charm = new THREE.Group(), pivCh = new THREE.Group(); charm.add(pivCh);
+  { const cord = new THREE.Mesh(new THREE.CylinderGeometry(.007, .007, .5, 6), new THREE.MeshBasicMaterial({ color: 0x9aa8c8 })); cord.position.y = -.25; pivCh.add(cord);
+    const tag = new THREE.Mesh(new THREE.BoxGeometry(.17, .26, .018), mPh(0xaab6d0, { shininess: 90 })); tag.position.y = -.64; pivCh.add(tag);
+    const furo = new THREE.Mesh(new THREE.SphereGeometry(.035, 8, 8), new THREE.MeshBasicMaterial({ color: 0xffb040 })); furo.position.set(0, -.86, 0); pivCh.add(furo); }
+  raiz.add(charm);
 
   // ---------- redimensionar
   function viewport() { return { w: Math.round(window.visualViewport?.width || innerWidth), h: Math.round(window.visualViewport?.height || innerHeight) }; }
@@ -207,6 +213,8 @@ const Cabine = (() => {
     frame.scale.set(2 * MG * D * TV * asp, 2 * MG * D * TV, 1);
     posNDC(telaNav.mesh, L.mfdL, D - .02); posNDC(telaVoo.mesh, L.mfdR, D - .02);
     posNDC(lampE.mesh, L.lampL, D - .02); posNDC(lampD.mesh, L.lampR, D - .02);
+    for (const T of [telaNav, telaVoo, lampE, lampD]) T.mesh.userData.b = T.mesh.position.clone();
+    { const dC = D - .035, vA2 = .956 - dv(L.mirH * .5) - dv(8), sC = dC * TV * .15; charm.position.set(.05 * dC * TV * asp, vA2 * dC * TV, -dC); charm.scale.setScalar(sC); }
     const ds = D + .1, hs = L.stickH * ds * TV * 1.13 / 1.13;
     manche.position.set(L.stickU * ds * TV * asp, L.stickV * ds * TV, -ds); manche.scale.setScalar(hs);
     const dt2 = D - .035, ht = L.thrH * dt2 * TV;
@@ -225,7 +233,7 @@ const Cabine = (() => {
 
   // ---------- estado interno
   const sunL = new THREE.Vector3(), qInv = new THREE.Quaternion(), qInvN = new THREE.Quaternion(), vt = new THREE.Vector3(), vt2 = new THREE.Vector3();
-  let sx = 0, sy = 0, rx = 0, ry = 0, kick = 0, stickX = 0, stickY = 0, thr = 0, glare = 0, glareX = 0, glareY = 0, gelo = 0, telaT = 0, pisca = 0;
+  let sx = 0, sy = 0, rx = 0, ry = 0, kick = 0, kick2 = 0, psx = 0, psy = 0, pvx = 0, pvy = 0, chTh = 0, chW = 0, chTw = 0, chTwW = 0, hudX = 0, hudY = 0, stickX = 0, stickY = 0, thr = 0, glare = 0, glareX = 0, glareY = 0, gelo = 0, telaT = 0, pisca = 0;
   const radar = { tx: 0, ty: 0, tf: 1, ta: false, n: 0, r: Array.from({ length: 4 }, () => ({ x: 0, y: 0, f: 1, d: 0, cor: '#fff' })) };
 
   // ---------- VIDRO: gotas, flocos, riscos de velocidade ----------
@@ -394,8 +402,9 @@ const Cabine = (() => {
       c.restore(); c.globalAlpha = 1;
     }
     // retículo / vetor de voo (a nave voa para onde o nariz aponta)
-    c.beginPath(); c.arc(cx, cy, un * 1.5, 0, 7); c.moveTo(cx - un * 3.4, cy); c.lineTo(cx - un * 1.5, cy); c.moveTo(cx + un * 1.5, cy); c.lineTo(cx + un * 3.4, cy); c.moveTo(cx, cy - un * 1.5); c.lineTo(cx, cy - un * 2.8); c.stroke();
-    c.beginPath(); c.arc(cx, cy, un * .16, 0, 7); c.fill();
+    const rcx = cx + U.clamp(-Math.tan(st.lagYaw || 0) / tanV * (h / 2), -h * .25, h * .25), rcy = cy + U.clamp(-Math.tan(st.lagPitch || 0) / tanV * (h / 2), -h * .25, h * .25); // o nariz pode estar um pouco à frente da vista (curva)
+    c.beginPath(); c.arc(rcx, rcy, un * 1.5, 0, 7); c.moveTo(rcx - un * 3.4, rcy); c.lineTo(rcx - un * 1.5, rcy); c.moveTo(rcx + un * 1.5, rcy); c.lineTo(rcx + un * 3.4, rcy); c.moveTo(rcx, rcy - un * 1.5); c.lineTo(rcx, rcy - un * 2.8); c.stroke();
+    c.beginPath(); c.arc(rcx, rcy, un * .16, 0, 7); c.fill();
     // velocidade (esquerda) e altitude (direita)
     const bx = un * 13, by = un * 2.1;
     for (const [lado, rot, val] of [[-1, st.hiper ? 'c' : 'km/h', st.vel], [1, 'ALT m', Math.round(st.alt)]]) {
@@ -412,7 +421,25 @@ const Cabine = (() => {
     if (msg) { c.font = fnt(un * 1.9, 700); c.textAlign = 'center'; if (!aviso || Math.sin(t * 9) > -.3) c.fillText(msg, cx, un * 9 + (st.fp_topo || 0)); }
     if (st.perto && st.alt < 140 && st.vs < -10 && !st.pousado) { c.fillStyle = c.strokeStyle = VERM; c.shadowColor = VERM; if (Math.sin(t * 14) > -.2) { c.font = fnt(un * 4.2, 800); c.textAlign = 'center'; c.fillText('PUXE ↑ PUXE ↑', cx, cy + un * 14); } }
     desenharAnel(st, t, c, w, h, un, s, cor);
+    if (st.radio) desenharRadio(c, w, h, un, st.radio, t);
     c.shadowBlur = 0;
+  }
+  // Rádio da cabine: linha discreta com a frequência e a estação; ao mexer no dial aparece a régua com as estações (F, Q/E, Z)
+  function desenharRadio(c, w, h, un, r, t) {
+    if (!r.on && !r.mostrar) return;
+    const cx = w / 2, y0 = (1 - (L.dashTop + L.bulge + .045)) / 2 * h, lock = r.trava > .6; c.save(); c.shadowBlur = 0; c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.globalAlpha = r.mostrar ? 1 : .6; c.fillStyle = c.strokeStyle = !r.on ? '#8aa0b8' : lock ? VERDE : AMBAR;
+    c.font = fnt(un * 1.55, 700, true);
+    const txt = !r.on ? 'RÁDIO DESLIGADO · F' : 'RÁDIO ' + r.txt + (lock ? ' · ' + r.nome.toUpperCase() : ' · SEM SINAL') + (r.auto ? ' · AUTO' : '');
+    const tw = Math.min(c.measureText(txt).width, w * .9) + un * 2.4, ph = un * 2.9; c.save(); c.globalAlpha = r.mostrar ? .62 : .42; c.fillStyle = '#030a18'; rr(c, cx - tw / 2, y0 - ph / 2, tw, ph, ph / 2); c.fill(); c.restore();
+    c.fillText(txt, cx, y0, w * .9);
+    if (r.on && r.mostrar) {
+      const bw = Math.min(w * .6, un * 44), bx = cx - bw / 2, by = y0 - un * 2.6, f = v => bx + (v - r.lfMin) / (r.lfMax - r.lfMin) * bw;
+      c.lineWidth = Math.max(1, un * .14); c.globalAlpha = .55; c.beginPath(); c.moveTo(bx, by); c.lineTo(bx + bw, by); c.stroke();
+      for (const e of r.estacoes) { const x = f(e.lf); c.beginPath(); c.moveTo(x, by - un * .55); c.lineTo(x, by + un * .55); c.stroke(); }
+      c.globalAlpha = 1; const x = f(r.lf); c.beginPath(); c.moveTo(x, by + un * .2); c.lineTo(x - un * .55, by + un * 1.3); c.lineTo(x + un * .55, by + un * 1.3); c.closePath(); c.fill();
+    }
+    c.restore();
   }
 
   // ---------- telas ----------
@@ -518,16 +545,29 @@ const Cabine = (() => {
     tempo += dt; boot = Math.min(1, boot + dt * 1.6); pisca += dt;
     // balanço da cabeça (inércia), tremor de reentrada e batidas
     const aS = Math.min(1, 6 * dt);
-    sx += (-U.clamp(st.ctlYaw, -2, 2) * .012 - sx) * aS; sy += (U.clamp(st.ctlPitch, -2, 2) * .01 - sy) * aS;
-    const q = Math.max(st.calor, st.sunHeat * .5), trem = Math.min(.03, q * q * .012 + (st.boost ? .0012 : 0) + (st.hiper ? .003 : U.clamp(st.speed, 0, 220) * 1e-5) + kick);
-    kick *= Math.exp(-7 * dt);
+    sx += (-U.clamp(st.ctlYaw, -2, 2) * .006 - U.clamp(st.lagYaw || 0, -.3, .3) * .55 - sx) * aS; sy += (U.clamp(st.ctlPitch, -2, 2) * .005 + U.clamp(st.lagPitch || 0, -.3, .3) * .55 - sy) * aS;
+    const q = Math.max(st.calor, st.sunHeat * .5), tb = st.turb || 0, trem = Math.min(.035, q * q * .012 + tb * tb * .012 + (st.boost ? .0012 : 0) + (st.hiper ? .003 : U.clamp(st.speed, 0, 220) * 1e-5) + kick + kick2 * .01);
+    kick *= Math.exp(-7 * dt); kick2 *= Math.exp(-4.5 * dt);
     rx = (Math.sin(tempo * 61) + .6 * Math.sin(tempo * 37 + 1)) * trem; ry = (Math.sin(tempo * 53 + 2) + .6 * Math.sin(tempo * 29)) * trem;
     raiz.position.set((sx + rx) * D * TV * asp, (sy + ry) * D * TV, 0); raiz.rotation.z = (st.bank || 0) * -.04 + Math.sin(tempo * 47) * q * .004;
     // comandos animados
     stickX += (U.clamp(st.ctlYaw / 1.2, -1, 1) - stickX) * Math.min(1, 9 * dt); stickY += (U.clamp(st.ctlPitch / 1.0, -1, 1) - stickY) * Math.min(1, 9 * dt);
-    pivMan.rotation.z = stickX * .32; pivMan.rotation.x = stickY * .34;
+    const jf = tb * .04 + kick2 * .12, jx = Math.sin(tempo * 38) * jf + Math.sin(tempo * 23 + 1) * jf * .6, jy = Math.sin(tempo * 41 + 2) * jf + Math.sin(tempo * 29) * jf * .5;
+    pivMan.rotation.z = stickX * .32 + jx; pivMan.rotation.x = stickY * .34 + jy;
     const thrA = st.hiper ? 1 : st.boost ? .8 : .22 + .3 * U.clamp(st.speed / 180, 0, 1); thr += (thrA - thr) * Math.min(1, 5 * dt);
-    pivMan2.rotation.x = .55 - thr * 1.15;
+    pivMan2.rotation.x = .55 - thr * 1.15 + Math.sin(tempo * 33 + 3) * (tb * .02 + kick2 * .05); pivMan2.rotation.z = Math.sin(tempo * 27) * (tb * .015 + kick2 * .04);
+    { // telas e lâmpadas "soltas": vibram um pouco em relação ao resto do painel
+      const jA = (tb * .8 + kick2 * 2.2 + (st.boost ? .08 : 0)) * .0016 * D * TV; let i = 0;
+      for (const T of [telaNav, telaVoo, lampE, lampD]) { const b = T.mesh.userData.b; if (b) T.mesh.position.set(b.x + Math.sin(tempo * 27 + i * 1.7) * jA * asp, b.y + Math.sin(tempo * 33 + i * 2.3) * jA, b.z); i++; }
+    }
+    { // pingente: pêndulo amortecido, excitado pelo movimento lateral da cabine, solavancos e turbulência
+      const vx = (sx - psx) / Math.max(dt, 1e-3), ax = U.clamp((vx - pvx) / Math.max(dt, 1e-3), -60, 60); psx = sx; pvx = vx;
+      const gk = 26 + (st.perto ? 30 : 0), eq = -raiz.rotation.z * (st.perto ? 1 : .3);
+      chW += (-gk * (chTh - eq) - 1.5 * chW - ax * 2.2 + Math.sin(tempo * 7.3) * tb * 9 + (Math.random() - .5) * kick2 * 60) * dt; chTh = U.clamp(chTh + chW * dt, -.9, .9);
+      chTwW += (-9 * chTw - .7 * chTwW + Math.sin(tempo * 5.1 + 2) * tb * 14 + (Math.random() - .5) * kick2 * 90) * dt; chTw = U.clamp(chTw + chTwW * dt, -1.4, 1.4);
+      pivCh.rotation.z = chTh; pivCh.rotation.y = chTw;
+    }
+    { const hx = (rx + Math.sin(tempo * 31) * tb * .003) * W / 2, hy = (ry + Math.sin(tempo * 37 + 1) * tb * .003) * H / 2; if (Math.abs(hx - hudX) > .15 || Math.abs(hy - hudY) > .15) { hudX = hx; hudY = hy; cvHud.style.transform = 'translate(' + hx.toFixed(1) + 'px,' + (-hy).toFixed(1) + 'px)'; } }
     // Sol: direção na câmera, oclusão por planetas, brilho no vidro
     vt2.copy(Espaco.solPos).sub(st.camPos); const dSol = vt2.length(); vt2.multiplyScalar(1 / dSol);
     let oculto = false;
@@ -565,5 +605,5 @@ const Cabine = (() => {
     on = !!on; if (on === ativo) return; ativo = on; cvHud.style.display = on ? 'block' : 'none'; cvVidro.style.display = 'none';
     if (on) { boot = 0; telaT = 0; vidroLimpo = false; lampSig = ''; perfDt = .016; perfT = 0; redimensionar(); } else { gv.clearRect(0, 0, GW, GH); gh.clearRect(0, 0, cvHud.width, cvHud.height); }
   }
-  return { ligar, atualizar, desenhar, redimensionar, tremer: a => { kick = Math.min(.03, kick + a * .012); }, ativo: () => ativo };
+  return { ligar, atualizar, desenhar, redimensionar, tremer: a => { kick = Math.min(.03, kick + a * .012); }, sacudir: a => { kick2 = Math.min(1.5, kick2 + a); }, ativo: () => ativo };
 })();

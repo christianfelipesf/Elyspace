@@ -22,6 +22,10 @@ const Jogo = (() => {
   let count = 0, best = 0, started = false, boostSeg = 0, warpOn = false, travado = false, speedW = 0, speed = 40,
     keys = {}, mouseR = 0, tb = 0, down = false, wasBoost = false, arMode = '', pousado = false, alt = 0, calor = 0,
     infl = 1, rk = 0, hiper = false, visitados = new Set(), nTr = 0, timer = 30, combo = 0, comboT = 0, impT = 0, tickT = 0, chama = 0, ema = 16.7, pr = Math.min(Cena.prMax, Cena.coarse ? 1.25 : 1.5), tAdj = 0, tUp = 0, Pprev = null, bank = 0, yawAcc = 0, pitchAcc = 0, ctlYaw = 0, ctlPitch = 0, gCarga = 1;
+  // ---- 1ª pessoa: câmera com inércia (mola angular) + turbulência; áudio dirigido pelo estado do voo
+  const fpQ = new THREE.Quaternion(), fpW = V(), qE = new THREE.Quaternion(), qR = new THREE.Quaternion(), vA = V(), vX = V(), vY = V(), vZ = V(), qJ = new THREE.Quaternion(), eJ = new THREE.Euler(), altRs = {}, audSt = { altRDe: n => altRs[n] };
+  let fpInit = false, turb = 0, bumpT = 3, bumpV = 0, lagYaw = 0, lagPitch = 0, rollS = 0, tTurb = 0;
+  const STORM = { 'Júpiter': 1, Netuno: 1, 'Vênus': .8, Urano: .6, Saturno: .5, Marte: .55, Sol: .7, Terra: .12 };
   let cleanMode = false, autoPilot = false, autoTravel = false, autoTravelT = 0, autoRingMark = 0, autoTarget = null, autoLivre = false, autoBrakeT = 0, autoCancelWarp = false;
   const info = { rho: 1, up: V(), cor: terra.sky, terra: true };
   const setT = (el, t) => { if (el._t !== t) { el._t = t; el.textContent = t; } }; // evita reflow do DOM quando nada mudou
@@ -49,7 +53,7 @@ const Jogo = (() => {
   }
   function respawn() { // voando baixo sobre a Terra, já contornando o globo
     dirC.set(1, 0, 0); pos.copy(CE).addScaledVector(dirC, terra.R + Planetas.alturaTerra(1, 0, 0) + 110);
-    olhar(tmp.set(0, 0, -1), dirC, q); camQ.copy(q); speed = 40; Pprev = null; calor = 0; trilhaReset(); hiper = false;
+    olhar(tmp.set(0, 0, -1), dirC, q); camQ.copy(q); fpInit = false; speed = 40; Pprev = null; calor = 0; trilhaReset(); hiper = false;
     nose.set(0, 0, -1).applyQuaternion(q); vel.copy(nose).multiplyScalar(speed);
     Aneis.reiniciar(pos, vel);
   }
@@ -66,8 +70,22 @@ const Jogo = (() => {
     if (e.code === 'KeyR' && started) respawn(); if (e.code === 'KeyT' && started) alvoT();
     if (e.code === 'KeyV' && started) mudarFp();
     if (e.code === 'KeyM') mudarSom();
+    if (started && !e.repeat) {
+      if (e.code === 'KeyF') radioAlternar();
+      if (e.code === 'KeyZ') radioAuto();
+      if (e.code === 'KeyQ' || e.code === 'KeyE') radioTecla(e.code === 'KeyE' ? 1 : -1);
+    }
     if (e.code === 'KeyO') opcoes($('cfg').style.display === 'none'); });
-  addEventListener('keyup', e => keys[e.code] = 0);
+  addEventListener('keyup', e => { keys[e.code] = 0; if (e.code === 'KeyQ' || e.code === 'KeyE') radioSolta(); });
+  // ---- rádio da cabine: F liga/desliga · Q/E procura a estação anterior/seguinte (segure para varrer o dial) · Z automático
+  let radioHold = null, radioVarre = false;
+  const radioAlternar = () => { const on = AudioFX.radioLigar(); Boosts.mostrar(on ? (cfg.fp ? 'rádio ligado · Q/E sintoniza · Z automático' : 'rádio ligado · ouça na cabine (V)') : 'rádio desligado'); };
+  const radioAuto = () => { AudioFX.radioAuto(); Boosts.mostrar('rádio automático · estação do mundo mais próximo'); };
+  const radioTecla = dir => { if (!AudioFX.radioInfo().on) AudioFX.radioLigar(true); AudioFX.radioProcurar(dir); clearTimeout(radioHold); radioVarre = false; radioHold = setTimeout(() => { radioVarre = true; AudioFX.radioSintonia(dir); }, 380); };
+  const radioSolta = () => { clearTimeout(radioHold); if (radioVarre) { radioVarre = false; AudioFX.radioSintonia(0); } };
+  const radioBt = dir => { if (!started) return; if (!AudioFX.radioInfo().on) AudioFX.radioLigar(true); AudioFX.radioProcurar(dir); };
+  $('rOn').onclick = () => { if (started) radioAlternar(); }; $('rPrev').onclick = () => radioBt(-1); $('rNext').onclick = () => radioBt(1); $('rAuto').onclick = () => { if (started) radioAuto(); };
+  AudioFX.aoSintonizar((est, f) => { if (cfg.fp && AudioFX.radioInfo().on) Boosts.mostrar('📻 ' + f + ' · ' + est.nome); });
   // Toque: um dedo livre aponta a nave (rastreado pelo id, então segurar o foguete com o outro dedo não atrapalha)
   let sid = null, slt = null;
   const ehBotao = t => t.target && t.target.closest && t.target.closest('.tbtn');
@@ -254,12 +272,33 @@ const Jogo = (() => {
   function atualizarCamera(dt) {
     Terreno.eu.position.copy(pos);
     qB.setFromAxisAngle(Za, bank); Terreno.eu.quaternion.copy(q).multiply(qB);
-    Terreno.eu.visible = !cfg.fp;
-    if (cfg.fp) { // primeira pessoa: câmera na cabeça, acompanha parte da inclinação; avatar escondido (as fitas das asas continuam)
-      qB2.setFromAxisAngle(Za, bank * .6); cam.quaternion.copy(q).multiply(qB2); camQ.copy(q);
+    Terreno.eu.visible = !cfg.fp; tTurb += dt;
+    if (!cfg.fp && (turb > .02 || bumpV > .02)) { // 3ª pessoa: a nave também treme na turbulência
+      const a = turb * .035 + bumpV * .12; eJ.set(Math.sin(tTurb * 9.3) * a, Math.sin(tTurb * 7.1 + 1) * a * .5, Math.sin(tTurb * 11.7 + 2) * a * 1.4); Terreno.eu.quaternion.multiply(qJ.setFromEuler(eJ));
+    }
+    bumpV *= Math.exp(-6 * dt);
+    if (cfg.fp) { // primeira pessoa: a câmera segue o nariz por uma MOLA angular (atraso + leve overshoot = nave "virando/rangendo"); turbulência e solavancos entram como torque
+      if (!fpInit) { fpQ.copy(q); fpW.set(0, 0, 0); fpInit = true; }
+      const d = Math.min(dt, .05);
+      vX.set(1, 0, 0).applyQuaternion(fpQ); vY.set(0, 1, 0).applyQuaternion(fpQ); vZ.set(0, 0, 1).applyQuaternion(fpQ);
+      qE.copy(fpQ).conjugate().premultiply(q); if (qE.w < 0) { qE.x = -qE.x; qE.y = -qE.y; qE.z = -qE.z; qE.w = -qE.w; }
+      const th = 2 * Math.acos(Math.min(1, qE.w)), sn = Math.sqrt(Math.max(0, 1 - qE.w * qE.w));
+      if (sn > 1e-5) vA.set(qE.x / sn, qE.y / sn, qE.z / sn); else vA.set(0, 0, 0);
+      lagYaw += (vA.dot(vY) * th - lagYaw) * Math.min(1, 14 * d); lagPitch += (vA.dot(vX) * th - lagPitch) * Math.min(1, 14 * d);
+      const om = 10, zeta = .5;
+      fpW.addScaledVector(vA, om * om * th * d);
+      if (turb > .01) {
+        const k = turb, n1 = Math.sin(tTurb * 1.7) + .7 * Math.sin(tTurb * 4.3 + 1) + .4 * Math.sin(tTurb * 9.1 + 2), n2 = Math.sin(tTurb * 1.3 + 3) + .7 * Math.sin(tTurb * 3.7) + .4 * Math.sin(tTurb * 8.3 + 5), n3 = Math.sin(tTurb * 2.1 + 4) + .6 * Math.sin(tTurb * 5.9 + 1) + .4 * Math.sin(tTurb * 11 + 3);
+        fpW.addScaledVector(vX, n1 * k * 5 * d); fpW.addScaledVector(vZ, n2 * k * 7 * d); fpW.addScaledVector(vY, n3 * k * 2 * d);
+      }
+      fpW.multiplyScalar(Math.exp(-2 * zeta * om * d));
+      const ang = fpW.length() * d; if (ang > 1e-7) { qR.setFromAxisAngle(vA.copy(fpW).normalize(), ang); fpQ.premultiply(qR).normalize(); }
+      if (th > .32) fpQ.slerp(q, 1 - .32 / th); // a vista nunca se afasta demais do nariz
+      rollS += (bank * .85 + Utils.clamp(lagYaw, -.2, .2) * 1.2 - rollS) * Math.min(1, 6 * d);
+      qB2.setFromAxisAngle(Za, rollS); cam.quaternion.copy(fpQ).multiply(qB2); camQ.copy(fpQ);
       tmp.set(0, .6, -1.3).applyQuaternion(cam.quaternion); cam.position.copy(pos).add(tmp);
     } else {
-      camQ.slerp(q, Math.min(1, 10 * dt));
+      fpInit = false; camQ.slerp(q, Math.min(1, 10 * dt));
       tmp.set(0, 3.5, 13 + Math.min(speed * .05, 8)).applyQuaternion(camQ);
       cam.quaternion.copy(camQ); cam.position.copy(pos).add(tmp);
     }
@@ -367,7 +406,7 @@ const Jogo = (() => {
     }
     // mundo mais próximo: ar, céu, altitude, "para cima" local
     let P = terra, pa = 1e18, pd = 1;
-    for (const c of corpos) { const d = pos.distanceTo(c.mesh.position), al = d - c.R; if (al < pa) { pa = al; P = c; pd = d; } }
+    for (const c of corpos) { const d = pos.distanceTo(c.mesh.position), al = d - c.R; altRs[c.nome] = Math.max(0, al) / Math.max(1, c.R); if (al < pa) { pa = al; P = c; pd = d; } }
     alt = Math.max(0, pa);
     sunHeat = P.sol ? Utils.clamp(1 - alt / 6000, 0, 1) : 0; // quanto mais perto do Sol, mais o relógio e a nave sofrem
     if (started && !hiper && P !== avisoP && alt < P.R * 1.6) { avisoP = P; const dsc = Aneis.perfilDe(P).desc; if (dsc) Boosts.mostrar(dsc); }
@@ -462,7 +501,28 @@ const Jogo = (() => {
     calor = hiper ? 0 : Utils.clamp(rho * 1.8 * Utils.clamp((speed - 70) / 70, 0, 1) * (radial.dot(nose) < 0 ? 1.5 : .5), 0, 1);
     if (calor > .45 && speed > 45) speed = Math.max(45, speed - calor * 30 * dt);
     elFogo.style.opacity = cfg.fp ? 0 : Math.max(calor, sunHeat * .75).toFixed(2); // em 1ª pessoa quem mostra o fogo é o vidro da cabine
-    AudioFX.motor(boost ? 1 : 0, speed); AudioFX.vento(speed, rho);
+    { // turbulência: ar denso e rápido, clima, rajadas, térmicas perto do chão, calor e vibração do motor; solavancos aleatórios
+      const ar = Math.min(1, rho * 1.3) * Utils.clamp(speed / 110, .15, 1.3), cl = Clima.nivel();
+      let tg = ar * ((STORM[P.nome] !== undefined ? STORM[P.nome] : (P.rho0 > 0 ? .3 : 0)) * .9 + .1) + (cl.chuva + cl.neve) * .35 * ar + Aneis.ventoF * .45 * ar;
+      if (P === terra && alt < 160) tg += Utils.clamp(1 - alt / 160, 0, 1) * .22 * Math.min(1, speed / 60);
+      tg += calor * .65 + sunHeat * .5 + (boost ? .08 : 0); if (hiper) tg = .1;
+      turb += (Utils.clamp(tg, 0, 1) - turb) * Math.min(1, 2.2 * dt);
+      bumpT -= dt;
+      if (started && turb > .12 && bumpT <= 0) {
+        const a = .25 + turb * .75 * Math.random(), sg = () => Math.random() < .5 ? -1 : 1;
+        vX.set(1, 0, 0).applyQuaternion(fpQ); vY.set(0, 1, 0).applyQuaternion(fpQ); vZ.set(0, 0, 1).applyQuaternion(fpQ);
+        fpW.addScaledVector(vX, sg() * a * .9).addScaledVector(vZ, sg() * a * 1.2).addScaledVector(vY, sg() * a * .4);
+        bumpV = Math.max(bumpV, a); if (cfg.fp) Cabine.sacudir(a); AudioFX.pancada(cfg.fp ? a : a * .6);
+        bumpT = (1.2 + Math.random() * 3.3) / (.3 + turb * 2.2);
+      }
+      rV.set(1, 0, 0).applyQuaternion(q);
+      audSt.fp = cfg.fp; audSt.rho = rho; audSt.speed = speed; audSt.boost = boost; audSt.hiper = hiper; audSt.calor = calor; audSt.sunHeat = sunHeat; audSt.turb = turb;
+      audSt.ctlYaw = ctlYaw; audSt.ctlPitch = ctlPitch; audSt.g = gCarga; audSt.chuva = cl.chuva; audSt.vento = Aneis.ventoF; audSt.ventoLado = vtmp.dot(rV) > 0 ? Aneis.ventoF : -Aneis.ventoF;
+      audSt.frio = Math.max(cl.neve, (P.tipo === 'gelo' || P.nome === 'Urano' || P.nome === 'Netuno') && rho > .05 ? .7 : 0);
+      audSt.corpo = P; audSt.altR = alt / Math.max(1, P.R); audSt.timer = timer;
+      audSt.solo = !pousado && alt < 140 && alt < P.R * 2.5 && speed * nose.dot(radial) < -10;
+      AudioFX.atualizar(dt, audSt);
+    }
     fogos(boost);
     wasBoost = boost;
     // anéis
@@ -522,6 +582,7 @@ const Jogo = (() => {
       cabSt.perto = alt < P.R * 2.5; cabSt.pousado = pousado; cabSt.autoPilot = autoPilot; cabSt.autoTravel = autoTravel; cabSt.timer = timer;
       cabSt.chuva = cl.chuva; cabSt.neve = cl.neve; cabSt.raio = esp.clarão || 0; cabSt.dia = esp.dia; cabSt.noEspaco = esp.espacial > .5;
       cabSt.fov = cam.fov; cabSt.camQ = cam.quaternion; cabSt.camPos = cam.position; cabSt.q = q; cabSt.pos = pos; cabSt.nose = nose; cabSt.radial = radial;
+      cabSt.turb = turb; cabSt.lagYaw = lagYaw; cabSt.lagPitch = lagPitch; cabSt.radio = AudioFX.radioInfo();
       cabSt.corpos = corposSol; cabSt.ctlYaw = ctlYaw; cabSt.ctlPitch = ctlPitch; cabSt.bank = bank; cabSt.g = gCarga;
       cabSt.local = hiper ? (P.nome || 'Espaço') : (alt < P.R * 2.5 ? (P.nome || 'Espaço') : 'Espaço');
       cabSt.modo = emDobra ? 'DOBRA' : carregando ? 'CARGA DOBRA' : boost ? 'PROPULSOR' : pousado ? 'SOLO' : 'VOO';

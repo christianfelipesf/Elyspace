@@ -8,7 +8,7 @@
 <link rel="icon" type="image/svg+xml" href="icons/icon.svg"><link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><link rel="manifest" href="manifest.webmanifest">
 <title>Elytra Infinito</title>
-<link rel="stylesheet" href="css/style.css?v=36">
+<link rel="stylesheet" href="css/style.css?v=37">
 </head><body>
 <div id="hud"><div id="hudL"><span class="n" id="n">0</span><span class="dim"> anéis</span><br><span class="dim">rec </span><span id="rec">0</span><br><span class="dim" id="prog"></span><br><span class="dim" id="zone">terra</span><span class="dim" id="sys"></span><br><span class="dim" id="mec"></span><div id="fx"></div></div><div id="hudR"><span class="n" id="sp">0</span> <span class="dim" id="un">m/s</span><br><span id="al">0</span><span class="dim"> m</span><br><span class="dim" id="dest"></span></div></div>
 <div id="tempo"></div>
@@ -18,6 +18,7 @@
 <div id="ar"></div>
 <button id="b" class="tbtn" aria-label="foguete">▲</button>
 <div id="tc"><button id="bt" class="tbtn" aria-label="mirar alvo">⌖</button><button id="br" class="tbtn" aria-label="reiniciar">↺</button><button id="bv" class="tbtn" aria-label="primeira pessoa">👁</button><button id="bg" class="tbtn" aria-label="giroscópio">⟲</button><button id="bs" class="tbtn" aria-label="som">🔊</button><button id="bo" class="tbtn" aria-label="opções">⚙</button><button id="bf" class="tbtn" aria-label="tela cheia">⛶</button><button id="bc" class="tbtn" aria-label="alternar layout clean" title="Layout clean (H)">◉</button><button id="bp" class="tbtn" aria-label="piloto automático" title="Piloto automático (P)">✦</button></div>
+<div id="radioBtns"><button id="rOn" class="tbtn" aria-label="rádio liga/desliga">📻</button><button id="rPrev" class="tbtn" aria-label="estação anterior">◀</button><button id="rNext" class="tbtn" aria-label="próxima estação">▶</button><button id="rAuto" class="tbtn" aria-label="rádio automático">A</button></div>
 <div id="quick"><button id="bcDesk" class="tbtn" aria-label="alternar layout clean" title="Layout clean (H)">◉ <span>Clean</span></button><button id="bpDesk" class="tbtn" aria-label="piloto automático" title="Piloto automático (P)">✦ <span>Piloto auto</span></button></div>
 <div id="cfg" class="tbtn" style="display:none"><b>Opções</b>
 <label><input type="checkbox" id="cFp"> Primeira pessoa <small>(V)</small></label>
@@ -28,7 +29,7 @@
 <label class="so-cel"><input type="checkbox" id="cInv"> Inverter vertical do giro</label>
 <label class="so-cel"><input type="checkbox" id="cVib" checked> Vibração</label>
 <button id="cFecha" class="tbtn">fechar</button></div>
-<div id="ov"><h1>ELYTRA</h1><p>Voe baixo sobre a Terra e atravesse os anéis: cada um dá tempo. Anéis seguidos formam combo; passar no centro dá bônus PERFEITO.<br><span class="pc">Mouse/arrastar ou WASD: apontar · ESPAÇO: foguete · R: reiniciar · H: layout clean · P: piloto automático.</span><span class="tc">Arraste um dedo na tela: apontar · segure ▲: foguete · ⌖ alvo · ↺ reiniciar · ◉ clean · ✦ piloto automático · ⛶ tela cheia.</span> Bater no chão rápido custa 3 s.</p>
+<div id="ov"><h1>ELYTRA</h1><p>Voe baixo sobre a Terra e atravesse os anéis: cada um dá tempo. Anéis seguidos formam combo; passar no centro dá bônus PERFEITO.<br><span class="pc">Mouse/arrastar ou WASD: apontar · ESPAÇO: foguete · R: reiniciar · H: layout clean · P: piloto automático · V: cabine · F: rádio (Q/E sintoniza, Z automático).</span><span class="tc">Arraste um dedo na tela: apontar · segure ▲: foguete · ⌖ alvo · ↺ reiniciar · ◉ clean · ✦ piloto automático · ⛶ tela cheia.</span> Bater no chão rápido custa 3 s.</p>
 <p>Cada planeta tem sua dificuldade (cor) e seu jeito de pegar o anel:<br>
 <span style="color:#44ddff">● Terra e Lua · normal</span> · <span style="color:#ffd740">● Mercúrio (só abre a intervalos), Marte (poeira balança)</span><br>
 <span style="color:#ff8a1f">● Vênus (abre e fecha), Saturno (anéis em círculo)</span> · <span style="color:#ff3b3b">● Júpiter (vento, anéis se apagam), Urano (anéis girando)</span><br>
@@ -36,20 +37,20 @@
 <span style="color:#ffb050">☀ Sol: voe até ele com a dobra (T para mirar). Calor extremo drena o tempo, e tocar a superfície derrete a nave!</span><br>8 pilotos IA aprendem quais mundos rendem mais, viajam entre planetas e disputam o placar com você.</p>
 <p>No espaço, segure o foguete 1 s para ligar a hipervelocidade: você pilota livre, mira onde quiser e a nave freia sozinha perto dos planetas. T trava um alvo (marcador na tela), X sai.<br>Lua, Mercúrio, Vênus, Marte, Júpiter, Saturno, Urano e Netuno têm gravidade e pouso.</p><p><span class="pc">Clique</span><span class="tc">Toque</span> para voar</p></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="js/config.js?v=36"></script>
-<script src="js/utils.js?v=36"></script>
-<script src="js/audio.js?v=36"></script>
-<script src="js/scene.js?v=36"></script>
-<script src="js/terrain.js?v=36"></script>
-<script src="js/particles.js?v=36"></script>
-<script src="js/weather.js?v=36"></script>
-<script src="js/planetas.js?v=36"></script>
-<script src="js/space.js?v=36"></script>
-<script src="js/cabine.js?v=36"></script>
-<script src="js/rings.js?v=36"></script>
-<script src="js/boosts.js?v=36"></script>
-<script src="js/cosmos.js?v=36"></script>
-<script src="js/bots.js?v=36"></script>
-<script src="js/feedback.js?v=36"></script>
-<script src="js/game.js?v=36"></script>
+<script src="js/config.js?v=37"></script>
+<script src="js/utils.js?v=37"></script>
+<script src="js/audio.js?v=37"></script>
+<script src="js/scene.js?v=37"></script>
+<script src="js/terrain.js?v=37"></script>
+<script src="js/particles.js?v=37"></script>
+<script src="js/weather.js?v=37"></script>
+<script src="js/planetas.js?v=37"></script>
+<script src="js/space.js?v=37"></script>
+<script src="js/cabine.js?v=37"></script>
+<script src="js/rings.js?v=37"></script>
+<script src="js/boosts.js?v=37"></script>
+<script src="js/cosmos.js?v=37"></script>
+<script src="js/bots.js?v=37"></script>
+<script src="js/feedback.js?v=37"></script>
+<script src="js/game.js?v=37"></script>
 </body></html>

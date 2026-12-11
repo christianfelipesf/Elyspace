@@ -26,6 +26,9 @@ Abrir o `index.html` direto (`file://`) também funciona, mas ícones e manifest
 | Reiniciar | `R` | **↺** |
 | Primeira pessoa | `V` | **👁** |
 | Som ligado/desligado | `M` | **🔊 / 🔇** |
+| Rádio da cabine: liga/desliga | `F` | **📻** (em 1ª pessoa) |
+| Rádio: estação anterior / seguinte (segure para varrer o dial) | `Q` / `E` | **◀ ▶** |
+| Rádio: automático (estação do mundo mais próximo) | `Z` | **A** |
 | Opções | `O` | **⚙** |
 | Sair da hipervelocidade | `X` | — |
 | Tela cheia | — | **⛶** |
@@ -145,3 +148,15 @@ Em vez de apontar reto para cima, a subida agora é um arco: começa rasa (~17°
 - **Radar de anéis (1ª pessoa)**: a tela esquerda virou um radar com o nariz no centro (borda = atrás de você). Mostra o próximo anel (marcado com "1", pulsando, na cor do tipo) e mais três anéis, o alvo em âmbar, distância em metros e quanto girar (◄ ► graus e ▲ ▼ graus; "● ALINHADO" quando está na mira). No HUD, colchetes pulsam sobre o anel quando ele está na janela e uma seta presa na borda da janela aponta o caminho quando está fora. A seta HTML antiga some nesse modo.
 - **Painel mais leve no celular**: o painel é só visual (nenhum elemento recebe toque). No celular, telas com textura menor, fundos pintados uma vez, lâmpadas só redesenhadas quando mudam, HUD sem brilho, vidro em resolução menor com menos partículas e luz mais simples. O redimensionamento é adiado e ignorado se o tamanho não mudou (a barra de endereço do Android disparava repintura o tempo todo). Se o jogo ainda ficar lento, a cabine reduz sozinha a cadência do HUD, do vidro e das telas.
 - **Giroscópio**: agora soma o ângulo de cada leitura do sensor em vez de aplicar a taxa por quadro (não perde giros rápidos e não depende do FPS). Zona morta contra o ruído do sensor parado, limite por quadro e reinício ao voltar para a aba. Se o aparelho não entrega `rotationRate`, usa a diferença entre orientações (`deviceorientation`), válida com o celular em pé, deitado ou inclinado.
+
+## Som (áudio v2) e rádio da cabine — `js/audio.js`
+Tudo continua sintetizado em tempo real (sem arquivos). As emissões espaciais são **recriações procedurais inspiradas em gravações reais** (Voyager, Cassini, Juno, Van Allen Probes, Apollo, rádio-astronomia), não os arquivos originais.
+- **3ª pessoa (som de fora)**: vento que muda de lado e de tom quando a nave vira, motor, chuva, trovão, sopros de manobra (RCS) no vácuo e o som ambiente do mundo mais próximo.
+- **1ª pessoa (som de dentro)**: o som de fora abafado pelo casco, ventilação e zumbido elétrico, turbina, assobio da canopy, a estrutura **rangendo** ao curvar e sob força G, peças chacoalhando na turbulência, estalos de calor (reentrada/Sol) e de gelo, alarmes (SOLO, CALOR) e contração térmica no vácuo.
+- **Cada mundo tem seu som**: vento e rumor próprios (Vênus denso e grave, Marte fino e gemente, Júpiter e Netuno em tempestade, Saturno com o zumbido do hexágono, Sol em crepitar de fogo) e uma emissão de rádio característica.
+- **Rádio** (dial de 1 kHz a 1,5 GHz, com ímã nas estações): Voyager 1 (plasma interestelar, 2,6 kHz), Terra VLF (assobios, coro do amanhecer e ressonância Schumann, 4 kHz), Mercúrio (25 kHz), Urano (31 kHz), Vênus (128 kHz), Saturno SKR (200 kHz), Terra aurora AKR (300 kHz), Netuno (800 kHz), Júpiter decamétrico (20,1 MHz), Sol (80 MHz), Lua / tons Quindar de Apollo (296,8 MHz), Marte UHF (401,6 MHz), Pulsar B0329+54 (408 MHz) e linha do hidrogênio (1,4204 GHz). No modo **automático** o rádio sintoniza sozinho a estação do mundo onde você está; a força do sinal depende da distância a ele. O ruído contínuo antigo foi removido: entre estações há só uma estática bem leve.
+
+## Câmera em 1ª pessoa: inércia e turbulência — `js/game.js`, `js/cabine.js`
+- A vista segue o nariz por uma **mola angular** (atraso e leve overshoot), com rolagem para dentro da curva, em vez de girar de uma vez; o retículo mostra para onde o nariz aponta.
+- **Turbulência** (ar denso e rápido, tempestades dos mundos, chuva/neve, rajadas, térmicas perto do chão, calor, motor) balança a câmera e gera solavancos aleatórios, sincronizados com som e com a cabine.
+- Peças da cabine se mexem: manche e manete chacoalham, telas e lâmpadas vibram soltas, um pingente pendurado no espelho balança, o HUD vibra junto da canopy. Em 3ª pessoa a nave também treme.
