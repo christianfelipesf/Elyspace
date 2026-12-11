@@ -22,11 +22,12 @@ const Clima = (() => {
     transparent: true, opacity: Config.neveOp, fog: false, depthWrite: false }));
   for (const o of [chuva, neve]) { o.frustumCulled = false; o.visible = false; scene.add(o); }
   const envolta = (v, c) => (((v - c) % WB + WB) % WB) - WB / 2 + c;
-  let intensidade = 0, vento = 0;
+  let intensidade = 0, vento = 0, friaAtual = false;
   function atualizar(dt, alvo, fria, cp, t) {
     // Transição suave: sem aparecer/desaparecer de repente
     intensidade += (Utils.clamp(alvo * 1.6, 0, 1) - intensidade) * Math.min(1, .8 * dt);
     vento += ((Math.random() - .5) * 4 - vento) * Math.min(1, .3 * dt);
+    friaAtual = fria;
     const n = Math.floor((fria ? NNV : NCH) * intensidade);
     chuva.visible = !fria && n > 4;
     neve.visible = fria && n > 4;
@@ -56,5 +57,7 @@ const Clima = (() => {
       gNeve.setDrawRange(0, n);
     }
   }
-  return { atualizar };
+  // nível 0..1 de chuva e de neve (o vidro da cabine reage a isso)
+  const nivel = () => { const v = intensidade > .1 ? Math.min(1, intensidade) : 0; return { chuva: friaAtual ? 0 : v, neve: friaAtual ? v : 0 }; };
+  return { atualizar, nivel };
 })();

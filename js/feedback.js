@@ -28,7 +28,8 @@ const Feedback = (() => {
   document.body.appendChild(raiz);
 
   function flash(cor, a) { vC = cor; vA = Math.max(vA, a); }
-  function tremer(a) { amp = Math.max(amp, a); }
+  let gancho = null;
+  function tremer(a) { amp = Math.max(amp, a); if (gancho) gancho(a); }
   function pulso(cor, escala = 2.4, dur = 520, largura = 3) {
     const d = mk('position:absolute;left:50%;top:46%;width:130px;height:130px;margin:-65px 0 0 -65px;border-radius:50%;border:' + largura + 'px solid ' + cor + ';box-shadow:0 0 18px ' + cor + ',inset 0 0 18px ' + cor);
     const an = d.animate([{ transform: 'scale(.3)', opacity: .95 }, { transform: 'scale(' + escala + ')', opacity: 0 }], { duration: dur, easing: 'ease-out' });
@@ -43,7 +44,7 @@ const Feedback = (() => {
   return {
     modo(v) { on = true; seq.style.display = 'flex'; }, // sem "modo sem som": efeitos sempre visíveis
     ativo: () => on,
-    flash, tremer,
+    flash, tremer, aoTremer(f) { gancho = f; },
     acerto(cor, pts, perfeito, combo) {
       pulso(cor, perfeito ? 3.2 : 2.6, perfeito ? 640 : 520, perfeito ? 4 : 3); // o anel em destaque, sempre
       if (perfeito) { texto('PERFEITO +' + pts, '#ffe27a', 32); flash('#ffe27a', .22); }
