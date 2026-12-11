@@ -140,11 +140,8 @@ Tecla **V** alterna a visão. A cabine é desenhada numa cena própria por cima 
 
 ## Piloto automático ao sair da Terra
 Em vez de apontar reto para cima, a subida agora é um arco: começa rasa (~17°) mantendo o rumo, vai ficando mais íngreme com a altitude e só perto do espaço curva para o alvo. A velocidade de giro é limitada, a nave inclina nas curvas e o "para cima" atual evita o giro de rolagem perto da vertical.
-<<<<<<< HEAD
 
 ## Radar de anéis, modo leve e giroscópio (revisão)
 - **Radar de anéis (1ª pessoa)**: a tela esquerda virou um radar com o nariz no centro (borda = atrás de você). Mostra o próximo anel (marcado com "1", pulsando, na cor do tipo) e mais três anéis, o alvo em âmbar, distância em metros e quanto girar (◄ ► graus e ▲ ▼ graus; "● ALINHADO" quando está na mira). No HUD, colchetes pulsam sobre o anel quando ele está na janela e uma seta presa na borda da janela aponta o caminho quando está fora. A seta HTML antiga some nesse modo.
 - **Painel mais leve no celular**: o painel é só visual (nenhum elemento recebe toque). No celular, telas com textura menor, fundos pintados uma vez, lâmpadas só redesenhadas quando mudam, HUD sem brilho, vidro em resolução menor com menos partículas e luz mais simples. O redimensionamento é adiado e ignorado se o tamanho não mudou (a barra de endereço do Android disparava repintura o tempo todo). Se o jogo ainda ficar lento, a cabine reduz sozinha a cadência do HUD, do vidro e das telas.
 - **Giroscópio**: agora soma o ângulo de cada leitura do sensor em vez de aplicar a taxa por quadro (não perde giros rápidos e não depende do FPS). Zona morta contra o ruído do sensor parado, limite por quadro e reinício ao voltar para a aba. Se o aparelho não entrega `rotationRate`, usa a diferença entre orientações (`deviceorientation`), válida com o celular em pé, deitado ou inclinado.
-=======
->>>>>>> 25afbcea7cad58214ed7f0c7488ae52cbcd96356
