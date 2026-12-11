@@ -20,16 +20,24 @@ const Cabine = (() => {
   const cam = new THREE.PerspectiveCamera(FOV, 1, .05, 20);
   const raiz = new THREE.Group(); cena.add(raiz);
   const luzAmb = new THREE.AmbientLight(0xffffff, .55), luzSol = new THREE.DirectionalLight(0xfff0dc, .9), luzFogo = new THREE.PointLight(0xff7a2a, 0, 3);
+<<<<<<< HEAD
   luzFogo.position.set(0, -.2, -.5); cena.add(luzAmb, luzSol); if (!coarse) cena.add(luzFogo);
+=======
+  luzFogo.position.set(0, -.2, -.5); cena.add(luzAmb, luzSol, luzFogo);
+>>>>>>> 25afbcea7cad58214ed7f0c7488ae52cbcd96356
 
   // ---------- telas 2D por cima do WebGL
   const mkCv = (z, id) => { const c = document.createElement('canvas'); c.id = id; c.style.cssText = 'position:fixed;left:0;top:0;width:100%;height:100%;pointer-events:none;display:none;z-index:' + z; document.body.appendChild(c); return c; };
   const cvVidro = mkCv(1, 'cabVidro'), cvHud = mkCv(2, 'cabHud');
   const gv = cvVidro.getContext('2d'), gh = cvHud.getContext('2d');
 
+<<<<<<< HEAD
   // nível de leveza: 0 = PC, 1 = celular, 2 = celular fraco (sobe sozinho se o jogo ficar lento com a cabine ligada)
   let nivel = coarse ? 1 : 0, perfDt = .016, perfT = 0, frameN = 0, accV = 0;
   let W = 1, H = 1, asp = 1, L = null, AB = [], ativo = false, boot = 0, tempo = 0, gs = coarse ? .3 : .5, hdpr = 1, GW = 1, GH = 1;
+=======
+  let W = 1, H = 1, asp = 1, L = null, AB = [], ativo = false, boot = 0, tempo = 0, gs = coarse ? .38 : .5, hdpr = 1, GW = 1, GH = 1;
+>>>>>>> 25afbcea7cad58214ed7f0c7488ae52cbcd96356
 
   // ---------- layout (tudo em coordenadas NDC: u,v em [-1,1])
   const du = px => px / (W / 2), dv = px => px / (H / 2);
@@ -83,7 +91,11 @@ const Cabine = (() => {
   const rr = (c, x, y, w, h, r) => { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); };
   let hachura = null;
   function paintFrame() {
+<<<<<<< HEAD
     const cw = Math.round(U.clamp(W * MG, 640, coarse ? 1100 : 1700)), ch = Math.round(cw * H / W), k = cw / (W * MG);
+=======
+    const cw = Math.round(U.clamp(W * MG, 640, 1700)), ch = Math.round(cw * H / W), k = cw / (W * MG);
+>>>>>>> 25afbcea7cad58214ed7f0c7488ae52cbcd96356
     fc.width = cw; fc.height = ch; const c = fx;
     const SX = cw / (2 * MG), SY = ch / (2 * MG), X = u => (u + MG) * SX, Y = v => (MG - v) * SY;
     const poly = pts => { pts.forEach((p, i) => i ? c.lineTo(X(p[0]), Y(p[1])) : c.moveTo(X(p[0]), Y(p[1]))); c.closePath(); };
@@ -177,6 +189,7 @@ const Cabine = (() => {
   // ---------- telas dinâmicas (canvas -> textura)
   const mkTela = (w, h) => { const cv = mk2d(w, h), t = new THREE.CanvasTexture(cv); t.minFilter = THREE.LinearFilter; t.generateMipmaps = false;
     const m = new THREE.MeshBasicMaterial({ map: t, fog: false }); const mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), m); raiz.add(mesh); return { cv, ctx: cv.getContext('2d'), tex: t, mat: m, mesh, w, h }; };
+<<<<<<< HEAD
   const TW = coarse ? 256 : 384, TH = Math.round(TW * .75), LH = Math.round(TW * 80 / 384);
   const telaNav = mkTela(TW, TH), telaVoo = mkTela(TW, TH), lampE = mkTela(TW, LH), lampD = mkTela(TW, LH);
   const posNDC = (obj, R, d) => { obj.position.set(R.u * d * TV * asp, R.v * d * TV, -d); obj.scale.set(R.w * d * TV * asp, R.h * d * TV, 1); };
@@ -185,6 +198,15 @@ const Cabine = (() => {
   const mPh = (c, extra) => coarse ? new THREE.MeshLambertMaterial({ color: c }) : new THREE.MeshPhongMaterial(Object.assign({ color: c, shininess: 40, specular: 0x334466 }, extra || {}));
   const manche = new THREE.Group(), pivMan = new THREE.Group(); manche.add(pivMan);
   { const boot_ = new THREE.Mesh(new THREE.CylinderGeometry(.045, .095, .26, coarse ? 8 : 14), mPh(0x0b0f1c, { shininess: 8 })); boot_.position.y = .13; pivMan.add(boot_);
+=======
+  const telaNav = mkTela(384, 288), telaVoo = mkTela(384, 288), lampE = mkTela(384, 80), lampD = mkTela(384, 80);
+  const posNDC = (obj, R, d) => { obj.position.set(R.u * d * TV * asp, R.v * d * TV, -d); obj.scale.set(R.w * d * TV * asp, R.h * d * TV, 1); };
+
+  // manche e manete em 3D (iluminados pelo Sol, pelo fogo da reentrada e pela cabine)
+  const mPh = (c, extra) => new THREE.MeshPhongMaterial(Object.assign({ color: c, shininess: 40, specular: 0x334466 }, extra || {}));
+  const manche = new THREE.Group(), pivMan = new THREE.Group(); manche.add(pivMan);
+  { const boot_ = new THREE.Mesh(new THREE.CylinderGeometry(.045, .095, .26, 14), mPh(0x0b0f1c, { shininess: 8 })); boot_.position.y = .13; pivMan.add(boot_);
+>>>>>>> 25afbcea7cad58214ed7f0c7488ae52cbcd96356
     const haste = new THREE.Mesh(new THREE.CylinderGeometry(.032, .04, .66, 12), mPh(0x586a8f, { shininess: 90 })); haste.position.y = .55; pivMan.add(haste);
     const punho = new THREE.Mesh(new THREE.CylinderGeometry(.062, .052, .34, 14), mPh(0x141c33, { shininess: 25 })); punho.position.set(0, .98, -.02); punho.rotation.x = -.16; pivMan.add(punho);
     const topo = new THREE.Mesh(new THREE.SphereGeometry(.062, 14, 10), mPh(0x141c33)); topo.position.set(0, 1.15, -.05); topo.scale.y = .8; pivMan.add(topo);
@@ -201,7 +223,11 @@ const Cabine = (() => {
   // ---------- redimensionar
   function viewport() { return { w: Math.round(window.visualViewport?.width || innerWidth), h: Math.round(window.visualViewport?.height || innerHeight) }; }
   function redimensionar() {
+<<<<<<< HEAD
     const v = viewport(); W = Math.max(2, v.w); H = Math.max(2, v.h); asp = W / H; ultW = W; ultH = H;
+=======
+    const v = viewport(); W = Math.max(2, v.w); H = Math.max(2, v.h); asp = W / H;
+>>>>>>> 25afbcea7cad58214ed7f0c7488ae52cbcd96356
     cam.aspect = asp; cam.updateProjectionMatrix();
     layout(); paintFrame();
     frame.scale.set(2 * MG * D * TV * asp, 2 * MG * D * TV, 1);
@@ -211,22 +237,37 @@ const Cabine = (() => {
     manche.position.set(L.stickU * ds * TV * asp, L.stickV * ds * TV, -ds); manche.scale.setScalar(hs);
     const dt2 = D - .035, ht = L.thrH * dt2 * TV;
     manete.position.set(L.thrU * dt2 * TV * asp, L.thrV * dt2 * TV, -dt2); manete.scale.setScalar(ht); manete.visible = !L.portrait;
+<<<<<<< HEAD
     hdpr = coarse ? 1 : Math.min(window.devicePixelRatio || 1, 2);
+=======
+    hdpr = Math.min(window.devicePixelRatio || 1, coarse ? 1.5 : 2);
+>>>>>>> 25afbcea7cad58214ed7f0c7488ae52cbcd96356
     cvHud.width = Math.round(W * hdpr); cvHud.height = Math.round(H * hdpr);
     GW = Math.round(W * gs); GH = Math.round(H * gs); cvVidro.width = GW; cvVidro.height = GH;
     vidroLimpo = false;
   }
+<<<<<<< HEAD
   let vidroLimpo = false, ultW = 0, ultH = 0, rzT = 0;
   const pedirResize = () => { clearTimeout(rzT); rzT = setTimeout(() => { const v = viewport(); if (v.w !== ultW || v.h !== ultH) redimensionar(); }, 220); };
   addEventListener('resize', pedirResize);
   addEventListener('orientationchange', pedirResize);
   if (window.visualViewport) visualViewport.addEventListener('resize', pedirResize);
+=======
+  let vidroLimpo = false;
+  addEventListener('resize', redimensionar);
+  addEventListener('orientationchange', () => setTimeout(redimensionar, 300));
+  if (window.visualViewport) visualViewport.addEventListener('resize', redimensionar);
+>>>>>>> 25afbcea7cad58214ed7f0c7488ae52cbcd96356
   redimensionar();
 
   // ---------- estado interno
   const sunL = new THREE.Vector3(), qInv = new THREE.Quaternion(), qInvN = new THREE.Quaternion(), vt = new THREE.Vector3(), vt2 = new THREE.Vector3();
   let sx = 0, sy = 0, rx = 0, ry = 0, kick = 0, stickX = 0, stickY = 0, thr = 0, glare = 0, glareX = 0, glareY = 0, gelo = 0, telaT = 0, pisca = 0;
+<<<<<<< HEAD
   const radar = { tx: 0, ty: 0, tf: 1, ta: false, n: 0, r: Array.from({ length: 4 }, () => ({ x: 0, y: 0, f: 1, d: 0, cor: '#fff' })) };
+=======
+  const radar = { tx: 0, ty: 0, tf: 1, ta: false, ax: 0, ay: 0, af: 1, aa: false };
+>>>>>>> 25afbcea7cad58214ed7f0c7488ae52cbcd96356
 
   // ---------- VIDRO: gotas, flocos, riscos de velocidade ----------
   const gota = mk2d(64, 64);
@@ -258,7 +299,11 @@ const Cabine = (() => {
     for (let i = 0; i < 26; i++) { const x = Math.random() * w, y = Math.random() * h, r = 6 + Math.random() * 26, g = c.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, 'rgba(255,255,255,.12)'); g.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = g; c.fillRect(x - r, y - r, r * 2, r * 2); }
     return cv;
   }
+<<<<<<< HEAD
   const NG = coarse ? 40 : 130, NF = coarse ? 24 : 50, NS = coarse ? 40 : 120;
+=======
+  const NG = coarse ? 70 : 130, NF = 50, NS = coarse ? 70 : 120;
+>>>>>>> 25afbcea7cad58214ed7f0c7488ae52cbcd96356
   const gotas = Array.from({ length: NG }, () => ({ on: 0, x: 0, y: 0, r: 2, vx: 0, vy: 0, age: 0, life: 3, mov: 0 }));
   const flocos = Array.from({ length: NF }, () => ({ on: 0, x: 0, y: 0, r: 3, age: 0, life: 4 }));
   const riscos = Array.from({ length: NS }, () => ({ on: 0, x: 0, y: 0, vx: 0, vy: 0, len: 10, w: 1, age: 0, life: 1, r: 255, g: 255, b: 255, a: 1 }));
@@ -346,6 +391,7 @@ const Cabine = (() => {
   }
 
   // ---------- HUD ----------
+<<<<<<< HEAD
   // Indicador do próximo anel: colchetes sobre o anel quando ele está na janela; seta presa na borda da janela quando está fora.
   function desenharAnel(st, t, c, w, h, un, s, corHud) {
     if (!st.anelOk) return;
@@ -367,13 +413,19 @@ const Cabine = (() => {
     c.shadowColor = corHud;
   }
 
+=======
+>>>>>>> 25afbcea7cad58214ed7f0c7488ae52cbcd96356
   function desenharHud(st, t) {
     const c = gh, w = cvHud.width, h = cvHud.height, s = hdpr;
     c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, w, h);
     if (st.clean) return;
     const cx = w / 2, cy = h / 2, un = Math.min(w, h * 1.35) / 100; // "unidade" proporcional ao tamanho da tela
     const cor = st.calor > .45 ? '#ffb060' : VERDE;
+<<<<<<< HEAD
     if (nivel === 0) { c.shadowColor = st.dia > .4 ? 'rgba(0,25,40,.9)' : cor; c.shadowBlur = (st.dia > .4 ? 3 : 5) * s; } else c.shadowBlur = 0; c.strokeStyle = cor; c.fillStyle = cor; c.lineWidth = Math.max(1.6 * s, un * (nivel ? .24 : .2)); c.lineCap = 'round'; c.textBaseline = 'middle';
+=======
+    c.shadowColor = st.dia > .4 ? 'rgba(0,25,40,.9)' : cor; c.shadowBlur = (st.dia > .4 ? 3 : 5) * s; c.strokeStyle = cor; c.fillStyle = cor; c.lineWidth = Math.max(1.4 * s, un * .2); c.lineCap = 'round'; c.textBaseline = 'middle';
+>>>>>>> 25afbcea7cad58214ed7f0c7488ae52cbcd96356
     const tanV = Math.tan(st.fov * Math.PI / 360);
     // escada de arfagem e horizonte (só perto de um mundo, onde "para cima" existe)
     if (st.perto && !st.hiper) {
@@ -411,11 +463,15 @@ const Cabine = (() => {
     else if (st.autoPilot) msg = st.autoTravel ? 'PILOTO AUTO · ROTA ATÉ O ALVO' : 'PILOTO AUTO · SEGUINDO ANÉIS';
     if (msg) { c.font = fnt(un * 1.9, 700); c.textAlign = 'center'; if (!aviso || Math.sin(t * 9) > -.3) c.fillText(msg, cx, un * 9 + (st.fp_topo || 0)); }
     if (st.perto && st.alt < 140 && st.vs < -10 && !st.pousado) { c.fillStyle = c.strokeStyle = VERM; c.shadowColor = VERM; if (Math.sin(t * 14) > -.2) { c.font = fnt(un * 4.2, 800); c.textAlign = 'center'; c.fillText('PUXE ↑ PUXE ↑', cx, cy + un * 14); } }
+<<<<<<< HEAD
     desenharAnel(st, t, c, w, h, un, s, cor);
+=======
+>>>>>>> 25afbcea7cad58214ed7f0c7488ae52cbcd96356
     c.shadowBlur = 0;
   }
 
   // ---------- telas ----------
+<<<<<<< HEAD
   // Todas as telas são desenhadas num espaço fixo de 384x288 (lâmpadas 384x80); no celular a textura é menor e o contexto escala.
   const barra = (c, x, y, w, h, f, cor) => { c.fillStyle = 'rgba(255,255,255,.14)'; c.fillRect(x, y, w, h); c.fillStyle = cor; c.fillRect(x, y, w * U.clamp(f, 0, 1), h); };
   const fundos = {};
@@ -481,6 +537,55 @@ const Cabine = (() => {
     barra(c, x0, 224, w - x0 - 16, 8, q, cc);
     c.font = fnt(13, 600); c.fillStyle = '#7fb4d6'; c.fillText('FORÇA G', x0, 258); c.font = fnt(20, 700, true); c.fillStyle = '#eaf9ff'; c.fillText(st.g.toFixed(1) + ' g', x0, 280);
     efeitosTela(c, w, h, st, t); T.tex.needsUpdate = true;
+=======
+  const barra = (c, x, y, w, h, f, cor) => { c.fillStyle = 'rgba(255,255,255,.14)'; c.fillRect(x, y, w, h); c.fillStyle = cor; c.fillRect(x, y, w * U.clamp(f, 0, 1), h); };
+  function fundoTela(c, w, h, cor, st) {
+    const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#071a2c'); g.addColorStop(1, '#030a14'); c.fillStyle = g; c.fillRect(0, 0, w, h);
+    c.strokeStyle = 'rgba(68,221,255,.06)'; c.lineWidth = 1; for (let x = 0; x < w; x += 24) { c.beginPath(); c.moveTo(x, 0); c.lineTo(x, h); c.stroke(); } for (let y = 0; y < h; y += 24) { c.beginPath(); c.moveTo(0, y); c.lineTo(w, y); c.stroke(); }
+    c.strokeStyle = cor; c.globalAlpha = .55; c.lineWidth = 3; c.strokeRect(2, 2, w - 4, h - 4); c.globalAlpha = 1;
+  }
+  function desenharNav(st, t) {
+    const { ctx: c, w, h } = telaNav, cor = st.cor || CIANO; fundoTela(c, w, h, cor, st);
+    c.textBaseline = 'alphabetic'; c.textAlign = 'left'; c.font = fnt(20, 700); c.fillStyle = '#7fb4d6'; c.fillText('NAV', 16, 30);
+    c.textAlign = 'right'; c.fillStyle = cor; c.fillText(st.modo || 'VOO', w - 16, 30); barra(c, 16, 40, w - 32, 6, st.barra, cor);
+    c.textAlign = 'left'; c.font = fnt(13, 600); c.fillStyle = '#7fb4d6'; c.fillText(st.rotulo || '', 16, 64);
+    c.font = fnt(32, 700); c.fillStyle = '#eaf9ff'; c.fillText(String(st.local || '—').toUpperCase(), 16, 98, w - 32);
+    // radar relativo ao nariz: centro = nariz; borda = atrás de você
+    const rx2 = 94, ry2 = 198, R = 64;
+    c.strokeStyle = 'rgba(68,221,255,.4)'; c.lineWidth = 1.5; for (const f of [1, .66, .33]) { c.beginPath(); c.arc(rx2, ry2, R * f, 0, 7); c.stroke(); }
+    c.beginPath(); c.moveTo(rx2 - R, ry2); c.lineTo(rx2 + R, ry2); c.moveTo(rx2, ry2 - R); c.lineTo(rx2, ry2 + R); c.stroke();
+    c.fillStyle = '#eaf9ff'; c.beginPath(); c.moveTo(rx2, ry2 - 9); c.lineTo(rx2 + 6, ry2 + 6); c.lineTo(rx2 - 6, ry2 + 6); c.closePath(); c.fill();
+    const ponto = (x, y, f, cr, anel) => { const ang = Math.acos(U.clamp(f, -1, 1)), m = Math.hypot(x, y) || 1, r = ang / Math.PI * R, px = rx2 + x / m * r, py = ry2 - y / m * r;
+      c.strokeStyle = c.fillStyle = cr; c.lineWidth = 2.5; c.beginPath(); c.arc(px, py, anel ? 5 : 7, 0, 7); if (f > 0) c.fill(); else c.stroke(); };
+    if (radar.aa) ponto(radar.ax, radar.ay, radar.af, '#ffd740', true);
+    if (radar.ta) ponto(radar.tx, radar.ty, radar.tf, AMBAR, false);
+    c.textAlign = 'left'; const x0 = 188;
+    c.font = fnt(13, 600); c.fillStyle = '#7fb4d6'; c.fillText('ALVO', x0, 156); c.font = fnt(24, 700); c.fillStyle = AMBAR; c.fillText(st.alvoNome || '—', x0, 182, w - x0 - 12);
+    c.font = fnt(13, 600); c.fillStyle = '#7fb4d6'; c.fillText('DISTÂNCIA', x0, 212); c.font = fnt(22, 700, true); c.fillStyle = '#eaf9ff'; c.fillText(st.alvoNome && st.alvoDist >= 0 ? st.alvoDist.toFixed(1) + ' k' : '—', x0, 236);
+    c.font = fnt(13, 600); c.fillStyle = '#7fb4d6'; c.fillText('ANEL', x0, 260); c.font = fnt(18, 700); c.fillStyle = '#ffd740'; c.fillText(radar.aa ? 'ADIANTE' : '—', x0, 282);
+    efeitosTela(c, w, h, st, t); telaNav.tex.needsUpdate = true;
+  }
+  function desenharVoo(st, t) {
+    const { ctx: c, w, h } = telaVoo, cor = st.hiper ? AMBAR : st.calor > .45 ? VERM : CIANO; fundoTela(c, w, h, cor, st);
+    c.textBaseline = 'alphabetic'; c.textAlign = 'left'; c.font = fnt(20, 700); c.fillStyle = '#7fb4d6'; c.fillText('VOO', 16, 30);
+    c.textAlign = 'right'; c.fillStyle = st.autoPilot ? '#51ff9a' : '#47607d'; c.fillText(st.autoPilot ? 'PILOTO AUTO' : 'MANUAL', w - 16, 30);
+    // velocímetro analógico
+    const gx2 = 104, gy2 = 170, R = 76, a0 = Math.PI * .75, a1 = Math.PI * 2.25, f = U.clamp(st.hiper ? st.speed / Config.warpVel : st.speed / Config.velMaxEspaco, 0, 1);
+    c.lineWidth = 9; c.strokeStyle = 'rgba(255,255,255,.12)'; c.beginPath(); c.arc(gx2, gy2, R, a0, a1); c.stroke();
+    c.strokeStyle = cor; c.beginPath(); c.arc(gx2, gy2, R, a0, a0 + (a1 - a0) * f); c.stroke();
+    c.lineWidth = 2; c.strokeStyle = 'rgba(200,230,255,.6)'; for (let i = 0; i <= 10; i++) { const a = a0 + (a1 - a0) * i / 10; c.beginPath(); c.moveTo(gx2 + Math.cos(a) * (R - 14), gy2 + Math.sin(a) * (R - 14)); c.lineTo(gx2 + Math.cos(a) * (R - (i % 5 ? 20 : 26)), gy2 + Math.sin(a) * (R - (i % 5 ? 20 : 26))); c.stroke(); }
+    const an = a0 + (a1 - a0) * f; c.strokeStyle = '#eaf9ff'; c.lineWidth = 3; c.beginPath(); c.moveTo(gx2, gy2); c.lineTo(gx2 + Math.cos(an) * (R - 16), gy2 + Math.sin(an) * (R - 16)); c.stroke(); c.fillStyle = '#eaf9ff'; c.beginPath(); c.arc(gx2, gy2, 5, 0, 7); c.fill();
+    c.textAlign = 'center'; c.font = fnt(34, 700, true); c.fillStyle = '#eaf9ff'; c.fillText(String(st.vel), gx2, gy2 + 46, 120); c.font = fnt(14, 600); c.fillStyle = '#7fb4d6'; c.fillText(st.hiper ? 'c · dobra' : 'km/h', gx2, gy2 + 64);
+    // coluna direita: altitude, razão de subida, casco e G
+    c.textAlign = 'left'; const x0 = 206;
+    c.font = fnt(13, 600); c.fillStyle = '#7fb4d6'; c.fillText('ALTITUDE', x0, 78); c.font = fnt(28, 700, true); c.fillStyle = '#eaf9ff'; c.fillText(Math.round(st.alt) + ' m', x0, 108, w - x0 - 12);
+    const vs = Math.round(st.vs); c.font = fnt(13, 600); c.fillStyle = '#7fb4d6'; c.fillText('RAZÃO', x0, 138); c.font = fnt(20, 700, true); c.fillStyle = vs < -25 && st.perto ? VERM : '#eaf9ff'; c.fillText((vs > 1 ? '▲ ' : vs < -1 ? '▼ ' : '– ') + Math.abs(vs) + ' m/s', x0, 162, w - x0 - 12);
+    const temp = Math.round(20 + st.calor * 2600), q = st.calor;
+    c.font = fnt(13, 600); c.fillStyle = '#7fb4d6'; c.fillText('CASCO', x0, 192); c.font = fnt(20, 700, true); c.fillStyle = q > .6 ? VERM : q > .25 ? AMBAR : '#51ff9a'; c.fillText(temp + ' °C', x0, 216, w - x0 - 12);
+    barra(c, x0, 224, w - x0 - 16, 8, q, q > .6 ? VERM : q > .25 ? AMBAR : '#51ff9a');
+    c.font = fnt(13, 600); c.fillStyle = '#7fb4d6'; c.fillText('FORÇA G', x0, 258); c.font = fnt(20, 700, true); c.fillStyle = '#eaf9ff'; c.fillText(st.g.toFixed(1) + ' g', x0, 280);
+    efeitosTela(c, w, h, st, t); telaVoo.tex.needsUpdate = true;
+>>>>>>> 25afbcea7cad58214ed7f0c7488ae52cbcd96356
   }
   function efeitosTela(c, w, h, st, t) { // interferência quando o calor sobe
     const q = Math.max(st.calor, st.sunHeat * .6); if (q < .35) return;
@@ -491,6 +596,7 @@ const Cabine = (() => {
   function lampada(c, x, y, w, h, txt, cor, on, flash, t) {
     const lig = on && (!flash || Math.sin(t * 10) > -.2);
     rr(c, x, y, w, h, 7); c.fillStyle = lig ? cor : '#070b17'; c.globalAlpha = lig ? .92 : 1; c.fill(); c.globalAlpha = 1; c.lineWidth = 2; c.strokeStyle = lig ? '#ffffff88' : '#26365e'; c.stroke();
+<<<<<<< HEAD
     if (lig && nivel === 0) { c.shadowColor = cor; c.shadowBlur = 14; c.fillStyle = cor; rr(c, x + 3, y + 3, w - 6, h - 6, 5); c.fill(); c.shadowBlur = 0; }
     c.font = fnt(h * .46, 800); c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = lig ? '#06101c' : '#2c3f68'; c.fillText(txt, x + w / 2, y + h / 2 + 1, w - 6);
   }
@@ -506,12 +612,26 @@ const Cabine = (() => {
     if (sig === lampSig) return; lampSig = sig;
     for (const [T, items] of [[lampE, E], [lampD, Dr]]) {
       const c = T.ctx, w = 384, h = 80; c.setTransform(T.w / w, 0, 0, T.h / h, 0, 0); c.clearRect(0, 0, w, h); const cw = w / items.length;
+=======
+    if (lig) { c.shadowColor = cor; c.shadowBlur = 14; c.fillStyle = cor; rr(c, x + 3, y + 3, w - 6, h - 6, 5); c.fill(); c.shadowBlur = 0; }
+    c.font = fnt(h * .46, 800); c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = lig ? '#06101c' : '#2c3f68'; c.fillText(txt, x + w / 2, y + h / 2 + 1, w - 6);
+  }
+  function desenharLampadas(st, t) {
+    const warn = st.calor > .5 || (st.perto && st.alt < 140 && st.vs < -10 && !st.pousado) || st.sunHeat > .5 || st.timer < 6;
+    for (const [T, items] of [[lampE, [['ALERTA', VERM, warn, true], ['CALOR', '#ff8a30', st.calor > .22 || st.sunHeat > .2, st.calor > .6], ['SOLO', '#ffd740', st.perto && st.alt < 140 && st.vs < -10 && !st.pousado, true], ['GELO', '#8fe9ff', gelo > .25 || st.neve > .25, false]]],
+      [lampD, [['PILOTO', '#51ff9a', st.autoPilot, false], ['PROP', '#5aa8ff', st.boost && !st.hiper, false], ['DOBRA', '#ffb040', st.hiper || st.carga > 0, !st.hiper], ['CHUVA', '#8fe9ff', st.chuva > .1, false]]]]) {
+      const c = T.ctx, w = T.w, h = T.h; c.clearRect(0, 0, w, h); const cw = w / items.length;
+>>>>>>> 25afbcea7cad58214ed7f0c7488ae52cbcd96356
       items.forEach((it, i) => lampada(c, i * cw + 4, 6, cw - 8, h - 12, it[0], it[1], it[2], it[3], t)); T.tex.needsUpdate = true;
     }
   }
 
   // ---------- quadro a quadro ----------
+<<<<<<< HEAD
   const ldir = (alvo, pos, qN, o) => { vt.copy(alvo).sub(pos); const d = vt.length(); if (d < 1e-3) return false; vt.multiplyScalar(1 / d).applyQuaternion(qN); o.x = vt.x; o.y = vt.y; o.f = -vt.z; o.d = d; return true; };
+=======
+  const ldir = (alvo, pos, qN, o) => { vt.copy(alvo).sub(pos); const d = vt.length(); if (d < 1e-3) return false; vt.multiplyScalar(1 / d).applyQuaternion(qN); o.x = vt.x; o.y = vt.y; o.f = -vt.z; return true; };
+>>>>>>> 25afbcea7cad58214ed7f0c7488ae52cbcd96356
   const tmpO = { x: 0, y: 0, f: 1 };
   function atualizar(dt, t, st) {
     if (!ativo) return;
@@ -548,6 +668,7 @@ const Cabine = (() => {
     for (const T of [telaNav, telaVoo, lampE, lampD]) T.mat.color.setScalar(boot * boot);
     // radar (alvo e próximo anel no referencial da nave)
     qInvN.copy(st.q).conjugate(); radar.ta = !!(st.alvoPos && ldir(st.alvoPos, st.pos, qInvN, tmpO)); if (radar.ta) { radar.tx = tmpO.x; radar.ty = tmpO.y; radar.tf = tmpO.f; }
+<<<<<<< HEAD
     radar.n = 0; const an = st.aneis || []; for (let i = 0; i < an.length && radar.n < 4; i++) { if (!ldir(an[i].p, st.pos, qInvN, tmpO)) continue; const o = radar.r[radar.n++]; o.x = tmpO.x; o.y = tmpO.y; o.f = tmpO.f; o.d = tmpO.d; o.cor = st.anelCSS[an[i].tier] || '#ffd740'; }
     // desempenho: se a cabine deixar o jogo lento, vai ficando mais leve (HUD/vidro com menos quadros, telas mais espaçadas)
     perfDt += (Math.min(dt, .2) - perfDt) * .05; perfT += dt;
@@ -556,14 +677,25 @@ const Cabine = (() => {
     telaT -= dt; if (telaT <= 0) { telaT = telaCad; desenharNav(st, t); desenharVoo(st, t); desenharLampadas(st, t); }
     if (nivel < 2 || frameN % 2 === 0) desenharHud(st, t);
     if (frameN % cad === 0) { desenharVidro(accV, t, st); accV = 0; const vis = vidroLimpo ? 'none' : 'block'; if (cvVidro.style.display !== vis) cvVidro.style.display = vis; }
+=======
+    radar.aa = !!(st.anelPos && ldir(st.anelPos, st.pos, qInvN, tmpO)); if (radar.aa) { radar.ax = tmpO.x; radar.ay = tmpO.y; radar.af = tmpO.f; }
+    // telas a ~12 Hz
+    telaT -= dt; if (telaT <= 0) { telaT = .08; desenharNav(st, t); desenharVoo(st, t); desenharLampadas(st, t); }
+    desenharHud(st, t); desenharVidro(dt, t, st);
+>>>>>>> 25afbcea7cad58214ed7f0c7488ae52cbcd96356
   }
   function desenhar() {
     if (!ativo) return;
     ren.autoClear = false; ren.clearDepth(); ren.render(cena, cam); ren.autoClear = true;
   }
   function ligar(on) {
+<<<<<<< HEAD
     on = !!on; if (on === ativo) return; ativo = on; cvHud.style.display = on ? 'block' : 'none'; cvVidro.style.display = 'none';
     if (on) { boot = 0; telaT = 0; vidroLimpo = false; lampSig = ''; perfDt = .016; perfT = 0; redimensionar(); } else { gv.clearRect(0, 0, GW, GH); gh.clearRect(0, 0, cvHud.width, cvHud.height); }
+=======
+    on = !!on; if (on === ativo) return; ativo = on; cvVidro.style.display = cvHud.style.display = on ? 'block' : 'none';
+    if (on) { boot = 0; telaT = 0; vidroLimpo = false; redimensionar(); } else { gv.clearRect(0, 0, GW, GH); gh.clearRect(0, 0, cvHud.width, cvHud.height); }
+>>>>>>> 25afbcea7cad58214ed7f0c7488ae52cbcd96356
   }
   return { ligar, atualizar, desenhar, redimensionar, tremer: a => { kick = Math.min(.03, kick + a * .012); }, ativo: () => ativo };
 })();

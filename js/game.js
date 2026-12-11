@@ -527,8 +527,12 @@ const Jogo = (() => {
       cabSt.modo = emDobra ? 'DOBRA' : carregando ? 'CARGA DOBRA' : boost ? 'PROPULSOR' : pousado ? 'SOLO' : 'VOO';
       cabSt.cor = emDobra ? '#ffb040' : carregando ? '#ffd740' : '#44ddff';
       cabSt.alvoNome = al ? al.nome : ''; cabSt.alvoDist = al ? pos.distanceTo(al.pos) / 1000 : -1; cabSt.alvoPos = al ? al.pos : null;
+<<<<<<< HEAD
       cabSt.aneis = hiper ? cabNenhum : aneis; cabSt.anelCSS = Aneis.CSS; cabSt.anelNome = aneis[0] ? Aneis.NOMES[aneis[0].tier] : '';
       if (aneis[0] && !hiper) { const vp = tmpP.copy(aneis[0].p).project(cam); cabSt.anelOk = true; cabSt.anelSx = vp.x; cabSt.anelSy = vp.y; cabSt.anelAtras = vp.z > 1; cabSt.anelDist = pos.distanceTo(aneis[0].p); cabSt.anelCor = Aneis.CSS[aneis[0].tier]; } else cabSt.anelOk = false;
+=======
+      cabSt.anelPos = aneis[0] && !hiper ? aneis[0].p : null;
+>>>>>>> 25afbcea7cad58214ed7f0c7488ae52cbcd96356
       cabSt.barra = emDobra ? Utils.clamp(speed / Config.warpVel, 0, 1) : carregando ? cargaAtual : Utils.clamp(speed / Config.velMaxEspaco, 0, 1);
       cabSt.rotulo = emDobra ? 'VELOCIDADE DA DOBRA' : carregando ? 'CARGA DA DOBRA' : 'VELOCIDADE';
       Cabine.atualizar(dt, t * .001, cabSt);
@@ -556,7 +560,11 @@ const Jogo = (() => {
       }
     }
   }
+<<<<<<< HEAD
   const cabSt = {}, cabNenhum = [], tmpP = V(), corposSol = corpos.filter(c => !c.sol);
+=======
+  const cabSt = {}, corposSol = corpos.filter(c => !c.sol);
+>>>>>>> 25afbcea7cad58214ed7f0c7488ae52cbcd96356
   Feedback.aoTremer(a => Cabine.tremer(a));
   let ultimoT = 0;
   function frame(t) {
