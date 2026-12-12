@@ -308,10 +308,8 @@ const Jogo = (() => {
     tcol.lerp(tAlvo, Math.min(1, 6 * dt));
     const inten = Utils.clamp(speed / 90, .3, 1) * (boost ? .85 : .7), w0 = boost ? .75 : .5; // mais discreto que antes
     montaFita(fitaE, w0, inten); montaFita(fitaD, w0, inten);
-    if (boost) { // escape dos motores (saem do bocal de cada um, 1,5x da escala da nave)
-      for (const lado of [-1, 1]) { tipV.set(.63 * lado, -.06, 3.0).applyQuaternion(Terreno.eu.quaternion).add(pos); empurra(lado < 0 ? fitaME : fitaMD, tipV, rtV); }
-      const im = Utils.clamp(speed / 90, .5, 1.1) * .9; montaFita(fitaME, .17, im); montaFita(fitaMD, .17, im);
-    } else { fitaME.n = fitaMD.n = 0; fitaME.m.visible = fitaMD.m.visible = false; }
+    // o escape dos motores agora é só a chama presa na nave (Heroi), igual à da intro: sem fita solta no mundo
+    fitaME.m.visible = fitaMD.m.visible = false; fitaME.n = fitaMD.n = 0;
   }
   const rankEl = document.createElement('div');
   rankEl.id = 'rank';
@@ -628,7 +626,7 @@ const Jogo = (() => {
     if (Terreno.atualizar) Terreno.atualizar(t * .001, { boost, hiper, carga: cargaAtual, calor, frac: hiper ? Utils.clamp(speed / Config.warpVel, 0, 1) : Utils.clamp(speed / Config.velMaxEspaco, 0, 1) });
     if (!Intro.ativa()) { // a nave do jogo é a mesma da abertura (Heroi); o casco leve só fica de reserva
       Terreno.corpoLeve.visible = false;
-      if (!cfg.fp) Heroi.atualizar(Terreno.eu, hiper ? 1.6 : boost ? 1 : .1, t * .001, Terreno.eu.quaternion, true, calor); else Heroi.ocultar();
+      if (!cfg.fp) Heroi.atualizar(Terreno.eu, hiper ? 1.8 : boost ? 1.3 : .3 + Utils.clamp(speed / 160, 0, .45), t * .001, Terreno.eu.quaternion, true, calor); else Heroi.ocultar();
     }
     Feedback.seq(count % Config.aneisParaBoost, Config.aneisParaBoost, combo); rV.set(1, 0, 0).applyQuaternion(cam.quaternion); Feedback.vento(Aneis.ventoF, vtmp.dot(rV));
     cam.fov += ((hiper ? 100 : 70 + (speed - 24) * .22 + (cfg.fp ? 12 : 0) + Fenomenos.fx.esticar * 14) - cam.fov) * Math.min(1, 3 * dt); cam.updateProjectionMatrix();
