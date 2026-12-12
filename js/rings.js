@@ -1,40 +1,40 @@
 'use strict';
 /* Anéis — cada mundo tem seu PERFIL: dificuldade (cor do anel) e uma MECÂNICA própria para pegar o anel.
-   Cores: ciano NORMAL · amarelo DIFÍCIL · laranja MUITO DIFÍCIL (só o Sol).
-   Terra = normal. Mecânicas: pisca (só abre em intervalos), pulso (abre/fecha), mov (balança), orbita (anda em círculo),
+   Cores: ciano NORMAL (todos os planetas) · amarelo DIFÍCIL (só o Sol). Jogo para relaxar.
+   Mecânicas: pisca (só abre em intervalos), pulso (abre/fecha), mov (balança), orbita (anda em círculo),
    gira (inclina como pião), vento (rajadas laterais empurram a nave), vida (o anel se apaga se demorar). */
 const Aneis = (() => {
   const { scene } = Cena, RR = Config.anelRaio;
   const geo = new THREE.TorusGeometry(RR - 2, 2.2, 8, 40);
   const CORES = [0x44ddff, 0xffd740, 0xff8a1f, 0xff3b3b, 0xc13bff];
   const CSS = CORES.map(c => '#' + c.toString(16).padStart(6, '0'));
-  const NOMES = ['NORMAL', 'DIFÍCIL', 'MUITO DIFÍCIL', 'EXTREMO', 'IMPOSSÍVEL'], PTS = [1, 2, 3, 5, 8];
+  const NOMES = ['NORMAL', 'DIFÍCIL', 'MUITO DIFÍCIL', 'EXTREMO', 'IMPOSSÍVEL'], PTS = [1, 3, 3, 5, 8]; // em uso: NORMAL e DIFÍCIL (só o Sol)
   const mats = CORES.map(c => [new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: .5, fog: false }), new THREE.MeshBasicMaterial({ color: c, fog: false })]);
   const matFechado = new THREE.MeshBasicMaterial({ color: 0x66677a, transparent: true, opacity: .4, fog: false });
   // t: dificuldade · est: manobras · esc: tamanho · amp: abertura das curvas · arc: espaçamento
   // mov: balanço lateral (u) · pulso · pisca · orbita: raio do círculo (u) · gira · vento: força lateral (u/s) · vida: segundos até apagar
-  const PERF = {
-    Terra: { t: 0, est: ['reto', 'slalom', 'espiral', 'ondas'], esc: 1, amp: 1, arc: 140, desc: 'Terra · NORMAL — anéis fixos, sem pegadinhas' },
-    Lua: { t: 0, est: ['ondas', 'espiral'], esc: 1.1, amp: .9, arc: 150, desc: 'Lua · NORMAL — pouca gravidade, anéis em ondas' },
-    'Mercúrio': { t: 0, est: ['slalom', 'espiral'], esc: .95, amp: 1.1, arc: 160, desc: 'Mercúrio · NORMAL — rocha e calor, anéis fixos' },
-    Marte: { t: 1, est: ['ondas', 'espiral', 'slalom'], esc: .9, amp: 1.1, arc: 160, mov: 18, vento: 2, desc: 'Marte · DIFÍCIL — poeira balança os anéis de leve' },
-    'Vênus': { t: 1, est: ['ondas', 'slalom'], esc: .85, amp: 1.1, arc: 170, pulso: 1, desc: 'Vênus · DIFÍCIL — anéis abrem e fecham: mire quando abrir' },
-    Saturno: { t: 1, est: ['espiral', 'ondas'], esc: .85, amp: 1.1, arc: 170, orbita: 30, desc: 'Saturno · DIFÍCIL — anéis giram em círculos: antecipe' },
-    'Júpiter': { t: 1, est: ['slalom', 'ondas', 'espiral'], esc: .8, amp: 1.2, arc: 180, mov: 25, vento: 6, desc: 'Júpiter · DIFÍCIL — tempestade lateral balança os anéis' },
-    Urano: { t: 1, est: ['slalom', 'ondas'], esc: .8, amp: 1.2, arc: 180, gira: 1, desc: 'Urano · DIFÍCIL — anéis inclinados balançam como pião' },
-    Sol: { t: 2, est: ['slalom', 'loop', 'espiral'], esc: .6, amp: 1.5, arc: 250, mov: 50, pisca: 1, vento: 18, vida: 20, desc: 'Sol · MUITO DIFÍCIL — calor extremo, vento solar, anéis que piscam e somem em 20 s' },
-    Netuno: { t: 1, est: ['slalom', 'espiral', 'ondas'], esc: .75, amp: 1.3, arc: 190, mov: 30, pulso: 1, vento: 8, desc: 'Netuno · DIFÍCIL — ventania e anéis que pulsam: mire quando abrir' },
+  const PERF = { // jogo para relaxar: todos os mundos são NORMAIS (anéis grandes, sem pegadinhas); só o Sol é DIFÍCIL
+    Terra: { t: 0, est: ['reto', 'slalom', 'espiral', 'ondas'], esc: 1.1, amp: 1, arc: 140, desc: 'Terra · NORMAL — anéis fixos, sem pegadinhas' },
+    Lua: { t: 0, est: ['ondas', 'espiral'], esc: 1.15, amp: .9, arc: 150, desc: 'Lua · NORMAL — pouca gravidade, anéis em ondas' },
+    'Mercúrio': { t: 0, est: ['slalom', 'espiral'], esc: 1.1, amp: 1, arc: 150, desc: 'Mercúrio · NORMAL — rocha e calor, anéis fixos' },
+    Marte: { t: 0, est: ['ondas', 'espiral', 'slalom'], esc: 1.1, amp: 1, arc: 150, mov: 6, desc: 'Marte · NORMAL — poeira balança os anéis bem de leve' },
+    'Vênus': { t: 0, est: ['ondas', 'slalom'], esc: 1.1, amp: 1, arc: 150, desc: 'Vênus · NORMAL — nuvens douradas, anéis fixos' },
+    Saturno: { t: 0, est: ['espiral', 'ondas'], esc: 1.15, amp: 1, arc: 155, orbita: 10, desc: 'Saturno · NORMAL — anéis giram devagar em círculos pequenos' },
+    'Júpiter': { t: 0, est: ['slalom', 'ondas', 'espiral'], esc: 1.15, amp: 1, arc: 155, mov: 6, desc: 'Júpiter · NORMAL — anéis balançam suavemente' },
+    Urano: { t: 0, est: ['slalom', 'ondas'], esc: 1.1, amp: 1, arc: 150, desc: 'Urano · NORMAL — mundo gelado, anéis fixos' },
+    Netuno: { t: 0, est: ['slalom', 'espiral', 'ondas'], esc: 1.1, amp: 1, arc: 155, mov: 6, desc: 'Netuno · NORMAL — anéis balançam suavemente' },
+    Sol: { t: 1, est: ['slalom', 'loop', 'espiral'], esc: .7, amp: 1.4, arc: 230, mov: 40, pisca: 1, vento: 14, vida: 22, desc: 'Sol · DIFÍCIL — calor extremo, vento solar, anéis que piscam e somem em 22 s' },
   };
   const cache = {};
-  function perfilDe(c) { // mundos sem perfil fixo (outros sistemas): a maioria difícil leve, poucos mais duros, perigos sorteados pelo nome
+  function perfilDe(c) { // mundos sem perfil fixo (outros sistemas): sempre normais, balanço leve sorteado pelo nome
     if (!c) return PERF.Terra;
     if (PERF[c.nome]) return PERF[c.nome];
     const n = String(c.nome || 'x'); if (cache[n]) return cache[n];
     let h = 0; for (let i = 0; i < n.length; i++) h = (h * 31 + n.charCodeAt(i)) >>> 0;
-    const t = [0, 0, 1, 1, 1, 1][h % 6], f = k => (h >> k) & 1; // outros sistemas: só normal ou difícil (muito difícil é exclusivo do Sol)
-    return cache[n] = { t, est: ['slalom', 'espiral', 'ondas'], esc: [.95, .8][t], amp: 1.1 + .15 * t, arc: 180 + 20 * t,
-      mov: t ? 25 : 0, pulso: t && f(1) ? 1 : 0, pisca: 0, orbita: t && f(2) ? 30 : 0, gira: 0,
-      vento: t ? 6 : 0, vida: 0, desc: (n || 'Mundo distante') + ' · ' + NOMES[t] + (t ? ' — perigos desconhecidos' : ' — anéis fixos') };
+    const f = k => (h >> k) & 1; // outros sistemas: sempre NORMAL (difícil é exclusivo do Sol); só um balanço leve sorteado pelo nome
+    return cache[n] = { t: 0, est: ['slalom', 'espiral', 'ondas'], esc: 1.1, amp: 1, arc: 155,
+      mov: f(1) ? 6 : 0, pulso: 0, pisca: 0, orbita: f(2) ? 10 : 0, gira: 0,
+      vento: 0, vida: 0, desc: (n || 'Mundo distante') + ' · NORMAL — anéis tranquilos' };
   }
   const lista = [], ultimoP = new THREE.Vector3(), ultimoD = new THREE.Vector3(0, 0, -1);
   const rel = new THREE.Vector3(), eixo = new THREE.Vector3(), np = new THREE.Vector3(), nd = new THREE.Vector3(),
