@@ -1,0 +1,94 @@
+'use strict';
+/* Heroi — nave DETALHADA usada só na tela de título e na decolagem (a nave leve do jogo continua a mesma depois).
+   Mesma identidade do jogo (casco azul-marinho, canopy ciano, detalhes âmbar, motores gêmeos), mas com malha lisa,
+   materiais iluminados com reflexo de ambiente procedural, painéis, luzes de navegação e chamas dos motores.
+   Fica invisível (e fora do desenho) durante o jogo; as 2 luzes de apoio ficam na cena sempre, com intensidade 0,
+   para não recompilar os materiais da cena quando a abertura termina. */
+const Heroi = (() => {
+  const { scene, ren } = Cena;
+  const g = new THREE.Group(); g.scale.setScalar(1.5); g.rotation.order = 'YXZ'; g.visible = false;
+  // ---- ambiente procedural (céu ao pôr do sol + sol + faixas de luz) só para dar reflexo no metal
+  let env = null;
+  try {
+    const c = document.createElement('canvas'); c.width = 1024; c.height = 512; const x = c.getContext('2d');
+    const gr = x.createLinearGradient(0, 0, 0, 512);
+    gr.addColorStop(0, '#0a1640'); gr.addColorStop(.42, '#3f66a8'); gr.addColorStop(.5, '#ffb877'); gr.addColorStop(.57, '#2f3a62'); gr.addColorStop(1, '#05070f');
+    x.fillStyle = gr; x.fillRect(0, 0, 1024, 512);
+    const sol = x.createRadialGradient(300, 240, 0, 300, 240, 100); sol.addColorStop(0, '#fff'); sol.addColorStop(.3, 'rgba(255,232,190,.85)'); sol.addColorStop(1, 'rgba(255,200,120,0)');
+    x.fillStyle = sol; x.fillRect(0, 0, 1024, 512);
+    x.fillStyle = 'rgba(170,222,255,.9)'; x.fillRect(690, 110, 230, 14); x.fillRect(60, 80, 170, 10); x.fillRect(480, 60, 120, 8);
+    const tex = new THREE.CanvasTexture(c); tex.mapping = THREE.EquirectangularReflectionMapping;
+    const pm = new THREE.PMREMGenerator(ren); env = pm.fromEquirectangular(tex).texture; pm.dispose(); tex.dispose();
+  } catch (_) { env = null; }
+  const std = (cor, m, r, ex) => new THREE.MeshStandardMaterial(Object.assign({ color: cor, metalness: m, roughness: r, envMap: env, envMapIntensity: 1.2, fog: false }, ex || {}));
+  const bas = (cor, op) => new THREE.MeshBasicMaterial({ color: cor, fog: false, transparent: op !== undefined, opacity: op === undefined ? 1 : op, blending: op !== undefined ? THREE.AdditiveBlending : THREE.NormalBlending, depthWrite: op === undefined });
+  // textura de painéis para a fuselagem (costuras, rebites e faixa ciano)
+  const cv = document.createElement('canvas'); cv.width = 1024; cv.height = 512; const x = cv.getContext('2d');
+  const base = x.createLinearGradient(0, 0, 0, 512); base.addColorStop(0, '#2c4a86'); base.addColorStop(.5, '#1d3563'); base.addColorStop(1, '#15264a');
+  x.fillStyle = base; x.fillRect(0, 0, 1024, 512);
+  x.strokeStyle = 'rgba(5,10,28,.85)'; x.lineWidth = 3;
+  for (let i = 1; i < 12; i++) { x.beginPath(); x.moveTo(i * 85, 0); x.lineTo(i * 85, 512); x.stroke(); }
+  for (const v of [60, 150, 250, 330, 420]) { x.beginPath(); x.moveTo(0, v); x.lineTo(1024, v); x.stroke(); }
+  x.fillStyle = 'rgba(120,170,230,.35)'; for (let i = 0; i < 160; i++) x.fillRect((i * 97) % 1024, 20 + (i * 53) % 480, 3, 3);
+  x.fillStyle = '#44ddff'; x.fillRect(240, 0, 18, 512); x.fillStyle = '#ffb040'; x.fillRect(240, 215, 18, 30);
+  const texCasco = new THREE.CanvasTexture(cv); texCasco.anisotropy = 4;
+  const casco = std(0xffffff, .55, .34, { map: texCasco }), painel = std(0x2a4378, .7, .35), escuro = std(0x0b1226, .6, .45);
+  const vidro = std(0x7fdcff, .1, .04, { transparent: true, opacity: .62, emissive: 0x0a3a55, envMapIntensity: 2.4, depthWrite: false });
+  const ciano = bas(0x44ddff), ambar = bas(0xffb040);
+  // ---- fuselagem lisa (torno) com o nariz para -Z
+  const pf = new THREE.SplineCurve([[0, 2.6], [.07, 2.45], [.16, 2.05], [.28, 1.55], [.39, .95], [.45, .3], [.47, -.3], [.44, -.9], [.36, -1.4], [.27, -1.75], [.23, -1.82], [.0, -1.84]].map(p => new THREE.Vector2(p[0], p[1]))).getPoints(60).reverse(); // do fundo (y menor) para o nariz: a normal do torno aponta para fora
+  const fg = new THREE.LatheGeometry(pf, 48); fg.rotateX(-Math.PI / 2); fg.translate(0, 0, .15);
+  g.add(new THREE.Mesh(fg, casco));
+  const cup = new THREE.Mesh(new THREE.SphereGeometry(.34, 28, 20), vidro); cup.scale.set(.88, .55, 1.5); cup.position.set(0, .3, -.6); g.add(cup);
+  const aro = new THREE.Mesh(new THREE.TorusGeometry(.3, .018, 8, 32), ciano); aro.scale.set(.9, 1.6, 1); aro.rotation.x = Math.PI / 2; aro.position.set(0, .22, -.6); g.add(aro);
+  // ---- asas varridas com chanfro + filete luminoso no bordo de ataque
+  const asaShape = new THREE.Shape(); [[.3, -.7], [3.4, .3], [3.05, 1.0], [2.35, 1.6], [.3, 1.3]].forEach((p, i) => i ? asaShape.lineTo(p[0], p[1]) : asaShape.moveTo(p[0], p[1])); asaShape.closePath();
+  const ag = new THREE.ExtrudeGeometry(asaShape, { depth: .06, bevelEnabled: true, bevelThickness: .025, bevelSize: .03, bevelSegments: 2, curveSegments: 1 }); ag.rotateX(Math.PI / 2); ag.translate(0, .02, 0);
+  const luzes = [], motores = [];
+  for (const s of [1, -1]) {
+    const lado = new THREE.Group(); lado.scale.x = s; lado.rotation.z = -s * .035; g.add(lado);
+    lado.add(new THREE.Mesh(ag, std(0x1c3260, .7, .3)));
+    const fil = new THREE.Mesh(new THREE.BoxGeometry(3.26, .03, .05), s > 0 ? ciano : ambar); fil.rotation.y = -.312; fil.position.set(1.85, -.02, -.2); lado.add(fil);
+    const faixa = new THREE.Mesh(new THREE.BoxGeometry(1.5, .012, .16), painel); faixa.rotation.y = -.3; faixa.position.set(1.6, -.05, .55); lado.add(faixa);
+    // nacele do motor + anel incandescente + chama
+    const nac = new THREE.Mesh(new THREE.CylinderGeometry(.19, .25, .95, 24).rotateX(Math.PI / 2), escuro); nac.position.set(.42 * s, -.04, 1.5); g.add(nac);
+    const anel = new THREE.Mesh(new THREE.TorusGeometry(.2, .03, 8, 24), s > 0 ? ciano : ambar); anel.position.set(.42 * s, -.04, 1.97); g.add(anel);
+    const cor = s > 0 ? 0x66e6ff : 0xffa850, nuc = new THREE.Mesh(new THREE.ConeGeometry(.15, 1, 16, 1, true).rotateX(Math.PI / 2).translate(0, 0, .5), bas(0xffffff, .85));
+    const fora = new THREE.Mesh(new THREE.ConeGeometry(.24, 1, 16, 1, true).rotateX(Math.PI / 2).translate(0, 0, .5), bas(cor, .5));
+    const f = new THREE.Group(); f.position.set(.42 * s, -.04, 1.98); f.add(nuc, fora); g.add(f);
+    const brilho = new THREE.Sprite(new THREE.SpriteMaterial({ map: null, color: cor, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, fog: false })); brilho.position.set(.42 * s, -.04, 2.0); g.add(brilho);
+    motores.push({ f, nuc, fora, brilho });
+    const luz = new THREE.Mesh(new THREE.SphereGeometry(.075, 12, 12), s > 0 ? ciano : ambar); luz.position.set(3.38 * s, -.1, .34); g.add(luz); luzes.push(luz);
+    const entrada = new THREE.Mesh(new THREE.BoxGeometry(.16, .22, .5), escuro); entrada.position.set(.5 * s, -.02, -.3); g.add(entrada);
+  }
+  // ---- deriva vertical com ponta âmbar
+  const leme = new THREE.Mesh(new THREE.BoxGeometry(.06, .78, .6), std(0x1c3260, .7, .3)); leme.position.set(0, .48, 1.35); leme.rotation.x = -.2; g.add(leme);
+  const ponta = new THREE.Mesh(new THREE.BoxGeometry(.075, .1, .22), ambar); ponta.position.set(0, .86, 1.27); g.add(ponta);
+  // brilho suave compartilhado (sprites dos motores e das luzes)
+  const bc = document.createElement('canvas'); bc.width = bc.height = 64; const bx = bc.getContext('2d'), bg = bx.createRadialGradient(32, 32, 0, 32, 32, 32);
+  bg.addColorStop(0, 'rgba(255,255,255,1)'); bg.addColorStop(.3, 'rgba(255,255,255,.4)'); bg.addColorStop(1, 'rgba(255,255,255,0)'); bx.fillStyle = bg; bx.fillRect(0, 0, 64, 64);
+  const texBrilho = new THREE.CanvasTexture(bc);
+  for (const m of motores) m.brilho.material.map = texBrilho;
+  const halos = luzes.map(l => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: texBrilho, color: l.material.color, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, fog: false })); s.position.copy(l.position); s.scale.setScalar(.9); g.add(s); return s; });
+  scene.add(g);
+  // ---- duas luzes de apoio (chave quente + contraluz ciano), sempre na cena
+  const chave = new THREE.DirectionalLight(0xffe2c4, 0), rim = new THREE.DirectionalLight(0x6fd0ff, 0);
+  scene.add(chave, chave.target, rim, rim.target);
+  const v = new THREE.Vector3();
+  return {
+    // eu: a nave leve do jogo (posição/rotação a copiar) · emp: empuxo 0..2 · t: segundos
+    atualizar(eu, emp, t, q, jogo) {
+      g.visible = true; g.position.copy(eu.position); g.quaternion.copy(eu.quaternion);
+      for (let i = 0; i < motores.length; i++) {
+        const m = motores[i], f = Math.max(.02, emp) * (1 + .12 * Math.sin(t * 38 + i * 2) + .06 * Math.sin(t * 71));
+        m.f.scale.set(1 + emp * .25, 1 + emp * .25, f * 4.2); m.f.visible = emp > .05;
+        m.brilho.scale.setScalar(.55 + emp * 1.1); m.brilho.material.opacity = Math.min(1, .45 + emp * .5);
+      }
+      const pisca = Math.sin(t * 2.6) > 0; halos[0].visible = luzes[0].visible = pisca; halos[1].visible = luzes[1].visible = !pisca;
+      chave.intensity = jogo ? 0 : 2.3; rim.intensity = jogo ? .9 : 1.9; // no jogo só o Sol real ilumina; o contraluz ciano segue de leve
+      chave.position.set(-9, 11, -7).applyQuaternion(q).add(eu.position); chave.target.position.copy(eu.position);
+      rim.position.set(8, 3, 14).applyQuaternion(q).add(eu.position); rim.target.position.copy(eu.position);
+    },
+    ocultar() { g.visible = false; chave.intensity = 0; rim.intensity = 0; },
+  };
+})();

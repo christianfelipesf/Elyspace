@@ -215,14 +215,25 @@ const Jogo = (() => {
     if (started || Intro.fase() !== 'titulo') return;
     AudioFX.destravar(); manterTela(); try { ren.domElement.requestPointerLock(); } catch (_) {}
     $('ov').style.display = 'none';
-    Intro.iniciar(frente => {
+    Intro.iniciar((frente, modo) => {
+      if (modo === 'retomar') { // volta da pausa: tudo continua exatamente de onde parou
+        prev.copy(pos); Pprev = null; camQ.copy(q); fpInit = false; started = true; ren.setPixelRatio(pr); Cena.ajustar(); return;
+      }
       pos.addScaledVector(nose, frente); speed = 60; vel.copy(nose).multiplyScalar(speed); prev.copy(pos); Pprev = null; trilhaReset();
       camQ.copy(q); fpInit = false; Aneis.reiniciar(pos, vel); started = true;
+      ren.setPixelRatio(pr); Cena.ajustar(); // a abertura usa resolução alta; o jogo volta à resolução adaptativa leve
       let visto = false; try { visto = !!localStorage.getItem('ely_dica'); localStorage.setItem('ely_dica', '1'); } catch (_) {}
       if (!visto) { Boosts.mostrar(Cena.coarse ? 'arraste para guiar · ▲ foguete' : 'mouse guia · ESPAÇO foguete'); setTimeout(() => Boosts.mostrar('atravesse os anéis para ganhar tempo'), 3200); }
     });
   };
   $('ov').onclick = iniciar;
+  // aba em segundo plano / app minimizado: congela e, ao voltar, mostra a abertura no ponto onde a nave parou
+  const pausar = () => {
+    if (!started || Intro.fase() !== 'pronto') return;
+    started = false; down = false; mouseR = 0; tb = 0; keys = {}; sid = null; try { document.exitPointerLock(); } catch (_) {}
+    $('ov').style.display = ''; Intro.pausar();
+  };
+  document.addEventListener('visibilitychange', () => { if (document.hidden) pausar(); });
   addEventListener('keydown', e => { if (!started && (e.code === 'Space' || e.code === 'Enter')) iniciar(); });
 
   // chamas 3D (propulsor e reentrada) presas à nave
@@ -605,6 +616,10 @@ const Jogo = (() => {
     atualizarCamera(dt); trilha(dt, boost || Fenomenos.fx.esticar > .3, hiper);
     const cargaAtual = hiper ? 1 : (boost && livre ? Utils.clamp(boostSeg / Config.warpCarga, 0, 1) : 0);
     if (Terreno.atualizar) Terreno.atualizar(t * .001, { boost, hiper, carga: cargaAtual, calor, frac: hiper ? Utils.clamp(speed / Config.warpVel, 0, 1) : Utils.clamp(speed / Config.velMaxEspaco, 0, 1) });
+    if (!Intro.ativa()) { // a nave do jogo é a mesma da abertura (Heroi); o casco leve só fica de reserva
+      Terreno.corpoLeve.visible = false;
+      if (!cfg.fp) Heroi.atualizar(Terreno.eu, hiper ? .5 : boost ? .35 : .15, t * .001, Terreno.eu.quaternion, true); else Heroi.ocultar();
+    }
     Feedback.seq(count % Config.aneisParaBoost, Config.aneisParaBoost, combo); rV.set(1, 0, 0).applyQuaternion(cam.quaternion); Feedback.vento(Aneis.ventoF, vtmp.dot(rV));
     cam.fov += ((hiper ? 100 : 70 + (speed - 24) * .22 + (cfg.fp ? 12 : 0) + Fenomenos.fx.esticar * 14) - cam.fov) * Math.min(1, 3 * dt); cam.updateProjectionMatrix();
     // HUD
@@ -671,7 +686,7 @@ const Jogo = (() => {
     requestAnimationFrame(frame);
     const dt = Math.min(.05, (t - ultimoT) / 1000 || 0); ultimoT = t;
     update(started ? dt : 0, t);
-    Intro.camera(dt, t, { pos, q, nose }); // título e vinheta de decolagem assumem a câmera até o jogo começar
+    Intro.camera(dt, t, { pos, q, nose, speed, hiper }); // título e vinheta de decolagem assumem a câmera até o jogo começar
     ema += (dt * 1000 - ema) * .05; // resolução adaptativa: segura o FPS em aparelhos fracos
     if (started && t - tAdj > 1500) {
       tAdj = t; let np = pr;
