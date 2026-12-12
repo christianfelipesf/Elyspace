@@ -154,7 +154,7 @@ const Fenomenos = (() => {
     if (tipo === 'sistema') {
       const sys = pick(remotos);
       for (let k = 0; k < 10 && !dest; k++) {
-        const a = Math.random() * 6.283, p = tC.set(sys.pos.x + Math.cos(a) * (sys.rEst * 5 + 3200), sys.pos.y + rnd(-500, 500), sys.pos.z + Math.sin(a) * (sys.rEst * 5 + 3200));
+        const a = Math.random() * 6.283, p = tC.set(sys.pos.x + Math.cos(a) * (sys.rEst * 2.2 + 8000), sys.pos.y + rnd(-500, 500), sys.pos.z + Math.sin(a) * (sys.rEst * 2.2 + 8000));
         if (livreDeCorpos(p, s.corpos)) dest = p.clone();
       }
       if (dest) {
@@ -237,9 +237,9 @@ const Fenomenos = (() => {
   const BOX = 900;
   function ventoSolar(dt, s) {
     // estrela mais forte: o Sol ou a estrela do sistema onde você está
-    let I = 0, star = solPos, d0 = 140000;
+    let I = 0, star = solPos, d0 = 140000 * Espaco.DSOL / 300000; // mesma intensidade na Terra de antes, com o Sol mais longe
     { const d = s.pos.distanceTo(solPos); I = Math.pow(d0 / Math.max(d, RSOL * 1.1), 2); }
-    for (const sys of Cosmos.sistemas) if (sys.estrela) { const d = s.pos.distanceTo(sys.pos), i2 = Math.pow(9000 / Math.max(d, sys.rEst * 1.1), 2); if (i2 > I) { I = i2; star = sys.pos; } }
+    for (const sys of Cosmos.sistemas) if (sys.estrela) { const d = s.pos.distanceTo(sys.pos), i2 = Math.pow(sys.rEst * 3.5 / Math.max(d, sys.rEst * 1.1), 2); if (i2 > I) { I = i2; star = sys.pos; } }
     I = clamp(I, 0, 1.5);
     const esp = 1 - suave(.005, .06, s.rho), st = S.storm; // só no vácuo; tempestades multiplicam
     const forca = I * esp * (s.hiper ? .35 : 1) * (1 + 2.2 * st);
@@ -315,44 +315,75 @@ const Fenomenos = (() => {
     return '';
   }
 
-  // ============ COMETAS (cauda no vetor solar, colisão por esfera) + CAMPO DE ASTEROIDES ============
-  const NT = coarse ? 18 : 26;
+  // ============ COMETAS DE GELO (núcleo de gelo sujo, coma e DUAS caudas: íons azul reta e poeira curva) ============
+  // Cruzam o sistema interno em linha reta (devagar o bastante para serem vistos e encontrados). A cauda de íons aponta
+  // SEMPRE para longe do Sol; a de poeira se curva para trás da trajetória. Quanto mais perto do Sol, mais longas.
+  const NT = coarse ? 26 : 44, NCOM = coarse ? 3 : 4;
   const cometas = [];
-  function novoCometa() {
-    const head = new THREE.Mesh(new THREE.IcosahedronGeometry(1, 1), new THREE.MeshBasicMaterial({ color: 0xcfeeff, fog: false, transparent: true }));
-    const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex('rgba(150,220,255,.75)'), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
+  const geoNucleo = (() => { // batata de gelo irregular (mesma malha para todos, cada um com outra escala/rotação)
+    const g = new THREE.IcosahedronGeometry(1, 2), pa = g.attributes.position, v = V();
+    for (let i = 0; i < pa.count; i++) { v.fromBufferAttribute(pa, i); const k = .72 + .5 * Utils.vn(v.x * 2.1 + 5, v.y * 2.1 + v.z * 1.7); v.multiplyScalar(k); v.x *= 1.35; pa.setXYZ(i, v.x, v.y, v.z); }
+    g.computeVertexNormals(); return g;
+  })();
+  const matNucleo = new THREE.MeshLambertMaterial({ color: 0xe4f3ff, emissive: 0x1a2a3a, fog: false, transparent: true });
+  const texIon = glowTex('rgba(110,190,255,.7)'), texPoeira = glowTex('rgba(255,245,225,.6)');
+  function caudaPts(tex, tam) {
     const pos = new Float32Array(NT * 3), cor = new Float32Array(NT * 3), g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(cor, 3));
-    const cauda = new THREE.Points(g, new THREE.PointsMaterial({ size: coarse ? 70 : 55, map: texPonto, vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, sizeAttenuation: true }));
-    cauda.frustumCulled = false; grupo.add(head, glow, cauda);
-    const seeds = []; for (let i = 0; i < NT; i++) seeds.push({ a: Math.random() * 6.283, r: Math.random(), f: Math.random() });
-    const c = { head, glow, cauda, pos, cor, g, seeds, p: V(), v: V(), R: 140, L: 5200 };
-    reiniciaCometa(c); return c;
+    const p = new THREE.Points(g, new THREE.PointsMaterial({ size: tam, map: tex, vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, sizeAttenuation: true }));
+    p.frustumCulled = false; grupo.add(p); return { p, pos, cor, g };
   }
-  function reiniciaCometa(c) { // cruza a vizinhança da Terra em linha reta, devagar o bastante para ser visto e encontrado
-    tA.set(rnd(-1, 1), rnd(-.25, .25), rnd(-1, 1)).normalize();
-    c.p.copy(CE).addScaledVector(tA, rnd(60000, 85000)); c.p.y += rnd(-6000, 6000);
-    tB.set(rnd(-1, 1), rnd(-.3, .3), rnd(-1, 1)).multiplyScalar(18000).add(CE).sub(c.p).normalize();
-    c.v.copy(tB).multiplyScalar(rnd(450, 850)); c.R = rnd(110, 170);
+  function novoCometa() {
+    const head = new THREE.Mesh(geoNucleo, matNucleo);
+    const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex('rgba(150,220,255,.75)'), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
+    const ion = caudaPts(texIon, coarse ? 260 : 220), poeira = caudaPts(texPoeira, coarse ? 340 : 300);
+    grupo.add(head, glow);
+    const seeds = []; for (let i = 0; i < NT; i++) seeds.push({ a: Math.random() * 6.283, r: Math.random(), f: i / NT });
+    const c = { head, glow, ion, poeira, seeds, p: V(), v: V(), R: 60, L: 9000, lim: 1, avisou: false };
+    reiniciaCometa(c, true); return c;
+  }
+  function reiniciaCometa(c, inicio) {
+    tA.set(rnd(-1, 1), rnd(-.2, .2), rnd(-1, 1)).normalize();
+    const r0 = rnd(50000, 330000);
+    c.p.copy(CE).addScaledVector(tA, r0); c.p.y += rnd(-8000, 8000);
+    tB.set(rnd(-1, 1), rnd(-.15, .15), rnd(-1, 1)).multiplyScalar(r0 * .45).add(CE).sub(c.p).normalize(); // passa pelo meio do sistema interno
+    c.v.copy(tB).multiplyScalar(rnd(500, 1300)); c.R = rnd(45, 95); c.lim = r0 * 1.25; c.avisou = false;
+    if (inicio) c.p.addScaledVector(c.v, rnd(0, r0 / c.v.length())); // no começo do jogo já estão no meio do caminho
+    c.head.rotation.set(rnd(0, 6), rnd(0, 6), 0);
   }
   function cometasAtualiza(dt, s, vis) {
     for (const c of cometas) {
       c.p.addScaledVector(c.v, dt);
-      if (c.p.distanceTo(CE) > 100000) reiniciaCometa(c);
-      c.head.position.copy(c.p); c.head.scale.setScalar(c.R); c.glow.position.copy(c.p); c.glow.scale.setScalar(c.R * 14);
-      const vis2 = vis > .02; c.head.visible = c.glow.visible = c.cauda.visible = vis2;
+      if (c.p.distanceTo(CE) > c.lim) reiniciaCometa(c);
+      c.head.position.copy(c.p); c.head.scale.setScalar(c.R); c.head.rotation.y += dt * .15;
+      c.glow.position.copy(c.p); c.glow.scale.setScalar(c.R * 22);
+      const vis2 = vis > .02; c.head.visible = c.glow.visible = c.ion.p.visible = c.poeira.p.visible = vis2;
       if (!vis2) continue;
-      c.head.material.opacity = vis; c.glow.material.opacity = .8 * vis;
-      tA.copy(c.p).sub(solPos).normalize(); // a cauda aponta SEMPRE para longe do Sol
+      matNucleo.opacity = vis; c.glow.material.opacity = .85 * vis;
+      if (s.pos && !c.avisou && s.started && s.pos.distanceTo(c.p) < 4000) { c.avisou = true; Boosts.mostrar('COMETA DE GELO · cuidado com o núcleo'); }
+      const dSol = c.p.distanceTo(solPos);
+      c.L = clamp(9000 * Espaco.DSOL / dSol, 5000, 26000);
+      c.ion.p.material.size = c.L * .06; c.poeira.p.material.size = c.L * .085; // partículas crescem com a cauda: rastro contínuo de longe
+      tA.copy(c.p).sub(solPos).normalize(); // a cauda de íons aponta SEMPRE para longe do Sol
       tB.set(0, 1, 0).cross(tA); if (tB.lengthSq() < 1e-4) tB.set(1, 0, 0); tB.normalize(); tC.crossVectors(tA, tB);
+      tD.copy(c.v).normalize();
+      const ion = c.ion, po = c.poeira;
       for (let i = 0; i < NT; i++) {
-        const o = c.seeds[i]; o.f = (o.f + dt * .12) % 1; const u = o.f, k = i * 3, jit = u * c.R * 1.6 * (o.r - .5) * 2;
-        c.pos[k] = c.p.x + tA.x * u * c.L + (tB.x * Math.cos(o.a) + tC.x * Math.sin(o.a)) * jit;
-        c.pos[k + 1] = c.p.y + tA.y * u * c.L + (tB.y * Math.cos(o.a) + tC.y * Math.sin(o.a)) * jit;
-        c.pos[k + 2] = c.p.z + tA.z * u * c.L + (tB.z * Math.cos(o.a) + tC.z * Math.sin(o.a)) * jit;
-        const br = (1 - u) * (1 - u) * .85 * vis; c.cor[k] = .55 * br; c.cor[k + 1] = .8 * br; c.cor[k + 2] = br;
+        const o = c.seeds[i]; o.f = (o.f + dt * .1) % 1; const u = o.f, k = i * 3;
+        const jit = c.R * (1.5 + u * 8) * (o.r - .5) * 2, ca = Math.cos(o.a) * jit, sa = Math.sin(o.a) * jit;
+        ion.pos[k] = c.p.x + tA.x * u * c.L + tB.x * ca + tC.x * sa; // reta e fina
+        ion.pos[k + 1] = c.p.y + tA.y * u * c.L + tB.y * ca + tC.y * sa;
+        ion.pos[k + 2] = c.p.z + tA.z * u * c.L + tB.z * ca + tC.z * sa;
+        const Lp = c.L * .7, cv = u * u * Lp * .55, j2 = jit * 2.2; // poeira: mais larga, curva para trás do movimento
+        po.pos[k] = c.p.x + tA.x * u * Lp - tD.x * cv + tB.x * ca * 2.2 + tC.x * sa * 2.2;
+        po.pos[k + 1] = c.p.y + tA.y * u * Lp - tD.y * cv + tB.y * j2 * .3;
+        po.pos[k + 2] = c.p.z + tA.z * u * Lp - tD.z * cv + tB.z * ca * 2.2 + tC.z * sa * 2.2;
+        const br = (1 - u) * (1 - u) * vis;
+        ion.cor[k] = .45 * br; ion.cor[k + 1] = .75 * br; ion.cor[k + 2] = 1 * br;
+        po.cor[k] = .8 * br; po.cor[k + 1] = .76 * br; po.cor[k + 2] = .66 * br;
       }
-      c.g.attributes.position.needsUpdate = c.g.attributes.color.needsUpdate = true;
+      ion.g.attributes.position.needsUpdate = ion.g.attributes.color.needsUpdate = true;
+      po.g.attributes.position.needsUpdate = po.g.attributes.color.needsUpdate = true;
     }
   }
   function desviar(s, dirFora, fracao) { // gira a proa para longe do obstáculo (dirFora = do obstáculo para a nave)
@@ -369,7 +400,7 @@ const Fenomenos = (() => {
   }
   function colisoes(dt, s) {
     S.colCd -= dt; if (S.colCd > 0 || s.hiper) return;
-    for (const c of cometas) if (s.pos.distanceTo(c.p) < c.R * 2.6) { bateu(s, c.p, c.R * 2.6, 'cometa'); return; }
+    for (const c of cometas) if (s.pos.distanceTo(c.p) < c.R * 2) { bateu(s, c.p, c.R * 2, 'cometa'); return; }
     const cb = Cosmos.cinturao; if (!cb) return;
     const rr = Math.hypot(s.pos.x - CE.x, s.pos.z - CE.z);
     if (Math.abs(rr - cb.raio) > cb.folga + 300 || Math.abs(s.pos.y - CE.y) > cb.altura + 300) return; // fora da faixa: nem testa
@@ -459,7 +490,7 @@ const Fenomenos = (() => {
   // ---------------- laço principal ----------------
   function atualizar(dt, t, s) {
     fx.speedAdd = 0; fx.speedMul = 1; fx.giro = null; fx.salto = false; fx.dano = 0; fx.perdeCombo = false; fx.drena = false; fx.bonus = null; fx.push.set(0, 0, 0);
-    if (!cometas.length) { cometas.push(novoCometa(), novoCometa()); }
+    if (!cometas.length) { for (let i = 0; i < NCOM; i++) cometas.push(novoCometa()); }
     const vis = 1 - s.dia;
     cometasAtualiza(dt, s, vis);
     if (!s.started || dt <= 0) { return fx; }

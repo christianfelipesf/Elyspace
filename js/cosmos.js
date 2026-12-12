@@ -1,7 +1,8 @@
 'use strict';
 /* ============================================================
    MÓDULO: Cosmos — sistema solar local, dobra espacial, asteroides,
-   satélites, estação espacial, cometa, nebulosas e estrelas distantes
+   luas, planetas-anões, cinturões de asteroides e de Kuiper, satélites e estação em escala humana,
+   meteoros, nebulosas, galáxias e estrelas distantes (os cometas de gelo ficam em Fenomenos)
    ============================================================ */
 const Cosmos = (() => {
   const { scene, cam } = Cena;
@@ -213,37 +214,51 @@ const Cosmos = (() => {
   // Cor da atmosfera por tipo: cada mundo tem seu céu.
   const ATMO_TIPO = { lua: 0x9aa0ad, deserto: 0xe0a45e, gas: 0xd8a05e, gelo: 0x7fd4ff, oceano: 0x3fa9ff, lava: 0xff5a26 };
 
-  // Sistema local em ESCALA REAL PROPORCIONAL: diâmetros em razão real
-  // entre si (Terra R500 = 6371 km), órbitas em razão real entre si
-  // (1 UA = 4000 u; valores de diâmetro km e UA da NASA).
-  // Exceção honesta: a Lua real ficaria a 10 u (dentro da Terra),
-  // então ela orbita a 1100 u — o resto é proporcional de verdade.
-  const KU = Config.kmU, UA = Config.au, S = Config.terraR / 500;
+  // Sistema local (modelo jogável, centrado na Terra):
+  // · DIÂMETROS em proporção real entre si (km da NASA → u, Terra R 2400 u);
+  // · DISTÂNCIAS comprimidas, mas na ordem real e com uma faixa livre para cada mundo (planeta + luas + anéis),
+  //   então nada encosta: Lua → Mercúrio → Vênus → Marte → cinturão (Ceres) → Júpiter → Saturno → [caminho do Sol]
+  //   → Urano → Netuno → cinturão de Kuiper (Plutão, Éris).
+  // luas: [nome, diâmetro km, distância em raios do planeta, cor]. Luas minúsculas (Fobos, Deimos) ganham tamanho mínimo para serem vistas.
+  const KU = Config.kmU, S = Config.terraR / 500;
   const LOCAIS = [
-    { nome: 'Lua', tipo: 'lua', diam: 3474, orbR: 1100 * S, y: 150, anel: false, atmo: 0x9aa0ad },
-    { nome: 'Mercúrio', tipo: 'deserto', diam: 4879, ua: .387, y: 0, anel: false, atmo: 0xc9a06a },
-    { nome: 'Vênus', tipo: 'gas', diam: 12104, ua: .723, y: 100, anel: false, atmo: 0xe8c25a },
-    { nome: 'Marte', tipo: 'deserto', diam: 6779, ua: 1.524, y: -100, anel: false, atmo: 0xff7a3c },
-    { nome: 'Júpiter', tipo: 'gas', diam: 139820, ua: 5.203, y: 200, anel: false, atmo: 0xe09a4e },
-    { nome: 'Saturno', tipo: 'gas', diam: 116460, ua: 9.537, y: -200, anel: true, atmo: 0xe8cf8a },
-    { nome: 'Urano', tipo: 'gelo', diam: 50724, ua: 19.19, y: 100, anel: false, atmo: 0x7fd4ff },
-    { nome: 'Netuno', tipo: 'gelo', diam: 49244, ua: 30.07, y: 0, anel: false, atmo: 0x4e7dff },
+    { nome: 'Lua', tipo: 'lua', diam: 3474, orb: 30000, y: 1200, atmo: 0x9aa0ad },
+    { nome: 'Mercúrio', tipo: 'deserto', diam: 4879, orb: 55000, y: -1800, atmo: 0xc9a06a },
+    { nome: 'Vênus', tipo: 'gas', diam: 12104, orb: 85000, y: 2400, atmo: 0xe8c25a },
+    { nome: 'Marte', tipo: 'deserto', diam: 6779, orb: 120000, y: -2600, atmo: 0xff7a3c, luas: [['Fobos', 22, 2.2, 0x8a7a6a], ['Deimos', 12, 3.4, 0x9a8a78]] },
+    { nome: 'Ceres', tipo: 'lua', diam: 940, orb: 167000, y: 1500, atmo: 0x9a9a9a },
+    { nome: 'Júpiter', tipo: 'gas', diam: 139820, orb: 270000, y: 4000, atmo: 0xe09a4e, anelFino: [1.4, 1.72, '170,150,130', .1],
+      luas: [['Io', 3643, 1.55, 0xe8d27a], ['Europa', 3122, 1.85, 0xd9cdb8], ['Ganimedes', 5268, 2.2, 0x9c9184], ['Calisto', 4821, 2.6, 0x6e6458]] },
+    { nome: 'Saturno', tipo: 'gas', diam: 116460, orb: 430000, y: -4000, anel: true, atmo: 0xe8cf8a, luas: [['Reia', 1527, 2.45, 0xc8c4bc], ['Titã', 5150, 2.7, 0xd8a24a]] },
+    { nome: 'Urano', tipo: 'gelo', diam: 50724, orb: 740000, y: 3500, atmo: 0x7fd4ff, anelFino: [1.6, 2.0, '120,150,170', .2], inclina: 1.71,
+      luas: [['Titânia', 1577, 2.1, 0xbdb3aa], ['Oberon', 1523, 2.4, 0xa89c92]] },
+    { nome: 'Netuno', tipo: 'gelo', diam: 49244, orb: 880000, y: -3500, atmo: 0x4e7dff, anelFino: [1.7, 2.1, '110,130,170', .12], luas: [['Tritão', 2707, 2.4, 0xd7c8c0]] },
+    { nome: 'Plutão', tipo: 'gelo', diam: 2377, orb: 1010000, y: 26000, atmo: 0xd9c3a5, luas: [['Caronte', 1212, 6, 0x9a948e]] },
+    { nome: 'Éris', tipo: 'gelo', diam: 2326, orb: 1120000, y: -38000, atmo: 0xe8e8f0, luas: [['Disnomia', 700, 8, 0x7c7a78]] },
   ];
+  const geoLua = new THREE.SphereGeometry(1, 28, 18);
+  function anelFino(tam, ri, ro, rgb, op) { // anéis tênues (Júpiter, Urano, Netuno): faixas escuras e finas
+    const cv = document.createElement('canvas'); cv.width = 128; cv.height = 4; const g = cv.getContext('2d');
+    for (let x = 0; x < 128; x++) { const t = x / 128, b = (.3 + .7 * Math.abs(Math.sin(t * 31))) * (t > .8 ? 1.4 : .6); g.fillStyle = 'rgba(' + rgb + ',' + Math.min(1, b * op).toFixed(3) + ')'; g.fillRect(x, 0, 1, 4); }
+    const m = new THREE.Mesh(new THREE.RingGeometry(tam * ri, tam * ro, 96, 1), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(cv), transparent: true, side: THREE.DoubleSide, fog: false, depthWrite: false }));
+    const uvA = m.geometry.attributes.uv, psA = m.geometry.attributes.position;
+    for (let vi = 0; vi < uvA.count; vi++) uvA.setX(vi, (Math.hypot(psA.array[vi * 3], psA.array[vi * 3 + 1]) / tam - ri) / (ro - ri));
+    return m;
+  }
   const sysLocal = { nome: 'Solar', pos: CENTRO.clone(), estrela: null, glow: null, rEst: 0, planetas: [], descoberto: false };
   LOCAIS.forEach((L, k) => {
-    const tam = L.diam / 2 * KU, orbR = L.ua ? L.ua * UA : L.orbR;
+    const tam = L.diam / 2 * KU, orbR = L.orb;
     const { mesh, farol, casca, fis, surf, solU } = novoPlaneta(L.tipo, tam, 1000 + k * 37, L.anel, L.atmo, L.nome);
-    // Velocidade orbital diferencial real (Kepler: v ∝ 1/√r), lenta de
-    // propósito: o mundo continua lá quando você volta (dá para pousar).
-    // atmoR = topo da atmosfera fina (fogo + arrasto só colado na superfície);
-    // gravR curto com borda suave: passar ao lado não captura o foguete.
+    // Velocidade orbital diferencial (Kepler: v ∝ 1/√r), lenta de propósito: o mundo continua lá quando você volta.
+    // atmoR = topo da atmosfera fina; gravR curto com borda suave: passar ao lado não captura o foguete.
     const atmoR = fis.atmoR;
-    const pl = { mesh, farol, casca, surf, atmoR, atmoCor: L.atmo, gravR: atmoR * 1.3, orbR, ang: k / LOCAIS.length * Math.PI * 2, vel: .02 / Math.sqrt(orbR), tamanho: tam, tipo: L.tipo, nome: L.nome, yOff: L.y * S, lua: null };
-    if (L.nome === 'Júpiter') { // Júpiter ganha uma lua com crateras (Europa)
-      const lm = new THREE.Mesh(new THREE.SphereGeometry(tam * .22, 32, 20),
-        new THREE.MeshLambertMaterial({ map: texLua, fog: false, transparent: true }));
-      grupo.add(lm);
-      pl.lua = { mesh: lm, ang: 0, vel: .08 };
+    const pl = { mesh, farol, casca, surf, atmoR, atmoCor: L.atmo, gravR: atmoR * 1.3, orbR, ang: (k * 2.39996) % 6.283, vel: .02 / Math.sqrt(orbR), tamanho: tam, tipo: L.tipo, nome: L.nome, yOff: L.y, luas: [] };
+    if (L.anelFino) { const a = anelFino(tam, ...L.anelFino); mesh.add(a); a.rotation.x = Math.PI / 2 + (L.inclina ? 0 : .05); }
+    if (L.inclina) mesh.rotation.z = L.inclina; // Urano "deitado": anéis e luas giram na vertical
+    for (const [nm, dkm, dist, cor] of L.luas || []) {
+      const r = Math.max(10, dkm / 2 * KU), lm = new THREE.Mesh(geoLua, new THREE.MeshLambertMaterial({ map: texLua, color: cor, fog: false, transparent: true }));
+      lm.scale.setScalar(r); grupo.add(lm);
+      pl.luas.push({ nome: nm, mesh: lm, r, dist: tam * dist, ang: Math.random() * 6.283, vel: .9 / Math.pow(dist, 1.5) * .05, inclina: L.inclina || 0 });
     }
     Object.assign(pl, fis, { R: tam, solU, v: new THREE.Vector3(), _p0: new THREE.Vector3() });
     sysLocal.planetas.push(pl);
@@ -253,41 +268,45 @@ const Cosmos = (() => {
   const sol = Object.assign({ nome: 'Sol', mesh: Espaco.solMesh, R: Espaco.RSOL, tamanho: Espaco.RSOL, atmoCor: 0xffb050, sol: true, v: Espaco.solV },
     Planetas.fisica('Sol', 'lava', Espaco.RSOL));
 
-  // Sistemas distantes: só estrelas e planetas SEM anel (o anel é só de Saturno).
+  // Sistemas distantes: estrelas de verdade (dezenas de vezes maiores que a Terra) com planetas em escala
+  // (rochosos do tamanho da Terra, gigantes do tamanho de Júpiter), bem além de Éris.
+  const TAM_TIPO = { oceano: [1800, 4200], deserto: [1100, 3600], lava: [1200, 3800], gelo: [5000, 11000], gas: [12000, 26000] };
   for (let i = 1; i < Config.nSistemas; i++) {
     const h = k => Utils.hash(i * 31 + k, 777);
     const ang = i / Config.nSistemas * Math.PI * 2 + h(1) * .7;
-    const raio = 650000 + h(2) * 150000; // além de Netuno (120k): espaço profundo
-    const pos = new THREE.Vector3(Math.cos(ang) * raio, 4800 + h(3) * 4200, Math.sin(ang) * raio);
-    const PS = SIS_LEVES[(i - 1) % SIS_LEVES.length], cor = PS.cor, rEst = 340 + h(4) * 220;
-    const estrela = new THREE.Mesh(new THREE.SphereGeometry(rEst, 24, 16),
+    const raio = 1700000 + h(2) * 400000;
+    const pos = new THREE.Vector3(Math.cos(ang) * raio, (h(3) - .5) * 160000, Math.sin(ang) * raio);
+    const PS = SIS_LEVES[(i - 1) % SIS_LEVES.length], cor = PS.cor, rEst = 38000 + h(4) * 42000;
+    const estrela = new THREE.Mesh(new THREE.SphereGeometry(rEst, 40, 26),
       new THREE.MeshBasicMaterial({ color: cor, map: texGranulo, fog: false, transparent: true }));
     estrela.position.copy(pos); grupo.add(estrela);
     const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: telaRadial('rgba(255,240,210,.9)'), transparent: true, fog: false, depthWrite: false, opacity: .9 }));
     glow.scale.set(rEst * 6, rEst * 6, 1); glow.position.copy(pos); grupo.add(glow);
     const planetas = [];
     const npl = PS.planetas;
+    let orb = rEst * 2.4 + 30000;
     for (let k = 0; k < npl; k++) {
-      // Longe daqui ninguém usa anel nem 'lua' (a Lua é só a nossa).
-      const tipo = TIPOS[1 + Math.floor(h(6 + k) * (TIPOS.length - 1))];
-      const tam = 120 + h(10 + k) * 240;
+      const tipo = TIPOS[1 + Math.floor(h(6 + k) * (TIPOS.length - 1))], fx = TAM_TIPO[tipo];
+      const tam = fx[0] + h(10 + k) * (fx[1] - fx[0]);
+      orb += tam * 3 + 25000 + h(20 + k) * 25000; // cada planeta com sua faixa livre
       const { mesh, farol, casca, fis, surf, solU } = novoPlaneta(tipo, tam, i * 7 + k * 13, (tipo === 'gas' || tipo === 'gelo') && h(70 + k) < PS.aneis, ATMO_TIPO[tipo] || 0x6fb7ff, '');
       const atmoR = fis.atmoR;
-      const pl = { mesh, farol, casca, surf, atmoR, atmoCor: ATMO_TIPO[tipo] || 0x6fb7ff, gravR: atmoR * 1.3, orbR: 1500 + k * 950 + h(20 + k) * 300, ang: h(30 + k) * 6.28, vel: .008 + h(40 + k) * .02, tamanho: tam, tipo, nome: NOMES[i] + ' ' + 'bcde'[k], yOff: 0, lua: null };
-      if (h(50 + k) > .55 && tipo !== 'gas') { // lua com crateras
-        const lua = new THREE.Mesh(new THREE.SphereGeometry(tam * .28, 32, 20),
-          new THREE.MeshLambertMaterial({ map: texLua, fog: false, transparent: true }));
-        grupo.add(lua);
-        pl.lua = { mesh: lua, ang: h(60 + k) * 6.28, vel: .05 + h(61 + k) * .06 };
+      const pl = { mesh, farol, casca, surf, atmoR, atmoCor: ATMO_TIPO[tipo] || 0x6fb7ff, gravR: atmoR * 1.3, orbR: orb, ang: h(30 + k) * 6.28, vel: .02 / Math.sqrt(orb), tamanho: tam, tipo, nome: NOMES[i] + ' ' + 'bcde'[k], yOff: (h(80 + k) - .5) * 6000, luas: [] };
+      if (h(50 + k) > .45) { // lua com crateras
+        const r = tam * (.12 + h(62 + k) * .14), lua = new THREE.Mesh(geoLua, new THREE.MeshLambertMaterial({ map: texLua, fog: false, transparent: true }));
+        lua.scale.setScalar(r); grupo.add(lua);
+        pl.luas.push({ nome: '', mesh: lua, r, dist: tam * (2 + h(63 + k)), ang: h(60 + k) * 6.28, vel: .02 + h(61 + k) * .03, inclina: 0 });
       }
+      orb += tam * 3;
       Object.assign(pl, fis, { R: tam, solU, v: new THREE.Vector3(), _p0: new THREE.Vector3() });
       planetas.push(pl);
     }
     sistemas.push({ nome: NOMES[i], pos, estrela, glow, rEst, planetas, descoberto: false });
   }
 
-  // Cinturão de asteroides: 420 rochas entre Marte e Júpiter (2,7 UA reais).
-  const ROCHAS = 420;
+  // Cinturão de asteroides entre Marte e Júpiter: muitas rochas pequenas (8–90 u) espalhadas numa faixa larga
+  // e espessa, como o real (bem mais vazio do que nos filmes, mas dá para ver e desviar).
+  const ROCHAS = Cena.coarse ? 650 : 1200, BELT_R = 167000, BELT_L = 13000, BELT_H = 4000;
   const cinturao = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(1, 0),
     new THREE.MeshLambertMaterial({ color: 0xffffff, fog: false, transparent: true }), ROCHAS);
   cinturao.frustumCulled = false;
@@ -296,70 +315,167 @@ const Cosmos = (() => {
     const c = new THREE.Color();
     for (let k = 0; k < ROCHAS; k++) {
       rocha.ang[k] = Math.random() * 6.283;
-      rocha.rad[k] = (10000 + (Math.random() - .5) * 3000) * S;
-      rocha.yo[k] = (Math.random() - .5) * 900 * S;
-      rocha.es[k] = (10 + Math.random() * 40) * S;
+      rocha.rad[k] = BELT_R + (Math.random() + Math.random() - 1) * BELT_L;
+      rocha.yo[k] = (Math.random() + Math.random() - 1) * BELT_H;
+      rocha.es[k] = 10 + Math.pow(Math.random(), 3) * 130; // quase todas pequenas, poucas grandes
       rocha.vr[k] = Math.random() * 6.283;
-      cinturao.setColorAt(k, c.setHSL(.08 + Math.random() * .04, .18 + Math.random() * .15, .42 + Math.random() * .2));
+      cinturao.setColorAt(k, c.setHSL(.07 + Math.random() * .05, .12 + Math.random() * .15, .34 + Math.random() * .22));
     }
     cinturao.instanceColor.needsUpdate = true;
   }
   grupo.add(cinturao);
 
-  // Satélites artificiais: 7 engenhocas orbitando baixo, com luz piscando.
+  // Cinturão de Kuiper: blocos de GELO e rocha além de Netuno (onde moram Plutão e Éris). Estático, gira inteiro bem devagar.
+  const NKUI = Cena.coarse ? 260 : 480;
+  const kuiper = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 0),
+    new THREE.MeshLambertMaterial({ color: 0xffffff, fog: false, transparent: true }), NKUI);
+  kuiper.frustumCulled = false; kuiper.position.copy(CENTRO);
+  {
+    const c = new THREE.Color(), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), p = new THREE.Vector3(), sc = new THREE.Vector3();
+    for (let k = 0; k < NKUI; k++) {
+      const a = Math.random() * 6.283, r = 960000 + Math.random() * 190000;
+      p.set(Math.cos(a) * r, (Math.random() + Math.random() - 1) * 60000, Math.sin(a) * r);
+      q.setFromEuler(e.set(Math.random() * 6, Math.random() * 6, 0)); sc.setScalar(60 + Math.pow(Math.random(), 3) * 500);
+      kuiper.setMatrixAt(k, m4.compose(p, q, sc));
+      kuiper.setColorAt(k, Math.random() < .7 ? c.setHSL(.55 + Math.random() * .05, .25, .72 + Math.random() * .2) : c.setHSL(.06, .2, .4 + Math.random() * .15));
+    }
+    kuiper.instanceColor.needsUpdate = true;
+  }
+  grupo.add(kuiper);
+
+  // Satélites artificiais em escala humana (~2 u de corpo, painéis de ~8 u): órbita baixa e uma camada mais alta (tipo GPS).
+  // De longe aparecem como pontinhos piscando que andam no céu, como os de verdade.
   const satelites = [];
-  for (let k = 0; k < 7; k++) {
-    const g = new THREE.Group();
-    const corpo = new THREE.Mesh(new THREE.BoxGeometry(22, 22, 34),
-      new THREE.MeshLambertMaterial({ color: 0xc8ccd4, fog: false, transparent: true }));
-    const painelM = new THREE.MeshLambertMaterial({ color: 0x2244aa, fog: false, transparent: true });
-    const p1 = new THREE.Mesh(new THREE.BoxGeometry(70, 3, 24), painelM);
-    const p2 = new THREE.Mesh(new THREE.BoxGeometry(70, 3, 24), painelM);
-    p1.position.x = 0; p2.position.x = 0;
-    const pisca = new THREE.Sprite(new THREE.SpriteMaterial({ map: telaRadial('rgba(255,60,60,.95)'), transparent: true, fog: false, depthWrite: false }));
-    pisca.scale.set(90, 90, 1);
-    g.add(corpo, p1, p2, pisca); g.scale.setScalar(S);
-    grupo.add(g);
-    satelites.push({ g, corpo, p1, p2, pisca, r: (620 + k * 34) * S, y: CENTRO.y + (180 + (k % 3) * 45) * S, ang: k / 7 * 6.283, vel: .05 + (k % 4) * .012 });
+  const geoCorpoSat = new THREE.BoxGeometry(1.6, 1.6, 2.6), geoPainelSat = new THREE.BoxGeometry(3.4, .08, 1.5),
+    matCorpoSat = new THREE.MeshLambertMaterial({ color: 0xd6c48a, fog: false, transparent: true }), matPainelSat = new THREE.MeshLambertMaterial({ color: 0x2747a8, fog: false, transparent: true });
+  const texPisca = telaRadial('rgba(255,90,90,.95)'), texLuzBranca = telaRadial('rgba(235,245,255,.95)');
+  const pontoLuz = (tex, s) => { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, fog: false, depthWrite: false, sizeAttenuation: false })); sp.scale.set(s, s, 1); return sp; };
+  const NSAT = 22;
+  for (let k = 0; k < NSAT; k++) {
+    const g = new THREE.Group(), alto = k % 3 === 2;
+    const corpo = new THREE.Mesh(geoCorpoSat, matCorpoSat), p1 = new THREE.Mesh(geoPainelSat, matPainelSat), p2 = new THREE.Mesh(geoPainelSat, matPainelSat);
+    p1.position.x = 2.6; p2.position.x = -2.6;
+    const pisca = pontoLuz(k % 2 ? texPisca : texLuzBranca, .006);
+    g.add(corpo, p1, p2, pisca); grupo.add(g);
+    const eixo = new THREE.Vector3(Math.random() - .5, 3, Math.random() - .5).normalize(); // órbitas inclinadas, cada uma num plano
+    satelites.push({ g, pisca, r: alto ? 7200 + Math.random() * 1800 : 3500 + Math.random() * 600, eixo, ang: Math.random() * 6.283, vel: alto ? .012 : .035 + Math.random() * .015, ph: Math.random() * 6 });
   }
 
-  // Estação espacial: núcleo + anel giratório, órbita baixa.
+  // Estação espacial no tamanho certo: treliça de ~46 u com 8 asas solares, módulos habitáveis e radiadores
+  // (parecida com a ISS, que tem 109 m: ~15 vezes o comprimento da nave). Telescópio espacial ao lado, em outra órbita.
   const estacao = new THREE.Group();
-  const estNucleo = new THREE.Mesh(new THREE.CylinderGeometry(18, 18, 130, 10),
-    new THREE.MeshLambertMaterial({ color: 0xd8dce2, fog: false, transparent: true }));
-  const estAnel = new THREE.Mesh(new THREE.TorusGeometry(85, 12, 8, 28),
-    new THREE.MeshLambertMaterial({ color: 0x8a93a3, fog: false, transparent: true }));
-  const estPainel = new THREE.Mesh(new THREE.BoxGeometry(220, 6, 40),
-    new THREE.MeshLambertMaterial({ color: 0x1d3fae, fog: false, transparent: true }));
-  estAnel.rotation.x = Math.PI / 2;
-  estacao.add(estNucleo, estAnel, estPainel); estacao.scale.setScalar(S);
+  const mEst = c => new THREE.MeshLambertMaterial({ color: c, fog: false, transparent: true });
+  const matEst = [mEst(0xd8dce2), mEst(0x8a93a3), mEst(0x3b3f6e), mEst(0xf2f2f2)];
+  {
+    const add = (geo, mat, x, y, z, rx, rz) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); if (rx) m.rotation.x = rx; if (rz) m.rotation.z = rz; estacao.add(m); return m; };
+    add(new THREE.BoxGeometry(46, .9, .9), matEst[1], 0, 0, 0); // treliça principal
+    const asa = new THREE.BoxGeometry(3.2, .06, 11);
+    for (const x of [-21, -17, 17, 21]) for (const s of [-1, 1]) add(asa, matEst[2], x, 0, s * 6.4);
+    const mod = new THREE.CylinderGeometry(1.1, 1.1, 7, 12);
+    add(mod, matEst[0], 0, -1.6, 0, Math.PI / 2); add(mod, matEst[0], 0, -1.6, 7, Math.PI / 2); add(mod, matEst[0], 0, -1.6, -6.5, Math.PI / 2);
+    add(new THREE.CylinderGeometry(1.1, 1.1, 6, 12), matEst[0], 3.5, -1.6, 2, 0, Math.PI / 2);
+    add(new THREE.BoxGeometry(7, .06, 2.4), matEst[3], -8, 0, 2.2); add(new THREE.BoxGeometry(7, .06, 2.4), matEst[3], 8, 0, -2.2); // radiadores
+  }
+  const estLuz = pontoLuz(texLuzBranca, .012); estacao.add(estLuz);
   grupo.add(estacao);
-  const estOrb = { r: 780 * S, y: CENTRO.y + 80 * S, ang: 2.1, vel: .045 };
+  const telescopio = new THREE.Group();
+  {
+    const tubo = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.1, 5.2, 14), mEst(0xd0d4da)); tubo.rotation.z = Math.PI / 2;
+    const pa = new THREE.Mesh(new THREE.BoxGeometry(.06, 6, 1.6), matEst[2]); pa.position.set(0, 0, 0);
+    telescopio.add(tubo, pa, pontoLuz(texLuzBranca, .005)); grupo.add(telescopio);
+  }
+  const estOrb = { r: 3480, eixo: new THREE.Vector3(.35, 1, .1).normalize(), ang: 2.1, vel: .038 };
+  const telOrb = { r: 3620, eixo: new THREE.Vector3(-.2, 1, .25).normalize(), ang: 4.4, vel: .034 };
+  const _orbA = new THREE.Vector3(), _orbB = new THREE.Vector3();
+  function posOrbita(o, out) { // ponto na órbita circular inclinada (eixo = normal do plano) ao redor da Terra
+    _orbA.set(1, 0, 0).addScaledVector(o.eixo, -o.eixo.x).normalize(); _orbB.crossVectors(o.eixo, _orbA);
+    return out.copy(CENTRO).addScaledVector(_orbA, Math.cos(o.ang) * o.r).addScaledVector(_orbB, Math.sin(o.ang) * o.r);
+  }
 
-  // Nebulosas distantes: só cor de fundo, sem física.
+  // Nebulosas e galáxias distantes: só cor de fundo, sem física.
   const nebulosas = [];
   for (const [nx, ny, nz, corN, esc] of [
-    [-320000, 120000, -380000, 'rgba(120,80,220,.5)', 200000],
-    [340000, 150000, -280000, 'rgba(60,180,220,.4)', 180000],
-    [60000, 180000, 420000, 'rgba(220,90,140,.35)', 170000],
+    [-2600000, 900000, -2400000, 'rgba(120,80,220,.5)', 1300000],
+    [2700000, 1100000, -1800000, 'rgba(60,180,220,.4)', 1100000],
+    [500000, 1300000, 3000000, 'rgba(220,90,140,.35)', 1000000],
   ]) {
     const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: telaRadial(corN), transparent: true, fog: false, depthWrite: false, opacity: .16 }));
     sp.position.set(nx, ny, nz); sp.scale.set(esc, esc, 1);
-    scene.add(sp); nebulosas.push(sp);
+    sp.userData.op = .16; scene.add(sp); nebulosas.push(sp);
+  }
+  function telaGalaxia(rgb) { // galáxia espiral vista de lado-ish: núcleo + dois braços de pontinhos
+    const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d');
+    const gr = g.createRadialGradient(128, 128, 0, 128, 128, 40); gr.addColorStop(0, 'rgba(255,248,230,1)'); gr.addColorStop(1, 'rgba(255,240,210,0)');
+    g.fillStyle = gr; g.fillRect(0, 0, 256, 256);
+    for (let i = 0; i < 1400; i++) {
+      const br = i % 2, t = Math.random(), a = t * 9 + br * Math.PI, r = 8 + t * 110, j = (Math.random() - .5) * 14 * (.4 + t);
+      g.fillStyle = 'rgba(' + rgb + ',' + (.5 * (1 - t) + .1).toFixed(2) + ')';
+      g.fillRect(128 + Math.cos(a) * r + j, 128 + Math.sin(a) * r * .45 + j * .45, 1.6, 1.6);
+    }
+    return new THREE.CanvasTexture(c);
+  }
+  for (const [gx, gy, gz, rgb, esc, rot] of [[-1800000, -700000, 3200000, '190,200,255', 420000, .5], [3300000, -500000, 800000, '255,215,190', 300000, -.9]]) {
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: telaGalaxia(rgb), transparent: true, fog: false, depthWrite: false, opacity: .5, rotation: rot }));
+    sp.position.set(gx, gy, gz); sp.scale.set(esc, esc, 1); sp.userData.op = .5; scene.add(sp); nebulosas.push(sp);
   }
 
-  // Cometa: atravessa o sistema de tempos em tempos.
-  const cometa = new THREE.Sprite(new THREE.SpriteMaterial({ map: telaRadial('rgba(180,230,255,.9)'), transparent: true, fog: false, depthWrite: false }));
-  cometa.scale.set(2500, 2500, 1); grupo.add(cometa);
-  const cometaSt = { p: new THREE.Vector3(-120000, 30000, -60000), v: new THREE.Vector3(3000, -400, 1100) };
+  // Meteoros esporádicos (fundo constante): riscos rápidos e curtos. Na Terra à noite são "estrelas cadentes" no alto
+  // do céu; no espaço, pedrinhas que passam perto da nave. (A CHUVA de meteoros é um evento à parte, em Fenomenos.)
+  const NMET = Cena.coarse ? 10 : 18, metPos = new Float32Array(NMET * 6), metCor = new Float32Array(NMET * 6), mets = [];
+  const gMet = new THREE.BufferGeometry();
+  gMet.setAttribute('position', new THREE.BufferAttribute(metPos, 3)); gMet.setAttribute('color', new THREE.BufferAttribute(metCor, 3));
+  const meteoros = new THREE.LineSegments(gMet, new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
+  meteoros.frustumCulled = false; scene.add(meteoros);
+  for (let i = 0; i < NMET; i++) mets.push({ p: new THREE.Vector3(), v: new THREE.Vector3(), vida: 0, dur: 1, L: 1, r: 1, g: 1, b: 1 });
+  const metSt = { prox: 2 };
+  const _mUp = new THREE.Vector3(), _mA = new THREE.Vector3(), _mB = new THREE.Vector3();
+  function lancarMeteoro(m, cp, naTerra) {
+    if (naTerra) { // alto no céu, quase na horizontal, caindo de leve
+      _mUp.copy(cp).sub(CENTRO).normalize();
+      _mA.set(Math.random() - .5, Math.random() - .5, Math.random() - .5).addScaledVector(_mUp, -_mA.dot(_mUp)).normalize();
+      _mB.crossVectors(_mUp, _mA);
+      m.p.copy(cp).addScaledVector(_mUp, 1500 + Math.random() * 2500).addScaledVector(_mA, (Math.random() - .5) * 5000).addScaledVector(_mB, (Math.random() - .5) * 5000);
+      m.v.copy(_mA).multiplyScalar(-1).addScaledVector(_mB, (Math.random() - .5) * .6).addScaledVector(_mUp, -.35).normalize().multiplyScalar(2500 + Math.random() * 2500);
+      m.r = 1; m.g = .9; m.b = .75;
+    } else { // no espaço: passa pela vizinhança da nave
+      _mA.set(Math.random() - .5, Math.random() - .5, Math.random() - .5).normalize();
+      m.p.copy(cp).addScaledVector(_mA, 700 + Math.random() * 2600);
+      _mB.set(Math.random() - .5, Math.random() - .5, Math.random() - .5).multiplyScalar(1200).add(cp).sub(m.p).normalize();
+      m.v.copy(_mB).multiplyScalar(900 + Math.random() * 1600);
+      const quente = Math.random() < .4; m.r = 1; m.g = quente ? .7 : .92; m.b = quente ? .45 : 1;
+    }
+    m.dur = m.vida = .8 + Math.random() * 1.4; m.L = .07 + Math.random() * .05;
+  }
+  function atualizarMeteoros(dt, cp, vis) {
+    const naTerra = cp.distanceTo(CENTRO) < Config.terraR * 2.2;
+    metSt.prox -= dt;
+    if (metSt.prox <= 0 && vis > .05) {
+      const m = mets.find(x => x.vida <= 0); if (m) lancarMeteoro(m, cp, naTerra);
+      metSt.prox = 1.2 + Math.random() * 2.8;
+    }
+    let algum = false;
+    for (let i = 0; i < NMET; i++) {
+      const m = mets[i], j = i * 6;
+      if (m.vida > 0) {
+        m.vida -= dt; m.p.addScaledVector(m.v, dt);
+        const f = Math.sin(Math.PI * Utils.clamp(1 - m.vida / m.dur, 0, 1)) * vis; // acende, brilha e some
+        metPos[j] = m.p.x; metPos[j + 1] = m.p.y; metPos[j + 2] = m.p.z;
+        metPos[j + 3] = m.p.x - m.v.x * m.L; metPos[j + 4] = m.p.y - m.v.y * m.L; metPos[j + 5] = m.p.z - m.v.z * m.L;
+        metCor[j] = m.r * f; metCor[j + 1] = m.g * f; metCor[j + 2] = m.b * f; metCor[j + 3] = metCor[j + 4] = metCor[j + 5] = 0;
+        algum = true;
+      } else { metCor[j] = metCor[j + 1] = metCor[j + 2] = 0; metPos[j] = metPos[j + 3] = cp.x; metPos[j + 1] = metPos[j + 4] = cp.y; metPos[j + 2] = metPos[j + 5] = cp.z; }
+    }
+    meteoros.visible = algum;
+    if (algum) gMet.attributes.position.needsUpdate = gMet.attributes.color.needsUpdate = true;
+  }
   const contagem = () => sistemas.filter(s => s.descoberto).length;
   // Destinos da dobra: estrelas E planetas (cada planeta é visitável).
   // pos é referência viva: acompanha a órbita do planeta.
   const destinos = []; let fixo = null; // fixo: alvo travado pelo jogador (tecla T)
-  destinos.push({ nome: 'Sol', sys: sysLocal, pl: sol, pos: sol.mesh.position, chegada: sol.R * 1.2 });
+  destinos.push({ nome: 'Sol', sys: sysLocal, pl: sol, pos: sol.mesh.position, chegada: sol.R * 1.15 + 6000 });
   for (const s of sistemas) {
     // Só estrela real vira destino; o sistema local se visita pelos planetas.
-    if (s.estrela) destinos.push({ nome: s.nome, sys: s, pl: null, pos: s.pos, chegada: 1400 });
+    if (s.estrela) destinos.push({ nome: s.nome, sys: s, pl: null, pos: s.pos, chegada: s.rEst * 1.6 + 1400 });
     for (const pl of s.planetas) destinos.push({ nome: pl.nome, sys: s, pl, pos: pl.mesh.position, chegada: pl.tamanho * 1.5 + 800 });
   }
 
@@ -400,12 +516,12 @@ const Cosmos = (() => {
   // Lei de aproximação: cruzeiro longe, desacelera perto para a curva fechar.
   function velAproximacao(dist) { return Utils.clamp(dist * 1.2, 350, Config.warpVel); }
   function escolherAlvo(pos, dir) {
-    if (fixo) { _alvo.copy(fixo.pos).sub(pos); if (_alvo.length() < (fixo.pl ? fixo.chegada + 800 : 2500)) fixo = null; else return fixo; }
+    if (fixo) { _alvo.copy(fixo.pos).sub(pos); if (_alvo.length() < (fixo.chegada + 800)) fixo = null; else return fixo; }
     let melhor = null, melhorScore = 1e9;
     for (const d of destinos) {
       _alvo.copy(d.pos).sub(pos);
       const dist = _alvo.length();
-      if (dist < (d.pl ? d.chegada + 800 : 2500)) continue; // ignora o lugar onde já está
+      if (dist < (d.chegada + 800)) continue; // ignora o lugar onde já está
       _alvo.normalize();
       const angulo = Math.acos(Utils.clamp(_alvo.dot(dir), -1, 1));
       const score = pontuar(dist, angulo);
@@ -414,7 +530,7 @@ const Cosmos = (() => {
     return melhor;
   }
   function ciclar(pos) { // T: troca o alvo da dobra, do mais próximo para o mais distante
-    const ok = destinos.filter(d => d.pos.distanceTo(pos) >= (d.pl ? d.chegada + 800 : 2500)).sort((a, b) => a.pos.distanceTo(pos) - b.pos.distanceTo(pos));
+    const ok = destinos.filter(d => d.pos.distanceTo(pos) >= (d.chegada + 800)).sort((a, b) => a.pos.distanceTo(pos) - b.pos.distanceTo(pos));
     if (!ok.length) return fixo = null;
     return fixo = ok[(ok.indexOf(fixo) + 1) % ok.length];
   }
@@ -457,23 +573,23 @@ const Cosmos = (() => {
           pl.casca.material.uniforms.uVis.value = vis;
           pl.casca.visible = vis > .02;
         }
-        if (pl.lua) {
-          pl.lua.ang += pl.lua.vel * dt;
-          pl.lua.mesh.position.set(
-            pl.mesh.position.x + Math.cos(pl.lua.ang) * pl.tamanho * 2.2,
-            pl.mesh.position.y,
-            pl.mesh.position.z + Math.sin(pl.lua.ang) * pl.tamanho * 2.2);
-          pl.lua.mesh.material.opacity = vis;
-          pl.lua.mesh.visible = vis > .02;
+        for (const lu of pl.luas) { // luas: órbita no equador do planeta (no Urano deitado, na vertical)
+          lu.ang += lu.vel * dt;
+          const c = Math.cos(lu.ang) * lu.dist, sn = Math.sin(lu.ang) * lu.dist, ci = Math.cos(lu.inclina), si = Math.sin(lu.inclina);
+          lu.mesh.position.set(pl.mesh.position.x + c * ci, pl.mesh.position.y + c * si, pl.mesh.position.z + sn);
+          lu.mesh.material.opacity = vis;
+          lu.mesh.visible = vis > .02;
         }
       }
     }
-    // Cinturão de asteroides: gira devagar; some quando a câmera está longe.
+    // Cinturão de asteroides: gira devagar (as de dentro mais rápido); só recalcula quando a câmera está perto.
     cinturao.material.opacity = vis;
-    cinturao.visible = vis > .02 && s.camPos.distanceTo(CENTRO) < 150000;
-    if (cinturao.visible && (++quadro % 3 === 0)) {
+    cinturao.visible = vis > .02;
+    const dBelt = Math.abs(Math.hypot(s.camPos.x - CENTRO.x, s.camPos.z - CENTRO.z) - BELT_R);
+    quadro++;
+    if (cinturao.visible && (quadro === 1 || quadro % (dBelt < 90000 ? 3 : 60) === 0)) {
       for (let k = 0; k < ROCHAS; k++) {
-        rocha.ang[k] += dt * 220 / rocha.rad[k];
+        rocha.ang[k] += dt * 3 * 600 / rocha.rad[k];
         rocha.vr[k] += dt * .4;
         _eu.set(rocha.vr[k], rocha.vr[k] * 1.3, 0);
         _qt.setFromEuler(_eu);
@@ -484,28 +600,25 @@ const Cosmos = (() => {
       }
       cinturao.instanceMatrix.needsUpdate = true;
     }
-    // Satélites: órbita baixa e luz vermelha piscando.
+    kuiper.rotation.y += dt * 2e-5; kuiper.material.opacity = vis; kuiper.visible = vis > .02;
+    // Satélites e estação: órbitas inclinadas em volta da Terra, luz piscando (de longe, um pontinho que anda no céu).
+    const sv = vis > .02;
+    matCorpoSat.opacity = matPainelSat.opacity = vis;
     for (const st of satelites) {
       st.ang += st.vel * dt;
-      st.g.position.set(Math.cos(st.ang) * st.r, st.y + Math.sin(t * .001 + st.r) * 30, Math.sin(st.ang) * st.r);
+      posOrbita(st, st.g.position);
       st.g.rotation.y = -st.ang;
-      st.pisca.material.opacity = (.35 + .65 * Math.abs(Math.sin(t * .004 + st.ang * 3))) * vis;
-      st.g.visible = vis > .02;
-      st.corpo.material.opacity = vis; st.p1.material.opacity = vis; st.p2.material.opacity = vis;
+      st.pisca.material.opacity = (Math.sin(t * .003 + st.ph) > .6 ? 1 : .25) * vis;
+      st.g.visible = sv;
     }
-    // Estação espacial em órbita baixa.
-    estOrb.ang += estOrb.vel * dt;
-    estacao.position.set(Math.cos(estOrb.ang) * estOrb.r, estOrb.y, Math.sin(estOrb.ang) * estOrb.r);
-    estacao.rotation.y += dt * .3;
-    estNucleo.material.opacity = vis; estAnel.material.opacity = vis; estPainel.material.opacity = vis;
-    estacao.visible = vis > .02;
-    // Cometa: cruza o céu e reaparece do outro lado.
-    cometaSt.p.addScaledVector(cometaSt.v, dt);
-    if (cometaSt.p.length() > 400000) cometaSt.p.set(-120000, 30000, -60000);
-    cometa.position.copy(cometaSt.p);
-    cometa.material.opacity = .8 * vis;
-    cometa.visible = vis > .02;
-    for (const nb of nebulosas) { nb.material.opacity = .16 * vis; nb.visible = vis > .02; }
+    estOrb.ang += estOrb.vel * dt; posOrbita(estOrb, estacao.position);
+    estacao.lookAt(CENTRO); estacao.rotateX(Math.PI / 2);
+    for (const m of matEst) m.opacity = vis;
+    estLuz.material.opacity = (.55 + .45 * Math.sin(t * .002)) * vis;
+    estacao.visible = sv;
+    telOrb.ang += telOrb.vel * dt; posOrbita(telOrb, telescopio.position); telescopio.rotation.y += dt * .05; telescopio.visible = sv;
+    atualizarMeteoros(dt, s.camPos, vis);
+    for (const nb of nebulosas) { nb.material.opacity = nb.userData.op * vis; nb.visible = vis > .02; }
     // Estrelas nítidas aparecem à noite e dominam no espaço
     ceuProfundo.position.copy(s.camPos);
     for (const camada of camadasEstrelas) camada.material.opacity = vis;
@@ -563,5 +676,5 @@ const Cosmos = (() => {
     const frac = 1 - altU / Math.max(1, espAtmoU);
     return frac * Utils.clamp((vel - 55) / 90, 0, 1);
   }
-  return { cinturao: { n: ROCHAS, d: rocha, raio: 10000 * S, folga: 1500 * S + 240, altura: 450 * S + 240 }, sol, ciclar, alvoAtual: escolherAlvo, fixoAtual: () => fixo, atualizar, contagem, sistemas, visAlvo, pontuar, velAproximacao, CENTRO, corpoProximo, aquecimento };
+  return { estacao, cinturao: { n: ROCHAS, d: rocha, raio: BELT_R, folga: BELT_L + 240, altura: BELT_H + 240 }, sol, ciclar, alvoAtual: escolherAlvo, fixoAtual: () => fixo, atualizar, contagem, sistemas, visAlvo, pontuar, velAproximacao, CENTRO, corpoProximo, aquecimento };
 })();

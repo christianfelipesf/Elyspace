@@ -17,7 +17,7 @@ const Espaco = (() => {
     g.fillStyle = gr; g.fillRect(0, 0, 128, 128); return new THREE.CanvasTexture(cv);
   }
   // Sol de verdade: esfera de plasma num ponto real do espaço (órbita geocêntrica do ciclo dia/noite). Dá para voar até ele.
-  const RSOL = 20000, DSOL = 300000, CEN = new THREE.Vector3(0, Mundo_Gen.SEA * Mundo_Gen.B - Config.terraR, 0);
+  const RSOL = Config.solR, DSOL = Config.solDist, CEN = new THREE.Vector3(0, Mundo_Gen.SEA * Mundo_Gen.B - Config.terraR, 0);
   const dirSol = h => new THREE.Vector3(Math.cos(h) * .9, Math.sin(h), .3).normalize();
   const solPos = CEN.clone().addScaledVector(dirSol(.3), DSOL), solPrev = solPos.clone(), solV = new THREE.Vector3();
   const solMesh = new THREE.Mesh(new THREE.SphereGeometry(RSOL, 64, 40), new THREE.ShaderMaterial({ uniforms: { uT: Planetas.uT }, fog: false,
@@ -133,5 +133,5 @@ gl_FragColor=vec4(c,uA);}` }));
     Clima.atualizar(dt, alvoClima, fria && alvoClima > .02, cp, t);
     return { espacial, dia, clarão };
   }
-  return { atualizar, nuvensQ, solPos, solV, solMesh, RSOL };
+  return { atualizar, nuvensQ, solPos, solV, solMesh, RSOL, DSOL };
 })();
