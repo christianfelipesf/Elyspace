@@ -44,6 +44,31 @@ const Heroi = (() => {
   // ---- asas varridas com chanfro + filete luminoso no bordo de ataque
   const asaShape = new THREE.Shape(); [[.3, -.7], [3.4, .3], [3.05, 1.0], [2.35, 1.6], [.3, 1.3]].forEach((p, i) => i ? asaShape.lineTo(p[0], p[1]) : asaShape.moveTo(p[0], p[1])); asaShape.closePath();
   const ag = new THREE.ExtrudeGeometry(asaShape, { depth: .06, bevelEnabled: true, bevelThickness: .025, bevelSize: .03, bevelSegments: 2, curveSegments: 1 }); ag.rotateX(Math.PI / 2); ag.translate(0, .02, 0);
+  // ---- fogo volumétrico (shader): chamas dos motores, bainha de plasma e esteira da reentrada.
+  // Cada volume é um sólido liso; o shader acende o CENTRO (fresnel), apaga nas bordas e na ponta, e agita com ruído 3D animado.
+  const VSF = 'varying vec3 vN,vV;varying vec2 vUv;void main(){vUv=uv;vec4 mv=modelViewMatrix*vec4(position,1.);vN=normalMatrix*normal;vV=-mv.xyz;gl_Position=projectionMatrix*mv;}';
+  const FSF = `precision highp float;uniform float uT,uI,uSeed,uEdge,uDia,uTipo;uniform vec3 uC1,uC2;varying vec3 vN,vV;varying vec2 vUv;
+float h(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
+float vn(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(h(i),h(i+vec3(1.,0.,0.)),f.x),mix(h(i+vec3(0.,1.,0.)),h(i+vec3(1.,1.,0.)),f.x),f.y),mix(mix(h(i+vec3(0.,0.,1.)),h(i+vec3(1.,0.,1.)),f.x),mix(h(i+vec3(0.,1.,1.)),h(i+vec3(1.,1.,1.)),f.x),f.y),f.z);}
+void main(){
+ vec3 N=normalize(vN),V=normalize(vV);float nv=abs(dot(N,V)),ang=vUv.x*6.2832,ca=cos(ang),sa=sin(ang),s=vUv.y,a=0.,mc=0.,dia=0.;
+ if(uTipo<.5){ // chama: s=0 no bocal, 1 na ponta
+  float n=vn(vec3(ca*1.6,sa*1.6,s*3.5-uT*7.+uSeed))*.65+vn(vec3(ca*4.,sa*4.,s*9.-uT*14.))*.35;
+  a=pow(nv,uEdge)*pow(1.-s,1.25)*(.55+.9*n)*uI; mc=clamp(s*1.4+(n-.5)*.5,0.,1.);
+  dia=uDia*pow(abs(sin(s*20.-uT*3.)),6.)*(1.-s)*nv*.6; // diamantes de choque no jato forte
+ }else{ // bainha de plasma (elipsoide em volta do casco): s=1 na traseira, 0 no nariz
+  float n=vn(vec3(ca*3.+s*6.,sa*3.,s*5.-uT*9.+uSeed));
+  float front=pow(1.-s,3.),rim=pow(1.-nv,1.6);
+  a=min(1.,(rim*.9+front*.55)*(.5+.9*n)*uI); mc=clamp(s*1.1+(n-.5)*.4,0.,1.);
+ }
+ gl_FragColor=vec4(mix(uC1,uC2,mc)+dia,a);
+}`;
+  const fogoMat = (tipo, c1, c2, edge, dia, seed) => new THREE.ShaderMaterial({ vertexShader: VSF, fragmentShader: FSF, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false,
+    uniforms: { uT: { value: 0 }, uI: { value: 0 }, uSeed: { value: seed || 0 }, uEdge: { value: edge || 1.5 }, uDia: { value: dia || 0 }, uTipo: { value: tipo }, uC1: { value: new THREE.Color(c1) }, uC2: { value: new THREE.Color(c2) } } });
+  const pfl = []; for (let i = 0; i <= 14; i++) { const q = i / 14; pfl.push(new THREE.Vector2(Math.pow(1 - q, .9) * (1 + 1.4 * q * (1 - q)), q)); } // gota: larga no bocal, afina até a ponta
+  const gChama = new THREE.LatheGeometry(pfl, 16); gChama.rotateX(Math.PI / 2); // bocal em z=0, ponta em +z (para trás da nave)
+  const matsFogo = [];
+  const volume = (geo, mat, x, y, z, sx, sy, sz) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.scale.set(sx, sy, sz); m.frustumCulled = false; matsFogo.push(mat); return m; };
   const luzes = [], motores = [];
   for (const s of [1, -1]) {
     const lado = new THREE.Group(); lado.scale.x = s; lado.rotation.z = -s * .035; g.add(lado);
@@ -53,11 +78,14 @@ const Heroi = (() => {
     // nacele do motor + anel incandescente + chama
     const nac = new THREE.Mesh(new THREE.CylinderGeometry(.19, .25, .95, 24).rotateX(Math.PI / 2), escuro); nac.position.set(.42 * s, -.04, 1.5); g.add(nac);
     const anel = new THREE.Mesh(new THREE.TorusGeometry(.2, .03, 8, 24), s > 0 ? ciano : ambar); anel.position.set(.42 * s, -.04, 1.97); g.add(anel);
-    const cor = s > 0 ? 0x66e6ff : 0xffa850, nuc = new THREE.Mesh(new THREE.ConeGeometry(.15, 1, 16, 1, true).rotateX(Math.PI / 2).translate(0, 0, .5), bas(0xffffff, .85));
-    const fora = new THREE.Mesh(new THREE.ConeGeometry(.24, 1, 16, 1, true).rotateX(Math.PI / 2).translate(0, 0, .5), bas(cor, .5));
-    const f = new THREE.Group(); f.position.set(.42 * s, -.04, 1.98); f.add(nuc, fora); g.add(f);
+    const cor = s > 0 ? 0x66e6ff : 0xffa850;
+    const f = new THREE.Group(); f.position.set(.42 * s, -.04, 1.98);
+    const nuc = volume(gChama, fogoMat(0, 0xe8f6ff, 0x7fc8ff, 1.1, 1, s * 3.1), 0, 0, 0, .1, .1, 1);   // núcleo branco-azulado
+    const fora = volume(gChama, fogoMat(0, 0xfff0b0, 0xff5a12, 1.5, 0, s * 7.7), 0, 0, 0, .17, .17, 1);  // chama principal amarelo → laranja
+    const halo = volume(gChama, fogoMat(0, 0xff8a30, 0x7a1405, 1.9, 0, s * 1.3), 0, 0, 0, .27, .27, 1);  // halo avermelhado, mais largo e fraco
+    f.add(halo, fora, nuc); g.add(f);
     const brilho = new THREE.Sprite(new THREE.SpriteMaterial({ map: null, color: cor, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, fog: false })); brilho.position.set(.42 * s, -.04, 2.0); g.add(brilho);
-    motores.push({ f, nuc, fora, brilho });
+    motores.push({ f, nuc, fora, halo, brilho });
     const luz = new THREE.Mesh(new THREE.SphereGeometry(.075, 12, 12), s > 0 ? ciano : ambar); luz.position.set(3.38 * s, -.1, .34); g.add(luz); luzes.push(luz);
     const entrada = new THREE.Mesh(new THREE.BoxGeometry(.16, .22, .5), escuro); entrada.position.set(.5 * s, -.02, -.3); g.add(entrada);
   }
@@ -70,6 +98,11 @@ const Heroi = (() => {
   const texBrilho = new THREE.CanvasTexture(bc);
   for (const m of motores) m.brilho.material.map = texBrilho;
   const halos = luzes.map(l => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: texBrilho, color: l.material.color, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, fog: false })); s.position.copy(l.position); s.scale.setScalar(.9); g.add(s); return s; });
+  // ---- plasma de reentrada: bainha justa em volta do casco (com a onda de choque um pouco à frente do nariz) + esteira curta
+  const gSph = new THREE.SphereGeometry(1, 28, 18); gSph.rotateX(Math.PI / 2);
+  const bainha = volume(gSph, fogoMat(1, 0xfff2c0, 0xff4a10, 1.5, 0, 4.2), 0, 0, -.2, .8, .66, 2.9);
+  const esteira = volume(gChama, fogoMat(0, 0xffb050, 0x8a1604, 1.2, 0, 9.1), 0, 0, 1.5, .62, .62, 1);
+  bainha.visible = esteira.visible = false; g.add(bainha, esteira);
   scene.add(g);
   // ---- duas luzes de apoio (chave quente + contraluz ciano), sempre na cena
   const chave = new THREE.DirectionalLight(0xffe2c4, 0), rim = new THREE.DirectionalLight(0x6fd0ff, 0);
@@ -77,13 +110,19 @@ const Heroi = (() => {
   const v = new THREE.Vector3();
   return {
     // eu: a nave leve do jogo (posição/rotação a copiar) · emp: empuxo 0..2 · t: segundos
-    atualizar(eu, emp, t, q, jogo) {
+    atualizar(eu, emp, t, q, jogo, calor) {
       g.visible = true; g.position.copy(eu.position); g.quaternion.copy(eu.quaternion);
+      for (const mt of matsFogo) mt.uniforms.uT.value = t;
       for (let i = 0; i < motores.length; i++) {
-        const m = motores[i], f = Math.max(.02, emp) * (1 + .12 * Math.sin(t * 38 + i * 2) + .06 * Math.sin(t * 71));
-        m.f.scale.set(1 + emp * .25, 1 + emp * .25, f * 4.2); m.f.visible = emp > .05;
+        const m = motores[i], jj = 1 + .1 * Math.sin(t * 38 + i * 2) + .05 * Math.sin(t * 71), on = emp > .04, ik = Math.min(1.4, emp * 1.5);
+        m.f.visible = on;
+        m.nuc.scale.set(.1, .1, (.35 + 1.5 * emp) * jj); m.fora.scale.set(.17, .17, (.7 + 2.4 * emp) * jj); m.halo.scale.set(.27, .27, (.9 + 3.2 * emp) * jj);
+        m.nuc.material.uniforms.uI.value = 1.7 * ik; m.fora.material.uniforms.uI.value = 1.3 * ik; m.halo.material.uniforms.uI.value = .75 * ik;
+        m.nuc.material.uniforms.uDia.value = emp > .8 ? 1 : 0;
         m.brilho.scale.setScalar(.55 + emp * 1.1); m.brilho.material.opacity = Math.min(1, .45 + emp * .5);
       }
+      const on2 = (calor || 0) > .03; bainha.visible = esteira.visible = on2;
+      if (on2) { bainha.material.uniforms.uI.value = Math.min(1.2, calor * 1.5); esteira.material.uniforms.uI.value = calor * 1.3; esteira.scale.set(.62, .62, (1.2 + 3.8 * calor) * (1 + .06 * Math.sin(t * 29))); }
       const pisca = Math.sin(t * 2.6) > 0; halos[0].visible = luzes[0].visible = pisca; halos[1].visible = luzes[1].visible = !pisca;
       chave.intensity = jogo ? 0 : 2.3; rim.intensity = jogo ? .9 : 1.9; // no jogo só o Sol real ilumina; o contraluz ciano segue de leve
       chave.position.set(-9, 11, -7).applyQuaternion(q).add(eu.position); chave.target.position.copy(eu.position);

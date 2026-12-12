@@ -29,7 +29,7 @@ const Jogo = (() => {
   let cleanMode = false, autoPilot = false, autoTravel = false, autoTravelT = 0, autoRingMark = 0, autoTarget = null, autoLivre = false, autoBrakeT = 0, autoCancelWarp = false;
   const info = { rho: 1, up: V(), cor: terra.sky, terra: true };
   const setT = (el, t) => { if (el._t !== t) { el._t = t; el.textContent = t; } }; // evita reflow do DOM quando nada mudou
-  const vtmp = V(), tmp2 = V(), tmp3 = V(), rV = V(), qB2 = new THREE.Quaternion(); let fitaE = null, fitaD = null; let avisoP = null, sunHeat = 0, zonaOn = false, atrasT = 0;
+  const vtmp = V(), tmp2 = V(), tmp3 = V(), rV = V(), qB2 = new THREE.Quaternion(); let fitaE = null, fitaD = null, fitaME = null, fitaMD = null; let avisoP = null, sunHeat = 0, zonaOn = false, atrasT = 0;
   // ---- preferências (salvas no aparelho)
   const cfg = Object.assign({ giro: false, giroSens: 1, invY: false, fp: false, mudo: false, visuais: false, vibra: true },
     (() => { try { return JSON.parse(localStorage.getItem('elytraCfg') || '{}'); } catch (_) { return {}; } })());
@@ -242,7 +242,8 @@ const Jogo = (() => {
   const chamaA = mkCone(.55, 4.5, 0xff7a1a), chamaB = mkCone(.28, 3, 0xffe08a), plasmaA = mkCone(2.4, 15, 0xff4a10), plasmaB = mkCone(1.3, 9, 0xffb040),
     bolha = new THREE.Mesh(new THREE.IcosahedronGeometry(2.4, 0), new THREE.MeshBasicMaterial({ color: 0xff8a30, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
   bolha.position.z = -1.2; Terreno.eu.add(chamaA, chamaB, plasmaA, plasmaB, bolha);
-  function fogos(boost) {
+  function fogos(boost) { // as chamas e o plasma agora são do Heroi (shader volumétrico); estes cones antigos ficam desligados
+    chamaA.visible = chamaB.visible = plasmaA.visible = plasmaB.visible = bolha.visible = false; return;
     const f = .85 + Math.random() * .3;
     chamaA.visible = chamaB.visible = boost; chamaA.material.opacity = .45; chamaB.material.opacity = .6; chamaA.scale.set(f * .6, f * .6, f * .65); chamaB.scale.set(f * .6, f * .6, f * .7);
     const on = calor > .03; plasmaA.visible = plasmaB.visible = bolha.visible = on;
@@ -256,20 +257,24 @@ const Jogo = (() => {
   { const c = tcv.getContext('2d'), g = c.createLinearGradient(0, 0, 64, 0); g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(.5, 'rgba(255,255,255,1)'); g.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = g; c.fillRect(0, 0, 64, 4); }
   const tMat = new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(tcv), vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: false }); // mistura normal + alpha por vértice: aparece no céu claro e no escuro
   const tIdx = []; for (let i = 0; i < NT - 1; i++) { const a = i * 2; tIdx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
-  function mkFita() {
+  function mkFita(mat, sp2, c1, c2) {
     const P = new Float32Array(NT * 6), C = new Float32Array(NT * 8), U = new Float32Array(NT * 4), g = new THREE.BufferGeometry();
     for (let i = 0; i < NT; i++) { const v = i / (NT - 1); U[i * 4] = 0; U[i * 4 + 1] = v; U[i * 4 + 2] = 1; U[i * 4 + 3] = v; }
     g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('color', new THREE.BufferAttribute(C, 4)); g.setAttribute('uv', new THREE.BufferAttribute(U, 2)); g.setIndex(tIdx);
-    const m = new THREE.Mesh(g, tMat); m.frustumCulled = false; scene.add(m);
-    return { P, C, g, m, n: 0, h: Array.from({ length: NT }, () => ({ p: V(), r: V() })) };
+    const m = new THREE.Mesh(g, mat || tMat); m.frustumCulled = false; scene.add(m);
+    return { P, C, g, m, n: 0, sp2: sp2 || SP2, c1: c1 || null, c2: c2 || null, h: Array.from({ length: NT }, () => ({ p: V(), r: V() })) };
   }
   fitaE = mkFita(); fitaD = mkFita();
+  // esteira de escape dos 2 motores: fita aditiva fina, quente na saída e esfriando até sumir (só no boost)
+  const tMatFogo = new THREE.MeshBasicMaterial({ map: tMat.map, vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: false, blending: THREE.AdditiveBlending });
+  const qHot = new THREE.Color(1, .9, .6), qCool = new THREE.Color(.95, .28, .06);
+  fitaME = mkFita(tMatFogo, .5 * .5, qHot, qCool); fitaMD = mkFita(tMatFogo, .5 * .5, qHot, qCool);
   const tcol = new THREE.Color(.82, .95, 1), tAlvo = new THREE.Color(), tipV = V(), rtV = V(), tgV = V(), cmV = V(), scV = V();
-  function trilhaReset() { if (fitaE) fitaE.n = fitaD.n = 0; }
+  function trilhaReset() { if (fitaE) fitaE.n = fitaD.n = fitaME.n = fitaMD.n = 0; }
   function empurra(f, p, r) { // h[0] é a ponta "viva" (acompanha a nave todo quadro); h[1..] são amostras fixas a cada ~1,3 u
     if (f.n && p.distanceToSquared(f.h[0].p) > 6400) f.n = 0; // teleporte/respawn: recomeça a fita
     if (!f.n) { f.h[0].p.copy(p); f.h[0].r.copy(r); f.n = 1; return; }
-    if (f.n < 2 || p.distanceToSquared(f.h[1].p) > SP2) { f.h.unshift(f.h.pop()); f.n = Math.min(NT, f.n + 1); }
+    if (f.n < 2 || p.distanceToSquared(f.h[1].p) > f.sp2) { f.h.unshift(f.h.pop()); f.n = Math.min(NT, f.n + 1); }
     f.h[0].p.copy(p); f.h[0].r.copy(r);
   }
   function montaFita(f, w0, inten) {
@@ -286,13 +291,14 @@ const Jogo = (() => {
       const u = j / (n - 1), fade = i < n ? 1 - u : 0, w = w0 * Math.pow(fade, .8), c = fade * fade * inten, o = i * 6;
       f.P[o] = a.x + rtV.x * w; f.P[o + 1] = a.y + rtV.y * w; f.P[o + 2] = a.z + rtV.z * w;
       f.P[o + 3] = a.x - rtV.x * w; f.P[o + 4] = a.y - rtV.y * w; f.P[o + 5] = a.z - rtV.z * w;
-      const q4 = i * 8; f.C[q4] = f.C[q4 + 4] = tcol.r; f.C[q4 + 1] = f.C[q4 + 5] = tcol.g; f.C[q4 + 2] = f.C[q4 + 6] = tcol.b; f.C[q4 + 3] = f.C[q4 + 7] = c;
+      const q4 = i * 8, cr = f.c1 ? f.c1.r + (f.c2.r - f.c1.r) * u : tcol.r, cg = f.c1 ? f.c1.g + (f.c2.g - f.c1.g) * u : tcol.g, cb = f.c1 ? f.c1.b + (f.c2.b - f.c1.b) * u : tcol.b;
+      f.C[q4] = f.C[q4 + 4] = cr; f.C[q4 + 1] = f.C[q4 + 5] = cg; f.C[q4 + 2] = f.C[q4 + 6] = cb; f.C[q4 + 3] = f.C[q4 + 7] = c;
     }
     f.g.attributes.position.needsUpdate = f.g.attributes.color.needsUpdate = true;
   }
   function trilha(dt, boost, warp) {
     // Rastros ficam do lado de fora das asas; não os desenhe dentro do cockpit.
-    if (cfg.fp || warp) { fitaE.m.visible = fitaD.m.visible = false; trilhaReset(); return; }
+    if (cfg.fp || warp) { fitaE.m.visible = fitaD.m.visible = fitaME.m.visible = fitaMD.m.visible = false; trilhaReset(); return; }
     rtV.set(1, 0, 0).applyQuaternion(Terreno.eu.quaternion); // lado direito da nave (inclui a inclinação)
     for (const lado of [-1, 1]) { // ponta de cada asa
       tipV.set(4.8 * lado, -.15, 2.1).applyQuaternion(Terreno.eu.quaternion).add(pos);
@@ -302,6 +308,10 @@ const Jogo = (() => {
     tcol.lerp(tAlvo, Math.min(1, 6 * dt));
     const inten = Utils.clamp(speed / 90, .3, 1) * (boost ? .85 : .7), w0 = boost ? .75 : .5; // mais discreto que antes
     montaFita(fitaE, w0, inten); montaFita(fitaD, w0, inten);
+    if (boost) { // escape dos motores (saem do bocal de cada um, 1,5x da escala da nave)
+      for (const lado of [-1, 1]) { tipV.set(.63 * lado, -.06, 3.0).applyQuaternion(Terreno.eu.quaternion).add(pos); empurra(lado < 0 ? fitaME : fitaMD, tipV, rtV); }
+      const im = Utils.clamp(speed / 90, .5, 1.1) * .9; montaFita(fitaME, .17, im); montaFita(fitaMD, .17, im);
+    } else { fitaME.n = fitaMD.n = 0; fitaME.m.visible = fitaMD.m.visible = false; }
   }
   const rankEl = document.createElement('div');
   rankEl.id = 'rank';
@@ -618,7 +628,7 @@ const Jogo = (() => {
     if (Terreno.atualizar) Terreno.atualizar(t * .001, { boost, hiper, carga: cargaAtual, calor, frac: hiper ? Utils.clamp(speed / Config.warpVel, 0, 1) : Utils.clamp(speed / Config.velMaxEspaco, 0, 1) });
     if (!Intro.ativa()) { // a nave do jogo é a mesma da abertura (Heroi); o casco leve só fica de reserva
       Terreno.corpoLeve.visible = false;
-      if (!cfg.fp) Heroi.atualizar(Terreno.eu, hiper ? .5 : boost ? .35 : .15, t * .001, Terreno.eu.quaternion, true); else Heroi.ocultar();
+      if (!cfg.fp) Heroi.atualizar(Terreno.eu, hiper ? 1.6 : boost ? 1 : .1, t * .001, Terreno.eu.quaternion, true, calor); else Heroi.ocultar();
     }
     Feedback.seq(count % Config.aneisParaBoost, Config.aneisParaBoost, combo); rV.set(1, 0, 0).applyQuaternion(cam.quaternion); Feedback.vento(Aneis.ventoF, vtmp.dot(rV));
     cam.fov += ((hiper ? 100 : 70 + (speed - 24) * .22 + (cfg.fp ? 12 : 0) + Fenomenos.fx.esticar * 14) - cam.fov) * Math.min(1, 3 * dt); cam.updateProjectionMatrix();
