@@ -530,5 +530,5 @@ const Fenomenos = (() => {
     if (S.evt === 'meteoros') { mLin.visible = false; } if (S.evt === 'flash') flashSp.visible = false;
     S.evt = ''; S.evtCd = Math.max(S.evtCd, 25); S.whCd = Math.max(S.whCd, 12);
   }
-  return { atualizar, reiniciar, fx, estado: S };
+  return { atualizar, reiniciar, fx, estado: S, cometas };
 })();

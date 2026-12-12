@@ -241,7 +241,7 @@ const Cosmos = (() => {
   const EA = Espaco.S0.clone(), EB = new THREE.Vector3().crossVectors(Espaco.EIXO, EA).normalize();
   EB.multiplyScalar(Math.cos(.2)).addScaledVector(Espaco.EIXO, Math.sin(.2)).addScaledVector(EA, -EB.dot(EA)).normalize();
   const EN = new THREE.Vector3().crossVectors(EA, EB).normalize(), SOL_L = EA.clone().multiplyScalar(UA); // Sol no referencial local
-  const qPlano = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(EA, EN, EB)); // local do plano: x=EA, y=EN, z=EB
+  const qPlano = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(EA, EN, new THREE.Vector3().crossVectors(EA, EN))); // local do plano: x=EA, y=EN, z=EA×EN (±EB: base destra, senão o quatérnion sai torto)
   const _hl = new THREE.Vector3(), ZERO = new THREE.Vector3();
   function orbitaLocal(r, ang, inc, centro, out) { // ponto da órbita circular (ang=0: lado oposto ao Sol), em coordenadas locais
     const c = Math.cos(ang), sn = Math.sin(ang);
