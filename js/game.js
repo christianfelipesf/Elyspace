@@ -128,7 +128,8 @@ const Jogo = (() => {
     try { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen({ navigationUI: 'hide' }).then(() => screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape').catch(() => {})).catch(() => {}); } catch (_) {}
   };
   let wl = null; const manterTela = async () => { try { if (navigator.wakeLock && !wl) { wl = await navigator.wakeLock.request('screen'); wl.addEventListener('release', () => wl = null); } } catch (_) {} };
-  document.addEventListener('visibilitychange', () => { if (!document.hidden && started) manterTela(); });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && started) manterTela(); AudioFX.pausar(document.hidden); }); // sair da aba: o som para e o jogo congela (o quadro não roda em aba oculta)
+  addEventListener('pagehide', () => AudioFX.pausar(true)); addEventListener('pageshow', () => AudioFX.pausar(document.hidden));
   const vibra = ms => { if (Cena.coarse && cfg.vibra && navigator.vibrate) try { navigator.vibrate(ms); } catch (_) {} };
   // ---- giroscópio: girar o celular gira a nave (como uma janela). Não precisa calibrar.
   // Integra o ÂNGULO de cada leitura do sensor (e não a taxa por quadro): não perde giros rápidos, não depende do FPS do
@@ -209,7 +210,20 @@ const Jogo = (() => {
   $('cVib').onchange = e => { cfg.vibra = e.target.checked; aplicarCfg(); };
   if (cfg.giro) { const ios = (typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function') || (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function'); if (ios) cfg.giro = false; else giroEscuta(true); }
   aplicarCfg();
-  $('ov').onclick = () => { started = true; AudioFX.destravar(); $('ov').style.display = 'none'; manterTela(); try { ren.domElement.requestPointerLock(); } catch (_) {} };
+  // início: o toque dispara a vinheta de decolagem (Intro); ao terminar, o jogo começa de verdade
+  const iniciar = () => {
+    if (started || Intro.fase() !== 'titulo') return;
+    AudioFX.destravar(); manterTela(); try { ren.domElement.requestPointerLock(); } catch (_) {}
+    $('ov').style.display = 'none';
+    Intro.iniciar(frente => {
+      pos.addScaledVector(nose, frente); speed = 60; vel.copy(nose).multiplyScalar(speed); prev.copy(pos); Pprev = null; trilhaReset();
+      camQ.copy(q); fpInit = false; Aneis.reiniciar(pos, vel); started = true;
+      let visto = false; try { visto = !!localStorage.getItem('ely_dica'); localStorage.setItem('ely_dica', '1'); } catch (_) {}
+      if (!visto) { Boosts.mostrar(Cena.coarse ? 'arraste para guiar · ▲ foguete' : 'mouse guia · ESPAÇO foguete'); setTimeout(() => Boosts.mostrar('atravesse os anéis para ganhar tempo'), 3200); }
+    });
+  };
+  $('ov').onclick = iniciar;
+  addEventListener('keydown', e => { if (!started && (e.code === 'Space' || e.code === 'Enter')) iniciar(); });
 
   // chamas 3D (propulsor e reentrada) presas à nave
   const mkCone = (r, l, cor) => { const geo = new THREE.ConeGeometry(r, l, 8, 1, true); geo.rotateX(Math.PI / 2); geo.translate(0, 0, l / 2 + .5);
@@ -657,6 +671,7 @@ const Jogo = (() => {
     requestAnimationFrame(frame);
     const dt = Math.min(.05, (t - ultimoT) / 1000 || 0); ultimoT = t;
     update(started ? dt : 0, t);
+    Intro.camera(dt, t, { pos, q, nose }); // título e vinheta de decolagem assumem a câmera até o jogo começar
     ema += (dt * 1000 - ema) * .05; // resolução adaptativa: segura o FPS em aparelhos fracos
     if (started && t - tAdj > 1500) {
       tAdj = t; let np = pr;
@@ -665,7 +680,7 @@ const Jogo = (() => {
     }
     Faiscas.atualizar(dt);
     ren.render(scene, cam);
-    if (cfg.fp) Cabine.desenhar();
+    if (cfg.fp && !Intro.ativa()) Cabine.desenhar();
   }
   requestAnimationFrame(frame);
   return { pos, vel, bonus };

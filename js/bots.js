@@ -2,7 +2,7 @@
 /* Bots — pilotos IA com personalidade. Cada um tem habilidade e ousadia, APRENDE com o que acontece (memória por mundo:
    começa com um palpite otimista/pessimista e corrige a cada anel), escolhe o próximo mundo pelo retorno esperado
    (pontos × chance − concorrência − distância), viaja em hipervelocidade desviando de planetas, e orbita coletando anéis
-   na dificuldade e com a mecânica daquele mundo. Os melhores arriscam os impossíveis; os cautelosos ficam nos fáceis. */
+   na dificuldade e com a mecânica daquele mundo. Os melhores arriscam o Sol; os cautelosos ficam nos fáceis. */
 const Bots = (() => {
   const { scene, cam } = Cena, V = () => new THREE.Vector3();
   // [nome, habilidade, ousadia, cor]
@@ -65,7 +65,7 @@ const Bots = (() => {
     if (b.axis.lengthSq() < 1e-4) b.axis.set(0, 1, 0); b.axis.normalize();
     b.vel = 90; b.tRest = b.curioso ? 1e9 : 3 + Math.random() * 3; b.penal = 0; b.erroT = 0;
     const pf = Aneis.perfilDe(c); if (b.curioso) feed('◆ ' + b.nome + ' foi dar uma olhada em ' + nomeDe(c) + ' (curiosidade)', css(b.cor));
-    else if (pf.t >= 3 && !calado) feed('◆ ' + b.nome + ' chegou em ' + nomeDe(c) + ' (' + Aneis.NOMES[pf.t] + ')', css(b.cor));
+    else if (pf.t >= 2 && !calado) feed('◆ ' + b.nome + ' chegou em ' + nomeDe(c) + ' (' + Aneis.NOMES[pf.t] + ')', css(b.cor));
   }
   function iniciar(ctx) {
     C = ctx;
@@ -97,7 +97,7 @@ const Bots = (() => {
       if (pf.t >= 2 && Math.random() < .5) feed('◆ ' + b.nome + ' pegou anel ' + Aneis.NOMES[pf.t] + ' em ' + nomeDe(c) + ' +' + Aneis.PTS[pf.t], cor);
     } else {
       b.penal = 2.2; b.erroT = .7; b.seq = 0;
-      if (pf.t >= 4 && Math.random() < .6) feed('✖ ' + b.nome + ' falhou em ' + nomeDe(c), cor);
+      if (pf.t >= 2 && Math.random() < .6) feed('✖ ' + b.nome + ' falhou em ' + nomeDe(c), cor);
     }
   }
   function atualizar(dt, t, pp) {

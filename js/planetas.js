@@ -61,6 +61,7 @@ gl_FragColor=vec4(c,uVis);}`;
 void main(){vec3 V=normalize(cameraPosition-vW),d=-V,oc=cameraPosition-vC;
 float tca=-dot(oc,d),b=tca>0.?length(oc+d*tca):length(oc);
 vec3 N=normalize(cameraPosition+d*max(tca,0.)-vC);
+if(tca>0.&&b>=uTop)discard;
 float t=clamp((b-uR)/(uTop-uR),0.,1.);
 float k=max(b-uR,0.)/(uTop-uR),fF=.4*pow(1.-t,1.6)+.7*exp(-k/.1),fD=pow(1.-abs(dot(normalize(vW-vC),V)),2.4);
 float f=mix(fD,fF,smoothstep(-.05*uR,.05*uR,tca));
@@ -209,7 +210,7 @@ gl_FragColor=vec4(c,a*.92);
     const mesh = new THREE.Mesh(nome === 'Terra' ? geoTerra(R) : new THREE.SphereGeometry(R, seg, Math.round(seg * .67)), mat);
     const cm = new THREE.ShaderMaterial({ vertexShader: VSA, fragmentShader: FSA, transparent: true, side: THREE.BackSide, blending: THREE.AdditiveBlending, depthWrite: false,
       uniforms: { uR: { value: R }, uTop: { value: fis.atmoR }, uCor: { value: new THREE.Color(atmoCor || 0x4aa8ff) }, uSol: solU, uInt: { value: fis.rho0 > 0 ? Math.min(1.4, .6 + fis.rho0 * .5) : 0 }, uVis: { value: 1 } } });
-    const casca = new THREE.Mesh(new THREE.SphereGeometry(fis.atmoR, Cena.coarse ? 64 : 96, Cena.coarse ? 40 : 64), cm);
+    const casca = new THREE.Mesh(new THREE.SphereGeometry(fis.atmoR * 1.08, Cena.coarse ? 64 : 96, Cena.coarse ? 40 : 64), cm) // 8% maior que o topo visível: o contorno da malha cai onde o brilho já é zero;
     casca.renderOrder = 2; casca.visible = fis.rho0 > 0;
     const nuvens = nome === 'Terra' ? nuvens3D(R, typeof matchMedia !== 'undefined' && matchMedia('(pointer:coarse)').matches) : null;
     return { mesh, casca, fis, nuvens, solU };

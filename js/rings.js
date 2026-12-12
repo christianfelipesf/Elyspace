@@ -1,6 +1,6 @@
 'use strict';
 /* Anéis — cada mundo tem seu PERFIL: dificuldade (cor do anel) e uma MECÂNICA própria para pegar o anel.
-   Cores: ciano NORMAL · amarelo DIFÍCIL · laranja MUITO DIFÍCIL · vermelho EXTREMO · roxo IMPOSSÍVEL.
+   Cores: ciano NORMAL · amarelo DIFÍCIL · laranja MUITO DIFÍCIL (só o Sol).
    Terra = normal. Mecânicas: pisca (só abre em intervalos), pulso (abre/fecha), mov (balança), orbita (anda em círculo),
    gira (inclina como pião), vento (rajadas laterais empurram a nave), vida (o anel se apaga se demorar). */
 const Aneis = (() => {
@@ -22,8 +22,8 @@ const Aneis = (() => {
     Saturno: { t: 1, est: ['espiral', 'ondas'], esc: .85, amp: 1.1, arc: 170, orbita: 30, desc: 'Saturno · DIFÍCIL — anéis giram em círculos: antecipe' },
     'Júpiter': { t: 1, est: ['slalom', 'ondas', 'espiral'], esc: .8, amp: 1.2, arc: 180, mov: 25, vento: 6, desc: 'Júpiter · DIFÍCIL — tempestade lateral balança os anéis' },
     Urano: { t: 1, est: ['slalom', 'ondas'], esc: .8, amp: 1.2, arc: 180, gira: 1, desc: 'Urano · DIFÍCIL — anéis inclinados balançam como pião' },
-    Sol: { t: 4, est: ['slalom', 'loop', 'espiral'], esc: .55, amp: 1.7, arc: 280, mov: 70, pisca: 1, vento: 26, vida: 16, desc: 'Sol · IMPOSSÍVEL — calor extremo, vento solar, anéis que piscam e somem em 16 s' },
-    Netuno: { t: 4, est: ['slalom', 'loop', 'espiral'], esc: .5, amp: 1.9, arc: 250, mov: 75, pulso: 1, gira: 1, vento: 22, vida: 14, desc: 'Netuno · IMPOSSÍVEL — vendaval, anéis pequenos que giram, pulsam e somem em 14 s' },
+    Sol: { t: 2, est: ['slalom', 'loop', 'espiral'], esc: .6, amp: 1.5, arc: 250, mov: 50, pisca: 1, vento: 18, vida: 20, desc: 'Sol · MUITO DIFÍCIL — calor extremo, vento solar, anéis que piscam e somem em 20 s' },
+    Netuno: { t: 1, est: ['slalom', 'espiral', 'ondas'], esc: .75, amp: 1.3, arc: 190, mov: 30, pulso: 1, vento: 8, desc: 'Netuno · DIFÍCIL — ventania e anéis que pulsam: mire quando abrir' },
   };
   const cache = {};
   function perfilDe(c) { // mundos sem perfil fixo (outros sistemas): a maioria difícil leve, poucos mais duros, perigos sorteados pelo nome
@@ -31,10 +31,10 @@ const Aneis = (() => {
     if (PERF[c.nome]) return PERF[c.nome];
     const n = String(c.nome || 'x'); if (cache[n]) return cache[n];
     let h = 0; for (let i = 0; i < n.length; i++) h = (h * 31 + n.charCodeAt(i)) >>> 0;
-    const t = [1, 1, 1, 1, 2, 3][h % 6], f = k => (h >> k) & 1; // 4 em 6 são só "difíceis"; poucos são muito difíceis/extremos
-    return cache[n] = { t, est: ['slalom', 'espiral', 'ondas'], esc: [0, .8, .65, .55][t], amp: 1.2 + .25 * (t - 1), arc: 200,
-      mov: 25 + 20 * (t - 1), pulso: t >= 3 ? 1 : 0, pisca: f(1) && t === 2 ? 1 : 0, orbita: f(2) && t >= 2 ? 40 : 0, gira: t >= 3 && f(3) ? 1 : 0,
-      vento: t >= 2 ? 8 + 6 * (t - 2) : 0, vida: 0, desc: (n || 'Mundo distante') + ' · ' + NOMES[t] + ' — perigos desconhecidos' };
+    const t = [0, 0, 1, 1, 1, 1][h % 6], f = k => (h >> k) & 1; // outros sistemas: só normal ou difícil (muito difícil é exclusivo do Sol)
+    return cache[n] = { t, est: ['slalom', 'espiral', 'ondas'], esc: [.95, .8][t], amp: 1.1 + .15 * t, arc: 180 + 20 * t,
+      mov: t ? 25 : 0, pulso: t && f(1) ? 1 : 0, pisca: 0, orbita: t && f(2) ? 30 : 0, gira: 0,
+      vento: t ? 6 : 0, vida: 0, desc: (n || 'Mundo distante') + ' · ' + NOMES[t] + (t ? ' — perigos desconhecidos' : ' — anéis fixos') };
   }
   const lista = [], ultimoP = new THREE.Vector3(), ultimoD = new THREE.Vector3(0, 0, -1);
   const rel = new THREE.Vector3(), eixo = new THREE.Vector3(), np = new THREE.Vector3(), nd = new THREE.Vector3(),
@@ -59,7 +59,7 @@ const Aneis = (() => {
     lista.push({ m, p: pf.clone(), base: pf.clone(), corpo: c, off: c ? pf.clone().sub(c.mesh.position) : null, dp: new THREE.Vector3(), side: sdv, up: upv, d: dirN.clone(), d0: dirN.clone(), dIn: dirN.clone(), uref,
       jy: facil ? 0 : (Math.random() - .5) * .4, jp: facil ? 0 : (Math.random() - .5) * .4, pd: null, tier: pf0.t, esc, escAtual: esc,
       mov: f * (pf0.mov || 0), pulso: f * (pf0.pulso || 0), pisca: f * (pf0.pisca || 0), orbita: f * (pf0.orbita || 0), gira: f * (pf0.gira || 0), vida: f * (pf0.vida || 0), facil: !!facil, ap0: null, atraso: atraso || 0,
-      aberto: true, rest: null, nasc: null, freq: (1 + Math.random() * .6) * (pf0.t >= 4 ? 1.6 : 1), ph: Math.random() * 6.28 });
+      aberto: true, rest: null, nasc: null, freq: (1 + Math.random() * .6) * (pf0.t >= 2 ? 1.3 : 1), ph: Math.random() * 6.28 });
   }
   // O anel acompanha o caminho: a normal vira a média da direção de chegada e de saída (e ganha uma pequena variação), então
   // os anéis inclinam em curvas, descem/sobem em ondas e ficam virados para cima ou para o lado em loops, como túneis.

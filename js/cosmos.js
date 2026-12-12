@@ -16,18 +16,10 @@ const Cosmos = (() => {
     g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
     return new THREE.CanvasTexture(c);
   }
-  // Brilho distante dos planetas: UMA textura grande e suave, compartilhada. Antes era 128 px esticados dezenas de vezes
-  // e a interpolação mostrava o contorno do disco em segmentos retos (poligonal). Aqui a queda é suave até zero na borda.
-  let _texFarol = null;
-  function telaFarol() {
-    if (_texFarol) return _texFarol;
-    const s = 512, c = document.createElement('canvas'); c.width = c.height = s;
-    const g = c.getContext('2d'), gr = g.createRadialGradient(s / 2, s / 2, 0, s / 2, s / 2, s / 2);
-    for (let i = 0; i <= 32; i++) { const r = i / 32, a = Math.pow(1 - r, 2.6) * (1 - Math.pow(r, 6)); gr.addColorStop(r, 'rgba(255,255,255,' + (.9 * a).toFixed(4) + ')'); }
-    g.fillStyle = gr; g.fillRect(0, 0, s, s);
-    _texFarol = new THREE.CanvasTexture(c); _texFarol.generateMipmaps = false; _texFarol.minFilter = THREE.LinearFilter;
-    return _texFarol;
-  }
+  // Brilho distante dos planetas: calculado POR PIXEL (círculo perfeito e queda suave até zero na borda, em qualquer zoom).
+  // Textura de gradiente esticada demais mostra a interpolação como contorno poligonal; a conta no shader não.
+  const FAROL_VS = 'varying vec2 vUv;void main(){vUv=uv;vec4 mv=modelViewMatrix*vec4(0.,0.,0.,1.);vec2 sc=vec2(length(modelMatrix[0].xyz),length(modelMatrix[1].xyz));mv.xy+=position.xy*sc;gl_Position=projectionMatrix*mv;}';
+  const FAROL_FS = 'precision highp float;uniform vec3 uC;uniform float uO;varying vec2 vUv;void main(){float r=length(vUv-.5)*2.;if(r>=1.)discard;float a=pow(1.-r,2.6)*(1.-pow(r,6.));gl_FragColor=vec4(uC,.9*a*uO);}';
   // Granulação estelar compartilhada (multiplica a cor da estrela)
   function telaGranulo() {
     const s = 128, cv = document.createElement('canvas');
@@ -213,7 +205,8 @@ const Cosmos = (() => {
       for (let vi = 0; vi < uvA.count; vi++) uvA.setX(vi, (Math.hypot(psA.array[vi * 3], psA.array[vi * 3 + 1]) - ri) / (ro - ri));
       mesh.add(anel); anel.rotation.x = 1.2;
     }
-    const farol = new THREE.Sprite(new THREE.SpriteMaterial({ map: telaFarol(), color: new THREE.Color(atmoCor || 0xffffff).lerp(new THREE.Color(1, 1, 1), .45), transparent: true, opacity: .45, fog: false, depthWrite: false }));
+    const farol = new THREE.Sprite(new THREE.ShaderMaterial({ vertexShader: FAROL_VS, fragmentShader: FAROL_FS, transparent: true, depthWrite: false,
+      uniforms: { uC: { value: new THREE.Color(atmoCor || 0xffffff).lerp(new THREE.Color(1, 1, 1), .45) }, uO: { value: .45 } } }));
     farol.scale.set(tam * 10, tam * 10, 1); grupo.add(farol);
     return { mesh, farol, casca, fis, surf: tam, solU };
   }
@@ -457,7 +450,7 @@ const Cosmos = (() => {
         pl.mesh.material.uniforms.uVis.value = vis;
         pl.mesh.visible = vis > .02;
         pl.solU.value.copy(sys.estrela ? sys.pos : Espaco.solPos).sub(pl.mesh.position).normalize(); // lado iluminado aponta para o Sol
-        pl.farol.material.opacity = .45 * vis;
+        pl.farol.material.uniforms.uO.value = .45 * vis;
         pl.farol.visible = vis > .02;
         if (pl.casca) {
           pl.casca.position.copy(pl.mesh.position);

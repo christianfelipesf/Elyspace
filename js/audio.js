@@ -16,7 +16,7 @@ const AudioFX = (() => {
   const clamp = (v, a, b) => v < a ? a : v > b ? b : v, rnd = (a, b) => a + Math.random() * (b - a), lerp = (a, b, t) => a + (b - a) * t;
   const sgn = v => v < 0 ? -1 : 1, suave = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
   const PEN = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24];
-  let ctx = null, mudo = false, pronto = false, fp = false, acc = 0, tAnt = 0;
+  let ctx = null, pausado = false, mudo = false, pronto = false, fp = false, acc = 0, tAnt = 0;
   let mg, comp, revIn, busExt, extLP, extG, busCab, cabG, busFx, busRadio, radioG;
   const B = {}; // buffers de ruído
   const N = {}; // nós das camadas contínuas
@@ -286,7 +286,7 @@ const AudioFX = (() => {
     if (!ctx) {
       try { ctx = window.__criarAudioCtx ? window.__criarAudioCtx() : new (window.AudioContext || window.webkitAudioContext)(); iniciar(); } catch (e) { ctx = null; pronto = false; try { console.warn('áudio indisponível', e); } catch (_) {} }
     }
-    if (ctx && ctx.state === 'suspended' && ctx.resume && !ctx.startRendering) { try { const p = ctx.resume(); if (p && p.catch) p.catch(() => {}); } catch (_) {} }
+    if (ctx && !pausado && ctx.state === 'suspended' && ctx.resume && !ctx.startRendering) { try { const p = ctx.resume(); if (p && p.catch) p.catch(() => {}); } catch (_) {} }
     return ctx;
   }
 
@@ -442,6 +442,7 @@ const AudioFX = (() => {
   // ---------- API ----------
   Object.assign(api, {
     destravar() { pronta(); },
+    pausar(v) { pausado = !!v; if (!ctx || ctx.startRendering) return; try { const p = v ? ctx.suspend() : ctx.resume(); if (p && p.catch) p.catch(() => {}); } catch (_) {} }, // aba em segundo plano: silêncio total
     mutar(v) { mudo = !!v; if (mg) mg.gain.setTargetAtTime(mudo ? 0 : .85, ctx.currentTime, .03); },
     get mudo() { return mudo; },
     atualizar, pancada,
