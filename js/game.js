@@ -216,12 +216,16 @@ const Jogo = (() => {
     AudioFX.destravar(); manterTela(); try { ren.domElement.requestPointerLock(); } catch (_) {}
     $('ov').style.display = 'none';
     Intro.iniciar((frente, modo) => {
+      const assumir = () => { // assume a nave e a resolução no MESMO quadro em que a intro termina: nada some, nada é recriado
+        pr = ren.getPixelRatio(); ema = 16.7; tAdj = ultimoT + 3000; tUp = ultimoT + 10000; Terreno.eu.visible = !cfg.fp; Terreno.corpoLeve.visible = false;
+        if (!cfg.fp) Heroi.atualizar(Terreno.eu, hiper ? 1.8 : .3 + Utils.clamp(speed / 160, 0, .45), ultimoT * .001, Terreno.eu.quaternion, true, 0); else Heroi.ocultar();
+      };
       if (modo === 'retomar') { // volta da pausa: tudo continua exatamente de onde parou
-        prev.copy(pos); Pprev = null; camQ.copy(q); fpInit = false; started = true; ren.setPixelRatio(pr); Cena.ajustar(); return;
+        prev.copy(pos); Pprev = null; camQ.copy(q); fpInit = false; started = true; assumir(); return;
       }
       pos.addScaledVector(nose, frente); speed = 60; vel.copy(nose).multiplyScalar(speed); prev.copy(pos); Pprev = null; trilhaReset();
       camQ.copy(q); fpInit = false; Aneis.reiniciar(pos, vel); started = true;
-      ren.setPixelRatio(pr); Cena.ajustar(); // a abertura usa resolução alta; o jogo volta à resolução adaptativa leve
+      assumir();
       let visto = false; try { visto = !!localStorage.getItem('ely_dica'); localStorage.setItem('ely_dica', '1'); } catch (_) {}
       if (!visto) { Boosts.mostrar(Cena.coarse ? 'arraste para guiar · ▲ foguete' : 'mouse guia · ESPAÇO foguete'); setTimeout(() => Boosts.mostrar('atravesse os anéis para ganhar tempo'), 3200); }
     });
@@ -690,8 +694,10 @@ const Jogo = (() => {
   const cabSt = {}, cabNenhum = [], tmpP = V(), corposSol = corpos.filter(c => !c.sol);
   Feedback.aoTremer(a => Cabine.tremer(a));
   let ultimoT = 0;
+  let nq = 0;
   function frame(t) {
     requestAnimationFrame(frame);
+    if (++nq === 4 || nq === 40) { try { ren.compile(scene, cam); } catch (_) {} } // pré-compila todos os shaders (chamas, plasma, anéis, bots) enquanto a tela de título está aberta
     const dt = Math.min(.05, (t - ultimoT) / 1000 || 0); ultimoT = t;
     update(started ? dt : 0, t);
     Intro.camera(dt, t, { pos, q, nose, speed, hiper }); // título e vinheta de decolagem assumem a câmera até o jogo começar

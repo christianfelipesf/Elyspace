@@ -6,7 +6,7 @@
 const Intro = (() => {
   const { cam, scene } = Cena, coarse = Cena.coarse, DUR0 = 3.8, TW0 = 1.0, FRENTE0 = 90; // dur: duração (s) · tw: quando a nave começa a andar · frente: distância percorrida (u)
   let dur = DUR0, tw = TW0, frente = FRENTE0, modo = 'novo'; // modo 'retomar': volta de uma pausa — a nave NÃO anda (só a câmera), o jogo segue de onde parou
-  const PR_ALTO = Math.min(window.devicePixelRatio || 1, 2); // resolução da abertura (o jogo usa a sua, adaptativa)
+  const PR_ALTO = Math.min(window.devicePixelRatio || 1, matchMedia('(pointer:coarse)').matches ? 1.5 : 2); // resolução da abertura; o jogo a MANTÉM na saída (sem recriar o canvas = sem piscada) e a adaptativa baixa aos poucos se precisar
   let fase = 'titulo', tt = 0, aoFim = null, somOk = false, flashOk = false, prOk = false, poeiraOk = false;
   const V = () => new THREE.Vector3(), tmp = V(), aim = V(), up = V(), pose0 = V(), off = V();
   const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
@@ -82,7 +82,7 @@ const Intro = (() => {
   }
   function encerrar() {
     fase = 'pronto'; logo.visible = cham.visible = false; cam.up.set(0, 1, 0);
-    Heroi.ocultar(); poeira.visible = false; linhas.visible = false;
+    poeira.visible = false; linhas.visible = false; // a nave NÃO é escondida aqui: o jogo a assume no mesmo quadro (sem piscada)
     document.body.classList.remove('titulo');
     const m = modo; modo = 'novo'; cham.material.map = texCham;
     if (aoFim) aoFim(frente, m);
@@ -105,6 +105,7 @@ const Intro = (() => {
     }
     // ---- decolagem
     tt += dt;
+    { const f = document.getElementById('flash'); if (f && flashOk) { const o = parseFloat(f.style.opacity || 0); if (o > 0) f.style.opacity = Math.max(0, o - dt * 1.1); } }
     if (!somOk && tt > .3) { somOk = true; try { AudioFX.warpIn(); } catch (_) {} }
     const run = Math.min(1, Math.max(0, (tt - tw) / (dur - tw))), dist = frente * Math.pow(run, 2.2);
     if (!flashOk && tt > tw + .35) { flashOk = true; const f = document.getElementById('flash'); if (f) f.style.opacity = .4; }

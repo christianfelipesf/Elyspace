@@ -124,7 +124,7 @@ void main(){
       const on2 = (calor || 0) > .03; bainha.visible = esteira.visible = on2;
       if (on2) { bainha.material.uniforms.uI.value = Math.min(1.2, calor * 1.5); esteira.material.uniforms.uI.value = calor * 1.3; esteira.scale.set(.62, .62, (1.2 + 3.8 * calor) * (1 + .06 * Math.sin(t * 29))); }
       const pisca = Math.sin(t * 2.6) > 0; halos[0].visible = luzes[0].visible = pisca; halos[1].visible = luzes[1].visible = !pisca;
-      chave.intensity = jogo ? 0 : 2.3; rim.intensity = jogo ? .9 : 1.9; // no jogo só o Sol real ilumina; o contraluz ciano segue de leve
+      chave.intensity += ((jogo ? 0 : 2.3) - chave.intensity) * .06; rim.intensity += ((jogo ? .9 : 1.9) - rim.intensity) * .06; // no jogo só o Sol real ilumina; o contraluz ciano segue de leve
       chave.position.set(-9, 11, -7).applyQuaternion(q).add(eu.position); chave.target.position.copy(eu.position);
       rim.position.set(8, 3, 14).applyQuaternion(q).add(eu.position); rim.target.position.copy(eu.position);
     },
