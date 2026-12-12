@@ -7,7 +7,7 @@ const Intro = (() => {
   const { cam, scene } = Cena, coarse = Cena.coarse, DUR0 = 3.8, TW0 = 1.0, FRENTE0 = 90; // dur: duração (s) · tw: quando a nave começa a andar · frente: distância percorrida (u)
   let dur = DUR0, tw = TW0, frente = FRENTE0, modo = 'novo'; // modo 'retomar': volta de uma pausa — a nave NÃO anda (só a câmera), o jogo segue de onde parou
   const PR_ALTO = Math.min(window.devicePixelRatio || 1, matchMedia('(pointer:coarse)').matches ? 1.5 : 2); // resolução da abertura; o jogo a MANTÉM na saída (sem recriar o canvas = sem piscada) e a adaptativa baixa aos poucos se precisar
-  let fase = 'titulo', tt = 0, aoFim = null, somOk = false, flashOk = false, prOk = false, poeiraOk = false;
+  let fase = 'titulo', tt = 0, aoFim = null, somOk = false, flashOk = false, prOk = false, poeiraOk = false, hudOk = false;
   const V = () => new THREE.Vector3(), tmp = V(), aim = V(), up = V(), pose0 = V(), off = V();
   const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
   // ---- logo e chamada desenhados em canvas (espaçamento de letras manual: funciona em qualquer navegador)
@@ -70,7 +70,7 @@ const Intro = (() => {
   }
   function iniciar(fim) {
     if (fase !== 'titulo') return false;
-    fase = 'decola'; tt = 0; aoFim = fim; somOk = flashOk = false; pose0.copy(cam.position);
+    fase = 'decola'; tt = 0; aoFim = fim; somOk = flashOk = hudOk = false; pose0.copy(cam.position);
     if (modo === 'retomar') { dur = 2.6; tw = .55; frente = 0; } else { dur = DUR0; tw = TW0; frente = FRENTE0; }
     return true;
   }
@@ -105,6 +105,7 @@ const Intro = (() => {
     }
     // ---- decolagem
     tt += dt;
+    if (!hudOk && tt > dur * .4) { hudOk = true; const b = document.body; b.classList.remove('titulo'); b.classList.add('entrando'); setTimeout(() => b.classList.remove('entrando'), 1700); } // HUD surge suavemente durante a vinheta, não de uma vez no fim
     { const f = document.getElementById('flash'); if (f && flashOk) { const o = parseFloat(f.style.opacity || 0); if (o > 0) f.style.opacity = Math.max(0, o - dt * 1.1); } }
     if (!somOk && tt > .3) { somOk = true; try { AudioFX.warpIn(); } catch (_) {} }
     const run = Math.min(1, Math.max(0, (tt - tw) / (dur - tw))), dist = frente * Math.pow(run, 2.2);

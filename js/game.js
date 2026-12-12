@@ -59,6 +59,7 @@ const Jogo = (() => {
     Aneis.reiniciar(pos, vel);
   }
   respawn();
+  Aneis.reiniciar(tmp.copy(pos).addScaledVector(nose, 90), vel); // a abertura já mostra os anéis à frente, nos lugares finais: nada nasce quando a vinheta termina
 
   addEventListener('mousedown', e => { if (!started || (e.target.closest && e.target.closest('.tbtn'))) return; if (e.button === 2) mouseR = 1; else { desligarPiloto(); down = true; try { ren.domElement.requestPointerLock(); } catch (_) {} } });
   addEventListener('mouseup', e => { if (e.button === 2) mouseR = 0; down = false; });
@@ -224,7 +225,7 @@ const Jogo = (() => {
         prev.copy(pos); Pprev = null; camQ.copy(q); fpInit = false; started = true; assumir(); return;
       }
       pos.addScaledVector(nose, frente); speed = 60; vel.copy(nose).multiplyScalar(speed); prev.copy(pos); Pprev = null; trilhaReset();
-      camQ.copy(q); fpInit = false; Aneis.reiniciar(pos, vel); started = true;
+      camQ.copy(q); fpInit = false; started = true;
       assumir();
       let visto = false; try { visto = !!localStorage.getItem('ely_dica'); localStorage.setItem('ely_dica', '1'); } catch (_) {}
       if (!visto) { Boosts.mostrar(Cena.coarse ? 'arraste para guiar · ▲ foguete' : 'mouse guia · ESPAÇO foguete'); setTimeout(() => Boosts.mostrar('atravesse os anéis para ganhar tempo'), 3200); }
