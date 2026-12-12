@@ -26,6 +26,7 @@ const Jogo = (() => {
   const fpQ = new THREE.Quaternion(), fpW = V(), qE = new THREE.Quaternion(), qR = new THREE.Quaternion(), vA = V(), vX = V(), vY = V(), vZ = V(), qJ = new THREE.Quaternion(), eJ = new THREE.Euler(), altRs = {}, audSt = { altRDe: n => altRs[n] };
   let espDia = 0, fpInit = false, turb = 0, bumpT = 3, bumpV = 0, lagYaw = 0, lagPitch = 0, rollS = 0, tTurb = 0;
   const STORM = { 'Júpiter': 1, Netuno: 1, 'Vênus': .8, Urano: .6, Saturno: .5, Marte: .55, Sol: .7, Terra: .12 };
+  let miraC = null, miraT = 0, miraLivre = 0; // mira assistida: corpo na frente do nariz, tempo da "travadinha", trava só depois de soltar
   let cleanMode = false, autoPilot = false, autoTravel = false, autoTravelT = 0, autoRingMark = 0, autoTarget = null, autoLivre = false, autoBrakeT = 0, autoCancelWarp = false;
   const info = { rho: 1, up: V(), cor: terra.sky, terra: true };
   const setT = (el, t) => { if (el._t !== t) { el._t = t; el.textContent = t; } }; // evita reflow do DOM quando nada mudou
@@ -45,7 +46,7 @@ const Jogo = (() => {
     const s1 = Math.abs(nose.dot(radial));
     if (infl > .3 && s1 > .985 && s1 > s0) { q.copy(qs); nose.set(0, 0, -1).applyQuaternion(q); } else pitchAcc += a;
   }
-  const guiar = (dx, dy, s) => { const f = travado ? .45 : 1; yaw(-dx * s * f); pitch(-dy * s * f); };
+  const guiar = (dx, dy, s) => { const f = (travado ? .45 : 1) * (miraT > 0 ? .35 : 1); yaw(-dx * s * f); pitch(-dy * s * f); };
   function olhar(d, up, out) {
     const u = tmp3.copy(up);
     if (Math.abs(u.dot(d)) > .98) { if (upV.lengthSq() > .5 && Math.abs(upV.dot(d)) < .9) u.copy(upV); else u.set(Math.abs(d.x) < .8 ? 1 : 0, 0, Math.abs(d.x) < .8 ? 0 : 1); }
@@ -418,9 +419,108 @@ const Jogo = (() => {
     const w = Utils.suave(.65, 1, h) * Utils.suave(-.15, .2, saTg.dot(radial)); // alvo abaixo do horizonte: continua subindo
     out.lerp(saTg, w).normalize();
   }
+  // ---- MIRA ASSISTIDA: o nariz chegou perto de um mundo? a nave "agarra" a mira (travadinha curta) e segue
+  // puxando de leve para ele, para não passar batido. Virar com vontade solta a trava.
+  const mDir = V(), qM = new THREE.Quaternion();
+  function mirarAssistido(dt, P, alt, livre) {
+    miraT = Math.max(0, miraT - dt); miraLivre = Math.max(0, miraLivre - dt);
+    if (!started || autoPilot || !(livre || hiper) || Intro.ativa()) { miraC = null; return; }
+    let melhor = null, melhorK = 1, melhorA = 0;
+    for (const c of corpos) {
+      mDir.copy(c.mesh.position).sub(pos); const d = mDir.length();
+      if (d - c.R < c.R * 2.5 || d < 1) continue; // o mundo em que você está não conta
+      const a = Math.acos(Utils.clamp(mDir.dot(nose) / d, -1, 1));
+      const lim = Math.asin(Math.min(1, c.R / d)) + (c === miraC ? .16 : .08); // ~4,6° além da borda; quem já está travado solta só a ~9°
+      const k = a / lim;
+      if (k < melhorK) { melhorK = k; melhor = c; melhorA = a; }
+    }
+    if (melhor !== miraC) {
+      if (melhor && !miraLivre) { miraT = .9; AudioFX.tick && AudioFX.tick(); Feedback.tique && Feedback.tique(false); Boosts.mostrar('◎ mirado: ' + melhor.nome + (hiper ? '' : ' · segure o foguete para ir')); }
+      if (!melhor && miraC) miraLivre = .4; // acabou de soltar: não agarra de novo no mesmo instante
+      miraC = melhor && !miraLivre ? melhor : null;
+    }
+    if (!miraC || melhorA < 1e-4) return;
+    mDir.copy(miraC.mesh.position).sub(pos).normalize();
+    olhar(mDir, radial.lengthSq() > .5 ? radial : Ya, qM);
+    const forca = (miraT > 0 ? 3.2 : 1.4) * (1 - .6 * melhorK); // forte na travada, depois um imã leve
+    q.slerp(qM, Math.min(1, forca * dt));
+    nose.set(0, 0, -1).applyQuaternion(q).normalize();
+  }
+  // ---- RADAR: ícone + nome + distância de todos os mundos e lugares exploráveis (no espaço tudo é longe e pequeno)
+  const radarEl = document.createElement('div'); radarEl.id = 'radar'; document.body.appendChild(radarEl);
+  const KM = 1 / Config.kmU;
+  const fmtKm = u => { const km = u * KM; return km >= 1e6 ? (km / 1e6).toFixed(km >= 1e7 ? 0 : 1).replace('.', ',') + ' mi km' : km >= 1000 ? Math.round(km / 1000) + ' mil km' : Math.round(km) + ' km'; };
+  const ANOES = { Ceres: 1, 'Plutão': 1, 'Éris': 1 };
+  const radarItens = [];
+  const novoItem = (o) => {
+    const el = document.createElement('div'); el.className = 'rmk ' + (o.cls || '');
+    el.innerHTML = '<i></i><b></b><span></span>'; radarEl.appendChild(el);
+    const it = Object.assign({ el, ic: el.children[0], nm: el.children[1], ds: el.children[2], p: V(), on: false, txt: '', cor: '' }, o);
+    it.ic.textContent = o.icone; it.nm.textContent = o.nome; el.style.setProperty('--c', o.cor); el.style.display = 'none';
+    radarItens.push(it); return it;
+  };
+  const css = c => '#' + new THREE.Color(c).getHexString();
+  for (const c of corpos) {
+    if (c === terra) novoItem({ corpo: c, nome: 'Terra', icone: '◉', cor: '#7fd0ff', cls: 'mundo', desc: 'casa' });
+    else if (c.sol) novoItem({ corpo: c, nome: 'Sol', icone: '☀', cor: '#ffc24a', cls: 'mundo sol', desc: 'difícil' });
+    else if (c.nome === 'Lua') novoItem({ corpo: c, nome: 'Lua', icone: '☾', cor: '#dfe6ee', cls: 'mundo' });
+    else novoItem({ corpo: c, nome: c.nome, icone: ANOES[c.nome] ? '◌' : '●', cor: css(c.atmoCor || 0x88aadd).replace('#000000', '#9ab'), cls: 'mundo' + (ANOES[c.nome] ? ' anao' : ''), desc: ANOES[c.nome] ? 'planeta anão' : '' });
+  }
+  for (const cp of Cosmos.campos) novoItem({ campo: cp, nome: cp.nome === 'Kuiper' ? 'Cinturão de Kuiper' : 'Cinturão de asteroides', icone: '⁂', cor: cp.nome === 'Kuiper' ? '#a9d4ff' : '#d8b48a', cls: 'area' });
+  novoItem({ fixo: Cosmos.estacao.position, nome: 'Estação espacial', icone: '✚', cor: '#e8f4ff', cls: 'area', perto: 600000 });
+  for (const cm of Fenomenos.cometas) novoItem({ fixo: cm.p, nome: 'Cometa de gelo', icone: '☄', cor: '#9fe6ff', cls: 'area', perto: 900000 });
+  const rL = V(), rA = V();
+  let radarQ = 0;
+  function atualizarRadar(P, alt, livre, alvoFixo) {
+    const noEspaco = started && !Intro.ativa() && (livre || hiper || alt > P.R * .6);
+    radarEl.style.display = noEspaco ? '' : 'none';
+    if (!noEspaco) return false;
+    const W = innerWidth, H = innerHeight, peq = W < 640 || H < 480, ocupados = [];
+    radarEl.classList.toggle('peq', peq);
+    // distância de cada um (para ordenar: perto primeiro ganha o espaço da tela)
+    for (const it of radarItens) {
+      if (it.corpo) { it.p.copy(it.corpo.mesh.position); it.d = Math.max(0, pos.distanceTo(it.p) - it.corpo.R); }
+      else if (it.campo) { // ponto mais próximo da faixa do cinturão
+        const cp = it.campo; cp.paraLocal(pos, rL); const rr = Math.hypot(rL.x, rL.z) || 1, r = Utils.clamp(rr, cp.r1, cp.r2);
+        const dentro = rr === r && Math.abs(rL.y) < cp.h * 3;
+        rA.set(rL.x / rr * r, 0, rL.z / rr * r); cp.paraMundo(rA, it.p); it.d = dentro ? 0 : pos.distanceTo(it.p);
+      } else { it.p.copy(it.fixo); it.d = pos.distanceTo(it.p); }
+    }
+    radarItens.sort((a, b) => a.d - b.d);
+    let nBorda = 0;
+    for (const it of radarItens) {
+      let mostra = true;
+      if (it.corpo && it.corpo === P && alt < P.R * 2.5) mostra = false; // já está nele
+      if (it.perto && it.d > it.perto) mostra = false; // estação e cometas só aparecem perto da Terra
+      if (it.campo && it.d === 0) mostra = false; // dentro do cinturão o aviso é o próprio cinturão
+      if (!mostra) { if (it.on) { it.el.style.display = 'none'; it.on = false; } continue; }
+      tmp.copy(it.p).project(cam); let mx = tmp.x, my = tmp.y; const atras = tmp.z > 1; if (atras) { mx = -mx; my = -my; }
+      const mirado = it.corpo && it.corpo === miraC, alvo = alvoFixo && it.corpo && alvoFixo.pl === it.corpo;
+      const vis = !atras && Math.abs(mx) < .96 && Math.abs(my) < .94;
+      if (!vis && !mirado && !alvo && nBorda >= (peq ? 3 : 5)) { if (it.on) { it.el.style.display = 'none'; it.on = false; } continue; } // na borda só os mais próximos
+      let ang = 0;
+      if (!vis) { nBorda++; const k2 = 1 / Math.max(Math.abs(mx) / .9, Math.abs(my) / .86, 1e-4); mx *= k2; my *= k2; ang = Math.atan2(-my * H, mx * W); }
+      let sx = (mx * .5 + .5) * W, sy = (-my * .5 + .5) * H;
+      if (!vis) { sx = Utils.clamp(sx, 16, W - 16); sy = Utils.clamp(sy, peq ? 96 : 132, H - (peq ? 64 : 72)); } // fora dos painéis do HUD
+      const esq = sx > W * .62; // na direita o nome vai para o lado de dentro da tela
+      // rótulo só se não colar em outro (o mais perto fica com o nome; o resto vira só o ícone)
+      let livreTxt = true; for (const o of ocupados) if (Math.abs(o[0] - sx) < 70 && Math.abs(o[1] - sy) < 16) { livreTxt = false; break; }
+      if (livreTxt || mirado || alvo) ocupados.push([sx, sy]);
+      const cls = 'rmk ' + (it.cls || '') + (vis ? '' : ' borda') + (mirado ? ' mirado' : '') + (alvo ? ' alvo' : '') + (livreTxt || mirado || alvo ? '' : ' mudo') + (esq ? ' esq' : '');
+      if (cls !== it.clsA) { it.el.className = cls; it.clsA = cls; }
+      const txt = (mirado ? 'MIRADO · ' : '') + fmtKm(it.d) + (it.desc && (mirado || alvo) ? ' · ' + it.desc : '');
+      if (txt !== it.txt && ((radarQ & 3) === 0 || mirado !== it.mirA)) { it.ds.textContent = txt; it.txt = txt; }
+      it.mirA = mirado;
+      it.el.style.transform = 'translate(' + sx.toFixed(1) + 'px,' + sy.toFixed(1) + 'px)' + (esq ? ' translateX(calc(-100% + 18px))' : '');
+      it.ic.style.transform = vis ? '' : 'rotate(' + ang.toFixed(3) + 'rad)';
+      if (!vis && it.ic.textContent !== '➤') it.ic.textContent = '➤'; else if (vis && it.ic.textContent !== it.icone) it.ic.textContent = it.icone;
+      if (!it.on) { it.el.style.display = ''; it.on = true; }
+    }
+    radarQ++; return true;
+  }
   function update(dt, t) {
     prev.copy(pos); yawAcc = 0; pitchAcc = 0; const qAntes = qAP.copy(q);
-    const kf = travado ? .45 : 1; // em hipervelocidade a mira fica mais mansa
+    const kf = (travado ? .45 : 1) * (miraT > 0 ? .35 : 1); // em hipervelocidade a mira fica mais mansa; ao travar num planeta, mais ainda
     nose.set(0, 0, -1).applyQuaternion(q);
     if (autoPilot && started) {
       if (!autoTravel && !hiper) {
@@ -500,6 +600,7 @@ const Jogo = (() => {
       nose.set(0, 0, -1).applyQuaternion(q).normalize();
     }
     travado = hiper; pousado = false;
+    mirarAssistido(dt, P, alt, livre);
     if (started && !hiper) { // relógio: cada anel dá tempo; sem tempo, recomeça
       timer -= dt * (1 + sunHeat * 1.6) * Fenomenos.fx.dil; impT -= dt; comboT = Math.max(0, comboT - dt * Fenomenos.fx.dil); if (!comboT) combo = 0;
       if (timer < 8 && timer > 0) { tickT -= dt; if (tickT <= 0) { tickT = timer < 4 ? .4 : .8; AudioFX.tick(); Feedback.tique(timer < 4); } }
@@ -649,6 +750,7 @@ const Jogo = (() => {
       mira.style.display = 'block'; mira.textContent = (vis ? '◎ ' : '➤ ') + al.nome + ' · ' + (pos.distanceTo(al.pos) / 1000).toFixed(1) + 'k';
       mira.style.transform = 'translate(' + ((mx * .5 + .5) * innerWidth - 8) + 'px,' + ((-my * .5 + .5) * innerHeight - 8) + 'px)';
     } else mira.style.display = 'none';
+    if (atualizarRadar(P, alt, livre, al)) mira.style.display = 'none'; // no espaço o radar já marca o alvo
     if (cfg.fp) { // cockpit: instrumentos, HUD e vidro reagem ao estado do voo
       const emDobra = hiper, carregando = !hiper && cargaAtual > 0, cl = Clima.nivel();
       cabSt.fp = true; cabSt.clean = cleanMode; cabSt.speed = speed; cabSt.vel = hiper ? (speed / Config.warpVel).toFixed(1) : Math.round(speed * 3.6 / 1.5);

@@ -48,6 +48,13 @@ Os **indicadores visuais** aparecem sempre, com ou sem som: tremida de câmera e
 - Boosts aparecem a cada 5 anéis (ímã, ponto duplo, etc.).
 - Com a nave livre no espaço, **segure o foguete por 1 s** para entrar em hipervelocidade, mire com `T` e chegue perto de um mundo: a nave freia sozinha. Visitar um mundo novo dá bônus (+5; o Sol dá +10).
 
+## Radar do espaço e mira assistida
+No espaço tudo é longe e pequeno, então o HUD marca **todos os lugares exploráveis**: Sol ☀, Mercúrio, Vênus, Terra, Lua ☾, Marte, Júpiter, Saturno, Urano, Netuno, os planetas anões Ceres, Plutão e Éris ◌, o cinturão de asteroides e o de Kuiper ⁂, a estação espacial ✚ e os cometas de gelo ☄ (estes dois só perto da Terra).
+- Cada marcador mostra **ícone, nome e distância** (em km). Fora da tela vira uma **seta na borda** apontando para onde virar (só os mais próximos, para não poluir).
+- Rótulos que se sobrepõem ficam só com o ícone; o mais perto ganha o nome.
+- **Mira assistida**: quando o nariz passa perto de um planeta, a nave dá uma **travadinha** (≈1 s, a mira fica mais mansa e puxa para o centro do planeta) e o marcador vira **MIRADO**. Depois segue um ímã leve, para o foguete não passar batido; virar com vontade solta a trava. Segure o foguete e a hipervelocidade leva você direto até ele, freando sozinha na chegada.
+- O modo **Clean** esconde o radar.
+
 ## Anéis alinhados ao caminho
 Cada anel vira a normal para acompanhar o caminho da cadeia (média da direção de chegada e de saída, com uma pequena variação). Em curvas, ondas e loops os anéis ficam inclinados, virados para o lado ou para cima, como túneis. Entrar muito torto fecha um pouco a abertura efetiva.
 
