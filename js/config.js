@@ -15,7 +15,7 @@ const Config = {
   atmoFogo: 120,
   aneisParaBoost: 5,
   // dobra espacial (velocidade da luz)
-  warpVel: 2500000, warpCarga: 1, nSistemas: 6,
+  warpVel: 6000000, warpCarga: 1, nSistemas: 1, // nSistemas 1: só o Sistema Solar (um Sol só)
   // ESCALA (modelo jogável, geocêntrico):
   // · tamanhos: diâmetros dos planetas, luas e planetas-anões em proporção REAL entre si (Terra R 2400 u = 6371 km);
   //   o Sol é o maior corpo de longe (R 60 000 u, 25 Terras; o real seria 109);

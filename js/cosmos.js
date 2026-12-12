@@ -356,7 +356,7 @@ const Cosmos = (() => {
     c.inv.copy(c.g.matrix).invert();
     c.paraLocal(cam, _cl);
     const rr = Math.hypot(_cl.x, _cl.z), o = c.o, fora = Math.max(Math.abs(_cl.y), c.r1 - rr, rr - c.r2);
-    c.faixa.material.opacity = .5 * vis * Utils.suave(60000, 2000000, fora); // a poeira some quando você está dentro dela
+    c.faixa.material.opacity = .22 * vis * Utils.suave(60000, 2000000, fora); // a poeira some quando você está dentro dela
     c.im.material.opacity = vis; c.g.visible = vis > .02;
     const perto = rr > c.r1 - 40000 && rr < c.r2 + 40000 && Math.abs(_cl.y) < c.h + 40000;
     const ix = Math.floor(_cl.x / o.cel), iz = Math.floor(_cl.z / o.cel), chave = perto ? ix + ',' + iz : '';
@@ -549,7 +549,7 @@ const Cosmos = (() => {
   // (Multiplicativo: a estrela no caminho não rouba a mira do planeta.)
   function pontuar(dist, angulo) { return dist * (1 + angulo * 20); }
   // Lei de aproximação: cruzeiro longe, desacelera perto para a curva fechar.
-  function velAproximacao(dist) { return Utils.clamp(dist * 1.2, 350, Config.warpVel); }
+  function velAproximacao(dist) { return Utils.clamp(dist * 1.5, 350, Config.warpVel); }
   function escolherAlvo(pos, dir) {
     if (fixo) { _alvo.copy(fixo.pos).sub(pos); if (_alvo.length() < (fixo.chegada + 800)) fixo = null; else return fixo; }
     let melhor = null, melhorScore = 1e9;
@@ -599,8 +599,9 @@ const Cosmos = (() => {
         pl.mesh.material.uniforms.uVis.value = vis;
         pl.mesh.visible = vis > .02;
         pl.solU.value.copy(sys.estrela ? sys.pos : Espaco.solPos).sub(pl.mesh.position).normalize(); // lado iluminado aponta para o Sol
-        pl.farol.material.uniforms.uO.value = .45 * vis;
-        pl.farol.visible = vis > .02;
+        const fF = Utils.clamp(s.camPos.distanceTo(pl.mesh.position) / (pl.R * 120) - .5, 0, 1); // brilho de longe: some de perto (não vira um "segundo planeta")
+        pl.farol.material.uniforms.uO.value = .45 * vis * fF;
+        pl.farol.visible = vis * fF > .02;
         if (pl.casca) {
           pl.casca.position.copy(pl.mesh.position);
           pl.casca.material.uniforms.uVis.value = vis;

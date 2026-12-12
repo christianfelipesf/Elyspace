@@ -64,7 +64,7 @@ O espaço é um modelo jogável **heliocêntrico**, com proporções coerentes:
 - **Os planetas orbitam o Sol.** A Terra fica parada no centro do jogo (a órbita dela levaria um ano para se notar) e a Lua gira em volta dela na distância real (60 raios terrestres).
 - **O Sol do tamanho real no céu**: ele fica a 215 raios solares da Terra, então visto daqui tem 0,53°, o mesmo tamanho da Lua.
 - **Tamanhos reais entre si**: diâmetros de planetas, luas e planetas-anões na proporção real (Terra = 2400 u = 6371 km). O Sol tem 25 raios terrestres (o real seria 109).
-- **Distâncias**: Mercúrio, Vênus e Terra nas UA reais; de Marte para fora as órbitas são comprimidas (na ordem real) para dar para viajar. A dobra espacial leva uns 20 s até Júpiter.
+- **Distâncias**: Mercúrio, Vênus e Terra nas UA reais; de Marte para fora as órbitas são comprimidas (na ordem real) para dar para viajar. A hipervelocidade chega a 6 milhões de u/s longe de tudo e freia sozinha perto dos mundos: a viagem até qualquer planeta leva poucos segundos.
 - **Dia e noite** são a rotação da Terra: perto dela, o céu inteiro (Sol, planetas) gira em volta do eixo da Terra. Ao sair para o espaço o giro para e tudo fica parado nas suas órbitas.
 - **Cinturões** de asteroides e de Kuiper são enormes e quase vazios, como os reais: de longe aparecem como uma faixa de poeira; ao entrar neles, as rochas próximas aparecem em volta da nave (com colisão).
 - **Escala humana** para naves e estações: a estação espacial tem ~46 u (como a ISS frente a uma nave pequena) e os satélites ~8 u.
@@ -79,7 +79,7 @@ O que há no espaço:
 | Anéis | Saturno (com a divisão de Cassini) e anéis tênues de Júpiter, Urano e Netuno |
 | Pequenos corpos | Cinturão de asteroides entre Marte e Júpiter e cinturão de Kuiper de blocos de gelo (ambos com colisão), **cometas de gelo** (núcleo gelado, cauda azul de íons e cauda curva de poeira, mais longas perto do Sol) e **meteoros** (estrelas cadentes na Terra à noite, pedrinhas riscando o espaço) |
 | Em órbita da Terra | Estação espacial, telescópio espacial e 22 satélites em órbitas inclinadas (baixas e altas) |
-| Longe | 5 sistemas estelares com estrelas grandes e planetas em escala, nebulosas e duas galáxias |
+| Longe | Estrelas, nebulosas e duas galáxias ao fundo (um Sol só: não há outros sistemas estelares visitáveis) |
 
 ## Dificuldades e mecânicas por planeta
 
@@ -92,9 +92,7 @@ O Elytra é um jogo para relaxar: quase todos os mundos são **normais**, e só 
 | ciano | Normal | Terra, Lua, Mercúrio, Vênus, Urano | Anéis grandes e fixos, sem pegadinhas. A Lua tem baixa gravidade e anéis em ondas. |
 | ciano | Normal | Marte, Júpiter, Netuno | Anéis grandes que balançam bem de leve. |
 | ciano | Normal | Saturno | Anéis que giram devagar em círculos pequenos. |
-| amarelo | Difícil | **Sol** | Calor extremo (o relógio corre mais rápido), vento solar, anéis menores que piscam e somem em 22 s. Vale 3 pontos por anel. **Tocar a superfície derrete a nave.** |
-
-Mundos de outros sistemas são sempre normais, às vezes com um balanço leve nos anéis.
+| amarelo | Difícil | **Sol** | Calor extremo (o relógio corre mais rápido), vento solar, anéis menores que piscam e somem em 22 s. Vale 3 pontos por anel. Dá para pousar na superfície, mas o calor faz o relógio correr mais rápido. |
 
 ## Pilotos IA
 
@@ -112,7 +110,7 @@ Oito bots (NOVA, KAIRO, ZEPH, LYRA, ORION, VEGA, TALOS, RAIA) com habilidade e o
 - Nuvens volumétricas: aglomerados de puffs que são esferas de verdade (ruído e luz em coordenadas do mundo), então não piscam ao girar a câmera; com crepúsculo e noite.
 - Rastros: uma fita em cada ponta de asa, amostrada por distância, com bordas suaves e sem torcer.
 - Primeira pessoa opcional (`V` / 👁).
-- Clima (chuva, relâmpagos), atmosferas, estrelas, nebulosas e outros sistemas estelares.
+- Clima (chuva, relâmpagos), atmosferas, estrelas e nebulosas.
 
 ## Desempenho
 
@@ -186,7 +184,7 @@ Tudo continua sintetizado em tempo real (sem arquivos). As emissões espaciais s
 ## Fenômenos espaciais — `js/fenomenos.js`
 Tudo escalar e barato (sem n-corpos). O jogo chama `Fenomenos.atualizar()` uma vez por quadro; eventos têm duração fixa e tempo de espera (maior no celular), e não disparam se o quadro estiver lento.
 
-- **Buraco de minhoca**: disco com torção de UV + poucas partículas em espiral. Surge na rota de hipervelocidade ou perto de mundos massivos. Ao cruzar: flash, tremida, varredura de filtro e estalo. Resultado sorteado: saída com vetor alterado, **bolsão de universo**, saída em **outro sistema estelar** ou dano leve (o escudo absorve).
+- **Buraco de minhoca**: disco com torção de UV + poucas partículas em espiral. Surge na rota de hipervelocidade ou perto de mundos massivos. Ao cruzar: flash, tremida, varredura de filtro e estalo. Resultado sorteado: saída com vetor alterado, **bolsão de universo** ou dano leve (o escudo absorve).
 - **Viagem entre universos**: 4 bolsões de 75 s (60 s no celular) com regra no HUD e tinta de paleta: ESPELHO (gravidade invertida), PLUMA (gravidade ¼, pouco arrasto), OURO (anéis ×3, gravidade ×1,6), MELAÇO (arrasto ×2,6, anéis ×2). O rádio troca de sintonia. Editar em `BOLSOES`.
 - **Estilingue gravitacional**: raspando a borda externa de um mundo (rente, não mergulhando) soma impulso tangencial proporcional à gravidade, estica o rastro e abre o campo de visão; ao sair mostra o bônus em km/h.
 - **Vento solar / pressão de radiação**: vetor calculado pelo ângulo entre a proa e a estrela (vento de cauda empurra mais), com picos nas tempestades; vinheta quente, borda do lado do empurrão e partículas recicladas.
@@ -194,4 +192,3 @@ Tudo escalar e barato (sem n-corpos). O jogo chama `Fenomenos.atualizar()` uma v
 - **Cometas e asteroides**: 4 cometas de gelo (3 no celular) com cauda de íons apontando para longe do Sol e cauda de poeira curva, e o cinturão de asteroides com colisão por esfera: desvio de rota e perda de combo (sem física de fragmentos). Desligado em hipervelocidade.
 - **Dilatação do tempo**: em hipervelocidade ou colado a um mundo massivo/ao Sol o relógio e o combo correm até 22% mais devagar (aviso no HUD; o cockpit não muda).
 - **Eventos cósmicos**: tempestade solar (14 s), chuva de meteoros (10 s) e flash distante (3 s), com intervalo de 45–90 s (60–115 s no celular).
-- **Sistemas estelares leves**: 5 sistemas distantes definidos por `SIS_LEVES` em `js/cosmos.js` (cor da estrela, nº de planetas, chance de anel nos gigantes), acessíveis pela dobra ou por buraco de minhoca.

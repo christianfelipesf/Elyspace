@@ -507,8 +507,8 @@ const Jogo = (() => {
     }
     { const fc = !hiper && boost && livre ? Math.min(1, boostSeg / Config.warpCarga) : -1; AudioFX.carga(fc); Feedback.carga(fc); }
     if (hiper) { // VIAGEM LIVRE: você pilota; o limite de velocidade cai com a distância ao chão (freio automático)
-      const vLim = Utils.clamp(alt * .9, 240, 20000);
-      speed = Math.min(speed * Math.exp(1.3 * dt), vLim);
+      const vLim = Utils.clamp(alt * 3, 240, Config.warpVel); // longe de tudo chega à velocidade da dobra; perto de um mundo freia sozinho
+      speed = Math.min(speed * Math.exp(3 * dt), vLim);
       pos.addScaledVector(nose, speed * dt);
       if (alt < Math.max(500, Math.min(P.R * .2, 1500)) || keys.KeyX) { // chegou perto de um mundo (ou X): sai da hipervelocidade
         hiper = false; speed = Math.min(speed, 220); AudioFX.warpOut(); elFlash.style.opacity = .5;
@@ -542,7 +542,6 @@ const Jogo = (() => {
         if (dd > c.R + 200) continue;
         dirC.copy(pos).sub(c.mesh.position).multiplyScalar(1 / Math.max(dd, 1e-3));
         const rs = superf(c, dirC) + 5;
-        if (dd < rs && c.sol) { fim('derreteu no Sol'); break; }
         if (dd < rs) {
           pos.copy(c.mesh.position).addScaledVector(dirC, rs); pousado = true;
           if (speed > 45) { Faiscas.estouro(pos, 40, .08, 14); speed = 45; if (impT <= 0) { impT = .6; timer -= 3; AudioFX.bate(); Feedback.impacto(.8); } }

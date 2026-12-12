@@ -299,8 +299,7 @@ const Fenomenos = (() => {
     let dentro = null, wMax = 0;
     for (const b of cintos) {
       const dist = s.pos.distanceTo(b.c.mesh.position), rel = dist / b.c.R;
-      b.m.visible = dist < b.c.R * b.d.rout * 6 && (1 - s.dia) > .03;
-      if (b.m.visible) { b.m.position.copy(b.c.mesh.position); b.mat.uniforms.uA.value = .13 * (1 - s.dia) * (b.d.f ? 1 : .6); }
+      b.m.visible = false; // sem casca visível: a esfera gigante parecia um segundo planeta (o efeito continua no HUD e no rádio)
       if (s.hiper || rel < b.d.rin || rel > b.d.rout) continue;
       const w = 1 - Math.abs(2 * (rel - b.d.rin) / (b.d.rout - b.d.rin) - 1); // 1 no meio da faixa
       if (w > wMax) { wMax = w; dentro = b; }
