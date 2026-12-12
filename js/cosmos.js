@@ -235,7 +235,7 @@ const Cosmos = (() => {
     const atmoR = fis.atmoR;
     const pl = { mesh, farol, casca, surf, atmoR, atmoCor: L.atmo, gravR: atmoR * 1.3, orbR, ang: k / LOCAIS.length * Math.PI * 2, vel: .02 / Math.sqrt(orbR), tamanho: tam, tipo: L.tipo, nome: L.nome, yOff: L.y * S, lua: null };
     if (L.nome === 'Júpiter') { // Júpiter ganha uma lua com crateras (Europa)
-      const lm = new THREE.Mesh(new THREE.SphereGeometry(tam * .22, 12, 8),
+      const lm = new THREE.Mesh(new THREE.SphereGeometry(tam * .22, 32, 20),
         new THREE.MeshLambertMaterial({ map: texLua, fog: false, transparent: true }));
       grupo.add(lm);
       pl.lua = { mesh: lm, ang: 0, vel: .08 };
@@ -270,7 +270,7 @@ const Cosmos = (() => {
       const atmoR = fis.atmoR;
       const pl = { mesh, farol, casca, surf, atmoR, atmoCor: ATMO_TIPO[tipo] || 0x6fb7ff, gravR: atmoR * 1.3, orbR: 1500 + k * 950 + h(20 + k) * 300, ang: h(30 + k) * 6.28, vel: .008 + h(40 + k) * .02, tamanho: tam, tipo, nome: NOMES[i] + ' ' + 'bcde'[k], yOff: 0, lua: null };
       if (h(50 + k) > .55 && tipo !== 'gas') { // lua com crateras
-        const lua = new THREE.Mesh(new THREE.SphereGeometry(tam * .28, 12, 8),
+        const lua = new THREE.Mesh(new THREE.SphereGeometry(tam * .28, 32, 20),
           new THREE.MeshLambertMaterial({ map: texLua, fog: false, transparent: true }));
         grupo.add(lua);
         pl.lua = { mesh: lua, ang: h(60 + k) * 6.28, vel: .05 + h(61 + k) * .06 };

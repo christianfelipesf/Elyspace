@@ -16,25 +16,25 @@ const Aneis = (() => {
   const PERF = {
     Terra: { t: 0, est: ['reto', 'slalom', 'espiral', 'ondas'], esc: 1, amp: 1, arc: 140, desc: 'Terra · NORMAL — anéis fixos, sem pegadinhas' },
     Lua: { t: 0, est: ['ondas', 'espiral'], esc: 1.1, amp: .9, arc: 150, desc: 'Lua · NORMAL — pouca gravidade, anéis em ondas' },
-    'Mercúrio': { t: 1, est: ['slalom', 'espiral'], esc: .8, amp: 1.4, arc: 190, pisca: 1, desc: 'Mercúrio · DIFÍCIL — o anel só abre a intervalos: cruze aceso' },
-    Marte: { t: 1, est: ['ondas', 'espiral', 'slalom'], esc: .8, amp: 1.3, arc: 170, mov: 45, vento: 6, desc: 'Marte · DIFÍCIL — tempestade de poeira balança os anéis' },
-    'Vênus': { t: 2, est: ['ondas', 'slalom'], esc: .7, amp: 1.2, arc: 190, pulso: 1, desc: 'Vênus · MUITO DIFÍCIL — anéis abrem e fecham: mire quando abrir' },
-    Saturno: { t: 2, est: ['espiral', 'loop'], esc: .7, amp: 1.3, arc: 200, orbita: 55, desc: 'Saturno · MUITO DIFÍCIL — anéis giram em círculos: antecipe' },
-    'Júpiter': { t: 3, est: ['slalom', 'loop', 'espiral'], esc: .55, amp: 1.6, arc: 220, mov: 50, vento: 18, vida: 20, desc: 'Júpiter · EXTREMO — tempestade lateral e anéis que se apagam em 20 s' },
-    Urano: { t: 3, est: ['slalom', 'ondas'], esc: .5, amp: 1.8, arc: 220, pulso: 1, gira: 1, desc: 'Urano · EXTREMO — anéis inclinados giram como pião: entre alinhado' },
-    Sol: { t: 4, est: ['slalom', 'loop', 'espiral'], esc: .5, amp: 1.8, arc: 300, mov: 80, pisca: 1, vento: 30, vida: 14, desc: 'Sol · IMPOSSÍVEL — calor extremo, vento solar, anéis que piscam e somem em 14 s' },
-    Netuno: { t: 4, est: ['slalom', 'loop', 'espiral'], esc: .45, amp: 2, arc: 260, mov: 90, pulso: 1, gira: 1, vento: 26, vida: 12, desc: 'Netuno · IMPOSSÍVEL — vendaval, anéis minúsculos que giram, pulsam e somem em 12 s' },
+    'Mercúrio': { t: 0, est: ['slalom', 'espiral'], esc: .95, amp: 1.1, arc: 160, desc: 'Mercúrio · NORMAL — rocha e calor, anéis fixos' },
+    Marte: { t: 1, est: ['ondas', 'espiral', 'slalom'], esc: .9, amp: 1.1, arc: 160, mov: 18, vento: 2, desc: 'Marte · DIFÍCIL — poeira balança os anéis de leve' },
+    'Vênus': { t: 1, est: ['ondas', 'slalom'], esc: .85, amp: 1.1, arc: 170, pulso: 1, desc: 'Vênus · DIFÍCIL — anéis abrem e fecham: mire quando abrir' },
+    Saturno: { t: 1, est: ['espiral', 'ondas'], esc: .85, amp: 1.1, arc: 170, orbita: 30, desc: 'Saturno · DIFÍCIL — anéis giram em círculos: antecipe' },
+    'Júpiter': { t: 1, est: ['slalom', 'ondas', 'espiral'], esc: .8, amp: 1.2, arc: 180, mov: 25, vento: 6, desc: 'Júpiter · DIFÍCIL — tempestade lateral balança os anéis' },
+    Urano: { t: 1, est: ['slalom', 'ondas'], esc: .8, amp: 1.2, arc: 180, gira: 1, desc: 'Urano · DIFÍCIL — anéis inclinados balançam como pião' },
+    Sol: { t: 4, est: ['slalom', 'loop', 'espiral'], esc: .55, amp: 1.7, arc: 280, mov: 70, pisca: 1, vento: 26, vida: 16, desc: 'Sol · IMPOSSÍVEL — calor extremo, vento solar, anéis que piscam e somem em 16 s' },
+    Netuno: { t: 4, est: ['slalom', 'loop', 'espiral'], esc: .5, amp: 1.9, arc: 250, mov: 75, pulso: 1, gira: 1, vento: 22, vida: 14, desc: 'Netuno · IMPOSSÍVEL — vendaval, anéis pequenos que giram, pulsam e somem em 14 s' },
   };
   const cache = {};
-  function perfilDe(c) { // mundos sem perfil fixo (outros sistemas): difícil de verdade, 2 a 4, com perigos sorteados pelo nome
+  function perfilDe(c) { // mundos sem perfil fixo (outros sistemas): a maioria difícil leve, poucos mais duros, perigos sorteados pelo nome
     if (!c) return PERF.Terra;
     if (PERF[c.nome]) return PERF[c.nome];
     const n = String(c.nome || 'x'); if (cache[n]) return cache[n];
     let h = 0; for (let i = 0; i < n.length; i++) h = (h * 31 + n.charCodeAt(i)) >>> 0;
-    const t = 2 + h % 3, f = k => (h >> k) & 1;
-    return cache[n] = { t, est: ['slalom', 'espiral', 'ondas', 'loop'], esc: [.7, .5, .4][t - 2], amp: 1.3 + .3 * (t - 2), arc: 230,
-      mov: 40 + 30 * (t - 2), pulso: t >= 3 ? 1 : 0, pisca: f(1) && t < 4 ? 1 : 0, orbita: f(2) ? 50 : 0, gira: t >= 3 && f(3) ? 1 : 0,
-      vento: t >= 3 ? 12 + 8 * (t - 3) : 0, vida: t >= 4 ? 14 : 0, desc: (n || 'Mundo distante') + ' · ' + NOMES[t] + ' — perigos desconhecidos' };
+    const t = [1, 1, 1, 1, 2, 3][h % 6], f = k => (h >> k) & 1; // 4 em 6 são só "difíceis"; poucos são muito difíceis/extremos
+    return cache[n] = { t, est: ['slalom', 'espiral', 'ondas'], esc: [0, .8, .65, .55][t], amp: 1.2 + .25 * (t - 1), arc: 200,
+      mov: 25 + 20 * (t - 1), pulso: t >= 3 ? 1 : 0, pisca: f(1) && t === 2 ? 1 : 0, orbita: f(2) && t >= 2 ? 40 : 0, gira: t >= 3 && f(3) ? 1 : 0,
+      vento: t >= 2 ? 8 + 6 * (t - 2) : 0, vida: 0, desc: (n || 'Mundo distante') + ' · ' + NOMES[t] + ' — perigos desconhecidos' };
   }
   const lista = [], ultimoP = new THREE.Vector3(), ultimoD = new THREE.Vector3(0, 0, -1);
   const rel = new THREE.Vector3(), eixo = new THREE.Vector3(), np = new THREE.Vector3(), nd = new THREE.Vector3(),
@@ -57,7 +57,7 @@ const Aneis = (() => {
     const upv = new THREE.Vector3().crossVectors(sdv, dirN).normalize();
     m.position.copy(pf); m.scale.setScalar(.001); m.visible = false; m.lookAt(tv.copy(pf).add(dirN)); scene.add(m);
     lista.push({ m, p: pf.clone(), base: pf.clone(), corpo: c, off: c ? pf.clone().sub(c.mesh.position) : null, dp: new THREE.Vector3(), side: sdv, up: upv, d: dirN.clone(), d0: dirN.clone(), dIn: dirN.clone(), uref,
-      jy: facil ? 0 : (Math.random() - .5) * .8, jp: facil ? 0 : (Math.random() - .5) * (Math.random() < .25 ? 1.5 : .7), pd: null, tier: pf0.t, esc, escAtual: esc,
+      jy: facil ? 0 : (Math.random() - .5) * .4, jp: facil ? 0 : (Math.random() - .5) * .4, pd: null, tier: pf0.t, esc, escAtual: esc,
       mov: f * (pf0.mov || 0), pulso: f * (pf0.pulso || 0), pisca: f * (pf0.pisca || 0), orbita: f * (pf0.orbita || 0), gira: f * (pf0.gira || 0), vida: f * (pf0.vida || 0), facil: !!facil, ap0: null, atraso: atraso || 0,
       aberto: true, rest: null, nasc: null, freq: (1 + Math.random() * .6) * (pf0.t >= 4 ? 1.6 : 1), ph: Math.random() * 6.28 });
   }
@@ -67,7 +67,7 @@ const Aneis = (() => {
     tv.copy(pnew).sub(prev.base).normalize();
     dn2.copy(prev.dIn).add(tv); if (dn2.lengthSq() < 1e-4) dn2.copy(tv); dn2.normalize();
     dn2.applyAxisAngle(prev.up, prev.jy).applyAxisAngle(prev.side, prev.jp).normalize();
-    if (dn2.dot(tv) < .72) dn2.lerp(tv, .5).normalize(); // sem exagero: continua de frente para quem vem pelo caminho
+    if (dn2.dot(tv) < .9) dn2.lerp(tv, .75).normalize(); // no máx. ~25° fora do caminho: o anel nunca fica de lado para quem vem por ele
     prev.d0.copy(dn2); prev.d.copy(dn2);
     prev.side.crossVectors(dn2, prev.uref); if (prev.side.lengthSq() < 1e-4) prev.side.set(1, 0, 0); prev.side.normalize();
     prev.up.crossVectors(prev.side, dn2).normalize();
@@ -122,7 +122,7 @@ const Aneis = (() => {
       if (r.mov) r.p.addScaledVector(r.side, r.mov * Math.sin(s * r.freq + r.ph));
       if (r.orbita) { const w = s * .7 * r.freq + r.ph; r.p.addScaledVector(r.side, r.orbita * Math.cos(w)).addScaledVector(r.up, r.orbita * .5 * Math.sin(w)); }
       r.dp.copy(r.p).sub(tw); r.m.position.copy(r.p);
-      if (r.gira) { r.d.copy(r.d0).applyAxisAngle(r.up, Math.sin(s * .8 * r.freq + r.ph) * 1.1); r.m.lookAt(tv.copy(r.p).add(r.d)); }
+      if (r.gira) { r.d.copy(r.d0).applyAxisAngle(r.up, Math.sin(s * .8 * r.freq + r.ph) * .5); r.m.lookAt(tv.copy(r.p).add(r.d)); }
       r.aberto = r.pisca ? (((s * .4 * r.freq + r.ph) % 1) + 1) % 1 < .55 : true;
       let k = r.pulso ? .6 + .4 * (.5 + .5 * Math.sin(s * 1.2 * r.freq + r.ph * 2)) : 1;
       if (!r.aberto) k *= .8;
@@ -136,7 +136,7 @@ const Aneis = (() => {
     }
   }
   // raio de passagem: anel inclinado "fecha" a abertura vista pela nave
-  const raioFator = (r, nose) => { const c = Math.abs(nose.dot(r.d)); return r.escAtual * (r.gira ? Math.max(.45, c) : .78 + .22 * c); };
+  const raioFator = (r, nose) => { const c = Math.abs(nose.dot(r.d)); return r.escAtual * (r.gira ? Math.max(.75, c) : .85 + .15 * c); };
   function vento(c, t, nose, radial, out) { // rajadas laterais (só mundos com vento)
     const p = perfilDe(c); out.set(0, 0, 0); api.ventoF = 0;
     if (!p.vento) return out;
