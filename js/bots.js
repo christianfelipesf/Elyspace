@@ -65,7 +65,7 @@ const Bots = (() => {
     if (b.axis.lengthSq() < 1e-4) b.axis.set(0, 1, 0); b.axis.normalize();
     b.vel = 90; b.tRest = b.curioso ? 1e9 : 3 + Math.random() * 3; b.penal = 0; b.erroT = 0;
     const pf = Aneis.perfilDe(c); if (b.curioso) feed('◆ ' + b.nome + ' foi dar uma olhada em ' + nomeDe(c) + ' (curiosidade)', css(b.cor));
-    else if (pf.t >= 2 && !calado) feed('◆ ' + b.nome + ' chegou em ' + nomeDe(c) + ' (' + Aneis.NOMES[pf.t] + ')', css(b.cor));
+    else if (pf.t >= 1 && !calado) feed('◆ ' + b.nome + ' chegou em ' + nomeDe(c) + ' (' + Aneis.NOMES[pf.t] + ')', css(b.cor));
   }
   function iniciar(ctx) {
     C = ctx;
@@ -94,10 +94,10 @@ const Bots = (() => {
     if (ok) {
       b.pts += Aneis.PTS[pf.t]; b.seq++;
       if (perto) { Faiscas.estouro(b.anel.position, 10, new THREE.Color(b.cor).getHSL({ h: 0, s: 0, l: 0 }).h, 12); }
-      if (pf.t >= 2 && Math.random() < .5) feed('◆ ' + b.nome + ' pegou anel ' + Aneis.NOMES[pf.t] + ' em ' + nomeDe(c) + ' +' + Aneis.PTS[pf.t], cor);
+      if (pf.t >= 1 && Math.random() < .5) feed('◆ ' + b.nome + ' pegou anel ' + Aneis.NOMES[pf.t] + ' em ' + nomeDe(c) + ' +' + Aneis.PTS[pf.t], cor);
     } else {
       b.penal = 2.2; b.erroT = .7; b.seq = 0;
-      if (pf.t >= 2 && Math.random() < .6) feed('✖ ' + b.nome + ' falhou em ' + nomeDe(c), cor);
+      if (pf.t >= 1 && Math.random() < .6) feed('✖ ' + b.nome + ' falhou em ' + nomeDe(c), cor);
     }
   }
   function atualizar(dt, t, pp) {

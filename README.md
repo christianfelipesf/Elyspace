@@ -61,19 +61,16 @@ Cada anel vira a normal para acompanhar o caminho da cadeia (média da direção
 
 A cor do anel indica a dificuldade. Cada mundo tem seu próprio jeito de pegar o anel.
 
+O Elytra é um jogo para relaxar: quase todos os mundos são **normais**, e só o Sol é difícil.
+
 | Cor | Dificuldade | Mundo | Mecânica |
 |---|---|---|---|
-| ciano | Normal | Terra, Lua | Anéis fixos. A Lua tem baixa gravidade e anéis em ondas. |
-| amarelo | Difícil | Mercúrio | O anel só fica aceso a intervalos; cruzar apagado custa 2 s. |
-| amarelo | Difícil | Marte | Poeira balança os anéis e empurra a nave. |
-| laranja | Muito difícil | Vênus | Os anéis abrem e fecham (pulsam). |
-| laranja | Muito difícil | Saturno | Os anéis andam em círculos. |
-| vermelho | Extremo | Júpiter | Vento lateral forte; o anel se apaga em 20 s. |
-| vermelho | Extremo | Urano | Anéis inclinados giram como pião; torto, a abertura encolhe. |
-| roxo | Impossível | Netuno | Vendaval, anéis minúsculos que giram, pulsam e somem em 12 s. |
-| roxo | Impossível | **Sol** | Calor extremo (o relógio corre mais rápido), vento solar, anéis que piscam e somem em 14 s. **Tocar a superfície derrete a nave.** |
+| ciano | Normal | Terra, Lua, Mercúrio, Vênus, Urano | Anéis grandes e fixos, sem pegadinhas. A Lua tem baixa gravidade e anéis em ondas. |
+| ciano | Normal | Marte, Júpiter, Netuno | Anéis grandes que balançam bem de leve. |
+| ciano | Normal | Saturno | Anéis que giram devagar em círculos pequenos. |
+| amarelo | Difícil | **Sol** | Calor extremo (o relógio corre mais rápido), vento solar, anéis menores que piscam e somem em 22 s. Vale 3 pontos por anel. **Tocar a superfície derrete a nave.** |
 
-Mundos de outros sistemas recebem dificuldade de 2 a 4 e perigos sorteados.
+Mundos de outros sistemas são sempre normais, às vezes com um balanço leve nos anéis.
 
 ## Pilotos IA
 
