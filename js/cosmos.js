@@ -171,6 +171,8 @@ const Cosmos = (() => {
   // Sistemas estelares (posições determinísticas)
   const NOMES = ['Kepler', 'Trappist', 'Cygnus', 'Lyra', 'Vega', 'Órion', 'Hélios', 'Éridanus'];
   const COR_ESTRELA = [0x9fc5ff, 0xffe9a8, 0xffb36b, 0xff8a5c, 0xffffff];
+  // Sistemas leves: só 3 parâmetros (cor da estrela, nº de planetas, chance de anel nos gigantes).
+  const SIS_LEVES = [{ cor: 0x9fc5ff, planetas: 3, aneis: .5 }, { cor: 0xffe9a8, planetas: 2, aneis: 0 }, { cor: 0xff8a5c, planetas: 4, aneis: .7 }, { cor: 0xffffff, planetas: 3, aneis: .3 }, { cor: 0xffb36b, planetas: 2, aneis: 1 }];
   const TIPOS = ['oceano', 'deserto', 'gelo', 'lava', 'gas'];
   const sistemas = [];
   const grupo = new THREE.Group(); scene.add(grupo);
@@ -252,19 +254,19 @@ const Cosmos = (() => {
     const ang = i / Config.nSistemas * Math.PI * 2 + h(1) * .7;
     const raio = 650000 + h(2) * 150000; // além de Netuno (120k): espaço profundo
     const pos = new THREE.Vector3(Math.cos(ang) * raio, 4800 + h(3) * 4200, Math.sin(ang) * raio);
-    const cor = COR_ESTRELA[i % COR_ESTRELA.length], rEst = 340 + h(4) * 220;
+    const PS = SIS_LEVES[(i - 1) % SIS_LEVES.length], cor = PS.cor, rEst = 340 + h(4) * 220;
     const estrela = new THREE.Mesh(new THREE.SphereGeometry(rEst, 24, 16),
       new THREE.MeshBasicMaterial({ color: cor, map: texGranulo, fog: false, transparent: true }));
     estrela.position.copy(pos); grupo.add(estrela);
     const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: telaRadial('rgba(255,240,210,.9)'), transparent: true, fog: false, depthWrite: false, opacity: .9 }));
     glow.scale.set(rEst * 6, rEst * 6, 1); glow.position.copy(pos); grupo.add(glow);
     const planetas = [];
-    const npl = 2 + Math.floor(h(5) * 3);
+    const npl = PS.planetas;
     for (let k = 0; k < npl; k++) {
       // Longe daqui ninguém usa anel nem 'lua' (a Lua é só a nossa).
       const tipo = TIPOS[1 + Math.floor(h(6 + k) * (TIPOS.length - 1))];
       const tam = 120 + h(10 + k) * 240;
-      const { mesh, farol, casca, fis, surf, solU } = novoPlaneta(tipo, tam, i * 7 + k * 13, false, ATMO_TIPO[tipo] || 0x6fb7ff, '');
+      const { mesh, farol, casca, fis, surf, solU } = novoPlaneta(tipo, tam, i * 7 + k * 13, (tipo === 'gas' || tipo === 'gelo') && h(70 + k) < PS.aneis, ATMO_TIPO[tipo] || 0x6fb7ff, '');
       const atmoR = fis.atmoR;
       const pl = { mesh, farol, casca, surf, atmoR, atmoCor: ATMO_TIPO[tipo] || 0x6fb7ff, gravR: atmoR * 1.3, orbR: 1500 + k * 950 + h(20 + k) * 300, ang: h(30 + k) * 6.28, vel: .008 + h(40 + k) * .02, tamanho: tam, tipo, nome: NOMES[i] + ' ' + 'bcde'[k], yOff: 0, lua: null };
       if (h(50 + k) > .55 && tipo !== 'gas') { // lua com crateras
@@ -556,5 +558,5 @@ const Cosmos = (() => {
     const frac = 1 - altU / Math.max(1, espAtmoU);
     return frac * Utils.clamp((vel - 55) / 90, 0, 1);
   }
-  return { sol, ciclar, alvoAtual: escolherAlvo, fixoAtual: () => fixo, atualizar, contagem, sistemas, visAlvo, pontuar, velAproximacao, CENTRO, corpoProximo, aquecimento };
+  return { cinturao: { n: ROCHAS, d: rocha, raio: 10000 * S, folga: 1500 * S + 240, altura: 450 * S + 240 }, sol, ciclar, alvoAtual: escolherAlvo, fixoAtual: () => fixo, atualizar, contagem, sistemas, visAlvo, pontuar, velAproximacao, CENTRO, corpoProximo, aquecimento };
 })();

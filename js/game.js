@@ -24,7 +24,7 @@ const Jogo = (() => {
     infl = 1, rk = 0, hiper = false, visitados = new Set(), nTr = 0, timer = 30, combo = 0, comboT = 0, impT = 0, tickT = 0, chama = 0, ema = 16.7, pr = Math.min(Cena.prMax, Cena.coarse ? 1.25 : 1.5), tAdj = 0, tUp = 0, Pprev = null, bank = 0, yawAcc = 0, pitchAcc = 0, ctlYaw = 0, ctlPitch = 0, gCarga = 1;
   // ---- 1ª pessoa: câmera com inércia (mola angular) + turbulência; áudio dirigido pelo estado do voo
   const fpQ = new THREE.Quaternion(), fpW = V(), qE = new THREE.Quaternion(), qR = new THREE.Quaternion(), vA = V(), vX = V(), vY = V(), vZ = V(), qJ = new THREE.Quaternion(), eJ = new THREE.Euler(), altRs = {}, audSt = { altRDe: n => altRs[n] };
-  let fpInit = false, turb = 0, bumpT = 3, bumpV = 0, lagYaw = 0, lagPitch = 0, rollS = 0, tTurb = 0;
+  let espDia = 0, fpInit = false, turb = 0, bumpT = 3, bumpV = 0, lagYaw = 0, lagPitch = 0, rollS = 0, tTurb = 0;
   const STORM = { 'Júpiter': 1, Netuno: 1, 'Vênus': .8, Urano: .6, Saturno: .5, Marte: .55, Sol: .7, Terra: .12 };
   let cleanMode = false, autoPilot = false, autoTravel = false, autoTravelT = 0, autoRingMark = 0, autoTarget = null, autoLivre = false, autoBrakeT = 0, autoCancelWarp = false;
   const info = { rho: 1, up: V(), cor: terra.sky, terra: true };
@@ -52,6 +52,7 @@ const Jogo = (() => {
     m4.lookAt(Z0, d, u); return out.setFromRotationMatrix(m4);
   }
   function respawn() { // voando baixo sobre a Terra, já contornando o globo
+    Fenomenos.reiniciar();
     dirC.set(1, 0, 0); pos.copy(CE).addScaledVector(dirC, terra.R + Planetas.alturaTerra(1, 0, 0) + 110);
     olhar(tmp.set(0, 0, -1), dirC, q); camQ.copy(q); fpInit = false; speed = 40; Pprev = null; calor = 0; trilhaReset(); hiper = false;
     nose.set(0, 0, -1).applyQuaternion(q); vel.copy(nose).multiplyScalar(speed);
@@ -132,7 +133,7 @@ const Jogo = (() => {
   // ---- giroscópio: girar o celular gira a nave (como uma janela). Não precisa calibrar.
   // Integra o ÂNGULO de cada leitura do sensor (e não a taxa por quadro): não perde giros rápidos, não depende do FPS do
   // aparelho e a zona morta corta o ruído do sensor parado. Se o aparelho não entrega rotationRate, usa deviceorientation.
-  let gAy = 0, gAp = 0, gT = 0, gVisto = false, gTaxa = false, oT = 0, oOk = false;
+  let gAy = 0, gAp = 0, gT = 0, gVisto = false;
   const D2R = Math.PI / 180, DZ = .012; // zona morta ~0,7°/s
   const angTela = () => ((((screen.orientation && typeof screen.orientation.angle === 'number') ? screen.orientation.angle : (window.orientation || 0)) % 360) + 360) % 360;
   // beta = giro em torno do eixo x do aparelho, gamma = em torno do y (rad). Devolve [giro à esquerda, giro para cima] da TELA.
@@ -142,21 +143,38 @@ const Jogo = (() => {
     if (Math.abs(m[0]) > lim) gAy += m[0]; if (Math.abs(m[1]) > lim) gAp += m[1]; gVisto = true;
   }
   const onMotion = e => {
+    if (oVisto) return; // a atitude absoluta tem prioridade; a taxa só serve de reserva
     const r = e.rotationRate; if (!r || (r.beta == null && r.gamma == null && r.alpha == null)) return;
     const agora = performance.now(); let dt = gT ? (agora - gT) / 1000 : 0; gT = agora;
     if (dt <= 0 || dt > .1) dt = e.interval ? (e.interval > 1 ? e.interval / 1000 : e.interval) : .016;
-    gTaxa = true; somaGiro((+r.beta || 0) * D2R * dt, (+r.gamma || 0) * D2R * dt, dt);
+    somaGiro((+r.beta || 0) * D2R * dt, (+r.gamma || 0) * D2R * dt, dt);
   };
-  const qO = new THREE.Quaternion(), qOa = new THREE.Quaternion(), qOd = new THREE.Quaternion(), eO = new THREE.Euler(), qO1 = new THREE.Quaternion(-Math.SQRT1_2, 0, 0, Math.SQRT1_2);
-  const onOri = e => { // reserva: aparelhos sem rotationRate (usa a diferença entre duas orientações, no referencial do aparelho)
-    if (gTaxa || e.beta == null) return;
-    eO.set(e.beta * D2R, (e.alpha || 0) * D2R, -(e.gamma || 0) * D2R, 'YXZ'); qO.setFromEuler(eO).multiply(qO1);
-    const agora = performance.now(), dt = oT ? Math.min(.1, (agora - oT) / 1000) : 0; oT = agora;
-    if (oOk && dt > 0) { qOd.copy(qOa).conjugate().multiply(qO); if (qOd.w < 0) { qOd.x *= -1; qOd.y *= -1; qOd.z *= -1; qOd.w *= -1; } somaGiro(2 * qOd.x, 2 * qOd.y, dt); }
-    qOa.copy(qO); oOk = true;
+  // Atitude absoluta (deviceorientation): a direção para onde a TRASEIRA do aparelho aponta vira rumo (esquerda/direita) e
+  // elevação (cima/baixo) no mundo. É o mesmo cálculo do DeviceOrientationControls do three.js, igual no Android e no iOS,
+  // e não depende de qual eixo do rotationRate cada navegador chama de beta/gamma (era isso que travava o cima/baixo).
+  const qA = new THREE.Quaternion(), qZ0 = new THREE.Quaternion(), zee = new THREE.Vector3(0, 0, 1), fwd = new THREE.Vector3(), eO = new THREE.Euler(),
+    qO1 = new THREE.Quaternion(-Math.SQRT1_2, 0, 0, Math.SQRT1_2);
+  let hRef = 0, eRef = 0, oRef = false, angAnt = -1, oVisto = false;
+  const wrapPi = a => a - 2 * Math.PI * Math.floor((a + Math.PI) / (2 * Math.PI));
+  const onOri = e => {
+    if (e.beta == null || e.gamma == null) return;
+    if (!oVisto) { oVisto = true; gAy = gAp = 0; }
+    const ang = angTela();
+    eO.set(e.beta * D2R, (e.alpha || 0) * D2R, -e.gamma * D2R, 'YXZ');
+    qA.setFromEuler(eO).multiply(qO1).multiply(qZ0.setFromAxisAngle(zee, -ang * D2R));
+    fwd.set(0, 0, -1).applyQuaternion(qA);
+    const hd = Math.atan2(-fwd.x, -fwd.z), el = Math.asin(Utils.clamp(fwd.y, -1, 1));
+    if (!oRef || ang !== angAnt) { hRef = hd; eRef = el; oRef = true; angAnt = ang; return; }
+    const th = .0012; // ~0,07°: filtra o ruído do sensor sem perder giros lentos (a referência só avança quando passa disso)
+    let dH = wrapPi(hd - hRef); const dE = el - eRef;
+    if (Math.abs(fwd.y) > .94) hRef = hd; // olhando quase reto para cima/baixo o rumo é instável: não gira por ele
+    else if (Math.abs(dH) > th) { gAy += dH; hRef = hd; }
+    if (Math.abs(dE) > th) { gAp += dE; eRef = el; }
+    gVisto = true;
   };
-  const giroEscuta = on => { const f = on ? addEventListener : removeEventListener; f('devicemotion', onMotion); f('deviceorientation', onOri); gAy = gAp = 0; gT = oT = 0; oOk = false; };
-  document.addEventListener('visibilitychange', () => { gT = oT = 0; oOk = false; gAy = gAp = 0; });
+  const giroEscuta = on => { const f = on ? addEventListener : removeEventListener; f('devicemotion', onMotion); f('deviceorientation', onOri); gAy = gAp = 0; gT = 0; oRef = false; oVisto = false; };
+  document.addEventListener('visibilitychange', () => { gT = 0; oRef = false; gAy = gAp = 0; });
+  addEventListener('orientationchange', () => { oRef = false; });
   async function giroLigar(on) {
     if (!on) { giroEscuta(false); cfg.giro = false; return false; }
     if (typeof DeviceMotionEvent === 'undefined' && typeof DeviceOrientationEvent === 'undefined') { Boosts.mostrar('giroscópio indisponível neste aparelho'); return false; }
@@ -164,7 +182,7 @@ const Jogo = (() => {
       const pedir = typeof DeviceMotionEvent !== 'undefined' && DeviceMotionEvent.requestPermission ? DeviceMotionEvent : typeof DeviceOrientationEvent !== 'undefined' && DeviceOrientationEvent.requestPermission ? DeviceOrientationEvent : null;
       if (pedir && await pedir.requestPermission() !== 'granted') { Boosts.mostrar('permissão do giroscópio negada'); return false; } // iPhone/iPad: precisa de um toque
     } catch (_) { Boosts.mostrar('não foi possível ativar o giroscópio'); return false; }
-    gVisto = false; gTaxa = false; giroEscuta(true); cfg.giro = true;
+    gVisto = false; giroEscuta(true); cfg.giro = true;
     setTimeout(() => { if (cfg.giro && !gVisto) Boosts.mostrar('o giroscópio não respondeu (precisa de HTTPS e de uma aba em foco)'); }, 2500);
     return true;
   }
@@ -313,7 +331,7 @@ const Jogo = (() => {
     $('n').textContent = count; Boosts.mostrar(txt); AudioFX.nivel();
   }
   function aoAtravessar(r, frac) {
-    const nivel0 = Math.floor(count / 10), tr = r.tier, pts = Aneis.PTS[tr] * Boosts.usarX2(), antes = count, perfeito = frac < .12; // centro de verdade: raro
+    const nivel0 = Math.floor(count / 10), tr = r.tier, pts = Math.round(Aneis.PTS[tr] * Boosts.usarX2() * Fenomenos.fx.aneis), antes = count, perfeito = frac < .12; // centro de verdade: raro
     combo = comboT > 0 ? combo + 1 : 1; comboT = 5;
     timer = Math.min(40, timer + Math.max(2.5, 6 - nivel0 * .35) * (1 + .3 * tr) + (perfeito ? 1.5 : 0)); // anel difícil dá mais tempo; no centro, mais ainda
     count += pts + (combo % 5 === 0 ? 1 : 0) + (perfeito ? 1 : 0);
@@ -431,6 +449,7 @@ const Jogo = (() => {
     nose.set(0, 0, -1).applyQuaternion(q); upV.set(0, 1, 0).applyQuaternion(q);
     info.rho = P.rho0 * Math.exp(-alt / (P.H * 4)); info.cor = P.sky; info.terra = P === terra; info.up.copy(radial);
     const esp = Espaco.atualizar(dt, pos.x, pos.z, P === terra ? alt / Config.bloco : 1e5, 0, t, info);
+    espDia = esp.dia;
     boostSeg = (boost && livre && !hiper && (!autoPilot || autoTravel)) ? boostSeg + dt : 0;
     if (!hiper && boost && livre && boostSeg >= Config.warpCarga) { hiper = true; speed = Math.max(speed, 400); AudioFX.warpIn(); elFlash.style.opacity = .6; Boosts.mostrar('hipervelocidade'); }
     const cancelarDobra = autoCancelWarp;
@@ -443,7 +462,7 @@ const Jogo = (() => {
     }
     travado = hiper; pousado = false;
     if (started && !hiper) { // relógio: cada anel dá tempo; sem tempo, recomeça
-      timer -= dt * (1 + sunHeat * 1.6); impT -= dt; comboT = Math.max(0, comboT - dt); if (!comboT) combo = 0;
+      timer -= dt * (1 + sunHeat * 1.6) * Fenomenos.fx.dil; impT -= dt; comboT = Math.max(0, comboT - dt * Fenomenos.fx.dil); if (!comboT) combo = 0;
       if (timer < 8 && timer > 0) { tickT -= dt; if (tickT <= 0) { tickT = timer < 4 ? .4 : .8; AudioFX.tick(); Feedback.tique(timer < 4); } }
       if (timer <= 0) fim();
     }
@@ -461,8 +480,8 @@ const Jogo = (() => {
     } else {
       // física arcade leve: subir cansa, mergulhar acelera; o ar puxa para o cruzeiro; o propulsor é forte
       const d = pd, grav = (6 + P.g * .6) * (P.R / d) * (P.R / d) * (1 - Utils.suave(P.R * 2, P.R * 5, alt));
-      speed += -radial.dot(nose) * grav * (Boosts.tem('leve') ? .5 : 1) * dt;
-      speed += (40 - speed) * (.12 + 1.1 * Math.min(1, rho)) * (boost ? .25 : 1) * dt;
+      speed += -radial.dot(nose) * grav * Fenomenos.fx.grav * (Boosts.tem('leve') ? .5 : 1) * dt;
+      speed += (40 - speed) * (.12 + 1.1 * Math.min(1, rho)) * Fenomenos.fx.arrasto * (boost ? .25 : 1) * dt;
       if (boost) speed += (45 + 60 * (1 - Math.min(1, rho))) * (Boosts.tem('nitro') ? 1.5 : 1) * dt;
       const vmax = rho > .05 ? Config.velMax : Config.velMaxEspaco;
       speed = Utils.clamp(speed, Config.velMin, boost ? vmax : Math.max(100, speed));
@@ -492,6 +511,18 @@ const Jogo = (() => {
           if (nose.dot(dirC) < .05) giro(Xa, 1.5 * dt); // o nariz sobe sozinho: não cava o chão
         }
       }
+    }
+    { // fenômenos: buraco de minhoca, estilingue, vento solar, cinturões, cometas/asteroides, eventos cósmicos
+      const fen = Fenomenos.atualizar(dt, t, { pos, prev, nose, speed, hiper, P, alt, rho, corpos, started, dia: espDia, ema, boost });
+      if (fen.speedAdd) speed = Math.min(speed + fen.speedAdd, Config.velMaxEspaco * 1.35);
+      if (fen.speedMul !== 1) speed *= fen.speedMul;
+      pos.addScaledVector(fen.push, dt);
+      if (fen.giro) { q.premultiply(fen.giro).normalize(); nose.set(0, 0, -1).applyQuaternion(q).normalize(); }
+      if (fen.salto) { prev.copy(pos); Pprev = null; camQ.copy(q); fpInit = false; trilhaReset(); vel.copy(nose).multiplyScalar(speed); if (!hiper) Aneis.reiniciar(pos, vel); }
+      if (fen.perdeCombo) { combo = 0; comboT = 0; }
+      if (fen.dano) { if (Boosts.consumirEscudo()) Boosts.mostrar('ESCUDO ABSORVEU O IMPACTO'); else timer -= fen.dano; }
+      if (fen.drena) { if (Boosts.consumirEscudo()) Boosts.mostrar('RADIAÇÃO DRENOU O ESCUDO'); else if (count > 0) { count--; $('n').textContent = count; Boosts.mostrar('radiação · -1 ponto'); } }
+      if (fen.bonus) bonus(fen.bonus.txt, fen.bonus.n);
     }
     if (autoPilot && autoTravel && !hiper && autoTarget && autoTravelT > 8 && pos.distanceTo(autoTarget.pos) < (autoTarget.chegada || 2500) + 3500) {
       autoTravel = false; autoTravelT = 0; autoRingMark = count; autoTarget = Cosmos.ciclar(pos);
@@ -555,11 +586,11 @@ const Jogo = (() => {
     Bots.atualizar(dt, t, pos); if ((++rk & 15) === 0) { const peq = innerHeight < 480 || innerWidth < 640; rankEl.style.fontSize = peq ? '10px' : '12px'; rankEl.style.top = 'calc(env(safe-area-inset-top,0px) + ' + (peq ? 88 : 118) + 'px)'; rankEl.innerHTML = Bots.placar(count, peq ? 5 : 9); }
     bank += (Utils.clamp(dt > 0 ? yawAcc / dt * .22 : 0, -.7, .7) - bank) * Math.min(1, 5 * dt);
     if (dt > 0) { ctlYaw += (Utils.clamp(yawAcc / dt, -3, 3) - ctlYaw) * Math.min(1, 10 * dt); ctlPitch += (Utils.clamp(pitchAcc / dt, -3, 3) - ctlPitch) * Math.min(1, 10 * dt); gCarga += (1 + Utils.clamp(Math.abs(ctlPitch) * speed / 70, 0, 6) - gCarga) * Math.min(1, 4 * dt); }
-    atualizarCamera(dt); trilha(dt, boost, hiper);
+    atualizarCamera(dt); trilha(dt, boost || Fenomenos.fx.esticar > .3, hiper);
     const cargaAtual = hiper ? 1 : (boost && livre ? Utils.clamp(boostSeg / Config.warpCarga, 0, 1) : 0);
     if (Terreno.atualizar) Terreno.atualizar(t * .001, { boost, hiper, carga: cargaAtual, calor, frac: hiper ? Utils.clamp(speed / Config.warpVel, 0, 1) : Utils.clamp(speed / Config.velMaxEspaco, 0, 1) });
     Feedback.seq(count % Config.aneisParaBoost, Config.aneisParaBoost, combo); rV.set(1, 0, 0).applyQuaternion(cam.quaternion); Feedback.vento(Aneis.ventoF, vtmp.dot(rV));
-    cam.fov += ((hiper ? 100 : 70 + (speed - 24) * .22 + (cfg.fp ? 12 : 0)) - cam.fov) * Math.min(1, 3 * dt); cam.updateProjectionMatrix();
+    cam.fov += ((hiper ? 100 : 70 + (speed - 24) * .22 + (cfg.fp ? 12 : 0) + Fenomenos.fx.esticar * 14) - cam.fov) * Math.min(1, 3 * dt); cam.updateProjectionMatrix();
     // HUD
     if (hiper) { setT($('sp'), (speed / Config.warpVel).toFixed(1) + 'c'); setT($('un'), 'luz'); }
     else { setT($('sp'), Math.round(speed * 3.6 / 1.5)); setT($('un'), 'km/h'); }

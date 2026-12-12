@@ -36,7 +36,7 @@ Abrir o `index.html` direto (`file://`) também funciona, mas ícones e manifest
 No celular um dedo mira e o outro segura o foguete (os toques são independentes). O celular vibra ao passar nos anéis (dá para desligar nas opções). As preferências ficam salvas no aparelho.
 
 ### Giroscópio (celular)
-Ative em **⟲** ou nas opções. Girar o aparelho gira a nave, como uma janela: virar para os lados faz curva, inclinar o topo para cima/baixo sobe/desce. Usa a velocidade de rotação, então não precisa calibrar. Há sensibilidade e "inverter vertical" nas opções. No iPhone/iPad o sistema pede permissão ao tocar no botão. O giroscópio só funciona em **HTTPS** (ou localhost).
+Ative em **⟲** ou nas opções. Girar o aparelho gira a nave, como uma janela: virar para os lados faz curva, inclinar o topo para cima/baixo sobe/desce. Usa a orientação absoluta do aparelho (rumo e elevação para onde a traseira aponta), igual no Android e no iOS, então inclinar para cima/baixo e virar para os lados funcionam juntos e não precisa calibrar (a taxa de rotação só é usada se o aparelho não tiver orientação). Há sensibilidade e "inverter vertical" nas opções. No iPhone/iPad o sistema pede permissão ao tocar no botão. O giroscópio só funciona em **HTTPS** (ou localhost).
 
 ### Indicadores visuais (sempre ligados)
 Os **indicadores visuais** aparecem sempre, com ou sem som: tremida de câmera em impactos e acertos, pulso colorido no anel ao passar (cor = dificuldade, texto só em PERFEITO raro ou marco de combo), flash vermelho nas bordas ao errar, bater ou quando o tempo está acabando (junto do "tic-tac"), bolinhas da sequência até o próximo boost com barra de combo, anel de carga da hipervelocidade e brilho na borda para o lado em que o vento empurra.
@@ -160,3 +160,17 @@ Tudo continua sintetizado em tempo real (sem arquivos). As emissões espaciais s
 - A vista segue o nariz por uma **mola angular** (atraso e leve overshoot), com rolagem para dentro da curva, em vez de girar de uma vez; o retículo mostra para onde o nariz aponta.
 - **Turbulência** (ar denso e rápido, tempestades dos mundos, chuva/neve, rajadas, térmicas perto do chão, calor, motor) balança a câmera e gera solavancos aleatórios, sincronizados com som e com a cabine.
 - Peças da cabine se mexem: manche e manete chacoalham, telas e lâmpadas vibram soltas, um pingente pendurado no espelho balança, o HUD vibra junto da canopy. Em 3ª pessoa a nave também treme.
+
+
+## Fenômenos espaciais — `js/fenomenos.js`
+Tudo escalar e barato (sem n-corpos). O jogo chama `Fenomenos.atualizar()` uma vez por quadro; eventos têm duração fixa e tempo de espera (maior no celular), e não disparam se o quadro estiver lento.
+
+- **Buraco de minhoca**: disco com torção de UV + poucas partículas em espiral. Surge na rota de hipervelocidade ou perto de mundos massivos. Ao cruzar: flash, tremida, varredura de filtro e estalo. Resultado sorteado: saída com vetor alterado, **bolsão de universo**, saída em **outro sistema estelar** ou dano leve (o escudo absorve).
+- **Viagem entre universos**: 4 bolsões de 75 s (60 s no celular) com regra no HUD e tinta de paleta: ESPELHO (gravidade invertida), PLUMA (gravidade ¼, pouco arrasto), OURO (anéis ×3, gravidade ×1,6), MELAÇO (arrasto ×2,6, anéis ×2). O rádio troca de sintonia. Editar em `BOLSOES`.
+- **Estilingue gravitacional**: raspando a borda externa de um mundo (rente, não mergulhando) soma impulso tangencial proporcional à gravidade, estica o rastro e abre o campo de visão; ao sair mostra o bônus em km/h.
+- **Vento solar / pressão de radiação**: vetor calculado pelo ângulo entre a proa e a estrela (vento de cauda empurra mais), com picos nas tempestades; vinheta quente, borda do lado do empurrão e partículas recicladas.
+- **Cinturões de radiação** (Júpiter, Saturno, Urano; Terra só com ruído no rádio): névoa translúcida; dentro, drenam o escudo ou 1 ponto a cada poucos segundos e injetam chiado no rádio.
+- **Cometas e asteroides**: 2 cometas com cauda apontando para longe do Sol e o cinturão de asteroides com colisão por esfera: desvio de rota e perda de combo (sem física de fragmentos). Desligado em hipervelocidade.
+- **Dilatação do tempo**: em hipervelocidade ou colado a um mundo massivo/ao Sol o relógio e o combo correm até 22% mais devagar (aviso no HUD; o cockpit não muda).
+- **Eventos cósmicos**: tempestade solar (14 s), chuva de meteoros (10 s) e flash distante (3 s), com intervalo de 45–90 s (60–115 s no celular).
+- **Sistemas estelares leves**: 5 sistemas distantes definidos por `SIS_LEVES` em `js/cosmos.js` (cor da estrela, nº de planetas, chance de anel nos gigantes), acessíveis pela dobra ou por buraco de minhoca.

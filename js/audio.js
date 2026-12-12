@@ -461,6 +461,19 @@ const AudioFX = (() => {
       if (fp) { chacoalhar(1); setTimeout(() => rangido(1), 70); setTimeout(() => rangido(.7), 330); } },
     falha() { if (!pronta()) return; const t = ctx.currentTime; pip(busFx, t, 440, 55, 1, .14, 'sawtooth', .01); pip(busFx, t + .15, 330, 40, 1.1, .1, 'sawtooth', .01); pip(busExt, t, 80, 26, 1.4, .35, 'sine', .01); [0, .3, .6].forEach(k => bip(880, .14, .06, busFx, k, 'triangle')); },
     trovão: trovao,
+    // ---- fenômenos espaciais (procedurais)
+    wormhole(fase) { if (!pronta()) return; const t = ctx.currentTime;
+      if (fase === 'surge') { sopro(busExt, t, B.rosa, 1.6, 260, 620, 6, .05, 'bandpass', .4); pip(busFx, t, 180, 360, 1.2, .05, 'triangle', .5); }
+      else if (fase === 'entra') { // varredura de filtro subindo e estalo no corte
+        sopro(busExt, t, B.rosa, .5, 180, 7200, 3.2, .34, 'bandpass', .3); pip(busExt, t, 55, 640, .5, .2, 'sawtooth', .3);
+        sopro(busFx, t + .5, B.branco, .09, 5200, 900, 1.1, .3, 'bandpass', .001); pip(busExt, t + .5, 120, 30, .35, .3, 'sine', .002); }
+      else { sopro(busExt, t, B.rosa, .9, 7000, 220, 2.4, .26, 'bandpass', .01); pip(busExt, t, 900, 70, .8, .14, 'sawtooth', .01); } },
+    estilingue() { if (!pronta()) return; const t = ctx.currentTime; sopro(busExt, t, B.rosa, .9, 400, 3200, 1.6, .2, 'bandpass', .12); pip(busExt, t, 90, 240, .7, .1, 'sawtooth', .2); },
+    radioRuido(f = 1) { if (!pronta() || !R.on) return; sopro(busRadio, ctx.currentTime, B.rosa, .3 + .25 * f, 3400, 700, .6, .1 * Math.min(1.4, f), 'bandpass', .004); },
+    cosmico(tipo) { if (!pronta()) return; const t = ctx.currentTime;
+      if (tipo === 'tempestade') { sopro(busExt, t, B.marrom, 2.2, 140, 50, .8, .3, 'lowpass', .6); pip(busExt, t, 70, 40, 2, .16, 'sine', .5); }
+      else if (tipo === 'flash') { pip(busExt, t, 300, 38, .6, .22, 'sine', .005); sopro(busFx, t, B.branco, .15, 3000, 400, 1, .12, 'bandpass', .004); }
+      else sopro(busFx, t, B.branco, .35, 6000, 1800, 2, .07, 'bandpass', .02, (Math.random() * 2 - 1) * .8); },
     // ---- rádio
     radioLigar(v) { R.on = v === undefined ? !R.on : !!v; salvaRadio(); R.mostrarT = 4; if (pronta()) { pulsoEstatico(true); } return R.on; },
     radioProcurar(dir) { const e = vizinha(dir); R.modo = 'manual'; R.alvo = e.lf; R.mostrarT = 4; if (pronta()) pulsoEstatico(false); return e; },

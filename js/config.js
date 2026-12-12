@@ -15,7 +15,7 @@ const Config = {
   atmoFogo: 120,
   aneisParaBoost: 5,
   // dobra espacial (velocidade da luz)
-  warpVel: 48000, warpCarga: 1, nSistemas: 4,
+  warpVel: 48000, warpCarga: 1, nSistemas: 6,
   // escala real proporcional (modelo planetário jogável, geocêntrico):
   // diâmetros em proporção real entre si, distâncias em proporção real
   // entre si (1 UA = 4000 u). Tamanhos exagerados ~47x frente às distâncias
