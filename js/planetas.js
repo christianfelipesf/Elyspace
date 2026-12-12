@@ -47,10 +47,11 @@ if(uK<.5){
 float nl=dot(Nm,L),dif=clamp((nl+.06)/1.06,0.,1.);dif=mix(dif,floor(dif*3.+.5)/3.,.55)*sh; // iluminação em faixas (cartoon)
 float rim=pow(1.-max(dot(N,V),0.),3.);
 float night=1.-smoothstep(-.12,.2,nl); // 0 dia .. 1 noite
-vec3 c=col*(dif*1.1+.04)+col*(vec3(.045,.055,.09)+uAtm*.2*uAtmI)*night+uAtm*rim*(dif+night*.35)*uAtmI*.45;
+vec3 c=col*(dif*1.1+.04)+col*(vec3(.045,.055,.09)+uAtm*.2*uAtmI)*night+uAtm*rim*(dif+night*.35)*uAtmI*.7;
 c+=spec*pow(max(dot(reflect(-L,Nm),V),0.),50.)*dif*.7;c+=em*vec3(1.,.4,.1)*1.3;
 c+=lights*(1.-smoothstep(-.08,.14,nl))*vec3(1.,.78,.4)*1.5;
-c=mix(c,uHaze,clamp(1.-exp(-dist*uHazeK),0.,1.)); // névoa do ar: dá profundidade ao horizonte
+float hz=clamp(1.-exp(-dist*uHazeK),0.,1.);hz=max(hz,pow(1.-max(dot(N,V),0.),4.)*clamp(uHazeK*16000.,0.,1.)*.85); // névoa do ar; rente ao horizonte o chão se dissolve na bruma
+c=mix(c,uHaze,hz);
 gl_FragColor=vec4(c,uVis);}`;
   // Atmosfera: o brilho depende da distância entre o raio visual e o centro do planeta (b): máximo rente ao horizonte do planeta
   // e zero no topo da atmosfera. Assim a borda externa nunca aparece, por menos faces que a casca tenha (sem contorno poligonal).
@@ -61,10 +62,11 @@ void main(){vec3 V=normalize(cameraPosition-vW),d=-V,oc=cameraPosition-vC;
 float tca=-dot(oc,d),b=tca>0.?length(oc+d*tca):length(oc);
 vec3 N=normalize(cameraPosition+d*max(tca,0.)-vC);
 float t=clamp((b-uR)/(uTop-uR),0.,1.);
-float fF=pow(1.-t,1.6),fD=pow(1.-abs(dot(normalize(vW-vC),V)),2.4);
+float k=max(b-uR,0.)/(uTop-uR),fF=.4*pow(1.-t,1.6)+.7*exp(-k/.1),fD=pow(1.-abs(dot(normalize(vW-vC),V)),2.4);
 float f=mix(fD,fF,smoothstep(-.05*uR,.05*uR,tca));
 float nl=dot(N,normalize(uSol)),l=clamp(nl*1.2+.45,0.,1.),tw=exp(-pow(nl*3.5,2.));
-float a=f*uInt*(.3+.7*l+.35*tw);vec3 c=mix(uCor*(.45+.75*l),vec3(1.,.5,.2),tw*.45);gl_FragColor=vec4(c,a*uVis);}`;
+float a=f*uInt*(.3+.7*l+.35*tw);vec3 c=mix(uCor*(.45+.75*l),vec3(1.,.5,.2),tw*.45);c=mix(c,vec3(1.,.96,.88),exp(-k/.04)*.35*l); // halo largo + linha luminosa rente ao horizonte, mais branca no lado do sol
+gl_FragColor=vec4(c,a*uVis);}`;
 
   const C = (r, g, b) => new THREE.Color(r, g, b);
   // k: 0 oceano · 1 rocha · 2 gás/gelo · 3 lava

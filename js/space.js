@@ -47,11 +47,16 @@ c=mix(c,vec3(.45,.1,0.),(1.-smoothstep(.2,.34,vn(N*7.+3.+t*.4)))*.55);c*=.6+.55*
 
   // Domo do céu: gradiente zênite→horizonte, brilho do sol, crepúsculo; só aparece dentro de uma atmosfera
   const domo = new THREE.Mesh(new THREE.SphereGeometry(cam.far * .9, 24, 16), new THREE.ShaderMaterial({ side: THREE.BackSide, transparent: true, depthWrite: false, fog: false,
-    uniforms: { uUp: { value: new THREE.Vector3(0, 1, 0) }, uSun: { value: new THREE.Vector3(0, 1, 0) }, uA: { value: 0 }, uDay: { value: 1 }, uTop: { value: new THREE.Color() }, uHor: { value: new THREE.Color() } },
+    uniforms: { uUp: { value: new THREE.Vector3(0, 1, 0) }, uSun: { value: new THREE.Vector3(0, 1, 0) }, uA: { value: 0 }, uDay: { value: 1 }, uDip: { value: 0 }, uTop: { value: new THREE.Color() }, uHor: { value: new THREE.Color() } },
     vertexShader: 'varying vec3 vD;void main(){vD=position;gl_Position=projectionMatrix*viewMatrix*vec4(position+cameraPosition,1.);}',
-    fragmentShader: `precision highp float;uniform vec3 uUp,uSun,uTop,uHor;uniform float uA,uDay;varying vec3 vD;
+    fragmentShader: `precision highp float;uniform vec3 uUp,uSun,uTop,uHor;uniform float uA,uDay,uDip;varying vec3 vD;
 void main(){vec3 d=normalize(vD);float h=dot(d,uUp),s=max(dot(d,uSun),0.);
+float x=asin(clamp(h,-1.,1.))+uDip; // altura angular acima do horizonte REAL: o planeta é curvo, então o horizonte fica abaixo de h=0
 vec3 c=mix(uHor,uTop,pow(clamp(h,0.,1.),.55));c=mix(c,uHor*.6,smoothstep(0.,-.35,h));
+float band=exp(-max(x,0.)/.1)*smoothstep(-.02,0.,x);
+c=mix(c,mix(uHor,vec3(1.,.96,.88),.4)*(1.+.35*uDay),band*.7); // bruma luminosa rente ao horizonte
+c+=vec3(1.,.5,.25)*band*pow(s,2.)*.5*uDay; // espalhamento: mais quente do lado do sol
+c+=vec3(1.,.97,.9)*exp(-pow(x/.012,2.))*.22*uDay; // fio de luz no limite do planeta
 float tw=(1.-smoothstep(0.,.4,abs(dot(uUp,uSun))))*uA;
 c+=vec3(1.,.5,.2)*tw*pow(s,3.)*.8*pow(1.-abs(h),2.);c+=vec3(1.,.85,.6)*pow(s,24.)*.6*uDay;
 gl_FragColor=vec4(c,uA);}` }));
@@ -107,7 +112,7 @@ gl_FragColor=vec4(c,uA);}` }));
       domo.material.uniforms.uTop.value.copy(TOPN).lerp(tdia, dia); domo.material.uniforms.uHor.value.copy(HORN).lerp(hdia, dia);
       if (noTerra) { domo.material.uniforms.uTop.value.lerp(cGr, climaA * .6 * dia); domo.material.uniforms.uHor.value.lerp(cGr, climaA * .6 * dia); }
       domo.material.uniforms.uUp.value.copy(corpo.up); domo.material.uniforms.uSun.value.copy(sdc);
-      domo.material.uniforms.uA.value = atm; domo.material.uniforms.uDay.value = dia; domo.visible = atm > .01;
+      domo.material.uniforms.uA.value = atm; domo.material.uniforms.uDay.value = dia; domo.material.uniforms.uDip.value = corpo.dip || 0; domo.visible = atm > .01;
       Planetas.uHaze.value.copy(domo.material.uniforms.uHor.value); Planetas.uHazeK.value = atm * .00005;
     } else { domo.visible = false; Planetas.uHazeK.value = 0; }
     scene.fog.color.copy(ceu);

@@ -16,6 +16,18 @@ const Cosmos = (() => {
     g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
     return new THREE.CanvasTexture(c);
   }
+  // Brilho distante dos planetas: UMA textura grande e suave, compartilhada. Antes era 128 px esticados dezenas de vezes
+  // e a interpolação mostrava o contorno do disco em segmentos retos (poligonal). Aqui a queda é suave até zero na borda.
+  let _texFarol = null;
+  function telaFarol() {
+    if (_texFarol) return _texFarol;
+    const s = 512, c = document.createElement('canvas'); c.width = c.height = s;
+    const g = c.getContext('2d'), gr = g.createRadialGradient(s / 2, s / 2, 0, s / 2, s / 2, s / 2);
+    for (let i = 0; i <= 32; i++) { const r = i / 32, a = Math.pow(1 - r, 2.6) * (1 - Math.pow(r, 6)); gr.addColorStop(r, 'rgba(255,255,255,' + (.9 * a).toFixed(4) + ')'); }
+    g.fillStyle = gr; g.fillRect(0, 0, s, s);
+    _texFarol = new THREE.CanvasTexture(c); _texFarol.generateMipmaps = false; _texFarol.minFilter = THREE.LinearFilter;
+    return _texFarol;
+  }
   // Granulação estelar compartilhada (multiplica a cor da estrela)
   function telaGranulo() {
     const s = 128, cv = document.createElement('canvas');
@@ -201,7 +213,7 @@ const Cosmos = (() => {
       for (let vi = 0; vi < uvA.count; vi++) uvA.setX(vi, (Math.hypot(psA.array[vi * 3], psA.array[vi * 3 + 1]) - ri) / (ro - ri));
       mesh.add(anel); anel.rotation.x = 1.2;
     }
-    const farol = new THREE.Sprite(new THREE.SpriteMaterial({ map: telaRadial('rgba(255,255,255,.85)'), transparent: true, opacity: .45, fog: false, depthWrite: false }));
+    const farol = new THREE.Sprite(new THREE.SpriteMaterial({ map: telaFarol(), color: new THREE.Color(atmoCor || 0xffffff).lerp(new THREE.Color(1, 1, 1), .45), transparent: true, opacity: .45, fog: false, depthWrite: false }));
     farol.scale.set(tam * 10, tam * 10, 1); grupo.add(farol);
     return { mesh, farol, casca, fis, surf: tam, solU };
   }
