@@ -16,10 +16,14 @@ const Espaco = (() => {
     for (const [o, c] of stops) gr.addColorStop(o, c);
     g.fillStyle = gr; g.fillRect(0, 0, 128, 128); return new THREE.CanvasTexture(cv);
   }
-  // Sol de verdade: esfera de plasma num ponto real do espaço (órbita geocêntrica do ciclo dia/noite). Dá para voar até ele.
+  // Sol de verdade: esfera de plasma a 1 UA (215 raios solares: 0,53° no céu, como na vida real). Dá para voar até ele.
+  // Os planetas orbitam o Sol (ver Cosmos). O dia/noite é a ROTAÇÃO DA TERRA: perto dela, o sistema solar inteiro gira em
+  // volta do eixo da Terra (é o que se vê daqui). Longe da Terra o giro para e tudo fica parado nas suas órbitas.
   const RSOL = Config.solR, DSOL = Config.solDist, CEN = new THREE.Vector3(0, Mundo_Gen.SEA * Mundo_Gen.B - Config.terraR, 0);
-  const dirSol = h => new THREE.Vector3(Math.cos(h) * .9, Math.sin(h), .3).normalize();
-  const solPos = CEN.clone().addScaledVector(dirSol(.3), DSOL), solPrev = solPos.clone(), solV = new THREE.Vector3();
+  const EIXO = new THREE.Vector3(0, 0, 1), DECL = .29; // eixo da Terra e declinação do Sol (~17°)
+  const S0 = new THREE.Vector3(Math.cos(DECL), 0, Math.sin(DECL)); // direção Terra→Sol sem a rotação do dia
+  const qDia = new THREE.Quaternion().setFromAxisAngle(EIXO, .3);
+  const solPos = CEN.clone().addScaledVector(S0.clone().applyQuaternion(qDia), DSOL), solPrev = solPos.clone(), solV = new THREE.Vector3();
   const solMesh = new THREE.Mesh(new THREE.SphereGeometry(RSOL, 64, 40), new THREE.ShaderMaterial({ uniforms: { uT: Planetas.uT }, fog: false,
     vertexShader: 'varying vec3 vP,vW;void main(){vP=position;vW=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(vW,1.);}',
     fragmentShader: `precision highp float;uniform float uT;varying vec3 vP,vW;
@@ -86,11 +90,13 @@ gl_FragColor=vec4(c,uA);}` }));
   }
 
   function atualizar(dt, px, pz, pyM, yaw, t, corpo) {
-    hora += dt * 6.283 / 1500;
+    // a Terra só "gira" (dia/noite) para quem está perto dela; no espaço profundo o céu fica parado
+    const fDia = 1 - Utils.suave(Config.terraR * 2.5, Config.terraR * 6, cam.position.distanceTo(CEN));
+    hora += dt * 6.283 / 1500 * fDia; qDia.setFromAxisAngle(EIXO, hora);
     proxClima -= dt;
     if (proxClima <= 0) { climaT = climaT > 0 ? 0 : .4 + Math.random() * .6; proxClima = 40 + Math.random() * 60; }
     climaA += (climaT - climaA) * Math.min(1, .4 * dt);
-    const sa = Math.sin(hora), cp = cam.position, sd = dirSol(hora);
+    const sa = Math.sin(hora), cp = cam.position, sd = S0.clone().applyQuaternion(qDia);
     solPrev.copy(solPos); solPos.copy(CEN).addScaledVector(sd, DSOL); if (dt > 0) solV.copy(solPos).sub(solPrev).multiplyScalar(1 / dt); solMesh.position.copy(solPos);
     const sdc = new THREE.Vector3().copy(solPos).sub(cp).normalize(), dSol = cp.distanceTo(solPos); // direção do Sol vista de onde você está
     // Céu depende do corpo mais próximo: densidade do ar (rho) e posição do sol no local
@@ -133,5 +139,5 @@ gl_FragColor=vec4(c,uA);}` }));
     Clima.atualizar(dt, alvoClima, fria && alvoClima > .02, cp, t);
     return { espacial, dia, clarão };
   }
-  return { atualizar, nuvensQ, solPos, solV, solMesh, RSOL, DSOL };
+  return { atualizar, nuvensQ, solPos, solV, solMesh, RSOL, DSOL, qDia, S0, EIXO, CEN };
 })();
