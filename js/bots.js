@@ -114,7 +114,7 @@ const Bots = (() => {
         }
         tmp.addScaledVector(av, 1.5).normalize();
         b.nose.lerp(tmp, Math.min(1, 3 * dt)).normalize();
-        b.vel = Math.min(Math.max(b.vel, 400) * Math.exp(1.3 * dt), Utils.clamp(alt * .9, 240, 15000));
+        b.vel = Math.min(Math.max(b.vel, 400) * Math.exp(1.3 * dt), Utils.clamp(alt * .9, 240, 40000));
         b.pos.addScaledVector(b.nose, b.vel * dt);
         for (const o of C.corpos) { if (o === c) continue; tmp2.copy(b.pos).sub(o.mesh.position); const l = tmp2.length(); if (l < o.R + 60) b.pos.copy(o.mesh.position).addScaledVector(tmp2.multiplyScalar(1 / l), o.R + 60); } // nunca atravessa um mundo
         if (alt < Math.max(500, c.R * .2)) coletar(b, c);

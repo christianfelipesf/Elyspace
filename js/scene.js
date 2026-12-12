@@ -15,7 +15,7 @@ const Cena = (() => {
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(CEU);
   scene.fog = new THREE.Fog(CEU.getHex(), 250, 1000); // visibilidade aberta na base
-  const cam = new THREE.PerspectiveCamera(70, vp.w / vp.h, 1, 1000000);
+  const cam = new THREE.PerspectiveCamera(70, vp.w / vp.h, 1, Config.camLonge);
   cam.rotation.order = 'YXZ';
   const ajustar = () => { const { w, h } = viewport(); ren.setSize(w, h); cam.aspect = w / h; cam.updateProjectionMatrix(); };
   addEventListener('resize', ajustar);

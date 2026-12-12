@@ -16,10 +16,13 @@ const Config = {
   aneisParaBoost: 5,
   // dobra espacial (velocidade da luz)
   warpVel: 48000, warpCarga: 1, nSistemas: 6,
-  // escala real proporcional (modelo planetário jogável, geocêntrico):
-  // diâmetros em proporção real entre si, distâncias em proporção real
-  // entre si (1 UA = 4000 u). Tamanhos exagerados ~47x frente às distâncias
-  // para os planetas continuarem visitáveis — as RAZÕES são as reais.
+  // ESCALA (modelo jogável, geocêntrico):
+  // · tamanhos: diâmetros dos planetas, luas e planetas-anões em proporção REAL entre si (Terra R 2400 u = 6371 km);
+  //   o Sol é o maior corpo de longe (R 60 000 u, 25 Terras; o real seria 109 — encolhido para caber no céu);
+  // · distâncias: comprimidas, mas na ORDEM real e com folga entre as órbitas (nenhum mundo encosta no outro);
+  // · naves e estações: escala humana (a nave tem ~3 u; a estação ~45 u, como a ISS frente a uma nave pequena).
   empuxo: 70, arrasto: .0018, sustent: 2.2,
-  terraR: 2400, au: 19200, kmU: 2400 / 6371,
+  terraR: 2400, kmU: 2400 / 6371,
+  solR: 60000, solDist: 600000, // raio do Sol e raio do caminho dele em volta da Terra (ciclo dia/noite)
+  camLonge: 3000000, // alcance da câmera: enxerga o sistema inteiro e as estrelas vizinhas
 };
