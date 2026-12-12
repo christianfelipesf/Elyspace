@@ -59,11 +59,15 @@ Cada anel vira a normal para acompanhar o caminho da cadeia (média da direção
 
 ## Escala do espaço
 
-O espaço é um modelo jogável centrado na Terra, com proporções coerentes:
+O espaço é um modelo jogável **heliocêntrico**, com proporções coerentes:
 
-- **Tamanhos reais entre si**: diâmetros de planetas, luas e planetas-anões na proporção real (Terra = 2400 u = 6371 km). Júpiter tem 11 Terras de raio, a Lua pouco mais de ¼. O **Sol** é de longe o maior corpo (25 Terras de raio; o real seria 109, encolhido para caber no céu).
-- **Distâncias comprimidas, na ordem real**: Lua → Mercúrio → Vênus → Marte → cinturão de asteroides (Ceres) → Júpiter → Saturno → caminho do Sol → Urano → Netuno → cinturão de Kuiper (Plutão, Éris). Cada mundo tem a sua faixa livre (planeta + luas + anéis), então nenhum fica colado no outro, e o Sol passa entre Saturno e Urano no ciclo dia/noite.
-- **Escala humana** para naves e estações: a estação espacial tem ~46 u (como a ISS frente a uma nave pequena) e os satélites ~8 u. De longe aparecem como pontinhos de luz que andam no céu.
+- **Os planetas orbitam o Sol.** A Terra fica parada no centro do jogo (a órbita dela levaria um ano para se notar) e a Lua gira em volta dela na distância real (60 raios terrestres).
+- **O Sol do tamanho real no céu**: ele fica a 215 raios solares da Terra, então visto daqui tem 0,53°, o mesmo tamanho da Lua.
+- **Tamanhos reais entre si**: diâmetros de planetas, luas e planetas-anões na proporção real (Terra = 2400 u = 6371 km). O Sol tem 25 raios terrestres (o real seria 109).
+- **Distâncias**: Mercúrio, Vênus e Terra nas UA reais; de Marte para fora as órbitas são comprimidas (na ordem real) para dar para viajar. A dobra espacial leva uns 20 s até Júpiter.
+- **Dia e noite** são a rotação da Terra: perto dela, o céu inteiro (Sol, planetas) gira em volta do eixo da Terra. Ao sair para o espaço o giro para e tudo fica parado nas suas órbitas.
+- **Cinturões** de asteroides e de Kuiper são enormes e quase vazios, como os reais: de longe aparecem como uma faixa de poeira; ao entrar neles, as rochas próximas aparecem em volta da nave (com colisão).
+- **Escala humana** para naves e estações: a estação espacial tem ~46 u (como a ISS frente a uma nave pequena) e os satélites ~8 u.
 
 O que há no espaço:
 
@@ -73,7 +77,7 @@ O que há no espaço:
 | Planetas-anões | Ceres (no cinturão), Plutão e Éris (no cinturão de Kuiper) — todos visitáveis |
 | Luas | Lua, Fobos, Deimos, Io, Europa, Ganimedes, Calisto, Reia, Titã, Titânia, Oberon, Tritão, Caronte, Disnomia |
 | Anéis | Saturno (com a divisão de Cassini) e anéis tênues de Júpiter, Urano e Netuno |
-| Pequenos corpos | Cinturão de asteroides entre Marte e Júpiter (com colisão), cinturão de Kuiper de blocos de gelo, **cometas de gelo** (núcleo gelado, cauda azul de íons e cauda curva de poeira, mais longas perto do Sol) e **meteoros** (estrelas cadentes na Terra à noite, pedrinhas riscando o espaço) |
+| Pequenos corpos | Cinturão de asteroides entre Marte e Júpiter e cinturão de Kuiper de blocos de gelo (ambos com colisão), **cometas de gelo** (núcleo gelado, cauda azul de íons e cauda curva de poeira, mais longas perto do Sol) e **meteoros** (estrelas cadentes na Terra à noite, pedrinhas riscando o espaço) |
 | Em órbita da Terra | Estação espacial, telescópio espacial e 22 satélites em órbitas inclinadas (baixas e altas) |
 | Longe | 5 sistemas estelares com estrelas grandes e planetas em escala, nebulosas e duas galáxias |
 

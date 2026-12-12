@@ -214,28 +214,40 @@ const Cosmos = (() => {
   // Cor da atmosfera por tipo: cada mundo tem seu céu.
   const ATMO_TIPO = { lua: 0x9aa0ad, deserto: 0xe0a45e, gas: 0xd8a05e, gelo: 0x7fd4ff, oceano: 0x3fa9ff, lava: 0xff5a26 };
 
-  // Sistema local (modelo jogável, centrado na Terra):
-  // · DIÂMETROS em proporção real entre si (km da NASA → u, Terra R 2400 u);
-  // · DISTÂNCIAS comprimidas, mas na ordem real e com uma faixa livre para cada mundo (planeta + luas + anéis),
-  //   então nada encosta: Lua → Mercúrio → Vênus → Marte → cinturão (Ceres) → Júpiter → Saturno → [caminho do Sol]
-  //   → Urano → Netuno → cinturão de Kuiper (Plutão, Éris).
+  // Sistema solar HELIOCÊNTRICO: os planetas orbitam o Sol (a Terra fica parada no centro do jogo — a órbita dela é lenta
+  // demais para se notar). DIÂMETROS em proporção real (Terra R 2400 u). O Sol está a 1 UA = 215 raios solares (0,53° no
+  // céu, como na vida real); as órbitas internas seguem as UA reais e as de fora são comprimidas, mantendo a ordem:
+  // Mercúrio → Vênus → Terra → Marte → cinturão (Ceres) → Júpiter → Saturno → Urano → Netuno → Kuiper (Plutão, Éris).
+  // ua: raio da órbita em UA do jogo · inc: inclinação da órbita (graus). A Lua orbita a Terra na distância real (60 raios).
   // luas: [nome, diâmetro km, distância em raios do planeta, cor]. Luas minúsculas (Fobos, Deimos) ganham tamanho mínimo para serem vistas.
-  const KU = Config.kmU, S = Config.terraR / 500;
+  const KU = Config.kmU, UA = Config.solDist;
   const LOCAIS = [
-    { nome: 'Lua', tipo: 'lua', diam: 3474, orb: 30000, y: 1200, atmo: 0x9aa0ad },
-    { nome: 'Mercúrio', tipo: 'deserto', diam: 4879, orb: 55000, y: -1800, atmo: 0xc9a06a },
-    { nome: 'Vênus', tipo: 'gas', diam: 12104, orb: 85000, y: 2400, atmo: 0xe8c25a },
-    { nome: 'Marte', tipo: 'deserto', diam: 6779, orb: 120000, y: -2600, atmo: 0xff7a3c, luas: [['Fobos', 22, 2.2, 0x8a7a6a], ['Deimos', 12, 3.4, 0x9a8a78]] },
-    { nome: 'Ceres', tipo: 'lua', diam: 940, orb: 167000, y: 1500, atmo: 0x9a9a9a },
-    { nome: 'Júpiter', tipo: 'gas', diam: 139820, orb: 270000, y: 4000, atmo: 0xe09a4e, anelFino: [1.4, 1.72, '170,150,130', .1],
-      luas: [['Io', 3643, 1.55, 0xe8d27a], ['Europa', 3122, 1.85, 0xd9cdb8], ['Ganimedes', 5268, 2.2, 0x9c9184], ['Calisto', 4821, 2.6, 0x6e6458]] },
-    { nome: 'Saturno', tipo: 'gas', diam: 116460, orb: 430000, y: -4000, anel: true, atmo: 0xe8cf8a, luas: [['Reia', 1527, 2.45, 0xc8c4bc], ['Titã', 5150, 2.7, 0xd8a24a]] },
-    { nome: 'Urano', tipo: 'gelo', diam: 50724, orb: 740000, y: 3500, atmo: 0x7fd4ff, anelFino: [1.6, 2.0, '120,150,170', .2], inclina: 1.71,
-      luas: [['Titânia', 1577, 2.1, 0xbdb3aa], ['Oberon', 1523, 2.4, 0xa89c92]] },
-    { nome: 'Netuno', tipo: 'gelo', diam: 49244, orb: 880000, y: -3500, atmo: 0x4e7dff, anelFino: [1.7, 2.1, '110,130,170', .12], luas: [['Tritão', 2707, 2.4, 0xd7c8c0]] },
-    { nome: 'Plutão', tipo: 'gelo', diam: 2377, orb: 1010000, y: 26000, atmo: 0xd9c3a5, luas: [['Caronte', 1212, 6, 0x9a948e]] },
-    { nome: 'Éris', tipo: 'gelo', diam: 2326, orb: 1120000, y: -38000, atmo: 0xe8e8f0, luas: [['Disnomia', 700, 8, 0x7c7a78]] },
+    { nome: 'Lua', tipo: 'lua', diam: 3474, terra: 384400 * KU, inc: 5, atmo: 0x9aa0ad },
+    { nome: 'Mercúrio', tipo: 'deserto', diam: 4879, ua: .387, inc: 7, atmo: 0xc9a06a },
+    { nome: 'Vênus', tipo: 'gas', diam: 12104, ua: .723, inc: 3.4, atmo: 0xe8c25a },
+    { nome: 'Marte', tipo: 'deserto', diam: 6779, ua: 1.38, inc: 1.9, atmo: 0xff7a3c, luas: [['Fobos', 22, 2.2, 0x8a7a6a], ['Deimos', 12, 3.4, 0x9a8a78]] },
+    { nome: 'Ceres', tipo: 'lua', diam: 940, ua: 1.7, inc: 10, atmo: 0x9a9a9a },
+    { nome: 'Júpiter', tipo: 'gas', diam: 139820, ua: 2.05, inc: 1.3, atmo: 0xe09a4e, anelFino: [1.4, 1.72, '170,150,130', .1],
+      luas: [['Io', 3643, 2.2, 0xe8d27a], ['Europa', 3122, 3, 0xd9cdb8], ['Ganimedes', 5268, 4.2, 0x9c9184], ['Calisto', 4821, 6, 0x6e6458]] },
+    { nome: 'Saturno', tipo: 'gas', diam: 116460, ua: 2.4, inc: 2.5, anel: true, atmo: 0xe8cf8a, luas: [['Reia', 1527, 3.2, 0xc8c4bc], ['Titã', 5150, 5.5, 0xd8a24a]] },
+    { nome: 'Urano', tipo: 'gelo', diam: 50724, ua: 2.75, inc: .8, atmo: 0x7fd4ff, anelFino: [1.6, 2.0, '120,150,170', .2], inclina: 1.71,
+      luas: [['Titânia', 1577, 3.4, 0xbdb3aa], ['Oberon', 1523, 4.5, 0xa89c92]] },
+    { nome: 'Netuno', tipo: 'gelo', diam: 49244, ua: 3.05, inc: 1.8, atmo: 0x4e7dff, anelFino: [1.7, 2.1, '110,130,170', .12], luas: [['Tritão', 2707, 4, 0xd7c8c0]] },
+    { nome: 'Plutão', tipo: 'gelo', diam: 2377, ua: 3.35, inc: 17, atmo: 0xd9c3a5, luas: [['Caronte', 1212, 16, 0x9a948e]] },
+    { nome: 'Éris', tipo: 'gelo', diam: 2326, ua: 3.6, inc: 25, atmo: 0xe8e8f0, luas: [['Disnomia', 700, 30, 0x7c7a78]] },
   ];
+  // Plano da eclíptica, em coordenadas "sem a rotação do dia" relativas ao centro da Terra (o mundo = CENTRO + qDia·local):
+  // EA aponta da Terra para o Sol, EB completa o plano (inclinado em relação ao equador), EN é a normal.
+  const EA = Espaco.S0.clone(), EB = new THREE.Vector3().crossVectors(Espaco.EIXO, EA).normalize();
+  EB.multiplyScalar(Math.cos(.2)).addScaledVector(Espaco.EIXO, Math.sin(.2)).addScaledVector(EA, -EB.dot(EA)).normalize();
+  const EN = new THREE.Vector3().crossVectors(EA, EB).normalize(), SOL_L = EA.clone().multiplyScalar(UA); // Sol no referencial local
+  const qPlano = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(EA, EN, EB)); // local do plano: x=EA, y=EN, z=EB
+  const _hl = new THREE.Vector3(), ZERO = new THREE.Vector3();
+  function orbitaLocal(r, ang, inc, centro, out) { // ponto da órbita circular (ang=0: lado oposto ao Sol), em coordenadas locais
+    const c = Math.cos(ang), sn = Math.sin(ang);
+    return out.copy(centro).addScaledVector(EA, -c * r).addScaledVector(EB, sn * r).addScaledVector(EN, sn * r * Math.sin(inc));
+  }
+  const paraMundo = (local, out) => out.copy(local).applyQuaternion(Espaco.qDia).add(CENTRO);
   const geoLua = new THREE.SphereGeometry(1, 28, 18);
   function anelFino(tam, ri, ro, rgb, op) { // anéis tênues (Júpiter, Urano, Netuno): faixas escuras e finas
     const cv = document.createElement('canvas'); cv.width = 128; cv.height = 4; const g = cv.getContext('2d');
@@ -247,12 +259,13 @@ const Cosmos = (() => {
   }
   const sysLocal = { nome: 'Solar', pos: CENTRO.clone(), estrela: null, glow: null, rEst: 0, planetas: [], descoberto: false };
   LOCAIS.forEach((L, k) => {
-    const tam = L.diam / 2 * KU, orbR = L.orb;
+    const tam = L.diam / 2 * KU, orbR = L.terra || L.ua * UA;
     const { mesh, farol, casca, fis, surf, solU } = novoPlaneta(L.tipo, tam, 1000 + k * 37, L.anel, L.atmo, L.nome);
-    // Velocidade orbital diferencial (Kepler: v ∝ 1/√r), lenta de propósito: o mundo continua lá quando você volta.
+    // Órbitas lentas como as reais (no máx. ~25 u/s): o mundo continua lá quando você volta e dá para pousar.
     // atmoR = topo da atmosfera fina; gravR curto com borda suave: passar ao lado não captura o foguete.
     const atmoR = fis.atmoR;
-    const pl = { mesh, farol, casca, surf, atmoR, atmoCor: L.atmo, gravR: atmoR * 1.3, orbR, ang: (k * 2.39996) % 6.283, vel: .02 / Math.sqrt(orbR), tamanho: tam, tipo: L.tipo, nome: L.nome, yOff: L.y, luas: [] };
+    const pl = { mesh, farol, casca, surf, atmoR, atmoCor: L.atmo, gravR: atmoR * 1.3, orbR, ang: k ? 1 + (k * 2.39996) % 4.3 : 2, vel: 25 / orbR, tamanho: tam, tipo: L.tipo, nome: L.nome, luas: [],
+      inc: (L.inc || 0) * Math.PI / 180, emTerra: !!L.terra };
     if (L.anelFino) { const a = anelFino(tam, ...L.anelFino); mesh.add(a); a.rotation.x = Math.PI / 2 + (L.inclina ? 0 : .05); }
     if (L.inclina) mesh.rotation.z = L.inclina; // Urano "deitado": anéis e luas giram na vertical
     for (const [nm, dkm, dist, cor] of L.luas || []) {
@@ -274,8 +287,8 @@ const Cosmos = (() => {
   for (let i = 1; i < Config.nSistemas; i++) {
     const h = k => Utils.hash(i * 31 + k, 777);
     const ang = i / Config.nSistemas * Math.PI * 2 + h(1) * .7;
-    const raio = 1700000 + h(2) * 400000;
-    const pos = new THREE.Vector3(Math.cos(ang) * raio, (h(3) - .5) * 160000, Math.sin(ang) * raio);
+    const raio = 70000000 + h(2) * 10000000; // bem além de Éris: outras estrelas
+    const pos = new THREE.Vector3(Math.cos(ang) * raio, (h(3) - .5) * 16000000, Math.sin(ang) * raio);
     const PS = SIS_LEVES[(i - 1) % SIS_LEVES.length], cor = PS.cor, rEst = 38000 + h(4) * 42000;
     const estrela = new THREE.Mesh(new THREE.SphereGeometry(rEst, 40, 26),
       new THREE.MeshBasicMaterial({ color: cor, map: texGranulo, fog: false, transparent: true }));
@@ -304,44 +317,66 @@ const Cosmos = (() => {
     sistemas.push({ nome: NOMES[i], pos, estrela, glow, rEst, planetas, descoberto: false });
   }
 
-  // Cinturão de asteroides entre Marte e Júpiter: muitas rochas pequenas (8–90 u) espalhadas numa faixa larga
-  // e espessa, como o real (bem mais vazio do que nos filmes, mas dá para ver e desviar).
-  const ROCHAS = Cena.coarse ? 650 : 1200, BELT_R = 167000, BELT_L = 13000, BELT_H = 4000;
-  const cinturao = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(1, 0),
-    new THREE.MeshLambertMaterial({ color: 0xffffff, fog: false, transparent: true }), ROCHAS);
-  cinturao.frustumCulled = false;
-  const rocha = { ang: new Float32Array(ROCHAS), rad: new Float32Array(ROCHAS), yo: new Float32Array(ROCHAS), es: new Float32Array(ROCHAS), vr: new Float32Array(ROCHAS) };
-  {
-    const c = new THREE.Color();
-    for (let k = 0; k < ROCHAS; k++) {
-      rocha.ang[k] = Math.random() * 6.283;
-      rocha.rad[k] = BELT_R + (Math.random() + Math.random() - 1) * BELT_L;
-      rocha.yo[k] = (Math.random() + Math.random() - 1) * BELT_H;
-      rocha.es[k] = 10 + Math.pow(Math.random(), 3) * 130; // quase todas pequenas, poucas grandes
-      rocha.vr[k] = Math.random() * 6.283;
-      cinturao.setColorAt(k, c.setHSL(.07 + Math.random() * .05, .12 + Math.random() * .15, .34 + Math.random() * .22));
-    }
-    cinturao.instanceColor.needsUpdate = true;
+  // Cinturões (de asteroides, entre Marte e Júpiter; de Kuiper, de gelo, além de Netuno) em volta do Sol.
+  // São enormes e, como os reais, quase vazios: de longe aparecem como uma faixa de poeira tênue; ao entrar na faixa,
+  // as rochas mais próximas são geradas em volta da nave (sempre as mesmas no mesmo lugar) e têm colisão.
+  // Coordenadas do campo: plano da eclíptica centrado no Sol (x, z no plano; y = altura).
+  function telaPoeira(rgb) {
+    const c = document.createElement('canvas'); c.width = 256; c.height = 4; const g = c.getContext('2d');
+    for (let x = 0; x < 256; x++) { const t = x / 256, b = Math.sin(t * Math.PI) * (.55 + .45 * Utils.vn(t * 40, 3)); g.fillStyle = 'rgba(' + rgb + ',' + (b * .5).toFixed(3) + ')'; g.fillRect(x, 0, 1, 4); }
+    return new THREE.CanvasTexture(c);
   }
-  grupo.add(cinturao);
-
-  // Cinturão de Kuiper: blocos de GELO e rocha além de Netuno (onde moram Plutão e Éris). Estático, gira inteiro bem devagar.
-  const NKUI = Cena.coarse ? 260 : 480;
-  const kuiper = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 0),
-    new THREE.MeshLambertMaterial({ color: 0xffffff, fog: false, transparent: true }), NKUI);
-  kuiper.frustumCulled = false; kuiper.position.copy(CENTRO);
-  {
-    const c = new THREE.Color(), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), p = new THREE.Vector3(), sc = new THREE.Vector3();
-    for (let k = 0; k < NKUI; k++) {
-      const a = Math.random() * 6.283, r = 960000 + Math.random() * 190000;
-      p.set(Math.cos(a) * r, (Math.random() + Math.random() - 1) * 60000, Math.sin(a) * r);
-      q.setFromEuler(e.set(Math.random() * 6, Math.random() * 6, 0)); sc.setScalar(60 + Math.pow(Math.random(), 3) * 500);
-      kuiper.setMatrixAt(k, m4.compose(p, q, sc));
-      kuiper.setColorAt(k, Math.random() < .7 ? c.setHSL(.55 + Math.random() * .05, .25, .72 + Math.random() * .2) : c.setHSL(.06, .2, .4 + Math.random() * .15));
-    }
-    kuiper.instanceColor.needsUpdate = true;
+  const _corIni = new THREE.Color(.5, .5, .5);
+  function criarCampo(o) {
+    const g = new THREE.Group(); g.matrixAutoUpdate = false; grupo.add(g);
+    const faixa = new THREE.Mesh(new THREE.RingGeometry(o.r1, o.r2, 160, 1), new THREE.MeshBasicMaterial({ map: telaPoeira(o.poeira), transparent: true, side: THREE.DoubleSide, fog: false, depthWrite: false, opacity: .5 }));
+    { const uvA = faixa.geometry.attributes.uv, psA = faixa.geometry.attributes.position; for (let i = 0; i < uvA.count; i++) uvA.setX(i, (Math.hypot(psA.array[i * 3], psA.array[i * 3 + 1]) - o.r1) / (o.r2 - o.r1)); }
+    faixa.rotation.x = -Math.PI / 2; g.add(faixa);
+    const im = new THREE.InstancedMesh(o.geo, new THREE.MeshLambertMaterial({ color: 0xffffff, fog: false, transparent: true }), o.max);
+    im.frustumCulled = false; g.add(im);
+    for (let i = 0; i < o.max; i++) im.setColorAt(i, _corIni); // cria as cores por instância antes do 1º desenho
+    im.count = 0;
+    const c = { nome: o.nome, g, faixa, im, n: 0, x: new Float32Array(o.max), y: new Float32Array(o.max), z: new Float32Array(o.max), r: new Float32Array(o.max),
+      r1: o.r1, r2: o.r2, h: o.h, celula: '', o, inv: new THREE.Matrix4() };
+    c.paraLocal = (p, out) => out.copy(p).applyMatrix4(c.inv);
+    c.paraMundo = (p, out) => out.copy(p).applyMatrix4(g.matrix);
+    return c;
   }
-  grupo.add(kuiper);
+  const geoRocha = new THREE.DodecahedronGeometry(1, 0), geoGelo = new THREE.IcosahedronGeometry(1, 0);
+  const campos = [
+    criarCampo({ nome: 'asteroides', r1: 1.55 * UA, r2: 1.85 * UA, h: 5000, cel: 5000, por: 3, tam: [10, 140], geo: geoRocha, max: 360, poeira: '150,130,110',
+      cor: (c, f) => c.setHSL(.07 + f * .05, .12 + f * .15, .34 + f * .2) }),
+    criarCampo({ nome: 'Kuiper', r1: 3.2 * UA, r2: 3.75 * UA, h: 9000, cel: 7000, por: 3, tam: [40, 420], geo: geoGelo, max: 360, poeira: '150,180,210',
+      cor: (c, f) => f < .7 ? c.setHSL(.55 + f * .05, .25, .72 + f * .2) : c.setHSL(.06, .2, .4 + f * .15) }),
+  ];
+  const _cl = new THREE.Vector3(), _cq = new THREE.Quaternion(), _cs = new THREE.Vector3(), _ce = new THREE.Euler(), _cc = new THREE.Color();
+  function atualizarCampo(c, cam, vis) {
+    // posição do campo no mundo: Sol, girado pela rotação do dia, no plano da eclíptica
+    paraMundo(SOL_L, _cl); c.g.matrix.compose(_cl, _cq.copy(Espaco.qDia).multiply(qPlano), _cs.set(1, 1, 1)); c.g.matrixWorldNeedsUpdate = true;
+    c.inv.copy(c.g.matrix).invert();
+    c.paraLocal(cam, _cl);
+    const rr = Math.hypot(_cl.x, _cl.z), o = c.o, fora = Math.max(Math.abs(_cl.y), c.r1 - rr, rr - c.r2);
+    c.faixa.material.opacity = .5 * vis * Utils.suave(60000, 2000000, fora); // a poeira some quando você está dentro dela
+    c.im.material.opacity = vis; c.g.visible = vis > .02;
+    const perto = rr > c.r1 - 40000 && rr < c.r2 + 40000 && Math.abs(_cl.y) < c.h + 40000;
+    const ix = Math.floor(_cl.x / o.cel), iz = Math.floor(_cl.z / o.cel), chave = perto ? ix + ',' + iz : '';
+    if (chave === c.celula) return;
+    c.celula = chave; c.n = 0;
+    if (perto) for (let a = -4; a <= 4; a++) for (let b = -4; b <= 4; b++) {
+      const cx = ix + a, cz = iz + b, rc = Math.hypot((cx + .5) * o.cel, (cz + .5) * o.cel);
+      if (rc < c.r1 || rc > c.r2) continue;
+      for (let k = 0; k < o.por && c.n < o.max; k++) {
+        const h = j => Utils.hash(cx * 7919 + cz * 104729 + k * 31 + j, c.nome.length * 977);
+        if (h(0) > .7) continue;
+        const i = c.n++, f = h(5);
+        c.x[i] = (cx + h(1)) * o.cel; c.z[i] = (cz + h(2)) * o.cel; c.y[i] = (h(3) - .5) * 2 * o.h * Math.min(1, .3 + h(7));
+        c.r[i] = o.tam[0] + Math.pow(h(4), 3) * (o.tam[1] - o.tam[0]);
+        c.im.setMatrixAt(i, _m4.compose(_pv.set(c.x[i], c.y[i], c.z[i]), _qt.setFromEuler(_ce.set(h(6) * 6, f * 6, 0)), _sv.setScalar(c.r[i])));
+        c.im.setColorAt(i, o.cor(_cc, f));
+      }
+    }
+    c.im.count = c.n; c.im.instanceMatrix.needsUpdate = true; if (c.im.instanceColor) c.im.instanceColor.needsUpdate = true;
+  }
 
   // Satélites artificiais em escala humana (~2 u de corpo, painéis de ~8 u): órbita baixa e uma camada mais alta (tipo GPS).
   // De longe aparecem como pontinhos piscando que andam no céu, como os de verdade.
@@ -497,7 +532,7 @@ const Cosmos = (() => {
     _v.crossVectors(dir, _u);
     const len = 40 + 220 * frac; // quanto mais rápido, mais dilatado
     for (let i = 0; i < NST; i++) {
-      sD[i] -= Config.warpVel * dt * (.6 + .8 * frac);
+      sD[i] -= 48000 * dt * (.6 + .8 * frac); // riscos na velocidade visual (a dobra real é muito mais rápida)
       if (sD[i] < 60) { sD[i] = 1500; const a = Math.random() * 6.283, r = 120 + Math.random() * 260; sOx[i] = Math.cos(a) * r; sOy[i] = Math.sin(a) * r; }
       _p.copy(cp).addScaledVector(dir, sD[i]).addScaledVector(_u, sOx[i]).addScaledVector(_v, sOy[i]);
       const j = i * 6;
@@ -555,12 +590,10 @@ const Cosmos = (() => {
       for (const pl of sys.planetas) {
         pl._p0.copy(pl.mesh.position);
         pl.ang += pl.vel * dt;
-        // Sem deriva vertical: cada mundo fica no seu plano (yOff fixo), então
-        // sair e voltar encontra o planeta do mesmo jeito.
-        pl.mesh.position.set(
-          sys.pos.x + Math.cos(pl.ang) * pl.orbR,
-          sys.pos.y + (pl.yOff || 0),
-          sys.pos.z + Math.sin(pl.ang) * pl.orbR);
+        if (sys === sysLocal) { // em volta do Sol (ou da Terra, a Lua), girando junto com o céu enquanto você está na Terra
+          orbitaLocal(pl.orbR, pl.ang, pl.inc, pl.emTerra ? ZERO : SOL_L, _hl);
+          paraMundo(_hl, pl.mesh.position);
+        } else pl.mesh.position.set(sys.pos.x + Math.cos(pl.ang) * pl.orbR, sys.pos.y + (pl.yOff || 0), sys.pos.z + Math.sin(pl.ang) * pl.orbR);
         if (dt > 0) pl.v.copy(pl.mesh.position).sub(pl._p0).multiplyScalar(1 / dt);
         pl.farol.position.copy(pl.mesh.position);
         pl.mesh.material.uniforms.uVis.value = vis;
@@ -582,25 +615,7 @@ const Cosmos = (() => {
         }
       }
     }
-    // Cinturão de asteroides: gira devagar (as de dentro mais rápido); só recalcula quando a câmera está perto.
-    cinturao.material.opacity = vis;
-    cinturao.visible = vis > .02;
-    const dBelt = Math.abs(Math.hypot(s.camPos.x - CENTRO.x, s.camPos.z - CENTRO.z) - BELT_R);
-    quadro++;
-    if (cinturao.visible && (quadro === 1 || quadro % (dBelt < 90000 ? 3 : 60) === 0)) {
-      for (let k = 0; k < ROCHAS; k++) {
-        rocha.ang[k] += dt * 3 * 600 / rocha.rad[k];
-        rocha.vr[k] += dt * .4;
-        _eu.set(rocha.vr[k], rocha.vr[k] * 1.3, 0);
-        _qt.setFromEuler(_eu);
-        _pv.set(CENTRO.x + Math.cos(rocha.ang[k]) * rocha.rad[k], CENTRO.y + rocha.yo[k], CENTRO.z + Math.sin(rocha.ang[k]) * rocha.rad[k]);
-        _sv.setScalar(rocha.es[k]);
-        _m4.compose(_pv, _qt, _sv);
-        cinturao.setMatrixAt(k, _m4);
-      }
-      cinturao.instanceMatrix.needsUpdate = true;
-    }
-    kuiper.rotation.y += dt * 2e-5; kuiper.material.opacity = vis; kuiper.visible = vis > .02;
+    for (const c of campos) atualizarCampo(c, s.camPos, vis);
     // Satélites e estação: órbitas inclinadas em volta da Terra, luz piscando (de longe, um pontinho que anda no céu).
     const sv = vis > .02;
     matCorpoSat.opacity = matPainelSat.opacity = vis;
@@ -676,5 +691,5 @@ const Cosmos = (() => {
     const frac = 1 - altU / Math.max(1, espAtmoU);
     return frac * Utils.clamp((vel - 55) / 90, 0, 1);
   }
-  return { estacao, cinturao: { n: ROCHAS, d: rocha, raio: BELT_R, folga: BELT_L + 240, altura: BELT_H + 240 }, sol, ciclar, alvoAtual: escolherAlvo, fixoAtual: () => fixo, atualizar, contagem, sistemas, visAlvo, pontuar, velAproximacao, CENTRO, corpoProximo, aquecimento };
+  return { estacao, campos, sol, ciclar, alvoAtual: escolherAlvo, fixoAtual: () => fixo, atualizar, contagem, sistemas, visAlvo, pontuar, velAproximacao, CENTRO, corpoProximo, aquecimento };
 })();

@@ -237,7 +237,7 @@ const Fenomenos = (() => {
   const BOX = 900;
   function ventoSolar(dt, s) {
     // estrela mais forte: o Sol ou a estrela do sistema onde você está
-    let I = 0, star = solPos, d0 = 140000 * Espaco.DSOL / 300000; // mesma intensidade na Terra de antes, com o Sol mais longe
+    let I = 0, star = solPos, d0 = RSOL * 7; // forte só na vizinhança do Sol
     { const d = s.pos.distanceTo(solPos); I = Math.pow(d0 / Math.max(d, RSOL * 1.1), 2); }
     for (const sys of Cosmos.sistemas) if (sys.estrela) { const d = s.pos.distanceTo(sys.pos), i2 = Math.pow(sys.rEst * 3.5 / Math.max(d, sys.rEst * 1.1), 2); if (i2 > I) { I = i2; star = sys.pos; } }
     I = clamp(I, 0, 1.5);
@@ -401,14 +401,13 @@ const Fenomenos = (() => {
   function colisoes(dt, s) {
     S.colCd -= dt; if (S.colCd > 0 || s.hiper) return;
     for (const c of cometas) if (s.pos.distanceTo(c.p) < c.R * 2) { bateu(s, c.p, c.R * 2, 'cometa'); return; }
-    const cb = Cosmos.cinturao; if (!cb) return;
-    const rr = Math.hypot(s.pos.x - CE.x, s.pos.z - CE.z);
-    if (Math.abs(rr - cb.raio) > cb.folga + 300 || Math.abs(s.pos.y - CE.y) > cb.altura + 300) return; // fora da faixa: nem testa
-    const d = cb.d;
-    for (let k = 0; k < cb.n; k++) {
-      const x = CE.x + Math.cos(d.ang[k]) * d.rad[k], z = CE.z + Math.sin(d.ang[k]) * d.rad[k], y = CE.y + d.yo[k], R = d.es[k] * 1.05 + 6;
-      const dx = s.pos.x - x, dy = s.pos.y - y, dz = s.pos.z - z;
-      if (dx * dx + dy * dy + dz * dz < R * R) { bateu(s, tC.set(x, y, z), R, 'asteroide'); return; }
+    for (const cb of Cosmos.campos || []) { // cinturões: rochas geradas em volta da nave (coordenadas do plano do Sol)
+      if (!cb.n) continue;
+      const l = cb.paraLocal(s.pos, tA);
+      for (let k = 0; k < cb.n; k++) {
+        const R = cb.r[k] * 1.05 + 6, dx = l.x - cb.x[k], dy = l.y - cb.y[k], dz = l.z - cb.z[k];
+        if (dx * dx + dy * dy + dz * dz < R * R) { bateu(s, cb.paraMundo(tB.set(cb.x[k], cb.y[k], cb.z[k]), tC), R, 'asteroide'); return; }
+      }
     }
   }
 
