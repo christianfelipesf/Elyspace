@@ -52,7 +52,7 @@ const Jogo = (() => {
     m4.lookAt(Z0, d, u); return out.setFromRotationMatrix(m4);
   }
   function respawn() { // voando baixo sobre a Terra, já contornando o globo
-    Fenomenos.reiniciar();
+    Fenomenos.reiniciar(); Alienigenas.reiniciar();
     dirC.set(1, 0, 0); pos.copy(CE).addScaledVector(dirC, terra.R + Planetas.alturaTerra(1, 0, 0) + 110);
     olhar(tmp.set(0, 0, -1), dirC, q); camQ.copy(q); fpInit = false; speed = 40; Pprev = null; calor = 0; trilhaReset(); hiper = false;
     nose.set(0, 0, -1).applyQuaternion(q); vel.copy(nose).multiplyScalar(speed);
@@ -177,13 +177,14 @@ const Jogo = (() => {
   addEventListener('orientationchange', () => { oRef = false; });
   async function giroLigar(on) {
     if (!on) { giroEscuta(false); cfg.giro = false; return false; }
+    if (window.isSecureContext === false) { Boosts.mostrar('giroscópio só funciona em HTTPS (ou localhost)'); return false; } // o navegador bloqueia os sensores em http:// e file://
     if (typeof DeviceMotionEvent === 'undefined' && typeof DeviceOrientationEvent === 'undefined') { Boosts.mostrar('giroscópio indisponível neste aparelho'); return false; }
     try {
       const pedir = typeof DeviceMotionEvent !== 'undefined' && DeviceMotionEvent.requestPermission ? DeviceMotionEvent : typeof DeviceOrientationEvent !== 'undefined' && DeviceOrientationEvent.requestPermission ? DeviceOrientationEvent : null;
       if (pedir && await pedir.requestPermission() !== 'granted') { Boosts.mostrar('permissão do giroscópio negada'); return false; } // iPhone/iPad: precisa de um toque
     } catch (_) { Boosts.mostrar('não foi possível ativar o giroscópio'); return false; }
     gVisto = false; giroEscuta(true); cfg.giro = true;
-    setTimeout(() => { if (cfg.giro && !gVisto) Boosts.mostrar('o giroscópio não respondeu (precisa de HTTPS e de uma aba em foco)'); }, 2500);
+    setTimeout(() => { if (cfg.giro && !gVisto) Boosts.mostrar('o giroscópio não respondeu — confira se o site tem permissão de "sensores de movimento" e se a aba está em foco'); }, 2500);
     return true;
   }
   function aplicarCfg() {
@@ -583,6 +584,7 @@ const Jogo = (() => {
       }
     }
     Boosts.atualizar(dt, count);
+    Alienigenas.atualizar(dt, t, { pos, nose, alt, hiper, started });
     Bots.atualizar(dt, t, pos); if ((++rk & 15) === 0) { const peq = innerHeight < 480 || innerWidth < 640; rankEl.style.fontSize = peq ? '10px' : '12px'; rankEl.style.top = 'calc(env(safe-area-inset-top,0px) + ' + (peq ? 88 : 118) + 'px)'; rankEl.innerHTML = Bots.placar(count, peq ? 5 : 9); }
     bank += (Utils.clamp(dt > 0 ? yawAcc / dt * .22 : 0, -.7, .7) - bank) * Math.min(1, 5 * dt);
     if (dt > 0) { ctlYaw += (Utils.clamp(yawAcc / dt, -3, 3) - ctlYaw) * Math.min(1, 10 * dt); ctlPitch += (Utils.clamp(pitchAcc / dt, -3, 3) - ctlPitch) * Math.min(1, 10 * dt); gCarga += (1 + Utils.clamp(Math.abs(ctlPitch) * speed / 70, 0, 6) - gCarga) * Math.min(1, 4 * dt); }
