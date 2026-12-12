@@ -16,7 +16,7 @@ const Jogo = (() => {
   corpos.push(Cosmos.sol); // o Sol também é um destino
   for (const c of corpos) c.sky = new THREE.Color(c === terra ? 0x9ad0f0 : (c.atmoCor || 0x88aadd)).lerp(new THREE.Color(0xffffff), c === terra ? 0 : .25);
   Aneis.corpos = corpos; Aneis.solo = (c, d) => superf(c, d);
-  const superf = (c, d) => c === terra ? c.R + Planetas.alturaTerra(d.x, d.y, d.z) : c.R; // d = direção unitária
+  const superf = (c, d) => c === terra ? c.R + Planetas.alturaMalha(d.x, d.y, d.z) : c.R; // d = direção unitária
   Bots.iniciar({ corpos, terra, superf });
 
   let count = 0, best = 0, started = false, boostSeg = 0, warpOn = false, travado = false, speedW = 0, speed = 40,
@@ -30,7 +30,7 @@ const Jogo = (() => {
   let cleanMode = false, autoPilot = false, autoTravel = false, autoTravelT = 0, autoRingMark = 0, autoTarget = null, autoLivre = false, autoBrakeT = 0, autoCancelWarp = false;
   const info = { rho: 1, up: V(), cor: terra.sky, terra: true };
   const setT = (el, t) => { if (el._t !== t) { el._t = t; el.textContent = t; } }; // evita reflow do DOM quando nada mudou
-  const vtmp = V(), tmp2 = V(), tmp3 = V(), rV = V(), qB2 = new THREE.Quaternion(); let fitaE = null, fitaD = null, fitaME = null, fitaMD = null; let avisoP = null, sunHeat = 0, zonaOn = false, atrasT = 0;
+  const vtmp = V(), tmp2 = V(), tmp3 = V(), rV = V(), qB2 = new THREE.Quaternion(); let fitaE = null, fitaD = null; let avisoP = null, sunHeat = 0, zonaOn = false, atrasT = 0;
   // ---- preferências (salvas no aparelho)
   const cfg = Object.assign({ giro: false, giroSens: 1, invY: false, fp: false, mudo: false, visuais: false, vibra: true },
     (() => { try { return JSON.parse(localStorage.getItem('elytraCfg') || '{}'); } catch (_) { return {}; } })());
@@ -256,66 +256,62 @@ const Jogo = (() => {
     if (on) { plasmaA.material.opacity = calor * .55; plasmaB.material.opacity = calor * .7; bolha.material.opacity = calor * .5;
       plasmaA.scale.set(f, f, f * (.6 + calor)); plasmaB.scale.set(f, f, f * (.6 + calor)); bolha.scale.setScalar((.8 + calor * .5) * f); }
   }
-  // Rastros: uma fita em cada ponta de asa (como vórtices). Amostrada por distância (não depende do FPS), afina até sumir,
-  // bordas suaves por textura e largura estável: usa o "lado" da nave e só se vira para a câmera quando não há risco de torcer.
-  const NT = 36, SP2 = 1.3 * 1.3;
+  // Rastros: uma fita em cada ponta de asa (como vórtices). Amostrada em PASSOS DE TEMPO FIXOS com interpolação entre um
+  // quadro e outro (o espaçamento não oscila com o FPS), plana no plano das asas (sem virar para a câmera: nada de torcer
+  // nem "piscar" em triângulos) e desenhada em coordenadas locais à ponta (sem tremor de precisão longe da origem).
+  const NT = 40, PASSO = 1 / 60;
   const tcv = document.createElement('canvas'); tcv.width = 64; tcv.height = 4;
   { const c = tcv.getContext('2d'), g = c.createLinearGradient(0, 0, 64, 0); g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(.5, 'rgba(255,255,255,1)'); g.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = g; c.fillRect(0, 0, 64, 4); }
   const tMat = new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(tcv), vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: false }); // mistura normal + alpha por vértice: aparece no céu claro e no escuro
   const tIdx = []; for (let i = 0; i < NT - 1; i++) { const a = i * 2; tIdx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
-  function mkFita(mat, sp2, c1, c2) {
+  function mkFita(mat) {
     const P = new Float32Array(NT * 6), C = new Float32Array(NT * 8), U = new Float32Array(NT * 4), g = new THREE.BufferGeometry();
     for (let i = 0; i < NT; i++) { const v = i / (NT - 1); U[i * 4] = 0; U[i * 4 + 1] = v; U[i * 4 + 2] = 1; U[i * 4 + 3] = v; }
     g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('color', new THREE.BufferAttribute(C, 4)); g.setAttribute('uv', new THREE.BufferAttribute(U, 2)); g.setIndex(tIdx);
-    const m = new THREE.Mesh(g, mat || tMat); m.frustumCulled = false; scene.add(m);
-    return { P, C, g, m, n: 0, sp2: sp2 || SP2, c1: c1 || null, c2: c2 || null, h: Array.from({ length: NT }, () => ({ p: V(), r: V() })) };
+    const m = new THREE.Mesh(g, mat || tMat); m.frustumCulled = false; m.visible = false; scene.add(m);
+    return { P, C, g, m, n: 0, acc: 0, pp: V(), pr: V(), h: Array.from({ length: NT }, () => ({ p: V(), r: V() })) };
   }
-  fitaE = mkFita(); fitaD = mkFita();
-  // esteira de escape dos 2 motores: fita aditiva fina, quente na saída e esfriando até sumir (só no boost)
-  const tMatFogo = new THREE.MeshBasicMaterial({ map: tMat.map, vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: false, blending: THREE.AdditiveBlending });
-  const qHot = new THREE.Color(1, .9, .6), qCool = new THREE.Color(.95, .28, .06);
-  fitaME = mkFita(tMatFogo, .5 * .5, qHot, qCool); fitaMD = mkFita(tMatFogo, .5 * .5, qHot, qCool);
-  const tcol = new THREE.Color(.82, .95, 1), tAlvo = new THREE.Color(), tipV = V(), rtV = V(), tgV = V(), cmV = V(), scV = V();
-  function trilhaReset() { if (fitaE) fitaE.n = fitaD.n = fitaME.n = fitaMD.n = 0; }
-  function empurra(f, p, r) { // h[0] é a ponta "viva" (acompanha a nave todo quadro); h[1..] são amostras fixas a cada ~1,3 u
-    if (f.n && p.distanceToSquared(f.h[0].p) > 6400) f.n = 0; // teleporte/respawn: recomeça a fita
-    if (!f.n) { f.h[0].p.copy(p); f.h[0].r.copy(r); f.n = 1; return; }
-    if (f.n < 2 || p.distanceToSquared(f.h[1].p) > f.sp2) { f.h.unshift(f.h.pop()); f.n = Math.min(NT, f.n + 1); }
-    f.h[0].p.copy(p); f.h[0].r.copy(r);
+  fitaE = mkFita(); fitaD = mkFita(); // o escape dos motores é a chama do Heroi: sem fita própria
+  const tcol = new THREE.Color(.82, .95, 1), tAlvo = new THREE.Color(), tipV = V(), rtV = V(), cmV = V();
+  function trilhaReset() { if (fitaE) fitaE.n = fitaD.n = 0; }
+  function empurra(f, p, r, dt) { // h[0] é a ponta "viva" (presa na asa); h[1..] são amostras fixas, uma a cada PASSO segundos
+    if (f.n && p.distanceToSquared(f.pp) > 250000) f.n = 0; // teleporte/respawn: recomeça a fita
+    if (!f.n) { f.h[0].p.copy(p); f.h[0].r.copy(r); f.pp.copy(p); f.pr.copy(r); f.n = 1; f.acc = 0; return; }
+    f.acc += dt; let k = 0;
+    while (f.acc >= PASSO && k++ < NT) { // amostra no instante exato entre o quadro anterior e este
+      f.acc -= PASSO; const t = dt > 0 ? 1 - f.acc / dt : 1;
+      const s = f.h.pop(); s.p.copy(f.pp).lerp(p, t); s.r.copy(f.pr).lerp(r, t).normalize(); f.h.splice(1, 0, s); f.n = Math.min(NT, f.n + 1);
+    }
+    f.h[0].p.copy(p); f.h[0].r.copy(r); f.pp.copy(p); f.pr.copy(r);
   }
   function montaFita(f, w0, inten) {
-    const n = f.n; f.m.visible = n > 1; if (n < 2) return;
+    const n = f.n; f.m.visible = n > 2; if (n < 3) return;
+    const o0 = f.h[0].p; f.m.position.copy(o0); // vértices relativos à ponta: precisão total mesmo a milhões de unidades da origem
+    const cp = cam.position;
     for (let i = 0; i < NT; i++) {
-      const j = Math.min(i, n - 1), a = f.h[j].p, nx = f.h[Math.max(j - 1, 0)].p, pv = f.h[Math.min(j + 1, n - 1)].p;
-      tgV.copy(nx).sub(pv); if (tgV.lengthSq() < 1e-6) tgV.copy(nose); tgV.normalize();
-      cmV.copy(cam.position).sub(a); const dc = cmV.length() || 1;
-      scV.crossVectors(tgV, cmV); const sl = scV.length() / dc; // seno do ângulo entre a fita e o olhar
-      if (scV.dot(f.h[j].r) < 0) scV.negate();
-      if (sl > 1e-4) scV.multiplyScalar(1 / (sl * dc)); // normaliza
-      const k = Utils.clamp(sl * 3, 0, 1);
-      rtV.copy(f.h[j].r).multiplyScalar(1 - k).addScaledVector(scV, k); if (rtV.lengthSq() < 1e-6) rtV.copy(f.h[j].r); rtV.normalize();
-      const u = j / (n - 1), fade = i < n ? 1 - u : 0, w = w0 * Math.pow(fade, .8), c = fade * fade * inten, o = i * 6;
-      f.P[o] = a.x + rtV.x * w; f.P[o + 1] = a.y + rtV.y * w; f.P[o + 2] = a.z + rtV.z * w;
-      f.P[o + 3] = a.x - rtV.x * w; f.P[o + 4] = a.y - rtV.y * w; f.P[o + 5] = a.z - rtV.z * w;
-      const q4 = i * 8, cr = f.c1 ? f.c1.r + (f.c2.r - f.c1.r) * u : tcol.r, cg = f.c1 ? f.c1.g + (f.c2.g - f.c1.g) * u : tcol.g, cb = f.c1 ? f.c1.b + (f.c2.b - f.c1.b) * u : tcol.b;
-      f.C[q4] = f.C[q4 + 4] = cr; f.C[q4 + 1] = f.C[q4 + 5] = cg; f.C[q4 + 2] = f.C[q4 + 6] = cb; f.C[q4 + 3] = f.C[q4 + 7] = c;
+      const j = Math.min(i, n - 1), a = f.h[j].p, r = f.h[j].r;
+      const u = j / (n - 1), fade = i < n ? 1 - u : 0, w = w0 * Math.pow(fade, .7) * (.35 + .65 * Math.min(1, u * 6));
+      const dc = cmV.copy(a).sub(cp).length(), perto = Utils.clamp((dc - 3) / 18, 0, 1); // some ao passar rente à câmera
+      const c = fade * fade * inten * perto, o = i * 6, x = a.x - o0.x, y = a.y - o0.y, z = a.z - o0.z;
+      f.P[o] = x + r.x * w; f.P[o + 1] = y + r.y * w; f.P[o + 2] = z + r.z * w;
+      f.P[o + 3] = x - r.x * w; f.P[o + 4] = y - r.y * w; f.P[o + 5] = z - r.z * w;
+      const q4 = i * 8;
+      f.C[q4] = f.C[q4 + 4] = tcol.r; f.C[q4 + 1] = f.C[q4 + 5] = tcol.g; f.C[q4 + 2] = f.C[q4 + 6] = tcol.b; f.C[q4 + 3] = f.C[q4 + 7] = c;
     }
     f.g.attributes.position.needsUpdate = f.g.attributes.color.needsUpdate = true;
   }
   function trilha(dt, boost, warp) {
     // Rastros ficam do lado de fora das asas; não os desenhe dentro do cockpit.
-    if (cfg.fp || warp) { fitaE.m.visible = fitaD.m.visible = fitaME.m.visible = fitaMD.m.visible = false; trilhaReset(); return; }
+    if (cfg.fp || warp) { fitaE.m.visible = fitaD.m.visible = false; trilhaReset(); return; }
     rtV.set(1, 0, 0).applyQuaternion(Terreno.eu.quaternion); // lado direito da nave (inclui a inclinação)
     for (const lado of [-1, 1]) { // ponta de cada asa
       tipV.set(4.8 * lado, -.15, 2.1).applyQuaternion(Terreno.eu.quaternion).add(pos);
-      empurra(lado < 0 ? fitaE : fitaD, tipV, rtV);
+      empurra(lado < 0 ? fitaE : fitaD, tipV, rtV, dt);
     }
     if (calor > .1) tAlvo.setRGB(1, .35, .12); else if (boost) tAlvo.setRGB(1, .72, .32); else tAlvo.setRGB(.82, .95, 1);
     tcol.lerp(tAlvo, Math.min(1, 6 * dt));
-    const inten = Utils.clamp(speed / 90, .3, 1) * (boost ? .85 : .7), w0 = boost ? .75 : .5; // mais discreto que antes
+    const inten = Utils.clamp(speed / 90, .3, 1) * (boost ? .8 : .6), w0 = boost ? .6 : .42; // discreto e estável
     montaFita(fitaE, w0, inten); montaFita(fitaD, w0, inten);
-    // o escape dos motores agora é só a chama presa na nave (Heroi), igual à da intro: sem fita solta no mundo
-    fitaME.m.visible = fitaMD.m.visible = false; fitaME.n = fitaMD.n = 0;
   }
   const rankEl = document.createElement('div');
   rankEl.id = 'rank';
@@ -609,11 +605,12 @@ const Jogo = (() => {
     { const fc = !hiper && boost && livre ? Math.min(1, boostSeg / Config.warpCarga) : -1; AudioFX.carga(fc); Feedback.carga(fc); }
     if (hiper) { // VIAGEM LIVRE: você pilota; o limite de velocidade cai com a distância ao chão (freio automático)
       const vLim = Utils.clamp(alt * 3, 240, Config.warpVel); // longe de tudo chega à velocidade da dobra; perto de um mundo freia sozinho
-      speed = Math.min(speed * Math.exp(3 * dt), vLim);
+      // só acelera ENQUANTO o propulsor está apertado; soltou, a nave freia rápido e suave até a velocidade normal
+      if (boost) speed = Math.min(speed * Math.exp(3 * dt), vLim); else speed = Math.min(speed * Math.exp(-5 * dt), vLim);
       pos.addScaledVector(nose, speed * dt);
-      if (alt < Math.max(500, Math.min(P.R * .2, 1500)) || keys.KeyX) { // chegou perto de um mundo (ou X): sai da hipervelocidade
-        hiper = false; speed = Math.min(speed, 220); AudioFX.warpOut(); elFlash.style.opacity = .5;
-        if (P !== terra && !visitados.has(P.nome) && P.nome) { visitados.add(P.nome); bonus(P.nome + ' · +' + (P.sol ? 10 : 5), P.sol ? 10 : 5); timer = Math.min(40, timer + 8); }
+      if (alt < Math.max(500, Math.min(P.R * .2, 1500)) || keys.KeyX || (!boost && speed < 400)) { // chegou perto de um mundo (ou X): sai da hipervelocidade
+        hiper = false; speed = Math.min(speed, 220); AudioFX.warpOut(); elFlash.style.opacity = boost ? .5 : .25;
+        if (P !== terra && alt < P.R * 2 && !visitados.has(P.nome) && P.nome) { visitados.add(P.nome); bonus(P.nome + ' · +' + (P.sol ? 10 : 5), P.sol ? 10 : 5); timer = Math.min(40, timer + 8); }
         vel.copy(nose).multiplyScalar(speed); Aneis.reiniciar(pos, vel); Pprev = null;
         autoCancelWarp = false;
       }
@@ -623,6 +620,7 @@ const Jogo = (() => {
       speed += -radial.dot(nose) * grav * Fenomenos.fx.grav * (Boosts.tem('leve') ? .5 : 1) * dt;
       speed += (40 - speed) * (.12 + 1.1 * Math.min(1, rho)) * Fenomenos.fx.arrasto * (boost ? .25 : 1) * dt;
       if (boost) speed += (45 + 60 * (1 - Math.min(1, rho))) * (Boosts.tem('nitro') ? 1.5 : 1) * dt;
+      else if (livre && speed > 60) speed += (60 - speed) * Math.min(1, 1.6 * dt); // no espaço, sem o propulsor a nave volta logo à velocidade normal
       const vmax = rho > .05 ? Config.velMax : Config.velMaxEspaco;
       speed = Utils.clamp(speed, Config.velMin, boost ? vmax : Math.max(100, speed));
       if (P === terra && infl > .2 && speed > 28) { // assistente de terreno: sobe sozinho sobre montanhas à frente
@@ -740,7 +738,7 @@ const Jogo = (() => {
     else { setT($('sp'), Math.round(speed * 3.6 / 1.5)); setT($('un'), 'km/h'); }
     setT($('al'), Math.round(alt));
     const eT = $('tempo'); setT(eT, '⏱ ' + Math.max(0, timer).toFixed(0) + 's' + (combo > 1 ? '  ×' + combo : '')); eT.style.color = timer < 8 ? '#ff6a5a' : '#fff';
-    let dtx = hiper ? 'hipervelocidade · X sai · freia sozinho perto de planetas' : (livre ? (boost ? 'carregando hipervelocidade…' : 'segure o foguete 1 s: hipervelocidade · T trava um alvo') : '');
+    let dtx = hiper ? (boost ? 'hipervelocidade · solte o foguete para frear' : 'freando…') : (livre ? (boost ? 'carregando hipervelocidade…' : 'segure o foguete 1 s: hipervelocidade · T trava um alvo') : '');
     setT($('dest'), dtx || '');
     const al = Cosmos.fixoAtual() ? Cosmos.alvoAtual(pos, nose) : null;
     if (al) {
@@ -810,6 +808,7 @@ const Jogo = (() => {
       if (Math.abs(np - pr) > 1e-3) { pr = np; ren.setPixelRatio(pr); ren.setSize(innerWidth, innerHeight); Espaco.nuvensQ(pr < .8 ? .5 : 1); }
     }
     Faiscas.atualizar(dt);
+    Paisagem.atualizar(cam.position, terra.mesh.position, terra.R); // árvores e rochas perto da câmera
     ren.render(scene, cam);
     if (cfg.fp && !Intro.ativa()) Cabine.desenhar();
   }

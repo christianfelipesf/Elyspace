@@ -46,7 +46,7 @@ Os **indicadores visuais** aparecem sempre, com ou sem som: tremida de câmera e
 - Atravesse os anéis em sequência. Cada um dá tempo; anéis seguidos formam **combo**; passar perto do centro dá o bônus **PERFEITO** (+1 ponto, +1,5 s).
 - Bater no chão em velocidade custa 3 s. Quando o tempo acaba, você volta para a Terra e zera a contagem.
 - Boosts aparecem a cada 5 anéis (ímã, ponto duplo, etc.).
-- Com a nave livre no espaço, **segure o foguete por 1 s** para entrar em hipervelocidade, mire com `T` e chegue perto de um mundo: a nave freia sozinha. Visitar um mundo novo dá bônus (+5; o Sol dá +10).
+- Com a nave livre no espaço, **segure o foguete por 1 s** para entrar em hipervelocidade. Ela só dura **enquanto você segura**: soltou, a nave freia suave até a velocidade normal (sem o foguete, no espaço a nave volta logo ao cruzeiro). Mire com `T` e chegue perto de um mundo: a nave freia sozinha. Visitar um mundo novo dá bônus (+5; o Sol dá +10).
 
 ## Radar do espaço e mira assistida
 No espaço tudo é longe e pequeno, então o HUD marca **todos os lugares exploráveis**: Sol ☀, Mercúrio, Vênus, Terra, Lua ☾, Marte, Júpiter, Saturno, Urano, Netuno, os planetas anões Ceres, Plutão e Éris ◌, o cinturão de asteroides e o de Kuiper ⁂, a estação espacial ✚ e os cometas de gelo ☄ (estes dois só perto da Terra).
@@ -115,7 +115,11 @@ Oito bots (NOVA, KAIRO, ZEPH, LYRA, ORION, VEGA, TALOS, RAIA) com habilidade e o
 
 - Dia/noite com o Sol de verdade em órbita; o lado escuro tem luz de céu, atmosfera e luzes de cidade.
 - Nuvens volumétricas: aglomerados de puffs que são esferas de verdade (ruído e luz em coordenadas do mundo), então não piscam ao girar a câmera; com crepúsculo e noite.
-- Rastros: uma fita em cada ponta de asa, amostrada por distância, com bordas suaves e sem torcer.
+- Rastros: uma fita em cada ponta de asa, amostrada em passos de tempo fixos (com interpolação entre quadros), plana no plano das asas e desenhada em coordenadas locais: não treme, não torce e some ao passar rente à câmera.
+- Terra: malha suave (sem facetas) mais fina no PC, cordilheiras com picos secundários, biomas por latitude e umidade (floresta tropical, temperada, taiga, tundra, savana, deserto), rocha nas encostas íngremes, neve nos picos, água rasa turquesa, reflexo do céu no mar e relevo fino de perto. A colisão usa exatamente a superfície desenhada.
+- Paisagem (`js/paisagem.js`): pinheiros, árvores de copa larga e rochas instanciados só perto da nave (3 chamadas de desenho), em posições fixas no planeta; sem árvores no mar, praia, rio, lago, gelo e alto das montanhas.
+- Planetas rochosos (Lua, Mercúrio, Marte, Ceres, Plutão, Éris): crateras em várias escalas com sombra, manchas de albedo; Marte tem vales, regiões escuras e calotas. Gigantes gasosos: faixas com turbulência, redemoinhos e tempestades. Luz suave (sem faixas de desenho animado) e mais oitavas de detalhe conforme você chega perto.
+- Escala: os diâmetros de planetas, luas e planetas-anões já estão em proporção real entre si (Terra R 2400 u = 6371 km). A nave não está na mesma escala (na vida real a Terra seria ~400 mil vezes maior que ela: sair da atmosfera levaria horas e a precisão numérica quebraria no celular).
 - Primeira pessoa opcional (`V` / 👁).
 - Clima (chuva, relâmpagos), atmosferas, estrelas e nebulosas.
 
@@ -124,7 +128,8 @@ Oito bots (NOVA, KAIRO, ZEPH, LYRA, ORION, VEGA, TALOS, RAIA) com habilidade e o
 O jogo ajusta a resolução sozinho conforme o FPS (de 0,5 a 1,75 do pixel do aparelho) e reduz as nuvens quando está pesado. Dicas:
 
 - No celular o antialiasing fica desligado e as nuvens usam menos puffs.
-- Em máquinas fracas, reduza `NC` e `MAXI` em `nuvens3D` (`js/planetas.js`).
+- Em máquinas fracas, reduza `NC` e `MAXI` em `nuvens3D` (`js/planetas.js`), `GW` (malha da Terra) e `RAIO`/`MAXI` em `js/paisagem.js`.
+- No celular a malha da Terra, o detalhe dos shaders (oitavas) e a área com árvores são menores.
 - As nuvens somem do desenho longe da Terra, e puffs além da névoa nem são rasterizados.
 
 ## Estrutura
@@ -140,6 +145,7 @@ js/scene.js           renderer, câmera, luzes, resize
 js/planetas.js        shaders de planetas, atmosfera, nuvens, física por mundo
 js/terrain.js         avatar do jogador
 js/space.js           Sol, Lua, estrelas, céu e ciclo dia/noite
+js/paisagem.js        árvores e rochas perto da nave (instanciadas)
 js/cosmos.js          planetas, sistemas, destinos da dobra
 js/rings.js           anéis: perfis de dificuldade e mecânicas por mundo
 js/bots.js            pilotos IA
