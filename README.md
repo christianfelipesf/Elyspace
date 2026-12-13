@@ -58,7 +58,7 @@ Cada anel vira a normal para acompanhar o caminho da cadeia (média da direção
 ## Errou o anel? Não precisa voltar
 
 - Se você **passa do anel fora do raio**, cruza um anel **fechado**, o anel **se apaga** ou ele fica para trás (curva larga, meia-volta), todos os anéis são apagados **em sequência** e **um anel novo** nasce logo à frente, na sua linha de voo (um pouco maior e sem as pegadinhas do mundo, só com a cor da dificuldade).
-- Anel **fechado** (os que piscam, no Sol) fica em **neon rosa pulsante**, fácil de ver.
+- Anel **fechado** (os que piscam, no Sol) fica em **azul-gelo claro pulsante**, fácil de ver.
 - Ao passar por esse anel, a **cadeia inteira é gerada em sequência** à frente. Errar só custa o combo (e 2 s nos casos de anel fechado ou apagado).
 - Os anéis só existem na **zona de anéis** de cada mundo. No espaço aberto e na hiperviagem eles somem (em sequência) e nada é gerado, então explorar não cria anéis soltos. Ao entrar na zona de um mundo, um anel novo aparece à frente.
 
@@ -181,7 +181,7 @@ Tecla **V** alterna a visão. A cabine é desenhada numa cena própria por cima 
 - **Escolhe o próximo mundo**: prefere os mais perto e os que ainda não visitou (dão +8 s e pontos); o Sol só de vez em quando.
 - **Sem andar em círculos**: se o anel está ao lado e perto demais para a curva, a nave freia para fechar a curva; se ficar rodando atrás do mesmo anel, ele é renovado à frente. Em ar denso (Vênus) ele não deixa a nave ficar lenta.
 - **Pilotos do outro lado do planeta** não aparecem mais no HUD (nem o brilho atravessa o mundo).
-- **Anéis fechados brilham** em neon rosa pulsante, em vez de ficarem cinza-escuros; todos os anéis ganharam um halo de luz.
+- **Anéis fechados brilham** em azul-gelo claro pulsante (combina com a nave), em vez de ficarem cinza-escuros; todos os anéis ganharam um halo de luz.
 
 ## Início, montanhas e pilotos (revisão)
 - **Ponto de partida**: o jogo procura no globo um vale verde perto da costa, com montanhas e cidade à vista e luz de dia com o Sol de lado, e aponta a nave para lá (a cada recomeço, com o Sol daquela hora).

@@ -10,12 +10,12 @@ const Aneis = (() => {
   const CSS = CORES.map(c => '#' + c.toString(16).padStart(6, '0'));
   const NOMES = ['NORMAL', 'DIFÍCIL', 'MUITO DIFÍCIL', 'EXTREMO', 'IMPOSSÍVEL'], PTS = [1, 3, 3, 5, 8]; // em uso: NORMAL e DIFÍCIL (só o Sol)
   const mats = CORES.map(c => [new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: .5, fog: false }), new THREE.MeshBasicMaterial({ color: c, fog: false })]);
-  // FECHADO não escurece mais (cinza sumia no fundo): vira um neon rosa-vermelho que pulsa, com halo forte.
-  const matFechado = new THREE.MeshBasicMaterial({ color: 0xff4f86, transparent: true, opacity: .9, fog: false });
+  // FECHADO não escurece mais (cinza sumia no fundo): vira um azul-gelo claro que pulsa, com halo forte (combina com a nave)
+  const matFechado = new THREE.MeshBasicMaterial({ color: 0xbdf3ff, transparent: true, opacity: .9, fog: false });
   // HALO: um tubo mais grosso e aditivo em volta de cada anel, para ele brilhar contra o céu, o espaço e o Sol
   const geoHalo = new THREE.TorusGeometry(RR - 2, 7, 8, 40);
   const halo = c => new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: .3, blending: THREE.AdditiveBlending, depthWrite: false, fog: false });
-  const matsHalo = CORES.map(c => [halo(c), halo(c)]), matHaloF = halo(0xff2d6a);
+  const matsHalo = CORES.map(c => [halo(c), halo(c)]), matHaloF = halo(0x6fdcff);
   matsHalo.forEach(h => { h[0].opacity = .2; h[1].opacity = .42; });
   // t: dificuldade · est: manobras · esc: tamanho · amp: abertura das curvas · arc: espaçamento
   // mov: balanço lateral (u) · pulso · pisca · orbita: raio do círculo (u) · gira · vento: força lateral (u/s) · vida: segundos até apagar
