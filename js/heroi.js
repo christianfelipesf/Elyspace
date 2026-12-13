@@ -76,11 +76,11 @@ void main(){
   const gChama = new THREE.LatheGeometry(pfl, 16); gChama.rotateX(Math.PI / 2); // bocal em z=0, ponta em +z (para trás da nave)
   const matsFogo = [];
   const volume = (geo, mat, x, y, z, sx, sy, sz) => { const m = new THREE.Mesh(geo, mat); m.renderOrder = 6; m.position.set(x, y, z); m.scale.set(sx, sy, sz); m.frustumCulled = false; matsFogo.push(mat); return m; };
-  const luzes = [], motores = [], asas = [];
+  const luzes = [], motores = [], asas = [], quentes = [casco, painel, escuro];
   for (const s of [1, -1]) {
     const lado = new THREE.Group(); lado.scale.x = s; lado.rotation.z = -s * .035; g.add(lado);
     // ASA: tudo dentro de "asa" (chapa, bordo de ataque, ailerons, luzes), que gira em torno da raiz traseira
-    const matAsa = std(0x1c3260, .7, .3);
+    const matAsa = std(0x1c3260, .7, .3); quentes.push(matAsa);
     lado.add(new THREE.Mesh(gLuva, matAsa));
     const asa = new THREE.Group(); asa.position.set(PX, 0, PZ); lado.add(asa);
     const corpo = new THREE.Group(); corpo.position.set(-PX, 0, -PZ); asa.add(corpo); // filhos usam as coordenadas antigas da asa
@@ -145,9 +145,10 @@ void main(){
   scene.add(g);
   // ---- duas luzes de apoio (chave quente + contraluz ciano), sempre na cena
   const chave = new THREE.DirectionalLight(0xffe2c4, 0), rim = new THREE.DirectionalLight(0x6fd0ff, 0);
-  scene.add(chave, chave.target, rim, rim.target);
+  const refl = new THREE.DirectionalLight(0xffffff, 0); // luz que o PLANETA reflete de baixo para cima (azul na Terra, laranja em Marte)
+  scene.add(chave, chave.target, rim, rim.target, refl, refl.target);
   const v = new THREE.Vector3();
-  let tAnt = 0, vac = 0;
+  let tAnt = 0, vac = 0, quente = 0, empS = 0, empAnt = 0, tosse = 0;
   const qAnt = new THREE.Quaternion(), qW = new THREE.Quaternion(), wL = new THREE.Vector3(), wS = new THREE.Vector3(), vR = new THREE.Vector3();
   const C = h => new THREE.Color(h);
   const COR_AR = [[C(0xe8f6ff), C(0x7fc8ff)], [C(0xfff0b0), C(0xff5a12)], [C(0xff8a30), C(0x7a1405)]];
@@ -180,6 +181,13 @@ void main(){
         if (u.vida <= 0) u.sp.visible = false;
       }
       for (const mt of matsFogo) mt.uniforms.uT.value = t;
+      // casco quente: depois da reentrada o metal fica vermelho-escuro e esfria devagar (~10 s), em vez de apagar com o plasma
+      quente = Math.max(Math.min(1, (calor || 0) * 1.6), quente - dt / 10);
+      const qq = quente * quente * .55; for (const mt of quentes) mt.emissive.setRGB(qq, qq * .26, qq * .05);
+      // motor "acordando": o empuxo sobe com um pequeno engasgo (~0,35 s) em vez de aparecer cheio de uma vez
+      if (emp > empAnt + .45 && empS < .9) tosse = .35; empAnt = emp; tosse = Math.max(0, tosse - dt);
+      empS += (emp - empS) * Math.min(1, (emp > empS ? 5 : 9) * dt);
+      emp = empS * (tosse > 0 ? .62 + .38 * Math.abs(Math.sin(tosse * 42)) : 1);
       for (let i = 0; i < motores.length; i++) {
         const m = motores[i], jj = 1 + .1 * Math.sin(t * 38 + i * 2) + .05 * Math.sin(t * 71), on = emp > .04, ik = Math.min(1.4, emp * 1.5);
         m.f.visible = on;
@@ -207,7 +215,8 @@ void main(){
       chave.intensity += ((jogo ? 0 : 2.3) - chave.intensity) * .06; rim.intensity += ((jogo ? .9 : 1.9) - rim.intensity) * .06; // no jogo só o Sol real ilumina; o contraluz ciano segue de leve
       chave.position.set(-9, 11, -7).applyQuaternion(q).add(eu.position); chave.target.position.copy(eu.position);
       rim.position.set(8, 3, 14).applyQuaternion(q).add(eu.position); rim.target.position.copy(eu.position);
+      if (st && st.corP) { refl.color.copy(st.corP); refl.intensity += ((jogo ? st.kP : 0) - refl.intensity) * .1; refl.position.copy(eu.position).addScaledVector(st.upP, -10); refl.target.position.copy(eu.position); } else refl.intensity = 0;
     },
-    ocultar() { g.visible = false; chave.intensity = 0; rim.intensity = 0; },
+    ocultar() { g.visible = false; chave.intensity = 0; rim.intensity = 0; refl.intensity = 0; },
   };
 })();

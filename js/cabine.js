@@ -375,10 +375,21 @@ const Cabine = (() => {
     c.shadowColor = corHud;
   }
 
+  let velD = 0, altD = 0, hudT = 0, hudOp = '1';
   function desenharHud(st, t) {
     const c = gh, w = cvHud.width, h = cvHud.height, s = hdpr;
     c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, w, h);
     if (st.clean) return;
+    // números que ROLAM até o valor (como um mostrador), em vez de trocar seco; o Sol de frente lava o HUD (fica difícil de ler)
+    const dH = U.clamp(t - hudT, 0, .1); hudT = t;
+    if (typeof st.vel === 'number') { velD += (st.vel - velD) * Math.min(1, 7 * dH); if (Math.abs(st.vel - velD) < .6) velD = st.vel; } else velD = 0;
+    altD += (st.alt - altD) * Math.min(1, 7 * dH); if (Math.abs(st.alt - altD) < .6 || Math.abs(st.alt - altD) > 5e4) altD = st.alt;
+    const op = (1 - .55 * U.clamp(glare * 1.3, 0, 1)).toFixed(2); if (op !== hudOp) { hudOp = op; cvHud.style.opacity = op; }
+    // reflexo fraquinho das duas telas no vidro (só à noite e no espaço: de dia o céu claro apaga)
+    const rf = .07 * (1 - U.clamp(st.dia * 1.6, 0, 1));
+    if (rf > .005) { c.save(); c.globalAlpha = rf; c.fillStyle = '#5fe0ff'; const rw = w * .13, rh = h * .06, ry0 = h * .575;
+      for (const lx of [-1, 1]) { const x0 = w / 2 + lx * w * .135 - rw / 2; c.beginPath(); c.rect(x0, ry0, rw, rh); c.fill(); c.globalAlpha = rf * .6; c.fillRect(x0 + rw * .1, ry0 + rh * 1.15, rw * .8, rh * .12); c.globalAlpha = rf; }
+      c.restore(); }
     const cx = w / 2, cy = h / 2, un = Math.min(w, h * 1.35) / 100; // "unidade" proporcional ao tamanho da tela
     const cor = st.calor > .45 ? '#ffb060' : VERDE;
     if (nivel === 0) { c.shadowColor = st.dia > .4 ? 'rgba(0,25,40,.9)' : cor; c.shadowBlur = (st.dia > .4 ? 3 : 5) * s; } else c.shadowBlur = 0; c.strokeStyle = cor; c.fillStyle = cor; c.lineWidth = Math.max(1.6 * s, un * (nivel ? .24 : .2)); c.lineCap = 'round'; c.textBaseline = 'middle';
@@ -407,7 +418,7 @@ const Cabine = (() => {
     c.beginPath(); c.arc(rcx, rcy, un * .16, 0, 7); c.fill();
     // velocidade (esquerda) e altitude (direita)
     const bx = un * 13, by = un * 2.1;
-    for (const [lado, rot, val] of [[-1, st.hiper ? (st.speed < Config.cLuz ? 'c' : '× luz') : 'km/h', st.vel], [1, 'ALT m', Math.round(st.alt)]]) {
+    for (const [lado, rot, val] of [[-1, st.hiper ? (st.speed < Config.cLuz ? 'c' : '× luz') : 'km/h', typeof st.vel === 'number' ? Math.round(velD) : st.vel], [1, 'ALT m', Math.round(altD)]]) {
       const x0 = cx + lado * bx; c.beginPath(); c.rect(x0 - un * 4.6, cy - by, un * 9.2, by * 2); c.stroke();
       c.font = fnt(un * 2.5, 700, true); c.textAlign = 'center'; c.fillText(String(val), x0, cy + un * .1, un * 8.6);
       c.font = fnt(un * 1.3, 600); c.globalAlpha = .75; c.fillText(rot, x0, cy - by - un * 1.1); c.globalAlpha = 1;

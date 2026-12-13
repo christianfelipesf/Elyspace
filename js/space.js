@@ -46,9 +46,10 @@ c=mix(c,vec3(.45,.1,0.),(1.-smoothstep(.2,.34,vn(N*7.+3.+t*.4)))*.55);c*=.6+.55*
   }
   const gEst = new THREE.BufferGeometry();
   gEst.setAttribute('position', new THREE.BufferAttribute(posE, 3));
+  const ZEN_ALTO = new THREE.Color(0x05123a);
   const estrelas = new THREE.Points(gEst, new THREE.PointsMaterial({
     size: 2.2, sizeAttenuation: false, transparent: true, fog: false, depthWrite: false }));
-  estrelas.frustumCulled = false;
+  estrelas.frustumCulled = false; Cintila.em(estrelas.material);
 
   // Domo do céu: gradiente zênite→horizonte, brilho do sol, crepúsculo; só aparece dentro de uma atmosfera
   const domo = new THREE.Mesh(new THREE.SphereGeometry(cam.far * .9, 24, 16), new THREE.ShaderMaterial({ side: THREE.BackSide, transparent: true, depthWrite: false, fog: false,
@@ -118,6 +119,7 @@ gl_FragColor=vec4(c,uA);}` }));
     if (corpo) { // céu do corpo atual: azul na Terra, tingido nos outros mundos
       const tdia = noTerra ? TOPD : cTop.copy(corpo.cor).multiplyScalar(.75), hdia = noTerra ? HORD : cHor.copy(corpo.cor).lerp(HORD, .4);
       domo.material.uniforms.uTop.value.copy(TOPN).lerp(tdia, dia); domo.material.uniforms.uHor.value.copy(HORN).lerp(hdia, dia);
+      domo.material.uniforms.uTop.value.lerp(ZEN_ALTO, Utils.clamp((1 - atm) * 1.4, 0, 1) * .85); // subindo: o zênite vira azul-escuro antes do preto (o horizonte ainda brilha)
       if (noTerra) { domo.material.uniforms.uTop.value.lerp(cGr, climaA * .6 * dia); domo.material.uniforms.uHor.value.lerp(cGr, climaA * .6 * dia); }
       domo.material.uniforms.uUp.value.copy(corpo.up); domo.material.uniforms.uSun.value.copy(sdc);
       domo.material.uniforms.uA.value = atm; domo.material.uniforms.uDay.value = dia; domo.material.uniforms.uDip.value = corpo.dip || 0; domo.visible = atm > .01;
