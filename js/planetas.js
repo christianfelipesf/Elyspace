@@ -71,11 +71,13 @@ if(uK<.5){
     if(nearF>0.){vec3 dq=Pr*.23;float e0=vn(dq);vec3 g2v=vec3(vn(dq+vec3(.25,0,0)),vn(dq+vec3(0,.25,0)),vn(dq+vec3(0,0,.25)))-e0;g2v-=N*dot(g2v,N);g+=g2v*(.25+.55*rocha)*nearF;}
     Nm=normalize(Nm-g*kb);} // relevo fino só bem de perto (de longe parecia papel amassado)
    // cidade: manchas cinza com quarteirões; de longe, um brilho difuso; de perto, ruas e bairros (os prédios são da Paisagem)
-   float cm=smoothstep(.05,.5,vCid),w1=1.-smoothstep(2.,9.,px);
-   vec2 qd=abs(fract(vec2(dot(Pw,vec3(1.,0.,.6)),dot(Pw,vec3(-.6,.2,1.)))*.06)-.5);float rua=smoothstep(.43,.47,max(qd.x,qd.y))*w1;
+   // pxA: tamanho do pixel no chão, esticado quando se olha rasante (as ruas finas viravam listras/moiré)
+   float pxA=px/max(abs(dot(normalize(vNm),V)),.06),cm=smoothstep(.05,.5,vCid),w1=1.-smoothstep(.35,1.4,pxA),w2=1.-smoothstep(1.5,5.,pxA);
+   vec2 qd=abs(fract(vec2(dot(Pr,vec3(1.,0.,.6)),dot(Pr,vec3(-.6,.2,1.)))*.06)-.5);float rua=smoothstep(.43,.47,max(qd.x,qd.y))*w1;
    col=mix(col,mix(vec3(.5,.49,.5),vec3(.36,.35,.37),dv),cm*.75);col=mix(col,vec3(.22,.22,.24),rua*cm);
-   float dots=smoothstep(.5,.8,vn(Pw*.35))*.8+smoothstep(.55,.85,vn(Pw*.08))*.5;
-   lights=cm*mix(.55,dots+rua*1.2,w1)*(1.-agua);
+   float bai=.2+.35*smoothstep(.3,.8,vn(Pr*.025)); // bairros: manchas largas que não serrilham
+   float dots=smoothstep(.5,.8,vn(Pr*.35))*.8*w1+mix(bai,smoothstep(.55,.85,vn(Pr*.08))*.5+bai*.4,w2)*(1.-w1*.5);
+   lights=cm*(dots+rua*1.2)*(1.-agua);
    col=mix(col,vec3(.16,.55,.66),agua);if(agua>.5){spec=agua;fres=pow(1.-max(dot(N,V),0.),5.)*agua;}}
  }else{float m=fbm(N*3.3+7.,px*1.5);h=fbm(q,px);hL=fbm(q+Lt*ep*2.2,px);sh=1.-clamp((hL-h)/ep*uKb*.6,-.5,.5);
   if(h<uSea){col=mix(vec3(.09,.5,.62),vec3(.02,.1,.32),clamp((uSea-h)*6.,0.,1.));spec=1.;}
