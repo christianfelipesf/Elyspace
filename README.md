@@ -174,6 +174,16 @@ Tecla **V** alterna a visão. A cabine é desenhada numa cena própria por cima 
 - **HUD**: horizonte e escada de arfagem (perto de um mundo), retículo, velocidade, altitude e avisos (PUXE ↑, reentrada).
 - **Vidro reativo**: gotas que escorrem (para baixo devagar, para cima e para os lados em velocidade), flocos de neve que derretem, gelo nas bordas, plasma e brilho laranja na reentrada (com tremor, luz laranja na cabine e interferência nas telas), calor do Sol, reflexo do Sol com arranhões, relâmpago e riscos de luz na dobra.
 
+## Chegada sem piscar e celular mais leve (revisão)
+
+- **O planeta não some mais ao chegar**: o céu de dia escondia todos os astros, inclusive o mundo em que você estava entrando. Agora só esconde os distantes.
+- **Sem salto ao sair da dobra**: o efeito relativístico entra suave quando a nave volta para baixo da luz.
+- **Celular**:
+  - começa com resolução mais leve;
+  - a resolução adaptativa não fica mais subindo e descendo (cada troca dava um tranco);
+  - nuvens com menos puffs e menos ruído;
+  - relevo dos planetas com uma oitava a menos.
+
 ## Relatividade e dobra espacial (revisão)
 
 - **Abaixo da luz vale a relatividade**: na hipervelocidade o motor empurra a *rapidez*, e a velocidade é c·tanh(φ). Ela chega cada vez mais devagar perto de *c* e nunca passa. O HUD mostra a fração de *c* e o fator de Lorentz γ.
