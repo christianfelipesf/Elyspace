@@ -174,6 +174,21 @@ Tecla **V** alterna a visão. A cabine é desenhada numa cena própria por cima 
 - **HUD**: horizonte e escada de arfagem (perto de um mundo), retículo, velocidade, altitude e avisos (PUXE ↑, reentrada).
 - **Vidro reativo**: gotas que escorrem (para baixo devagar, para cima e para os lados em velocidade), flocos de neve que derretem, gelo nas bordas, plasma e brilho laranja na reentrada (com tremor, luz laranja na cabine e interferência nas telas), calor do Sol, reflexo do Sol com arranhões, relâmpago e riscos de luz na dobra.
 
+## Sensação de cada mundo — `js/sensacoes.js`
+Cada mundo tem a sua "assinatura", feita com números e poucas partículas (riscos numa caixa em volta da câmera; metade no celular):
+- **Sol**: tela alaranjada, HUD falhando, chiado no rádio. No ULTRA, o ar treme de calor (distorção na passada do brilho).
+- **Mercúrio**: sem ar e com virada brusca. No lado do Sol o casco esquenta; no lado da noite o vidro congela.
+- **Vênus**: névoa amarela grossa, nave pesada (o comando responde menos), chuva ácida amarelada e relâmpagos.
+- **Lua, Ceres, Mercúrio, Plutão e Éris** (sem ar): voando rente, a nave levanta poeira que sobe devagar e cai.
+- **Marte**: tempestade de poeira laranja de lado, redemoinhos de poeira andando no chão, névoa avermelhada, controle mais solto.
+- **Júpiter**: a nave "afunda" na gravidade pesada, turbulência maior, relâmpagos enormes e chiado de radiação no rádio.
+- **Saturno**: vento lateral fortíssimo empurrando a nave, cristais de gelo e a sombra dos anéis escurecendo a tela quando o disco tapa o Sol.
+- **Urano**: névoa azul-esverdeada, quase sem turbulência, gelo se formando devagar no vidro.
+- **Netuno**: o vento mais forte, com rajadas repentinas que sacodem e empurram.
+- **Plutão e Éris**: neve de nitrogênio caindo lenta, gelo no vidro e gelo trincando no som.
+- **Cinturões (asteroides e Kuiper)**: pedrinhas batendo no casco ("tic") com pequenos solavancos.
+A intensidade segue o ar RELATIVO de cada mundo (some ao subir) e tudo desliga na dobra.
+
 ## Reflexos e materiais PBR — `js/reflexo.js`
 - **Reflexo de acordo com o lugar**: no modo normal, o metal troca entre 4 ambientes prontos (céu da Terra, espaço, mundo quente, mundo gelado), sem custo por quadro. No ULTRA, uma câmera cúbica de 64 px fotografa em volta da nave, uma face por quadro (o cubo completo a cada 6 quadros, sem engasgo), e o metal reflete o planeta, o Sol, as nuvens e o preto do espaço. Na dobra o último reflexo fica congelado.
 - **Casco com detalhe**: do mesmo desenho dos painéis saem um mapa de rugosidade (chapas lisas, juntas e rebites foscos, marcas de uso) e um relevo leve (juntas afundadas, rebites saltados), e o reflexo "quebra" nos painéis.
