@@ -61,3 +61,63 @@ const Mundo_Gen = (() => {
   const flagCidade = () => FC;
   return { H, cor, alturaBloco, flagCidade, SEA, B };
 })();
+
+/* Relat — efeitos relativísticos vistos pelo piloto abaixo da luz (aberração, Doppler e brilho), num só lugar.
+   uB = β (v/c, 0 = desligado) · uN = direção da velocidade (mundo). Aplicado em view-space no vertex shader
+   (a direção de cada vértice a partir da câmera é aberrada; a distância fica) e na cor final no fragment shader.
+   · aberração: cosθ' = (cosθ + β)/(1 + β·cosθ) — tudo se espreme para a frente;
+   · Doppler: D = γ(1 + β·cosθ) — azul/violeta à frente, vermelho atrás;
+   · brilho (beaming): ~D³ à frente, quase apaga atrás (sem estourar em branco: o tom do Doppler fica). */
+const Relat = (() => {
+  const uB = { value: 0 }, uN = { value: new THREE.Vector3(0, 0, -1) }, uV = { value: new THREE.Vector3(0, 0, -1) }; // uV: direção já no espaço da câmera
+  const VS = `
+uniform float uRelB;uniform vec3 uRelV;varying float vRelD;
+vec3 relV(vec3 mv){vRelD=1.;float b=uRelB;if(b<1e-4)return mv;vec3 n=uRelV;float R=length(mv);if(R<1e-6)return mv;
+vec3 d=mv/R;float c=dot(d,n);vec3 t=d-n*c;float lt=length(t);t=lt>1e-6?t/lt:vec3(0.);float c2=(c+b)/(1.+b*c);
+vRelD=(1.+b*c)*inversesqrt(1.-b*b);return (n*c2+t*sqrt(max(0.,1.-c2*c2)))*R;}
+`;
+  const FS = `
+uniform float uRelB;varying float vRelD;
+vec3 relCor(vec3 col){if(uRelB<1e-4)return col;float l=log2(max(vRelD,1e-3));
+vec3 az=vec3(.4,.62,1.),vi=vec3(.68,.42,1.),vm=vec3(1.,.36,.14);
+vec3 k=l>0.?mix(mix(vec3(1.),az,clamp(l*1.3,0.,1.)),vi,clamp(l-1.,0.,1.)):mix(vec3(1.),vm,clamp(-l*1.3,0.,1.));
+vec3 c=col*k;float m=max(c.r,max(c.g,c.b));return c*min(pow(vRelD,3.),1./max(m,1e-3));}
+`;
+  const troca = (src, a, b, nome) => { if (src.indexOf(a) < 0) { console.warn('Relat: trecho não achado em', nome, a); return src; } return src.replace(a, b); };
+  // ShaderMaterial próprio: projeção "gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);" e main() como última função
+  function shader(mat, nome) {
+    mat.uniforms.uRelB = uB; mat.uniforms.uRelV = uV;
+    let v = mat.vertexShader, f = mat.fragmentShader;
+    v = VS + v;
+    if (v.indexOf('vec4 mv=modelViewMatrix*vec4(0.,0.,0.,1.);') >= 0) v = v.replace('vec4 mv=modelViewMatrix*vec4(0.,0.,0.,1.);', 'vec4 mv=modelViewMatrix*vec4(0.,0.,0.,1.);mv.xyz=relV(mv.xyz);'); // sprite próprio (farol): só o CENTRO se desloca
+    else v = troca(v, 'gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);', 'vec4 mvR=modelViewMatrix*vec4(position,1.);mvR.xyz=relV(mvR.xyz);gl_Position=projectionMatrix*mvR;', nome);
+    f = f.indexOf('precision highp float;') >= 0 ? f.replace('precision highp float;', 'precision highp float;' + FS) : FS + f;
+    const i = f.lastIndexOf('}'); f = f.slice(0, i) + 'gl_FragColor.rgb=relCor(gl_FragColor.rgb);' + f.slice(i);
+    mat.vertexShader = v; mat.fragmentShader = f; mat.needsUpdate = true; return mat;
+  }
+  // materiais prontos do three (Points, Sprite, Basic, Lambert): injeta no compilador
+  function pronto(mat) {
+    mat.onBeforeCompile = sh => {
+      sh.uniforms.uRelB = uB; sh.uniforms.uRelV = uV; // (o three não manda viewMatrix para Points/Sprite)
+      let v = VS + sh.vertexShader;
+      if (v.indexOf('#include <project_vertex>') >= 0) v = v.replace('#include <project_vertex>', '#include <project_vertex>\nmvPosition.xyz=relV(mvPosition.xyz);gl_Position=projectionMatrix*mvPosition;');
+      else v = v.replace('vec4 mvPosition = modelViewMatrix * vec4( 0.0, 0.0, 0.0, 1.0 );', 'vec4 mvPosition = modelViewMatrix * vec4( 0.0, 0.0, 0.0, 1.0 );\nmvPosition.xyz=relV(mvPosition.xyz);'); // sprite
+      v = v.replace('gl_PointSize = size;', 'gl_PointSize = size*clamp(pow(vRelD,.4),.5,1.8);');
+      sh.vertexShader = v;
+      sh.fragmentShader = FS + sh.fragmentShader.replace('#include <tonemapping_fragment>', 'gl_FragColor.rgb=relCor(gl_FragColor.rgb);\n#include <tonemapping_fragment>');
+    };
+    mat.customProgramCacheKey = () => 'relat'; mat.needsUpdate = true; return mat;
+  }
+  function definir(beta, dir) { uB.value = beta; if (dir) uN.value.copy(dir); }
+  function camara(cam) { uV.value.copy(uN.value).transformDirection(cam.matrixWorldInverse); } // chamar logo antes de desenhar
+  // mesma aberração em JS (marcadores do HUD acompanham onde o objeto APARECE): p em mundo, muda no lugar
+  const _d = new THREE.Vector3(), _t = new THREE.Vector3();
+  function aberrar(p, camPos) {
+    const b = uB.value; if (b < 1e-4) return p;
+    _d.copy(p).sub(camPos); const R = _d.length(); if (R < 1e-6) return p; _d.multiplyScalar(1 / R);
+    const n = uN.value, c = _d.dot(n); _t.copy(_d).addScaledVector(n, -c); const lt = _t.length(); if (lt > 1e-9) _t.multiplyScalar(1 / lt);
+    const c2 = (c + b) / (1 + b * c), s2 = Math.sqrt(Math.max(0, 1 - c2 * c2));
+    return p.copy(camPos).addScaledVector(n, c2 * R).addScaledVector(_t, s2 * R);
+  }
+  return { shader, pronto, definir, camara, aberrar, uB, uN };
+})();

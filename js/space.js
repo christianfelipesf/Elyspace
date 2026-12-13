@@ -33,8 +33,9 @@ void main(){vec3 N=normalize(vP),V=normalize(-vW);float t=uT*.00003;
 float n=vn(N*5.+t)*.5+vn(N*14.-t*1.3)*.3+vn(N*45.+t*2.)*.2+vn(N*220.+t*3.)*.15;float mu=max(dot(N,V),0.);
 vec3 c=mix(vec3(1.,.28,.02),vec3(1.,.82,.3),smoothstep(.25,.85,n));c=mix(c,vec3(1.,.97,.8),smoothstep(.85,1.1,n)*.7);
 c=mix(c,vec3(.45,.1,0.),(1.-smoothstep(.2,.34,vn(N*7.+3.+t*.4)))*.55);c*=.6+.55*pow(mu,.45);gl_FragColor=vec4(c,1.);}` }));
+  Relat.shader(solMesh.material, 'sol');
   solMesh.frustumCulled = false; solMesh.position.copy(solPos); Planetas.relCam(solMesh, solMesh.material.uniforms.uRel); // sem tremida longe da origem
-  const solGlow = new THREE.Sprite(new THREE.SpriteMaterial({ map: discoSol([[0, 'rgba(255,230,160,.9)'], [.15, 'rgba(255,205,120,.35)'], [.5, 'rgba(255,170,80,.08)'], [1, 'rgba(255,150,60,0)']]), fog: false, depthWrite: false, blending: THREE.AdditiveBlending }));
+  const solGlow = new THREE.Sprite(Relat.pronto(new THREE.SpriteMaterial({ map: discoSol([[0, 'rgba(255,230,160,.9)'], [.15, 'rgba(255,205,120,.35)'], [.5, 'rgba(255,170,80,.08)'], [1, 'rgba(255,150,60,0)']]), fog: false, depthWrite: false, blending: THREE.AdditiveBlending })));
   
 
   // Estrelas: camada densa que aparece à noite e domina no espaço

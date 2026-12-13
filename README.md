@@ -179,7 +179,7 @@ Tecla **V** alterna a visão. A cabine é desenhada numa cena própria por cima 
 - **Abaixo da luz vale a relatividade**: na hipervelocidade o motor empurra a *rapidez*, e a velocidade é c·tanh(φ). Ela chega cada vez mais devagar perto de *c* e nunca passa. O HUD mostra a fração de *c* e o fator de Lorentz γ.
 - **Dilatação de Lorentz**: o relógio da nave anda √(1 − v²/c²) do tempo do Sistema Solar (o aviso mostra "tempo ×… · Lorentz γ …").
 - **Dobra espacial (ficção)**: em 0,995c a dobra liga e a nave passa da luz (até ~53×). Lá a fórmula relativística não se aplica: a bolha leva o espaço junto, sem dilatação e sem limite de *c*. Os riscos de túnel só aparecem na dobra.
-- **Efeitos visuais reais abaixo da luz**, aplicados às estrelas:
+- **Efeitos visuais reais abaixo da luz**, aplicados às estrelas, ao Sol (disco e brilho), aos planetas e atmosferas, às luas, aos anéis de Saturno e aos faróis dos mundos distantes. Os marcadores do HUD também seguem a posição aparente:
   - **aberração**: o céu se espreme para a frente;
   - **Doppler**: azul e violeta à frente, vermelho atrás;
   - **brilho relativístico**: a frente acende e a traseira apaga.
