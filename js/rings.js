@@ -10,13 +10,8 @@ const Aneis = (() => {
   const CSS = CORES.map(c => '#' + c.toString(16).padStart(6, '0'));
   const NOMES = ['NORMAL', 'DIFÍCIL', 'MUITO DIFÍCIL', 'EXTREMO', 'IMPOSSÍVEL'], PTS = [1, 3, 3, 5, 8]; // em uso: NORMAL e DIFÍCIL (só o Sol)
   const mats = CORES.map(c => [new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: .5, fog: false }), new THREE.MeshBasicMaterial({ color: c, fog: false })]);
-  // FECHADO não escurece mais (cinza sumia no fundo): vira um azul-gelo claro que pulsa, com halo forte (combina com a nave)
-  const matFechado = new THREE.MeshBasicMaterial({ color: 0xbdf3ff, transparent: true, opacity: .9, fog: false });
-  // HALO: um tubo mais grosso e aditivo em volta de cada anel, para ele brilhar contra o céu, o espaço e o Sol
-  const geoHalo = new THREE.TorusGeometry(RR - 2, 7, 8, 40);
-  const halo = c => new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: .3, blending: THREE.AdditiveBlending, depthWrite: false, fog: false });
-  const matsHalo = CORES.map(c => [halo(c), halo(c)]), matHaloF = halo(0x6fdcff);
-  matsHalo.forEach(h => { h[0].opacity = .2; h[1].opacity = .42; });
+  // FECHADO não escurece nem fica transparente (passava batido): fica igual ao anel-alvo, sólido. O HUD avisa ✖ FECHADO.
+  const matFechado = mats.map(m => m[1]);
   // t: dificuldade · est: manobras · esc: tamanho · amp: abertura das curvas · arc: espaçamento
   // mov: balanço lateral (u) · pulso · pisca · orbita: raio do círculo (u) · gira · vento: força lateral (u/s) · vida: segundos até apagar
   const PERF = { // jogo para relaxar: todos os mundos são NORMAIS (anéis grandes, sem pegadinhas); só o Sol é DIFÍCIL
@@ -61,7 +56,6 @@ const Aneis = (() => {
     const uref = c ? pf.clone().sub(c.mesh.position).normalize() : new THREE.Vector3(0, 1, 0); // "para cima" local (radial do mundo)
     const sdv = new THREE.Vector3().crossVectors(dirN, uref); if (sdv.lengthSq() < 1e-4) sdv.copy(side); sdv.normalize();
     const upv = new THREE.Vector3().crossVectors(sdv, dirN).normalize();
-    const h = new THREE.Mesh(geoHalo, matsHalo[pf0.t][0]); h.renderOrder = 2; m.add(h);
     m.position.copy(pf); m.scale.setScalar(.001); m.visible = false; m.lookAt(tv.copy(pf).add(dirN)); scene.add(m);
     lista.push({ m, p: pf.clone(), base: pf.clone(), corpo: c, off: c ? pf.clone().sub(c.mesh.position) : null, dp: new THREE.Vector3(), side: sdv, up: upv, d: dirN.clone(), d0: dirN.clone(), dIn: dirN.clone(), uref,
       jy: facil ? 0 : (Math.random() - .5) * .4, jp: facil ? 0 : (Math.random() - .5) * .4, pd: null, tier: pf0.t, esc, escAtual: esc,
@@ -117,8 +111,6 @@ const Aneis = (() => {
   }
   function atualizar(t) { // cada anel segue a mecânica do seu mundo
     const s = t * .001; agora = t;
-    { const pu = .5 + .5 * Math.sin(s * 9); matFechado.opacity = .75 + .25 * pu; matHaloF.opacity = .3 + .35 * pu; } // fechado pulsa (aceso), não apaga
-    { const br = .5 + .5 * Math.sin(s * 4); for (const h of matsHalo) h[1].opacity = .34 + .16 * br; } // o anel-alvo respira
     for (let i = saindo.length - 1; i >= 0; i--) { // anéis apagados somem em sequência (encolhendo e girando)
       const o = saindo[i], q = (t - o.ini) / o.dur;
       if (q >= 1) { scene.remove(o.m); saindo.splice(i, 1); continue; }
@@ -153,12 +145,7 @@ const Aneis = (() => {
     out.crossVectors(radial, nose); if (out.lengthSq() < 1e-6) return out.set(0, 0, 0);
     out.normalize().multiplyScalar(p.vento * g * sg); api.ventoF = g; return out;
   }
-  function marcar() {
-    lista.forEach((r, i) => {
-      const f = i === 0 && !r.aberto; r.m.material = f ? matFechado : mats[r.tier][i ? 0 : 1];
-      if (r.m.children[0]) r.m.children[0].material = f ? matHaloF : matsHalo[r.tier][i ? 0 : 1];
-    });
-  }
+  function marcar() { lista.forEach((r, i) => { r.m.material = mats[r.tier][i ? 0 : 1]; }); } // aberto ou fechado: o alvo é sempre sólido
   function limpar() { for (const r of lista) scene.remove(r.m); for (const o of saindo) scene.remove(o.m); lista.length = 0; saindo.length = 0; recuperando = false; }
   // apaga TODOS os anéis em sequência (do mais próximo ao mais distante)
   function apagarTudo() {

@@ -78,7 +78,7 @@ const Bots = (() => {
       mesh.add(new THREE.Mesh(gCorpo, mat)); const asa = new THREE.Mesh(gAsa, mat); asa.position.z = .5; mesh.add(asa); mesh.scale.setScalar(2.4);
       const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, color: cor, transparent: true, opacity: .85, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
       // o anel do bot é um aro FINO e translúcido na cor dele: nunca parece o anel do jogador (que é grosso, ciano/amarelo)
-      const anelMat = new THREE.MeshBasicMaterial({ color: cor, transparent: true, opacity: .45, fog: false, depthWrite: false }), anelFech = new THREE.MeshBasicMaterial({ color: cor, transparent: true, opacity: .3, blending: THREE.AdditiveBlending, fog: false, depthWrite: false }); // fechado: acende fraco em vez de escurecer
+      const anelMat = new THREE.MeshBasicMaterial({ color: cor, transparent: true, opacity: .45, fog: false, depthWrite: false }), anelFech = anelMat; // fechado: igual ao aberto (não some nem escurece)
       const anel = new THREE.Mesh(gAnel, anelMat); anel.visible = false;
       const rastro = new THREE.Line(new THREE.BufferGeometry().setFromPoints([V(), V()]), new THREE.LineBasicMaterial({ color: cor, transparent: true, opacity: .8, blending: THREE.AdditiveBlending, fog: false }));
       rastro.frustumCulled = false; rastro.visible = false;

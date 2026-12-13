@@ -58,7 +58,7 @@ Cada anel vira a normal para acompanhar o caminho da cadeia (média da direção
 ## Errou o anel? Não precisa voltar
 
 - Se você **passa do anel fora do raio**, cruza um anel **fechado**, o anel **se apaga** ou ele fica para trás (curva larga, meia-volta), todos os anéis são apagados **em sequência** e **um anel novo** nasce logo à frente, na sua linha de voo (um pouco maior e sem as pegadinhas do mundo, só com a cor da dificuldade).
-- Anel **fechado** (os que piscam, no Sol) fica em **azul-gelo claro pulsante**, fácil de ver.
+- Anel **fechado** (os que piscam, no Sol) continua sólido na cor do anel, fácil de ver; o HUD avisa ✖ FECHADO.
 - Ao passar por esse anel, a **cadeia inteira é gerada em sequência** à frente. Errar só custa o combo (e 2 s nos casos de anel fechado ou apagado).
 - Os anéis só existem na **zona de anéis** de cada mundo. No espaço aberto e na hiperviagem eles somem (em sequência) e nada é gerado, então explorar não cria anéis soltos. Ao entrar na zona de um mundo, um anel novo aparece à frente.
 
@@ -174,14 +174,14 @@ Tecla **V** alterna a visão. A cabine é desenhada numa cena própria por cima 
 - **HUD**: horizonte e escada de arfagem (perto de um mundo), retículo, velocidade, altitude e avisos (PUXE ↑, reentrada).
 - **Vidro reativo**: gotas que escorrem (para baixo devagar, para cima e para os lados em velocidade), flocos de neve que derretem, gelo nas bordas, plasma e brilho laranja na reentrada (com tremor, luz laranja na cabine e interferência nas telas), calor do Sol, reflexo do Sol com arranhões, relâmpago e riscos de luz na dobra.
 
-## Piloto automático mais esperto, anéis que brilham (revisão)
+## Piloto automático mais esperto, anéis fechados visíveis (revisão)
 
 - **Meta 4× maior**: o piloto fica um bom tempo em cada mundo (80 anéis; 48 no Sol) antes de partir.
 - **Só parte com o relógio cheio** (32 s ou mais): batida a meta, continua pegando anéis até encher. Se o tempo cair muito ainda perto dos anéis, volta a pegá-los antes de seguir.
 - **Escolhe o próximo mundo**: prefere os mais perto e os que ainda não visitou (dão +8 s e pontos); o Sol só de vez em quando.
 - **Sem andar em círculos**: se o anel está ao lado e perto demais para a curva, a nave freia para fechar a curva; se ficar rodando atrás do mesmo anel, ele é renovado à frente. Em ar denso (Vênus) ele não deixa a nave ficar lenta.
 - **Pilotos do outro lado do planeta** não aparecem mais no HUD (nem o brilho atravessa o mundo).
-- **Anéis fechados brilham** em azul-gelo claro pulsante (combina com a nave), em vez de ficarem cinza-escuros; todos os anéis ganharam um halo de luz.
+- **Anéis fechados** não ficam mais cinza-escuros nem transparentes: continuam no azul (ou amarelo, no Sol) sólido do anel-alvo; o HUD avisa ✖ FECHADO.
 
 ## Início, montanhas e pilotos (revisão)
 - **Ponto de partida**: o jogo procura no globo um vale verde perto da costa, com montanhas e cidade à vista e luz de dia com o Sol de lado, e aponta a nave para lá (a cada recomeço, com o Sol daquela hora).
