@@ -7,20 +7,8 @@
 const Heroi = (() => {
   const { scene, ren } = Cena;
   const g = new THREE.Group(); g.scale.setScalar(1.5); g.rotation.order = 'YXZ'; g.visible = false;
-  // ---- ambiente procedural (céu ao pôr do sol + sol + faixas de luz) só para dar reflexo no metal
-  let env = null;
-  try {
-    const c = document.createElement('canvas'); c.width = 1024; c.height = 512; const x = c.getContext('2d');
-    const gr = x.createLinearGradient(0, 0, 0, 512);
-    gr.addColorStop(0, '#0a1640'); gr.addColorStop(.42, '#3f66a8'); gr.addColorStop(.5, '#ffb877'); gr.addColorStop(.57, '#2f3a62'); gr.addColorStop(1, '#05070f');
-    x.fillStyle = gr; x.fillRect(0, 0, 1024, 512);
-    const sol = x.createRadialGradient(300, 240, 0, 300, 240, 100); sol.addColorStop(0, '#fff'); sol.addColorStop(.3, 'rgba(255,232,190,.85)'); sol.addColorStop(1, 'rgba(255,200,120,0)');
-    x.fillStyle = sol; x.fillRect(0, 0, 1024, 512);
-    x.fillStyle = 'rgba(170,222,255,.9)'; x.fillRect(690, 110, 230, 14); x.fillRect(60, 80, 170, 10); x.fillRect(480, 60, 120, 8);
-    const tex = new THREE.CanvasTexture(c); tex.mapping = THREE.EquirectangularReflectionMapping;
-    const pm = new THREE.PMREMGenerator(ren); env = pm.fromEquirectangular(tex).texture; pm.dispose(); tex.dispose();
-  } catch (_) { env = null; }
-  const std = (cor, m, r, ex) => new THREE.MeshStandardMaterial(Object.assign({ color: cor, metalness: m, roughness: r, envMap: env, envMapIntensity: 1.2, fog: false }, ex || {}));
+  // reflexo do metal: vem do módulo Reflexo (ambiente do lugar; no ultra, um cubo fotografado em volta da nave)
+  const std = (cor, m, r, ex) => Reflexo.usar(new THREE.MeshStandardMaterial(Object.assign({ color: cor, metalness: m, roughness: r, fog: false }, ex || {})), (ex && ex.envMapIntensity) || 1.2);
   const bas = (cor, op) => new THREE.MeshBasicMaterial({ color: cor, fog: false, transparent: op !== undefined, opacity: op === undefined ? 1 : op, blending: op !== undefined ? THREE.AdditiveBlending : THREE.NormalBlending, depthWrite: op === undefined });
   // textura de painéis para a fuselagem (costuras, rebites e faixa ciano)
   const cv = document.createElement('canvas'); cv.width = 1024; cv.height = 512; const x = cv.getContext('2d');
@@ -32,7 +20,14 @@ const Heroi = (() => {
   x.fillStyle = 'rgba(120,170,230,.35)'; for (let i = 0; i < 160; i++) x.fillRect((i * 97) % 1024, 20 + (i * 53) % 480, 3, 3);
   x.fillStyle = '#44ddff'; x.fillRect(240, 0, 18, 512); x.fillStyle = '#ffb040'; x.fillRect(240, 215, 18, 30);
   const texCasco = new THREE.CanvasTexture(cv); texCasco.anisotropy = Cena.aniso;
-  const casco = std(0xffffff, .55, .34, { map: texCasco }), painel = std(0x2a4378, .7, .35), escuro = std(0x0b1226, .6, .45);
+  // mesmo desenho dos painéis, em cinza: RUGOSIDADE (chapas lisas, juntas e rebites foscos) e RELEVO (juntas afundadas, rebites saltados)
+  const pinta = (fundo, junta, rebite, ruido) => { const c2 = document.createElement('canvas'); c2.width = 1024; c2.height = 512; const y = c2.getContext('2d'); y.fillStyle = fundo; y.fillRect(0, 0, 1024, 512);
+    if (ruido) for (let i = 0; i < 900; i++) { y.fillStyle = 'rgba(' + ruido + ',' + (Math.random() * .12).toFixed(3) + ')'; y.fillRect(Math.random() * 1024, Math.random() * 512, 6 + Math.random() * 30, 2 + Math.random() * 6); } // marcas de uso
+    y.strokeStyle = junta; y.lineWidth = 4; for (let i = 1; i < 12; i++) { y.beginPath(); y.moveTo(i * 85, 0); y.lineTo(i * 85, 512); y.stroke(); } for (const v of [60, 150, 250, 330, 420]) { y.beginPath(); y.moveTo(0, v); y.lineTo(1024, v); y.stroke(); }
+    y.fillStyle = rebite; for (let i = 0; i < 160; i++) y.fillRect((i * 97) % 1024, 20 + (i * 53) % 480, 3, 3);
+    const t2 = new THREE.CanvasTexture(c2); t2.anisotropy = Cena.aniso; return t2; };
+  const texRug = pinta('rgb(80,80,80)', 'rgb(225,225,225)', 'rgb(150,150,150)', '255,255,255'), texRel = pinta('rgb(128,128,128)', 'rgb(40,40,40)', 'rgb(235,235,235)', null);
+  const casco = std(0xffffff, .55, 1, { map: texCasco, roughnessMap: texRug, bumpMap: texRel, bumpScale: .012 }), painel = std(0x2a4378, .7, .35), escuro = std(0x0b1226, .6, .45);
   const vidro = std(0x7fdcff, .1, .04, { transparent: true, opacity: .62, emissive: 0x0a3a55, envMapIntensity: 2.4, depthWrite: false });
   const ciano = bas(0x44ddff), ambar = bas(0xffb040);
   // ---- fuselagem lisa (torno) com o nariz para -Z
@@ -217,6 +212,7 @@ void main(){
       rim.position.set(8, 3, 14).applyQuaternion(q).add(eu.position); rim.target.position.copy(eu.position);
       if (st && st.corP) { refl.color.copy(st.corP); refl.intensity += ((jogo ? st.kP : 0) - refl.intensity) * .1; refl.position.copy(eu.position).addScaledVector(st.upP, -10); refl.target.position.copy(eu.position); } else refl.intensity = 0;
     },
+    grupo: g,
     ocultar() { g.visible = false; chave.intensity = 0; rim.intensity = 0; refl.intensity = 0; },
   };
 })();

@@ -74,7 +74,7 @@ const Bots = (() => {
   function iniciar(ctx) {
     C = ctx;
     DEF.forEach(([nome, hab, ousadia, cor], idx) => {
-      const mat = new THREE.MeshBasicMaterial({ color: cor }), mesh = new THREE.Group();
+      const mat = Reflexo.usar(new THREE.MeshStandardMaterial({ color: cor, metalness: .45, roughness: .4, emissive: cor, emissiveIntensity: .22 }), .9), mesh = new THREE.Group(); // com luz do Sol e reflexo (antes: cor chapada); o leve brilho próprio mantém a cor do bot legível no lado noturno
       mesh.add(new THREE.Mesh(gCorpo, mat)); const asa = new THREE.Mesh(gAsa, mat); asa.position.z = .5; mesh.add(asa); mesh.scale.setScalar(2.4);
       const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, color: cor, transparent: true, opacity: .85, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
       // o anel do bot é um aro FINO e translúcido na cor dele: nunca parece o anel do jogador (que é grosso, ciano/amarelo)

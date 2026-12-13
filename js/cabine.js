@@ -182,7 +182,8 @@ const Cabine = (() => {
   const posNDC = (obj, R, d) => { obj.position.set(R.u * d * TV * asp, R.v * d * TV, -d); obj.scale.set(R.w * d * TV * asp, R.h * d * TV, 1); };
 
   // manche e manete em 3D (iluminados pelo Sol, pelo fogo da reentrada e pela cabine)
-  const mPh = (c, extra) => coarse ? new THREE.MeshLambertMaterial({ color: c }) : new THREE.MeshPhongMaterial(Object.assign({ color: c, shininess: 40, specular: 0x334466 }, extra || {}));
+  const mPh = (c, extra) => { if (coarse) return new THREE.MeshLambertMaterial({ color: c }); const sh = (extra && extra.shininess) || 40; // PBR: quanto mais "brilhante" a peça, mais lisa e metálica
+    return Reflexo.usar(new THREE.MeshStandardMaterial({ color: c, metalness: U.clamp(sh / 110, .1, .85), roughness: U.clamp(1 - sh / 120, .18, .9) }), .45); };
   const manche = new THREE.Group(), pivMan = new THREE.Group(); manche.add(pivMan);
   { const boot_ = new THREE.Mesh(new THREE.CylinderGeometry(.045, .095, .26, coarse ? 8 : 14), mPh(0x0b0f1c, { shininess: 8 })); boot_.position.y = .13; pivMan.add(boot_);
     const haste = new THREE.Mesh(new THREE.CylinderGeometry(.032, .04, .66, 12), mPh(0x586a8f, { shininess: 90 })); haste.position.y = .55; pivMan.add(haste);
