@@ -43,8 +43,13 @@ const Heroi = (() => {
   const metal = std(0x9aa3b2, .85, .32), bocalM = std(0x3a3d44, .9, .45);
   const aro = new THREE.Mesh(new THREE.TorusGeometry(.3, .016, 8, 32), metal); aro.scale.set(.9, 1.6, 1); aro.rotation.x = Math.PI / 2; aro.position.set(0, .22, -.6); g.add(aro); // moldura do canopy: metal, não luz
   // ---- asas varridas com chanfro + filete luminoso no bordo de ataque
-  const asaShape = new THREE.Shape(); [[.3, -.7], [3.4, .3], [3.05, 1.0], [2.35, 1.6], [.3, 1.3]].forEach((p, i) => i ? asaShape.lineTo(p[0], p[1]) : asaShape.moveTo(p[0], p[1])); asaShape.closePath();
-  const ag = new THREE.ExtrudeGeometry(asaShape, { depth: .06, bevelEnabled: true, bevelThickness: .025, bevelSize: .03, bevelSegments: 2, curveSegments: 1 }); ag.rotateX(Math.PI / 2); ag.translate(0, .02, 0);
+  // A asa é dividida numa DOBRADIÇA em x = DX (linha paralela ao eixo da nave): parte interna fixa + ponta que dobra para CIMA no vácuo
+  // (como a ponta de asa de um caça embarcado). Ela gira em torno da aresta de cima, para fora: nunca entra no casco nem nos motores.
+  const DX = 2.2, DY = .045;
+  const chapa = (pts, dx) => { const sh = new THREE.Shape(); pts.forEach((p, i) => i ? sh.lineTo(p[0] - dx, p[1]) : sh.moveTo(p[0] - dx, p[1])); sh.closePath();
+    const geo = new THREE.ExtrudeGeometry(sh, { depth: .06, bevelEnabled: true, bevelThickness: .025, bevelSize: .03, bevelSegments: 2, curveSegments: 1 }); geo.rotateX(Math.PI / 2); geo.translate(0, .02 - (dx ? DY : 0), 0); return geo; };
+  const ag = chapa([[.3, -.7], [DX, -.087], [DX, 1.578], [.3, 1.3]], 0);                     // parte fixa
+  const agP = chapa([[DX, -.087], [3.4, .3], [3.05, 1.0], [2.35, 1.6], [DX, 1.578]], DX);    // ponta dobrável (origem na dobradiça)
   // ---- fogo volumétrico (shader): chamas dos motores, bainha de plasma e esteira da reentrada.
   // Cada volume é um sólido liso; o shader acende o CENTRO (fresnel), apaga nas bordas e na ponta, e agita com ruído 3D animado.
   const VSF = 'varying vec3 vN,vV;varying vec2 vUv;void main(){vUv=uv;vec4 mv=modelViewMatrix*vec4(position,1.);vN=normalMatrix*normal;vV=-mv.xyz;gl_Position=projectionMatrix*mv;}';
@@ -73,13 +78,16 @@ void main(){
   const luzes = [], motores = [], asas = [];
   for (const s of [1, -1]) {
     const lado = new THREE.Group(); lado.scale.x = s; lado.rotation.z = -s * .035; g.add(lado);
-    // ASA ARTICULADA: dobradiça na raiz (PIV). varre: gira para trás (recolhe no vácuo) · ergue: levanta um pouco a ponta.
-    // Tudo que é da asa (chapas, ailerons, luzes de navegação) vive dentro de "ergue", então dobra junto.
-    const PIV = new THREE.Vector3(.42, 0, .55), varre = new THREE.Group(), ergue = new THREE.Group(), asa = new THREE.Group();
-    varre.position.copy(PIV); lado.add(varre); varre.add(ergue); asa.position.copy(PIV).negate(); ergue.add(asa);
-    asa.add(new THREE.Mesh(ag, std(0x1c3260, .7, .3)));
-    const fil = new THREE.Mesh(new THREE.BoxGeometry(3.26, .03, .05), metal); fil.rotation.y = -.312; fil.position.set(1.85, -.02, -.2); asa.add(fil); // bordo de ataque: chapa de metal
-    const faixa = new THREE.Mesh(new THREE.BoxGeometry(1.5, .012, .16), painel); faixa.rotation.y = -.3; faixa.position.set(1.6, -.05, .55); asa.add(faixa);
+    // ASA: parte fixa em "asa"; a ponta (com as luzes de navegação) fica em "dobra", articulada na dobradiça de cima
+    const asa = new THREE.Group(); lado.add(asa);
+    const matAsa = std(0x1c3260, .7, .3);
+    asa.add(new THREE.Mesh(ag, matAsa));
+    const dobra = new THREE.Group(); dobra.position.set(DX, DY, 0); asa.add(dobra);
+    dobra.add(new THREE.Mesh(agP, matAsa));
+    const fil = new THREE.Mesh(new THREE.BoxGeometry(1.98, .03, .05), metal); fil.rotation.y = -.312; fil.position.set(1.25, -.02, -.394); asa.add(fil); // bordo de ataque: chapa de metal
+    const filP = new THREE.Mesh(new THREE.BoxGeometry(1.24, .03, .05), metal); filP.rotation.y = -.312; filP.position.set(.6, -.02 - DY, .106); dobra.add(filP);
+    const dob = new THREE.Mesh(new THREE.BoxGeometry(.05, .03, 1.62), metal); dob.position.set(-.01, -.005, .745); dobra.add(dob); // a dobradiça (charneira) aparece como uma barra de metal
+    const faixa = new THREE.Mesh(new THREE.BoxGeometry(1.2, .012, .16), painel); faixa.rotation.y = -.3; faixa.position.set(1.45, -.05, .5); asa.add(faixa);
     // superfícies móveis no bordo de fuga: aileron (externo) e flap (interno), dobradiça na frente de cada uma
     const sup = (x0, x1) => {
       const ax = new THREE.Group(), a0 = new THREE.Vector2(.3, 1.3), a1 = new THREE.Vector2(2.35, 1.6), k0 = (x0 - a0.x) / (a1.x - a0.x), k1 = (x1 - a0.x) / (a1.x - a0.x);
@@ -87,8 +95,8 @@ void main(){
       ax.position.set((x0 + x1) / 2, .005, (z0 + z1) / 2); ax.rotation.y = -Math.atan2(z1 - z0, x1 - x0); asa.add(ax);
       const pl = new THREE.Mesh(new THREE.BoxGeometry(L * .96, .035, .2), std(0x223a6c, .7, .32)); pl.position.z = .1; ax.add(pl); return ax;
     };
-    const aileron = sup(1.35, 2.25), flap = sup(.55, 1.3);
-    asas.push({ s, varre, ergue, aileron, flap });
+    const aileron = sup(1.32, 2.12), flap = sup(.55, 1.26);
+    asas.push({ s, dobra, aileron, flap });
     // nacele do motor + TUBEIRA de metal (sino aberto, sem anel luminoso) + miolo quente que só brilha com empuxo + chama.
     // A tubeira é VETORIAL: gira num cardã (junta) na saída da nacele e leva a chama junto.
     const nac = new THREE.Mesh(new THREE.CylinderGeometry(.19, .25, .95, 24).rotateX(Math.PI / 2), escuro); nac.position.set(.42 * s, -.04, 1.5); g.add(nac);
@@ -105,8 +113,8 @@ void main(){
     motores.push({ f, nuc, fora, halo, brilho, miolo, carda });
     // LUZES DE NAVEGAÇÃO de verdade, embutidas na ponta da asa: vermelha à esquerda (bombordo), verde à direita (boreste),
     // sempre acesas; ao lado, o estroboscópio branco que dá dois clarões curtos
-    const lente = new THREE.Mesh(new THREE.SphereGeometry(.05, 12, 10), bas(s > 0 ? 0x3dff7a : 0xff2a2a)); lente.scale.set(1, .7, 1.4); lente.position.set(3.4, -.08, .32); asa.add(lente); luzes.push({ m: lente, tipo: 'nav' });
-    const strobe = new THREE.Mesh(new THREE.SphereGeometry(.035, 10, 8), bas(0xffffff)); strobe.position.set(3.3, -.08, .55); asa.add(strobe); luzes.push({ m: strobe, tipo: 'strobe' });
+    const lente = new THREE.Mesh(new THREE.SphereGeometry(.05, 12, 10), bas(s > 0 ? 0x3dff7a : 0xff2a2a)); lente.scale.set(1, .7, 1.4); lente.position.set(3.4 - DX, -.08 - DY, .32); dobra.add(lente); luzes.push({ m: lente, tipo: 'nav' });
+    const strobe = new THREE.Mesh(new THREE.SphereGeometry(.035, 10, 8), bas(0xffffff)); strobe.position.set(3.3 - DX, -.08 - DY, .55); dobra.add(strobe); luzes.push({ m: strobe, tipo: 'strobe' });
     const entrada = new THREE.Mesh(new THREE.BoxGeometry(.16, .22, .5), escuro); entrada.position.set(.5 * s, -.02, -.3); g.add(entrada);
   }
   // ---- deriva vertical com ponta âmbar
@@ -156,7 +164,7 @@ void main(){
       const vs = vac * vac * (3 - 2 * vac), ar = 1 - vs;
       const yaw = st ? st.yaw : 0, pit = st ? st.pitch : 0, inc = st ? st.bank : 0;
       for (const a of asas) {
-        a.varre.rotation.y = -1.0 * vs; a.ergue.rotation.z = .32 * vs; // recolhe para trás e levanta a ponta: menos envergadura no vácuo
+        a.dobra.rotation.z = 1.4 * vs; // no vácuo a ponta da asa sobe (~80°) e vira duas derivas; no ar ela abre e volta a sustentar
         const rol = Utils.clamp(-inc * 1.1 + yaw * .25, -.6, .6) * a.s, prof = Utils.clamp(pit * .3, -.45, .45);
         a.aileron.rotation.x += ((rol + prof) * ar - a.aileron.rotation.x) * Math.min(1, 10 * dt); // superfícies só trabalham no ar
         a.flap.rotation.x += ((prof * .6 + (st && st.lento ? .35 : 0)) * ar - a.flap.rotation.x) * Math.min(1, 6 * dt);

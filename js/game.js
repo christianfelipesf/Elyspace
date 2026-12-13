@@ -922,6 +922,7 @@ const Jogo = (() => {
     }
     Faiscas.atualizar(dt);
     Paisagem.atualizar(cam.position, terra.mesh.position, terra.R); // árvores e rochas perto da câmera
+    Cosmos.ceuNaCamara(cam.position); Espaco.ceuNaCamara(cam.position); // estrelas centradas onde a câmera está AGORA (em dobra ela anda ~200 mil u por quadro)
     cam.updateMatrixWorld(); Relat.camara(cam); ren.render(scene, cam);
     if (cfg.fp && !Intro.ativa()) Cabine.desenhar();
   }

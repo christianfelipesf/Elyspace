@@ -175,12 +175,13 @@ Tecla **V** alterna a visão. A cabine é desenhada numa cena própria por cima 
 - **Vidro reativo**: gotas que escorrem (para baixo devagar, para cima e para os lados em velocidade), flocos de neve que derretem, gelo nas bordas, plasma e brilho laranja na reentrada (com tremor, luz laranja na cabine e interferência nas telas), calor do Sol, reflexo do Sol com arranhões, relâmpago e riscos de luz na dobra.
 
 ## Nave adaptável: ar e vácuo (revisão)
-- **Asas que dobram**: no vácuo (pouco ar e acima de uma altitude que depende do tamanho do mundo, ou em dobra) as asas recolhem para trás e para cima; no ar elas abrem. Há histerese, então a asa não fica abrindo e fechando na borda da atmosfera. As luzes de navegação vão junto com a asa.
+- **Pontas de asa que dobram**: cada asa tem uma parte fixa e uma ponta articulada numa dobradiça de metal. No vácuo (pouco ar e acima de uma altitude que depende do tamanho do mundo, ou em dobra) a ponta sobe uns 80° e vira duas derivas, girando pela aresta de cima e para fora, sem entrar no casco. No ar ela abre. Há histerese, e as luzes de navegação ficam na ponta.
 - **Ailerons e flaps** se mexem nas curvas e ao subir ou descer, só no ar. Em voo lento e baixo os flaps descem para pousar.
 - **Bocais com vetorização**: os motores inclinam com o comando de arfagem e guinada.
 - **Motor no ar e no vácuo**: no ar a chama é laranja; no vácuo a pluma fica mais larga e curta, azulada, sem fogo laranja.
 - **RCS**: no vácuo, jatinhos de gás saem do nariz, da cauda e das laterais quando a NAVE gira. Girar só a câmera (olhar livre) não dispara nada.
 - **HUD em 1ª pessoa**: no olhar livre a cabeça gira dentro da cabine; o painel e o HUD não escorregam mais para fora da tela.
+- **Estrelas na dobra**: o céu de fundo agora acompanha a câmera no mesmo quadro em que se desenha. Antes, em dobra, a nave andava mais que o raio do céu por quadro e saía de dentro dele, e as estrelas sumiam.
 
 ## Nave mais realista (revisão)
 
