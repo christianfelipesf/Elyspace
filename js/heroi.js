@@ -26,6 +26,47 @@ const Heroi = (() => {
     y.strokeStyle = junta; y.lineWidth = 4; for (let i = 1; i < 12; i++) { y.beginPath(); y.moveTo(i * 85, 0); y.lineTo(i * 85, 512); y.stroke(); } for (const v of [60, 150, 250, 330, 420]) { y.beginPath(); y.moveTo(0, v); y.lineTo(1024, v); y.stroke(); }
     y.fillStyle = rebite; for (let i = 0; i < 160; i++) y.fillRect((i * 97) % 1024, 20 + (i * 53) % 480, 3, 3);
     const t2 = new THREE.CanvasTexture(c2); t2.anisotropy = Cena.aniso; return t2; };
+  // ---- texturas de chapa para ASA, DERIVA e NACELES: cada desenho sai em 3 versões (cor · rugosidade · relevo)
+  const MODOS = { cor: { junta: 'rgba(5,10,28,.85)', rebite: 'rgba(120,170,230,.38)', gasto: 'rgba(160,180,210,.22)' }, rug: { fundo: 'rgb(85,85,85)', junta: 'rgb(225,225,225)', rebite: 'rgb(150,150,150)', gasto: 'rgb(165,165,165)' }, rel: { fundo: 'rgb(128,128,128)', junta: 'rgb(40,40,40)', rebite: 'rgb(235,235,235)', gasto: 'rgb(128,128,128)' } };
+  function chapas(W, H, fundoCor, desenho, rep) {
+    const out = {};
+    for (const modo of ['cor', 'rug', 'rel']) {
+      const c3 = document.createElement('canvas'); c3.width = W; c3.height = H; const z = c3.getContext('2d'), M = MODOS[modo];
+      if (modo === 'cor') { const gz = z.createLinearGradient(0, 0, W, H); gz.addColorStop(0, fundoCor[0]); gz.addColorStop(1, fundoCor[1]); z.fillStyle = gz; } else z.fillStyle = M.fundo;
+      z.fillRect(0, 0, W, H);
+      if (modo === 'rug') for (let i = 0; i < W; i++) { z.fillStyle = 'rgba(255,255,255,' + (Math.random() * .1).toFixed(3) + ')'; z.fillRect(Math.random() * W, Math.random() * H, 4 + Math.random() * 26, 2 + Math.random() * 5); } // marcas de uso
+      desenho(z, M, modo);
+      const t3 = new THREE.CanvasTexture(c3); t3.anisotropy = Cena.aniso; if (rep) { t3.wrapS = t3.wrapT = THREE.RepeatWrapping; rep(t3); } out[modo] = t3;
+    }
+    return out;
+  }
+  const linha = (z, x0, y0, x1, y1) => { z.beginPath(); z.moveTo(x0, y0); z.lineTo(x1, y1); z.stroke(); };
+  const rebites = (z, x0, y0, x1, y1, passo, r) => { const L = Math.hypot(x1 - x0, y1 - y0), n = Math.max(1, Math.floor(L / passo)); for (let i = 0; i <= n; i++) { const k = i / n; z.fillRect(x0 + (x1 - x0) * k - r / 2, y0 + (y1 - y0) * k - r / 2, r, r); } };
+  // ASA: UV = coordenadas da forma (x: envergadura .3..3.4 · y: corda -.7..1.6) → textura cobre x 0..3.5, y -.8..1.7
+  const AW = 1024, AH = 732, AX = x => x / 3.5 * AW, AY = y => (1 - (y + .8) / 2.5) * AH, LE = x => -.7 + (x - .3) / 3.1, TE = x => 1.3 + .146 * (x - .3);
+  const texAsa = chapas(AW, AH, ['#24407a', '#18305d'], (z, M, modo) => {
+    z.strokeStyle = M.gasto; z.lineWidth = AH * .045; linha(z, AX(.3), AY(LE(.3) + .06), AX(3.4), AY(LE(3.4) + .06)); // bordo de ataque gasto
+    z.strokeStyle = M.junta; z.lineWidth = 3;
+    for (const o of [.42, 1.0]) linha(z, AX(.3), AY(LE(.3) + o), AX(3.2), AY(LE(3.2) + o)); // longarinas (paralelas ao bordo de ataque)
+    for (const x of [.95, 1.6, 2.25, 2.85]) linha(z, AX(x), AY(LE(x)), AX(x), AY(TE(Math.min(x, 2.35)))); // nervuras
+    linha(z, AX(.3), AY(TE(.3) - .2), AX(2.35), AY(TE(2.35) - .2)); // dobradiça de aileron e flap
+    z.fillStyle = M.rebite;
+    for (const o of [.42, 1.0]) rebites(z, AX(.35), AY(LE(.35) + o) - 7, AX(3.15), AY(LE(3.15) + o) - 7, 14, 3);
+    for (const x of [.95, 1.6, 2.25, 2.85]) rebites(z, AX(x) + 7, AY(LE(x) + .08), AX(x) + 7, AY(TE(Math.min(x, 2.35)) - .08), 14, 3);
+    if (modo === 'cor') { z.fillStyle = 'rgba(68,221,255,.55)'; z.fillRect(AX(.5), AY(.42), AW * .006, AH * .1); z.font = 'bold 15px sans-serif'; z.fillStyle = 'rgba(200,220,255,.4)'; z.fillText('NO STEP', AX(1.15), AY(.55)); }
+  }, t => { t.repeat.set(1 / 3.5, 1 / 2.5); t.offset.set(0, .8 / 2.5); });
+  // DERIVA (caixa: cada face usa a textura toda): juntas, rebites na borda e a dobradiça do leme
+  const texDer = chapas(256, 256, ['#24407a', '#18305d'], (z, M) => {
+    z.strokeStyle = M.junta; z.lineWidth = 3; linha(z, 0, 128, 256, 128); linha(z, 160, 0, 160, 256); z.strokeRect(6, 6, 244, 244);
+    z.fillStyle = M.rebite; rebites(z, 14, 14, 242, 14, 12, 3); rebites(z, 14, 242, 242, 242, 12, 3); rebites(z, 14, 120, 150, 120, 12, 3); rebites(z, 152, 14, 152, 242, 12, 3);
+  });
+  // NACELES (cilindro: u em volta, v ao longo): anéis de junção, juntas longitudinais e rebites nos anéis
+  const texNac = chapas(512, 256, ['#141c33', '#0b1226'], (z, M) => {
+    z.strokeStyle = M.junta; z.lineWidth = 3; for (const v of [.22, .55, .85]) linha(z, 0, 256 * v, 512, 256 * v); for (let k = 0; k < 8; k++) linha(z, k * 64, 0, k * 64, 256);
+    z.fillStyle = M.rebite; for (const v of [.22, .55, .85]) { rebites(z, 0, 256 * v - 7, 512, 256 * v - 7, 12, 3); rebites(z, 0, 256 * v + 7, 512, 256 * v + 7, 12, 3); }
+  });
+  const chapaMat = (t, m, extra) => std(0xffffff, m, 1, Object.assign({ map: t.cor, roughnessMap: t.rug, bumpMap: t.rel, bumpScale: .008 }, extra || {}));
+  const matAsaT = chapaMat(texAsa, .7), matDer = chapaMat(texDer, .7), matNac = chapaMat(texNac, .6);
   const texRug = pinta('rgb(80,80,80)', 'rgb(225,225,225)', 'rgb(150,150,150)', '255,255,255'), texRel = pinta('rgb(128,128,128)', 'rgb(40,40,40)', 'rgb(235,235,235)', null);
   const casco = std(0xffffff, .55, 1, { map: texCasco, roughnessMap: texRug, bumpMap: texRel, bumpScale: .012 }), painel = std(0x2a4378, .7, .35), escuro = std(0x0b1226, .6, .45);
   const vidro = std(0x7fdcff, .1, .04, { transparent: true, opacity: .62, emissive: 0x0a3a55, envMapIntensity: 2.4, depthWrite: false });
@@ -42,7 +83,9 @@ const Heroi = (() => {
   // assim ela se afasta da fuselagem (nunca entra no casco nem nos motores). Uma "luva" fixa, da mesma chapa, cobre o vão
   // que abre na raiz (como nos caças de asa de geometria variável); no ar ela fica escondida dentro da asa.
   const chapa = (pts, dx, dz) => { const sh = new THREE.Shape(); pts.forEach((p, i) => i ? sh.lineTo(p[0] - dx, p[1] - dz) : sh.moveTo(p[0] - dx, p[1] - dz)); sh.closePath();
-    const geo = new THREE.ExtrudeGeometry(sh, { depth: .06, bevelEnabled: true, bevelThickness: .025, bevelSize: .03, bevelSegments: 2, curveSegments: 1 }); geo.rotateX(Math.PI / 2); geo.translate(0, .02, 0); return geo; };
+    const geo = new THREE.ExtrudeGeometry(sh, { depth: .06, bevelEnabled: true, bevelThickness: .025, bevelSize: .03, bevelSegments: 2, curveSegments: 1 }); geo.rotateX(Math.PI / 2); geo.translate(0, .02, 0);
+    { const uv = geo.attributes.uv, lat = geo.groups[1] || { start: 1e9, count: 0 }; for (let i = 0; i < uv.count; i++) { if (i >= lat.start && i < lat.start + lat.count) uv.setXY(i, 1.8, -.16); else uv.setXY(i, uv.getX(i) + dx, uv.getY(i) + dz); } } // UV nas coordenadas da asa inteira (asa e luva usam a mesma textura); a borda usa o trecho gasto (fosco) do bordo de ataque, sem virar espelho
+    return geo; };
   const PX = .3, PZ = 1.3, VARRE = .5; // dobradiça na raiz traseira e ângulo de varredura no vácuo (~29°)
   const ag = chapa([[.3, -.7], [3.4, .3], [3.05, 1.0], [2.35, 1.6], [.3, 1.3]], PX, PZ);   // origem na dobradiça
   const gLuva = chapa([[.3, -.7], [1.2, -.41], [.3, 1.2]], 0, 0); gLuva.translate(0, -.004, 0); // luva fixa (vértice no bordo de ataque)
@@ -71,11 +114,11 @@ void main(){
   const gChama = new THREE.LatheGeometry(pfl, 16); gChama.rotateX(Math.PI / 2); // bocal em z=0, ponta em +z (para trás da nave)
   const matsFogo = [];
   const volume = (geo, mat, x, y, z, sx, sy, sz) => { const m = new THREE.Mesh(geo, mat); m.renderOrder = 6; m.position.set(x, y, z); m.scale.set(sx, sy, sz); m.frustumCulled = false; matsFogo.push(mat); return m; };
-  const luzes = [], motores = [], asas = [], quentes = [casco, painel, escuro];
+  const luzes = [], motores = [], asas = [], quentes = [casco, painel, escuro, matAsaT, matDer, matNac];
   for (const s of [1, -1]) {
     const lado = new THREE.Group(); lado.scale.x = s; lado.rotation.z = -s * .035; g.add(lado);
     // ASA: tudo dentro de "asa" (chapa, bordo de ataque, ailerons, luzes), que gira em torno da raiz traseira
-    const matAsa = std(0x1c3260, .7, .3); quentes.push(matAsa);
+    const matAsa = matAsaT; // chapa com nervuras, longarinas, rebites e bordo de ataque gasto
     lado.add(new THREE.Mesh(gLuva, matAsa));
     const asa = new THREE.Group(); asa.position.set(PX, 0, PZ); lado.add(asa);
     const corpo = new THREE.Group(); corpo.position.set(-PX, 0, -PZ); asa.add(corpo); // filhos usam as coordenadas antigas da asa
@@ -93,7 +136,7 @@ void main(){
     asas.push({ s, asa, aileron, flap });
     // nacele do motor + TUBEIRA de metal (sino aberto, sem anel luminoso) + miolo quente que só brilha com empuxo + chama.
     // A tubeira é VETORIAL: gira num cardã (junta) na saída da nacele e leva a chama junto.
-    const nac = new THREE.Mesh(new THREE.CylinderGeometry(.19, .25, .95, 24).rotateX(Math.PI / 2), escuro); nac.position.set(.42 * s, -.04, 1.5); g.add(nac);
+    const nac = new THREE.Mesh(new THREE.CylinderGeometry(.19, .25, .95, 24).rotateX(Math.PI / 2), matNac); nac.position.set(.42 * s, -.04, 1.5); g.add(nac);
     const carda = new THREE.Group(); carda.position.set(.42 * s, -.04, 1.97); g.add(carda);
     const sino = new THREE.Mesh(new THREE.CylinderGeometry(.2, .24, .22, 24, 1, true).rotateX(Math.PI / 2), bocalM); sino.material.side = THREE.DoubleSide; sino.position.set(0, 0, .09); carda.add(sino);
     const miolo = new THREE.Mesh(new THREE.CircleGeometry(.19, 24), new THREE.MeshBasicMaterial({ color: 0x000000, fog: false })); miolo.position.set(0, 0, .02); carda.add(miolo); // fundo da câmara: escuro parado, laranja-quente com empuxo
@@ -112,7 +155,7 @@ void main(){
     const entrada = new THREE.Mesh(new THREE.BoxGeometry(.16, .22, .5), escuro); entrada.position.set(.5 * s, -.02, -.3); g.add(entrada);
   }
   // ---- deriva vertical com ponta âmbar
-  const leme = new THREE.Mesh(new THREE.BoxGeometry(.06, .78, .6), std(0x1c3260, .7, .3)); leme.position.set(0, .48, 1.35); leme.rotation.x = -.2; g.add(leme);
+  const leme = new THREE.Mesh(new THREE.BoxGeometry(.06, .78, .6), matDer); leme.position.set(0, .48, 1.35); leme.rotation.x = -.2; g.add(leme);
   const ponta = new THREE.Mesh(new THREE.BoxGeometry(.075, .1, .22), metal); ponta.position.set(0, .86, 1.27); g.add(ponta);
   // farol anticolisão vermelho no dorso (pisca lento) e luz branca de cauda fixa
   const beacon = new THREE.Mesh(new THREE.SphereGeometry(.045, 10, 8), bas(0xff3020)); beacon.scale.set(1, .6, 1); beacon.position.set(0, .48, .5); g.add(beacon); luzes.push({ m: beacon, tipo: 'beacon' });
