@@ -18,7 +18,7 @@ const Heroi = (() => {
   for (let i = 1; i < 12; i++) { x.beginPath(); x.moveTo(i * 85, 0); x.lineTo(i * 85, 512); x.stroke(); }
   for (const v of [60, 150, 250, 330, 420]) { x.beginPath(); x.moveTo(0, v); x.lineTo(1024, v); x.stroke(); }
   x.fillStyle = 'rgba(120,170,230,.35)'; for (let i = 0; i < 160; i++) x.fillRect((i * 97) % 1024, 20 + (i * 53) % 480, 3, 3);
-  x.fillStyle = '#44ddff'; x.fillRect(240, 0, 18, 512); x.fillStyle = '#ffb040'; x.fillRect(240, 215, 18, 30);
+  for (const u of [243, 1024 - 255]) { x.fillStyle = '#44ddff'; x.fillRect(u, 0, 12, 512); x.fillStyle = '#ffb040'; x.fillRect(u, 215, 12, 30); } // faixa ciano nos DOIS lados do corpo (antes só no direito: parecia uma costura solta)
   const texCasco = new THREE.CanvasTexture(cv); texCasco.anisotropy = Cena.aniso;
   // mesmo desenho dos painéis, em cinza: RUGOSIDADE (chapas lisas, juntas e rebites foscos) e RELEVO (juntas afundadas, rebites saltados)
   const pinta = (fundo, junta, rebite, ruido) => { const c2 = document.createElement('canvas'); c2.width = 1024; c2.height = 512; const y = c2.getContext('2d'); y.fillStyle = fundo; y.fillRect(0, 0, 1024, 512);
