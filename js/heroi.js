@@ -70,28 +70,43 @@ void main(){
   const gChama = new THREE.LatheGeometry(pfl, 16); gChama.rotateX(Math.PI / 2); // bocal em z=0, ponta em +z (para trás da nave)
   const matsFogo = [];
   const volume = (geo, mat, x, y, z, sx, sy, sz) => { const m = new THREE.Mesh(geo, mat); m.renderOrder = 6; m.position.set(x, y, z); m.scale.set(sx, sy, sz); m.frustumCulled = false; matsFogo.push(mat); return m; };
-  const luzes = [], motores = [];
+  const luzes = [], motores = [], asas = [];
   for (const s of [1, -1]) {
     const lado = new THREE.Group(); lado.scale.x = s; lado.rotation.z = -s * .035; g.add(lado);
-    lado.add(new THREE.Mesh(ag, std(0x1c3260, .7, .3)));
-    const fil = new THREE.Mesh(new THREE.BoxGeometry(3.26, .03, .05), metal); fil.rotation.y = -.312; fil.position.set(1.85, -.02, -.2); lado.add(fil); // bordo de ataque: chapa de metal
-    const faixa = new THREE.Mesh(new THREE.BoxGeometry(1.5, .012, .16), painel); faixa.rotation.y = -.3; faixa.position.set(1.6, -.05, .55); lado.add(faixa);
-    // nacele do motor + TUBEIRA de metal (sino aberto, sem anel luminoso) + miolo quente que só brilha com empuxo + chama
+    // ASA ARTICULADA: dobradiça na raiz (PIV). varre: gira para trás (recolhe no vácuo) · ergue: levanta um pouco a ponta.
+    // Tudo que é da asa (chapas, ailerons, luzes de navegação) vive dentro de "ergue", então dobra junto.
+    const PIV = new THREE.Vector3(.42, 0, .55), varre = new THREE.Group(), ergue = new THREE.Group(), asa = new THREE.Group();
+    varre.position.copy(PIV); lado.add(varre); varre.add(ergue); asa.position.copy(PIV).negate(); ergue.add(asa);
+    asa.add(new THREE.Mesh(ag, std(0x1c3260, .7, .3)));
+    const fil = new THREE.Mesh(new THREE.BoxGeometry(3.26, .03, .05), metal); fil.rotation.y = -.312; fil.position.set(1.85, -.02, -.2); asa.add(fil); // bordo de ataque: chapa de metal
+    const faixa = new THREE.Mesh(new THREE.BoxGeometry(1.5, .012, .16), painel); faixa.rotation.y = -.3; faixa.position.set(1.6, -.05, .55); asa.add(faixa);
+    // superfícies móveis no bordo de fuga: aileron (externo) e flap (interno), dobradiça na frente de cada uma
+    const sup = (x0, x1) => {
+      const ax = new THREE.Group(), a0 = new THREE.Vector2(.3, 1.3), a1 = new THREE.Vector2(2.35, 1.6), k0 = (x0 - a0.x) / (a1.x - a0.x), k1 = (x1 - a0.x) / (a1.x - a0.x);
+      const z0 = a0.y + (a1.y - a0.y) * k0 - .2, z1 = a0.y + (a1.y - a0.y) * k1 - .2, L = Math.hypot(x1 - x0, z1 - z0);
+      ax.position.set((x0 + x1) / 2, .005, (z0 + z1) / 2); ax.rotation.y = -Math.atan2(z1 - z0, x1 - x0); asa.add(ax);
+      const pl = new THREE.Mesh(new THREE.BoxGeometry(L * .96, .035, .2), std(0x223a6c, .7, .32)); pl.position.z = .1; ax.add(pl); return ax;
+    };
+    const aileron = sup(1.35, 2.25), flap = sup(.55, 1.3);
+    asas.push({ s, varre, ergue, aileron, flap });
+    // nacele do motor + TUBEIRA de metal (sino aberto, sem anel luminoso) + miolo quente que só brilha com empuxo + chama.
+    // A tubeira é VETORIAL: gira num cardã (junta) na saída da nacele e leva a chama junto.
     const nac = new THREE.Mesh(new THREE.CylinderGeometry(.19, .25, .95, 24).rotateX(Math.PI / 2), escuro); nac.position.set(.42 * s, -.04, 1.5); g.add(nac);
-    const sino = new THREE.Mesh(new THREE.CylinderGeometry(.2, .24, .22, 24, 1, true).rotateX(Math.PI / 2), bocalM); sino.material.side = THREE.DoubleSide; sino.position.set(.42 * s, -.04, 2.06); g.add(sino);
-    const miolo = new THREE.Mesh(new THREE.CircleGeometry(.19, 24), new THREE.MeshBasicMaterial({ color: 0x000000, fog: false })); miolo.position.set(.42 * s, -.04, 1.99); g.add(miolo); // fundo da câmara: escuro parado, laranja-quente com empuxo
+    const carda = new THREE.Group(); carda.position.set(.42 * s, -.04, 1.97); g.add(carda);
+    const sino = new THREE.Mesh(new THREE.CylinderGeometry(.2, .24, .22, 24, 1, true).rotateX(Math.PI / 2), bocalM); sino.material.side = THREE.DoubleSide; sino.position.set(0, 0, .09); carda.add(sino);
+    const miolo = new THREE.Mesh(new THREE.CircleGeometry(.19, 24), new THREE.MeshBasicMaterial({ color: 0x000000, fog: false })); miolo.position.set(0, 0, .02); carda.add(miolo); // fundo da câmara: escuro parado, laranja-quente com empuxo
     const cor = 0xffc890; // as duas turbinas iguais (antes uma ciano e outra âmbar)
-    const f = new THREE.Group(); f.position.set(.42 * s, -.04, 1.98);
+    const f = new THREE.Group(); f.position.set(0, 0, .01);
     const nuc = volume(gChama, fogoMat(0, 0xe8f6ff, 0x7fc8ff, 1.1, 1, s * 3.1), 0, 0, 0, .1, .1, 1);   // núcleo branco-azulado
     const fora = volume(gChama, fogoMat(0, 0xfff0b0, 0xff5a12, 1.5, 0, s * 7.7), 0, 0, 0, .17, .17, 1);  // chama principal amarelo → laranja
     const halo = volume(gChama, fogoMat(0, 0xff8a30, 0x7a1405, 1.9, 0, s * 1.3), 0, 0, 0, .27, .27, 1);  // halo avermelhado, mais largo e fraco
-    f.add(halo, fora, nuc); g.add(f);
-    const brilho = new THREE.Sprite(new THREE.SpriteMaterial({ map: null, color: cor, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, fog: false })); brilho.position.set(.42 * s, -.04, 2.0); g.add(brilho);
-    motores.push({ f, nuc, fora, halo, brilho, miolo });
+    f.add(halo, fora, nuc); carda.add(f);
+    const brilho = new THREE.Sprite(new THREE.SpriteMaterial({ map: null, color: cor, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, fog: false })); brilho.position.set(0, 0, .03); carda.add(brilho);
+    motores.push({ f, nuc, fora, halo, brilho, miolo, carda });
     // LUZES DE NAVEGAÇÃO de verdade, embutidas na ponta da asa: vermelha à esquerda (bombordo), verde à direita (boreste),
     // sempre acesas; ao lado, o estroboscópio branco que dá dois clarões curtos
-    const lente = new THREE.Mesh(new THREE.SphereGeometry(.05, 12, 10), bas(s > 0 ? 0x3dff7a : 0xff2a2a)); lente.scale.set(1, .7, 1.4); lente.position.set(3.4 * s, -.08, .32); g.add(lente); luzes.push({ m: lente, tipo: 'nav' });
-    const strobe = new THREE.Mesh(new THREE.SphereGeometry(.035, 10, 8), bas(0xffffff)); strobe.position.set(3.3 * s, -.08, .55); g.add(strobe); luzes.push({ m: strobe, tipo: 'strobe' });
+    const lente = new THREE.Mesh(new THREE.SphereGeometry(.05, 12, 10), bas(s > 0 ? 0x3dff7a : 0xff2a2a)); lente.scale.set(1, .7, 1.4); lente.position.set(3.4, -.08, .32); asa.add(lente); luzes.push({ m: lente, tipo: 'nav' });
+    const strobe = new THREE.Mesh(new THREE.SphereGeometry(.035, 10, 8), bas(0xffffff)); strobe.position.set(3.3, -.08, .55); asa.add(strobe); luzes.push({ m: strobe, tipo: 'strobe' });
     const entrada = new THREE.Mesh(new THREE.BoxGeometry(.16, .22, .5), escuro); entrada.position.set(.5 * s, -.02, -.3); g.add(entrada);
   }
   // ---- deriva vertical com ponta âmbar
@@ -106,7 +121,15 @@ void main(){
   const texBrilho = new THREE.CanvasTexture(bc);
   for (const m of motores) m.brilho.material.map = texBrilho;
   // halo pequeno e colado em cada lente (a luz "está ali"); o tamanho só cresce no clarão do estroboscópio
-  for (const l of luzes) { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: texBrilho, color: l.m.material.color, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, fog: false })); sp.position.copy(l.m.position); sp.scale.setScalar(l.tipo === 'nav' ? .32 : .25); g.add(sp); l.h = sp; }
+  for (const l of luzes) { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: texBrilho, color: l.m.material.color, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, fog: false })); sp.position.copy(l.m.position); sp.scale.setScalar(l.tipo === 'nav' ? .32 : .25); l.m.parent.add(sp); l.h = sp; }
+  // ---- RCS: bicos de manobra (nariz, cauda e laterais). No vácuo soltam jatos curtos de gás quando a NAVE gira.
+  // O gás vive no referencial da nave (sem ar, ele só se afasta do bico e se expande) e sai contra o giro: -(ω × r).
+  const bicoM = std(0x8e96a4, .85, .35), gBico = new THREE.CylinderGeometry(.025, .035, .06, 8);
+  const RCS = [[0, 0, -1.55], [0, .12, 1.75], [.5, .05, .25], [-.5, .05, .25]].map(p => { const b = new THREE.Mesh(gBico, bicoM); b.position.set(p[0], p[1], p[2]); g.add(b); return { r: new THREE.Vector3(p[0], p[1], p[2]), t: 0 }; });
+  const texGas = (() => { const c = document.createElement('canvas'); c.width = c.height = 32; const x2 = c.getContext('2d'), gr = x2.createRadialGradient(16, 16, 0, 16, 16, 16); gr.addColorStop(0, 'rgba(255,255,255,.9)'); gr.addColorStop(.5, 'rgba(235,242,255,.35)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); x2.fillStyle = gr; x2.fillRect(0, 0, 32, 32); return new THREE.CanvasTexture(c); })();
+  const puffs = Array.from({ length: 28 }, () => { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: texGas, color: 0xeef4ff, transparent: true, depthWrite: false, fog: false, opacity: 0 })); sp.visible = false; g.add(sp); return { sp, v: new THREE.Vector3(), vida: 0 }; });
+  let puffI = 0;
+  function soltaGas(p, dir) { const u = puffs[puffI = (puffI + 1) % puffs.length]; u.sp.position.copy(p).addScaledVector(dir, .04); u.v.copy(dir).multiplyScalar(5 + Math.random() * 2); u.vida = .32; u.sp.visible = true; }
   // ---- plasma de reentrada: bainha justa em volta do casco (com a onda de choque um pouco à frente do nariz) + esteira curta
   const gSph = new THREE.SphereGeometry(1, 28, 18); gSph.rotateX(Math.PI / 2);
   const bainha = volume(gSph, fogoMat(1, 0xfff2c0, 0xff4a10, 1.5, 0, 4.2), 0, 0, -.2, .8, .66, 2.9);
@@ -117,15 +140,50 @@ void main(){
   const chave = new THREE.DirectionalLight(0xffe2c4, 0), rim = new THREE.DirectionalLight(0x6fd0ff, 0);
   scene.add(chave, chave.target, rim, rim.target);
   const v = new THREE.Vector3();
+  let tAnt = 0, vac = 0;
+  const qAnt = new THREE.Quaternion(), qW = new THREE.Quaternion(), wL = new THREE.Vector3(), wS = new THREE.Vector3(), vR = new THREE.Vector3();
+  const C = h => new THREE.Color(h);
+  const COR_AR = [[C(0xe8f6ff), C(0x7fc8ff)], [C(0xfff0b0), C(0xff5a12)], [C(0xff8a30), C(0x7a1405)]];
+  const COR_VAC = [[C(0xeef4ff), C(0x9fc0ff)], [C(0xb9d4ff), C(0x5b62ff)], [C(0x7c8cff), C(0x2c1770)]];
+  const BR_AR = C(0xffc890), BR_VAC = C(0xa9c2ff);
   return {
     // eu: a nave leve do jogo (posição/rotação a copiar) · emp: empuxo 0..2 · t: segundos
-    atualizar(eu, emp, t, q, jogo, calor) {
+    atualizar(eu, emp, t, q, jogo, calor, st) {
       g.visible = true; g.position.copy(eu.position); g.quaternion.copy(eu.quaternion);
+      const dt = Math.min(.1, Math.max(0, t - tAnt)); tAnt = t;
+      // vac: 0 no ar, 1 no vácuo (com margem no jogo). As asas dobram/abrem em ~1,5 s com início e fim suaves.
+      const vAlvo = st ? st.vac : 0; vac += Utils.clamp(vAlvo - vac, -dt / 1.5, dt / 1.5);
+      const vs = vac * vac * (3 - 2 * vac), ar = 1 - vs;
+      const yaw = st ? st.yaw : 0, pit = st ? st.pitch : 0, inc = st ? st.bank : 0;
+      for (const a of asas) {
+        a.varre.rotation.y = -1.0 * vs; a.ergue.rotation.z = .32 * vs; // recolhe para trás e levanta a ponta: menos envergadura no vácuo
+        const rol = Utils.clamp(-inc * 1.1 + yaw * .25, -.6, .6) * a.s, prof = Utils.clamp(pit * .3, -.45, .45);
+        a.aileron.rotation.x += ((rol + prof) * ar - a.aileron.rotation.x) * Math.min(1, 10 * dt); // superfícies só trabalham no ar
+        a.flap.rotation.x += ((prof * .6 + (st && st.lento ? .35 : 0)) * ar - a.flap.rotation.x) * Math.min(1, 6 * dt);
+      }
+      // ω da nave (referencial dela), para os bicos de manobra
+      if (dt > 0) { qW.copy(qAnt).invert().multiply(eu.quaternion); const sw = Math.sqrt(Math.max(0, 1 - qW.w * qW.w)); const ang = 2 * Math.acos(Utils.clamp(Math.abs(qW.w), -1, 1)); if (sw > 1e-6) wL.set(qW.x, qW.y, qW.z).multiplyScalar((qW.w < 0 ? -1 : 1) * ang / sw / dt); else wL.set(0, 0, 0); wS.lerp(wL, Math.min(1, 12 * dt)); }
+      qAnt.copy(eu.quaternion);
+      if (vs > .6 && jogo) for (const b of RCS) {
+        b.t -= dt; vR.crossVectors(wS, b.r); const fz = vR.length();
+        if (fz > .16 && b.t <= 0) { b.t = .1 + Math.random() * .05; soltaGas(b.r, vR.multiplyScalar(-1 / fz)); }
+      }
+      for (const u of puffs) if (u.vida > 0) {
+        u.vida -= dt; const k = 1 - u.vida / .32; u.sp.position.addScaledVector(u.v, dt); u.sp.scale.setScalar(.08 + k * .55); u.sp.material.opacity = .7 * (1 - k) * (1 - k);
+        if (u.vida <= 0) u.sp.visible = false;
+      }
       for (const mt of matsFogo) mt.uniforms.uT.value = t;
       for (let i = 0; i < motores.length; i++) {
         const m = motores[i], jj = 1 + .1 * Math.sin(t * 38 + i * 2) + .05 * Math.sin(t * 71), on = emp > .04, ik = Math.min(1.4, emp * 1.5);
         m.f.visible = on;
-        m.nuc.scale.set(.1, .1, (.35 + 1.5 * emp) * jj); m.fora.scale.set(.17, .17, (.7 + 2.4 * emp) * jj); m.halo.scale.set(.27, .27, (.9 + 3.2 * emp) * jj);
+        // tubeira vetorial: aponta contra o comando (até ~9°)
+        m.carda.rotation.x += (Utils.clamp(-pit * .1, -.16, .16) - m.carda.rotation.x) * Math.min(1, 8 * dt);
+        m.carda.rotation.y += (Utils.clamp(yaw * .1, -.16, .16) - m.carda.rotation.y) * Math.min(1, 8 * dt);
+        // no VÁCUO o jato se abre (sem ar em volta para apertá-lo), fica mais curto e azul-violeta, sem fogo laranja
+        const lx = 1 + .7 * vs, lz = 1 - .3 * vs;
+        m.nuc.scale.set(.1 * lx, .1 * lx, (.35 + 1.5 * emp) * jj * lz); m.fora.scale.set(.17 * lx, .17 * lx, (.7 + 2.4 * emp) * jj * lz); m.halo.scale.set(.27 * lx * 1.2, .27 * lx * 1.2, (.9 + 3.2 * emp) * jj * lz);
+        for (const [mm, k] of [[m.nuc, 0], [m.fora, 1], [m.halo, 2]]) { mm.material.uniforms.uC1.value.copy(COR_AR[k][0]).lerp(COR_VAC[k][0], vs); mm.material.uniforms.uC2.value.copy(COR_AR[k][1]).lerp(COR_VAC[k][1], vs); }
+        m.brilho.material.color.copy(BR_AR).lerp(BR_VAC, vs);
         m.nuc.material.uniforms.uI.value = 1.7 * ik; m.fora.material.uniforms.uI.value = 1.3 * ik; m.halo.material.uniforms.uI.value = .75 * ik;
         m.nuc.material.uniforms.uDia.value = emp > .8 ? 1 : 0;
         m.brilho.scale.setScalar(.2 + emp * .55); m.brilho.material.opacity = Math.min(.7, emp * .55); // só o calor do jato, sem bola de luz parada
