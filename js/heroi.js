@@ -27,7 +27,7 @@ const Heroi = (() => {
     y.fillStyle = rebite; for (let i = 0; i < 160; i++) y.fillRect((i * 97) % 1024, 20 + (i * 53) % 480, 3, 3);
     const t2 = new THREE.CanvasTexture(c2); t2.anisotropy = Cena.aniso; return t2; };
   // ---- texturas de chapa para ASA, DERIVA e NACELES: cada desenho sai em 3 versões (cor · rugosidade · relevo)
-  const MODOS = { cor: { junta: 'rgba(5,10,28,.85)', rebite: 'rgba(120,170,230,.38)', gasto: 'rgba(160,180,210,.22)' }, rug: { fundo: 'rgb(85,85,85)', junta: 'rgb(225,225,225)', rebite: 'rgb(150,150,150)', gasto: 'rgb(165,165,165)' }, rel: { fundo: 'rgb(128,128,128)', junta: 'rgb(40,40,40)', rebite: 'rgb(235,235,235)', gasto: 'rgb(128,128,128)' } };
+  const MODOS = { cor: { junta: 'rgba(5,10,28,.6)', rebite: 'rgba(120,170,230,.38)', gasto: 'rgba(160,180,210,.22)' }, rug: { fundo: 'rgb(85,85,85)', junta: 'rgb(225,225,225)', rebite: 'rgb(150,150,150)', gasto: 'rgb(165,165,165)' }, rel: { fundo: 'rgb(128,128,128)', junta: 'rgb(40,40,40)', rebite: 'rgb(235,235,235)', gasto: 'rgb(128,128,128)' } };
   function chapas(W, H, fundoCor, desenho, rep) {
     const out = {};
     for (const modo of ['cor', 'rug', 'rel']) {
@@ -46,14 +46,10 @@ const Heroi = (() => {
   const AW = 1024, AH = 732, AX = x => x / 3.5 * AW, AY = y => (1 - (y + .8) / 2.5) * AH, LE = x => -.7 + (x - .3) / 3.1, TE = x => 1.3 + .146 * (x - .3);
   const texAsa = chapas(AW, AH, ['#24407a', '#18305d'], (z, M, modo) => {
     z.strokeStyle = M.gasto; z.lineWidth = AH * .045; linha(z, AX(.3), AY(LE(.3) + .06), AX(3.4), AY(LE(3.4) + .06)); // bordo de ataque gasto
-    z.strokeStyle = M.junta; z.lineWidth = 3;
-    for (const o of [.42, 1.0]) linha(z, AX(.3), AY(LE(.3) + o), AX(3.2), AY(LE(3.2) + o)); // longarinas (paralelas ao bordo de ataque)
-    for (const x of [.95, 1.6, 2.25, 2.85]) linha(z, AX(x), AY(LE(x)), AX(x), AY(TE(Math.min(x, 2.35)))); // nervuras
-    linha(z, AX(.3), AY(TE(.3) - .2), AX(2.35), AY(TE(2.35) - .2)); // dobradiça de aileron e flap
-    z.fillStyle = M.rebite;
-    for (const o of [.42, 1.0]) rebites(z, AX(.35), AY(LE(.35) + o) - 7, AX(3.15), AY(LE(3.15) + o) - 7, 14, 3);
-    for (const x of [.95, 1.6, 2.25, 2.85]) rebites(z, AX(x) + 7, AY(LE(x) + .08), AX(x) + 7, AY(TE(Math.min(x, 2.35)) - .08), 14, 3);
-    if (modo === 'cor') { z.fillStyle = 'rgba(68,221,255,.55)'; z.fillRect(AX(.5), AY(.42), AW * .006, AH * .1); z.font = 'bold 15px sans-serif'; z.fillStyle = 'rgba(200,220,255,.4)'; z.fillText('NO STEP', AX(1.15), AY(.55)); }
+    // asa LISA (sem grade): só a linha da dobradiça do aileron/flap, bem fina, e uma fileira discreta de rebites na raiz
+    z.strokeStyle = M.junta; z.lineWidth = 2; linha(z, AX(.3), AY(TE(.3) - .2), AX(2.35), AY(TE(2.35) - .2));
+    z.fillStyle = M.rebite; rebites(z, AX(.42), AY(LE(.42) + .1), AX(.42), AY(TE(.42) - .1), 16, 2.5);
+    if (modo === 'cor') { z.fillStyle = 'rgba(68,221,255,.5)'; z.fillRect(AX(.5), AY(.42), AW * .006, AH * .1); }
   }, t => { t.repeat.set(1 / 3.5, 1 / 2.5); t.offset.set(0, .8 / 2.5); });
   // DERIVA (caixa: cada face usa a textura toda): juntas, rebites na borda e a dobradiça do leme
   const texDer = chapas(256, 256, ['#24407a', '#18305d'], (z, M) => {
