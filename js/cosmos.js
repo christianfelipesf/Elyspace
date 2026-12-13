@@ -168,12 +168,13 @@ const Cosmos = (() => {
     pts.frustumCulled = false; Relat.pronto(pts.material); Cintila.em(pts.material);
     ceuProfundo.add(pts); camadasEstrelas.push(pts);
   }
-  camadaEstrelas(2200, 1.5, .35, .7, true);
-  camadaEstrelas(700, 2.2, .6, .95, true);
-  camadaEstrelas(150, 3, .9, 1, false);
+  const kE = Cena.ultra ? 1 : 0; // ultra: céu bem mais rico (estrelas fracas e Via Láctea mais densa)
+  camadaEstrelas(2200 + kE * 4800, 1.5, .35, .7, true);
+  camadaEstrelas(700 + kE * 900, 2.2, .6, .95, true);
+  camadaEstrelas(150 + kE * 90, 3, .9, 1, false);
   scene.add(ceuProfundo);
 
-  const texGranulo = telaGranulo(), texAnel = telaAnel(), texLua = telaLua();
+  const texGranulo = telaGranulo(), texAnel = telaAnel(), texLua = telaLua(); texAnel.anisotropy = texLua.anisotropy = Cena.aniso;
   // Sistemas estelares (posições determinísticas)
   const NOMES = ['Kepler', 'Trappist', 'Cygnus', 'Lyra', 'Vega', 'Órion', 'Hélios', 'Éridanus'];
   const COR_ESTRELA = [0x9fc5ff, 0xffe9a8, 0xffb36b, 0xff8a5c, 0xffffff];
@@ -383,7 +384,7 @@ const Cosmos = (() => {
   // De longe aparecem como pontinhos piscando que andam no céu, como os de verdade.
   const satelites = [];
   const geoCorpoSat = new THREE.BoxGeometry(1.6, 1.6, 2.6), geoPainelSat = new THREE.BoxGeometry(3.4, .08, 1.5),
-    matCorpoSat = new THREE.MeshLambertMaterial({ color: 0xd6c48a, fog: false, transparent: true }), matPainelSat = new THREE.MeshLambertMaterial({ color: 0x2747a8, fog: false, transparent: true });
+    matCorpoSat = Reflexo.usar(new THREE.MeshStandardMaterial({ color: 0xd6c48a, metalness: .9, roughness: .35, fog: false, transparent: true })), matPainelSat = Reflexo.usar(new THREE.MeshStandardMaterial({ color: 0x2747a8, metalness: .75, roughness: .22, fog: false, transparent: true })); // folha dourada e células solares: brilham no Sol
   const texPisca = telaRadial('rgba(255,90,90,.95)'), texLuzBranca = telaRadial('rgba(235,245,255,.95)');
   const pontoLuz = (tex, s) => { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, fog: false, depthWrite: false, sizeAttenuation: false })); sp.scale.set(s, s, 1); return sp; };
   const NSAT = 22;
@@ -400,8 +401,8 @@ const Cosmos = (() => {
   // Estação espacial no tamanho certo: treliça de ~46 u com 8 asas solares, módulos habitáveis e radiadores
   // (parecida com a ISS, que tem 109 m: ~15 vezes o comprimento da nave). Telescópio espacial ao lado, em outra órbita.
   const estacao = new THREE.Group();
-  const mEst = c => new THREE.MeshLambertMaterial({ color: c, fog: false, transparent: true });
-  const matEst = [mEst(0xd8dce2), mEst(0x8a93a3), mEst(0x3b3f6e), mEst(0xf2f2f2)];
+  const mEst = (c, m, r) => Reflexo.usar(new THREE.MeshStandardMaterial({ color: c, metalness: m, roughness: r, fog: false, transparent: true }));
+  const matEst = [mEst(0xd8dce2, .35, .5), mEst(0x8a93a3, .85, .38), mEst(0x3b3f6e, .75, .2), mEst(0xf2f2f2, .1, .6)]; // módulos, treliça de metal, painéis solares (reflexo forte), radiadores
   {
     const add = (geo, mat, x, y, z, rx, rz) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); if (rx) m.rotation.x = rx; if (rz) m.rotation.z = rz; estacao.add(m); return m; };
     add(new THREE.BoxGeometry(46, .9, .9), matEst[1], 0, 0, 0); // treliça principal

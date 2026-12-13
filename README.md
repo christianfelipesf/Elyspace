@@ -174,6 +174,25 @@ Tecla **V** alterna a visão. A cabine é desenhada numa cena própria por cima 
 - **HUD**: horizonte e escada de arfagem (perto de um mundo), retículo, velocidade, altitude e avisos (PUXE ↑, reentrada).
 - **Vidro reativo**: gotas que escorrem (para baixo devagar, para cima e para os lados em velocidade), flocos de neve que derretem, gelo nas bordas, plasma e brilho laranja na reentrada (com tremor, luz laranja na cabine e interferência nas telas), calor do Sol, reflexo do Sol com arranhões, relâmpago e riscos de luz na dobra.
 
+## Reflexos e materiais PBR — `js/reflexo.js`
+- **Reflexo de acordo com o lugar**: no modo normal, o metal troca entre 4 ambientes prontos (céu da Terra, espaço, mundo quente, mundo gelado), sem custo por quadro. No ULTRA, uma câmera cúbica de 64 px fotografa em volta da nave, uma face por quadro (o cubo completo a cada 6 quadros, sem engasgo), e o metal reflete o planeta, o Sol, as nuvens e o preto do espaço. Na dobra o último reflexo fica congelado.
+- **Casco com detalhe**: do mesmo desenho dos painéis saem um mapa de rugosidade (chapas lisas, juntas e rebites foscos, marcas de uso) e um relevo leve (juntas afundadas, rebites saltados), e o reflexo "quebra" nos painéis.
+- **Bots**: material com luz do Sol e reflexo (antes era cor chapada), com um leve brilho próprio para a cor continuar legível à noite.
+- **Estação e satélites**: treliça de metal, painéis solares com reflexo forte e folha dourada nos satélites.
+- **Cabine (PC)**: manche, manete e molduras em PBR; quanto mais "brilhante" a peça, mais lisa e metálica. No celular continua leve.
+
+## Gráficos ULTRA (PC forte) — `js/scene.js`, `js/brilho.js`
+Liga sozinho em PC com 8+ núcleos, WebGL2 e placa de vídeo que não seja de software ou integrada básica. Para forçar, use `?q=ultra` no endereço; para desligar, `?q=normal`.
+- **Resolução**: até 2× (supersampling mesmo numa tela comum). A resolução adaptativa continua descendo se o quadro passar de 24 ms.
+- **Filtro de textura** no máximo da placa (casco, anéis de Saturno, luas).
+- **Céu**: ~10 mil estrelas (antes ~3 mil) e Via Láctea mais densa.
+- **Paisagem**: árvores, rochas e prédios até 2.300 de distância (antes 1.500), com o dobro da quantidade.
+- **Brilho (bloom)**: Sol, motores, anéis e luzes ganham halo. A cena é desenhada num alvo com antisserrilhado; as partes claras são borradas em 1/4 da resolução e somadas. De dia o brilho é mais fraco. Se o quadro ficar acima de 22 ms por 4 s, o brilho desliga sozinho.
+
+## Foto em alta resolução
+- Botão 📷 (ou tecla **C**): no fim do quadro a cena 3D é desenhada de novo numa resolução bem maior que a da tela, sem HUD e sem cabine, e salva em PNG (`elyspace-data-hora.png`).
+- No PC, o lado maior fica com ~5120 px; no celular, ~2560 px (pela memória). Nunca passa do limite da placa de vídeo.
+
 ## Detalhes leves (revisão) — `js/detalhes.js` e outros
 Coisas baratas que quase ninguém nota de propósito, mas que fazem falta:
 - **Nave**: condensação mais forte nas pontas da asa em curva fechada no ar; o casco fica vermelho-escuro depois da reentrada e esfria em ~10 s; o motor dá um pequeno engasgo ao ligar o propulsor; o planeta abaixo reflete a cor dele na nave (azul na Terra, laranja em Marte).
