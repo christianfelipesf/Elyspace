@@ -5,7 +5,7 @@
    - pulso colorido + "+pontos" ao acertar um anel (cor = dificuldade)
    - flash vermelho nas bordas ao errar / bater / tempo baixo (no lugar do "tick")
    - sequência: bolinhas até o próximo boost + barra de combo
-   - anel de carga da hipervelocidade e indicador lateral de vento
+   - barra de carga da hipervelocidade e indicador lateral de vento
    Os efeitos ficam sempre ligados, com ou sem som.
    ============================================================ */
 const Feedback = (() => {
@@ -20,11 +20,10 @@ const Feedback = (() => {
   const pips = mk('display:flex;gap:6px', seq), barra = mk('width:120px;height:5px;border-radius:3px;background:#ffffff26;overflow:hidden', seq),
     barraF = mk('height:100%;width:0;background:linear-gradient(90deg,#44ddff,#ffd740,#ff3b3b);transition:width .15s', barra),
     comboT = mk('font:700 11px sans-serif;color:#fff;text-shadow:0 0 4px #000;min-height:13px', seq);
-  // anel de carga da dobra: círculo SVG com traço proporcional ao progresso (sem máscara CSS, funciona em qualquer navegador)
-  const carga = mk('position:absolute;left:50%;bottom:24%;width:70px;height:70px;margin-left:-35px;opacity:0');
-  carga.innerHTML = '<svg viewBox="0 0 36 36" width="70" height="70"><circle cx="18" cy="18" r="15" fill="none" stroke="#ffffff33" stroke-width="3.2"/>' +
-    '<circle id="fxc" cx="18" cy="18" r="15" fill="none" stroke="#7fe9ff" stroke-width="3.2" stroke-linecap="round" pathLength="100" stroke-dasharray="0 100" transform="rotate(-90 18 18)"/></svg>';
-  const cargaArco = carga.querySelector('#fxc');
+  // carga da dobra: barra fina do HUD abaixo da nave (antes um anel ciano em volta dela, que parecia uma peça estranha)
+  const carga = mk('position:absolute;left:50%;bottom:17%;width:150px;margin-left:-75px;opacity:0;transition:opacity .2s;text-align:center;font:600 9px sans-serif;letter-spacing:2px;color:#cfe8ff;text-shadow:0 0 3px #000');
+  carga.innerHTML = 'DOBRA<div style="margin-top:3px;height:3px;border-radius:2px;background:#ffffff26;overflow:hidden"><div style="height:100%;width:0;background:#bfe6ff"></div></div>';
+  const cargaArco = carga.querySelector('div div');
   document.body.appendChild(raiz);
 
   function flash(cor, a) { vC = cor; vA = Math.max(vA, a); }
@@ -57,7 +56,7 @@ const Feedback = (() => {
     tique(urgente) { flash('#ff2a2a', urgente ? .4 : .28); if (urgente) tremer(.08); }, // vinheta junto do "tic-tac"
     carga(f) { // f<0: desligado; 0..1: progresso até a hipervelocidade
       if (f < 0) { carga.style.opacity = 0; return; }
-      carga.style.opacity = 1; cargaArco.setAttribute('stroke-dasharray', (f * 100).toFixed(1) + ' 100');
+      carga.style.opacity = .85; cargaArco.style.width = (f * 100).toFixed(1) + '%';
     },
     seq(n, total, combo) { // bolinhas: quantos anéis faltam para o próximo boost + barra de combo
       const k = n + '/' + total + '/' + combo; if (k === ultSeq) return; ultSeq = k;

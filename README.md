@@ -174,6 +174,14 @@ Tecla **V** alterna a visão. A cabine é desenhada numa cena própria por cima 
 - **HUD**: horizonte e escada de arfagem (perto de um mundo), retículo, velocidade, altitude e avisos (PUXE ↑, reentrada).
 - **Vidro reativo**: gotas que escorrem (para baixo devagar, para cima e para os lados em velocidade), flocos de neve que derretem, gelo nas bordas, plasma e brilho laranja na reentrada (com tremor, luz laranja na cabine e interferência nas telas), calor do Sol, reflexo do Sol com arranhões, relâmpago e riscos de luz na dobra.
 
+## Nave mais realista (revisão)
+
+- **Motores sem anéis luminosos**: tubeiras de metal, com o fundo da câmara que esquenta (laranja) conforme o empuxo. Os dois motores são iguais (antes um ciano e outro âmbar).
+- **Luzes de navegação reais**: vermelha fixa na ponta da asa esquerda, verde fixa na direita, branca fixa na cauda, estroboscópio branco com dois clarões curtos e farol anticolisão vermelho no dorso (antes duas bolinhas coloridas se alternavam).
+- Moldura do canopy, bordo de ataque das asas e ponta da deriva em metal, em vez de filetes luminosos.
+- Carga da dobra virou uma barra fina no HUD (antes um anel ciano em volta da nave).
+- Rastros das pontas das asas: brancos (condensação) e só no ar; no vácuo não há rastro.
+
 ## Chegada sem piscar e celular mais leve (revisão)
 
 - **O planeta não some mais ao chegar**: o céu de dia escondia todos os astros, inclusive o mundo em que você estava entrando. Agora só esconde os distantes.
