@@ -119,6 +119,7 @@ const Jogo = (() => {
     if (e.code === 'KeyR' && started) respawn(); if (e.code === 'KeyT' && started) alvoT();
     if (e.code === 'KeyV' && started) mudarFp();
     if (e.code === 'KeyM') mudarSom();
+    if (!e.repeat && e.code === 'KeyC') pedirFoto();
     if (started && !e.repeat) {
       if (e.code === 'KeyF') radioAlternar();
       if (e.code === 'KeyZ') radioAuto();
@@ -169,6 +170,29 @@ const Jogo = (() => {
     atualizarBotoesModo(); Boosts.mostrar('piloto automático ligado · P desliga');
   }
   $('bc').onclick = $('bcDesk').onclick = mudarClean;
+  // FOTO: no fim do próximo quadro a cena 3D é desenhada de novo numa resolução bem maior que a da tela (sem HUD, sem cabine) e salva em PNG
+  let fotoPedida = false;
+  const pedirFoto = () => { fotoPedida = true; };
+  $('bfoto').onclick = $('bfotoDesk').onclick = e => { e.currentTarget.blur(); pedirFoto(); };
+  function tirarFoto() {
+    const pr0 = ren.getPixelRatio(), sz = ren.getSize(new THREE.Vector2()), gl = ren.getContext();
+    const maxD = Math.min(gl.getParameter(gl.MAX_RENDERBUFFER_SIZE), gl.getParameter(gl.MAX_VIEWPORT_DIMS)[0], 8192);
+    const lado = Math.max(sz.x, sz.y), alvo = Cena.coarse ? 2560 : 5120; // PC: lado maior ~5K · celular: ~2,5K (memória)
+    const k = Math.max(pr0, Math.min(alvo, maxD) / lado);
+    let ok = false;
+    try {
+      ren.setPixelRatio(k); cam.updateMatrixWorld(); Relat.camara(cam); ren.render(scene, cam);
+      const nome = 'elyspace-' + new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-') + '.png';
+      ren.domElement.toBlob(b => { // o navegador copia a imagem já aqui, antes de a tela voltar ao tamanho normal
+        if (!b) { Boosts.mostrar('não deu para salvar a foto'); return; }
+        const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = nome; document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+      }, 'image/png');
+      ok = true;
+    } catch (_) { ok = false; }
+    ren.setPixelRatio(pr0); ren.render(scene, cam); // volta ao normal e redesenha este quadro
+    elFlash.style.opacity = .35; Boosts.mostrar(ok ? 'foto salva · ' + Math.round(sz.x * k) + '×' + Math.round(sz.y * k) : 'não deu para salvar a foto');
+  }
   $('bp').onclick = $('bpDesk').onclick = () => { if (started) mudarPiloto(); };
   $('bt').onclick = () => { if (started) alvoT(); };
   $('br').onclick = () => { if (started) respawn(); };
@@ -928,6 +952,7 @@ const Jogo = (() => {
     Paisagem.atualizar(cam.position, terra.mesh.position, terra.R); // árvores e rochas perto da câmera
     Cosmos.ceuNaCamara(cam.position); Espaco.ceuNaCamara(cam.position); // estrelas centradas onde a câmera está AGORA (em dobra ela anda ~200 mil u por quadro)
     cam.updateMatrixWorld(); Relat.camara(cam); ren.render(scene, cam);
+    if (fotoPedida) { fotoPedida = false; tirarFoto(); }
     if (cfg.fp && !Intro.ativa()) Cabine.desenhar();
   }
   requestAnimationFrame(frame);
