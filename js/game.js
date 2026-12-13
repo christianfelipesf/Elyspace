@@ -674,6 +674,7 @@ const Jogo = (() => {
       if (fen.drena) { if (Boosts.consumirEscudo()) Boosts.mostrar('RADIAÇÃO DRENOU O ESCUDO'); else if (count > 0) { count--; $('n').textContent = count; Boosts.mostrar('radiação · -1 ponto'); } }
       if (fen.bonus) bonus(fen.bonus.txt, fen.bonus.n);
     }
+    Poeira.atualizar(dt, pos, started && livre && !hiper); // poeira espacial: mostra que a nave anda mesmo em cruzeiro
     if (autoPilot && autoTravel) autoViagemT += dt;
     if (autoPilot && autoTravel && !hiper && autoTarget && autoViagemT > 2) {
       const pl = autoTarget.pl, dA = pos.distanceTo(autoTarget.pos);

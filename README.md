@@ -175,6 +175,7 @@ Tecla **V** alterna a visão. A cabine é desenhada numa cena própria por cima 
 
 ## Olhar livre e curva espacial
 - No espaço, **sem o propulsor**, o relógio dos anéis para e o mouse/dedo/WASD giram só a **câmera** em volta da nave (o bico fica onde está).
+- **Poeira espacial** (`js/poeira.js`): grãos finos parados no espaço passam pela nave como riscos (mais longos quanto mais rápido), então dá para ver que ela segue em cruzeiro mesmo longe de tudo. Some na atmosfera e na hipervelocidade.
 - Ao **segurar o propulsor**, a nave faz uma curva suave até onde você estava olhando: o giro começa manso, ganha ritmo, inclina as asas e assenta no fim. Mexer o mouse durante a curva muda o destino dela. A hipervelocidade só carrega quando a nave já está quase alinhada.
 
 ## Piloto automático: meta de anéis e desvio do Sol
