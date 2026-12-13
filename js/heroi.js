@@ -40,7 +40,8 @@ const Heroi = (() => {
   const fg = new THREE.LatheGeometry(pf, 48); fg.rotateX(-Math.PI / 2); fg.translate(0, 0, .15);
   g.add(new THREE.Mesh(fg, casco));
   const cup = new THREE.Mesh(new THREE.SphereGeometry(.34, 28, 20), vidro); cup.scale.set(.88, .55, 1.5); cup.position.set(0, .3, -.6); g.add(cup);
-  const aro = new THREE.Mesh(new THREE.TorusGeometry(.3, .018, 8, 32), ciano); aro.scale.set(.9, 1.6, 1); aro.rotation.x = Math.PI / 2; aro.position.set(0, .22, -.6); g.add(aro);
+  const metal = std(0x9aa3b2, .85, .32), bocalM = std(0x3a3d44, .9, .45);
+  const aro = new THREE.Mesh(new THREE.TorusGeometry(.3, .016, 8, 32), metal); aro.scale.set(.9, 1.6, 1); aro.rotation.x = Math.PI / 2; aro.position.set(0, .22, -.6); g.add(aro); // moldura do canopy: metal, não luz
   // ---- asas varridas com chanfro + filete luminoso no bordo de ataque
   const asaShape = new THREE.Shape(); [[.3, -.7], [3.4, .3], [3.05, 1.0], [2.35, 1.6], [.3, 1.3]].forEach((p, i) => i ? asaShape.lineTo(p[0], p[1]) : asaShape.moveTo(p[0], p[1])); asaShape.closePath();
   const ag = new THREE.ExtrudeGeometry(asaShape, { depth: .06, bevelEnabled: true, bevelThickness: .025, bevelSize: .03, bevelSegments: 2, curveSegments: 1 }); ag.rotateX(Math.PI / 2); ag.translate(0, .02, 0);
@@ -73,31 +74,39 @@ void main(){
   for (const s of [1, -1]) {
     const lado = new THREE.Group(); lado.scale.x = s; lado.rotation.z = -s * .035; g.add(lado);
     lado.add(new THREE.Mesh(ag, std(0x1c3260, .7, .3)));
-    const fil = new THREE.Mesh(new THREE.BoxGeometry(3.26, .03, .05), s > 0 ? ciano : ambar); fil.rotation.y = -.312; fil.position.set(1.85, -.02, -.2); lado.add(fil);
+    const fil = new THREE.Mesh(new THREE.BoxGeometry(3.26, .03, .05), metal); fil.rotation.y = -.312; fil.position.set(1.85, -.02, -.2); lado.add(fil); // bordo de ataque: chapa de metal
     const faixa = new THREE.Mesh(new THREE.BoxGeometry(1.5, .012, .16), painel); faixa.rotation.y = -.3; faixa.position.set(1.6, -.05, .55); lado.add(faixa);
-    // nacele do motor + anel incandescente + chama
+    // nacele do motor + TUBEIRA de metal (sino aberto, sem anel luminoso) + miolo quente que só brilha com empuxo + chama
     const nac = new THREE.Mesh(new THREE.CylinderGeometry(.19, .25, .95, 24).rotateX(Math.PI / 2), escuro); nac.position.set(.42 * s, -.04, 1.5); g.add(nac);
-    const anel = new THREE.Mesh(new THREE.TorusGeometry(.2, .03, 8, 24), s > 0 ? ciano : ambar); anel.position.set(.42 * s, -.04, 1.97); g.add(anel);
-    const cor = s > 0 ? 0x66e6ff : 0xffa850;
+    const sino = new THREE.Mesh(new THREE.CylinderGeometry(.2, .24, .22, 24, 1, true).rotateX(Math.PI / 2), bocalM); sino.material.side = THREE.DoubleSide; sino.position.set(.42 * s, -.04, 2.06); g.add(sino);
+    const miolo = new THREE.Mesh(new THREE.CircleGeometry(.19, 24), new THREE.MeshBasicMaterial({ color: 0x000000, fog: false })); miolo.position.set(.42 * s, -.04, 1.99); g.add(miolo); // fundo da câmara: escuro parado, laranja-quente com empuxo
+    const cor = 0xffc890; // as duas turbinas iguais (antes uma ciano e outra âmbar)
     const f = new THREE.Group(); f.position.set(.42 * s, -.04, 1.98);
     const nuc = volume(gChama, fogoMat(0, 0xe8f6ff, 0x7fc8ff, 1.1, 1, s * 3.1), 0, 0, 0, .1, .1, 1);   // núcleo branco-azulado
     const fora = volume(gChama, fogoMat(0, 0xfff0b0, 0xff5a12, 1.5, 0, s * 7.7), 0, 0, 0, .17, .17, 1);  // chama principal amarelo → laranja
     const halo = volume(gChama, fogoMat(0, 0xff8a30, 0x7a1405, 1.9, 0, s * 1.3), 0, 0, 0, .27, .27, 1);  // halo avermelhado, mais largo e fraco
     f.add(halo, fora, nuc); g.add(f);
     const brilho = new THREE.Sprite(new THREE.SpriteMaterial({ map: null, color: cor, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, fog: false })); brilho.position.set(.42 * s, -.04, 2.0); g.add(brilho);
-    motores.push({ f, nuc, fora, halo, brilho });
-    const luz = new THREE.Mesh(new THREE.SphereGeometry(.075, 12, 12), s > 0 ? ciano : ambar); luz.position.set(3.38 * s, -.1, .34); g.add(luz); luzes.push(luz);
+    motores.push({ f, nuc, fora, halo, brilho, miolo });
+    // LUZES DE NAVEGAÇÃO de verdade, embutidas na ponta da asa: vermelha à esquerda (bombordo), verde à direita (boreste),
+    // sempre acesas; ao lado, o estroboscópio branco que dá dois clarões curtos
+    const lente = new THREE.Mesh(new THREE.SphereGeometry(.05, 12, 10), bas(s > 0 ? 0x3dff7a : 0xff2a2a)); lente.scale.set(1, .7, 1.4); lente.position.set(3.4 * s, -.08, .32); g.add(lente); luzes.push({ m: lente, tipo: 'nav' });
+    const strobe = new THREE.Mesh(new THREE.SphereGeometry(.035, 10, 8), bas(0xffffff)); strobe.position.set(3.3 * s, -.08, .55); g.add(strobe); luzes.push({ m: strobe, tipo: 'strobe' });
     const entrada = new THREE.Mesh(new THREE.BoxGeometry(.16, .22, .5), escuro); entrada.position.set(.5 * s, -.02, -.3); g.add(entrada);
   }
   // ---- deriva vertical com ponta âmbar
   const leme = new THREE.Mesh(new THREE.BoxGeometry(.06, .78, .6), std(0x1c3260, .7, .3)); leme.position.set(0, .48, 1.35); leme.rotation.x = -.2; g.add(leme);
-  const ponta = new THREE.Mesh(new THREE.BoxGeometry(.075, .1, .22), ambar); ponta.position.set(0, .86, 1.27); g.add(ponta);
+  const ponta = new THREE.Mesh(new THREE.BoxGeometry(.075, .1, .22), metal); ponta.position.set(0, .86, 1.27); g.add(ponta);
+  // farol anticolisão vermelho no dorso (pisca lento) e luz branca de cauda fixa
+  const beacon = new THREE.Mesh(new THREE.SphereGeometry(.045, 10, 8), bas(0xff3020)); beacon.scale.set(1, .6, 1); beacon.position.set(0, .48, .5); g.add(beacon); luzes.push({ m: beacon, tipo: 'beacon' });
+  const cauda = new THREE.Mesh(new THREE.SphereGeometry(.035, 10, 8), bas(0xfff4e0)); cauda.position.set(0, .82, 1.42); g.add(cauda); luzes.push({ m: cauda, tipo: 'nav' });
   // brilho suave compartilhado (sprites dos motores e das luzes)
   const bc = document.createElement('canvas'); bc.width = bc.height = 64; const bx = bc.getContext('2d'), bg = bx.createRadialGradient(32, 32, 0, 32, 32, 32);
   bg.addColorStop(0, 'rgba(255,255,255,1)'); bg.addColorStop(.3, 'rgba(255,255,255,.4)'); bg.addColorStop(1, 'rgba(255,255,255,0)'); bx.fillStyle = bg; bx.fillRect(0, 0, 64, 64);
   const texBrilho = new THREE.CanvasTexture(bc);
   for (const m of motores) m.brilho.material.map = texBrilho;
-  const halos = luzes.map(l => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: texBrilho, color: l.material.color, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, fog: false })); s.position.copy(l.position); s.scale.setScalar(.9); g.add(s); return s; });
+  // halo pequeno e colado em cada lente (a luz "está ali"); o tamanho só cresce no clarão do estroboscópio
+  for (const l of luzes) { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: texBrilho, color: l.m.material.color, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, fog: false })); sp.position.copy(l.m.position); sp.scale.setScalar(l.tipo === 'nav' ? .32 : .25); g.add(sp); l.h = sp; }
   // ---- plasma de reentrada: bainha justa em volta do casco (com a onda de choque um pouco à frente do nariz) + esteira curta
   const gSph = new THREE.SphereGeometry(1, 28, 18); gSph.rotateX(Math.PI / 2);
   const bainha = volume(gSph, fogoMat(1, 0xfff2c0, 0xff4a10, 1.5, 0, 4.2), 0, 0, -.2, .8, .66, 2.9);
@@ -119,11 +128,17 @@ void main(){
         m.nuc.scale.set(.1, .1, (.35 + 1.5 * emp) * jj); m.fora.scale.set(.17, .17, (.7 + 2.4 * emp) * jj); m.halo.scale.set(.27, .27, (.9 + 3.2 * emp) * jj);
         m.nuc.material.uniforms.uI.value = 1.7 * ik; m.fora.material.uniforms.uI.value = 1.3 * ik; m.halo.material.uniforms.uI.value = .75 * ik;
         m.nuc.material.uniforms.uDia.value = emp > .8 ? 1 : 0;
-        m.brilho.scale.setScalar(.55 + emp * 1.1); m.brilho.material.opacity = Math.min(1, .45 + emp * .5);
+        m.brilho.scale.setScalar(.2 + emp * .55); m.brilho.material.opacity = Math.min(.7, emp * .55); // só o calor do jato, sem bola de luz parada
+        m.miolo.material.color.setRGB(Math.min(1, .08 + ik * .9), Math.min(1, .03 + ik * .45), ik * .12); // câmara aquece com o empuxo
       }
       const on2 = (calor || 0) > .03; bainha.visible = esteira.visible = on2;
       if (on2) { bainha.material.uniforms.uI.value = Math.min(1.2, calor * 1.5); esteira.material.uniforms.uI.value = calor * 1.3; esteira.scale.set(.62, .62, (1.2 + 3.8 * calor) * (1 + .06 * Math.sin(t * 29))); }
-      const pisca = Math.sin(t * 2.6) > 0; halos[0].visible = luzes[0].visible = pisca; halos[1].visible = luzes[1].visible = !pisca;
+      // navegação: fixas · estroboscópio: dois clarões de 60 ms a cada 1,2 s · farol: um pulso vermelho por segundo
+      const ct = t % 1.2, flash = ct < .06 || (ct > .16 && ct < .22), bt = t % 1, bk = bt < .12 ? 1 : Math.max(0, 1 - (bt - .12) * 6);
+      for (const l of luzes) {
+        if (l.tipo === 'strobe') { l.m.visible = flash; l.h.visible = flash; l.h.scale.setScalar(.9); }
+        else if (l.tipo === 'beacon') { l.h.material.opacity = bk; l.h.scale.setScalar(.22 + .3 * bk); l.m.material.color.setRGB(.35 + .65 * bk, .07 + .12 * bk, .05); }
+      }
       chave.intensity += ((jogo ? 0 : 2.3) - chave.intensity) * .06; rim.intensity += ((jogo ? .9 : 1.9) - rim.intensity) * .06; // no jogo só o Sol real ilumina; o contraluz ciano segue de leve
       chave.position.set(-9, 11, -7).applyQuaternion(q).add(eu.position); chave.target.position.copy(eu.position);
       rim.position.set(8, 3, 14).applyQuaternion(q).add(eu.position); rim.target.position.copy(eu.position);

@@ -283,7 +283,7 @@ const Jogo = (() => {
     }
     f.g.attributes.position.needsUpdate = f.g.attributes.color.needsUpdate = true;
   }
-  function trilha(dt, boost, warp) {
+  function trilha(dt, boost, warp, ar) { // ar: densidade do ar (vórtice de ponta de asa só condensa no ar; no vácuo não há rastro)
     // Rastros ficam do lado de fora das asas; não os desenhe dentro do cockpit.
     if (cfg.fp || warp) { fitaE.m.visible = fitaD.m.visible = false; trilhaReset(); return; }
     rtV.set(1, 0, 0).applyQuaternion(Terreno.eu.quaternion); // lado direito da nave (inclui a inclinação)
@@ -291,9 +291,10 @@ const Jogo = (() => {
       tipV.set(4.8 * lado, -.15, 2.1).applyQuaternion(Terreno.eu.quaternion).add(pos);
       empurra(lado < 0 ? fitaE : fitaD, tipV, rtV, dt);
     }
-    if (calor > .1) tAlvo.setRGB(1, .35, .12); else if (boost) tAlvo.setRGB(1, .72, .32); else tAlvo.setRGB(.82, .95, 1);
+    if (calor > .1) tAlvo.setRGB(1, .45, .2); else tAlvo.setRGB(.9, .94, .98); // condensação: branca (o dourado no propulsor não existia de verdade)
     tcol.lerp(tAlvo, Math.min(1, 6 * dt));
-    const inten = Utils.clamp(speed / 90, .3, 1) * (boost ? .8 : .6), w0 = boost ? .6 : .42; // discreto e estável
+    const kAr = Math.max(Utils.clamp((ar || 0) * 4, 0, 1), Utils.clamp(calor * 2, 0, 1)); // some no espaço; na reentrada fica o plasma
+    const inten = Utils.clamp(speed / 90, .3, 1) * (boost ? .7 : .55) * kAr, w0 = boost ? .5 : .4;
     montaFita(fitaE, w0, inten); montaFita(fitaD, w0, inten);
   }
   const rankEl = document.createElement('div');
@@ -824,7 +825,7 @@ const Jogo = (() => {
     Bots.atualizar(dt, t, pos); if ((++rk & 15) === 0) { const peq = innerHeight < 480 || innerWidth < 640; rankEl.style.fontSize = peq ? '10px' : '12px'; rankEl.style.top = 'calc(env(safe-area-inset-top,0px) + ' + (peq ? 88 : 118) + 'px)'; rankEl.innerHTML = Bots.placar(count, peq ? 4 : 6); }
     bank += (Utils.clamp(dt > 0 ? yawAcc / dt * .22 : 0, -.7, .7) - bank) * Math.min(1, 5 * dt);
     if (dt > 0) { ctlYaw += (Utils.clamp(yawAcc / dt, -3, 3) - ctlYaw) * Math.min(1, 10 * dt); ctlPitch += (Utils.clamp(pitchAcc / dt, -3, 3) - ctlPitch) * Math.min(1, 10 * dt); gCarga += (1 + Utils.clamp(Math.abs(ctlPitch) * speed / 70, 0, 6) - gCarga) * Math.min(1, 4 * dt); }
-    atualizarCamera(dt); trilha(dt, boost || Fenomenos.fx.esticar > .3, hiper);
+    atualizarCamera(dt); trilha(dt, boost || Fenomenos.fx.esticar > .3, hiper, rho);
     const cargaAtual = hiper ? 1 : (boost && livre ? Utils.clamp(boostSeg / Config.warpCarga, 0, 1) : 0);
     if (Terreno.atualizar) Terreno.atualizar(t * .001, { boost, hiper, carga: cargaAtual, calor, frac: hiper ? Utils.clamp(speed / Config.warpVel, 0, 1) : Utils.clamp(speed / Config.velMaxEspaco, 0, 1) });
     if (!Intro.ativa()) { // a nave do jogo é a mesma da abertura (Heroi); o casco leve só fica de reserva
