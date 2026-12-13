@@ -4,9 +4,15 @@
    ============================================================ */
 const Cena = (() => {
   const coarse = matchMedia('(pointer:coarse)').matches; // celular/tablet
-  const prMax = Math.min(window.devicePixelRatio || 1, coarse ? 1.5 : 1.5); // celular: tela pequena e densa, 1,5 já é nítido
   const ren = new THREE.WebGLRenderer({ antialias: !coarse, powerPreference: 'high-performance' });
+  // ULTRA: PC forte (8+ núcleos, WebGL2, placa que não é de software/integrada básica). Forçar: ?q=ultra · desligar: ?q=normal
+  const gpu = (() => { try { const gl = ren.getContext(), ext = gl.getExtension('WEBGL_debug_renderer_info'); return ext ? String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL)) : ''; } catch (_) { return ''; } })();
+  const qp = new URLSearchParams(location.search).get('q');
+  const ultra = qp === 'ultra' || (qp !== 'normal' && !coarse && ren.capabilities.isWebGL2 && (navigator.hardwareConcurrency || 4) >= 8 && !/swiftshader|llvmpipe|software|microsoft basic|intel\(r\) (hd|uhd) graphics/i.test(gpu));
+  const dpr = window.devicePixelRatio || 1;
+  const prMax = ultra ? Math.min(2, Math.max(dpr, 1.5)) : Math.min(dpr, 1.5); // ultra: até 2× (supersampling numa tela comum)
   ren.setPixelRatio(Math.min(prMax, coarse ? 1 : 1.5)); // celular começa leve; a resolução adaptativa sobe se sobrar
+  const aniso = ultra ? ren.capabilities.getMaxAnisotropy() : 4; // filtro de textura (nitidez vista de lado)
   const viewport = () => ({ w: Math.round(window.visualViewport?.width || innerWidth), h: Math.round(window.visualViewport?.height || innerHeight) });
   const vp = viewport();
   ren.setSize(vp.w, vp.h);
@@ -26,5 +32,5 @@ const Cena = (() => {
   const solReal = new THREE.DirectionalLight(0xfff4e0, 1.15);
   const amb = new THREE.AmbientLight(0x8a9ab5, .36); // lado escuro: azulado e legível
   scene.add(solReal, solReal.target, amb);
-  return { ren, scene, cam, solReal, coarse, prMax, ajustar };
+  return { ren, scene, cam, solReal, coarse, prMax, ajustar, ultra, aniso };
 })();

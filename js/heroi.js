@@ -31,7 +31,7 @@ const Heroi = (() => {
   for (const v of [60, 150, 250, 330, 420]) { x.beginPath(); x.moveTo(0, v); x.lineTo(1024, v); x.stroke(); }
   x.fillStyle = 'rgba(120,170,230,.35)'; for (let i = 0; i < 160; i++) x.fillRect((i * 97) % 1024, 20 + (i * 53) % 480, 3, 3);
   x.fillStyle = '#44ddff'; x.fillRect(240, 0, 18, 512); x.fillStyle = '#ffb040'; x.fillRect(240, 215, 18, 30);
-  const texCasco = new THREE.CanvasTexture(cv); texCasco.anisotropy = 4;
+  const texCasco = new THREE.CanvasTexture(cv); texCasco.anisotropy = Cena.aniso;
   const casco = std(0xffffff, .55, .34, { map: texCasco }), painel = std(0x2a4378, .7, .35), escuro = std(0x0b1226, .6, .45);
   const vidro = std(0x7fdcff, .1, .04, { transparent: true, opacity: .62, emissive: 0x0a3a55, envMapIntensity: 2.4, depthWrite: false });
   const ciano = bas(0x44ddff), ambar = bas(0xffb040);

@@ -181,7 +181,7 @@ const Jogo = (() => {
     const k = Math.max(pr0, Math.min(alvo, maxD) / lado);
     let ok = false;
     try {
-      ren.setPixelRatio(k); cam.updateMatrixWorld(); Relat.camara(cam); ren.render(scene, cam);
+      ren.setPixelRatio(k); cam.updateMatrixWorld(); Relat.camara(cam); Brilho.render(scene, cam);
       const nome = 'elyspace-' + new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-') + '.png';
       ren.domElement.toBlob(b => { // o navegador copia a imagem já aqui, antes de a tela voltar ao tamanho normal
         if (!b) { Boosts.mostrar('não deu para salvar a foto'); return; }
@@ -190,7 +190,7 @@ const Jogo = (() => {
       }, 'image/png');
       ok = true;
     } catch (_) { ok = false; }
-    ren.setPixelRatio(pr0); ren.render(scene, cam); // volta ao normal e redesenha este quadro
+    ren.setPixelRatio(pr0); Brilho.render(scene, cam); // volta ao normal e redesenha este quadro
     elFlash.style.opacity = .35; Boosts.mostrar(ok ? 'foto salva · ' + Math.round(sz.x * k) + '×' + Math.round(sz.y * k) : 'não deu para salvar a foto');
   }
   $('bp').onclick = $('bpDesk').onclick = () => { if (started) mudarPiloto(); };
@@ -951,7 +951,8 @@ const Jogo = (() => {
     Faiscas.atualizar(dt);
     Paisagem.atualizar(cam.position, terra.mesh.position, terra.R); // árvores e rochas perto da câmera
     Cosmos.ceuNaCamara(cam.position); Espaco.ceuNaCamara(cam.position); // estrelas centradas onde a câmera está AGORA (em dobra ela anda ~200 mil u por quadro)
-    cam.updateMatrixWorld(); Relat.camara(cam); ren.render(scene, cam);
+    Brilho.forca = .5 * (1 - .6 * espDia); Brilho.quadro(dt, ema); // ultra: halo das luzes (mais fraco de dia: o céu claro já é brilhante)
+    cam.updateMatrixWorld(); Relat.camara(cam); Brilho.render(scene, cam);
     if (fotoPedida) { fotoPedida = false; tirarFoto(); }
     if (cfg.fp && !Intro.ativa()) Cabine.desenhar();
   }

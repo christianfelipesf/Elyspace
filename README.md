@@ -174,6 +174,14 @@ Tecla **V** alterna a visão. A cabine é desenhada numa cena própria por cima 
 - **HUD**: horizonte e escada de arfagem (perto de um mundo), retículo, velocidade, altitude e avisos (PUXE ↑, reentrada).
 - **Vidro reativo**: gotas que escorrem (para baixo devagar, para cima e para os lados em velocidade), flocos de neve que derretem, gelo nas bordas, plasma e brilho laranja na reentrada (com tremor, luz laranja na cabine e interferência nas telas), calor do Sol, reflexo do Sol com arranhões, relâmpago e riscos de luz na dobra.
 
+## Gráficos ULTRA (PC forte) — `js/scene.js`, `js/brilho.js`
+Liga sozinho em PC com 8+ núcleos, WebGL2 e placa de vídeo que não seja de software ou integrada básica. Para forçar, use `?q=ultra` no endereço; para desligar, `?q=normal`.
+- **Resolução**: até 2× (supersampling mesmo numa tela comum). A resolução adaptativa continua descendo se o quadro passar de 24 ms.
+- **Filtro de textura** no máximo da placa (casco, anéis de Saturno, luas).
+- **Céu**: ~10 mil estrelas (antes ~3 mil) e Via Láctea mais densa.
+- **Paisagem**: árvores, rochas e prédios até 2.300 de distância (antes 1.500), com o dobro da quantidade.
+- **Brilho (bloom)**: Sol, motores, anéis e luzes ganham halo. A cena é desenhada num alvo com antisserrilhado; as partes claras são borradas em 1/4 da resolução e somadas. De dia o brilho é mais fraco. Se o quadro ficar acima de 22 ms por 4 s, o brilho desliga sozinho.
+
 ## Foto em alta resolução
 - Botão 📷 (ou tecla **C**): no fim do quadro a cena 3D é desenhada de novo numa resolução bem maior que a da tela, sem HUD e sem cabine, e salva em PNG (`elyspace-data-hora.png`).
 - No PC, o lado maior fica com ~5120 px; no celular, ~2560 px (pela memória). Nunca passa do limite da placa de vídeo.

@@ -168,12 +168,13 @@ const Cosmos = (() => {
     pts.frustumCulled = false; Relat.pronto(pts.material); Cintila.em(pts.material);
     ceuProfundo.add(pts); camadasEstrelas.push(pts);
   }
-  camadaEstrelas(2200, 1.5, .35, .7, true);
-  camadaEstrelas(700, 2.2, .6, .95, true);
-  camadaEstrelas(150, 3, .9, 1, false);
+  const kE = Cena.ultra ? 1 : 0; // ultra: céu bem mais rico (estrelas fracas e Via Láctea mais densa)
+  camadaEstrelas(2200 + kE * 4800, 1.5, .35, .7, true);
+  camadaEstrelas(700 + kE * 900, 2.2, .6, .95, true);
+  camadaEstrelas(150 + kE * 90, 3, .9, 1, false);
   scene.add(ceuProfundo);
 
-  const texGranulo = telaGranulo(), texAnel = telaAnel(), texLua = telaLua();
+  const texGranulo = telaGranulo(), texAnel = telaAnel(), texLua = telaLua(); texAnel.anisotropy = texLua.anisotropy = Cena.aniso;
   // Sistemas estelares (posições determinísticas)
   const NOMES = ['Kepler', 'Trappist', 'Cygnus', 'Lyra', 'Vega', 'Órion', 'Hélios', 'Éridanus'];
   const COR_ESTRELA = [0x9fc5ff, 0xffe9a8, 0xffb36b, 0xff8a5c, 0xffffff];

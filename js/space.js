@@ -39,7 +39,7 @@ c=mix(c,vec3(.45,.1,0.),(1.-smoothstep(.2,.34,vn(N*7.+3.+t*.4)))*.55);c*=.6+.55*
   
 
   // Estrelas: camada densa que aparece à noite e domina no espaço
-  const NE = 1200, posE = new Float32Array(NE * 3);
+  const NE = Cena.ultra ? 2600 : 1200, posE = new Float32Array(NE * 3);
   for (let i = 0; i < NE; i++) {
     const u = Math.random() * 2 - 1, a = Math.random() * 6.283, s = Math.sqrt(1 - u * u), r = 5000 + Math.random() * 3500;
     posE[i * 3] = s * Math.cos(a) * r; posE[i * 3 + 1] = Math.abs(u) * r * .9 + 200; posE[i * 3 + 2] = s * Math.sin(a) * r;
