@@ -90,8 +90,9 @@ gl_FragColor=vec4(c,uA);}` }));
   }
 
   function atualizar(dt, px, pz, pyM, yaw, t, corpo) {
-    // a Terra só "gira" (dia/noite) para quem está perto dela; no espaço profundo o céu fica parado
-    const fDia = 1 - Utils.suave(Config.terraR * 2.5, Config.terraR * 6, cam.position.distanceTo(CEN));
+    // a Terra só "gira" (dia/noite) para quem está DENTRO do ar; saindo da atmosfera o céu para (antes ia até ~12 000 m de
+    // altitude e todos os planetas escorregavam juntos no HUD, mesmo estando a milhões de km)
+    const fDia = 1 - Utils.suave(Config.terraR + 500, Config.terraR + 1300, cam.position.distanceTo(CEN));
     hora += dt * 6.283 / 1500 * fDia; qDia.setFromAxisAngle(EIXO, hora);
     proxClima -= dt;
     if (proxClima <= 0) { climaT = climaT > 0 ? 0 : .4 + Math.random() * .6; proxClima = 40 + Math.random() * 60; }
