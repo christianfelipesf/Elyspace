@@ -908,7 +908,9 @@ const Jogo = (() => {
     ema += (dt * 1000 - ema) * .05; // resolução adaptativa: segura o FPS em aparelhos fracos
     if (started && t - tAdj > 1500) {
       tAdj = t; let np = pr;
-      if (ema > 23) { np = Math.max(.5, pr - .15); tUp = t + 8000; } else if (ema < 17.5 && pr < Cena.prMax && t > tUp) np = Math.min(Cena.prMax, pr + .1);
+      // desce rápido se pesar; só sobe depois de muito tempo folgado (cada troca recria o buffer e dá um tranco: subir e
+      // descer sem parar travava o celular a cada ~10 s)
+      if (ema > 24) { np = Math.max(.5, pr - .2); tUp = t + 20000; } else if (ema < 14.5 && pr < Cena.prMax && t > tUp) { np = Math.min(Cena.prMax, pr + .1); tUp = t + 6000; }
       if (Math.abs(np - pr) > 1e-3) { pr = np; ren.setPixelRatio(pr); ren.setSize(innerWidth, innerHeight); Espaco.nuvensQ(pr < .8 ? .5 : 1); }
     }
     Faiscas.atualizar(dt);

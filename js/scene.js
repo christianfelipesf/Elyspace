@@ -4,9 +4,9 @@
    ============================================================ */
 const Cena = (() => {
   const coarse = matchMedia('(pointer:coarse)').matches; // celular/tablet
-  const prMax = Math.min(window.devicePixelRatio || 1, coarse ? 1.75 : 1.5);
+  const prMax = Math.min(window.devicePixelRatio || 1, coarse ? 1.5 : 1.5); // celular: tela pequena e densa, 1,5 já é nítido
   const ren = new THREE.WebGLRenderer({ antialias: !coarse, powerPreference: 'high-performance' });
-  ren.setPixelRatio(Math.min(prMax, coarse ? 1.25 : 1.5));
+  ren.setPixelRatio(Math.min(prMax, coarse ? 1 : 1.5)); // celular começa leve; a resolução adaptativa sobe se sobrar
   const viewport = () => ({ w: Math.round(window.visualViewport?.width || innerWidth), h: Math.round(window.visualViewport?.height || innerHeight) });
   const vp = viewport();
   ren.setSize(vp.w, vp.h);

@@ -570,7 +570,7 @@ const Cosmos = (() => {
     if (!ok.length) return fixo = null;
     return fixo = ok[(ok.indexOf(fixo) + 1) % ok.length];
   }
-  let quadro = 0;
+  let quadro = 0, betaV = 0;
   const _m4 = new THREE.Matrix4(), _qt = new THREE.Quaternion(), _eu = new THREE.Euler(),
     _sv = new THREE.Vector3(), _pv = new THREE.Vector3();
   function atualizar(dt, t, s) {
@@ -597,23 +597,26 @@ const Cosmos = (() => {
         } else pl.mesh.position.set(sys.pos.x + Math.cos(pl.ang) * pl.orbR, sys.pos.y + (pl.yOff || 0), sys.pos.z + Math.sin(pl.ang) * pl.orbR);
         if (dt > 0) pl.v.copy(pl.mesh.position).sub(pl._p0).multiplyScalar(1 / dt);
         pl.farol.position.copy(pl.mesh.position);
-        pl.mesh.material.uniforms.uVis.value = vis;
-        pl.mesh.visible = vis > .02;
+        // o céu de dia esconde os astros DISTANTES; o mundo em que você está chegando nunca some (ele "piscava" e
+        // ficava invisível ao sair da hipervelocidade dentro da atmosfera dele)
+        const dCam = s.camPos.distanceTo(pl.mesh.position) - pl.R, visP = Math.max(vis, 1 - Utils.suave(pl.R * 3, pl.R * 8, dCam));
+        pl.mesh.material.uniforms.uVis.value = visP;
+        pl.mesh.visible = visP > .02;
         pl.solU.value.copy(sys.estrela ? sys.pos : Espaco.solPos).sub(pl.mesh.position).normalize(); // lado iluminado aponta para o Sol
         const fF = Utils.clamp(s.camPos.distanceTo(pl.mesh.position) / (pl.R * 120) - .5, 0, 1); // brilho de longe: some de perto (não vira um "segundo planeta")
         pl.farol.material.uniforms.uO.value = .45 * vis * fF;
         pl.farol.visible = vis * fF > .02;
         if (pl.casca) {
           pl.casca.position.copy(pl.mesh.position);
-          pl.casca.material.uniforms.uVis.value = vis;
-          pl.casca.visible = vis > .02;
+          pl.casca.material.uniforms.uVis.value = visP;
+          pl.casca.visible = visP > .02;
         }
         for (const lu of pl.luas) { // luas: órbita no equador do planeta (no Urano deitado, na vertical)
           lu.ang += lu.vel * dt;
           const c = Math.cos(lu.ang) * lu.dist, sn = Math.sin(lu.ang) * lu.dist, ci = Math.cos(lu.inclina), si = Math.sin(lu.inclina);
           lu.mesh.position.set(pl.mesh.position.x + c * ci, pl.mesh.position.y + c * si, pl.mesh.position.z + sn);
-          lu.mesh.material.opacity = vis;
-          lu.mesh.visible = vis > .02;
+          lu.mesh.material.opacity = visP;
+          lu.mesh.visible = visP > .02;
         }
       }
     }
@@ -670,7 +673,10 @@ const Cosmos = (() => {
     // Abaixo da luz, nada de riscos (não é o que se veria): o céu se deforma pela relatividade. Acima, na DOBRA
     // (ficção), voltam os riscos do túnel de dobra, que crescem com os múltiplos de c.
     const C = Config.cLuz, v = s.vel || 0, sub = !!s.hiper && v < C;
-    Relat.definir(sub ? Math.min(v / C, .995) : 0, s.dir);
+    // β mostrado: segue a velocidade, mas ao SAIR da dobra (0 → ~0,9c num quadro) entra suave em vez de saltar
+    const bAlvo = sub ? Math.min(v / C, .995) : 0;
+    betaV = bAlvo > betaV ? betaV + (bAlvo - betaV) * Math.min(1, 3.5 * dt) : bAlvo;
+    Relat.definir(betaV, s.dir);
     const frac = Utils.clamp(Math.log(Math.max(1, v / C)) / Math.log(Config.warpVel / C), 0, 1);
     const dobra = warp || (!!s.hiper && !sub);
     streaks.material.opacity = .1 + .4 * frac;

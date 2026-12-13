@@ -8,7 +8,7 @@ const Planetas = (() => {
   const relCam = (mesh, u) => { const v = new THREE.Vector3(); mesh.onBeforeRender = (r, sc, cam) => { u.value.setFromMatrixPosition(mesh.matrixWorld).sub(v.setFromMatrixPosition(cam.matrixWorld)); }; };
   const VS = 'attribute float aH,aC;attribute vec3 aQ;uniform vec3 uRel;varying vec3 vP,vW,vNm,vQ;varying float vH,vCid;void main(){vP=position;vH=aH;vQ=aQ;vCid=aC;vNm=normal;vW=mat3(modelMatrix)*position+uRel;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}';
   const NZ = `precision highp float;
-#define OCT ${Cena.coarse ? 6 : 8}
+#define OCT ${Cena.coarse ? 5 : 8}
 #define DETF ${Cena.coarse ? '.5' : 'vn(Pr*.85+1.)'}
 uniform float uR,uSeed;
 float hs(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
@@ -238,7 +238,7 @@ gl_FragColor=vec4(c,a*uVis);}`;
   // O shader reconstrói a normal de uma esfera em cada puff e ilumina pelo Sol real: topo claro, base azulada,
   // crepúsculo alaranjado e noite escura. Puffs somem suavemente perto da câmera (dá para atravessar a nuvem).
   function nuvens3D(R, lite) {
-    const MAXI = lite ? 1500 : 3200, NC = lite ? 90 : 170;
+    const MAXI = lite ? 950 : 3200, NC = lite ? 64 : 170; // celular: menos puffs (cada um é transparente e sobrepõe muito)
     const uni = THREE.UniformsUtils.merge([THREE.UniformsLib.fog]); uni.uSol = uSol; uni.uMaxD = { value: 1e9 }; // uSol compartilhado: não clonar
     const mat = new THREE.ShaderMaterial({ uniforms: uni, transparent: true, depthWrite: false, fog: true,
       vertexShader: `uniform float uMaxD;attribute vec4 aS;varying vec2 vUv;varying vec3 vC,vCen;varying float vSeed,vH,vD,vSz;
@@ -249,7 +249,9 @@ vUv=position.xy;vSeed=aS.y;vH=aS.z;vSz=aS.x;vec3 w=c+(rt*position.x+up*position.
 vec4 mvPosition=viewMatrix*vec4(w,1.);vD=length(mvPosition.xyz);gl_Position=vD>uMaxD?vec4(2.,2.,2.,1.):projectionMatrix*mvPosition; // além da névoa: nem rasteriza
 #include <fog_vertex>
 }`,
-      fragmentShader: `precision highp float;uniform vec3 uSol;varying vec2 vUv;varying vec3 vC,vCen;varying float vSeed,vH,vD,vSz;
+      fragmentShader: `precision highp float;
+#define NUV3 ${lite ? '.06' : 'n3(W*.17)*.12'}
+uniform vec3 uSol;varying vec2 vUv;varying vec3 vC,vCen;varying float vSeed,vH,vD,vSz;
 #include <fog_pars_fragment>
 float h3(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
 float n3(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);
@@ -259,7 +261,7 @@ void main(){float r2=dot(vUv,vUv);if(r2>1.)discard;
 vec3 rt=vec3(viewMatrix[0][0],viewMatrix[1][0],viewMatrix[2][0]),up=vec3(viewMatrix[0][1],viewMatrix[1][1],viewMatrix[2][1]),fw=vec3(viewMatrix[0][2],viewMatrix[1][2],viewMatrix[2][2]);
 vec3 N=normalize(rt*vUv.x+up*vUv.y+fw*sqrt(1.-r2));
 vec3 W=vC+N*vSz;
-float n=n3(W*.028+vSeed*19.)*.6+n3(W*.07+3.)*.28+n3(W*.17)*.12;
+float n=n3(W*.028+vSeed*19.)*.6+n3(W*.07+3.)*.28+NUV3;
 float a=smoothstep(1.,.25,sqrt(r2)+(n-.5)*.62);if(a<.02)discard;
 a*=smoothstep(40.,190.,vD);
 vec3 Rr=normalize(vC-vCen);float nl=dot(Rr,uSol),day=smoothstep(-.1,.28,nl);
