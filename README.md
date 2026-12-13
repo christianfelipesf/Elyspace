@@ -176,7 +176,7 @@ Tecla **V** alterna a visão. A cabine é desenhada numa cena própria por cima 
 
 ## Piloto automático mais esperto, anéis fechados visíveis (revisão)
 
-- **Meta 4× maior**: o piloto fica um bom tempo em cada mundo (80 anéis; 48 no Sol) antes de partir.
+- **Meta 4× maior**: o piloto fica um bom tempo em cada mundo (60 anéis; 48 no Sol) antes de partir.
 - **Só parte com o relógio cheio** (32 s ou mais): batida a meta, continua pegando anéis até encher. Se o tempo cair muito ainda perto dos anéis, volta a pegá-los antes de seguir.
 - **Escolhe o próximo mundo**: prefere os mais perto e os que ainda não visitou (dão +8 s e pontos); o Sol só de vez em quando.
 - **Sem andar em círculos**: se o anel está ao lado e perto demais para a curva, a nave freia para fechar a curva; se ficar rodando atrás do mesmo anel, ele é renovado à frente. Em ar denso (Vênus) ele não deixa a nave ficar lenta.
@@ -196,7 +196,7 @@ Tecla **V** alterna a visão. A cabine é desenhada numa cena própria por cima 
 - Ao **segurar o propulsor**, a nave faz uma curva suave até onde você estava olhando: o giro começa manso, ganha ritmo, inclina as asas e assenta no fim. Mexer o mouse durante a curva muda o destino dela. A hipervelocidade só carrega quando a nave já está quase alinhada.
 
 ## Piloto automático: meta de anéis e desvio do Sol
-- Em cada mundo ele pega uma **meta de anéis** antes de partir (80; no Sol, que é difícil, 48). O relógio de desistência só corre enquanto há anéis na zona; se chegar alto demais (Sol, gigantes), desce em espiral até a faixa dos anéis.
+- Em cada mundo ele pega uma **meta de anéis** antes de partir (60; no Sol, que é difícil, 48). O relógio de desistência só corre enquanto há anéis na zona; se chegar alto demais (Sol, gigantes), desce em espiral até a faixa dos anéis.
 - **Rota com desvio**: se a linha reta até o próximo alvo passa perto de outro corpo (um planeta "atrás do Sol"), ele mira um ponto ao lado com folga e contorna, em vez de atravessar o Sol e ficar preso entrando e saindo da hipervelocidade.
 - Anéis que piscam contam como abertos no piloto automático (ele não consegue esperar a janela).
 
