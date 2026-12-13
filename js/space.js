@@ -141,5 +141,6 @@ gl_FragColor=vec4(c,uA);}` }));
     Clima.atualizar(dt, alvoClima, fria && alvoClima > .02, cp, t);
     return { espacial, dia, clarão };
   }
-  return { atualizar, nuvensQ, solPos, solV, solMesh, RSOL, DSOL, qDia, S0, EIXO, CEN };
+  const ceuNaCamara = p => estrelas.position.copy(p);
+  return { ceuNaCamara, atualizar, nuvensQ, solPos, solV, solMesh, RSOL, DSOL, qDia, S0, EIXO, CEN };
 })();
