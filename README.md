@@ -69,7 +69,7 @@ O espaço é um modelo jogável **heliocêntrico**, com proporções coerentes:
 - **O Sol do tamanho real no céu**: ele fica a 215 raios solares da Terra, então visto daqui tem 0,53°, o mesmo tamanho da Lua.
 - **Tamanhos reais entre si**: diâmetros de planetas, luas e planetas-anões na proporção real (Terra = 2400 u = 6371 km). O Sol tem 25 raios terrestres (o real seria 109).
 - **Distâncias**: Mercúrio, Vênus e Terra nas UA reais; de Marte para fora as órbitas são comprimidas (na ordem real) para dar para viajar. A hipervelocidade chega a 6 milhões de u/s longe de tudo e freia sozinha perto dos mundos: a viagem até qualquer planeta leva poucos segundos.
-- **Dia e noite** são a rotação da Terra: perto dela, o céu inteiro (Sol, planetas) gira em volta do eixo da Terra. Ao sair para o espaço o giro para e tudo fica parado nas suas órbitas.
+- **Dia e noite** são a rotação da Terra: perto dela, o céu inteiro (Sol, planetas) gira em volta do eixo da Terra. Ao sair da atmosfera (acima de ~1 300 m) o giro para e tudo fica parado nas suas órbitas: os ícones dos planetas não escorregam mais no HUD.
 - **Cinturões** de asteroides e de Kuiper são enormes e quase vazios, como os reais: de longe aparecem como uma faixa de poeira; ao entrar neles, as rochas próximas aparecem em volta da nave (com colisão).
 - **Escala humana** para naves e estações: a estação espacial tem ~46 u (como a ISS frente a uma nave pequena) e os satélites ~8 u.
 
