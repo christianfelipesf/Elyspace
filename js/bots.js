@@ -78,7 +78,7 @@ const Bots = (() => {
       mesh.add(new THREE.Mesh(gCorpo, mat)); const asa = new THREE.Mesh(gAsa, mat); asa.position.z = .5; mesh.add(asa); mesh.scale.setScalar(2.4);
       const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, color: cor, transparent: true, opacity: .85, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
       // o anel do bot é um aro FINO e translúcido na cor dele: nunca parece o anel do jogador (que é grosso, ciano/amarelo)
-      const anelMat = new THREE.MeshBasicMaterial({ color: cor, transparent: true, opacity: .45, fog: false, depthWrite: false }), anelFech = new THREE.MeshBasicMaterial({ color: cor, transparent: true, opacity: .14, fog: false, depthWrite: false });
+      const anelMat = new THREE.MeshBasicMaterial({ color: cor, transparent: true, opacity: .45, fog: false, depthWrite: false }), anelFech = new THREE.MeshBasicMaterial({ color: cor, transparent: true, opacity: .3, blending: THREE.AdditiveBlending, fog: false, depthWrite: false }); // fechado: acende fraco em vez de escurecer
       const anel = new THREE.Mesh(gAnel, anelMat); anel.visible = false;
       const rastro = new THREE.Line(new THREE.BufferGeometry().setFromPoints([V(), V()]), new THREE.LineBasicMaterial({ color: cor, transparent: true, opacity: .8, blending: THREE.AdditiveBlending, fog: false }));
       rastro.frustumCulled = false; rastro.visible = false;
@@ -106,6 +106,17 @@ const Bots = (() => {
       b.penal = 2.2; b.erroT = .7; b.seq = 0;
       if (pf.t >= 1 && Math.random() < .6) feed('✖ ' + b.nome + ' falhou em ' + nomeDe(c), cor);
     }
+  }
+  // a reta câmera→bot passa por dentro de algum mundo? (a Terra usa o relevo médio: raio um pouco menor)
+  const oc1 = V(), oc2 = V();
+  function oculto(de, ate) {
+    oc1.copy(ate).sub(de); const L = oc1.length(); if (L < 1) return false; oc1.multiplyScalar(1 / L);
+    for (const o of C.corpos) {
+      oc2.copy(o.mesh.position).sub(de); const tt = oc2.dot(oc1);
+      if (tt <= 0 || tt >= L) continue;
+      if (oc2.lengthSq() - tt * tt < o.R * o.R * .985) return true;
+    }
+    return false;
   }
   function atualizar(dt, t, pp) {
     if (!C || dt <= 0) return;
@@ -166,8 +177,11 @@ const Bots = (() => {
         const p = b.rastro.geometry.attributes.position, L = Math.min(b.vel * .25, d * .2 + 40);
         p.setXYZ(0, b.pos.x, b.pos.y, b.pos.z); p.setXYZ(1, b.pos.x - b.nose.x * L, b.pos.y - b.nose.y * L, b.pos.z - b.nose.z * L); p.needsUpdate = true;
       }
+      // atrás de um planeta (do outro lado do mundo): some do HUD e o brilho não atravessa o chão
+      if (((b.ocQ = (b.ocQ + 1) & 3) === 0) || b.oc === undefined) b.oc = oculto(cam.position, b.pos);
+      b.glow.visible = !b.oc;
       let ok = false;
-      if (d < 15000) { tmp.copy(b.pos).project(cam); ok = tmp.z < 1 && Math.abs(tmp.x) < .95 && Math.abs(tmp.y) < .9; }
+      if (d < 15000 && !b.oc) { tmp.copy(b.pos).project(cam); ok = tmp.z < 1 && Math.abs(tmp.x) < .95 && Math.abs(tmp.y) < .9; }
       if (ok !== b.labOn) { b.labOn = ok; b.lab.style.display = ok ? 'block' : 'none'; }
       if (ok) { const tx = '◆ ' + b.nome + ' · ' + b.pts + (b.curioso ? ' · 👀' : ''); if (b.labT !== tx) { b.labT = tx; b.lab.textContent = tx; } b.lab.style.transform = 'translate(' + ((tmp.x * .5 + .5) * innerWidth + 10) + 'px,' + ((-tmp.y * .5 + .5) * innerHeight - 14) + 'px)'; }
     }

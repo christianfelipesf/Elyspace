@@ -692,5 +692,5 @@ const Cosmos = (() => {
     const frac = 1 - altU / Math.max(1, espAtmoU);
     return frac * Utils.clamp((vel - 55) / 90, 0, 1);
   }
-  return { estacao, campos, sol, ciclar, alvoAtual: escolherAlvo, fixoAtual: () => fixo, atualizar, contagem, sistemas, visAlvo, pontuar, velAproximacao, CENTRO, corpoProximo, aquecimento };
+  return { estacao, campos, sol, ciclar, destinos, fixar: d => (fixo = d), alvoAtual: escolherAlvo, fixoAtual: () => fixo, atualizar, contagem, sistemas, visAlvo, pontuar, velAproximacao, CENTRO, corpoProximo, aquecimento };
 })();
