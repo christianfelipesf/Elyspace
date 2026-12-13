@@ -64,7 +64,7 @@ const Jogo = (() => {
   const autoVisitas = new Map(); // quantas vezes o piloto já passou por cada mundo nesta partida (prefere os novos)
   const info = { rho: 1, up: V(), cor: terra.sky, terra: true };
   const setT = (el, t) => { if (el._t !== t) { el._t = t; el.textContent = t; } }; // evita reflow do DOM quando nada mudou
-  const vtmp = V(), tmp2 = V(), tmp3 = V(), rV = V(), qB2 = new THREE.Quaternion(); let fitaE = null, fitaD = null; let avisoP = null, sunHeat = 0, zonaOn = false, atrasT = 0;
+  const vtmp = V(), tmp2 = V(), tmp3 = V(), rV = V(), qB2 = new THREE.Quaternion(); let fitaE = null, fitaD = null, vacNave = 0; const heroiSt = { vac: 0, yaw: 0, pitch: 0, bank: 0, lento: false }; let avisoP = null, sunHeat = 0, zonaOn = false, atrasT = 0;
   // ---- preferências (salvas no aparelho)
   const cfg = Object.assign({ fp: false, mudo: false, visuais: false, vibra: true },
     (() => { try { return JSON.parse(localStorage.getItem('elytraCfg') || '{}'); } catch (_) { return {}; } })());
@@ -322,7 +322,8 @@ const Jogo = (() => {
       qE.copy(fpQ).conjugate().premultiply(q); if (qE.w < 0) { qE.x = -qE.x; qE.y = -qE.y; qE.z = -qE.z; qE.w = -qE.w; }
       const th = 2 * Math.acos(Math.min(1, qE.w)), sn = Math.sqrt(Math.max(0, 1 - qE.w * qE.w));
       if (sn > 1e-5) vA.set(qE.x / sn, qE.y / sn, qE.z / sn); else vA.set(0, 0, 0);
-      lagYaw += (vA.dot(vY) * th - lagYaw) * Math.min(1, 14 * d); lagPitch += (vA.dot(vX) * th - lagPitch) * Math.min(1, 14 * d);
+      const kLag = olharLivre || curvaOn ? 0 : 1; // olhando em volta, a cabeça gira dentro da cabine: o painel e o HUD não "escorregam" para fora da tela
+      lagYaw += (Utils.clamp(vA.dot(vY) * th, -.32, .32) * kLag - lagYaw) * Math.min(1, 14 * d); lagPitch += (Utils.clamp(vA.dot(vX) * th, -.32, .32) * kLag - lagPitch) * Math.min(1, 14 * d);
       const om = 10, zeta = .5;
       fpW.addScaledVector(vA, om * om * th * d);
       if (turb > .01) {
@@ -619,6 +620,10 @@ const Jogo = (() => {
     const rho = P.rho0 * Math.exp(-alt / P.H);
     const livre = rho < .01 && alt > Math.max(700, Math.min(P.R * .25, 1800));
     autoLivre = livre;
+    { // VÁCUO para a nave se transformar (asas, motor, RCS): com margem dos dois lados para não ficar abrindo e fechando na fronteira
+      const thr = Math.max(700, Math.min(P.R * .25, 1800));
+      if (hiper || (rho < .004 && alt > thr * 1.15)) vacNave = 1; else if (rho > .012 || alt < thr * .85) vacNave = 0;
+    }
     if (autoPilot && autoTravel && started) boost = true;
     else if (autoPilot && started && !hiper && autoApertado) { boost = false; speed += (45 - speed) * Math.min(1, 2.5 * dt); } // anel apertado: freia para fechar a curva
     else if (autoPilot && started && !hiper && Aneis.lista.length &&
@@ -830,7 +835,8 @@ const Jogo = (() => {
     if (Terreno.atualizar) Terreno.atualizar(t * .001, { boost, hiper, carga: cargaAtual, calor, frac: hiper ? Utils.clamp(speed / Config.warpVel, 0, 1) : Utils.clamp(speed / Config.velMaxEspaco, 0, 1) });
     if (!Intro.ativa()) { // a nave do jogo é a mesma da abertura (Heroi); o casco leve só fica de reserva
       Terreno.corpoLeve.visible = false;
-      if (!cfg.fp) Heroi.atualizar(Terreno.eu, hiper ? 1.8 : boost ? 1.3 : .3 + Utils.clamp(speed / 160, 0, .45), t * .001, Terreno.eu.quaternion, true, calor); else Heroi.ocultar();
+      heroiSt.vac = vacNave; heroiSt.yaw = ctlYaw; heroiSt.pitch = ctlPitch; heroiSt.bank = bank; heroiSt.lento = !livre && speed < 40 && alt < 80;
+      if (!cfg.fp) Heroi.atualizar(Terreno.eu, hiper ? 1.8 : boost ? 1.3 : .3 + Utils.clamp(speed / 160, 0, .45), t * .001, Terreno.eu.quaternion, true, calor, heroiSt); else Heroi.ocultar();
     }
     Feedback.seq(count % Config.aneisParaBoost, Config.aneisParaBoost, combo); rV.set(1, 0, 0).applyQuaternion(cam.quaternion); Feedback.vento(Aneis.ventoF, vtmp.dot(rV));
     cam.fov += ((hiper ? (speed < Config.cLuz ? 78 : 100) : 70 + (speed - 24) * .22 + (cfg.fp ? 12 : 0) + Fenomenos.fx.esticar * 14) - cam.fov) * Math.min(1, 3 * dt); cam.updateProjectionMatrix();

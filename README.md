@@ -174,6 +174,14 @@ Tecla **V** alterna a visão. A cabine é desenhada numa cena própria por cima 
 - **HUD**: horizonte e escada de arfagem (perto de um mundo), retículo, velocidade, altitude e avisos (PUXE ↑, reentrada).
 - **Vidro reativo**: gotas que escorrem (para baixo devagar, para cima e para os lados em velocidade), flocos de neve que derretem, gelo nas bordas, plasma e brilho laranja na reentrada (com tremor, luz laranja na cabine e interferência nas telas), calor do Sol, reflexo do Sol com arranhões, relâmpago e riscos de luz na dobra.
 
+## Nave adaptável: ar e vácuo (revisão)
+- **Asas que dobram**: no vácuo (pouco ar e acima de uma altitude que depende do tamanho do mundo, ou em dobra) as asas recolhem para trás e para cima; no ar elas abrem. Há histerese, então a asa não fica abrindo e fechando na borda da atmosfera. As luzes de navegação vão junto com a asa.
+- **Ailerons e flaps** se mexem nas curvas e ao subir ou descer, só no ar. Em voo lento e baixo os flaps descem para pousar.
+- **Bocais com vetorização**: os motores inclinam com o comando de arfagem e guinada.
+- **Motor no ar e no vácuo**: no ar a chama é laranja; no vácuo a pluma fica mais larga e curta, azulada, sem fogo laranja.
+- **RCS**: no vácuo, jatinhos de gás saem do nariz, da cauda e das laterais quando a NAVE gira. Girar só a câmera (olhar livre) não dispara nada.
+- **HUD em 1ª pessoa**: no olhar livre a cabeça gira dentro da cabine; o painel e o HUD não escorregam mais para fora da tela.
+
 ## Nave mais realista (revisão)
 
 - **Motores sem anéis luminosos**: tubeiras de metal, com o fundo da câmara que esquenta (laranja) conforme o empuxo. Os dois motores são iguais (antes um ciano e outro âmbar).
