@@ -478,11 +478,16 @@ const Fenomenos = (() => {
   }
 
   // ============ DILATAÇÃO DO TEMPO (só no HUD / relógio, não mexe no cockpit) ============
+  // Velocidade: LORENTZ de verdade abaixo da luz — o relógio da nave anda √(1−v²/c²) do tempo do Sistema Solar.
+  // Na DOBRA (acima da luz, ficção) não se aplica: a bolha leva o espaço junto e o tempo a bordo corre normal.
+  // Gravidade (perto de mundos pesados) continua um efeito de jogo, exagerado de propósito.
+  let lorentz = 1;
   function dilatacao(dt, s) {
-    const vf = s.hiper ? clamp(s.speed / Config.warpVel, 0, 1) * .6 + .2 : 0;
+    const b = s.hiper && s.speed < Config.cLuz ? s.speed / Config.cLuz : 0;
+    lorentz = Math.sqrt(Math.max(0, 1 - b * b));
     const P = s.P, prox = P && P.nome !== 'Terra' && s.alt >= 0 ? suave(.45, .04, s.alt / P.R) * (P.sol ? 1 : clamp((P.g || 1) / 10, .3, 1)) : 0;
-    const alvo = 1 - .22 * Math.max(vf, prox); // relógio até 22% mais lento
-    S.dil += (alvo - S.dil) * Math.min(1, 1.5 * dt); fx.dil = S.dil;
+    const alvo = Math.min(lorentz, 1 - .22 * prox);
+    S.dil = s.hiper ? alvo : S.dil + (alvo - S.dil) * Math.min(1, 1.5 * dt); fx.dil = S.dil; // Lorentz é instantâneo
   }
 
   // ---------------- laço principal ----------------
@@ -521,7 +526,7 @@ const Fenomenos = (() => {
     setChip(chUni, S.uni ? 'UNIVERSO ' + S.uni.nome + ' · ' + S.uni.regra + ' · ' + Math.ceil(S.uniT) + 's' : '', S.uni ? S.uni.cor : '');
     setChip(chEvt, evt, '#ffb050');
     setChip(chCin, cin, '#ff7a3a');
-    setChip(chDil, S.dil < .97 ? 'tempo ×' + S.dil.toFixed(2).replace('.', ',') : '', '#9ad0ff');
+    setChip(chDil, S.dil < .97 ? 'tempo ×' + S.dil.toFixed(S.dil < .1 ? 3 : 2).replace('.', ',') + (lorentz < .97 ? ' · Lorentz γ ' + (1 / Math.max(lorentz, 1e-3)).toFixed(1).replace('.', ',') : '') : '', '#9ad0ff');
     return fx;
   }
 

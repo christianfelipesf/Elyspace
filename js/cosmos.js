@@ -139,6 +139,28 @@ const Cosmos = (() => {
   // com metade dos pontos grudados na faixa da Via Láctea (segue a câmera).
   const ceuProfundo = new THREE.Group();
   const camadasEstrelas = [];
+  // RELATIVIDADE NO CÉU (abaixo da luz): cada estrela é deslocada, colorida e reacesa como um piloto a v = βc veria.
+  // · aberração: cosθ' = (cosθ + β)/(1 + β·cosθ) — o céu inteiro se espreme para a frente;
+  // · Doppler: D = γ(1 + β·cosθ) — à frente o espectro sobe (azul/violeta), atrás desce (vermelho);
+  // · brilho relativístico (beaming): a luz à frente fica ~D³ mais forte; atrás quase apaga.
+  const uRelB = { value: 0 }, uRelN = { value: new THREE.Vector3(0, 0, -1) };
+  const REL_VS = `uniform float uRelB;uniform vec3 uRelN;varying float vRelD;
+vec3 relDir(vec3 p){float b=uRelB;vRelD=1.;if(b<1e-4)return p;float R=length(p);vec3 d=p/R;float c=dot(d,uRelN);
+vec3 t=d-uRelN*c;float lt=length(t);t=lt>1e-5?t/lt:vec3(0.);float g=1./sqrt(1.-b*b);
+float c2=(c+b)/(1.+b*c),s2=sqrt(max(0.,1.-c2*c2));vRelD=g*(1.+b*c);return (uRelN*c2+t*s2)*R;}
+vec3 relCor(vec3 col){if(uRelB<1e-4)return col;float l=log2(vRelD);
+vec3 az=vec3(.4,.62,1.),vi=vec3(.68,.42,1.),vm=vec3(1.,.36,.14);
+vec3 k=l>0.?mix(mix(vec3(1.),az,clamp(l*1.3,0.,1.)),vi,clamp(l-1.,0.,1.)):mix(vec3(1.),vm,clamp(-l*1.3,0.,1.));
+vec3 c=col*k;float m=max(c.r,max(c.g,c.b));
+return c*min(pow(vRelD,3.),1./max(m,1e-3));}`; // brilho sobe até o limite sem estourar em branco (o tom do Doppler fica)
+  function relativizar(mat) {
+    mat.onBeforeCompile = sh => {
+      sh.uniforms.uRelB = uRelB; sh.uniforms.uRelN = uRelN;
+      sh.vertexShader = REL_VS + sh.vertexShader
+        .replace('#include <begin_vertex>', 'vec3 transformed=relDir(vec3(position));\n#if defined(USE_COLOR)\nvColor.xyz=relCor(vColor.xyz);\n#endif')
+        .replace('gl_PointSize = size;', 'gl_PointSize = size*clamp(pow(vRelD,.4),.5,1.8);');
+    };
+  }
   function camadaEstrelas(qtd, tamanho, brMin, brMax, faixa) {
     const pos = new Float32Array(qtd * 3), cor = new Float32Array(qtd * 3);
     const nl = Math.hypot(.32, 1, .28), nx = .32 / nl, ny = 1 / nl, nz = .28 / nl;
@@ -164,7 +186,7 @@ const Cosmos = (() => {
     const pts = new THREE.Points(geo, new THREE.PointsMaterial({
       size: tamanho, sizeAttenuation: false, vertexColors: true,
       transparent: true, opacity: 0, fog: false, depthWrite: false }));
-    pts.frustumCulled = false;
+    pts.frustumCulled = false; relativizar(pts.material);
     ceuProfundo.add(pts); camadasEstrelas.push(pts);
   }
   camadaEstrelas(2200, 1.5, .35, .7, true);
@@ -666,10 +688,15 @@ const Cosmos = (() => {
       else destTxt = 'segure o foguete para a dobra';
     }
     // Riscos crescem com a velocidade: parados são pontos, em c dilatam
-    const frac = Utils.clamp(((s.vel || 0) - 400) / (Config.warpVel - 400), 0, 1);
+    // Abaixo da luz, nada de riscos (não é o que se veria): o céu se deforma pela relatividade. Acima, na DOBRA
+    // (ficção), voltam os riscos do túnel de dobra, que crescem com os múltiplos de c.
+    const C = Config.cLuz, v = s.vel || 0, sub = !!s.hiper && v < C;
+    uRelB.value = sub ? Math.min(v / C, .995) : 0; uRelN.value.copy(s.dir);
+    const frac = Utils.clamp(Math.log(Math.max(1, v / C)) / Math.log(Config.warpVel / C), 0, 1);
+    const dobra = warp || (!!s.hiper && !sub);
     streaks.material.opacity = .1 + .4 * frac;
-    streaks.visible = warp || !!s.hiper;
-    if (warp || s.hiper) atualizarStreaks(s.camPos, s.dir, dt, frac);
+    streaks.visible = dobra;
+    if (dobra) atualizarStreaks(s.camPos, s.dir, dt, frac);
     return { warp, velAlvo, alvoDir, chegou, destTxt, saiuDobra };
   }
   // Corpo mais próximo da posição (superfície mais perto): base da
