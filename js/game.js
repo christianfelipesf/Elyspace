@@ -17,7 +17,40 @@ const Jogo = (() => {
   for (const c of corpos) c.sky = new THREE.Color(c === terra ? 0x9ad0f0 : (c.atmoCor || 0x88aadd)).lerp(new THREE.Color(0xffffff), c === terra ? 0 : .25);
   Aneis.corpos = corpos; Aneis.solo = (c, d) => superf(c, d);
   const superf = (c, d) => c === terra ? c.R + Planetas.alturaMalha(d.x, d.y, d.z) : c.R; // d = direção unitária
-  Bots.iniciar({ corpos, terra, superf });
+  // PONTO DE PARTIDA bonito: em vez de um lugar fixo (caía numa encosta cinza ao lado do deserto), procura no globo terra
+  // baixa e verde perto da costa, com montanhas à vista e luz de manhã/tarde (Sol de lado, não de frente). O rumo aponta
+  // para a costa/montanhas. Recalculado a cada recomeço, com o Sol daquela hora.
+  const spawnDir = V(1, 0, 0), spawnRumo = V(0, 0, -1);
+  function escolherSpawn() {
+    const sol = V().copy(Espaco.solPos).sub(CE).normalize(), d = V(), t1 = V(), t2 = V(), h = V(), pnt = V();
+    const ok = c => c.v > .07 && c.v < .24 && c.u < .45 && c.cid < .05 && c.lago < -.06 && c.rio > .08;
+    let melhor = -1e9; const N = 2600;
+    for (let i = 0; i < N; i++) { // pontos espalhados por igual (espiral de Fibonacci)
+      const y = 1 - 2 * (i + .5) / N, r = Math.sqrt(1 - y * y), a = i * 2.399963;
+      d.set(r * Math.cos(a), y, r * Math.sin(a));
+      const sd = d.dot(sol); if (sd < .5 || sd > .88 || Math.abs(y) > .55) continue; // dia claro (Sol de lado, sem crepúsculo), fora dos polos
+      const c = Planetas.campoTerra(d.x, d.y, d.z); if (!ok(c)) continue;
+      t1.set(d.y, -d.x, 0); if (t1.lengthSq() < 1e-6) t1.set(0, d.z, -d.y); t1.normalize(); t2.crossVectors(d, t1);
+      for (let k = 0; k < 8; k++) { // rumos possíveis
+        const ang = k * Math.PI / 4; h.copy(t1).multiplyScalar(Math.cos(ang)).addScaledVector(t2, Math.sin(ang));
+        let mar = 0, mont = 0, verde = 0, cid = 0;
+        for (let j = 1; j <= 5; j++) {
+          const dist = j * 170 / Config.terraR;
+          for (const lado of [-.5, 0, .5]) {
+            pnt.copy(d).addScaledVector(h, dist).addScaledVector(t1.clone().cross(h).normalize(), lado * dist).normalize();
+            const cc = Planetas.campoTerra(pnt.x, pnt.y, pnt.z);
+            if (cc.v <= 0) mar++; else if (cc.v > .42) mont++; else if (cc.u < .45) verde++;
+            if (cc.cid > .4) cid++;
+          }
+        }
+        const solFrente = h.dot(sol); // de frente para o Sol ofusca; de lado fica bonito
+        const sc = Math.min(mar, 5) * 1.2 + Math.min(mont, 4) * 1.5 + verde * .5 + Math.min(cid, 2) * .8 - Math.max(0, solFrente - .2) * 6 - (mar > 11 ? 6 : 0);
+        if (sc > melhor) { melhor = sc; spawnDir.copy(d); spawnRumo.copy(h); }
+      }
+    }
+  }
+  escolherSpawn();
+  Bots.iniciar({ corpos, terra, superf, spawnDir });
 
   let count = 0, best = 0, started = false, boostSeg = 0, warpOn = false, travado = false, speedW = 0, speed = 40,
     keys = {}, mouseR = 0, tb = 0, down = false, wasBoost = false, arMode = '', pousado = false, alt = 0, calor = 0,
@@ -65,8 +98,8 @@ const Jogo = (() => {
   }
   function respawn() { // voando baixo sobre a Terra, já contornando o globo
     Fenomenos.reiniciar(); Alienigenas.reiniciar();
-    dirC.set(1, 0, 0); pos.copy(CE).addScaledVector(dirC, terra.R + Planetas.alturaTerra(1, 0, 0) + 110);
-    olhar(tmp.set(0, 0, -1), dirC, q); camQ.copy(q); fpInit = false; olharLivre = false; curvaOn = false; speed = 40; Pprev = null; calor = 0; trilhaReset(); hiper = false;
+    escolherSpawn(); dirC.copy(spawnDir); pos.copy(CE).addScaledVector(dirC, terra.R + Planetas.alturaMalha(dirC.x, dirC.y, dirC.z) + 110);
+    olhar(tmp.copy(spawnRumo), dirC, q); camQ.copy(q); fpInit = false; olharLivre = false; curvaOn = false; speed = 40; Pprev = null; calor = 0; trilhaReset(); hiper = false;
     nose.set(0, 0, -1).applyQuaternion(q); vel.copy(nose).multiplyScalar(speed);
     Aneis.reiniciar(pos, vel);
   }
@@ -501,7 +534,8 @@ const Jogo = (() => {
         if (zonaOn && Aneis.lista.length) { autoTravelT += dt; autoZonaT = 0; } else autoZonaT += dt;
         const meta = Pa.sol ? AUTO_META_SOL : AUTO_META;
         // parte quando bate a meta; só desiste se ficar MUITO tempo na zona sem conseguir, ou se o mundo não tiver zona alcançável
-        if ((autoPegos >= meta || autoTravelT > AUTO_MAX || autoZonaT > 90) && autoTarget) { autoTravel = true; autoViagemT = 0; Boosts.mostrar('piloto automático · ' + autoPegos + ' anéis aqui · rumo a ' + autoTarget.nome); }
+        const longe = !zonaOn && alt > zonaDe(Pa) * 1.7; // ligado no espaço aberto: não fica vagando, parte já para o destino
+        if ((autoPegos >= meta || autoTravelT > AUTO_MAX || autoZonaT > 90 || longe) && autoTarget) { autoTravel = true; autoViagemT = 0; Boosts.mostrar('piloto automático · ' + autoPegos + ' anéis aqui · rumo a ' + autoTarget.nome); }
       }
       let orientar = false, perseguindoAnel = false, subindo = false;
       if (autoTravel && autoTarget) {
@@ -512,7 +546,7 @@ const Jogo = (() => {
       } else if (!hiper && Aneis.lista.length) { tmp.copy(Aneis.lista[0].p).sub(pos); orientar = true; perseguindoAnel = true; }
       else if (!hiper && !zonaOn && alt > zonaDe(Pa) * .7) { // chegou alto demais (Sol, gigantes): desce em espiral suave até a zona dos anéis
         tmp.copy(nose).addScaledVector(radial, -nose.dot(radial)); if (tmp.lengthSq() < 1e-4) tmp.set(radial.y, -radial.x, 0);
-        tmp.normalize().multiplyScalar(.75).addScaledVector(radial, -.66); orientar = true; subindo = true;
+        tmp.normalize().multiplyScalar(.5).addScaledVector(radial, -.87).multiplyScalar(1000); orientar = true; subindo = true; // (×1000: o teste abaixo ignora vetores curtos)
       }
       if (orientar && tmp.lengthSq() > 1) {
         tmp.normalize();
@@ -740,7 +774,7 @@ const Jogo = (() => {
     }
     Boosts.atualizar(dt, count);
     Alienigenas.atualizar(dt, t, { pos, nose, alt, hiper, started });
-    Bots.atualizar(dt, t, pos); if ((++rk & 15) === 0) { const peq = innerHeight < 480 || innerWidth < 640; rankEl.style.fontSize = peq ? '10px' : '12px'; rankEl.style.top = 'calc(env(safe-area-inset-top,0px) + ' + (peq ? 88 : 118) + 'px)'; rankEl.innerHTML = Bots.placar(count, peq ? 5 : 9); }
+    Bots.atualizar(dt, t, pos); if ((++rk & 15) === 0) { const peq = innerHeight < 480 || innerWidth < 640; rankEl.style.fontSize = peq ? '10px' : '12px'; rankEl.style.top = 'calc(env(safe-area-inset-top,0px) + ' + (peq ? 88 : 118) + 'px)'; rankEl.innerHTML = Bots.placar(count, peq ? 4 : 6); }
     bank += (Utils.clamp(dt > 0 ? yawAcc / dt * .22 : 0, -.7, .7) - bank) * Math.min(1, 5 * dt);
     if (dt > 0) { ctlYaw += (Utils.clamp(yawAcc / dt, -3, 3) - ctlYaw) * Math.min(1, 10 * dt); ctlPitch += (Utils.clamp(pitchAcc / dt, -3, 3) - ctlPitch) * Math.min(1, 10 * dt); gCarga += (1 + Utils.clamp(Math.abs(ctlPitch) * speed / 70, 0, 6) - gCarga) * Math.min(1, 4 * dt); }
     atualizarCamera(dt); trilha(dt, boost || Fenomenos.fx.esticar > .3, hiper);

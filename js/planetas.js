@@ -9,6 +9,7 @@ const Planetas = (() => {
   const VS = 'attribute float aH,aC;attribute vec3 aQ;uniform vec3 uRel;varying vec3 vP,vW,vNm,vQ;varying float vH,vCid;void main(){vP=position;vH=aH;vQ=aQ;vCid=aC;vNm=normal;vW=mat3(modelMatrix)*position+uRel;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}';
   const NZ = `precision highp float;
 #define OCT ${Cena.coarse ? 6 : 8}
+#define DETF ${Cena.coarse ? '.5' : 'vn(Pr*.85+1.)'}
 uniform float uR,uSeed;
 float hs(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
 float vn(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);
@@ -34,7 +35,7 @@ if(uK<.5){
   vec3 Pw=N*uR;float perto=1.-smoothstep(500.,5000.,dist);
   float dv=vn(Pw*.011)*.55+vn(Pw*.043)*.3+vn(Pw*.17)*.15*perto;
   float bw=(vn(Pw*.021)-.5)*.03+(vn(Pw*.09)-.5)*.012*perto; // margem irregular (não segue as arestas da malha)
-  float agua=max(max(1.-smoothstep(-.004,.006,h+bw*.4),smoothstep(-.012,.012,vQ.z+bw)),1.-smoothstep(.032,.05,abs(vQ.y)+bw));
+  float agua=max(max(1.-smoothstep(-.004,.006,h+bw*.4),smoothstep(-.004,.004,vQ.z+bw)),1.-smoothstep(.037,.043,abs(vQ.y)+bw));
   if(agua>.999){ // mar, lagos e rios
    float dep=clamp(-h*1.6,0.,1.),raso=1.-smoothstep(0.,.07,-h);
    col=(h<=0.)?mix(vec3(.1,.52,.62),vec3(.02,.13,.36),dep):vec3(.16,.55,.66);col=mix(col,vec3(.3,.78,.76),raso*.55*step(h,0.));
@@ -45,13 +46,30 @@ if(uK<.5){
    vec3 trop=vec3(.12,.4,.14),temp=vec3(.3,.54,.2),tai=vec3(.15,.32,.2),tun=vec3(.5,.5,.4),sav=vec3(.64,.6,.3),des=vec3(.88,.73,.46);
    vec3 verde=mix(trop,temp,smoothstep(.12,.42,lat));verde=mix(verde,tai,smoothstep(.5,.64,lat));verde=mix(verde,tun,smoothstep(.66,.78,lat));
    vec3 arido=mix(des,sav,smoothstep(.32,.52,lat));arido=mix(arido,tun,smoothstep(.6,.74,lat));
+   // DETALHE DE PERTO (textura procedural em 3D sobre a posição REAL do relevo, sem esticar nas encostas):
+   // grama com manchas e grão, rocha com estratos, fendas, tons ocre e líquen; o relevo fino entra na luz.
+   vec3 Pr=vP;float hr=length(vP)-uR,nearF=1.-smoothstep(120.,1500.,dist);
+   float g1=vn(Pr*.045+3.),g2=0.,g3=0.;
+   if(nearF>0.){g2=vn(Pr*.21+7.);g3=DETF;}
+   float fine=mix(.5,g2*.6+g3*.4,nearF);
    col=mix(verde,arido,seco)*(.84+.32*dv);
+   col*=mix(1.,.8+.4*g1,.6+.4*nearF); // manchas de pasto claro/escuro
+   col=mix(col,col*vec3(1.12,1.04,.7),smoothstep(.62,.8,vn(Pr*.012+9.))*.55); // capim seco amarelado
+   col*=1.+(fine-.5)*.35*nearF; // grão
    col=mix(vec3(.9,.84,.6),col,smoothstep(.02,.08,h+dv*.02)); // praia
-   float rocha=max(smoothstep(.07,.17,slope+dv*.03),smoothstep(.36,.56,h));
-   float est=sin(h*90.+dv*5.)*.5+.5; // estratos: faixas de rocha clara/escura seguindo a altura
-   col=mix(col,mix(vec3(.38,.35,.32),vec3(.58,.54,.49),dv*.6+est*.4),rocha);
-   float neve=smoothstep(.6,.72,h+dv*.1-slope*.9);col=mix(col,vec3(.95,.97,1.),neve);
-   if(perto>0.){vec3 dp=Pw*.05;float d0=vn(dp);vec3 g=vec3(vn(dp+vec3(.3,0,0)),vn(dp+vec3(0,.3,0)),vn(dp+vec3(0,0,.3)))-d0;g-=N*dot(g,N);Nm=normalize(Nm-g*(.45+.5*rocha)*(1.-smoothstep(250.,1800.,dist)));} // relevo fino só bem de perto (de longe parecia papel amassado)
+   float rocha=max(smoothstep(.07,.17,slope+dv*.03+(fine-.5)*.06+(g1-.5)*.04),smoothstep(.36,.56,h+(g1-.5)*.08));
+   float est=sin(hr*.55+vn(Pr*.02)*5.)*.5+.5; // estratos: camadas que seguem a altura REAL (não as arestas da malha)
+   float rid=1.-abs(2.*vn(Pr*.09+5.)-1.); // fendas
+   vec3 rc=mix(vec3(.33,.31,.29),vec3(.6,.56,.5),clamp(est*.45+dv*.3+fine*.35-.05,0.,1.));
+   rc=mix(rc,vec3(.52,.42,.32),smoothstep(.5,.78,vn(Pr*.03+11.))*.55); // veios ocre
+   rc*=.86+.2*rid; // blocos de rocha (claro nas cristas, escuro nos sulcos), sem linhas desenhadas
+   rc=mix(rc,vec3(.36,.42,.26),smoothstep(.62,.8,g2)*.35*nearF*(1.-smoothstep(.3,.6,h))); // líquen
+   col=mix(col,mix(col*.75+vec3(.12,.1,.08),rc,smoothstep(.35,.7,rocha)),smoothstep(0.,.35,rocha)); // borda: cascalho/terra
+   float neve=smoothstep(.6,.72,h+dv*.1-slope*.9+(g1-.5)*.06);col=mix(col,vec3(.95,.97,1.)*(.92+.08*fine),neve);
+   if(perto>0.){vec3 dp=Pr*.05;float d0=vn(dp);vec3 g=vec3(vn(dp+vec3(.3,0,0)),vn(dp+vec3(0,.3,0)),vn(dp+vec3(0,0,.3)))-d0;g-=N*dot(g,N);
+    float kb=(.4+.35*rocha)*(1.-smoothstep(250.,1800.,dist));
+    if(nearF>0.){vec3 dq=Pr*.23;float e0=vn(dq);vec3 g2v=vec3(vn(dq+vec3(.25,0,0)),vn(dq+vec3(0,.25,0)),vn(dq+vec3(0,0,.25)))-e0;g2v-=N*dot(g2v,N);g+=g2v*(.25+.55*rocha)*nearF;}
+    Nm=normalize(Nm-g*kb);} // relevo fino só bem de perto (de longe parecia papel amassado)
    // cidade: manchas cinza com quarteirões; de longe, um brilho difuso; de perto, ruas e bairros (os prédios são da Paisagem)
    float cm=smoothstep(.05,.5,vCid),w1=1.-smoothstep(2.,9.,px);
    vec2 qd=abs(fract(vec2(dot(Pw,vec3(1.,0.,.6)),dot(Pw,vec3(-.6,.2,1.)))*.06)-.5);float rua=smoothstep(.43,.47,max(qd.x,qd.y))*w1;
@@ -84,7 +102,7 @@ if(uK<.5){
 }
 float nl=dot(Nm,L),dif=clamp((nl+.08)/1.08,0.,1.);dif=mix(dif,smoothstep(0.,1.,dif),.35)*sh; // luz suave (sem faixas)
 float rim=pow(1.-max(dot(N,V),0.),3.)*smoothstep(.04*uR,.4*uR,dist); // brilho da borda: só visto de longe (rente ao chão lavava o terreno de azul)
-float night=1.-smoothstep(-.12,.2,nl); // 0 dia .. 1 noite
+float night=1.-smoothstep(-.12,.2,dot(N,L)); // 0 dia .. 1 noite (pela posição no globo: a encosta na sombra não vira "noite azul")
 vec3 c=col*(dif*1.12+.035)+col*(vec3(.045,.055,.09)+uAtm*.2*uAtmI)*night+uAtm*rim*(dif+night*.35)*uAtmI*.7;
 c=mix(c,(uAtm*.55+vec3(.25,.3,.35))*(dif*.9+.05),fres*.55); // reflexo do céu na água
 c+=spec*(pow(max(dot(reflect(-L,Nm),V),0.),60.)*.9+pow(max(dot(reflect(-L,Nm),V),0.),8.)*.08)*dif;c+=em*vec3(1.,.4,.1)*1.3;
@@ -168,8 +186,8 @@ gl_FragColor=vec4(c,a*uVis);}`;
     _hc = 0;
     if (v <= 0) { _hh = 0; _hv = Math.max(-1, (h - MAR) * 2.5); return; }
     const vv = Math.min(1, v);
-    const r = vn3(nx * 7 + 11, ny * 7 + 5, nz * 7 + 2), ridge = 1 - Math.abs(2 * r - 1);
-    const r2 = vn3(nx * 15 + 2, ny * 15 + 9, nz * 15 + 6), ridge2 = 1 - Math.abs(2 * r2 - 1);
+    const r = vn3(nx * 7 + 11, ny * 7 + 5, nz * 7 + 2), ridge = 1 - Math.pow(Math.abs(2 * r - 1), 1.6); // crista arredondada (a malha não vira pirâmide)
+    const r2 = vn3(nx * 15 + 2, ny * 15 + 9, nz * 15 + 6), ridge2 = 1 - Math.pow(Math.abs(2 * r2 - 1), 1.4);
     const mont = ridge * ridge * (.78 + .22 * ridge2 * ridge2) * sst(.2, .6, vv);  // cordilheiras: cristas largas com picos e vales secundários
     let k = Math.min(1, Math.pow(vv, 1.5) * .5 + mont * .7);
     if (v < .6) k *= 1 - (1 - sst(.02, .2, rio)) * .55 * (1 - sst(.4, .6, v)); // rio: vale estreito

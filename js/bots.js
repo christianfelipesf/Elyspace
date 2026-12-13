@@ -7,7 +7,11 @@ const Bots = (() => {
   const { scene, cam } = Cena, V = () => new THREE.Vector3();
   // [nome, habilidade, ousadia, cor]
   const DEF = [['NOVA', .5, .2, 0xff6ad5], ['KAIRO', .62, .5, 0x7dff6a], ['ZEPH', .72, .3, 0xffb347], ['LYRA', .82, .6, 0x6ab7ff],
-    ['ORION', .93, .9, 0xc99bff], ['VEGA', .58, .8, 0xff5a5a], ['TALOS', .76, .1, 0x5affea], ['RAIA', .88, .45, 0xfff06a]];
+    ['ORION', .93, .9, 0xc99bff], ['VEGA', .58, .8, 0xff5a5a], ['TALOS', .76, .1, 0x5affea], ['RAIA', .88, .45, 0xfff06a],
+    // mais pilotos, espalhados pelo sistema (no celular entram menos)
+    ['ASTRA', .7, .55, 0xff8f6a], ['BOLT', .55, .7, 0xb6ff4a], ['CYRA', .8, .35, 0x4affb4], ['DRAKO', .9, .85, 0xff4a8f],
+    ['ECHO', .6, .25, 0x8fa8ff], ['FENIX', .85, .95, 0xffa04a], ['GAIA', .66, .15, 0x7affc8], ['HALO', .74, .4, 0xe0e0ff],
+    ['IRIS', .52, .5, 0xff9ae0], ['JUNO', .78, .65, 0x6ae0ff], ['KIRA', .69, .3, 0xd4ff6a], ['LUMA', .95, .75, 0xffd0a0]].slice(0, Cena.coarse ? 14 : 20);
   const bots = []; let C = null;
   const Z0 = V(), m4 = new THREE.Matrix4(), tmp = V(), tmp2 = V(), av = V(), tmp3 = V(), Yup = new THREE.Vector3(0, 1, 0);
   const cv = document.createElement('canvas'); cv.width = cv.height = 32;
@@ -15,7 +19,7 @@ const Bots = (() => {
   gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(.35, 'rgba(255,255,255,.5)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
   cx.fillStyle = gr; cx.fillRect(0, 0, 32, 32); const tex = new THREE.CanvasTexture(cv);
   const gCorpo = new THREE.ConeGeometry(.6, 3.2, 5); gCorpo.rotateX(-Math.PI / 2);
-  const gAsa = new THREE.BoxGeometry(4, .12, 1.3), gAnel = new THREE.TorusGeometry(Config.anelRaio - 2, 2.2, 6, 24);
+  const gAsa = new THREE.BoxGeometry(4, .12, 1.3), gAnel = new THREE.TorusGeometry(Config.anelRaio - 2, .6, 4, 28); // anel do bot: aro fino
   const matErro = new THREE.MeshBasicMaterial({ color: 0xff2a2a, fog: false });
   const css = c => '#' + c.toString(16).padStart(6, '0');
   const tierDe = c => Aneis.perfilDe(c).t, nomeDe = c => c.nome || 'sistema distante';
@@ -73,18 +77,21 @@ const Bots = (() => {
       const mat = new THREE.MeshBasicMaterial({ color: cor }), mesh = new THREE.Group();
       mesh.add(new THREE.Mesh(gCorpo, mat)); const asa = new THREE.Mesh(gAsa, mat); asa.position.z = .5; mesh.add(asa); mesh.scale.setScalar(2.4);
       const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, color: cor, transparent: true, opacity: .85, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
-      const anel = new THREE.Mesh(gAnel, Aneis.mats[0][0]); anel.visible = false;
+      // o anel do bot é um aro FINO e translúcido na cor dele: nunca parece o anel do jogador (que é grosso, ciano/amarelo)
+      const anelMat = new THREE.MeshBasicMaterial({ color: cor, transparent: true, opacity: .45, fog: false, depthWrite: false }), anelFech = new THREE.MeshBasicMaterial({ color: cor, transparent: true, opacity: .14, fog: false, depthWrite: false });
+      const anel = new THREE.Mesh(gAnel, anelMat); anel.visible = false;
       const rastro = new THREE.Line(new THREE.BufferGeometry().setFromPoints([V(), V()]), new THREE.LineBasicMaterial({ color: cor, transparent: true, opacity: .8, blending: THREE.AdditiveBlending, fog: false }));
       rastro.frustumCulled = false; rastro.visible = false;
       const lab = document.createElement('div');
       lab.style.cssText = 'position:fixed;left:0;top:0;pointer-events:none;font:600 11px sans-serif;z-index:2;display:none;text-shadow:0 0 4px #000;white-space:nowrap;color:' + css(cor);
       document.body.appendChild(lab); scene.add(mesh, glow, anel, rastro);
-      const b = { nome, hab, ousadia, cor, mesh, glow, anel, rastro, lab, pos: V(), nose: V(0, 0, -1), rel: V(), axis: V(), vel: 90, r: 1, pts: 0, estado: 'coletar', alvo: null,
+      const b = { nome, hab, ousadia, cor, mesh, glow, anel, anelMat, anelFech, rastro, lab, pos: V(), nose: V(0, 0, -1), rel: V(), axis: V(), vel: 90, r: 1, pts: 0, estado: 'coletar', alvo: null,
         tAcao: 0, tRest: 4, penal: 0, erroT: 0, mem: {}, ph: Math.random() * 6.28, seq: 0 };
-      // os 3 primeiros começam perto da Terra (e do jogador); os outros espalhados
-      const locais = C.corpos.filter(c => c.mesh.position.length() < 150000), c = idx < 3 ? C.terra : locais[(Math.random() * locais.length) | 0];
-      if (idx < 3) { tmp.set(1, (Math.random() - .5) * .5, (Math.random() - .5) * .5).normalize(); b.pos.copy(c.mesh.position).addScaledVector(tmp, c.R + 260 + idx * 120); }
-      else { tmp.set(Math.random() - .5, Math.random() - .5, Math.random() - .5).normalize(); b.pos.copy(c.mesh.position).addScaledVector(tmp, c.R + 300); }
+      // espalhados pelo sistema inteiro: só 2 na Terra, e do OUTRO lado do globo (longe do jogador e dos anéis dele no início);
+      // os ousados podem começar no Sol
+      const mundos = C.corpos.filter(c => !c.sol || ousadia > .8), c = idx < 2 ? C.terra : mundos[(idx * 7 + ((Math.random() * 3) | 0)) % mundos.length];
+      for (let k = 0; k < 20; k++) { tmp.set(Math.random() - .5, Math.random() - .5, Math.random() - .5).normalize(); if (c !== C.terra || !C.spawnDir || tmp.dot(C.spawnDir) < -.2) break; }
+      b.pos.copy(c.mesh.position).addScaledVector(tmp, c.R + 300);
       coletar(b, c, true); bots.push(b);
     });
   }
@@ -129,12 +136,12 @@ const Bots = (() => {
         b.nose.crossVectors(b.axis, b.rel).normalize(); up = b.rel;
         b.penal = Math.max(0, b.penal - dt); b.erroT = Math.max(0, b.erroT - dt); b.tRest -= dt; b.tAcao -= dt;
         // anel virtual à frente na órbita: mesma cor e mesma mecânica do mundo (pisca, pulsa, gira)
-        const perto = !b.curioso && b.pos.distanceTo(pp) < 6000; b.anel.visible = perto;
+        const perto = !b.curioso && b.pos.distanceTo(pp) < 4000; b.anel.visible = perto;
         if (perto) {
           tmp2.copy(b.rel).applyAxisAngle(b.axis, b.vel * Math.max(0, b.tRest) / b.r);
           b.anel.position.copy(c.mesh.position).addScaledVector(tmp2, b.r);
           const aberto = !pf.pisca || ((((t * .0004 + b.ph) % 1) + 1) % 1 < .55);
-          b.anel.material = b.erroT > 0 ? matErro : (aberto ? Aneis.mats[tier][1] : Aneis.matFechado);
+          b.anel.material = b.erroT > 0 ? matErro : (aberto ? b.anelMat : b.anelFech);
           b.anel.scale.setScalar(pf.esc * (pf.pulso ? .6 + .4 * (.5 + .5 * Math.sin(t * .0012 + b.ph)) : 1));
           tmp.crossVectors(b.axis, tmp2).normalize();
           if (pf.gira) tmp.applyAxisAngle(tmp2, Math.sin(t * .0008 + b.ph) * 1.1);

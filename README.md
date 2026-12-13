@@ -1,6 +1,6 @@
 # Elytra Infinito
 
-Jogo 3D de voo planador no navegador (Three.js). Voe baixo sobre a Terra, atravesse anéis para ganhar tempo, ligue a hipervelocidade, visite todos os planetas do Sistema Solar (e o **Sol**) e dispute o placar com **8 pilotos IA**.
+Jogo 3D de voo planador no navegador (Three.js). Voe baixo sobre a Terra, atravesse anéis para ganhar tempo, ligue a hipervelocidade, visite todos os planetas do Sistema Solar (e o **Sol**) e dispute o placar com **20 pilotos IA**.
 
 Funciona em computador e celular. Não precisa instalar nada além de um servidor estático.
 
@@ -172,6 +172,13 @@ Tecla **V** alterna a visão. A cabine é desenhada numa cena própria por cima 
 - **Manche e manete em 3D** que se mexem com os comandos (inclusive os do piloto automático) e o propulsor.
 - **HUD**: horizonte e escada de arfagem (perto de um mundo), retículo, velocidade, altitude e avisos (PUXE ↑, reentrada).
 - **Vidro reativo**: gotas que escorrem (para baixo devagar, para cima e para os lados em velocidade), flocos de neve que derretem, gelo nas bordas, plasma e brilho laranja na reentrada (com tremor, luz laranja na cabine e interferência nas telas), calor do Sol, reflexo do Sol com arranhões, relâmpago e riscos de luz na dobra.
+
+## Início, montanhas e pilotos (revisão)
+- **Ponto de partida**: o jogo procura no globo um vale verde perto da costa, com montanhas e cidade à vista e luz de dia com o Sol de lado, e aponta a nave para lá (a cada recomeço, com o Sol daquela hora).
+- **Montanhas de perto**: textura procedural sobre o relevo real: estratos, blocos e veios ocre na rocha, líquen, cascalho na borda, grama com manchas e grão, e relevo fino iluminado. Cristas arredondadas (a malha não vira pirâmide). Margens de lagos e rios nítidas.
+- **Mais pilotos IA** (20 no PC, 14 no celular), espalhados pelo sistema inteiro: só 2 começam na Terra, e do outro lado do globo. O placar mostra só os primeiros e você.
+- **Anéis dos bots** são aros finos e translúcidos na cor de cada bot: não se confundem com os seus (grossos, ciano/amarelo).
+- **Piloto automático no espaço**: ligado longe dos mundos, parte direto em hipervelocidade para o destino; perto, desce até a zona dos anéis (antes seguia reto sem rumo).
 
 ## Olhar livre e curva espacial
 - No espaço, **sem o propulsor**, o relógio dos anéis para e o mouse/dedo/WASD giram só a **câmera** em volta da nave (o bico fica onde está).
