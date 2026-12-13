@@ -4,51 +4,81 @@
 const Planetas = (() => {
   const uSol = { value: new THREE.Vector3(0, 1, 0) }, uT = { value: 0 }, uHaze = { value: new THREE.Color(.6, .8, 1) }, uHazeK = { value: 0 };
   const VS = 'attribute float aH;attribute vec3 aQ;varying vec3 vP,vW,vNm,vQ;varying float vH;void main(){vP=position;vH=aH;vQ=aQ;vNm=normal;vW=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(vW,1.);}';
-  const NZ = `precision highp float;uniform float uR,uSeed;
+  const NZ = `precision highp float;
+#define OCT ${Cena.coarse ? 6 : 8}
+uniform float uR,uSeed;
 float hs(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
 float vn(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);
 return mix(mix(mix(hs(i),hs(i+vec3(1,0,0)),f.x),mix(hs(i+vec3(0,1,0)),hs(i+vec3(1,1,0)),f.x),f.y),mix(mix(hs(i+vec3(0,0,1)),hs(i+vec3(1,0,1)),f.x),mix(hs(i+vec3(0,1,1)),hs(i+vec3(1,1,1)),f.x),f.y),f.z);}
-float fbm(vec3 p,float px){float a=.5,s=0.,f=1.;for(int i=0;i<4;i++){float w=clamp(6.2832*uR/(2.2*f)/px*.4-.5,0.,1.);if(w<=0.){s+=a;break;}s+=a*(w*vn(p*f+uSeed)+(1.-w)*.5);f*=2.03;a*=.5;}return s;}`;
-  const FS = NZ + `uniform float uK,uCap,uSea,uF,uKb,uVis,uT,uAtmI,uGeo;uniform vec3 uA,uB,uC,uAtm,uSol,uHaze;uniform float uHazeK;varying vec3 vP,vW,vNm,vQ;varying float vH;
+float fbm(vec3 p,float px){float a=.5,s=0.,f=1.;for(int i=0;i<OCT;i++){float w=clamp(6.2832*uR/(2.2*f)/px*.4-.5,0.,1.);if(w<=0.){s+=a;break;}s+=a*(w*vn(p*f+uSeed)+(1.-w)*.5);f*=2.03;a*=.5;}return s;}`;
+  const FS = NZ + `uniform float uK,uCap,uSea,uF,uKb,uVis,uT,uAtmI,uGeo,uCr,uMars;uniform vec3 uA,uB,uC,uAtm,uSol,uHaze;uniform float uHazeK;varying vec3 vP,vW,vNm,vQ;varying float vH;
+float lodW(float tam,float px){return clamp(tam/px*.25-.5,0.,1.);}
+// crateras: no máximo uma por célula (centro e raio sorteados, sempre dentro da célula): bacia funda + borda levantada
+float crat(vec3 p){vec3 i=floor(p),f=fract(p);if(hs(i+17.)<.4)return 0.;
+ vec3 c=vec3(hs(i+3.1),hs(i+7.3),hs(i+11.7))*.36+.32;float d=length(f-c)/(.1+.16*hs(i+23.));
+ if(d>1.7)return 0.;return d<1.?(d*d-1.)*.8+.35*exp(-pow((d-1.)*4.,2.)):.35*exp(-pow((d-1.)*4.,2.))*(1.-smoothstep(1.2,1.7,d));}
+float hRocha(vec3 N,float px){float h=fbm(N*2.2,px);
+ if(uCr>0.){h+=uCr*(crat(N*3.)*.16+crat(N*7.+5.)*.09*lodW(uR/7.,px)+crat(N*19.+9.)*.05*lodW(uR/19.,px)+crat(N*55.+2.)*.03*lodW(uR/55.,px));}
+ if(uMars>.5){float cy=1.-abs(2.*vn(N*vec3(2.6,11.,2.6)+4.)-1.);h-=smoothstep(.9,.985,cy)*(1.-smoothstep(.05,.4,abs(N.y)))*.12;} // vales de Marte
+ return h;}
 void main(){
 vec3 N=normalize(vP),V=normalize(cameraPosition-vW),L=normalize(uSol),Nm=N;
 float dist=length(cameraPosition-vW),px=max(.03,dist*.0025),ep=max(px/uR,.0003);
 vec3 q=N*2.2,Lt=normalize(L-N*dot(L,N)+1e-4),col=vec3(.5);
-float lat=abs(N.y),sh=1.,spec=0.,em=0.,h=0.,hL=0.,lights=0.;
+float lat=abs(N.y),sh=1.,spec=0.,em=0.,h=0.,hL=0.,lights=0.,fres=0.;
 if(uK<.5){
  if(uGeo>.5){Nm=normalize(vNm);h=vH;
-  if(h<=0.||vQ.z>0.||abs(vQ.y)<.02){
-   col=(h<=0.)?mix(vec3(.16,.62,.74),vec3(.03,.16,.42),clamp(-h*1.6,0.,1.)):vec3(.2,.66,.78);spec=1.;
-   Nm=normalize(Nm+.05*(vec3(vn(N*300.+uT*.0004),vn(N*300.+9.),vn(N*300.+19.))-.5)*(1.-smoothstep(300.,2500.,dist)));}
-  else{col=mix(vec3(.36,.68,.28),vec3(.78,.7,.38),smoothstep(.45,.7,vQ.x));col=mix(vec3(.9,.84,.6),col,smoothstep(.02,.09,h));
-   col=mix(col,vec3(.5,.46,.42),smoothstep(.35,.6,h));col=mix(col,vec3(.97),smoothstep(.62,.8,h));
+  vec3 Pw=N*uR;float perto=1.-smoothstep(500.,5000.,dist);
+  float dv=vn(Pw*.011)*.55+vn(Pw*.043)*.3+vn(Pw*.17)*.15*perto;
+  if(h<=0.||vQ.z>0.||abs(vQ.y)<.04){ // mar, lagos e rios
+   float dep=clamp(-h*1.6,0.,1.),raso=1.-smoothstep(0.,.07,-h);
+   col=(h<=0.)?mix(vec3(.1,.52,.62),vec3(.02,.13,.36),dep):vec3(.16,.55,.66);col=mix(col,vec3(.3,.78,.76),raso*.55*step(h,0.));
+   spec=1.;fres=pow(1.-max(dot(N,V),0.),5.);
+   vec3 wv=N*360.+uT*.0003;Nm=normalize(N+.07*(vec3(vn(wv),vn(wv+9.),vn(wv+19.))-.5)*(1.-smoothstep(300.,3000.,dist)));}
+  else{
+   float seco=smoothstep(.45,.72,vQ.x),slope=1.-dot(Nm,N);
+   vec3 trop=vec3(.12,.4,.14),temp=vec3(.3,.54,.2),tai=vec3(.15,.32,.2),tun=vec3(.5,.5,.4),sav=vec3(.64,.6,.3),des=vec3(.88,.73,.46);
+   vec3 verde=mix(trop,temp,smoothstep(.12,.42,lat));verde=mix(verde,tai,smoothstep(.5,.64,lat));verde=mix(verde,tun,smoothstep(.66,.78,lat));
+   vec3 arido=mix(des,sav,smoothstep(.32,.52,lat));arido=mix(arido,tun,smoothstep(.6,.74,lat));
+   col=mix(verde,arido,seco)*(.84+.32*dv);
+   col=mix(vec3(.9,.84,.6),col,smoothstep(.02,.08,h+dv*.02)); // praia
+   float rocha=max(smoothstep(.07,.17,slope+dv*.03),smoothstep(.36,.56,h));
+   col=mix(col,mix(vec3(.4,.37,.34),vec3(.56,.52,.48),dv),rocha);
+   float neve=smoothstep(.6,.72,h+dv*.1-slope*.9);col=mix(col,vec3(.95,.97,1.),neve);
+   if(perto>0.){vec3 dp=Pw*.05;float d0=vn(dp);vec3 g=vec3(vn(dp+vec3(.3,0,0)),vn(dp+vec3(0,.3,0)),vn(dp+vec3(0,0,.3)))-d0;g-=N*dot(g,N);Nm=normalize(Nm-g*(.9+rocha)*perto);} // relevo fino de perto
    float cm=smoothstep(.55,.75,vn(N*9.+3.))*smoothstep(0.,.06,h)*(1.-smoothstep(.2,.45,h))*(1.-smoothstep(.7,.85,lat));
    float wl=6.2832*uR/260.,w1=1.-smoothstep(wl*.15,wl*.45,px);
    float dots=step(.6,vn(N*260.))*.9+step(.68,vn(N*900.))*.6;
-   lights=cm*mix(.3,dots,w1);col=mix(col,vec3(.55,.53,.58),cm*.55*(1.-w1*.4));}
+   lights=cm*mix(.3,dots,w1);col=mix(col,vec3(.55,.53,.58),cm*.5*(1.-w1*.4));}
  }else{float m=fbm(N*3.3+7.,px*1.5);h=fbm(q,px);hL=fbm(q+Lt*ep*2.2,px);sh=1.-clamp((hL-h)/ep*uKb*.6,-.5,.5);
   if(h<uSea){col=mix(vec3(.09,.5,.62),vec3(.02,.1,.32),clamp((uSea-h)*6.,0.,1.));spec=1.;}
   else{col=mix(uB,uC,smoothstep(.42,.62,m));col=mix(col,vec3(.4,.38,.36),smoothstep(.66,.8,h));}
  }
  float ice=smoothstep(uCap-.03,uCap+.03,lat+h*.1);col=mix(col,vec3(.93,.96,1.),ice);if(ice>.5){spec=0.;lights=0.;}
-}else if(uK<1.5){
- h=fbm(q,px);hL=fbm(q+Lt*ep*2.2,px);sh=1.-clamp((hL-h)/ep*uKb*.6,-.5,.5);
- col=mix(uA,uB,smoothstep(.3,.72,h));
- float c=fbm(N*9.,px);col=mix(col,uC,smoothstep(.6,.72,c)*.6);col*=.85+.3*c;
+}else if(uK<1.5){ // rocha: relevo, manchas de albedo, crateras com sombra e (Marte) vales e calotas
+ h=hRocha(N,px);hL=hRocha(normalize(N+Lt*ep),px);sh=1.-clamp((hL-h)/ep*uKb*.6,-.65,.65);
+ float m=fbm(N*3.1+11.,px*1.4),c=fbm(N*9.,px);
+ col=mix(uA,uB,smoothstep(.3,.74,h+(m-.5)*.5));
+ col=mix(col,uC,smoothstep(.58,.7,c)*.55);col*=.84+.32*c;
+ if(uCr>0.){float cr=crat(N*3.)+crat(N*7.+5.)*.7;col*=1.+uCr*(clamp(cr,-1.,.4)*.28);} // fundo da cratera escuro, borda clara
+ if(uMars>.5){col=mix(col,vec3(.36,.17,.1),smoothstep(.55,.7,m)*.6);col=mix(col,vec3(.95,.72,.5),smoothstep(.62,.8,fbm(N*14.+2.,px))*.25);}
  col=mix(col,vec3(.92,.95,1.),smoothstep(uCap,uCap+.04,lat+(h-.5)*.1));
-}else if(uK<2.5){
- float t=fbm(vec3(N.x*2.,N.y*7.,N.z*2.),px);
- col=mix(uA,uB,sin((N.y+(t-.5)*.3)*uF)*.5+.5)*(.9+.2*t);
+}else if(uK<2.5){ // gás: faixas com turbulência (domínio deformado), redemoinhos e tempestades
+ vec3 wp=vec3(N.x*2.,N.y*7.,N.z*2.);float t=fbm(wp,px),t2=fbm(wp*2.4+vec3(t*3.,0.,t*2.)+uT*.000004,px);
+ float la=N.y+(t-.5)*.26+(t2-.5)*.07;
+ col=mix(uA,uB,sin(la*uF)*.5+.5);col=mix(col,mix(uA,uB,.65)*1.07,(sin(la*uF*2.7+1.3)*.5+.5)*.3);col*=.9+.2*t2;
  float sp=smoothstep(.22,.05,length(N-normalize(vec3(.8,-.3,.55))));col=mix(col,uC,sp*step(uCap,0.)*.9);
+ float ov=smoothstep(.06,.0,length((N-normalize(vec3(-.5,.42,.76)))*vec3(1.,2.4,1.)));col=mix(col,uB*1.15,ov*.6*step(10.,uF)); // oval branco
 }else{
  float c=1.-abs(2.*fbm(N*4.,px)-1.);float line=smoothstep(.9,.985,c);
  col=mix(uA*(.5+c*.4),vec3(1.,.45,.08),line);em=line;
 }
-float nl=dot(Nm,L),dif=clamp((nl+.06)/1.06,0.,1.);dif=mix(dif,floor(dif*3.+.5)/3.,.55)*sh; // iluminação em faixas (cartoon)
+float nl=dot(Nm,L),dif=clamp((nl+.08)/1.08,0.,1.);dif=mix(dif,smoothstep(0.,1.,dif),.35)*sh; // luz suave (sem faixas)
 float rim=pow(1.-max(dot(N,V),0.),3.);
 float night=1.-smoothstep(-.12,.2,nl); // 0 dia .. 1 noite
-vec3 c=col*(dif*1.1+.04)+col*(vec3(.045,.055,.09)+uAtm*.2*uAtmI)*night+uAtm*rim*(dif+night*.35)*uAtmI*.7;
-c+=spec*pow(max(dot(reflect(-L,Nm),V),0.),50.)*dif*.7;c+=em*vec3(1.,.4,.1)*1.3;
+vec3 c=col*(dif*1.12+.035)+col*(vec3(.045,.055,.09)+uAtm*.2*uAtmI)*night+uAtm*rim*(dif+night*.35)*uAtmI*.7;
+c=mix(c,(uAtm*.55+vec3(.25,.3,.35))*(dif*.9+.05),fres*.55); // reflexo do céu na água
+c+=spec*(pow(max(dot(reflect(-L,Nm),V),0.),60.)*.9+pow(max(dot(reflect(-L,Nm),V),0.),8.)*.08)*dif;c+=em*vec3(1.,.4,.1)*1.3;
 c+=lights*(1.-smoothstep(-.08,.14,nl))*vec3(1.,.78,.4)*1.5;
 float hz=clamp(1.-exp(-dist*uHazeK),0.,1.);hz=max(hz,pow(1.-max(dot(N,V),0.),4.)*clamp(uHazeK*16000.,0.,1.)*.85); // névoa do ar; rente ao horizonte o chão se dissolve na bruma
 c=mix(c,uHaze,hz);
@@ -73,25 +103,25 @@ gl_FragColor=vec4(c,a*uVis);}`;
   // k: 0 oceano · 1 rocha · 2 gás/gelo · 3 lava
   const NOMEADOS = {
     Terra: { k: 0, A: [0, 0, 0], B: [.2, .5, .17], C: [.72, .62, .38], sea: .5, cap: .84, kb: .035, atmI: 1 },
-    Lua: { k: 1, A: [.38, .38, .4], B: [.72, .72, .74], C: [.25, .25, .28], cap: 9, kb: .07 },
-    'Mercúrio': { k: 1, A: [.32, .3, .29], B: [.62, .58, .55], C: [.2, .19, .19], cap: 9, kb: .07 },
+    Lua: { k: 1, A: [.36, .36, .38], B: [.74, .74, .76], C: [.25, .25, .28], cap: 9, kb: .09, cr: 1 },
+    'Mercúrio': { k: 1, A: [.32, .3, .29], B: [.62, .58, .55], C: [.2, .19, .19], cap: 9, kb: .09, cr: 1 },
     'Vênus': { k: 2, A: [.8, .62, .32], B: [.95, .85, .58], C: [0, 0, 0], cap: 9, F: 6, atmI: 1 },
-    Marte: { k: 1, A: [.5, .22, .1], B: [.82, .46, .26], C: [.3, .13, .07], cap: .9, kb: .06, atmI: .5 },
+    Marte: { k: 1, A: [.48, .2, .09], B: [.84, .47, .26], C: [.3, .13, .07], cap: .88, kb: .08, atmI: .5, cr: .45, mars: 1 },
     'Júpiter': { k: 2, A: [.55, .38, .25], B: [.92, .8, .62], C: [.75, .3, .15], cap: -1, F: 20, atmI: .6 },
     Saturno: { k: 2, A: [.78, .66, .46], B: [.96, .89, .7], C: [0, 0, 0], cap: 9, F: 13, atmI: .6 },
     Urano: { k: 2, A: [.5, .78, .84], B: [.72, .92, .94], C: [0, 0, 0], cap: 9, F: 5, atmI: 1 },
     Netuno: { k: 2, A: [.12, .26, .72], B: [.3, .5, .96], C: [0, 0, 0], cap: 9, F: 9, atmI: 1 },
     // planetas-anões: rocha/gelo sem atmosfera (Plutão tem só uma névoa fina)
-    Ceres: { k: 1, A: [.26, .26, .27], B: [.5, .49, .48], C: [.85, .86, .88], cap: 9, kb: .07 },
-    'Plutão': { k: 1, A: [.45, .3, .2], B: [.86, .78, .66], C: [.96, .93, .88], cap: 9, kb: .05, atmI: .4 },
-    'Éris': { k: 1, A: [.7, .7, .74], B: [.92, .92, .95], C: [.82, .83, .88], cap: 9, kb: .04 },
+    Ceres: { k: 1, A: [.26, .26, .27], B: [.5, .49, .48], C: [.85, .86, .88], cap: 9, kb: .08, cr: .9 },
+    'Plutão': { k: 1, A: [.45, .3, .2], B: [.86, .78, .66], C: [.96, .93, .88], cap: 9, kb: .06, atmI: .4, cr: .35 },
+    'Éris': { k: 1, A: [.7, .7, .74], B: [.92, .92, .95], C: [.82, .83, .88], cap: 9, kb: .05, cr: .3 },
   };
   function params(nome, tipo, seed) {
     if (NOMEADOS[nome]) return NOMEADOS[nome];
     const r = i => Utils.hash(Math.floor(seed * 13) + i, 91), hc = (h, s, l) => new THREE.Color().setHSL(h, s, l);
     const a = hc(r(1), .4, .3), b = hc(r(1) + .06, .5, .6), c = hc(r(2), .4, .4);
     const o = { oceano: { k: 0, B: hc(.3 + r(3) * .2, .5, .35), C: hc(.1 + r(4) * .1, .4, .5), sea: .45 + r(5) * .15, cap: .8, kb: .035, atmI: 1 },
-      deserto: { k: 1, A: a, B: b, C: c, cap: 9, kb: .06, atmI: .4 }, gelo: { k: 2, A: a, B: b, C: c, cap: 9, F: 6 + r(6) * 8, atmI: 1 },
+      deserto: { k: 1, A: a, B: b, C: c, cap: 9, kb: .07, atmI: .4, cr: .5 }, gelo: { k: 2, A: a, B: b, C: c, cap: 9, F: 6 + r(6) * 8, atmI: 1 },
       lava: { k: 3, A: hc(r(1), .3, .12), B: b, C: c, cap: 9, atmI: 1 }, gas: { k: 2, A: a, B: b, C: c, cap: 9, F: 10 + r(6) * 14, atmI: .6 } }[tipo] || { k: 1, A: a, B: b, C: c, cap: 9 };
     return o;
   }
@@ -106,7 +136,7 @@ gl_FragColor=vec4(c,a*uVis);}`;
     return { g, GM: g * R * R, H, rho0, soi: R * 7, atmoR: R + (rho0 > 0 ? 4.5 * H : 0) };
   }
   // Relevo da Terra (CPU): a MESMA função gera a malha e a colisão. Cordilheiras largas, lagos e rios.
-  const AMP = 110, MAR = .5;
+  const AMP = 150, MAR = .5;
   function h3(i, j, k) { let n = Math.imul(i, 374761393) + Math.imul(j, 668265263) + Math.imul(k, 1274126177) | 0; n = Math.imul(n ^ (n >>> 13), 1274126177); return ((n ^ (n >>> 16)) >>> 0) / 4294967296; }
   function vn3(x, y, z) {
     const ix = Math.floor(x), iy = Math.floor(y), iz = Math.floor(z);
@@ -124,26 +154,47 @@ gl_FragColor=vec4(c,a*uVis);}`;
     if (v <= 0) { _hh = 0; _hv = Math.max(-1, (h - MAR) * 2.5); return; }
     const vv = Math.min(1, v);
     const r = vn3(nx * 7 + 11, ny * 7 + 5, nz * 7 + 2), ridge = 1 - Math.abs(2 * r - 1);
-    const mont = ridge * ridge * sst(.2, .6, vv);                          // cordilheiras: cristas largas, ~1 a 2 mil u de base
+    const r2 = vn3(nx * 15 + 2, ny * 15 + 9, nz * 15 + 6), ridge2 = 1 - Math.abs(2 * r2 - 1);
+    const mont = ridge * ridge * (.78 + .22 * ridge2 * ridge2) * sst(.2, .6, vv);  // cordilheiras: cristas largas com picos e vales secundários
     let k = Math.min(1, Math.pow(vv, 1.5) * .5 + mont * .7);
     if (v < .6) { _hr = vn3(nx * 4 + 40, ny * 4 + 7, nz * 4 + 1) - .5; k *= .45 + .55 * sst(.02, .2, Math.abs(_hr)); } // rio: vale estreito
     if (v < .45) { _hl = vn3(nx * 5 + 20, ny * 5 + 3, nz * 5 + 9) - .74; const t = Math.min(1, Math.max(0, -_hl / .1)); k *= 1 - (1 - sst(.35, .45, v)) * (1 - t); } // lago: bacia plana
     _hh = k * AMP; _hv = Math.max(.02, k); _hu = vn3(nx * 3 + 1, ny * 3 + 8, nz * 3 + 4);
   }
   const alturaTerra = (nx, ny, nz) => { campo(nx, ny, nz); return _hh; };
+  // Malha da Terra: esfera indexada com normais SUAVES (relevo liso, sem facetas), mais fina no PC que no celular.
+  // A altura de cada vértice fica guardada numa grade: a colisão usa exatamente a superfície desenhada (alturaMalha).
+  const GW = (typeof Cena !== 'undefined' && Cena.coarse) ? 360 : 560, GH = GW / 2;
+  let grade = null, Rg = 1;
   function geoTerra(R) {
-    let g = new THREE.SphereGeometry(R, 256, 128);
+    const g = new THREE.SphereGeometry(R, GW, GH);
     const P = g.attributes.position, n = P.count, aH = new Float32Array(n), aQ = new Float32Array(n * 3);
+    grade = new Float32Array(n); Rg = R;
     for (let i = 0; i < n; i++) {
       const l = Math.hypot(P.getX(i), P.getY(i), P.getZ(i)), x = P.getX(i) / l, y = P.getY(i) / l, z = P.getZ(i) / l;
-      campo(x, y, z); const r = R + _hh;
+      campo(x, y, z); const r = R + _hh; grade[i] = _hh;
       aH[i] = _hv; aQ[i * 3] = _hu; aQ[i * 3 + 1] = _hr; aQ[i * 3 + 2] = _hl;
       P.setXYZ(i, x * r, y * r, z * r);
     }
     g.setAttribute('aH', new THREE.BufferAttribute(aH, 1)); g.setAttribute('aQ', new THREE.BufferAttribute(aQ, 3));
-    g = g.toNonIndexed(); g.computeVertexNormals(); // faces planas = visual low poly
+    g.computeVertexNormals();
+    // costura e polos: vértices repetidos na mesma posição recebem a mesma normal (sem linha visível)
+    const N = g.attributes.normal, mapa = new Map();
+    for (let i = 0; i < n; i++) { const k = Math.round(P.getX(i) * 10) + ',' + Math.round(P.getY(i) * 10) + ',' + Math.round(P.getZ(i) * 10); const v = mapa.get(k); if (v) v.push(i); else mapa.set(k, [i]); }
+    for (const l of mapa.values()) { if (l.length < 2) continue; let x = 0, y = 0, z = 0; for (const i of l) { x += N.getX(i); y += N.getY(i); z += N.getZ(i); } const m = Math.hypot(x, y, z) || 1; for (const i of l) N.setXYZ(i, x / m, y / m, z / m); }
     return g;
   }
+  // altura da superfície DESENHADA na direção (nx,ny,nz) (unitária): interpolação na grade da malha
+  function alturaMalha(nx, ny, nz) {
+    if (!grade) return alturaTerra(nx, ny, nz);
+    let u = Math.atan2(nz, -nx) / 6.283185307179586; if (u < 0) u += 1;
+    const v = Math.acos(Math.max(-1, Math.min(1, ny))) / Math.PI;
+    const fx = u * GW, fy = v * GH, ix = Math.min(GW - 1, fx | 0), iy = Math.min(GH - 1, fy | 0), tx = fx - ix, ty = fy - iy, W1 = GW + 1;
+    const a = grade[iy * W1 + ix], b = grade[iy * W1 + ix + 1], c = grade[(iy + 1) * W1 + ix], d = grade[(iy + 1) * W1 + ix + 1];
+    // mesma divisão em triângulos da SphereGeometry: diagonal de a (ix,iy) a d (ix+1,iy+1)
+    return tx >= ty ? a + (b - a) * tx + (d - b) * ty : a + (c - a) * ty + (d - c) * tx;
+  }
+  function campoTerra(nx, ny, nz) { campo(nx, ny, nz); return { h: _hh, v: _hv, u: _hu, rio: _hr, lago: _hl }; }
   // Nuvens volumétricas: cada nuvem é um aglomerado de "puffs" (esferas macias desenhadas como billboards).
   // O shader reconstrói a normal de uma esfera em cada puff e ilumina pelo Sol real: topo claro, base azulada,
   // crepúsculo alaranjado e noite escura. Puffs somem suavemente perto da câmera (dá para atravessar a nuvem).
@@ -209,7 +260,7 @@ gl_FragColor=vec4(c,a*.92);
     const mat = new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader: FS, transparent: true, uniforms: {
       uR: { value: R }, uSeed: { value: seed * 1.37 }, uK: { value: P.k }, uCap: { value: P.cap }, uSea: { value: P.sea || .5 },
       uF: { value: P.F || 10 }, uKb: { value: P.kb || 0 }, uVis: { value: 1 }, uT, uAtmI: { value: fis.rho0 > 0 ? (P.atmI || 1) : 0 },
-      uA: { value: col(P.A, 0) }, uB: { value: col(P.B, .5) }, uC: { value: col(P.C, .5) }, uAtm: { value: new THREE.Color(atmoCor || 0x4aa8ff) }, uSol: solU, uHaze, uHazeK, uGeo: { value: nome === 'Terra' ? 1 : 0 } } });
+      uA: { value: col(P.A, 0) }, uB: { value: col(P.B, .5) }, uC: { value: col(P.C, .5) }, uAtm: { value: new THREE.Color(atmoCor || 0x4aa8ff) }, uSol: solU, uHaze, uHazeK, uGeo: { value: nome === 'Terra' ? 1 : 0 }, uCr: { value: P.cr || (tipo === 'lua' ? .8 : 0) }, uMars: { value: P.mars || 0 } } });
     const seg = Cena.coarse ? 72 : 96; // esfera lisa: o contorno do planeta não pode mostrar facetas
     const mesh = new THREE.Mesh(nome === 'Terra' ? geoTerra(R) : new THREE.SphereGeometry(R, seg, Math.round(seg * .67)), mat);
     const cm = new THREE.ShaderMaterial({ vertexShader: VSA, fragmentShader: FSA, transparent: true, side: THREE.BackSide, blending: THREE.AdditiveBlending, depthWrite: false,
@@ -219,5 +270,5 @@ gl_FragColor=vec4(c,a*.92);
     const nuvens = nome === 'Terra' ? nuvens3D(R, typeof matchMedia !== 'undefined' && matchMedia('(pointer:coarse)').matches) : null;
     return { mesh, casca, fis, nuvens, solU };
   }
-  return { uSol, uT, uHaze, uHazeK, params, fisica, criar, alturaTerra };
+  return { uSol, uT, uHaze, uHazeK, params, fisica, criar, alturaTerra, alturaMalha, campoTerra, AMP };
 })();
