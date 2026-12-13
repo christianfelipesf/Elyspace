@@ -391,7 +391,7 @@ const Jogo = (() => {
   // O relógio de desistência só corre enquanto há anéis na zona (descendo até ela não conta).
   // A meta é longa (fica um bom tempo em cada mundo) e ele só parte com o relógio quase cheio: a viagem gasta tempo
   // (subida, carga da dobra, descida) e chegar sem tempo era morte certa.
-  const AUTO_META = 80, AUTO_META_SOL = 48, AUTO_MAX = 900, AUTO_TEMPO_SAIDA = 32, AUTO_TEMPO_MIN = 9;
+  const AUTO_META = 60, AUTO_META_SOL = 48, AUTO_MAX = 900, AUTO_TEMPO_SAIDA = 32, AUTO_TEMPO_MIN = 9;
   // PRÓXIMO DESTINO: perto ganha, mundo ainda não visitado ganha muito (dá +8 s e pontos), o Sol só de vez em quando.
   function proximoAlvo(aqui) {
     let melhor = null, mk = 1e300;
