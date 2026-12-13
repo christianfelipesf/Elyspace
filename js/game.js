@@ -38,6 +38,14 @@ const Jogo = (() => {
   try { best = +localStorage.getItem('elytraBest') || 0; } catch (_) {}
   $('rec').textContent = best;
 
+  // OLHAR LIVRE no espaço: sem o propulsor, mouse/dedo/WASD giram a CÂMERA em volta da nave (o bico fica onde está).
+  // Ao apertar o propulsor, a nave faz uma curva suave (acelera o giro, inclina as asas, freia no fim) até onde você olhava.
+  let olharLivre = false, curvaOn = false, curvaT = 0, curvaAng = 0, avisoLivreT = -1e9;
+  const lookQ = new THREE.Quaternion(), qLv = new THREE.Quaternion(), qCv = new THREE.Quaternion(), fpQS = new THREE.Quaternion(), curvaDir = new THREE.Vector3(), curvaUp = new THREE.Vector3();
+  function girarVista(ay, ap) { // gira só a vista (eixos da própria câmera); durante a curva, move também o destino dela
+    lookQ.multiply(qLv.setFromAxisAngle(Ya, ay)).multiply(qLv.setFromAxisAngle(Xa, ap)).normalize();
+    if (curvaOn) { curvaDir.set(0, 0, -1).applyQuaternion(lookQ); curvaUp.set(0, 1, 0).applyQuaternion(lookQ); }
+  }
   const giro = (ax, a) => { qd.setFromAxisAngle(ax, a); q.multiply(qd).normalize(); };
   const yaw = a => { giro(Ya, a); yawAcc += a; };
   function pitch(a) { // inclina, mas não passa da vertical perto de um mundo (o controle nunca inverte)
@@ -46,7 +54,10 @@ const Jogo = (() => {
     const s1 = Math.abs(nose.dot(radial));
     if (infl > .3 && s1 > .985 && s1 > s0) { q.copy(qs); nose.set(0, 0, -1).applyQuaternion(q); } else pitchAcc += a;
   }
-  const guiar = (dx, dy, s) => { const f = (travado ? .45 : 1) * (miraT > 0 ? .35 : 1); yaw(-dx * s * f); pitch(-dy * s * f); };
+  const guiar = (dx, dy, s) => {
+    if (olharLivre || curvaOn) { girarVista(-dx * s, -dy * s); return; } // na curva, o mouse continua mirando: a nave segue a mira
+    const f = (travado ? .45 : 1) * (miraT > 0 ? .35 : 1); yaw(-dx * s * f); pitch(-dy * s * f);
+  };
   function olhar(d, up, out) {
     const u = tmp3.copy(up);
     if (Math.abs(u.dot(d)) > .98) { if (upV.lengthSq() > .5 && Math.abs(upV.dot(d)) < .9) u.copy(upV); else u.set(Math.abs(d.x) < .8 ? 1 : 0, 0, Math.abs(d.x) < .8 ? 0 : 1); }
@@ -55,7 +66,7 @@ const Jogo = (() => {
   function respawn() { // voando baixo sobre a Terra, já contornando o globo
     Fenomenos.reiniciar(); Alienigenas.reiniciar();
     dirC.set(1, 0, 0); pos.copy(CE).addScaledVector(dirC, terra.R + Planetas.alturaTerra(1, 0, 0) + 110);
-    olhar(tmp.set(0, 0, -1), dirC, q); camQ.copy(q); fpInit = false; speed = 40; Pprev = null; calor = 0; trilhaReset(); hiper = false;
+    olhar(tmp.set(0, 0, -1), dirC, q); camQ.copy(q); fpInit = false; olharLivre = false; curvaOn = false; speed = 40; Pprev = null; calor = 0; trilhaReset(); hiper = false;
     nose.set(0, 0, -1).applyQuaternion(q); vel.copy(nose).multiplyScalar(speed);
     Aneis.reiniciar(pos, vel);
   }
@@ -271,7 +282,7 @@ const Jogo = (() => {
     bumpV *= Math.exp(-6 * dt);
     if (cfg.fp) { // primeira pessoa: a câmera segue o nariz por uma MOLA angular (atraso + leve overshoot = nave "virando/rangendo"); turbulência e solavancos entram como torque
       if (!fpInit) { fpQ.copy(q); fpW.set(0, 0, 0); fpInit = true; }
-      const d = Math.min(dt, .05);
+      const d = Math.min(dt, .05); fpQS.copy(fpQ);
       vX.set(1, 0, 0).applyQuaternion(fpQ); vY.set(0, 1, 0).applyQuaternion(fpQ); vZ.set(0, 0, 1).applyQuaternion(fpQ);
       qE.copy(fpQ).conjugate().premultiply(q); if (qE.w < 0) { qE.x = -qE.x; qE.y = -qE.y; qE.z = -qE.z; qE.w = -qE.w; }
       const th = 2 * Math.acos(Math.min(1, qE.w)), sn = Math.sqrt(Math.max(0, 1 - qE.w * qE.w));
@@ -285,12 +296,16 @@ const Jogo = (() => {
       }
       fpW.multiplyScalar(Math.exp(-2 * zeta * om * d));
       const ang = fpW.length() * d; if (ang > 1e-7) { qR.setFromAxisAngle(vA.copy(fpW).normalize(), ang); fpQ.premultiply(qR).normalize(); }
-      if (th > .32) fpQ.slerp(q, 1 - .32 / th); // a vista nunca se afasta demais do nariz
+      if (curvaOn) { fpQ.copy(fpQS); fpW.set(0, 0, 0); }
+      else if (th > .32) fpQ.slerp(q, 1 - .32 / th); // a vista nunca se afasta demais do nariz
       rollS += (bank * .85 + Utils.clamp(lagYaw, -.2, .2) * 1.2 - rollS) * Math.min(1, 6 * d);
       qB2.setFromAxisAngle(Za, rollS); cam.quaternion.copy(fpQ).multiply(qB2); camQ.copy(fpQ);
-      tmp.set(0, .6, -1.3).applyQuaternion(cam.quaternion); cam.position.copy(pos).add(tmp);
+      if (olharLivre || curvaOn) { fpQ.copy(lookQ); cam.quaternion.copy(lookQ); camQ.copy(lookQ); } // cabeça virando dentro da cabine (na curva, olhando para onde vai)
+      tmp.set(0, .6, -1.3).applyQuaternion(olharLivre || curvaOn ? q : cam.quaternion); cam.position.copy(pos).add(tmp);
     } else {
-      fpInit = false; camQ.slerp(q, Math.min(1, 10 * dt));
+      fpInit = false;
+      if (olharLivre || curvaOn) camQ.slerp(lookQ, Math.min(1, 18 * dt)); // a câmera fica na mira; na curva, a nave vira e se alinha com ela
+      else camQ.slerp(q, Math.min(1, 10 * dt));
       tmp.set(0, 3.5, 13 + Math.min(speed * .05, 8)).applyQuaternion(camQ);
       cam.quaternion.copy(camQ); cam.position.copy(pos).add(tmp);
     }
@@ -382,7 +397,7 @@ const Jogo = (() => {
   const mDir = V(), qM = new THREE.Quaternion();
   function mirarAssistido(dt, P, alt, livre) {
     miraT = Math.max(0, miraT - dt); miraLivre = Math.max(0, miraLivre - dt);
-    if (!started || autoPilot || !(livre || hiper) || Intro.ativa()) { miraC = null; return; }
+    if (!started || autoPilot || olharLivre || curvaOn || !(livre || hiper) || Intro.ativa()) { miraC = null; return; }
     let melhor = null, melhorK = 1, melhorA = 0;
     for (const c of corpos) {
       mDir.copy(c.mesh.position).sub(pos); const d = mDir.length();
@@ -513,10 +528,14 @@ const Jogo = (() => {
         qDA.copy(qAntes).conjugate().multiply(q); yawAcc += 2 * qDA.y; pitchAcc += 2 * qDA.x;
       }
     }
-    if (keys.KeyA || keys.ArrowLeft) yaw(1.6 * kf * dt);
-    if (keys.KeyD || keys.ArrowRight) yaw(-1.6 * kf * dt);
-    if (keys.KeyW || keys.ArrowUp) pitch(-1.2 * kf * dt);
-    if (keys.KeyS || keys.ArrowDown) pitch(1.2 * kf * dt);
+    const kL = keys.KeyA || keys.ArrowLeft, kR = keys.KeyD || keys.ArrowRight, kU = keys.KeyW || keys.ArrowUp, kD = keys.KeyS || keys.ArrowDown;
+    if (olharLivre || curvaOn) girarVista(((kL ? 1 : 0) - (kR ? 1 : 0)) * 1.6 * dt, ((kD ? 1 : 0) - (kU ? 1 : 0)) * 1.2 * dt);
+    else {
+      if (kL) yaw(1.6 * kf * dt);
+      if (kR) yaw(-1.6 * kf * dt);
+      if (kU) pitch(-1.2 * kf * dt);
+      if (kD) pitch(1.2 * kf * dt);
+    }
     const boostManual = !!(keys.Space || keys.ShiftLeft || keys.ShiftRight || mouseR || tb), turbo = Boosts.tem('turbo');
     let boost = boostManual || turbo;
     if (autoBrakeT > 0) {
@@ -538,6 +557,33 @@ const Jogo = (() => {
       speed < (livre ? Config.velMaxEspaco : Config.velMax) * .9 &&
       pos.distanceTo(Aneis.lista[0].p) > 900) boost = true;
     else if (autoPilot && started && !hiper && !autoTravel && !zonaOn && alt > zonaDe(P) * .7) boost = true; // descendo até a zona: sem dobra (só viaja com autoTravel)
+    {
+      const solto = started && !hiper && livre && !boost && !autoPilot && !Intro.ativa();
+      if (solto && !olharLivre) { // entrou no olhar livre: a vista parte de onde a câmera já está
+        olharLivre = true; curvaOn = false;
+        if (cfg.fp) lookQ.copy(fpInit ? fpQ : q); else lookQ.copy(camQ);
+        if (t - avisoLivreT > 25000) { avisoLivreT = t; Boosts.mostrar('olhar livre · relógio parado · segure o foguete para ir aonde olha'); }
+      } else if (!solto && olharLivre) { // saiu: com o propulsor, curva até onde olhava
+        olharLivre = false;
+        curvaDir.set(0, 0, -1).applyQuaternion(lookQ); curvaUp.set(0, 1, 0).applyQuaternion(lookQ);
+        curvaOn = boost && !autoPilot && curvaDir.dot(nose) < .9995; curvaT = 0;
+        camQ.copy(lookQ); if (cfg.fp) { fpQ.copy(lookQ); fpW.set(0, 0, 0); fpInit = true; }
+      }
+    }
+    if (curvaOn) { // curva espacial: giro começa manso, ganha ritmo e assenta no fim; as asas inclinam na curva
+      if (hiper && !boost) curvaOn = false;
+      olhar(curvaDir, curvaUp, qd);
+      const ang = 2 * Math.acos(Math.min(1, Math.abs(q.dot(qd))));
+      curvaAng = ang;
+      if (ang < .01 || !curvaOn) curvaOn = false;
+      else {
+        curvaT += dt;
+        const w = Math.min(1.7, .45 + ang * 1.5) * Utils.suave(0, .45, curvaT); // rad/s
+        const qAntC = qCv.copy(q);
+        q.slerp(qd, Math.min(1, w * dt / ang)).normalize();
+        qDA.copy(qAntC).conjugate().multiply(q); yawAcc += 2 * qDA.y; pitchAcc += 2 * qDA.x;
+      }
+    }
     infl = travado ? 0 : 1 - Utils.suave(P.R * .8, P.R * 2.5, alt);
     if (dt > 0 && infl > 0) {
       // Gravidade como alinhamento: gira o foguete junto com a curvatura do mundo (contorna o globo)...
@@ -552,7 +598,7 @@ const Jogo = (() => {
     info.rho = P.rho0 * Math.exp(-alt / (P.H * 4)); info.cor = P.sky; info.terra = P === terra; info.up.copy(radial); info.dip = Math.acos(Utils.clamp(P.R / (P.R + alt), 0, 1)); // inclinação do horizonte real (planeta curvo)
     const esp = Espaco.atualizar(dt, pos.x, pos.z, P === terra ? alt / Config.bloco : 1e5, 0, t, info);
     espDia = esp.dia;
-    boostSeg = (boost && livre && !hiper && (!autoPilot || autoTravel)) ? boostSeg + dt : 0;
+    boostSeg = (boost && livre && !hiper && !(curvaOn && curvaAng > .2) && (!autoPilot || autoTravel)) ? boostSeg + dt : 0; // a dobra só carrega depois que a curva alinha
     if (!hiper && boost && livre && boostSeg >= Config.warpCarga) { hiper = true; speed = Math.max(speed, 400); AudioFX.warpIn(); elFlash.style.opacity = .6; Boosts.mostrar('hipervelocidade'); }
     const cancelarDobra = autoCancelWarp;
     const cz = Cosmos.atualizar(dt, t, { pos, dir: nose, camPos: cam.position, boost, boostSeg, cancelar: cancelarDobra, altM: 0, hiper, vel: speed, dia: esp.dia });
@@ -564,7 +610,7 @@ const Jogo = (() => {
     }
     travado = hiper; pousado = false;
     mirarAssistido(dt, P, alt, livre);
-    if (started && !hiper) { // relógio: cada anel dá tempo; sem tempo, recomeça
+    if (started && !hiper && !(livre && !boost)) { // relógio: cada anel dá tempo; sem tempo, recomeça (no espaço sem o propulsor ele para)
       timer -= dt * (1 + sunHeat * 1.6) * Fenomenos.fx.dil; impT -= dt; comboT = Math.max(0, comboT - dt * Fenomenos.fx.dil); if (!comboT) combo = 0;
       if (timer < 8 && timer > 0) { tickT -= dt; if (tickT <= 0) { tickT = timer < 4 ? .4 : .8; AudioFX.tick(); Feedback.tique(timer < 4); } }
       if (timer <= 0) fim();
@@ -786,6 +832,6 @@ const Jogo = (() => {
   }
   requestAnimationFrame(frame);
   // estado para testes automáticos (somente leitura, exceto forçar a viagem do piloto)
-  const _dbg = v => { if (v && v.viajar) { autoTravel = true; autoViagemT = 0; } return { autoPilot, autoTravel, alvo: autoTarget && autoTarget.nome, autoPegos, hiper, alt: Math.round(alt), P: Pprev && Pprev.nome, speed: Math.round(speed), count, zonaOn, aneis: Aneis.lista.length }; };
+  const _dbg = v => { if (v && v.viajar) { autoTravel = true; autoViagemT = 0; } return { autoPilot, autoTravel, alvo: autoTarget && autoTarget.nome, autoPegos, hiper, alt: Math.round(alt), P: Pprev && Pprev.nome, speed: Math.round(speed), count, zonaOn, aneis: Aneis.lista.length, timer: +timer.toFixed(2), olharLivre, curvaOn, noseLook: +nose.dot(tmp3.set(0, 0, -1).applyQuaternion(lookQ)).toFixed(4) }; };
   return { pos, vel, bonus, _dbg };
 })();
