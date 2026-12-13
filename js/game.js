@@ -60,7 +60,8 @@ const Jogo = (() => {
   let espDia = 0, fpInit = false, turb = 0, bumpT = 3, bumpV = 0, lagYaw = 0, lagPitch = 0, rollS = 0, tTurb = 0;
   const STORM = { 'Júpiter': 1, Netuno: 1, 'Vênus': .8, Urano: .6, Saturno: .5, Marte: .55, Sol: .7, Terra: .12 };
   let miraC = null, miraT = 0, miraLivre = 0; // mira assistida: corpo na frente do nariz, tempo da "travadinha", trava só depois de soltar
-  let cleanMode = false, autoPilot = false, autoTravel = false, autoTravelT = 0, autoPegos = 0, autoZonaT = 0, autoViagemT = 0, autoTarget = null, autoLivre = false, autoBrakeT = 0, autoCancelWarp = false;
+  let cleanMode = false, autoPilot = false, autoTravel = false, autoTravelT = 0, autoPegos = 0, autoZonaT = 0, autoViagemT = 0, autoTarget = null, autoLivre = false, autoBrakeT = 0, autoCancelWarp = false, autoAnelT = 0, autoAnelR = null, autoApertado = false, autoPouco = false;
+  const autoVisitas = new Map(); // quantas vezes o piloto já passou por cada mundo nesta partida (prefere os novos)
   const info = { rho: 1, up: V(), cor: terra.sky, terra: true };
   const setT = (el, t) => { if (el._t !== t) { el._t = t; el.textContent = t; } }; // evita reflow do DOM quando nada mudou
   const vtmp = V(), tmp2 = V(), tmp3 = V(), rV = V(), qB2 = new THREE.Quaternion(); let fitaE = null, fitaD = null; let avisoP = null, sunHeat = 0, zonaOn = false, atrasT = 0;
@@ -163,7 +164,7 @@ const Jogo = (() => {
   function mudarPiloto() {
     if (autoPilot) { desligarPiloto(); Boosts.mostrar('piloto automático desligado'); return; }
     autoPilot = true; autoTravel = false; autoTravelT = 0; autoPegos = 0; autoZonaT = 0;
-    autoTarget = Cosmos.fixoAtual() || Cosmos.ciclar(pos); autoBrakeT = 0; autoCancelWarp = false;
+    autoTarget = Cosmos.fixoAtual() || proximoAlvo(Pprev || terra); autoBrakeT = 0; autoCancelWarp = false; autoAnelT = 0; autoPouco = false;
     atualizarBotoesModo(); Boosts.mostrar('piloto automático ligado · P desliga');
   }
   $('bc').onclick = $('bcDesk').onclick = mudarClean;
@@ -388,7 +389,22 @@ const Jogo = (() => {
   const saTg = V(), saHz = V(), saNz = V(), autoDest = V(), dvW = V(), dvP = V();
   // META do piloto automático em cada mundo: pega ao menos AUTO_META anéis antes de partir (o Sol, difícil, pede menos).
   // O relógio de desistência só corre enquanto há anéis na zona (descendo até ela não conta).
-  const AUTO_META = 20, AUTO_META_SOL = 12, AUTO_MAX = 240;
+  // A meta é longa (fica um bom tempo em cada mundo) e ele só parte com o relógio quase cheio: a viagem gasta tempo
+  // (subida, carga da dobra, descida) e chegar sem tempo era morte certa.
+  const AUTO_META = 80, AUTO_META_SOL = 48, AUTO_MAX = 900, AUTO_TEMPO_SAIDA = 32, AUTO_TEMPO_MIN = 9;
+  // PRÓXIMO DESTINO: perto ganha, mundo ainda não visitado ganha muito (dá +8 s e pontos), o Sol só de vez em quando.
+  function proximoAlvo(aqui) {
+    let melhor = null, mk = 1e300;
+    for (const d of Cosmos.destinos) {
+      if (!d.pl || d.pl === aqui) continue;
+      const dist = d.pos.distanceTo(pos); if (dist < d.chegada + 800) continue;
+      const n = autoVisitas.get(d.pl) || 0;
+      const k = dist * (1 + 2.5 * n) * (visitados.has(d.pl.nome) ? 1.6 : 1) * (d.pl.sol ? 3 : 1) * (.85 + .3 * Math.random());
+      if (k < mk) { mk = k; melhor = d; }
+    }
+    if (!melhor) return Cosmos.ciclar(pos);
+    Cosmos.fixar(melhor); return melhor;
+  }
   const zonaDe = c => Utils.clamp(c.R * 1.2, 1800, 6000); // altura onde nascem os anéis de cada mundo
   // ROTA com desvio: se a linha reta até o alvo passa perto de outro corpo (o Sol entre você e um planeta "atrás" dele),
   // mira um ponto ao lado dele, com folga, em vez de atravessá-lo. Grava em autoDest.
@@ -533,17 +549,33 @@ const Jogo = (() => {
       if (!autoTravel && !hiper) {
         if (zonaOn && Aneis.lista.length) { autoTravelT += dt; autoZonaT = 0; } else autoZonaT += dt;
         const meta = Pa.sol ? AUTO_META_SOL : AUTO_META;
-        // parte quando bate a meta; só desiste se ficar MUITO tempo na zona sem conseguir, ou se o mundo não tiver zona alcançável
+        // parte quando bate a meta E o relógio está cheio; só desiste se ficar MUITO tempo na zona sem conseguir,
+        // ou se o mundo não tiver zona alcançável
         const longe = !zonaOn && alt > zonaDe(Pa) * 1.7; // ligado no espaço aberto: não fica vagando, parte já para o destino
-        if ((autoPegos >= meta || autoTravelT > AUTO_MAX || autoZonaT > 90 || longe) && autoTarget) { autoTravel = true; autoViagemT = 0; Boosts.mostrar('piloto automático · ' + autoPegos + ' anéis aqui · rumo a ' + autoTarget.nome); }
+        const cumpriu = autoPegos >= meta || autoTravelT > AUTO_MAX;
+        if (cumpriu && timer < AUTO_TEMPO_SAIDA && zonaOn && !autoPouco) { autoPouco = true; Boosts.mostrar('piloto automático · meta batida · enchendo o relógio antes de partir'); }
+        if (((cumpriu && (timer >= AUTO_TEMPO_SAIDA || !zonaOn)) || autoZonaT > 90 || longe) && autoTarget) {
+          if (autoTarget.pl === Pa) autoTarget = proximoAlvo(Pa);
+          autoTravel = true; autoViagemT = 0; autoPouco = false; Boosts.mostrar('piloto automático · ' + autoPegos + ' anéis aqui · rumo a ' + autoTarget.nome);
+        }
+      } else if (autoTravel && !hiper && zonaOn && Aneis.lista.length && timer < AUTO_TEMPO_MIN && autoViagemT > 1) {
+        autoTravel = false; autoTravelT = 0; autoZonaT = 0; // saindo com o relógio no fim: volta a pegar anéis antes de seguir
+        Boosts.mostrar('piloto automático · pouco tempo · pegando anéis antes de seguir');
       }
-      let orientar = false, perseguindoAnel = false, subindo = false;
+      let orientar = false, perseguindoAnel = false, subindo = false; autoApertado = false;
       if (autoTravel && autoTarget) {
         rotaAuto();
         if (hiper || autoLivre) tmp.copy(autoDest).sub(pos);
         else { subindo = true; saidaDaAtmosfera(tmp); } // saída em arco, sem puxar 90° de uma vez
         orientar = true;
-      } else if (!hiper && Aneis.lista.length) { tmp.copy(Aneis.lista[0].p).sub(pos); orientar = true; perseguindoAnel = true; }
+      } else if (!hiper && Aneis.lista.length) {
+        const r0 = Aneis.lista[0]; tmp.copy(r0.p).sub(pos); orientar = true; perseguindoAnel = true;
+        if (r0 !== autoAnelR) { autoAnelR = r0; autoAnelT = 0; } else autoAnelT += dt;
+        // anel DENTRO do círculo de curva (ao lado e perto): a nave giraria em volta dele para sempre. Freia (raio menor) para entrar.
+        const dd = tmp.length(), sen = Math.sqrt(Math.max(0, 1 - Math.pow(Utils.clamp(tmp.dot(nose) / Math.max(dd, 1e-3), -1, 1), 2)));
+        autoApertado = dd < 2 * (speed / 1.5) * sen + 10;
+        if (autoAnelT > 9 && zonaOn) { autoAnelT = 0; autoAnelR = null; Aneis.recuperar(pos, nose, vel, speed); } // rodou demais atrás de um só: renova à frente
+      }
       else if (!hiper && !zonaOn && alt > zonaDe(Pa) * .7) { // chegou alto demais (Sol, gigantes): desce em espiral suave até a zona dos anéis
         tmp.copy(nose).addScaledVector(radial, -nose.dot(radial)); if (tmp.lengthSq() < 1e-4) tmp.set(radial.y, -radial.x, 0);
         tmp.normalize().multiplyScalar(.5).addScaledVector(radial, -.87).multiplyScalar(1000); orientar = true; subindo = true; // (×1000: o teste abaixo ignora vetores curtos)
@@ -551,7 +583,7 @@ const Jogo = (() => {
       if (orientar && tmp.lengthSq() > 1) {
         tmp.normalize();
         // Não inverte a nave para perseguir um anel que já ficou para trás.
-        if (!perseguindoAnel || nose.dot(tmp) > .28) {
+        if (!perseguindoAnel || nose.dot(tmp) > -.2) {
           olhar(tmp, radial.lengthSq() > .5 ? radial : Ya, qd);
           // limite de giro (rad/s): curva suave e natural em vez de chicote
           const ang = 2 * Math.acos(Math.min(1, Math.abs(q.dot(qd)))), lim = (subindo ? .75 : hiper ? 1.6 : 1.5) * dt;
@@ -587,9 +619,10 @@ const Jogo = (() => {
     const livre = rho < .01 && alt > Math.max(700, Math.min(P.R * .25, 1800));
     autoLivre = livre;
     if (autoPilot && autoTravel && started) boost = true;
+    else if (autoPilot && started && !hiper && autoApertado) { boost = false; speed += (45 - speed) * Math.min(1, 2.5 * dt); } // anel apertado: freia para fechar a curva
     else if (autoPilot && started && !hiper && Aneis.lista.length &&
       speed < (livre ? Config.velMaxEspaco : Config.velMax) * .9 &&
-      pos.distanceTo(Aneis.lista[0].p) > 900) boost = true;
+      (pos.distanceTo(Aneis.lista[0].p) > 900 || speed < 90)) boost = true; // ar denso (Vênus...) segura a nave: não deixa cair abaixo de ~90
     else if (autoPilot && started && !hiper && !autoTravel && !zonaOn && alt > zonaDe(P) * .7) boost = true; // descendo até a zona: sem dobra (só viaja com autoTravel)
     {
       const solto = started && !hiper && livre && !boost && !autoPilot && !Intro.ativa();
@@ -713,7 +746,9 @@ const Jogo = (() => {
     if (autoPilot && autoTravel && !hiper && autoTarget && autoViagemT > 2) {
       const pl = autoTarget.pl, dA = pos.distanceTo(autoTarget.pos);
       if (pl ? dA - pl.R < zonaDe(pl) * 1.1 : dA < (autoTarget.chegada || 2500) + 3500) {
-        autoTravel = false; autoTravelT = 0; autoZonaT = 0; autoPegos = 0; autoTarget = Cosmos.ciclar(pos);
+        autoTravel = false; autoTravelT = 0; autoZonaT = 0; autoPegos = 0; autoPouco = false;
+        if (pl) autoVisitas.set(pl, (autoVisitas.get(pl) || 0) + 1);
+        autoTarget = proximoAlvo(pl);
         Boosts.mostrar('piloto automático · coletando anéis aqui (meta ' + ((pl && pl.sol) ? AUTO_META_SOL : AUTO_META) + ')');
       }
     }
@@ -867,6 +902,6 @@ const Jogo = (() => {
   }
   requestAnimationFrame(frame);
   // estado para testes automáticos (somente leitura, exceto forçar a viagem do piloto)
-  const _dbg = v => { if (v && v.viajar) { autoTravel = true; autoViagemT = 0; } return { autoPilot, autoTravel, alvo: autoTarget && autoTarget.nome, autoPegos, hiper, alt: Math.round(alt), P: Pprev && Pprev.nome, speed: Math.round(speed), count, zonaOn, aneis: Aneis.lista.length, timer: +timer.toFixed(2), olharLivre, curvaOn, noseLook: +nose.dot(tmp3.set(0, 0, -1).applyQuaternion(lookQ)).toFixed(4) }; };
+  const _dbg = v => { if (v && v.viajar) { autoTravel = true; autoViagemT = 0; } if (v && v.pegos) autoPegos = v.pegos; if (v && v.timer) timer = v.timer; return { autoPilot, autoTravel, alvo: autoTarget && autoTarget.nome, autoPegos, hiper, alt: Math.round(alt), P: Pprev && Pprev.nome, speed: Math.round(speed), count, zonaOn, aneis: Aneis.lista.length, timer: +timer.toFixed(2), olharLivre, curvaOn, anelT: +autoAnelT.toFixed(1), apertado: autoApertado, noseLook: +nose.dot(tmp3.set(0, 0, -1).applyQuaternion(lookQ)).toFixed(4) }; };
   return { pos, vel, bonus, _dbg };
 })();
