@@ -686,7 +686,17 @@ const Jogo = (() => {
     if (hiper) { // VIAGEM LIVRE: você pilota; o limite de velocidade cai com a distância ao chão (freio automático)
       const vLim = Utils.clamp(alt * 3, 240, Config.warpVel); // longe de tudo chega à velocidade da dobra; perto de um mundo freia sozinho
       // só acelera ENQUANTO o propulsor está apertado; soltou, a nave freia rápido e suave até a velocidade normal
-      if (boost) speed = Math.min(speed * Math.exp(3 * dt), vLim); else speed = Math.min(speed * Math.exp(-5 * dt), vLim);
+      // ABAIXO DA LUZ vale a relatividade: o motor empurra a RAPIDEZ (φ) em ritmo constante e a velocidade é c·tanh(φ),
+      // então ela chega cada vez mais devagar perto de c e nunca passa. Em 0,995c liga a DOBRA ESPACIAL (tecnologia
+      // fictícia: a bolha move o espaço, por isso dentro dela não há dilatação nem limite de c).
+      const C = Config.cLuz;
+      if (boost) {
+        if (speed < C * .995) {
+          const fi = Math.atanh(Math.min(speed / C, .9999)) + .9 * dt;
+          speed = Math.min(C * Math.tanh(fi), vLim);
+          if (speed >= C * .99499 && vLim > C * 1.05) { speed = C * 1.05; elFlash.style.opacity = .55; AudioFX.warpIn(); Boosts.mostrar('DOBRA ESPACIAL · acima da luz'); }
+        } else speed = Math.min(speed * Math.exp(3 * dt), vLim);
+      } else speed = Math.min(speed * Math.exp(-5 * dt), vLim);
       pos.addScaledVector(nose, speed * dt);
       if (alt < Math.max(500, Math.min(P.R * .2, 1500)) || keys.KeyX || (!boost && speed < 400)) { // chegou perto de um mundo (ou X): sai da hipervelocidade
         hiper = false; speed = Math.min(speed, 220); AudioFX.warpOut(); elFlash.style.opacity = boost ? .5 : .25;
@@ -820,9 +830,13 @@ const Jogo = (() => {
       if (!cfg.fp) Heroi.atualizar(Terreno.eu, hiper ? 1.8 : boost ? 1.3 : .3 + Utils.clamp(speed / 160, 0, .45), t * .001, Terreno.eu.quaternion, true, calor); else Heroi.ocultar();
     }
     Feedback.seq(count % Config.aneisParaBoost, Config.aneisParaBoost, combo); rV.set(1, 0, 0).applyQuaternion(cam.quaternion); Feedback.vento(Aneis.ventoF, vtmp.dot(rV));
-    cam.fov += ((hiper ? 100 : 70 + (speed - 24) * .22 + (cfg.fp ? 12 : 0) + Fenomenos.fx.esticar * 14) - cam.fov) * Math.min(1, 3 * dt); cam.updateProjectionMatrix();
+    cam.fov += ((hiper ? (speed < Config.cLuz ? 78 : 100) : 70 + (speed - 24) * .22 + (cfg.fp ? 12 : 0) + Fenomenos.fx.esticar * 14) - cam.fov) * Math.min(1, 3 * dt); cam.updateProjectionMatrix();
     // HUD
-    if (hiper) { setT($('sp'), (speed / Config.warpVel).toFixed(1) + 'c'); setT($('un'), 'luz'); }
+    if (hiper) { // abaixo da luz: fração de c e o fator de Lorentz γ; acima: múltiplos da luz na dobra
+      const C = Config.cLuz, b = speed / C;
+      if (b < 1) { setT($('sp'), b.toFixed(b > .9 ? 3 : 2).replace('.', ',') + 'c'); setT($('un'), 'γ ' + (1 / Math.sqrt(1 - b * b)).toFixed(b > .99 ? 1 : 2).replace('.', ',')); }
+      else { setT($('sp'), (b >= 10 ? Math.round(b) : b.toFixed(1).replace('.', ',')) + '×'); setT($('un'), 'luz · dobra'); }
+    }
     else { setT($('sp'), Math.round(speed * 3.6 / 1.5)); setT($('un'), 'km/h'); }
     setT($('al'), Math.round(alt));
     const eT = $('tempo'); setT(eT, '⏱ ' + Math.max(0, timer).toFixed(0) + 's' + (combo > 1 ? '  ×' + combo : '')); eT.style.color = timer < 8 ? '#ff6a5a' : '#fff';
@@ -839,7 +853,7 @@ const Jogo = (() => {
     if (atualizarRadar(P, alt, livre, al)) mira.style.display = 'none'; // no espaço o radar já marca o alvo
     if (cfg.fp) { // cockpit: instrumentos, HUD e vidro reagem ao estado do voo
       const emDobra = hiper, carregando = !hiper && cargaAtual > 0, cl = Clima.nivel();
-      cabSt.fp = true; cabSt.clean = cleanMode; cabSt.speed = speed; cabSt.vel = hiper ? (speed / Config.warpVel).toFixed(1) : Math.round(speed * 3.6 / 1.5);
+      cabSt.fp = true; cabSt.clean = cleanMode; cabSt.speed = speed; cabSt.vel = hiper ? (speed < Config.cLuz ? (speed / Config.cLuz).toFixed(2) : (speed / Config.cLuz).toFixed(speed >= Config.cLuz * 10 ? 0 : 1)) : Math.round(speed * 3.6 / 1.5);
       cabSt.hiper = hiper; cabSt.boost = boost; cabSt.carga = cargaAtual; cabSt.calor = calor; cabSt.sunHeat = sunHeat; cabSt.alt = alt; cabSt.vs = speed * nose.dot(radial);
       cabSt.perto = alt < P.R * 2.5; cabSt.pousado = pousado; cabSt.autoPilot = autoPilot; cabSt.autoTravel = autoTravel; cabSt.timer = timer;
       cabSt.chuva = cl.chuva; cabSt.neve = cl.neve; cabSt.raio = esp.clarão || 0; cabSt.dia = esp.dia; cabSt.noEspaco = esp.espacial > .5;

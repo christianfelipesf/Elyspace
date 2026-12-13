@@ -25,5 +25,6 @@ const Config = {
   empuxo: 70, arrasto: .0018, sustent: 2.2,
   terraR: 2400, kmU: 2400 / 6371,
   solR: 60000, solDist: 60000 * 215, // raio do Sol e distância Terra–Sol (1 UA do jogo)
+  cLuz: 299792.458 * (2400 / 6371), // velocidade da luz na escala do mapa (≈ 112 900 u/s): abaixo dela vale a relatividade; acima, só a dobra (ficção)
   camLonge: 200000000, // alcance da câmera: enxerga o sistema inteiro e as estrelas vizinhas
 };
