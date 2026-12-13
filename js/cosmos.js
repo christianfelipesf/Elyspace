@@ -165,7 +165,7 @@ const Cosmos = (() => {
     const pts = new THREE.Points(geo, new THREE.PointsMaterial({
       size: tamanho, sizeAttenuation: false, vertexColors: true,
       transparent: true, opacity: 0, fog: false, depthWrite: false }));
-    pts.frustumCulled = false; Relat.pronto(pts.material);
+    pts.frustumCulled = false; Relat.pronto(pts.material); Cintila.em(pts.material);
     ceuProfundo.add(pts); camadasEstrelas.push(pts);
   }
   camadaEstrelas(2200, 1.5, .35, .7, true);
@@ -640,7 +640,7 @@ const Cosmos = (() => {
     atualizarMeteoros(dt, s.camPos, vis);
     for (const nb of nebulosas) { nb.material.opacity = nb.userData.op * vis; nb.visible = vis > .02; }
     // Estrelas nítidas aparecem à noite e dominam no espaço
-    ceuProfundo.position.copy(s.camPos);
+    ceuProfundo.position.copy(s.camPos); Cintila.definir(s.hiper ? 0 : Utils.clamp((s.atm || 0) * 1.6, 0, 1), t * .001);
     for (const camada of camadasEstrelas) camada.material.opacity = vis;
 
     // Dobra espacial: segurar o foguete no espaço carrega, depois dobra

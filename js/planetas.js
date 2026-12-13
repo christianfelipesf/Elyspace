@@ -29,7 +29,7 @@ void main(){
 vec3 N=normalize(vP),V=normalize(-vW),L=normalize(uSol),Nm=N; // vW: posição relativa à câmera
 float dist=length(vW),px=max(.03,dist*.0025),ep=max(px/uR,.0003);
 vec3 q=N*2.2,Lt=normalize(L-N*dot(L,N)+1e-4),col=vec3(.5);
-float lat=abs(N.y),sh=1.,spec=0.,em=0.,h=0.,hL=0.,lights=0.,fres=0.;
+float lat=abs(N.y),sh=1.,spec=0.,em=0.,h=0.,hL=0.,lights=0.,fres=0.,acende=.5;
 if(uK<.5){
  if(uGeo>.5){Nm=normalize(vNm);h=vH;
   vec3 Pw=N*uR;float perto=1.-smoothstep(500.,5000.,dist);
@@ -77,7 +77,7 @@ if(uK<.5){
    col=mix(col,mix(vec3(.5,.49,.5),vec3(.36,.35,.37),dv),cm*.75);col=mix(col,vec3(.22,.22,.24),rua*cm);
    float bai=.2+.35*smoothstep(.3,.8,vn(Pr*.025)); // bairros: manchas largas que não serrilham
    float dots=smoothstep(.5,.8,vn(Pr*.35))*.8*w1+mix(bai,smoothstep(.55,.85,vn(Pr*.08))*.5+bai*.4,w2)*(1.-w1*.5);
-   lights=cm*(dots+rua*1.2)*(1.-agua);
+   lights=cm*(dots+rua*1.2)*(1.-agua);acende=vn(Pr*.004+3.); // cada bairro acende num momento do crepúsculo
    col=mix(col,vec3(.16,.55,.66),agua);if(agua>.5){spec=agua;fres=pow(1.-max(dot(N,V),0.),5.)*agua;}}
  }else{float m=fbm(N*3.3+7.,px*1.5);h=fbm(q,px);hL=fbm(q+Lt*ep*2.2,px);sh=1.-clamp((hL-h)/ep*uKb*.6,-.5,.5);
   if(h<uSea){col=mix(vec3(.09,.5,.62),vec3(.02,.1,.32),clamp((uSea-h)*6.,0.,1.));spec=1.;}
@@ -108,7 +108,8 @@ float night=1.-smoothstep(-.12,.2,dot(N,L)); // 0 dia .. 1 noite (pela posição
 vec3 c=col*(dif*1.12+.035)+col*(vec3(.045,.055,.09)+uAtm*.2*uAtmI)*night+uAtm*rim*(dif+night*.35)*uAtmI*.7;
 c=mix(c,(uAtm*.55+vec3(.25,.3,.35))*(dif*.9+.05),fres*.55); // reflexo do céu na água
 c+=spec*(pow(max(dot(reflect(-L,Nm),V),0.),60.)*.9+pow(max(dot(reflect(-L,Nm),V),0.),8.)*.08)*dif;c+=em*vec3(1.,.4,.1)*1.3;
-c+=lights*(1.-smoothstep(-.08,.14,nl))*vec3(1.,.78,.4)*1.5;
+float lim=-.1+acende*.26;c+=lights*(1.-smoothstep(lim-.05,lim+.02,nl))*vec3(1.,.78,.4)*1.5;
+float ter=exp(-pow((dot(N,L)-.03)/.075,2.))*uAtmI;c+=vec3(.5,.16,.05)*ter*(.25+.75*min(dot(col,vec3(.4)),1.))*.55; // linha do crepúsculo: faixa avermelhada fina nos mundos com ar
 float hz=clamp(1.-exp(-dist*uHazeK),0.,1.);hz=max(hz,pow(1.-max(dot(N,V),0.),4.)*clamp(uHazeK*16000.,0.,1.)*.85); // névoa do ar; rente ao horizonte o chão se dissolve na bruma
 c=mix(c,uHaze,hz);
 gl_FragColor=vec4(c,uVis);}`;

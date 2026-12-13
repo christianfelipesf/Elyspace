@@ -174,6 +174,15 @@ Tecla **V** alterna a visão. A cabine é desenhada numa cena própria por cima 
 - **HUD**: horizonte e escada de arfagem (perto de um mundo), retículo, velocidade, altitude e avisos (PUXE ↑, reentrada).
 - **Vidro reativo**: gotas que escorrem (para baixo devagar, para cima e para os lados em velocidade), flocos de neve que derretem, gelo nas bordas, plasma e brilho laranja na reentrada (com tremor, luz laranja na cabine e interferência nas telas), calor do Sol, reflexo do Sol com arranhões, relâmpago e riscos de luz na dobra.
 
+## Detalhes leves (revisão) — `js/detalhes.js` e outros
+Coisas baratas que quase ninguém nota de propósito, mas que fazem falta:
+- **Nave**: condensação mais forte nas pontas da asa em curva fechada no ar; o casco fica vermelho-escuro depois da reentrada e esfria em ~10 s; o motor dá um pequeno engasgo ao ligar o propulsor; o planeta abaixo reflete a cor dele na nave (azul na Terra, laranja em Marte).
+- **Sombra no chão**: voando baixo, de dia, uma sombra suave cai no chão na direção oposta ao Sol, gira com o rumo e clareia com a altura.
+- **1ª pessoa**: reflexo fraquinho das telas no vidro (à noite e no espaço); velocidade e altitude rolam até o valor; o Sol de frente "lava" o HUD.
+- **Céu e mundos**: as estrelas cintilam só dentro de uma atmosfera; subindo, o zênite vira azul-escuro antes do preto; faixa avermelhada fina na linha do crepúsculo dos mundos com ar; os bairros das cidades acendem em momentos diferentes; a poeira espacial brilha mais contra o Sol.
+- **Som e vibração**: no vácuo o motor chega abafado, pela estrutura, sem o rugido; o celular vibra ao entrar na dobra. (O tom do anel já subia com o combo e o RCS já fazia o "tic".)
+- **Fantasma do recorde**: o caminho da sua melhor partida aparece bem fraco perto do mundo onde você está. Ao bater o recorde, a partida nova vira o fantasma quando termina (salvo no navegador).
+
 ## Nave adaptável: ar e vácuo (revisão)
 - **Asas de geometria variável**: no ar a asa é a de sempre. No vácuo (pouco ar e acima de uma altitude que depende do tamanho do mundo, ou em dobra) ela varre ~29° para trás, girando no próprio plano em torno da raiz traseira, e assim se afasta do casco em vez de entrar nele. Uma "luva" fixa da mesma chapa cobre o vão da raiz, como nos caças de asa variável. Há histerese, e as luzes de navegação vão na ponta.
 - **Ailerons e flaps** se mexem nas curvas e ao subir ou descer, só no ar. Em voo lento e baixo os flaps descem para pousar.
