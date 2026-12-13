@@ -24,16 +24,16 @@ const Espaco = (() => {
   const S0 = new THREE.Vector3(Math.cos(DECL), 0, Math.sin(DECL)); // direção Terra→Sol sem a rotação do dia
   const qDia = new THREE.Quaternion().setFromAxisAngle(EIXO, .3);
   const solPos = CEN.clone().addScaledVector(S0.clone().applyQuaternion(qDia), DSOL), solPrev = solPos.clone(), solV = new THREE.Vector3();
-  const solMesh = new THREE.Mesh(new THREE.SphereGeometry(RSOL, 64, 40), new THREE.ShaderMaterial({ uniforms: { uT: Planetas.uT }, fog: false,
-    vertexShader: 'varying vec3 vP,vW;void main(){vP=position;vW=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(vW,1.);}',
+  const solMesh = new THREE.Mesh(new THREE.SphereGeometry(RSOL, 64, 40), new THREE.ShaderMaterial({ uniforms: { uT: Planetas.uT, uRel: { value: new THREE.Vector3() } }, fog: false,
+    vertexShader: 'uniform vec3 uRel;varying vec3 vP,vW;void main(){vP=position;vW=mat3(modelMatrix)*position+uRel;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
     fragmentShader: `precision highp float;uniform float uT;varying vec3 vP,vW;
 float hs(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
 float vn(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(hs(i),hs(i+vec3(1,0,0)),f.x),mix(hs(i+vec3(0,1,0)),hs(i+vec3(1,1,0)),f.x),f.y),mix(mix(hs(i+vec3(0,0,1)),hs(i+vec3(1,0,1)),f.x),mix(hs(i+vec3(0,1,1)),hs(i+vec3(1,1,1)),f.x),f.y),f.z);}
-void main(){vec3 N=normalize(vP),V=normalize(cameraPosition-vW);float t=uT*.00003;
+void main(){vec3 N=normalize(vP),V=normalize(-vW);float t=uT*.00003;
 float n=vn(N*5.+t)*.5+vn(N*14.-t*1.3)*.3+vn(N*45.+t*2.)*.2+vn(N*220.+t*3.)*.15;float mu=max(dot(N,V),0.);
 vec3 c=mix(vec3(1.,.28,.02),vec3(1.,.82,.3),smoothstep(.25,.85,n));c=mix(c,vec3(1.,.97,.8),smoothstep(.85,1.1,n)*.7);
 c=mix(c,vec3(.45,.1,0.),(1.-smoothstep(.2,.34,vn(N*7.+3.+t*.4)))*.55);c*=.6+.55*pow(mu,.45);gl_FragColor=vec4(c,1.);}` }));
-  solMesh.frustumCulled = false; solMesh.position.copy(solPos);
+  solMesh.frustumCulled = false; solMesh.position.copy(solPos); Planetas.relCam(solMesh, solMesh.material.uniforms.uRel); // sem tremida longe da origem
   const solGlow = new THREE.Sprite(new THREE.SpriteMaterial({ map: discoSol([[0, 'rgba(255,230,160,.9)'], [.15, 'rgba(255,205,120,.35)'], [.5, 'rgba(255,170,80,.08)'], [1, 'rgba(255,150,60,0)']]), fog: false, depthWrite: false, blending: THREE.AdditiveBlending }));
   
 

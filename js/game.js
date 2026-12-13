@@ -27,12 +27,12 @@ const Jogo = (() => {
   let espDia = 0, fpInit = false, turb = 0, bumpT = 3, bumpV = 0, lagYaw = 0, lagPitch = 0, rollS = 0, tTurb = 0;
   const STORM = { 'Júpiter': 1, Netuno: 1, 'Vênus': .8, Urano: .6, Saturno: .5, Marte: .55, Sol: .7, Terra: .12 };
   let miraC = null, miraT = 0, miraLivre = 0; // mira assistida: corpo na frente do nariz, tempo da "travadinha", trava só depois de soltar
-  let cleanMode = false, autoPilot = false, autoTravel = false, autoTravelT = 0, autoRingMark = 0, autoTarget = null, autoLivre = false, autoBrakeT = 0, autoCancelWarp = false;
+  let cleanMode = false, autoPilot = false, autoTravel = false, autoTravelT = 0, autoPegos = 0, autoZonaT = 0, autoViagemT = 0, autoTarget = null, autoLivre = false, autoBrakeT = 0, autoCancelWarp = false;
   const info = { rho: 1, up: V(), cor: terra.sky, terra: true };
   const setT = (el, t) => { if (el._t !== t) { el._t = t; el.textContent = t; } }; // evita reflow do DOM quando nada mudou
   const vtmp = V(), tmp2 = V(), tmp3 = V(), rV = V(), qB2 = new THREE.Quaternion(); let fitaE = null, fitaD = null; let avisoP = null, sunHeat = 0, zonaOn = false, atrasT = 0;
   // ---- preferências (salvas no aparelho)
-  const cfg = Object.assign({ giro: false, giroSens: 1, invY: false, fp: false, mudo: false, visuais: false, vibra: true },
+  const cfg = Object.assign({ fp: false, mudo: false, visuais: false, vibra: true },
     (() => { try { return JSON.parse(localStorage.getItem('elytraCfg') || '{}'); } catch (_) { return {}; } })());
   const salvarCfg = () => { try { localStorage.setItem('elytraCfg', JSON.stringify(cfg)); } catch (_) {} };
   try { best = +localStorage.getItem('elytraBest') || 0; } catch (_) {}
@@ -108,7 +108,7 @@ const Jogo = (() => {
   function mudarClean() { cleanMode = !cleanMode; atualizarBotoesModo(); }
   function desligarPiloto() {
     if (!autoPilot) return;
-    autoPilot = false; autoTravel = false; autoTravelT = 0; autoTarget = null; autoRingMark = count;
+    autoPilot = false; autoTravel = false; autoTravelT = 0; autoTarget = null; autoPegos = 0;
     autoLivre = false; boostSeg = 0; autoBrakeT = 1.5; autoCancelWarp = hiper;
     if (hiper) {
       hiper = false; travado = false; speed = Config.velBase; vel.copy(nose).multiplyScalar(speed); Pprev = null;
@@ -118,7 +118,7 @@ const Jogo = (() => {
   }
   function mudarPiloto() {
     if (autoPilot) { desligarPiloto(); Boosts.mostrar('piloto automático desligado'); return; }
-    autoPilot = true; autoTravel = false; autoTravelT = 0; autoRingMark = count;
+    autoPilot = true; autoTravel = false; autoTravelT = 0; autoPegos = 0; autoZonaT = 0;
     autoTarget = Cosmos.fixoAtual() || Cosmos.ciclar(pos); autoBrakeT = 0; autoCancelWarp = false;
     atualizarBotoesModo(); Boosts.mostrar('piloto automático ligado · P desliga');
   }
@@ -133,84 +133,22 @@ const Jogo = (() => {
   document.addEventListener('visibilitychange', () => { if (!document.hidden && started) manterTela(); AudioFX.pausar(document.hidden); }); // sair da aba: o som para e o jogo congela (o quadro não roda em aba oculta)
   addEventListener('pagehide', () => AudioFX.pausar(true)); addEventListener('pageshow', () => AudioFX.pausar(document.hidden));
   const vibra = ms => { if (Cena.coarse && cfg.vibra && navigator.vibrate) try { navigator.vibrate(ms); } catch (_) {} };
-  // ---- giroscópio: girar o celular gira a nave (como uma janela). Não precisa calibrar.
-  // Integra o ÂNGULO de cada leitura do sensor (e não a taxa por quadro): não perde giros rápidos, não depende do FPS do
-  // aparelho e a zona morta corta o ruído do sensor parado. Se o aparelho não entrega rotationRate, usa deviceorientation.
-  let gAy = 0, gAp = 0, gT = 0, gVisto = false;
-  const D2R = Math.PI / 180, DZ = .012; // zona morta ~0,7°/s
-  const angTela = () => ((((screen.orientation && typeof screen.orientation.angle === 'number') ? screen.orientation.angle : (window.orientation || 0)) % 360) + 360) % 360;
-  // beta = giro em torno do eixo x do aparelho, gamma = em torno do y (rad). Devolve [giro à esquerda, giro para cima] da TELA.
-  const mapaGiro = (b, g, ang) => ang === 90 ? [b, -g] : ang === 270 ? [-b, g] : ang === 180 ? [-g, -b] : [g, b];
-  function somaGiro(b, g, dt) {
-    const m = mapaGiro(b, g, angTela()), lim = DZ * dt; // lim: zona morta em ângulo desta leitura
-    if (Math.abs(m[0]) > lim) gAy += m[0]; if (Math.abs(m[1]) > lim) gAp += m[1]; gVisto = true;
-  }
-  const onMotion = e => {
-    if (oVisto) return; // a atitude absoluta tem prioridade; a taxa só serve de reserva
-    const r = e.rotationRate; if (!r || (r.beta == null && r.gamma == null && r.alpha == null)) return;
-    const agora = performance.now(); let dt = gT ? (agora - gT) / 1000 : 0; gT = agora;
-    if (dt <= 0 || dt > .1) dt = e.interval ? (e.interval > 1 ? e.interval / 1000 : e.interval) : .016;
-    somaGiro((+r.beta || 0) * D2R * dt, (+r.gamma || 0) * D2R * dt, dt);
-  };
-  // Atitude absoluta (deviceorientation): a direção para onde a TRASEIRA do aparelho aponta vira rumo (esquerda/direita) e
-  // elevação (cima/baixo) no mundo. É o mesmo cálculo do DeviceOrientationControls do three.js, igual no Android e no iOS,
-  // e não depende de qual eixo do rotationRate cada navegador chama de beta/gamma (era isso que travava o cima/baixo).
-  const qA = new THREE.Quaternion(), qZ0 = new THREE.Quaternion(), zee = new THREE.Vector3(0, 0, 1), fwd = new THREE.Vector3(), eO = new THREE.Euler(),
-    qO1 = new THREE.Quaternion(-Math.SQRT1_2, 0, 0, Math.SQRT1_2);
-  let hRef = 0, eRef = 0, oRef = false, angAnt = -1, oVisto = false;
-  const wrapPi = a => a - 2 * Math.PI * Math.floor((a + Math.PI) / (2 * Math.PI));
-  const onOri = e => {
-    if (e.beta == null || e.gamma == null) return;
-    if (!oVisto) { oVisto = true; gAy = gAp = 0; }
-    const ang = angTela();
-    eO.set(e.beta * D2R, (e.alpha || 0) * D2R, -e.gamma * D2R, 'YXZ');
-    qA.setFromEuler(eO).multiply(qO1).multiply(qZ0.setFromAxisAngle(zee, -ang * D2R));
-    fwd.set(0, 0, -1).applyQuaternion(qA);
-    const hd = Math.atan2(-fwd.x, -fwd.z), el = Math.asin(Utils.clamp(fwd.y, -1, 1));
-    if (!oRef || ang !== angAnt) { hRef = hd; eRef = el; oRef = true; angAnt = ang; return; }
-    const th = .0012; // ~0,07°: filtra o ruído do sensor sem perder giros lentos (a referência só avança quando passa disso)
-    let dH = wrapPi(hd - hRef); const dE = el - eRef;
-    if (Math.abs(fwd.y) > .94) hRef = hd; // olhando quase reto para cima/baixo o rumo é instável: não gira por ele
-    else if (Math.abs(dH) > th) { gAy += dH; hRef = hd; }
-    if (Math.abs(dE) > th) { gAp += dE; eRef = el; }
-    gVisto = true;
-  };
-  const giroEscuta = on => { const f = on ? addEventListener : removeEventListener; f('devicemotion', onMotion); f('deviceorientation', onOri); gAy = gAp = 0; gT = 0; oRef = false; oVisto = false; };
-  document.addEventListener('visibilitychange', () => { gT = 0; oRef = false; gAy = gAp = 0; });
-  addEventListener('orientationchange', () => { oRef = false; });
-  async function giroLigar(on) {
-    if (!on) { giroEscuta(false); cfg.giro = false; return false; }
-    if (window.isSecureContext === false) { Boosts.mostrar('giroscópio só funciona em HTTPS (ou localhost)'); return false; } // o navegador bloqueia os sensores em http:// e file://
-    if (typeof DeviceMotionEvent === 'undefined' && typeof DeviceOrientationEvent === 'undefined') { Boosts.mostrar('giroscópio indisponível neste aparelho'); return false; }
-    try {
-      const pedir = typeof DeviceMotionEvent !== 'undefined' && DeviceMotionEvent.requestPermission ? DeviceMotionEvent : typeof DeviceOrientationEvent !== 'undefined' && DeviceOrientationEvent.requestPermission ? DeviceOrientationEvent : null;
-      if (pedir && await pedir.requestPermission() !== 'granted') { Boosts.mostrar('permissão do giroscópio negada'); return false; } // iPhone/iPad: precisa de um toque
-    } catch (_) { Boosts.mostrar('não foi possível ativar o giroscópio'); return false; }
-    gVisto = false; giroEscuta(true); cfg.giro = true;
-    setTimeout(() => { if (cfg.giro && !gVisto) Boosts.mostrar('o giroscópio não respondeu — confira se o site tem permissão de "sensores de movimento" e se a aba está em foco'); }, 2500);
-    return true;
-  }
   function aplicarCfg() {
     AudioFX.mutar(cfg.mudo); Feedback.modo(true); // efeitos visuais sempre, com ou sem som
     Cabine.ligar(cfg.fp); document.body.classList.toggle('fp', cfg.fp); // layout enxuto em primeira pessoa (o cockpit mostra velocidade/local)
-    $('bs').textContent = cfg.mudo ? '🔇' : '🔊'; $('bv').classList.toggle('on', cfg.fp); $('bg').classList.toggle('on', cfg.giro);
-    $('cFp').checked = cfg.fp; $('cSom').checked = !cfg.mudo; $('cVis').checked = cfg.visuais; $('cGiro').checked = cfg.giro;
-    $('cSens').value = cfg.giroSens; $('cInv').checked = cfg.invY; $('cVib').checked = cfg.vibra; salvarCfg();
+    $('bs').textContent = cfg.mudo ? '🔇' : '🔊'; $('bv').classList.toggle('on', cfg.fp);
+    $('cFp').checked = cfg.fp; $('cSom').checked = !cfg.mudo; $('cVis').checked = cfg.visuais;
+    $('cVib').checked = cfg.vibra; salvarCfg();
   }
   const mudarFp = () => { cfg.fp = !cfg.fp; aplicarCfg(); Boosts.mostrar(cfg.fp ? 'primeira pessoa' : 'terceira pessoa'); };
   const mudarSom = () => { cfg.mudo = !cfg.mudo; aplicarCfg(); Boosts.mostrar(cfg.mudo ? 'sem som' : 'som ligado'); };
-  const mudarGiro = async () => { const ok = await giroLigar(!cfg.giro); if (ok) Boosts.mostrar('giroscópio ligado'); aplicarCfg(); };
   const opcoes = on => { $('cfg').style.display = on ? 'flex' : 'none'; if (on) { try { document.exitPointerLock(); } catch (_) {} } };
-  $('bv').onclick = mudarFp; $('bs').onclick = mudarSom; $('bg').onclick = mudarGiro; $('bo').onclick = () => opcoes($('cfg').style.display === 'none');
+  $('bv').onclick = mudarFp; $('bs').onclick = mudarSom; $('bo').onclick = () => opcoes($('cfg').style.display === 'none');
   $('cFecha').onclick = () => opcoes(false);
   $('cFp').onchange = e => { cfg.fp = e.target.checked; aplicarCfg(); };
   $('cSom').onchange = e => { cfg.mudo = !e.target.checked; aplicarCfg(); };
   $('cVis').onchange = e => { cfg.visuais = e.target.checked; aplicarCfg(); };
-  $('cGiro').onchange = async e => { await giroLigar(e.target.checked); aplicarCfg(); };
-  $('cSens').oninput = e => { cfg.giroSens = +e.target.value; salvarCfg(); };
-  $('cInv').onchange = e => { cfg.invY = e.target.checked; aplicarCfg(); };
   $('cVib').onchange = e => { cfg.vibra = e.target.checked; aplicarCfg(); };
-  if (cfg.giro) { const ios = (typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function') || (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function'); if (ios) cfg.giro = false; else giroEscuta(true); }
   aplicarCfg();
   // início: o toque dispara a vinheta de decolagem (Intro); ao terminar, o jogo começa de verdade
   const iniciar = () => {
@@ -368,7 +306,7 @@ const Jogo = (() => {
   }
   function aoAtravessar(r, frac) {
     const nivel0 = Math.floor(count / 10), tr = r.tier, pts = Math.round(Aneis.PTS[tr] * Boosts.usarX2() * Fenomenos.fx.aneis), antes = count, perfeito = frac < .12; // centro de verdade: raro
-    combo = comboT > 0 ? combo + 1 : 1; comboT = 5;
+    combo = comboT > 0 ? combo + 1 : 1; comboT = 5; if (autoPilot) autoPegos++;
     timer = Math.min(40, timer + Math.max(2.5, 6 - nivel0 * .35) * (1 + .3 * tr) + (perfeito ? 1.5 : 0)); // anel difícil dá mais tempo; no centro, mais ainda
     count += pts + (combo % 5 === 0 ? 1 : 0) + (perfeito ? 1 : 0);
     vibra(perfeito ? 35 : 18); Feedback.acerto(Aneis.CSS[tr], pts + (perfeito ? 1 : 0), perfeito, combo);
@@ -399,10 +337,34 @@ const Jogo = (() => {
   }
   // Direção de subida do piloto automático: começa rasa, vai ficando íngreme com a altitude e só perto do
   // espaço mistura com a direção do alvo. Mantém o rumo atual no começo e as asas sempre niveladas.
-  const saTg = V(), saHz = V(), saNz = V();
+  const saTg = V(), saHz = V(), saNz = V(), autoDest = V(), dvW = V(), dvP = V();
+  // META do piloto automático em cada mundo: pega ao menos AUTO_META anéis antes de partir (o Sol, difícil, pede menos).
+  // O relógio de desistência só corre enquanto há anéis na zona (descendo até ela não conta).
+  const AUTO_META = 20, AUTO_META_SOL = 12, AUTO_MAX = 240;
+  const zonaDe = c => Utils.clamp(c.R * 1.2, 1800, 6000); // altura onde nascem os anéis de cada mundo
+  // ROTA com desvio: se a linha reta até o alvo passa perto de outro corpo (o Sol entre você e um planeta "atrás" dele),
+  // mira um ponto ao lado dele, com folga, em vez de atravessá-lo. Grava em autoDest.
+  function rotaAuto() {
+    autoDest.copy(autoTarget.pos);
+    let melhorT = 1e30;
+    const L = tmp2.copy(autoTarget.pos).sub(pos).length(); if (L < 1) return;
+    tmp2.multiplyScalar(1 / L);
+    for (const c of corpos) {
+      if (c === autoTarget.pl || c.mesh.position === autoTarget.pos) continue;
+      dvW.copy(c.mesh.position).sub(pos); const tt = dvW.dot(tmp2);
+      const folga = c.R * 1.3 + 2500;
+      if (tt < -folga || tt > L || tt > melhorT) continue;
+      dvP.copy(dvW).addScaledVector(tmp2, -tt); let d = dvP.length();
+      if (d >= folga) continue;
+      if (d < 1e-3) { dvP.set(tmp2.y, -tmp2.x, 0); if (dvP.lengthSq() < 1e-6) dvP.set(0, tmp2.z, -tmp2.y); d = 0; }
+      dvP.normalize(); melhorT = tt;
+      autoDest.copy(c.mesh.position).addScaledVector(dvP, -folga * 1.25); // contorna pelo lado em que já está
+      if (tt < 0) autoDest.addScaledVector(tmp2, folga); // já passando por ele: segue tangente e para a frente
+    }
+  }
   function saidaDaAtmosfera(out) {
     const P = Pprev || terra, thr = Math.max(700, Math.min(P.R * .25, 1800)), h = Utils.clamp(alt / thr, 0, 1);
-    saTg.copy(autoTarget.pos).sub(pos).normalize();
+    saTg.copy(autoDest).sub(pos).normalize();
     saHz.copy(saTg).addScaledVector(radial, -saTg.dot(radial));
     saNz.copy(nose).addScaledVector(radial, -nose.dot(radial));
     if (saNz.lengthSq() < 1e-4) saNz.copy(saHz);
@@ -519,16 +481,24 @@ const Jogo = (() => {
     const kf = (travado ? .45 : 1) * (miraT > 0 ? .35 : 1); // em hipervelocidade a mira fica mais mansa; ao travar num planeta, mais ainda
     nose.set(0, 0, -1).applyQuaternion(q);
     if (autoPilot && started) {
+      const Pa = Pprev || terra;
       if (!autoTravel && !hiper) {
-        autoTravelT += dt;
-        if ((count - autoRingMark >= 12 || autoTravelT > 55) && autoTarget) autoTravel = true;
+        if (zonaOn && Aneis.lista.length) { autoTravelT += dt; autoZonaT = 0; } else autoZonaT += dt;
+        const meta = Pa.sol ? AUTO_META_SOL : AUTO_META;
+        // parte quando bate a meta; só desiste se ficar MUITO tempo na zona sem conseguir, ou se o mundo não tiver zona alcançável
+        if ((autoPegos >= meta || autoTravelT > AUTO_MAX || autoZonaT > 90) && autoTarget) { autoTravel = true; autoViagemT = 0; Boosts.mostrar('piloto automático · ' + autoPegos + ' anéis aqui · rumo a ' + autoTarget.nome); }
       }
       let orientar = false, perseguindoAnel = false, subindo = false;
       if (autoTravel && autoTarget) {
-        if (hiper || autoLivre) tmp.copy(autoTarget.pos).sub(pos);
+        rotaAuto();
+        if (hiper || autoLivre) tmp.copy(autoDest).sub(pos);
         else { subindo = true; saidaDaAtmosfera(tmp); } // saída em arco, sem puxar 90° de uma vez
         orientar = true;
       } else if (!hiper && Aneis.lista.length) { tmp.copy(Aneis.lista[0].p).sub(pos); orientar = true; perseguindoAnel = true; }
+      else if (!hiper && !zonaOn && alt > zonaDe(Pa) * .7) { // chegou alto demais (Sol, gigantes): desce em espiral suave até a zona dos anéis
+        tmp.copy(nose).addScaledVector(radial, -nose.dot(radial)); if (tmp.lengthSq() < 1e-4) tmp.set(radial.y, -radial.x, 0);
+        tmp.normalize().multiplyScalar(.75).addScaledVector(radial, -.66); orientar = true; subindo = true;
+      }
       if (orientar && tmp.lengthSq() > 1) {
         tmp.normalize();
         // Não inverte a nave para perseguir um anel que já ficou para trás.
@@ -547,10 +517,6 @@ const Jogo = (() => {
     if (keys.KeyD || keys.ArrowRight) yaw(-1.6 * kf * dt);
     if (keys.KeyW || keys.ArrowUp) pitch(-1.2 * kf * dt);
     if (keys.KeyS || keys.ArrowDown) pitch(1.2 * kf * dt);
-    if (cfg.giro && started) { // consome o ângulo acumulado desde o quadro anterior
-      const my = Utils.clamp(gAy, -.25, .25), mp = Utils.clamp(gAp, -.25, .25), f = 1.5 * cfg.giroSens * kf; gAy = gAp = 0;
-      if (my) yaw(my * f); if (mp) pitch(mp * f * (cfg.invY ? -1 : 1));
-    } else gAy = gAp = 0;
     const boostManual = !!(keys.Space || keys.ShiftLeft || keys.ShiftRight || mouseR || tb), turbo = Boosts.tem('turbo');
     let boost = boostManual || turbo;
     if (autoBrakeT > 0) {
@@ -571,6 +537,7 @@ const Jogo = (() => {
     else if (autoPilot && started && !hiper && Aneis.lista.length &&
       speed < (livre ? Config.velMaxEspaco : Config.velMax) * .9 &&
       pos.distanceTo(Aneis.lista[0].p) > 900) boost = true;
+    else if (autoPilot && started && !hiper && !autoTravel && !zonaOn && alt > zonaDe(P) * .7) boost = true; // descendo até a zona: sem dobra (só viaja com autoTravel)
     infl = travado ? 0 : 1 - Utils.suave(P.R * .8, P.R * 2.5, alt);
     if (dt > 0 && infl > 0) {
       // Gravidade como alinhamento: gira o foguete junto com a curvatura do mundo (contorna o globo)...
@@ -661,8 +628,13 @@ const Jogo = (() => {
       if (fen.drena) { if (Boosts.consumirEscudo()) Boosts.mostrar('RADIAÇÃO DRENOU O ESCUDO'); else if (count > 0) { count--; $('n').textContent = count; Boosts.mostrar('radiação · -1 ponto'); } }
       if (fen.bonus) bonus(fen.bonus.txt, fen.bonus.n);
     }
-    if (autoPilot && autoTravel && !hiper && autoTarget && autoTravelT > 8 && pos.distanceTo(autoTarget.pos) < (autoTarget.chegada || 2500) + 3500) {
-      autoTravel = false; autoTravelT = 0; autoRingMark = count; autoTarget = Cosmos.ciclar(pos);
+    if (autoPilot && autoTravel) autoViagemT += dt;
+    if (autoPilot && autoTravel && !hiper && autoTarget && autoViagemT > 2) {
+      const pl = autoTarget.pl, dA = pos.distanceTo(autoTarget.pos);
+      if (pl ? dA - pl.R < zonaDe(pl) * 1.1 : dA < (autoTarget.chegada || 2500) + 3500) {
+        autoTravel = false; autoTravelT = 0; autoZonaT = 0; autoPegos = 0; autoTarget = Cosmos.ciclar(pos);
+        Boosts.mostrar('piloto automático · coletando anéis aqui (meta ' + ((pl && pl.sol) ? AUTO_META_SOL : AUTO_META) + ')');
+      }
     }
     vel.copy(nose).multiplyScalar(speed);
     // fogo de reentrada: só mergulho rápido dentro do ar
@@ -710,7 +682,7 @@ const Jogo = (() => {
         const dN = tmp.copy(pos).sub(r.p).dot(r.d), dP = tmp2.copy(prev).sub(r.p).add(r.dp).dot(r.d);
         if ((dP < 0) !== (dN < 0)) {
           const f = dP / (dP - dN), dist = tmp.copy(prev).sub(tmp2.copy(r.p).sub(r.dp)).lerp(tmp3.copy(pos).sub(r.p), f).length(), raio = RR * Aneis.raioFator(r, nose) * (Boosts.tem('ima') ? 1.8 : 1);
-          if (dist < raio) { if (r.aberto) aoAtravessar(r, dist / raio); else errou('ANEL FECHADO · -2s', 2, r); }
+          if (dist < raio) { if (r.aberto || autoPilot) aoAtravessar(r, dist / raio); else errou('ANEL FECHADO · -2s', 2, r); }
           else errou('PASSOU BATIDO · anéis renovados', 0, r);
         } else { // ficou para trás sem cruzar (curva larga, meia-volta): também conta como errado, sem precisar voltar
           tmp.copy(r.p).sub(pos); const dd = tmp.length();
@@ -813,5 +785,7 @@ const Jogo = (() => {
     if (cfg.fp && !Intro.ativa()) Cabine.desenhar();
   }
   requestAnimationFrame(frame);
-  return { pos, vel, bonus };
+  // estado para testes automáticos (somente leitura, exceto forçar a viagem do piloto)
+  const _dbg = v => { if (v && v.viajar) { autoTravel = true; autoViagemT = 0; } return { autoPilot, autoTravel, alvo: autoTarget && autoTarget.nome, autoPegos, hiper, alt: Math.round(alt), P: Pprev && Pprev.nome, speed: Math.round(speed), count, zonaOn, aneis: Aneis.lista.length }; };
+  return { pos, vel, bonus, _dbg };
 })();

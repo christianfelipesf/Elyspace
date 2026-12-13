@@ -20,7 +20,7 @@ Abrir o `index.html` direto (`file://`) também funciona, mas ícones e manifest
 
 | Ação | Computador | Celular |
 |---|---|---|
-| Apontar a nave | Mouse (trava o cursor) ou WASD | Arrastar um dedo na tela, ou **giroscópio** (⟲) |
+| Apontar a nave | Mouse (trava o cursor) ou WASD | Arrastar um dedo na tela |
 | Foguete / hipervelocidade | `Espaço` (segure 1 s no espaço) | Segurar **▲** |
 | Mirar alvo da dobra | `T` | **⌖** |
 | Reiniciar | `R` | **↺** |
@@ -34,9 +34,6 @@ Abrir o `index.html` direto (`file://`) também funciona, mas ícones e manifest
 | Tela cheia | — | **⛶** |
 
 No celular um dedo mira e o outro segura o foguete (os toques são independentes). O celular vibra ao passar nos anéis (dá para desligar nas opções). As preferências ficam salvas no aparelho.
-
-### Giroscópio (celular)
-Ative em **⟲** ou nas opções. Girar o aparelho gira a nave, como uma janela: virar para os lados faz curva, inclinar o topo para cima/baixo sobe/desce. Usa a orientação absoluta do aparelho (rumo e elevação para onde a traseira aponta), igual no Android e no iOS, então inclinar para cima/baixo e virar para os lados funcionam juntos e não precisa calibrar (a taxa de rotação só é usada se o aparelho não tiver orientação). Há sensibilidade e "inverter vertical" nas opções. No iPhone/iPad o sistema pede permissão ao tocar no botão. O giroscópio só funciona em **HTTPS** (ou localhost).
 
 ### Indicadores visuais (sempre ligados)
 Os **indicadores visuais** aparecem sempre, com ou sem som: tremida de câmera em impactos e acertos, pulso colorido no anel ao passar (cor = dificuldade, texto só em PERFEITO raro ou marco de combo), flash vermelho nas bordas ao errar, bater ou quando o tempo está acabando (junto do "tic-tac"), bolinhas da sequência até o próximo boost com barra de combo, anel de carga da hipervelocidade e brilho na borda para o lado em que o vento empurra.
@@ -117,7 +114,10 @@ Oito bots (NOVA, KAIRO, ZEPH, LYRA, ORION, VEGA, TALOS, RAIA) com habilidade e o
 - Nuvens volumétricas: aglomerados de puffs que são esferas de verdade (ruído e luz em coordenadas do mundo), então não piscam ao girar a câmera; com crepúsculo e noite.
 - Rastros: uma fita em cada ponta de asa, amostrada em passos de tempo fixos (com interpolação entre quadros), plana no plano das asas e desenhada em coordenadas locais: não treme, não torce e some ao passar rente à câmera.
 - Terra: malha suave (sem facetas) mais fina no PC, cordilheiras com picos secundários, biomas por latitude e umidade (floresta tropical, temperada, taiga, tundra, savana, deserto), rocha nas encostas íngremes, neve nos picos, água rasa turquesa, reflexo do céu no mar e relevo fino de perto. A colisão usa exatamente a superfície desenhada.
-- Paisagem (`js/paisagem.js`): pinheiros, árvores de copa larga e rochas instanciados só perto da nave (3 chamadas de desenho), em posições fixas no planeta; sem árvores no mar, praia, rio, lago, gelo e alto das montanhas.
+- Paisagem (`js/paisagem.js`): pinheiros, árvores de copa larga, rochas e **prédios** instanciados só perto da nave (4 chamadas de desenho), em posições fixas no planeta. A árvore pega a cor do bioma do chão e usa a mesma luz e a mesma bruma do terreno; não nasce em mar, praia, rio, lago, encosta de pedra, neve nem cidade.
+- Cidades: manchas em terra baixa (um campo calculado junto com o relevo) com ruas desenhadas no chão e prédios com janelas; à noite metade das janelas acende e as ruas brilham. De longe viram as luzes de cidade do lado escuro.
+- Rios, lagos e costas sem "quadrados de água": todos os campos do relevo são contínuos (antes o rio e o lago ligavam de repente e a interpolação da malha desenhava linhas retas), e a margem ganha um contorno irregular no shader.
+- Planetas e o Sol sem tremida: longe da origem (Marte fica a ~20 milhões de u) a posição em float32 errava 1–2 u por quadro; agora o shader calcula tudo relativo à câmera (o deslocamento vem do JS em precisão dupla).
 - Planetas rochosos (Lua, Mercúrio, Marte, Ceres, Plutão, Éris): crateras em várias escalas com sombra, manchas de albedo; Marte tem vales, regiões escuras e calotas. Gigantes gasosos: faixas com turbulência, redemoinhos e tempestades. Luz suave (sem faixas de desenho animado) e mais oitavas de detalhe conforme você chega perto.
 - Escala: os diâmetros de planetas, luas e planetas-anões já estão em proporção real entre si (Terra R 2400 u = 6371 km). A nave não está na mesma escala (na vida real a Terra seria ~400 mil vezes maior que ela: sair da atmosfera levaria horas e a precisão numérica quebraria no celular).
 - Primeira pessoa opcional (`V` / 👁).
@@ -173,13 +173,18 @@ Tecla **V** alterna a visão. A cabine é desenhada numa cena própria por cima 
 - **HUD**: horizonte e escada de arfagem (perto de um mundo), retículo, velocidade, altitude e avisos (PUXE ↑, reentrada).
 - **Vidro reativo**: gotas que escorrem (para baixo devagar, para cima e para os lados em velocidade), flocos de neve que derretem, gelo nas bordas, plasma e brilho laranja na reentrada (com tremor, luz laranja na cabine e interferência nas telas), calor do Sol, reflexo do Sol com arranhões, relâmpago e riscos de luz na dobra.
 
+## Piloto automático: meta de anéis e desvio do Sol
+- Em cada mundo ele pega uma **meta de anéis** antes de partir (20; no Sol, que é difícil, 12). O relógio de desistência só corre enquanto há anéis na zona; se chegar alto demais (Sol, gigantes), desce em espiral até a faixa dos anéis.
+- **Rota com desvio**: se a linha reta até o próximo alvo passa perto de outro corpo (um planeta "atrás do Sol"), ele mira um ponto ao lado com folga e contorna, em vez de atravessar o Sol e ficar preso entrando e saindo da hipervelocidade.
+- Anéis que piscam contam como abertos no piloto automático (ele não consegue esperar a janela).
+
 ## Piloto automático ao sair da Terra
 Em vez de apontar reto para cima, a subida agora é um arco: começa rasa (~17°) mantendo o rumo, vai ficando mais íngreme com a altitude e só perto do espaço curva para o alvo. A velocidade de giro é limitada, a nave inclina nas curvas e o "para cima" atual evita o giro de rolagem perto da vertical.
 
-## Radar de anéis, modo leve e giroscópio (revisão)
+## Radar de anéis e modo leve (revisão)
 - **Radar de anéis (1ª pessoa)**: a tela esquerda virou um radar com o nariz no centro (borda = atrás de você). Mostra o próximo anel (marcado com "1", pulsando, na cor do tipo) e mais três anéis, o alvo em âmbar, distância em metros e quanto girar (◄ ► graus e ▲ ▼ graus; "● ALINHADO" quando está na mira). No HUD, colchetes pulsam sobre o anel quando ele está na janela e uma seta presa na borda da janela aponta o caminho quando está fora. A seta HTML antiga some nesse modo.
 - **Painel mais leve no celular**: o painel é só visual (nenhum elemento recebe toque). No celular, telas com textura menor, fundos pintados uma vez, lâmpadas só redesenhadas quando mudam, HUD sem brilho, vidro em resolução menor com menos partículas e luz mais simples. O redimensionamento é adiado e ignorado se o tamanho não mudou (a barra de endereço do Android disparava repintura o tempo todo). Se o jogo ainda ficar lento, a cabine reduz sozinha a cadência do HUD, do vidro e das telas.
-- **Giroscópio**: agora soma o ângulo de cada leitura do sensor em vez de aplicar a taxa por quadro (não perde giros rápidos e não depende do FPS). Zona morta contra o ruído do sensor parado, limite por quadro e reinício ao voltar para a aba. Se o aparelho não entrega `rotationRate`, usa a diferença entre orientações (`deviceorientation`), válida com o celular em pé, deitado ou inclinado.
+- **Giroscópio**: removido (não funcionava bem em todos os aparelhos); no celular a mira é pelo dedo.
 
 ## Som (áudio v2) e rádio da cabine — `js/audio.js`
 Tudo continua sintetizado em tempo real (sem arquivos). As emissões espaciais são **recriações procedurais inspiradas em gravações reais** (Voyager, Cassini, Juno, Van Allen Probes, Apollo, rádio-astronomia), não os arquivos originais.
