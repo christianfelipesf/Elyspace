@@ -516,7 +516,7 @@ const Jogo = (() => {
       if (it.perto && it.d > it.perto) mostra = false; // estação e cometas só aparecem perto da Terra
       if (it.campo && it.d === 0) mostra = false; // dentro do cinturão o aviso é o próprio cinturão
       if (!mostra) { if (it.on) { it.el.style.display = 'none'; it.on = false; } continue; }
-      tmp.copy(it.p).project(cam); let mx = tmp.x, my = tmp.y; const atras = tmp.z > 1; if (atras) { mx = -mx; my = -my; }
+      Relat.aberrar(tmp.copy(it.p), cam.position).project(cam); let mx = tmp.x, my = tmp.y; const atras = tmp.z > 1; if (atras) { mx = -mx; my = -my; } // posição aparente (aberração abaixo da luz)
       const mirado = it.corpo && it.corpo === miraC, alvo = alvoFixo && it.corpo && alvoFixo.pl === it.corpo;
       const vis = !atras && Math.abs(mx) < .96 && Math.abs(my) < .94;
       if (!vis && !mirado && !alvo && nBorda >= (peq ? 3 : 5)) { if (it.on) { it.el.style.display = 'none'; it.on = false; } continue; } // na borda só os mais próximos
@@ -683,6 +683,7 @@ const Jogo = (() => {
       if (timer <= 0) fim();
     }
     { const fc = !hiper && boost && livre ? Math.min(1, boostSeg / Config.warpCarga) : -1; AudioFX.carga(fc); Feedback.carga(fc); }
+    if (hiper) Aneis.ventoF = 0;
     if (hiper) { // VIAGEM LIVRE: você pilota; o limite de velocidade cai com a distância ao chão (freio automático)
       const vLim = Utils.clamp(alt * 3, 240, Config.warpVel); // longe de tudo chega à velocidade da dobra; perto de um mundo freia sozinho
       // só acelera ENQUANTO o propulsor está apertado; soltou, a nave freia rápido e suave até a velocidade normal
@@ -722,8 +723,9 @@ const Jogo = (() => {
       pos.addScaledVector(nose, speed * dt);
       pos.addScaledVector(P.v, dt * (1 - Utils.suave(P.R, P.R * 2.5, alt))); // acompanha o mundo em órbita
       Aneis.vento(P, t, nose, radial, vtmp); // rajadas laterais: Marte, Júpiter, Netuno...
-      if (vtmp.lengthSq() > 0) pos.addScaledVector(vtmp, dt * (1 - Utils.suave(P.R * .6, P.R * 2, alt)));
-      else Aneis.ventoF = 0;
+      const kV = 1 - Utils.suave(P.R * .6, P.R * 2, alt);
+      if (vtmp.lengthSq() > 0 && kV > .05) { pos.addScaledVector(vtmp, dt * kV); Aneis.ventoF *= Math.min(1, kV * 1.5); }
+      else Aneis.ventoF = 0; // longe do mundo não há vento (a borda lateral acendia a milhões de km do Sol)
       if (speed < 24) pos.addScaledVector(radial, -(24 - speed) * .35 * Math.exp(-alt / (P.R * .6)) * dt); // queda lenta
       // terreno: a Terra tem colinas reais; os outros são esferas
       for (const c of corpos) {
@@ -911,11 +913,11 @@ const Jogo = (() => {
     }
     Faiscas.atualizar(dt);
     Paisagem.atualizar(cam.position, terra.mesh.position, terra.R); // árvores e rochas perto da câmera
-    ren.render(scene, cam);
+    cam.updateMatrixWorld(); Relat.camara(cam); ren.render(scene, cam);
     if (cfg.fp && !Intro.ativa()) Cabine.desenhar();
   }
   requestAnimationFrame(frame);
   // estado para testes automáticos (somente leitura, exceto forçar a viagem do piloto)
-  const _dbg = v => { if (v && v.viajar) { autoTravel = true; autoViagemT = 0; } if (v && v.pegos) autoPegos = v.pegos; if (v && v.timer) timer = v.timer; return { autoPilot, autoTravel, alvo: autoTarget && autoTarget.nome, autoPegos, hiper, alt: Math.round(alt), P: Pprev && Pprev.nome, speed: Math.round(speed), count, zonaOn, aneis: Aneis.lista.length, timer: +timer.toFixed(2), olharLivre, curvaOn, anelT: +autoAnelT.toFixed(1), apertado: autoApertado, noseLook: +nose.dot(tmp3.set(0, 0, -1).applyQuaternion(lookQ)).toFixed(4) }; };
+  const _dbg = v => { if (v && v.viajar) { autoTravel = true; autoViagemT = 0; } if (v && v.pegos) autoPegos = v.pegos; if (v && v.mirar) { olhar(tmp3.copy(v.mirar).sub(pos).normalize(), Ya, q); camQ.copy(q); } if (v && v.timer) timer = v.timer; return { autoPilot, autoTravel, alvo: autoTarget && autoTarget.nome, autoPegos, hiper, alt: Math.round(alt), P: Pprev && Pprev.nome, speed: Math.round(speed), count, zonaOn, aneis: Aneis.lista.length, timer: +timer.toFixed(2), olharLivre, curvaOn, anelT: +autoAnelT.toFixed(1), apertado: autoApertado, noseLook: +nose.dot(tmp3.set(0, 0, -1).applyQuaternion(lookQ)).toFixed(4) }; };
   return { pos, vel, bonus, _dbg };
 })();
