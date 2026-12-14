@@ -66,7 +66,7 @@ const Jogo = (() => {
   const autoVisitas = new Map(); // quantas vezes o piloto já passou por cada mundo nesta partida (prefere os novos)
   const info = { rho: 1, up: V(), cor: terra.sky, terra: true };
   const setT = (el, t) => { if (el._t !== t) { el._t = t; el.textContent = t; } }; // evita reflow do DOM quando nada mudou
-  const vtmp = V(), tmp2 = V(), tmp3 = V(), rV = V(), qB2 = new THREE.Quaternion(); let fitaE = null, fitaD = null, vacNave = 0; const heroiSt = { vac: 0, yaw: 0, pitch: 0, bank: 0, lento: false }; let avisoP = null, sunHeat = 0, perigoK = 0, perigoNome = '', escudoAntes = false, zonaOn = false, atrasT = 0;
+  const vtmp = V(), tmp2 = V(), tmp3 = V(), rV = V(), qB2 = new THREE.Quaternion(); let fitaE = null, fitaD = null, vacNave = 0; const heroiSt = { vac: 0, yaw: 0, pitch: 0, bank: 0, lento: false }; let avisoP = null, sunHeat = 0, perigoK = 0, perigoNome = '', protK = 0, perigoPos = null, zonaOn = false, atrasT = 0;
   // ---- preferências (salvas no aparelho)
   const cfg = Object.assign({ fp: false, mudo: false, visuais: false, vibra: true },
     (() => { try { return JSON.parse(localStorage.getItem('elytraCfg') || '{}'); } catch (_) { return {}; } })());
@@ -819,8 +819,8 @@ const Jogo = (() => {
     for (const c of corpos) { const d = pos.distanceTo(c.mesh.position), al = d - c.R; altRs[c.nome] = Math.max(0, al) / Math.max(1, c.R); if (al < pa) { pa = al; P = c; pd = d; } }
     alt = Math.max(0, pa);
     sunHeat = P.sol ? Utils.clamp(1 - alt / 6000, 0, 1) : 0; // quanto mais perto do Sol, mais o relógio e a nave sofrem
-    { const pg = Profundo.perigo(pos); perigoK = Math.max(sunHeat, pg.k); perigoNome = sunHeat >= pg.k ? 'Sol' : pg.nome; } // zona de perigo: a dobra vira ESCUDO (cor âmbar)
-    const escudo = perigoK > .03;
+    { const pg = Profundo.perigo(pos); perigoK = Math.max(sunHeat, pg.k); perigoNome = sunHeat >= pg.k ? 'Sol' : pg.nome; perigoPos = sunHeat >= pg.k ? P.mesh.position : pg.pos; } // zona de perigo: a dobra vira ESCUDO (cor âmbar)
+    const escudo = perigoK > .03; protK += ((escudo && started && !cena ? 1 : 0) - protK) * Math.min(1, 3 * dt);
     if (started && !hiper && P !== avisoP && alt < P.R * 1.6) { avisoP = P; const dsc = Aneis.perfilDe(P).desc; if (dsc) Boosts.mostrar(dsc); }
     radial.copy(pos).sub(P.mesh.position).multiplyScalar(1 / Math.max(1, pd));
     const rho = P.rho0 * Math.exp(-alt / P.H);
@@ -890,7 +890,7 @@ const Jogo = (() => {
     if (!hiper && !cena && started) { // buraco negro: puxa a nave (velocidade acumulada que se dissipa devagar); o horizonte engole
       Profundo.forca(pos, fG);
       if (fG.lengthSq() > 0 || vG.lengthSq() > .01) { vG.addScaledVector(fG, dt).multiplyScalar(Math.exp(-.2 * dt)); pos.addScaledVector(vG, dt); }
-      feixeT -= dt; if (Profundo.estado.feixe && feixeT <= 0) { feixeT = 1.6; elFlash.style.opacity = .5; vibra(30); timer -= .6; Boosts.mostrar('FEIXE DO PULSAR · radiação'); }
+      feixeT -= dt; if (Profundo.estado.feixe && feixeT <= 0 && protK > .6) { feixeT = 1.6; Boosts.mostrar('a proteção absorveu o feixe do pulsar'); } else if (Profundo.estado.feixe && feixeT <= 0) { feixeT = 1.6; elFlash.style.opacity = .5; vibra(30); timer -= .6; Boosts.mostrar('FEIXE DO PULSAR · radiação'); }
     } else vG.set(0, 0, 0);
     if (started && !cena) { const bn = Profundo.engolido(pos); if (bn) { elFlash.style.opacity = 1; vG.set(0, 0, 0); fim('engolido por ' + bn.nome + ' · cruzou o horizonte de eventos'); } } // vale também em dobra
     const cz = Cosmos.atualizar(dt, t, { pos, dir: nose, camPos: cam.position, boost, boostSeg, cancelar: cancelarDobra, altM: 0, hiper, vel: speed, dia: esp.dia, atm: 1 - esp.espacial });
@@ -903,7 +903,7 @@ const Jogo = (() => {
     travado = hiper; pousado = false;
     mirarAssistido(dt, P, alt, livre);
     if (started && !hiper && !cena && !(livre && !boost)) { // relógio: cada anel dá tempo; sem tempo, recomeça (no espaço sem o propulsor ele para)
-      timer -= dt * (1 + sunHeat * 1.6) * Fenomenos.fx.dil * Profundo.tempoK(pos); impT -= dt; comboT = Math.max(0, comboT - dt * Fenomenos.fx.dil); if (!comboT) combo = 0;
+      timer -= dt * (1 + sunHeat * 1.6 * (1 - protK)) * Fenomenos.fx.dil * Profundo.tempoK(pos); impT -= dt; comboT = Math.max(0, comboT - dt * Fenomenos.fx.dil); if (!comboT) combo = 0;
       if (timer < 8 && timer > 0) { tickT -= dt; if (tickT <= 0) { tickT = timer < 4 ? .4 : .8; AudioFX.tick(); Feedback.tique(timer < 4); } }
       if (timer <= 0) fim();
     }
@@ -913,15 +913,13 @@ const Jogo = (() => {
         const C = Config.cLuz, b = speed / C, preso = boost && vLimAtual < C * .3 && speed >= vLimAtual * .97;
         Feedback.dobra({ modo: 'dobra', f: 1, dt, t: t * .001, k: Utils.clamp(Math.log(Math.max(1, speed / 400)) / Math.log(Config.warpVel / 400), 0, 1),
           meio: b < 1 ? b.toFixed(2).replace('.', ',') + 'c' : (b >= 10 ? Math.round(b) : b.toFixed(1).replace('.', ',')) + '×',
-          rotulo: !boost ? 'SAINDO DA DOBRA' : preso ? 'POÇO GRAVITACIONAL · APONTE PARA FORA' : escudo ? 'ESCUDO DE DOBRA · ' + perigoNome.toUpperCase() : 'EM DOBRA', cor: escudo ? '#ff9a3c' : preso ? '#ffb040' : '#5fd8ff', escudo: escudo ? 1 : 0 });
-        if (escudo && !escudoAntes) Boosts.mostrar('escudo de dobra ativo · protegido de ' + perigoNome);
+          rotulo: !boost ? 'SAINDO DA DOBRA' : preso ? 'POÇO GRAVITACIONAL · APONTE PARA FORA' : 'EM DOBRA', cor: preso ? '#ffb040' : '#5fd8ff' });
       } else if (fc >= 0 && (!autoPilot || autoTravel)) {
         const f = .5 * Bolha.forma + .5 * fc, alin = curvaOn && curvaAng > .2;
-        Feedback.dobra({ modo: 'carga', f, dt, t: t * .001, meio: Math.round(f * 100) + '%', cor: alin ? '#ffd27a' : escudo ? '#ff9a3c' : '#5fd8ff',
-          rotulo: alin ? 'ALINHANDO A NAVE' : Bolha.forma < .95 ? 'FORMANDO A BOLHA' : escudo ? 'ARMANDO ESCUDO · ' + perigoNome.toUpperCase() : 'ENTRANDO EM DOBRA', escudo: escudo ? 1 : 0 });
+        Feedback.dobra({ modo: 'carga', f, dt, t: t * .001, meio: Math.round(f * 100) + '%', cor: alin ? '#ffd27a' : '#5fd8ff',
+          rotulo: alin ? 'ALINHANDO A NAVE' : Bolha.forma < .95 ? 'FORMANDO A BOLHA' : 'ENTRANDO EM DOBRA' });
       } else Feedback.dobra(null);
     }
-    escudoAntes = hiper && escudo; Bolha.escudo(escudo ? 1 : 0);
     if (hiper) Aneis.ventoF = 0;
     if (hiper) { // VIAGEM LIVRE: você pilota; o limite de velocidade cai com a distância ao chão (freio automático)
       // freio do poço gravitacional: só conta a parte da velocidade que vai EM DIREÇÃO ao mundo (≈ 1/3 s até o chão);
@@ -1013,7 +1011,7 @@ const Jogo = (() => {
     // fogo de reentrada: só mergulho rápido dentro do ar
     calor = hiper ? 0 : Utils.clamp(rho * 1.8 * Utils.clamp((speed - 70) / 70, 0, 1) * (radial.dot(nose) < 0 ? 1.5 : .5), 0, 1);
     if (calor > .45 && speed > 45) speed = Math.max(45, speed - calor * 30 * dt);
-    elFogo.style.opacity = cfg.fp ? 0 : Math.max(calor, sunHeat * .75).toFixed(2); // em 1ª pessoa quem mostra o fogo é o vidro da cabine
+    elFogo.style.opacity = cfg.fp ? 0 : (Math.max(calor, sunHeat * .75) * (1 - .7 * protK)).toFixed(2); // em 1ª pessoa quem mostra o fogo é o vidro da cabine
     { // turbulência: ar denso e rápido, clima, rajadas, térmicas perto do chão, calor e vibração do motor; solavancos aleatórios
       const ar = Math.min(1, rho * 1.3) * Utils.clamp(speed / 110, .15, 1.3), cl = Clima.nivel();
       let tg = ar * ((STORM[P.nome] !== undefined ? STORM[P.nome] : (P.rho0 > 0 ? .3 : 0)) * .9 + .1) + (cl.chuva + cl.neve) * .35 * ar + Aneis.ventoF * .45 * ar;
@@ -1072,6 +1070,7 @@ const Jogo = (() => {
     if (cena && dt > 0) cenaTrilho(); // a nave segue o trilho da cena antes de ser desenhada
     atualizarCamera(dt); trilha(dt, boost || Fenomenos.fx.esticar > .3, hiper, rho);
     const cargaAtual = hiper ? 1 : (boost && livre ? Utils.clamp(boostSeg / Config.warpCarga, 0, 1) : 0);
+    Protecao.atualizar({ dt, t: t * .001, pos, nose, q: Terreno.eu.quaternion, k: hiper || Intro.ativa() ? 0 : protK * (.55 + .45 * perigoK), dir: perigoPos, cam: cam.position });
     Bolha.atualizar({ dt, t: t * .001, pos, q: Terreno.eu.quaternion, nose, carga: !hiper && boost && livre && (!autoPilot || autoTravel) ? Math.max(.02, cargaAtual) : -1, /* peças ficam fora enquanto segura (mesmo alinhando a curva): não abrem e fecham sem parar */ hiper, frac: hiper ? Utils.clamp(Math.log(Math.max(1, speed / 400)) / Math.log(Config.warpVel / 400), 0, 1) : 0, fp: cfg.fp, cam });
     if (Terreno.atualizar) Terreno.atualizar(t * .001, { boost, hiper, carga: cargaAtual, calor, frac: hiper ? Utils.clamp(speed / Config.warpVel, 0, 1) : Utils.clamp(speed / Config.velMaxEspaco, 0, 1) });
     if (!Intro.ativa()) { // a nave do jogo é a mesma da abertura (Heroi); o casco leve só fica de reserva
