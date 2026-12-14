@@ -119,6 +119,7 @@ const Jogo = (() => {
   addEventListener('keydown', e => {
     if (e.code === 'Escape' && Roda.aberta) { Roda.fechar(); return; }
     if (e.code === 'Escape') { if (pausadoMenu) { if (performance.now() - tPausa > 350) fecharPausa(); } else if ($('cfg').style.display !== 'none') opcoes(false); else abrirPausa(); return; }
+    if (pausadoMenu && !e.repeat && (e.code === 'Enter' || e.code === 'NumpadEnter') && $('cfg').style.display === 'none') { fecharPausa(); return; } // Enter continua
     if (pausadoMenu || cena) return; // pausado ou na cena do portal: só o Esc conta
     if (Roda.aberta && !e.repeat) { // roda de ações aberta: 1/Enter confirma, Q fecha; o resto do voo segue
       if (e.code === 'Digit1' || e.code === 'Numpad1') return; // segurar 1 mantém a roda; confirma só com o mouse
@@ -214,7 +215,7 @@ const Jogo = (() => {
     try { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen({ navigationUI: 'hide' }).then(() => screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape').catch(() => {})).catch(() => {}); } catch (_) {}
   };
   let wl = null; const manterTela = async () => { try { if (navigator.wakeLock && !wl) { wl = await navigator.wakeLock.request('screen'); wl.addEventListener('release', () => wl = null); } } catch (_) {} };
-  document.addEventListener('visibilitychange', () => { if (!document.hidden && started) manterTela(); AudioFX.pausar(document.hidden); }); // sair da aba: o som para e o jogo congela (o quadro não roda em aba oculta)
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && pausadoMenu && document.pointerLockElement) { sairLock = true; try { document.exitPointerLock(); } catch (_) {} } if (!document.hidden && started) manterTela(); AudioFX.pausar(document.hidden); }); // sair da aba: o som para e o jogo congela (o quadro não roda em aba oculta)
   addEventListener('pagehide', () => AudioFX.pausar(true)); addEventListener('pageshow', () => AudioFX.pausar(document.hidden));
   const vibra = ms => { if (Cena.coarse && cfg.vibra && navigator.vibrate) try { navigator.vibrate(ms); } catch (_) {} };
   function aplicarCfg() {
@@ -254,7 +255,7 @@ const Jogo = (() => {
     AudioFX.pausar(false); try { ren.domElement.requestPointerLock(); } catch (_) {}
   }
   document.addEventListener('pointerlockchange', () => {
-    if (document.pointerLockElement) return;
+    if (document.pointerLockElement) { if (pausadoMenu) { sairLock = true; try { document.exitPointerLock(); } catch (_) {} } return; } // menu aberto: o cursor tem de ficar solto
     if (Roda.aberta) { Roda.fechar(); return; } // Esc com a roda aberta: só fecha a roda (clique de novo prende o mouse)
     if (sairLock) { sairLock = false; return; } // fomos nós que soltamos (menu, opções)
     if (started && !pausadoMenu && Intro.fase() === 'pronto' && $('cfg').style.display === 'none') abrirPausa();
@@ -277,7 +278,7 @@ const Jogo = (() => {
   aplicarCfg();
   // início: o toque dispara a vinheta de decolagem (Intro); ao terminar, o jogo começa de verdade
   const iniciar = () => {
-    if (started || Intro.fase() !== 'titulo') return;
+    if (started || pausadoMenu || Intro.fase() !== 'titulo') return;
     AudioFX.destravar(); manterTela(); try { ren.domElement.requestPointerLock(); } catch (_) {}
     $('ov').style.display = 'none';
     Intro.iniciar((frente, modo) => {
@@ -298,7 +299,7 @@ const Jogo = (() => {
   $('ov').onclick = iniciar;
   // aba em segundo plano / app minimizado: congela e, ao voltar, mostra a abertura no ponto onde a nave parou
   const pausar = () => {
-    if (!started || Intro.fase() !== 'pronto') return;
+    if (!started || pausadoMenu || Intro.fase() !== 'pronto') return; // já no menu de pausa: continua nele (sem a tela de abertura por baixo)
     started = false; down = false; mouseR = 0; tb = 0; keys = {}; sid = null; try { document.exitPointerLock(); } catch (_) {}
     $('ov').style.display = ''; Intro.pausar();
   };
