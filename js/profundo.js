@@ -278,7 +278,7 @@ float dif=max(dot(normalize(vW),uD),0.);float luz=.2+uG*pow(dif,.85);gl_FragColo
     for (const o of objs) {
       const d = o.pos.distanceTo(p); let k = 0;
       if (o.Rh) k = 1 - (d - o.Rh) / (o.Rh * 13); else if (o.tipo === 'pulsar') k = 1 - d / (o.LB * 1.2); else if (o.tipo === 'quasar') k = 1 - d / (o.R * 40);
-      if (k > _per.k) { _per.k = Math.min(1, k); _per.nome = o.nome; }
+      if (k > _per.k) { _per.k = Math.min(1, k); _per.nome = o.nome; _per.pos = o.pos; }
     }
     return _per;
   }
