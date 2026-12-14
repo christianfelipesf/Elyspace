@@ -718,7 +718,9 @@ const Jogo = (() => {
     { const fc = !hiper && boost && livre ? Math.min(1, boostSeg / Config.warpCarga) : -1; AudioFX.carga(fc); Feedback.carga(fc); }
     if (hiper) Aneis.ventoF = 0;
     if (hiper) { // VIAGEM LIVRE: você pilota; o limite de velocidade cai com a distância ao chão (freio automático)
-      const vLim = Utils.clamp(alt * 3, 240, Config.warpVel); // longe de tudo chega à velocidade da dobra; perto de um mundo freia sozinho
+      // freio do poço gravitacional: só conta a parte da velocidade que vai EM DIREÇÃO ao mundo (≈ 1/3 s até o chão);
+      // saindo dele ou passando de lado, a bolha acelera livre (antes ficava presa em ~3× a altitude mesmo se afastando)
+      const aprox = -radial.dot(nose), vLim = aprox > .02 ? Utils.clamp(alt * 3 / aprox, 240, Config.warpVel) : Config.warpVel;
       // só acelera ENQUANTO o propulsor está apertado; soltou, a nave freia rápido e suave até a velocidade normal
       // MOTOR DE DOBRA: a nave fica parada numa bolha de espaço plano; o espaço encolhe à frente e estica atrás.
       // Sem força G, sem dilatação do tempo e sem a barreira da luz: a bolha só ganha velocidade (mais rápido acima de c).
