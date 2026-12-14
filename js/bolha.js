@@ -3,8 +3,8 @@
    MÓDULO: Bolha — a bolha de dobra (estilo Alcubierre) e os EMISSORES que a formam
    A hipervelocidade é justificada por um motor de dobra: a nave fica PARADA dentro de uma bolha de espaço plano;
    o espaço encolhe na frente e estica atrás. Por isso não há força G, a chama apaga e o tempo não dilata.
-   - 4 emissores saem do casco (2 em cima, 2 embaixo) com jatinhos, voam até os cantos da bolha, ligam-se por arcos
-     e a casca "cresce" a partir deles. Só entra em dobra quando todos estão no lugar.
+   - 4 emissores saem do casco (2 em cima, 2 embaixo) com jatinhos e cada um se divide em 3: as 12 peças formam um
+     anel girando em volta da nave e a casca NASCE desse anel (cresce para o nariz e a cauda). Só entra em dobra com todas no lugar.
    - ANIMAÇÃO PROCEDURAL: a cada uso sorteia ordem, atrasos, impulso inicial (caminho), mola (rigidez/amortecimento:
      uns chegam secos, outros balançam) e giro. As peças têm INÉRCIA: se a nave vira, elas ficam para trás e corrigem.
    - saída: a bolha estoura, solta à frente a luz acumulada (onda de choque) e as peças voltam em outra ordem,
@@ -16,15 +16,25 @@
 const Bolha = (() => {
   const { scene } = Cena, V = () => new THREE.Vector3(), rnd = (a, b) => a + Math.random() * (b - a);
   const RX = 8, RY = 5.2, RZ = 13; // semieixos (unidades do mundo): cobre a nave com folga, alongada no sentido da viagem
-  const VS = `varying vec3 vN,vV;varying float vZ;uniform float uT,uTrem;
-void main(){vZ=position.z;vec3 p=position;p*=1.+uTrem*.06*sin(uT*37.+position.z*9.+position.x*7.);
+  const VS = `varying vec3 vN,vV,vP;varying float vZ;uniform float uT,uTrem;
+void main(){vZ=position.z;vP=position;vec3 p=position;p*=1.+uTrem*.06*sin(uT*37.+position.z*9.+position.x*7.);
 vec4 mv=modelViewMatrix*vec4(p,1.);vN=normalize(normalMatrix*normal);vV=normalize(-mv.xyz);gl_Position=projectionMatrix*mv;}`;
-  const FS = `varying vec3 vN,vV;varying float vZ;uniform float uA,uT,uV;
+  // A CASCA NASCE DAS PEÇAS: só existe numa cinta em volta do anel de emissores e cresce para o nariz e a cauda
+  // (uForma 0→1), com uma frente de energia avançando, pontos quentes em cada peça (uNos) e filamentos de luz
+  // correndo das peças para os polos.
+  const FS = `varying vec3 vN,vV,vP;varying float vZ;uniform float uA,uT,uV,uForma,uNosA,uFase;uniform vec3 uNos[12];
 void main(){float f=1.-abs(dot(vN,vV));f=pow(f,3.4);
 float fr=smoothstep(.3,-.9,vZ); // z<0 é a frente (nariz): azulada; a traseira puxa para o violeta escuro
 vec3 c=mix(vec3(.55,.3,.75),vec3(.6,.82,1.),fr);
 float onda=.5+.5*sin(vZ*9.-uT*(6.+uV*10.));
-float a=uA*(f*(.55+.45*onda))*.42;gl_FragColor=vec4(c*a,1.);}`;
+float lim=uForma*1.3,az=abs(vP.z);
+float cinta=smoothstep(lim,lim-.25,az);
+float frente=exp(-pow((az-lim+.12)/.07,2.))*smoothstep(.0,.05,uForma)*(1.-smoothstep(.9,1.,uForma));
+float ang=atan(vP.y,vP.x);
+float fil=pow(max(0.,cos(ang*12.-uFase)),30.)*cinta*(.35+.65*pow(.5+.5*sin(az*18.-uT*14.),3.));
+float hot=0.;for(int i=0;i<12;i++){vec3 d=vP-uNos[i];hot+=exp(-dot(d,d)*90.);}
+float a=uA*(f*(.55+.45*onda)*.42*cinta+fil*.22);
+gl_FragColor=vec4(c*a+vec3(.72,.88,1.)*(hot*uNosA*.55+frente*uNosA*.35),1.);}`;
   const gEsf = new THREE.SphereGeometry(1, 48, 24);
   // textura de brilho redondo (jatos, faíscas) e de anel (onda de choque)
   const tx = (fn) => { const cv = document.createElement('canvas'); cv.width = cv.height = 64; fn(cv.getContext('2d')); return new THREE.CanvasTexture(cv); };
@@ -68,45 +78,58 @@ float a=uA*(f*(.55+.45*onda))*.42;gl_FragColor=vec4(c*a,1.);}`;
   }
 
   // ---------- uma bolha com seus emissores ----------
+  // 4 emissores saem do casco; no meio do caminho cada um SE DIVIDE em 3 (12 peças), que se espalham num anel em
+  // volta da nave e ficam GIRANDO ao redor dela. A casca nasce desse anel. Na volta, as 3 partes se juntam de novo
+  // e o emissor inteiro encaixa no casco.
   // o: { esc (tamanho), lente (só a do jogador), som(tipo, v) chamado ao encaixar }
   function criar(o = {}) {
-    const esc = o.esc || 1;
+    const esc = o.esc || 1, N = 12, RAD = Math.PI / 180;
     const mat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, fog: false,
-      uniforms: { uA: { value: 0 }, uT: { value: 0 }, uV: { value: 0 }, uTrem: { value: 0 } }, vertexShader: VS, fragmentShader: FS });
+      uniforms: { uA: { value: 0 }, uT: { value: 0 }, uV: { value: 0 }, uTrem: { value: 0 }, uForma: { value: 0 }, uNosA: { value: 0 }, uFase: { value: 0 }, uNos: { value: Array.from({ length: N }, () => V().set(9, 9, 9)) } },
+      vertexShader: VS, fragmentShader: FS });
     const malha = new THREE.Mesh(gEsf, mat); malha.frustumCulled = false; malha.visible = false; malha.renderOrder = 5; scene.add(malha);
-    // vagas no casco (locais, nariz em -z) e cantos da bolha onde os emissores ficam
+    // vagas no casco (locais, nariz em -z), ponto onde cada emissor se divide, e ângulo de cada peça no anel
     const SLOT = [V().set(-.5, .5, .9), V().set(.5, .5, .9), V().set(-.5, -.45, .9), V().set(.5, -.45, .9)];
-    const DEST = [V().set(-6.2, 3.7, 0), V().set(6.2, 3.7, 0), V().set(-6.2, -3.7, 0), V().set(6.2, -3.7, 0)];
-    const pecas = SLOT.map((s, i) => {
+    const SPLIT = [V().set(-3.2, 2.2, .4), V().set(3.2, 2.2, .4), V().set(-3.2, -2.2, .4), V().set(3.2, -2.2, .4)];
+    const BASE = [135, 45, 225, 315];
+    const pecas = [];
+    for (let m = 0; m < 4; m++) for (let j = 0; j < 3; j++) {
       const g = new THREE.Group(), corpo = new THREE.Mesh(gPeca, matPeca), mio = new THREE.Mesh(gMiolo, new THREE.MeshBasicMaterial({ color: 0x9fd0ff, transparent: true, fog: false }));
       mio.position.z = -.42; g.add(corpo, mio); g.visible = false; scene.add(g);
-      return { g, mio, jato: sprite(texBrilho, 0xbfe0ff), L: s.clone(), VL: V(), alvo: 'slot', atraso: 0, k: 30, z: .6, ax: V(1, 0, 0), w: 0, rot: new THREE.Quaternion(), dentro: true, acc: 0, i };
-    });
-    // arcos de energia entre os emissores (anel 0-1-3-2-0), tremendo
-    const ORD = [[0, 1], [1, 3], [3, 2], [2, 0]], NS = 10;
-    const arcGeo = new THREE.BufferGeometry(); arcGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(ORD.length * NS * 2 * 3), 3));
+      pecas.push({ g, mio, jato: sprite(texBrilho, 0xbfe0ff), m, j, ang0: (BASE[m] + (j - 1) * 30) * RAD, L: SLOT[m].clone(), VL: V(), fase: 'slot', tF: 0, tSep: 0, atraso: 0, k: 30, z: .6, k2: 30, z2: .6, ax: V(1, 0, 0), w: 0, rot: new THREE.Quaternion(), dentro: true, acc: 0 });
+    }
+    const ANEL = pecas.map((p, i) => i).sort((x, y) => ((pecas[x].ang0 + 6.2832) % 6.2832) - ((pecas[y].ang0 + 6.2832) % 6.2832));
+    // anel de energia ligando as peças vizinhas, seguindo a curva da bolha (não mais um quadrado)
+    const NS = 6;
+    const arcGeo = new THREE.BufferGeometry(); arcGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(N * NS * 2 * 3), 3));
     const arcMat = new THREE.LineBasicMaterial({ color: 0xa9d4ff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, fog: false });
     const arcos = new THREE.LineSegments(arcGeo, arcMat); arcos.frustumCulled = false; arcos.visible = false; scene.add(arcos);
     const faisca = sprite(texBrilho, 0xffffff); let faiscaT = 0;
     let a = 0, estouro = 0, modo = 'parado', tAbrir = 0, forma = 0, giro = 0, extra = 0, pronta = false, sumida = false;
-    const qPrev = new THREE.Quaternion(), qInv = new THREE.Quaternion(), w = V(), T = V(), d = V(), pv = V(), pr = V(), c0 = V(), c1 = V(), mid = V(), ultP = V();
+    const qPrev = new THREE.Quaternion(), qInv = new THREE.Quaternion(), T = V(), d = V(), pv = V(), pr = V(), mid = V(), ultP = V();
     let iniQ = false;
+    const destDe = (p, t, out) => { const an = p.ang0 + giro, r = .97 + .02 * Math.sin(t * 3 + p.ang0 * 3); return out.set(RX * r * Math.cos(an), RY * r * Math.sin(an), .25 * Math.sin(t * 2 + p.ang0 * 2)); };
     function abrir() {
       modo = 'abrir'; tAbrir = 0; sumida = false;
       const ordem = [0, 1, 2, 3].sort(() => Math.random() - .5);
-      ordem.forEach((idx, n) => {
-        const p = pecas[idx]; p.alvo = 'dest'; p.atraso = n * rnd(.04, .12) + rnd(0, .06);
-        p.k = rnd(26, 52); p.z = rnd(.35, .75); // rigidez e amortecimento sorteados: uns chegam secos, outros balançam
-        if (p.dentro) { // impulso inicial: para fora do casco + um desvio aleatório (cada vez um caminho)
-          p.VL.copy(SLOT[idx]).setZ(0).normalize().multiplyScalar(rnd(5, 9)).add(d.set(rnd(-2.5, 2.5), rnd(-2, 2), rnd(-4, 3)));
+      ordem.forEach((m, n) => {
+        const atr = n * rnd(.04, .12) + rnd(0, .06), k = rnd(30, 55), z = rnd(.45, .8), tSep = rnd(.25, .45);
+        d.copy(SLOT[m]).setZ(0).normalize().multiplyScalar(rnd(5, 9)).add(T.set(rnd(-2.5, 2.5), rnd(-2, 2), rnd(-4, 3))); // impulso: cada vez um caminho
+        for (const p of pecas) if (p.m === m) {
+          p.fase = 'junta'; p.tF = 0; p.tSep = tSep; p.atraso = atr; p.k = k; p.z = z;
+          p.k2 = rnd(18, 42); p.z2 = rnd(.35, .8); // depois de dividir, cada parte tem sua própria mola: umas chegam secas, outras balançam
+          if (p.dentro) p.VL.copy(d).add(T.set(rnd(-.3, .3), rnd(-.3, .3), rnd(-.3, .3)));
+          p.ax.set(rnd(-1, 1), rnd(-1, 1), rnd(-1, 1)).normalize(); p.w = rnd(-7, 7);
         }
-        p.ax.set(rnd(-1, 1), rnd(-1, 1), rnd(-1, 1)).normalize(); p.w = rnd(-7, 7);
       });
     }
     function fechar(atrasoExtra) {
       modo = 'fechar';
       const ordem = [0, 1, 2, 3].sort(() => Math.random() - .5);
-      ordem.forEach((idx, n) => { const p = pecas[idx]; p.alvo = 'slot'; p.atraso = atrasoExtra + n * rnd(.05, .16); p.k = rnd(16, 30); p.z = rnd(.78, 1); });
+      ordem.forEach((m, n) => {
+        const atr = atrasoExtra + n * rnd(.05, .16), k = rnd(16, 30), z = rnd(.8, 1), tSep = rnd(.4, .6);
+        for (const p of pecas) if (p.m === m && !p.dentro) { p.fase = 'volta'; p.tF = 0; p.tSep = tSep + rnd(0, .08); p.atraso = atr; p.k = k; p.z = z; p.k2 = rnd(24, 40); p.z2 = rnd(.7, .95); }
+      });
     }
     // s: { dt, t, pos, q, nose, carga (<0 sem carga), hiper, frac, fp, cam }
     function atualizar(s) {
@@ -117,79 +140,88 @@ float a=uA*(f*(.55+.45*onda))*.42;gl_FragColor=vec4(c*a,1.);}`;
       else if (!quer && (modo === 'abrir' || modo === 'aberto')) { fechar(extra); extra = 0; }
       if (!iniQ) { qPrev.copy(s.q); iniQ = true; }
       qInv.copy(s.q).invert();
-      tAbrir += dt; if (modo === 'aberto') giro += dt * .35;
-      let noLugar = 0, guardadas = 0;
-      for (const p of pecas) {
-        if (sumida) { p.g.visible = false; p.jato.visible = false; continue; }
-        if (p.dentro && p.alvo === 'slot') { p.g.visible = false; p.jato.visible = false; guardadas++; continue; }
+      tAbrir += dt; giro += dt * (modo === 'aberto' ? .55 + .5 * (s.frac || 0) : modo === 'abrir' ? .3 : .15); // o anel de peças gira em volta da nave
+      let noLugar = 0, guardadas = 0; const nos = mat.uniforms.uNos.value;
+      for (let i = 0; i < N; i++) {
+        const p = pecas[i]; nos[i].set(9, 9, 9);
+        if (sumida || (p.dentro && p.fase === 'slot')) { p.g.visible = false; p.jato.visible = false; if (!sumida) guardadas++; continue; }
+        p.atraso -= dt;
+        if (p.dentro && p.atraso > 0) { p.g.visible = false; p.jato.visible = false; continue; } // ainda na vaga, esperando a vez
+        p.dentro = false;
         // INÉRCIA de rotação: a peça mantém a direção no mundo quando a nave vira (a mola puxa de volta)
         p.L.applyQuaternion(qPrev).applyQuaternion(qInv); p.VL.applyQuaternion(qPrev).applyQuaternion(qInv);
-        if (p.alvo === 'dest') { T.copy(DEST[p.i]).applyAxisAngle(Za, Math.sin(giro + p.i) * .12).multiplyScalar(1 + .03 * Math.sin(s.t * 3 + p.i * 1.7)); }
-        else T.copy(SLOT[p.i]);
-        p.atraso -= dt; p.acc = 0;
-        if (p.atraso <= 0 || !p.dentro) {
-          if (p.atraso > 0) { /* ainda esperando: só deriva amortecida */ p.VL.multiplyScalar(Math.exp(-3 * dt)); p.L.addScaledVector(p.VL, dt); }
-          else for (let k = 0; k < 2; k++) { // mola amortecida (2 subpassos)
-            const h = dt / 2, c = 2 * p.z * Math.sqrt(p.k);
-            d.copy(T).sub(p.L).multiplyScalar(p.k).addScaledVector(p.VL, -c); p.acc = Math.max(p.acc, d.length());
-            p.VL.addScaledVector(d, h); p.L.addScaledVector(p.VL, h);
-          }
-          p.dentro = false;
+        if (p.atraso <= 0) p.tF += dt;
+        // alvo: saindo → ponto de divisão → seu lugar no anel · voltando → junta as 3 partes → vaga no casco
+        let k = p.k, z = p.z;
+        if (p.fase === 'junta' && p.tF >= p.tSep) p.fase = 'dest';
+        if (p.fase === 'volta' && p.tF >= p.tSep) p.fase = 'slot';
+        if (p.fase === 'junta' || p.fase === 'volta') T.copy(SPLIT[p.m]).add(d.set((p.j - 1) * .18, 0, 0));
+        else if (p.fase === 'dest') { destDe(p, s.t, T); k = p.k2; z = p.z2; }
+        else { T.copy(SLOT[p.m]); k = p.k2; z = p.z2; }
+        p.acc = 0;
+        if (p.atraso > 0) { p.VL.multiplyScalar(Math.exp(-3 * dt)); p.L.addScaledVector(p.VL, dt); }
+        else for (let n = 0; n < 2; n++) { // mola amortecida (2 subpassos)
+          const h = dt / 2, c = 2 * z * Math.sqrt(k);
+          d.copy(T).sub(p.L).multiplyScalar(k).addScaledVector(p.VL, -c); p.acc = Math.max(p.acc, d.length());
+          p.VL.addScaledVector(d, h); p.L.addScaledVector(p.VL, h);
         }
-        if (p.dentro) { p.g.visible = false; p.jato.visible = false; continue; } // ainda na vaga, esperando a vez
         const dist = p.L.distanceTo(T), vel = p.VL.length();
-        if (p.alvo === 'dest' && dist < 1.1) noLugar++;
-        if (p.alvo === 'slot' && p.atraso <= 0 && dist < .14 && vel < 2.5) { // ENCAIXOU
-          p.dentro = true; p.L.copy(SLOT[p.i]); p.VL.set(0, 0, 0); p.g.visible = false; p.jato.visible = false;
-          faisca.position.copy(SLOT[p.i]).multiplyScalar(esc).applyQuaternion(s.q).add(s.pos); faiscaT = 1; if (o.som) o.som('encaixe', 1);
+        if (p.fase === 'dest' && dist < 1.2) noLugar++;
+        if (p.fase === 'slot' && dist < .14 && vel < 2.5) { // ENCAIXOU
+          p.dentro = true; p.L.copy(SLOT[p.m]); p.VL.set(0, 0, 0); p.g.visible = false; p.jato.visible = false;
+          if (p.j === 1) { faisca.position.copy(SLOT[p.m]).multiplyScalar(esc).applyQuaternion(s.q).add(s.pos); faiscaT = 1; if (o.som) o.som('encaixe', 1); }
           guardadas++; continue;
         }
-        // mundo: posição, giro (some ao chegar perto da vaga) e tamanho (sai/entra "de dentro" do casco)
-        const sc = Utils.clamp(p.L.distanceTo(SLOT[p.i]) / 1.1, .3, 1);
+        // mundo: posição, giro próprio (some ao chegar perto da vaga) e tamanho (sai/entra "de dentro" do casco)
+        const sc = Utils.clamp(p.L.distanceTo(SLOT[p.m]) / 1.1, .3, 1) * .62;
         p.g.visible = true; p.g.position.copy(p.L).multiplyScalar(esc).applyQuaternion(s.q).add(s.pos); p.g.scale.setScalar(sc * esc);
-        p.rot.setFromAxisAngle(p.ax, p.w * tAbrir * (p.alvo === 'slot' ? Utils.clamp(dist / 2, 0, 1) : 1));
+        p.rot.setFromAxisAngle(p.ax, p.w * tAbrir * (p.fase === 'slot' ? Utils.clamp(dist / 2, 0, 1) : p.fase === 'dest' ? .5 : 1));
         p.g.quaternion.copy(s.q).multiply(p.rot);
         p.mio.material.opacity = .35 + .65 * forma;
         const jt = Utils.clamp(p.acc / 90, 0, 1); // jatinho: acende quando a peça acelera
-        p.jato.visible = jt > .05; if (p.jato.visible) { p.jato.position.copy(p.g.position); p.jato.scale.setScalar((.5 + jt * 1.4) * esc); p.jato.material.opacity = jt; }
+        p.jato.visible = jt > .05; if (p.jato.visible) { p.jato.position.copy(p.g.position); p.jato.scale.setScalar((.4 + jt * 1.1) * esc); p.jato.material.opacity = jt; }
+        if (p.fase === 'dest') nos[i].set(p.L.x / RX, p.L.y / RY, p.L.z / RZ); // ponto quente na casca, onde a peça está
       }
       qPrev.copy(s.q);
-      if (modo === 'abrir' && !sumida && (noLugar === 4 || tAbrir > 1.8)) modo = 'aberto';
-      if (modo === 'fechar' && (guardadas === 4 || sumida)) modo = 'parado';
-      pronta = modo === 'aberto' || (modo === 'abrir' && noLugar === 4);
-      // a casca cresce a partir das peças: força = fração das peças no lugar
-      forma += ((sumida ? 0 : (modo === 'aberto' ? 1 : noLugar / 4)) - forma) * Math.min(1, 5 * dt);
+      if (modo === 'abrir' && !sumida && (noLugar === N || tAbrir > 2.2)) modo = 'aberto';
+      if (modo === 'fechar' && (guardadas === N || sumida)) modo = 'parado';
+      pronta = modo === 'aberto' || (modo === 'abrir' && noLugar === N);
+      // a casca cresce a partir das peças: avança conforme elas chegam ao anel
+      forma += ((sumida ? 0 : (modo === 'aberto' ? 1 : modo === 'abrir' ? noLugar / N : 0)) - forma) * Math.min(1, (modo === 'fechar' ? 3 : 2.2) * dt);
       let alvo = 0, trem = 0;
       if (s.hiper) { alvo = .55 + .35 * s.frac; trem = Math.max(0, 1 - a * 2) * .5; }
-      else if (s.carga > 0) { alvo = .55 * forma * (.6 + .4 * Math.sin(s.t * 31) * Math.sin(s.t * 13)); trem = 1; } // formando: tremula
+      else if (s.carga > 0) { alvo = .6 * (.75 + .25 * Math.sin(s.t * 31) * Math.sin(s.t * 13)); trem = 1; } // formando: tremula
       if (estouro > 0) { // saída: a casca se expande e some
         estouro = Math.max(0, estouro - dt / .55); const k = 1 - estouro;
         malha.scale.set(RX * (1 + 2.5 * k), RY * (1 + 2.5 * k), RZ * (1 + 1.5 * k)).multiplyScalar(esc); a = .9 * estouro;
       } else {
         a += (alvo - a) * Math.min(1, (alvo > a ? 4 : 8) * dt);
-        const k = s.hiper ? 1 : .55 + .45 * forma;
-        malha.scale.set(RX * k * esc, RY * k * esc, RZ * k * esc);
+        malha.scale.set(RX * esc, RY * esc, RZ * esc);
       }
       if (sumida) a = 0;
-      malha.visible = a > .01;
+      const nosA = sumida ? 0 : Math.max(forma, modo === 'abrir' ? noLugar / N : 0) * (estouro > 0 ? estouro : 1);
+      malha.visible = a > .01 || nosA > .02;
       if (malha.visible || estouro > 0) { malha.position.copy(s.pos); /* centrada na nave */ malha.quaternion.copy(s.q); }
-      mat.uniforms.uA.value = a * (s.fp ? .45 : 1); mat.uniforms.uV.value = s.frac || 0; mat.uniforms.uTrem.value = trem;
-      // arcos: ligam peças vizinhas que já estão no lugar, com tremor elétrico
+      const un = mat.uniforms;
+      un.uA.value = a * (s.fp ? .45 : 1); un.uV.value = s.frac || 0; un.uTrem.value = trem;
+      un.uForma.value = estouro > 0 ? 1 : forma; un.uNosA.value = nosA * (s.fp ? .5 : 1); un.uFase.value = 12 * (giro + 15 * RAD);
+      // anel de energia: liga peças vizinhas pela curva da bolha, com tremor elétrico
       const fa = (sumida ? 0 : forma) * (estouro > 0 ? estouro : 1);
       arcos.visible = fa > .03 && !s.fp;
       if (arcos.visible) {
         const P = arcGeo.attributes.position; let n = 0;
-        for (const [i, j] of ORD) {
-          c0.copy(pecas[i].L); c1.copy(pecas[j].L);
+        for (let q = 0; q < N; q++) {
+          const A = pecas[ANEL[q]].L, B = pecas[ANEL[(q + 1) % N]].L;
           for (let k = 0; k <= NS; k++) {
-            const u = k / NS; mid.copy(c0).lerp(c1, u); const bojo = Math.sin(u * Math.PI);
-            mid.x *= 1 + .14 * bojo; mid.y *= 1 + .2 * bojo; if (k > 0 && k < NS) mid.add(d.set(rnd(-.18, .18), rnd(-.18, .18), rnd(-.18, .18)));
+            mid.copy(A).lerp(B, k / NS); const e = Math.hypot(mid.x / RX, mid.y / RY);
+            if (e > .2) { mid.x *= .97 / e; mid.y *= .97 / e; } // puxa para a curva da bolha
+            if (k > 0 && k < NS) mid.add(d.set(rnd(-.12, .12), rnd(-.12, .12), rnd(-.12, .12)));
             mid.multiplyScalar(esc).applyQuaternion(s.q).add(s.pos);
             if (k > 0) { P.setXYZ(n++, ultP.x, ultP.y, ultP.z); P.setXYZ(n++, mid.x, mid.y, mid.z); }
             ultP.copy(mid);
           }
         }
-        P.needsUpdate = true; arcMat.opacity = .55 * fa * (.7 + .3 * Math.random());
+        P.needsUpdate = true; arcMat.opacity = .45 * fa * (.7 + .3 * Math.random());
       }
       if (faiscaT > 0) { faiscaT = Math.max(0, faiscaT - dt / .25); faisca.visible = true; faisca.scale.setScalar((.4 + 1.2 * (1 - faiscaT)) * esc); faisca.material.opacity = faiscaT; } else faisca.visible = false;
       // lente (só tem efeito com o Brilho ligado): centro e raio da bolha na tela
@@ -208,9 +240,9 @@ float a=uA*(f*(.55+.45*onda))*.42;gl_FragColor=vec4(c*a,1.);}`;
       // saída da dobra: estoura a bolha, solta a onda de choque à frente e as peças voltam (um pouco depois)
       estourar(nose, pos) { estouro = 1; extra = .3; if (pos) onda(pos, nose, esc); },
       // chegada vista de fora: aparece já aberta e estoura em seguida
-      chegar(nose, pos) { sumida = false; for (const p of pecas) { p.L.copy(DEST[p.i]); p.VL.set(0, 0, 0); p.alvo = 'dest'; p.dentro = false; p.atraso = 0; p.k = 30; p.z = .6; p.ax.set(rnd(-1, 1), rnd(-1, 1), rnd(-1, 1)).normalize(); p.w = rnd(-4, 4); } modo = 'aberto'; forma = 1; a = .8; this.estourar(nose, pos); },
+      chegar(nose, pos) { sumida = false; for (const p of pecas) { destDe(p, 0, p.L); p.VL.set(0, 0, 0); p.fase = 'dest'; p.tF = 0; p.dentro = false; p.atraso = 0; p.k2 = 30; p.z2 = .6; p.ax.set(rnd(-1, 1), rnd(-1, 1), rnd(-1, 1)).normalize(); p.w = rnd(-4, 4); } modo = 'aberto'; forma = 1; a = .8; this.estourar(nose, pos); },
       // partida vista de fora: a nave (com as peças) sai de cena num risco
-      sumir() { sumida = true; a = 0; for (const p of pecas) { p.dentro = true; p.alvo = 'slot'; p.L.copy(SLOT[p.i]); p.VL.set(0, 0, 0); } modo = 'parado'; forma = 0; arcos.visible = false; malha.visible = false; },
+      sumir() { sumida = true; a = 0; for (const p of pecas) { p.dentro = true; p.fase = 'slot'; p.L.copy(SLOT[p.m]); p.VL.set(0, 0, 0); } modo = 'parado'; forma = 0; arcos.visible = false; malha.visible = false; },
       get alfa() { return a; }, get pronta() { return pronta; },
       get ocioso() { return modo === 'parado' && a < .01 && estouro <= 0 && faiscaT <= 0; },
       get modo() { return modo; },
