@@ -111,14 +111,19 @@ const Jogo = (() => {
   respawn();
   Aneis.reiniciar(tmp.copy(pos).addScaledVector(nose, 90), vel); // a abertura já mostra os anéis à frente, nos lugares finais: nada nasce quando a vinheta termina
 
-  addEventListener('mousedown', e => { if (!started || pausadoMenu || cena || (e.target.closest && e.target.closest('.tbtn'))) return; if (e.button === 2) mouseR = 1; else { desligarPiloto(); down = true; try { ren.domElement.requestPointerLock(); } catch (_) {} } });
+  addEventListener('mousedown', e => { if (Roda.aberta) { if (e.button === 2) Roda.fechar(); else if (document.pointerLockElement) Roda.confirmar(); return; } if (!started || pausadoMenu || cena || (e.target.closest && e.target.closest('.tbtn'))) return; if (e.button === 2) mouseR = 1; else { desligarPiloto(); down = true; try { ren.domElement.requestPointerLock(); } catch (_) {} } });
   addEventListener('mouseup', e => { if (e.button === 2) mouseR = 0; down = false; });
-  addEventListener('mousemove', e => { if (started && !cena && (document.pointerLockElement || down)) guiar(e.movementX, e.movementY, .0022); });
+  addEventListener('mousemove', e => { if (Roda.aberta) { if (document.pointerLockElement) Roda.mover(e.movementX, e.movementY); return; } if (started && !cena && (document.pointerLockElement || down)) guiar(e.movementX, e.movementY, .0022); });
   addEventListener('contextmenu', e => e.preventDefault());
   addEventListener('keydown', e => {
+    if (e.code === 'Escape' && Roda.aberta) { Roda.fechar(); return; }
     if (e.code === 'Escape') { if (pausadoMenu) { if (performance.now() - tPausa > 350) fecharPausa(); } else if ($('cfg').style.display !== 'none') opcoes(false); else abrirPausa(); return; }
     if (pausadoMenu || cena) return; // pausado ou na cena do portal: só o Esc conta
-    if (!e.repeat && (e.code === 'Digit1' || e.code === 'Numpad1')) { portal(); return; }
+    if (Roda.aberta && !e.repeat) { // roda de ações aberta: 1/Enter confirma, Q fecha; o resto do voo segue
+      if (e.code === 'Digit1' || e.code === 'Numpad1' || e.code === 'Enter' || e.code === 'NumpadEnter') { Roda.confirmar(); return; }
+      if (e.code === 'KeyQ') { Roda.fechar(); return; }
+    }
+    if (!e.repeat && (e.code === 'Digit1' || e.code === 'Numpad1')) { abrirRoda(); return; }
     keys[e.code] = 1; if (e.code === 'Space') e.preventDefault();
     if (!e.repeat && e.code === 'KeyH') mudarClean();
     if (!e.repeat && e.code === 'KeyP' && started) mudarPiloto();
@@ -235,6 +240,7 @@ const Jogo = (() => {
     $('pGrafInfo').textContent = msg || ((Cena.modo === 'auto' ? 'Auto: usando ' + NOME_G[Cena.nivel] + ' — verifica o FPS e escolhe o melhor para este aparelho.' : 'Fixo em ' + NOME_G[Cena.nivel] + '.') + ' Agora: ~' + fps + ' FPS.');
   }
   function abrirPausa() {
+    Roda.fechar();
     if (!started || pausadoMenu || Intro.fase() !== 'pronto') return;
     pausadoMenu = true; tPausa = performance.now(); keys = {}; down = false; mouseR = 0; tb = 0;
     sairLock = true; try { document.exitPointerLock(); } catch (_) {}
@@ -247,6 +253,7 @@ const Jogo = (() => {
   }
   document.addEventListener('pointerlockchange', () => {
     if (document.pointerLockElement) return;
+    if (Roda.aberta) { Roda.fechar(); return; } // Esc com a roda aberta: só fecha a roda (clique de novo prende o mouse)
     if (sairLock) { sairLock = false; return; } // fomos nós que soltamos (menu, opções)
     if (started && !pausadoMenu && Intro.fase() === 'pronto' && $('cfg').style.display === 'none') abrirPausa();
   });
@@ -532,7 +539,7 @@ const Jogo = (() => {
       if (k < melhorK) { melhorK = k; melhor = c; melhorA = a; }
     }
     if (melhor !== miraC) {
-      if (melhor && !miraLivre) { miraT = .9; AudioFX.tick && AudioFX.tick(); Feedback.tique && Feedback.tique(false); Boosts.mostrar('◎ mirado: ' + melhor.nome + (hiper ? '' : ' · segure o foguete para ir · 1: portal')); }
+      if (melhor && !miraLivre) { miraT = .9; AudioFX.tick && AudioFX.tick(); Feedback.tique && Feedback.tique(false); Boosts.mostrar('◎ mirado: ' + melhor.nome + (hiper ? '' : ' · segure o foguete para ir · 1: ações')); }
       if (!melhor && miraC) miraLivre = .4; // acabou de soltar: não agarra de novo no mesmo instante
       miraC = melhor && !miraLivre ? melhor : null;
     }
@@ -632,9 +639,18 @@ const Jogo = (() => {
     }
     return melhor;
   }
-  function portal() {
+  const EMERGE = .9; // s com o portal de saída abrindo, vazio, antes da nave irromper
+  // roda de ações (tecla 1): por enquanto só o Portal — a viagem normal continua sendo a dobra, no propulsor
+  function abrirRoda() {
+    if (!started || cena || pausadoMenu || Intro.ativa()) return;
+    const c = alvoPortal();
+    Roda.abrir([{ nome: 'PORTAL', icone: '◎', ok: !!c && !hiper, dica: 'clique · 1 · Enter',
+      sub: hiper ? 'saia da dobra primeiro' : c ? '→ ' + c.nome : 'mire num mundo', acao: () => portal(c) }]);
+    AudioFX.tick && AudioFX.tick();
+  }
+  function portal(c) {
     if (!started || cena || hiper || pausadoMenu || Intro.ativa()) return;
-    const c = alvoPortal(); if (!c) { Boosts.mostrar('mire num mundo e aperte 1 para abrir um portal'); return; }
+    c = c || alvoPortal(); if (!c) { Boosts.mostrar('mire num mundo e aperte 1 para abrir um portal'); return; }
     desligarPiloto();
     const dir = V().copy(c.mesh.position).sub(pos).normalize(), up = V().copy(radial.lengthSq() > .5 ? radial : Ya);
     const T = 3.4, v0 = Math.min(Math.max(60, speed), 300), v1 = 900, D = v0 * T + (v1 - v0) * T / 3;
@@ -655,16 +671,17 @@ const Jogo = (() => {
       if (C.t >= C.T) atravessar();
     } else {
       olhar(C.dir2, C.up2, q);
-      const k = C.t - C.T; speed = 230 + (C.v1 * .4 - 230) * Math.exp(-k * 1.6);
-      if (k > 1.5 && !C.fechouB) { C.fechouB = true; Portal.B.fechar(); }
-      if (k > 2.4) fimCena();
+      const k = C.t - C.T, kk = k - EMERGE; speed = kk < 0 ? 90 : 90 + 80 * kk;
+      if (kk >= 0 && !C.saiu) { C.saiu = true; elFlash.style.opacity = .4; Faiscas.estouro(C.saida, 18, .55, 22); vibra(40); } // a nave irrompe do portal
+      if (kk > 1 && !C.fechouB) { C.fechouB = true; Portal.B.fechar(); }
+      if (kk > 2.2) fimCena();
     }
     nose.set(0, 0, -1).applyQuaternion(q); vel.copy(nose).multiplyScalar(speed);
   }
   function cenaTrilho() { // depois da física: a nave segue exatamente o trilho da cena (gravidade e arrasto não a desviam do portal)
     const C = cena; if (!C) return;
     if (C.fase === 0) { const t = Math.min(C.t, C.T); pos.copy(C.ini).addScaledVector(C.dir, C.v0 * t + (C.v1 - C.v0) * t * t * t / (3 * C.T * C.T)); }
-    else { const k = C.t - C.T, a = C.v1 * .4 - 230; pos.copy(C.saida).addScaledVector(C.dir2, 4 + 230 * k + a * (1 - Math.exp(-k * 1.6)) / 1.6); }
+    else { const kk = C.t - C.T - EMERGE; pos.copy(C.saida).addScaledVector(C.dir2, kk < 0 ? -3 : -3 + 90 * kk + 40 * kk * kk); } // escondida atrás do portal até ele abrir
   }
   function atravessar() {
     const C = cena, c = C.c; C.fase = 1; C.t = C.T;
@@ -673,9 +690,9 @@ const Jogo = (() => {
     const h = c.R * (c.sol ? 2.4 : 1.6) + 1500;
     C.saida.copy(c.mesh.position).addScaledVector(u, h); C.dir2.copy(u).negate();
     C.up2.set(0, 1, 0).addScaledVector(C.dir2, -C.dir2.y); if (C.up2.lengthSq() < 1e-3) C.up2.set(1, 0, 0); C.up2.normalize(); C.side2.crossVectors(C.dir2, C.up2).normalize();
-    Portal.B.abrir(C.saida, u, 0x9fe6ff, 42);
-    pos.copy(C.saida).addScaledVector(C.dir2, 4); prev.copy(pos); Pprev = null; trilhaReset(); fpInit = false;
-    olhar(C.dir2, C.up2, q); camQ.copy(q); speed = C.v1 * .4; nose.copy(C.dir2); vel.copy(nose).multiplyScalar(speed); Aneis.reiniciar(pos, vel);
+    Portal.B.abrir(C.saida, u, 0x9fe6ff, 26);
+    pos.copy(C.saida).addScaledVector(C.dir2, -3); prev.copy(pos); Pprev = null; trilhaReset(); fpInit = false;
+    olhar(C.dir2, C.up2, q); camQ.copy(q); speed = 90; nose.copy(C.dir2); vel.copy(nose).multiplyScalar(speed); Aneis.reiniciar(pos, vel);
     if (c !== terra && c.nome && !visitados.has(c.nome)) { visitados.add(c.nome); bonus(c.nome + ' · +' + (c.sol ? 10 : 5), c.sol ? 10 : 5); timer = Math.min(40, timer + 8); }
   }
   function fimCena() {
@@ -698,9 +715,14 @@ const Jogo = (() => {
     } else {
       // do outro lado: a câmera espera diante do portal de saída; a nave irrompe dele no clarão, passa pela câmera
       // e a câmera vira acompanhando-a rumo ao mundo; no fim, mistura de volta à câmera do jogo
-      const k = C.t - C.T;
-      cnP.copy(C.saida).addScaledVector(C.dir2, 40).addScaledVector(C.side2, 26).addScaledVector(C.up2, 5);
-      cnL.copy(C.saida).lerp(pos, Utils.suave(.05, .45, k)); cnU.copy(C.up2); w = 1 - Utils.suave(1.7, 2.4, k);
+      // chegada: a câmera já espera do outro lado, DE FRENTE para o portal de saída (no clarão ele está abrindo, vazio);
+      // a nave irrompe dele vindo na direção da câmera, passa por ela e a câmera dá a volta até ficar atrás da nave
+      // (terceira pessoa); então se mistura à câmera do jogo
+      const kk = C.t - C.T - EMERGE, g = Utils.suave(.4, 1.6, kk);
+      cnP.copy(C.saida).addScaledVector(C.dir2, 70).addScaledVector(C.side2, 10).addScaledVector(C.up2, 3.5);
+      cnL.copy(pos).addScaledVector(C.dir2, -14).addScaledVector(C.up2, 3.5); cnP.lerp(cnL, g); // posição de perseguição atrás da nave
+      cnL.copy(kk < 0 ? C.saida : pos).addScaledVector(C.dir2, 30 * g); cnU.copy(C.up2); w = 1 - Utils.suave(1.6, 2.2, kk);
+      if (kk < 0) Terreno.eu.visible = false; // ainda do outro lado do portal
     }
     cnM.lookAt(cnP, cnL, cnU); cnQ.setFromRotationMatrix(cnM);
     cam.position.copy(cnGP).lerp(cnP, w); cam.quaternion.copy(cnGQ).slerp(cnQ, w); cam.updateMatrixWorld();
