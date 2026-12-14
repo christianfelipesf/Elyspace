@@ -44,6 +44,8 @@ gl_FragColor=vec4(c*a+vec3(.72,.88,1.)*(hot*uNosA*.55+frente*uNosA*.35),1.);}`;
   // emissor: cápsula curta de metal com miolo que acende
   const gPeca = new THREE.CylinderGeometry(.16, .22, .85, 10); gPeca.rotateX(Math.PI / 2);
   const gMiolo = new THREE.SphereGeometry(.13, 10, 8);
+  // chama do propulsor: cone com a base no bocal (z=0) e a ponta em +z (para trás da peça)
+  const gChamaP = new THREE.ConeGeometry(.14, 1, 8, 1, true); gChamaP.translate(0, .5, 0); gChamaP.rotateX(Math.PI / 2);
   const matPeca = (typeof Reflexo !== 'undefined' ? Reflexo.usar : m => m)(new THREE.MeshStandardMaterial({ color: 0x8d97a8, metalness: .85, roughness: .3 }), .6);
 
   // ---------- efeitos soltos no mundo ----------
@@ -96,7 +98,12 @@ gl_FragColor=vec4(c*a+vec3(.72,.88,1.)*(hot*uNosA*.55+frente*uNosA*.35),1.);}`;
     for (let m = 0; m < 4; m++) for (let j = 0; j < 3; j++) {
       const g = new THREE.Group(), corpo = new THREE.Mesh(gPeca, matPeca), mio = new THREE.Mesh(gMiolo, new THREE.MeshBasicMaterial({ color: 0x9fd0ff, transparent: true, fog: false }));
       mio.position.z = -.42; g.add(corpo, mio); g.visible = false; scene.add(g);
-      pecas.push({ g, mio, jato: sprite(texBrilho, 0xbfe0ff), m, j, ang0: (BASE[m] + (j - 1) * 30) * RAD, L: SLOT[m].clone(), VL: V(), fase: 'slot', tF: 0, tSep: 0, atraso: 0, k: 30, z: .6, k2: 30, z2: .6, ax: V(1, 0, 0), w: 0, rot: new THREE.Quaternion(), dentro: true, acc: 0 });
+      // propulsor de verdade: chama saindo do bocal traseiro + brilho no bocal (filhos da peça: viram junto com ela)
+      const chama = new THREE.Mesh(gChamaP, new THREE.MeshBasicMaterial({ color: 0x9cc8ff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, side: THREE.DoubleSide }));
+      chama.position.z = .43; chama.visible = false; g.add(chama);
+      const jato = new THREE.Sprite(new THREE.SpriteMaterial({ map: texBrilho, color: 0xbfe0ff, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
+      jato.position.z = .45; jato.visible = false; g.add(jato);
+      pecas.push({ g, mio, jato, chama, ori: new THREE.Quaternion(), accL: V(), oriOk: false, m, j, ang0: (BASE[m] + (j - 1) * 30) * RAD, L: SLOT[m].clone(), VL: V(), fase: 'slot', tF: 0, tSep: 0, atraso: 0, k: 30, z: .6, k2: 30, z2: .6, ax: V(1, 0, 0), w: 0, rot: new THREE.Quaternion(), dentro: true, acc: 0 });
     }
     const ANEL = pecas.map((p, i) => i).sort((x, y) => ((pecas[x].ang0 + 6.2832) % 6.2832) - ((pecas[y].ang0 + 6.2832) % 6.2832));
     // anel de energia ligando as peças vizinhas, seguindo a curva da bolha (não mais um quadrado)
@@ -107,7 +114,8 @@ gl_FragColor=vec4(c*a+vec3(.72,.88,1.)*(hot*uNosA*.55+frente*uNosA*.35),1.);}`;
     const faisca = sprite(texBrilho, 0xffffff); let faiscaT = 0;
     let a = 0, estouro = 0, modo = 'parado', tAbrir = 0, forma = 0, giro = 0, extra = 0, pronta = false, sumida = false;
     const qPrev = new THREE.Quaternion(), qInv = new THREE.Quaternion(), T = V(), d = V(), pv = V(), pr = V(), mid = V(), ultP = V();
-    let iniQ = false;
+    let iniQ = false; const posAnt = V(), velAnt = V(), velN = V(), aNave = V(); let iniP = false;
+    const qT = new THREE.Quaternion(), Zm = new THREE.Vector3(0, 0, -1), dirA = V();
     const destDe = (p, t, out) => { const an = p.ang0 + giro, r = .97 + .02 * Math.sin(t * 3 + p.ang0 * 3); return out.set(RX * r * Math.cos(an), RY * r * Math.sin(an), .25 * Math.sin(t * 2 + p.ang0 * 2)); };
     function abrir() {
       modo = 'abrir'; tAbrir = 0; sumida = false;
@@ -140,13 +148,19 @@ gl_FragColor=vec4(c*a+vec3(.72,.88,1.)*(hot*uNosA*.55+frente*uNosA*.35),1.);}`;
       else if (!quer && (modo === 'abrir' || modo === 'aberto')) { fechar(extra); extra = 0; }
       if (!iniQ) { qPrev.copy(s.q); iniQ = true; }
       qInv.copy(s.q).invert();
+      // aceleração da nave (no referencial dela): fora da dobra as peças SENTEM o empurrão e ficam para trás;
+      // dentro da bolha não há força G (a bolha move o espaço), então nada empurra
+      if (!iniP) { posAnt.copy(s.pos); iniP = true; }
+      velN.copy(s.pos).sub(posAnt).multiplyScalar(1 / dt); posAnt.copy(s.pos);
+      aNave.copy(velN).sub(velAnt).multiplyScalar(1 / dt); velAnt.copy(velN);
+      if (s.hiper || aNave.lengthSq() > 1e8) aNave.set(0, 0, 0); else { aNave.applyQuaternion(qInv); if (aNave.length() > 30) aNave.setLength(30); }
       tAbrir += dt; giro += dt * (modo === 'aberto' ? .55 + .5 * (s.frac || 0) : modo === 'abrir' ? .3 : .15); // o anel de peças gira em volta da nave
       let noLugar = 0, guardadas = 0; const nos = mat.uniforms.uNos.value;
       for (let i = 0; i < N; i++) {
         const p = pecas[i]; nos[i].set(9, 9, 9);
-        if (sumida || (p.dentro && p.fase === 'slot')) { p.g.visible = false; p.jato.visible = false; if (!sumida) guardadas++; continue; }
+        if (sumida || (p.dentro && p.fase === 'slot')) { p.g.visible = false; p.oriOk = false; if (!sumida) guardadas++; continue; }
         p.atraso -= dt;
-        if (p.dentro && p.atraso > 0) { p.g.visible = false; p.jato.visible = false; continue; } // ainda na vaga, esperando a vez
+        if (p.dentro && p.atraso > 0) { p.g.visible = false; continue; } // ainda na vaga, esperando a vez
         p.dentro = false;
         // INÉRCIA de rotação: a peça mantém a direção no mundo quando a nave vira (a mola puxa de volta)
         p.L.applyQuaternion(qPrev).applyQuaternion(qInv); p.VL.applyQuaternion(qPrev).applyQuaternion(qInv);
@@ -159,27 +173,35 @@ gl_FragColor=vec4(c*a+vec3(.72,.88,1.)*(hot*uNosA*.55+frente*uNosA*.35),1.);}`;
         else if (p.fase === 'dest') { destDe(p, s.t, T); k = p.k2; z = p.z2; }
         else { T.copy(SLOT[p.m]); k = p.k2; z = p.z2; }
         p.acc = 0;
+        p.VL.addScaledVector(aNave, -dt * .35); // inércia linear: a nave acelera, a peça fica para trás
         if (p.atraso > 0) { p.VL.multiplyScalar(Math.exp(-3 * dt)); p.L.addScaledVector(p.VL, dt); }
-        else for (let n = 0; n < 2; n++) { // mola amortecida (2 subpassos)
+        else for (let n = 0; n < 2; n++) { // o PROPULSOR da peça faz a força da mola amortecida (2 subpassos)
           const h = dt / 2, c = 2 * z * Math.sqrt(k);
-          d.copy(T).sub(p.L).multiplyScalar(k).addScaledVector(p.VL, -c); p.acc = Math.max(p.acc, d.length());
+          d.copy(T).sub(p.L).multiplyScalar(k).addScaledVector(p.VL, -c); p.acc = Math.max(p.acc, d.length()); p.accL.copy(d);
           p.VL.addScaledVector(d, h); p.L.addScaledVector(p.VL, h);
         }
         const dist = p.L.distanceTo(T), vel = p.VL.length();
         if (p.fase === 'dest' && dist < 1.2) noLugar++;
         if (p.fase === 'slot' && dist < .14 && vel < 2.5) { // ENCAIXOU
-          p.dentro = true; p.L.copy(SLOT[p.m]); p.VL.set(0, 0, 0); p.g.visible = false; p.jato.visible = false;
+          p.dentro = true; p.L.copy(SLOT[p.m]); p.VL.set(0, 0, 0); p.g.visible = false;
           if (p.j === 1) { faisca.position.copy(SLOT[p.m]).multiplyScalar(esc).applyQuaternion(s.q).add(s.pos); faiscaT = 1; if (o.som) o.som('encaixe', 1); }
           guardadas++; continue;
         }
         // mundo: posição, giro próprio (some ao chegar perto da vaga) e tamanho (sai/entra "de dentro" do casco)
         const sc = Utils.clamp(p.L.distanceTo(SLOT[p.m]) / 1.1, .3, 1) * .62;
         p.g.visible = true; p.g.position.copy(p.L).multiplyScalar(esc).applyQuaternion(s.q).add(s.pos); p.g.scale.setScalar(sc * esc);
-        p.rot.setFromAxisAngle(p.ax, p.w * tAbrir * (p.fase === 'slot' ? Utils.clamp(dist / 2, 0, 1) : p.fase === 'dest' ? .5 : 1));
-        p.g.quaternion.copy(s.q).multiply(p.rot);
+        // orientação: com empuxo forte a peça APONTA o nariz para onde acelera (o bocal fica do lado oposto);
+        // parada no anel, gira devagar sobre si mesma
+        const jt = Utils.clamp(p.acc / 70, 0, 1);
+        p.rot.setFromAxisAngle(p.ax, p.w * tAbrir * (p.fase === 'slot' ? Utils.clamp(dist / 2, 0, 1) : p.fase === 'dest' ? .35 : 1));
+        if (jt > .12) { dirA.copy(p.accL).normalize(); qT.setFromUnitVectors(Zm, dirA); } else qT.copy(p.rot);
+        if (!p.oriOk) { p.ori.copy(qT); p.oriOk = true; } else p.ori.slerp(qT, Math.min(1, (jt > .12 ? 10 : 3) * dt));
+        p.g.quaternion.copy(s.q).multiply(p.ori);
         p.mio.material.opacity = .35 + .65 * forma;
-        const jt = Utils.clamp(p.acc / 90, 0, 1); // jatinho: acende quando a peça acelera
-        p.jato.visible = jt > .05; if (p.jato.visible) { p.jato.position.copy(p.g.position); p.jato.scale.setScalar((.4 + jt * 1.1) * esc); p.jato.material.opacity = jt; }
+        // chama: comprimento e brilho seguem o empuxo, com tremulação
+        const fl = jt * (.75 + .25 * Math.sin(s.t * 60 + i * 2.3));
+        p.chama.visible = p.jato.visible = jt > .04;
+        if (p.chama.visible) { p.chama.scale.set(1, 1, .3 + 2.6 * fl); p.chama.material.opacity = .85 * fl; p.jato.scale.setScalar(.5 + .9 * fl); p.jato.material.opacity = fl; }
         if (p.fase === 'dest') nos[i].set(p.L.x / RX, p.L.y / RY, p.L.z / RZ); // ponto quente na casca, onde a peça está
       }
       qPrev.copy(s.q);
@@ -246,7 +268,7 @@ gl_FragColor=vec4(c*a+vec3(.72,.88,1.)*(hot*uNosA*.55+frente*uNosA*.35),1.);}`;
       get alfa() { return a; }, get pronta() { return pronta; },
       get ocioso() { return modo === 'parado' && a < .01 && estouro <= 0 && faiscaT <= 0; },
       get modo() { return modo; },
-      esconder() { malha.visible = arcos.visible = faisca.visible = false; for (const p of pecas) { p.g.visible = p.jato.visible = false; } },
+      esconder() { malha.visible = arcos.visible = faisca.visible = false; for (const p of pecas) p.g.visible = false; },
     };
   }
   const Za = new THREE.Vector3(0, 0, 1);

@@ -331,5 +331,6 @@ A hipervelocidade agora é justificada por um **motor de dobra** (bolha de Alcub
 ### Emissores da bolha e cena de dobra dos bots
 
 - **Emissores:** 4 peças saem do casco (2 em cima, 2 embaixo) com jatinhos e cada uma se divide em 3. As 12 partes formam um anel girando em volta da nave, ligadas por energia, e a casca nasce desse anel: cresce para o nariz e a cauda com uma frente de luz, com pontos quentes onde estão as peças e filamentos correndo delas para os polos. A dobra só começa com as 4 no lugar; ao sair, voltam em outra ordem e encaixam com faísca e "clunk".
+- **Propulsores reais:** cada peça aponta o nariz para onde acelera e solta chama pelo bocal traseiro (comprimento e brilho seguem o empuxo). Fora da dobra elas sentem a aceleração da nave, ficam um pouco para trás e compensam; dentro da bolha não há força G.
 - **Animação procedural:** a cada uso sorteia ordem, atrasos, impulso inicial (caminho), rigidez/amortecimento da mola e giro. As peças têm inércia: se a nave vira, ficam para trás e corrigem.
 - **Bots (só perto de você):** carregam a bolha com as mesmas peças, disparam num risco de luz com anel de choque e o estrondo chega depois (atraso pela distância). Na chegada: risco, clarão, a bolha estoura e as peças voltam. Se um bot em dobra passa perto, aparece um risco cruzando o céu com um zumbido rápido. O feed avisa "entrou/saiu da dobra".

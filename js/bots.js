@@ -203,9 +203,13 @@ const Bots = (() => {
           resultado(b, c, pf, Math.random() < pReal(b.hab, c), perto, t);
           b.tRest = 3.5 + tier * 1.1 + Math.random() * 2 + (pf.pisca ? .8 : 0);
         }
-        if (b.tAcao <= 0 && b.carga < 0) b.carga = 0; // hora de partir: os emissores saem e a bolha se forma (~1,6 s)
+        if (b.tAcao <= 0 && b.carga < 0) { // hora de partir: decide o destino ANTES de abrir a bolha
+          b.prox = escolher(b) || c;
+          if (b.prox === c) { b.tAcao = 25 + Math.random() * 30; b.prox = null; } // melhor ficar: nem abre as peças (antes carregava e estourava sem sair)
+          else b.carga = 0; // os emissores saem e a bolha se forma (~1,6 s)
+        }
         if (b.carga >= 0 && (b.carga += dt) >= CARGA) {
-          const novo = escolher(b) || c;
+          const novo = b.prox || c; b.prox = null;
           if (novo !== c) feed('◆ ' + b.nome + ' → ' + nomeDe(novo) + ' (' + Aneis.NOMES[tierDe(novo)] + ')', css(b.cor));
           b.alvo = novo; b.estado = 'viajar'; b.vel = 4000; b.saltoT = 1.2; b.carga = -1; b.anel.visible = false;
           // dispara para fora do mundo, já puxando para o destino
