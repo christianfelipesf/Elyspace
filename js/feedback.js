@@ -39,6 +39,7 @@ const Feedback = (() => {
   // então a cobertura é igual dos dois lados (o gradiente cônico girando num retângulo deixava falhas num lado)
   const tunel = mk('position:absolute;inset:0;width:100%;height:100%;opacity:0', null, 'canvas'), tx = tunel.getContext('2d');
   const NR = 64, raios = Array.from({ length: NR }, (_, i) => ({ a: (i + Math.random() * .6) / NR * Math.PI * 2, w: Math.random(), l: Math.random(), f: Math.random() }));
+  let corT = '214,240,255';
   function desenharTunel(rot, pulso) {
     const W = innerWidth, H = innerHeight, q = Math.min(1, devicePixelRatio || 1), cw = Math.round(W * q), ch = Math.round(H * q);
     if (tunel.width !== cw || tunel.height !== ch) { tunel.width = cw; tunel.height = ch; }
@@ -47,7 +48,7 @@ const Feedback = (() => {
     for (const s of raios) {
       const a = s.a + rot, i0 = r0 * (1 + .7 * s.l), hw = .0035 + .006 * s.w, c = Math.cos(a), si = Math.sin(a);
       const g = tx.createLinearGradient(cx + c * i0, cy + si * i0, cx + c * R, cy + si * R);
-      g.addColorStop(0, 'rgba(214,240,255,0)'); g.addColorStop(.45, 'rgba(214,240,255,' + (.18 + .3 * s.f).toFixed(2) + ')'); g.addColorStop(1, 'rgba(214,240,255,' + (.35 + .4 * s.f).toFixed(2) + ')');
+      g.addColorStop(0, 'rgba(' + corT + ',0)'); g.addColorStop(.45, 'rgba(' + corT + ',' + (.18 + .3 * s.f).toFixed(2) + ')'); g.addColorStop(1, 'rgba(' + corT + ',' + (.35 + .4 * s.f).toFixed(2) + ')');
       tx.fillStyle = g; tx.beginPath(); tx.moveTo(cx + c * i0, cy + si * i0);
       tx.lineTo(cx + Math.cos(a - hw) * R, cy + Math.sin(a - hw) * R); tx.lineTo(cx + Math.cos(a + hw) * R, cy + Math.sin(a + hw) * R); tx.fill();
     }
@@ -64,7 +65,8 @@ const Feedback = (() => {
     const pul = st.modo === 'dobra' ? 1 + .06 * Math.sin((st.t || 0) * 7) : 1; svg.style.transform = 'scale(' + pul.toFixed(3) + ')';
     if (st.meio !== ultMeio) { ultMeio = st.meio; meio.textContent = st.meio; }
     if (st.rotulo !== ultTxt) { ultTxt = st.rotulo; rot.textContent = st.rotulo; }
-    const k = st.modo === 'dobra' ? .25 + .75 * (st.k || 0) : 0;
+    corT = st.escudo ? '255,150,60' : '214,240,255'; giroA.setAttribute('stroke', st.escudo ? '#ffc58a' : '#bfefff'); rot.style.color = st.escudo ? '#ffd2a0' : '#cfefff';
+    const k = st.modo === 'dobra' ? Math.max(st.escudo ? .6 : 0, .25 + .75 * (st.k || 0)) : 0;
     tunel.style.opacity = k.toFixed(2); if (k > 0) desenharTunel(dobAng * .15 * Math.PI / 180, 1 + .04 * Math.sin((st.t || 0) * 11));
   }
   document.body.appendChild(raiz);
