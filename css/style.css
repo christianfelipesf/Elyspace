@@ -123,3 +123,11 @@ body.clean #radar{display:none!important}
 #pausa .pbtn{padding:8px;border-radius:8px;border:1px solid #ffffff33;background:#ffffff10;font:inherit;cursor:pointer}
 #pausa .pinfo{opacity:.75;min-height:2.9em;line-height:1.45}
 #cfg{z-index:21}
+
+/* cena do portal: faixas de cinema + some a interface */
+#cenaUI .lbT,#cenaUI .lbB{position:fixed;left:0;right:0;height:0;background:#000;z-index:15;transition:height .9s cubic-bezier(.4,0,.2,1);display:flex;align-items:center;justify-content:center;overflow:hidden}
+#cenaUI .lbT{top:0}#cenaUI .lbB{bottom:0}
+#cenaUI .lbB span{color:#cfe8ff;font:600 13px/1 system-ui,sans-serif;letter-spacing:.35em;opacity:0;transition:opacity 1s .6s}
+body.cena #cenaUI .lbT,body.cena #cenaUI .lbB{height:11vh}
+body.cena #cenaUI .lbB span{opacity:.85}
+body.cena > *:not(canvas):not(#cenaUI):not(#flash):not(script){opacity:0!important;pointer-events:none!important}
