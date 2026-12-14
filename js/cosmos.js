@@ -522,7 +522,8 @@ const Cosmos = (() => {
   // Destinos da dobra: estrelas E planetas (cada planeta é visitável).
   // pos é referência viva: acompanha a órbita do planeta.
   const Lp = Config.camLonge * .8; // além do alcance da câmera: a estrela vira impostor (mesma direção, mais perto, escala reduzida)
-  const colocarLonge = (obj, p, esc, cam) => { const d = cam.distanceTo(p); if (d > Lp) { obj.position.copy(cam).addScaledVector(_pv.copy(p).sub(cam), Lp / d); obj.scale.setScalar(esc * Lp / d); } else { obj.position.copy(p); obj.scale.setScalar(esc); } };
+  // minA: tamanho angular mínimo (rad) do brilho: de longe uma estrela nunca fica menor que um ponto visível
+  const colocarLonge = (obj, p, esc, cam, minA) => { const d = cam.distanceTo(p), m = minA ? Math.min(d, Lp) * minA : 0; if (d > Lp) { obj.position.copy(cam).addScaledVector(_pv.copy(p).sub(cam), Lp / d); obj.scale.setScalar(Math.max(esc * Lp / d, m)); } else { obj.position.copy(p); obj.scale.setScalar(Math.max(esc, m)); } };
   const destinos = []; let fixo = null; // fixo: alvo travado pelo jogador (tecla T)
   destinos.push({ nome: 'Sol', sys: sysLocal, pl: sol, pos: sol.mesh.position, chegada: sol.R * 1.15 + 6000 });
   for (const s of sistemas) {
@@ -602,8 +603,8 @@ const Cosmos = (() => {
       // Só se vê o sistema em que se está: de outro sistema os planetas somem (ficam só as estrelas, como pontos)
       if (!sys.raio) sys.raio = sys.raioFix || sys.planetas.reduce((m, p) => Math.max(m, p.orbR), 0) * 1.15 + (sys === sysLocal ? 2e6 : 1.5e6);
       const kS = 1 - Utils.suave(sys.raio, sys.raio * 1.3, s.camPos.distanceTo(sys === sysLocal ? sol.mesh.position : sys.pos));
-      if (sys.estrela) { colocarLonge(sys.estrela, sys.pos, 1, s.camPos); colocarLonge(sys.glow, sys.pos, sys.rEst * 6, s.camPos); }
-      if (sys.bin) { const b = sys.bin; b.ang += b.w * dt; b.pos.set(sys.pos.x + Math.cos(b.ang) * b.sep, sys.pos.y + Math.sin(b.ang * .7) * b.sep * .15, sys.pos.z + Math.sin(b.ang) * b.sep); colocarLonge(b.mesh, b.pos, 1, s.camPos); colocarLonge(b.glow, b.pos, b.r2 * 6, s.camPos); b.mesh.material.opacity = vis; b.mesh.visible = vis > .02; b.glow.material.opacity = (.75 + Math.sin(t * .002 + b.ang) * .12) * vis; b.glow.visible = vis > .02; }
+      if (sys.estrela) { colocarLonge(sys.estrela, sys.pos, 1, s.camPos, .014); colocarLonge(sys.glow, sys.pos, sys.rEst * 6, s.camPos, .09); }
+      if (sys.bin) { const b = sys.bin; b.ang += b.w * dt; b.pos.set(sys.pos.x + Math.cos(b.ang) * b.sep, sys.pos.y + Math.sin(b.ang * .7) * b.sep * .15, sys.pos.z + Math.sin(b.ang) * b.sep); colocarLonge(b.mesh, b.pos, 1, s.camPos); colocarLonge(b.glow, b.pos, b.r2 * 6, s.camPos, .045); b.mesh.material.opacity = vis; b.mesh.visible = vis > .02; b.glow.material.opacity = (.75 + Math.sin(t * .002 + b.ang) * .12) * vis; b.glow.visible = vis > .02; }
       sys.k = kS; sys.ativo = kS > .02; for (const pl of sys.planetas) pl.ativo = sys.ativo;
       if (sys.glow) {
         sys.glow.material.opacity = (.75 + Math.sin(t * .002 + sys.pos.x) * .15) * vis;

@@ -49,6 +49,8 @@ const Profundo = (() => {
   // ---------- fábrica de objeto ----------
   function novo(o) { // o: { nome, pos, R, chegada, cor, icone, desc, poco?, g(grupo), upd? }
     o.pos = o.pos.clone(); o.g.frustumCulled = false; grupo.add(o.g); o.d = 1e18; o.sis = { rEst: o.chegada / 3, nome: o.nome, descoberto: false, ativo: true };
+    // ponto de luz: de longe o objeto nunca some (tamanho angular mínimo); some ao chegar perto, quando o objeto de verdade já aparece
+    o.ponto = sprite(texBrilho([255, 255, 255]), new THREE.Color(o.cor), 1, .9); o.ponto.renderOrder = 4; grupo.add(o.ponto);
     objs.push(o); return o;
   }
   const polar = (grau, raioM, yM) => new THREE.Vector3(Math.cos(grau * Math.PI / 180) * raioM * 1e6, yM * 1e6, Math.sin(grau * Math.PI / 180) * raioM * 1e6);
@@ -188,6 +190,7 @@ float jan=step(.72,h(i))*pn*step(.55,f.y)*(.6+.4*sin(uT*.7+h(i)*30.));vec3 c=m+v
     estado.feixe = false; estado.perto = null; const ts = t * .001;
     for (const o of objs) {
       const d = colocar(o, cam); o.g.visible = vis > .03;
+      o.ponto.visible = vis > .03; o.ponto.position.copy(o.g.position); o.ponto.scale.setScalar(Math.min(d, L) * .03); o.ponto.material.opacity = .9 * vis * (1 - Utils.suave(o.R * 1.5, o.R * 5, d));
       if (!o.g.visible) continue;
       if (o.mats) for (const m of o.mats) m.opacity = (o.tipo === 'escura' ? .5 : .24) * vis * Math.min(1, d / (o.R * .2) + .35);
       if (o.shell) { o.shell.material.uniforms.uT.value = ts; o.shell.material.uniforms.uA.value = vis; o.shell.rotation.y += dt * .01; if (o.shell2) { o.shell2.material.uniforms.uT.value = ts + 5; o.shell2.material.uniforms.uA.value = vis; } }
