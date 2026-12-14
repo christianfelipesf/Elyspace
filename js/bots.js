@@ -61,6 +61,7 @@ const Bots = (() => {
     return melhor;
   }
   function coletar(b, c, calado) {
+    b.carga = -1;
     b.alvo = c; b.estado = 'coletar'; b.tAcao = 55 + Math.random() * 70; b.sup = null; b.supT = 0;
     b.curioso = !!b.proxCuriosa && !calado; b.proxCuriosa = false;
     if (b.curioso) b.tAcao = 14 + Math.random() * 10; // só uma visita rápida
@@ -86,7 +87,7 @@ const Bots = (() => {
       lab.style.cssText = 'position:fixed;left:0;top:0;pointer-events:none;font:600 11px sans-serif;z-index:2;display:none;text-shadow:0 0 4px #000;white-space:nowrap;color:' + css(cor);
       document.body.appendChild(lab); scene.add(mesh, glow, anel, rastro);
       const b = { nome, hab, ousadia, cor, mesh, glow, anel, anelMat, anelFech, rastro, lab, pos: V(), nose: V(0, 0, -1), rel: V(), axis: V(), vel: 90, r: 1, pts: 0, estado: 'coletar', alvo: null,
-        tAcao: 0, tRest: 4, penal: 0, erroT: 0, mem: {}, ph: Math.random() * 6.28, seq: 0 };
+        tAcao: 0, tRest: 4, penal: 0, erroT: 0, mem: {}, ph: Math.random() * 6.28, seq: 0, carga: -1, saltoT: 0, passT: 0, bol: null, prev: V() };
       // espalhados pelo sistema inteiro: só 2 na Terra, e do OUTRO lado do globo (longe do jogador e dos anéis dele no início);
       // os ousados podem começar no Sol
       const mundos = C.corpos.filter(c => !c.sol || ousadia > .8), c = idx < 2 ? C.terra : mundos[(idx * 7 + ((Math.random() * 3) | 0)) % mundos.length];
@@ -118,6 +119,44 @@ const Bots = (() => {
     }
     return false;
   }
+  // ---------- CENA DE DOBRA dos bots (só perto da câmera) ----------
+  // carga: os emissores saem e a bolha se forma · partida: estoura num risco de luz + anel de choque, e o estrondo chega
+  // depois (atraso pela distância) · chegada: clarão, a bolha estoura e as peças voltam · passagem perto: risco + zumbido
+  const CARGA = 1.6, PERTO = 4000, bolhas = [];
+  function bolhaPara(b) {
+    if (b.bol) return b.bol;
+    if (!bolhas.length) for (let i = 0; i < 2; i++) bolhas.push(Bolha.criar());
+    const l = bolhas.find(x => !x.dono && x.ocioso); if (!l) return null;
+    l.dono = b; b.bol = l; return l;
+  }
+  function soltar(b) { if (b.bol) { b.bol.sumir(); b.bol.dono = null; b.bol = null; } }
+  const som = (d, chegada) => setTimeout(() => AudioFX.dobraLonge && AudioFX.dobraLonge(d, chegada), Math.min(2500, d / 2.5)); // a luz chega antes do som
+  function entrou(b) {
+    const d = b.pos.distanceTo(cam.position); if (d > PERTO * 1.5) return;
+    Bolha.onda(b.pos, b.nose, .6, .8); Bolha.risco(b.pos, tmp2.copy(b.pos).addScaledVector(b.nose, 2600), b.cor, .9, 2.2); som(d, false);
+    if (d < PERTO) feed('◆ ' + b.nome + ' entrou em dobra', css(b.cor));
+  }
+  function chegou(b) {
+    const d = b.pos.distanceTo(cam.position); if (d > PERTO * 1.5) return;
+    const l = d < PERTO ? (b.bol || bolhaPara(b)) : null;
+    tmp2.copy(b.pos).addScaledVector(b.nose, -1800); Bolha.risco(tmp2, b.pos, b.cor, .6, 2.2);
+    if (l) { if (l.alfa > .05) l.estourar(b.nose, b.pos); else l.chegar(b.nose, b.pos); } else Bolha.onda(b.pos, b.nose, .6, .8);
+    som(d, true); if (d < PERTO) feed('◆ ' + b.nome + ' saiu da dobra', css(b.cor));
+  }
+  function passou(b, dt) { // em dobra, passou perto da câmera? (menor distância do trecho percorrido neste quadro)
+    b.passT -= dt; if (b.passT > 0 || b.vel < 2500) return;
+    tmp2.copy(b.pos).sub(b.prev); const L = tmp2.length(); if (L < 1) return; tmp2.multiplyScalar(1 / L);
+    tmp3.copy(cam.position).sub(b.prev); const u = Utils.clamp(tmp3.dot(tmp2), 0, L), dm = tmp3.addScaledVector(tmp2, -u).length();
+    if (dm < 900) { tmp3.copy(b.prev).addScaledVector(tmp2, -1500); Bolha.risco(tmp3, b.pos, b.cor, .7, 3); AudioFX.passagem && AudioFX.passagem(1 - dm / 900); b.passT = 2; }
+  }
+  function cenaDobra(b, d, dt, t) {
+    const quer = (b.carga >= 0 || (b.estado === 'viajar' && b.bol)) && d < PERTO; // em viagem só mantém a bolha que já tinha (não abre outra no caminho)
+    const l = b.carga >= 0 && d < PERTO ? bolhaPara(b) : b.bol;
+    if (!l) return;
+    if (d > PERTO * 1.6) { soltar(b); return; }
+    l.atualizar({ dt, t: t * .001, pos: b.pos, q: b.mesh.quaternion, nose: b.nose, carga: b.carga >= 0 ? b.carga / CARGA : -1, hiper: b.estado === 'viajar' && d < PERTO, frac: 0, fp: false, cam: null });
+    if (!quer && l.ocioso) { l.dono = null; b.bol = null; }
+  }
   function atualizar(dt, t, pp) {
     if (!C || dt <= 0) return;
     for (const b of bots) {
@@ -132,10 +171,12 @@ const Bots = (() => {
         }
         tmp.addScaledVector(av, 1.5).normalize();
         b.nose.lerp(tmp, Math.min(1, 3 * dt)).normalize();
-        b.vel = Math.min(Math.max(b.vel, 400) * Math.exp(1.3 * dt), Utils.clamp(alt * .9, 240, Config.warpVel));
-        b.pos.addScaledVector(b.nose, b.vel * dt);
+        b.saltoT -= dt; // logo após fechar a bolha a nave dispara (sai de cena num risco), mesmo perto de um mundo
+        b.vel = Math.min(Math.max(b.vel, 400) * Math.exp(1.3 * dt), b.saltoT > 0 ? Config.warpVel : Utils.clamp(alt * .9, 240, Config.warpVel));
+        b.prev.copy(b.pos); b.pos.addScaledVector(b.nose, b.vel * dt);
         for (const o of C.corpos) { if (o === c) continue; tmp2.copy(b.pos).sub(o.mesh.position); const l = tmp2.length(); if (l < o.R + 60) b.pos.copy(o.mesh.position).addScaledVector(tmp2.multiplyScalar(1 / l), o.R + 60); } // nunca atravessa um mundo
-        if (alt < Math.max(500, c.R * .2)) coletar(b, c);
+        passou(b, dt);
+        if (alt < Math.max(500, c.R * .2)) { coletar(b, c); chegou(b); }
       } else {
         const pf = Aneis.perfilDe(c), tier = pf.t;
         b.vel += ((60 + 40 * b.hab) * (b.penal > 0 ? .6 : 1) - b.vel) * Math.min(1, 2 * dt);
@@ -162,15 +203,20 @@ const Bots = (() => {
           resultado(b, c, pf, Math.random() < pReal(b.hab, c), perto, t);
           b.tRest = 3.5 + tier * 1.1 + Math.random() * 2 + (pf.pisca ? .8 : 0);
         }
-        if (b.tAcao <= 0) {
+        if (b.tAcao <= 0 && b.carga < 0) b.carga = 0; // hora de partir: os emissores saem e a bolha se forma (~1,6 s)
+        if (b.carga >= 0 && (b.carga += dt) >= CARGA) {
           const novo = escolher(b) || c;
           if (novo !== c) feed('◆ ' + b.nome + ' → ' + nomeDe(novo) + ' (' + Aneis.NOMES[tierDe(novo)] + ')', css(b.cor));
-          b.alvo = novo; b.estado = 'viajar'; b.vel = Math.max(b.vel, 400); b.anel.visible = false;
+          b.alvo = novo; b.estado = 'viajar'; b.vel = 4000; b.saltoT = 1.2; b.carga = -1; b.anel.visible = false;
+          // dispara para fora do mundo, já puxando para o destino
+          tmp.copy(novo.mesh.position).sub(b.pos).normalize().add(b.rel).normalize(); b.nose.copy(tmp);
+          entrou(b);
         }
       }
       // visual: nave, brilho, rastro de hipervelocidade, etiqueta
       m4.lookAt(Z0, b.nose, up); b.mesh.quaternion.setFromRotationMatrix(m4); b.mesh.position.copy(b.pos);
       const d = b.pos.distanceTo(cam.position), viaja = b.estado === 'viajar';
+      cenaDobra(b, d, dt, t);
       b.glow.position.copy(b.pos); b.glow.scale.setScalar(Utils.clamp(d * .012, 8, 500) * (viaja ? 1.6 : 1));
       b.rastro.visible = viaja && d < 60000;
       if (b.rastro.visible) {

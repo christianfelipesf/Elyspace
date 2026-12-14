@@ -327,3 +327,9 @@ A hipervelocidade agora é justificada por um **motor de dobra** (bolha de Alcub
 - **Poço gravitacional:** perto de um mundo a bolha se desfaz sozinha.
 - **Saída:** a bolha estoura e solta à frente um anel de luz (a radiação acumulada).
 - **Som:** o ronco do motor dá lugar a um zumbido grave e estável.
+
+### Emissores da bolha e cena de dobra dos bots
+
+- **Emissores:** 4 peças saem do casco (2 em cima, 2 embaixo) com jatinhos, voam até os cantos da bolha, ligam-se por arcos de energia e a casca cresce a partir delas. A dobra só começa com as 4 no lugar; ao sair, voltam em outra ordem e encaixam com faísca e "clunk".
+- **Animação procedural:** a cada uso sorteia ordem, atrasos, impulso inicial (caminho), rigidez/amortecimento da mola e giro. As peças têm inércia: se a nave vira, ficam para trás e corrigem.
+- **Bots (só perto de você):** carregam a bolha com as mesmas peças, disparam num risco de luz com anel de choque e o estrondo chega depois (atraso pela distância). Na chegada: risco, clarão, a bolha estoura e as peças voltam. Se um bot em dobra passa perto, aparece um risco cruzando o céu com um zumbido rápido. O feed avisa "entrou/saiu da dobra".
