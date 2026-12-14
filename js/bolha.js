@@ -265,7 +265,7 @@ gl_FragColor=vec4(c*a+vec3(.72,.88,1.)*(hot*uNosA*.55+frente*uNosA*.35),1.);}`;
       chegar(nose, pos) { sumida = false; for (const p of pecas) { destDe(p, 0, p.L); p.VL.set(0, 0, 0); p.fase = 'dest'; p.tF = 0; p.dentro = false; p.atraso = 0; p.k2 = 30; p.z2 = .6; p.ax.set(rnd(-1, 1), rnd(-1, 1), rnd(-1, 1)).normalize(); p.w = rnd(-4, 4); } modo = 'aberto'; forma = 1; a = .8; this.estourar(nose, pos); },
       // partida vista de fora: a nave (com as peças) sai de cena num risco
       sumir() { sumida = true; a = 0; for (const p of pecas) { p.dentro = true; p.fase = 'slot'; p.L.copy(SLOT[p.m]); p.VL.set(0, 0, 0); } modo = 'parado'; forma = 0; arcos.visible = false; malha.visible = false; },
-      get alfa() { return a; }, get pronta() { return pronta; },
+      get alfa() { return a; }, get pronta() { return pronta; }, get forma() { return forma; },
       get ocioso() { return modo === 'parado' && a < .01 && estouro <= 0 && faiscaT <= 0; },
       get modo() { return modo; },
       esconder() { malha.visible = arcos.visible = faisca.visible = false; for (const p of pecas) p.g.visible = false; },
@@ -279,6 +279,6 @@ gl_FragColor=vec4(c*a+vec3(.72,.88,1.)*(hot*uNosA*.55+frente*uNosA*.35),1.);}`;
     criar, onda, risco,
     atualizar(s) { efeitos(s.dt, s.cam); eu.atualizar(s); },
     estourar(nose, pos) { eu.estourar(nose, pos); },
-    get alfa() { return eu.alfa; }, get pronta() { return eu.pronta; }, get modo() { return eu.modo; },
+    get alfa() { return eu.alfa; }, get pronta() { return eu.pronta; }, get forma() { return eu.forma; }, get modo() { return eu.modo; },
   };
 })();

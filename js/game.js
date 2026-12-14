@@ -75,7 +75,7 @@ const Jogo = (() => {
 
   // OLHAR LIVRE no espaço: sem o propulsor, mouse/dedo/WASD giram a CÂMERA em volta da nave (o bico fica onde está).
   // Ao apertar o propulsor, a nave faz uma curva suave (acelera o giro, inclina as asas, freia no fim) até onde você olhava.
-  let olharLivre = false, curvaOn = false, curvaT = 0, curvaAng = 0, avisoLivreT = -1e9;
+  let vLimAtual = 1e9, olharLivre = false, curvaOn = false, curvaT = 0, curvaAng = 0, avisoLivreT = -1e9;
   const lookQ = new THREE.Quaternion(), qLv = new THREE.Quaternion(), qCv = new THREE.Quaternion(), fpQS = new THREE.Quaternion(), curvaDir = new THREE.Vector3(), curvaUp = new THREE.Vector3();
   function girarVista(ay, ap) { // gira só a vista (eixos da própria câmera); durante a curva, move também o destino dela
     lookQ.multiply(qLv.setFromAxisAngle(Ya, ay)).multiply(qLv.setFromAxisAngle(Xa, ap)).normalize();
@@ -714,10 +714,13 @@ const Jogo = (() => {
     }
     if (curvaOn) { // curva espacial: giro começa manso, ganha ritmo e assenta no fim; as asas inclinam na curva
       if (hiper && !boost) curvaOn = false;
-      olhar(curvaDir, curvaUp, qd);
+      olhar(curvaDir, infl > .05 ? upV : curvaUp, qd); // perto de um mundo: só a direção (a inclinação fica com a gravidade)
       const ang = 2 * Math.acos(Math.min(1, Math.abs(q.dot(qd))));
-      curvaAng = ang;
-      if (ang < .01 || !curvaOn) curvaOn = false;
+      // pronto = o NARIZ aponta para onde se olha (a inclinação das asas não conta: perto de um mundo a gravidade
+      // endireita as asas e brigava com a curva, que nunca terminava — a dobra ficava travada até soltar e apertar de novo)
+      const angN = Math.acos(Utils.clamp(tmp.set(0, 0, -1).applyQuaternion(q).dot(curvaDir), -1, 1));
+      curvaAng = angN;
+      if (ang < .01 || angN < .01 || !curvaOn || curvaT > 3) curvaOn = false;
       else {
         curvaT += dt;
         const w = Math.min(1.7, .45 + ang * 1.5) * Utils.suave(0, .45, curvaT); // rad/s
@@ -757,12 +760,24 @@ const Jogo = (() => {
       if (timer < 8 && timer > 0) { tickT -= dt; if (tickT <= 0) { tickT = timer < 4 ? .4 : .8; AudioFX.tick(); Feedback.tique(timer < 4); } }
       if (timer <= 0) fim();
     }
-    { const fc = !hiper && boost && livre ? Math.min(1, boostSeg / Config.warpCarga) : -1; AudioFX.carga(fc); Feedback.carga(fc); }
+    { const fc = !hiper && boost && livre ? Math.min(1, boostSeg / Config.warpCarga) : -1; AudioFX.carga(fc);
+      // indicador visual da dobra (para quem joga sem som): carga com o motivo, e em dobra a velocidade + túnel nas bordas
+      if (hiper) {
+        const C = Config.cLuz, b = speed / C, preso = boost && vLimAtual < C * .3 && speed >= vLimAtual * .97;
+        Feedback.dobra({ modo: 'dobra', f: 1, dt, t: t * .001, k: Utils.clamp(Math.log(Math.max(1, speed / 400)) / Math.log(Config.warpVel / 400), 0, 1),
+          meio: b < 1 ? b.toFixed(2).replace('.', ',') + 'c' : (b >= 10 ? Math.round(b) : b.toFixed(1).replace('.', ',')) + '×',
+          rotulo: !boost ? 'SAINDO DA DOBRA' : preso ? 'POÇO GRAVITACIONAL · APONTE PARA FORA' : 'EM DOBRA', cor: preso ? '#ffb040' : '#5fd8ff' });
+      } else if (fc >= 0 && (!autoPilot || autoTravel)) {
+        const f = .5 * Bolha.forma + .5 * fc, alin = curvaOn && curvaAng > .2;
+        Feedback.dobra({ modo: 'carga', f, dt, t: t * .001, meio: Math.round(f * 100) + '%', cor: alin ? '#ffd27a' : '#5fd8ff',
+          rotulo: alin ? 'ALINHANDO A NAVE' : Bolha.forma < .95 ? 'FORMANDO A BOLHA' : 'ENTRANDO EM DOBRA' });
+      } else Feedback.dobra(null);
+    }
     if (hiper) Aneis.ventoF = 0;
     if (hiper) { // VIAGEM LIVRE: você pilota; o limite de velocidade cai com a distância ao chão (freio automático)
       // freio do poço gravitacional: só conta a parte da velocidade que vai EM DIREÇÃO ao mundo (≈ 1/3 s até o chão);
       // saindo dele ou passando de lado, a bolha acelera livre (antes ficava presa em ~3× a altitude mesmo se afastando)
-      const aprox = -radial.dot(nose), vLim = aprox > .02 ? Utils.clamp(alt * 3 / aprox, 240, Config.warpVel) : Config.warpVel;
+      const aprox = -radial.dot(nose), vLim = vLimAtual = aprox > .02 ? Utils.clamp(alt * 3 / aprox, 240, Config.warpVel) : Config.warpVel;
       // só acelera ENQUANTO o propulsor está apertado; soltou, a nave freia rápido e suave até a velocidade normal
       // MOTOR DE DOBRA: a nave fica parada numa bolha de espaço plano; o espaço encolhe à frente e estica atrás.
       // Sem força G, sem dilatação do tempo e sem a barreira da luz: a bolha só ganha velocidade (mais rápido acima de c).

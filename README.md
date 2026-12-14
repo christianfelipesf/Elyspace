@@ -346,3 +346,9 @@ A hipervelocidade agora é justificada por um **motor de dobra** (bolha de Alcub
   - **Médio:** o visual padrão.
   - **Desempenho:** modo "cru" para PCs modestos: resolução 0,85× (a adaptativa pode descer até 0,4×), sem antisserrilhado, naves e estação com luz simples (Lambert em vez de PBR/reflexo), Terra sem o detalhe fino de perto (grão, estratos, veios, ondas, ruas), menos nuvens e planetas, partículas e paisagem leves. No teste, o quadro ficou ~2,7× mais leve que antes.
 - Trocar o nível recarrega o jogo (estrelas, planetas e efeitos são montados no início). Pela URL: `?q=ultra`, `?q=medio`, `?q=desempenho`.
+
+### Indicador visual da dobra (sem som)
+
+- Círculo de carregamento embaixo do centro da tela: enche com as peças saindo e a carga, com o porcentual no meio e o que está acontecendo (FORMANDO A BOLHA, ALINHANDO A NAVE, ENTRANDO EM DOBRA).
+- Em dobra: anel cheio girando e pulsando, velocidade no meio (fração de c ou ×luz), rótulo EM DOBRA / SAINDO DA DOBRA, e riscos de luz nas bordas da tela que ficam mais fortes quanto mais rápido. Se o poço gravitacional de um mundo segura a nave, o anel fica âmbar e avisa: APONTE PARA FORA.
+- Correção: perto de planetas a curva até onde você olha brigava com a gravidade (que endireita as asas) e nunca terminava, então a carga da dobra ficava travada até soltar e apertar de novo. Agora a curva mira só a direção e conta como pronta quando o nariz aponta para lá.

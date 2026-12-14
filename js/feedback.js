@@ -20,10 +20,37 @@ const Feedback = (() => {
   const pips = mk('display:flex;gap:6px', seq), barra = mk('width:120px;height:5px;border-radius:3px;background:#ffffff26;overflow:hidden', seq),
     barraF = mk('height:100%;width:0;background:linear-gradient(90deg,#44ddff,#ffd740,#ff3b3b);transition:width .15s', barra),
     comboT = mk('font:700 11px sans-serif;color:#fff;text-shadow:0 0 4px #000;min-height:13px', seq);
-  // carga da dobra: barra fina do HUD abaixo da nave (antes um anel ciano em volta dela, que parecia uma peça estranha)
-  const carga = mk('position:absolute;left:50%;bottom:17%;width:150px;margin-left:-75px;opacity:0;transition:opacity .2s;text-align:center;font:600 9px sans-serif;letter-spacing:2px;color:#cfe8ff;text-shadow:0 0 3px #000');
-  carga.innerHTML = 'DOBRA<div style="margin-top:3px;height:3px;border-radius:2px;background:#ffffff26;overflow:hidden"><div style="height:100%;width:0;background:#bfe6ff"></div></div>';
-  const cargaArco = carga.querySelector('div div');
+  // INDICADOR DA DOBRA (visível sem som): círculo de carregamento embaixo do centro da tela + rótulo.
+  // carga: o anel enche (peças saindo + carga) e o rótulo diz o que está acontecendo (ALINHANDO, FORMANDO BOLHA…);
+  // em dobra: anel cheio girando e pulsando, velocidade no meio, e riscos de luz nas bordas da tela (mais fortes
+  // quanto mais rápido). Se o poço gravitacional segura a nave, o rótulo avisa.
+  const NS = 'http://www.w3.org/2000/svg', R0 = 24, CIRC = 2 * Math.PI * R0;
+  const dob = mk('position:absolute;left:50%;bottom:15%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:4px;opacity:0;transition:opacity .25s');
+  const svg = document.createElementNS(NS, 'svg'); svg.setAttribute('width', 62); svg.setAttribute('height', 62); svg.setAttribute('viewBox', '0 0 62 62'); svg.style.overflow = 'visible';
+  const circ = (sw, cor, op) => { const c = document.createElementNS(NS, 'circle'); c.setAttribute('cx', 31); c.setAttribute('cy', 31); c.setAttribute('r', R0); c.setAttribute('fill', 'none'); c.setAttribute('stroke', cor); c.setAttribute('stroke-width', sw); c.setAttribute('stroke-opacity', op); svg.appendChild(c); return c; };
+  circ(5, '#ffffff', .16);
+  const arco = circ(5, '#5fd8ff', 1); arco.setAttribute('stroke-linecap', 'round'); arco.setAttribute('transform', 'rotate(-90 31 31)'); arco.setAttribute('stroke-dasharray', CIRC.toFixed(1)); arco.setAttribute('stroke-dashoffset', CIRC.toFixed(1));
+  const giroA = circ(2, '#bfefff', .9); giroA.setAttribute('stroke-dasharray', '6 10'); giroA.setAttribute('r', R0 + 6);
+  const meio = document.createElementNS(NS, 'text'); meio.setAttribute('x', 31); meio.setAttribute('y', 35); meio.setAttribute('text-anchor', 'middle'); meio.setAttribute('fill', '#fff'); meio.setAttribute('font-size', 12); meio.setAttribute('font-weight', 700); meio.setAttribute('font-family', 'system-ui,sans-serif'); svg.appendChild(meio);
+  svg.style.filter = 'drop-shadow(0 0 4px #000)'; dob.appendChild(svg);
+  const rot = mk('font:700 10px system-ui,sans-serif;letter-spacing:2px;color:#cfefff;text-shadow:0 0 4px #000,0 0 2px #000;white-space:nowrap', dob);
+  // riscos de luz nas bordas (túnel de dobra) — só CSS, quase sem custo
+  const tunel = mk('position:absolute;inset:-20%;opacity:0;background:repeating-conic-gradient(from 0deg at 50% 50%,#bfe6ff00 0deg 3deg,#d6f0ff99 3.3deg 4.1deg,#bfe6ff00 4.2deg 9deg);-webkit-mask:radial-gradient(circle at 50% 50%,transparent 34%,#000 75%);mask:radial-gradient(circle at 50% 50%,transparent 34%,#000 75%)');
+  raiz.insertBefore(tunel, raiz.firstChild); // atrás de tudo
+  let dobAng = 0, dobOn = false, ultTxt = '', ultMeio = '';
+  function dobra(st) { // st: { modo: 'off'|'carga'|'dobra', f (0..1), meio (texto), rotulo, cor, k (0..1 intensidade do túnel), dt, t }
+    if (!st || st.modo === 'off') { if (dobOn) { dobOn = false; dob.style.opacity = 0; tunel.style.opacity = 0; } return; }
+    dobOn = true; dob.style.opacity = 1;
+    const f = Math.max(0, Math.min(1, st.f));
+    arco.setAttribute('stroke-dashoffset', (CIRC * (1 - f)).toFixed(1)); arco.setAttribute('stroke', st.cor || '#5fd8ff');
+    dobAng = (dobAng + (st.dt || .016) * (st.modo === 'dobra' ? 160 + 400 * (st.k || 0) : 60)) % 360;
+    giroA.setAttribute('transform', 'rotate(' + dobAng.toFixed(1) + ' 31 31)'); giroA.setAttribute('stroke-opacity', st.modo === 'dobra' ? .9 : .35 * f);
+    const pul = st.modo === 'dobra' ? 1 + .06 * Math.sin((st.t || 0) * 7) : 1; svg.style.transform = 'scale(' + pul.toFixed(3) + ')';
+    if (st.meio !== ultMeio) { ultMeio = st.meio; meio.textContent = st.meio; }
+    if (st.rotulo !== ultTxt) { ultTxt = st.rotulo; rot.textContent = st.rotulo; }
+    const k = st.modo === 'dobra' ? .25 + .75 * (st.k || 0) : 0;
+    tunel.style.opacity = k.toFixed(2); if (k > 0) tunel.style.transform = 'rotate(' + (dobAng * .15).toFixed(1) + 'deg) scale(' + (1 + .04 * Math.sin((st.t || 0) * 11)).toFixed(3) + ')';
+  }
   document.body.appendChild(raiz);
 
   function flash(cor, a) { vC = cor; vA = Math.max(vA, a); }
@@ -54,10 +81,8 @@ const Feedback = (() => {
     impacto(f) { flash('#ff8a30', .55 * f); tremer(1.2 * f); },
     boost() { flash('#ffd740', .35); pulso('#ffd740', 3.4, 700, 4); texto('BOOST!', '#ffd740', 36); tremer(.25); },
     tique(urgente) { flash('#ff2a2a', urgente ? .4 : .28); if (urgente) tremer(.08); }, // vinheta junto do "tic-tac"
-    carga(f) { // f<0: desligado; 0..1: progresso até a hipervelocidade
-      if (f < 0) { carga.style.opacity = 0; return; }
-      carga.style.opacity = .85; cargaArco.style.width = (f * 100).toFixed(1) + '%';
-    },
+    carga() {}, // (antigo: barra fina) — o indicador agora é Feedback.dobra
+    dobra,
     seq(n, total, combo) { // bolinhas: quantos anéis faltam para o próximo boost + barra de combo
       const k = n + '/' + total + '/' + combo; if (k === ultSeq) return; ultSeq = k;
       if (pips.children.length !== total) { pips.textContent = ''; for (let i = 0; i < total; i++) mk('width:10px;height:10px;border-radius:50%;border:2px solid #fff9;box-sizing:border-box', pips); }
