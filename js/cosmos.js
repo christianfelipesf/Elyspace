@@ -289,7 +289,7 @@ const Cosmos = (() => {
   for (let i = 1; i < Config.nSistemas; i++) {
     const h = k => Utils.hash(i * 31 + k, 777);
     const ang = i / Config.nSistemas * Math.PI * 2 + h(1) * .7;
-    const raio = 120000000 + h(2) * 40000000; // muito além de Éris (≈46 M): a dobra leva ~25 s até lá. No mapa, 32 M u ≈ 1 ano-luz (ficção, só nos textos)
+    const raio = 350000000 + h(2) * 150000000; // 350–500 M u: ~8–11× a largura do Sistema Solar (Éris ≈ 46 M). Na dobra interestelar (5× mais veloz) leva ~25–35 s. Nos textos, 100 M u ≈ 3 anos-luz (ficção)
     const pos = new THREE.Vector3(Math.cos(ang) * raio, (h(3) - .5) * 16000000, Math.sin(ang) * raio);
     const PS = SIS_LEVES[(i - 1) % SIS_LEVES.length], cor = PS.cor, rEst = 38000 + h(4) * 42000;
     const estrela = new THREE.Mesh(new THREE.SphereGeometry(rEst, 40, 26),
@@ -299,11 +299,11 @@ const Cosmos = (() => {
     glow.scale.set(rEst * 6, rEst * 6, 1); glow.position.copy(pos); grupo.add(glow);
     const planetas = [];
     const npl = PS.planetas;
-    let orb = rEst * 2.4 + 30000;
+    let orb = rEst * (130 + h(5) * 100) / 1.4; // 1º planeta a 130–230 raios da estrela (Mercúrio ≈ 83, Terra ≈ 215): a estrela fica ~0,5° no céu, como o Sol
     for (let k = 0; k < npl; k++) {
       const tipo = TIPOS[1 + Math.floor(h(6 + k) * (TIPOS.length - 1))], fx = TAM_TIPO[tipo];
       const tam = fx[0] + h(10 + k) * (fx[1] - fx[0]);
-      orb += tam * 3 + 25000 + h(20 + k) * 25000; // cada planeta com sua faixa livre
+      orb *= 1.4 + h(20 + k) * .25; // órbitas espaçadas em progressão geométrica, como no Sistema Solar
       const { mesh, farol, casca, fis, surf, solU } = novoPlaneta(tipo, tam, i * 7 + k * 13, (tipo === 'gas' || tipo === 'gelo') && h(70 + k) < PS.aneis, ATMO_TIPO[tipo] || 0x6fb7ff, '');
       const atmoR = fis.atmoR;
       const pl = { mesh, farol, casca, surf, atmoR, atmoCor: ATMO_TIPO[tipo] || 0x6fb7ff, gravR: atmoR * 1.3, orbR: orb, ang: h(30 + k) * 6.28, vel: .02 / Math.sqrt(orb), tamanho: tam, tipo, nome: NOMES[i] + ' ' + 'bcde'[k], yOff: (h(80 + k) - .5) * 6000, luas: [] };
@@ -312,11 +312,10 @@ const Cosmos = (() => {
         lua.scale.setScalar(r); grupo.add(lua);
         pl.luas.push({ nome: '', mesh: lua, r, dist: tam * (2 + h(63 + k)), ang: h(60 + k) * 6.28, vel: .02 + h(61 + k) * .03, inclina: 0 });
       }
-      orb += tam * 3;
       Object.assign(pl, fis, { R: tam, solU, v: new THREE.Vector3(), _p0: new THREE.Vector3() });
       planetas.push(pl);
     }
-    sistemas.push({ nome: NOMES[i], pos, estrela, glow, rEst, planetas, descoberto: false });
+    sistemas.push({ nome: NOMES[i], pos, estrela, glow, rEst, planetas, descoberto: false, entrada: Math.min(...planetas.map(p => p.orbR)) * .7 });
   }
 
   // Cinturões (de asteroides, entre Marte e Júpiter; de Kuiper, de gelo, além de Netuno) em volta do Sol.
@@ -512,7 +511,7 @@ const Cosmos = (() => {
   destinos.push({ nome: 'Sol', sys: sysLocal, pl: sol, pos: sol.mesh.position, chegada: sol.R * 1.15 + 6000 });
   for (const s of sistemas) {
     // Só estrela real vira destino; o sistema local se visita pelos planetas.
-    if (s.estrela) destinos.push({ nome: s.nome, sys: s, pl: null, pos: s.pos, chegada: s.rEst * 1.6 + 1400 });
+    if (s.estrela) destinos.push({ nome: s.nome, sys: s, pl: null, pos: s.pos, chegada: s.entrada || s.rEst * 1.6 + 1400 }); // a dobra para a estrela termina na entrada do sistema (antes do 1º planeta), não colada nela
     for (const pl of s.planetas) destinos.push({ nome: pl.nome, sys: s, pl, pos: pl.mesh.position, chegada: pl.tamanho * 1.5 + 800 });
   }
 
@@ -586,7 +585,7 @@ const Cosmos = (() => {
       // Só se vê o sistema em que se está: de outro sistema os planetas somem (ficam só as estrelas, como pontos)
       if (!sys.raio) sys.raio = sys.planetas.reduce((m, p) => Math.max(m, p.orbR), 0) * 1.15 + (sys === sysLocal ? 2e6 : 1.5e6);
       const kS = 1 - Utils.suave(sys.raio, sys.raio * 1.3, s.camPos.distanceTo(sys === sysLocal ? sol.mesh.position : sys.pos));
-      sys.ativo = kS > .02; for (const pl of sys.planetas) pl.ativo = sys.ativo;
+      sys.k = kS; sys.ativo = kS > .02; for (const pl of sys.planetas) pl.ativo = sys.ativo;
       if (sys.glow) {
         sys.glow.material.opacity = (.75 + Math.sin(t * .002 + sys.pos.x) * .15) * vis;
         sys.glow.visible = vis > .02;
@@ -665,7 +664,7 @@ const Cosmos = (() => {
           _alvo.normalize();
           alvoDir = _alvo.clone();
           velAlvo = velAproximacao(dist); // desacelera chegando: curva fecha
-          destTxt = alvo.nome + ' · ' + (dist > 2e7 ? (dist / 3.2e7).toFixed(1).replace('.', ',') + ' anos-luz' : (dist / Config.cLuz / 60).toFixed(1).replace('.', ',') + ' min-luz') + ' · X para parar';
+          destTxt = alvo.nome + ' · ' + (dist > 2e7 ? (dist / 1e8 * 3).toFixed(1).replace('.', ',') + ' anos-luz' : (dist / Config.cLuz / 60).toFixed(1).replace('.', ',') + ' min-luz') + ' · X para parar';
         }
       } else warp = false;
     } else if (noEspaco) {
@@ -713,5 +712,6 @@ const Cosmos = (() => {
   }
   // céu de fundo preso à câmera NO QUADRO em que se desenha: em dobra a nave anda mais que o raio do céu por quadro
   const ceuNaCamara = p => ceuProfundo.position.copy(p);
-  return { ceuNaCamara, estacao, campos, sol, ciclar, destinos, fixar: d => (fixo = d), alvoAtual: escolherAlvo, fixoAtual: () => fixo, atualizar, contagem, sistemas, visAlvo, pontuar, velAproximacao, CENTRO, corpoProximo, aquecimento };
+  const espacoK = () => { let m = 0; for (const s of sistemas) m = Math.max(m, s.k || 0); return 1 - m; }; // 1 entre sistemas, 0 dentro de um
+  return { espacoK, ceuNaCamara, estacao, campos, sol, ciclar, destinos, fixar: d => (fixo = d), alvoAtual: escolherAlvo, fixoAtual: () => fixo, atualizar, contagem, sistemas, visAlvo, pontuar, velAproximacao, CENTRO, corpoProximo, aquecimento };
 })();

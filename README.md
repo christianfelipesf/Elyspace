@@ -372,10 +372,24 @@ Na tela ficam só os essenciais: ⌖ travar alvo, ◎ **portal** (abre a roda de
 ✦ piloto automático, 📷 foto e ⚙ menu. Reiniciar, primeira pessoa, som, tela cheia e clean foram para o menu (⚙), em **Atalhos**.
 Na roda, toque na fatia para ir; toque fora para fechar.
 
-## Sistemas distantes (Trappist, Cygnus)
+## Sistemas distantes (Trappist, Cygnus) e escala
 
-`Config.nSistemas` = 3: o Sistema Solar + 2 sistemas gerados (estrela, 2–4 planetas, anéis, luas), a ~120–160 milhões de unidades
-(a dobra leva ~25 s; nos textos 32 M u ≈ 1 ano-luz). **Só se vê o sistema em que se está**: de fora, os planetas somem (ficam
-as estrelas, como pontos e marcadores ✦ no radar); planetas de outro sistema não entram na mira, no portal, no piloto automático
-nem no radar, e os bots ficam no Sistema Solar. A dobra mira a estrela do outro sistema (tecla T cicla os destinos) e mostra a
-distância em min-luz (dentro do sistema) ou anos-luz (entre sistemas).
+`Config.nSistemas` = 3: o Sistema Solar + 2 sistemas gerados (estrela, 2–4 planetas, anéis, luas). **Só se vê o sistema em que
+se está**: de fora os planetas somem (ficam as estrelas e os marcadores ✦ no radar); planetas de outro sistema não entram na
+mira, no portal, no piloto automático nem no radar, e os bots ficam no Sistema Solar.
+
+- **Escala**: o 1º planeta fica a 130–230 raios da estrela (Mercúrio ≈ 83, Terra ≈ 215) → a estrela ocupa ~0,5° no céu, como o
+  Sol, e as órbitas crescem em progressão geométrica (×1,4–1,65) como no Sistema Solar.
+- **Distância entre sistemas**: 350–500 milhões de u (≈ 8–11× a largura do Sistema Solar). A escala real (4 anos-luz ≈ 3,5·10¹² u)
+  é inviável (a dobra levaria dias; a precisão numérica não aguenta), então a bolha chega a **5× a velocidade de dobra** no espaço
+  entre sistemas (≈ 270 c) e a viagem leva ~30 s. Nos textos, 100 M u ≈ 3 anos-luz; dentro do sistema, distância em min-luz.
+- **Chegada**: a dobra e o portal para a estrela de outro sistema terminam na *entrada* do sistema (70 % da órbita do 1º planeta).
+- **Portal entre sistemas**: a roda (1) aceita a estrela de outro sistema como destino (✦ no centro da tela).
+
+## Anéis por mundo
+
+Cada mundo tem **cor de anel** e **mecânica** própria (todos NORMAIS; só o Sol é difícil): Terra ciano/fixo · Lua prata/inclina ·
+Mercúrio laranja/pisca · Vênus dourado/vento · Marte vermelho/balança · Ceres cinza/pulsa · Júpiter âmbar/redemoinho ·
+Saturno amarelo-claro/gira · Urano turquesa/pulsa · Netuno azul/vento forte · Plutão lilás/circula · Éris branco/balança e inclina ·
+Sol amarelo-ouro/difícil. Mundos de outros sistemas ganham cor sorteada pelo nome e mecânica pelo tipo (oceano balança, deserto
+com vento, lava pisca, gelo pulsa, gás circula).
