@@ -12,7 +12,7 @@ const Feedback = (() => {
   let on = true, vA = 0, vC = '#ff3b3b', amp = 0, tS = 0, ultSeq = ''; // efeitos sempre ligados, com ou sem som
   const raiz = document.createElement('div');
   raiz.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:2;overflow:hidden';
-  const mk = (css, pai) => { const d = document.createElement('div'); d.style.cssText = css; (pai || raiz).appendChild(d); return d; };
+  const mk = (css, pai, tag) => { const d = document.createElement(tag || 'div'); d.style.cssText = css; (pai || raiz).appendChild(d); return d; };
   const vig = mk('position:absolute;inset:0;opacity:0');
   const bordaL = mk('position:absolute;left:0;top:15%;bottom:15%;width:15%;opacity:0;background:linear-gradient(90deg,#8fe9ffcc,transparent)');
   const bordaR = mk('position:absolute;right:0;top:15%;bottom:15%;width:15%;opacity:0;background:linear-gradient(270deg,#8fe9ffcc,transparent)');
@@ -35,7 +35,23 @@ const Feedback = (() => {
   svg.style.filter = 'drop-shadow(0 0 4px #000)'; dob.appendChild(svg);
   const rot = mk('font:700 10px system-ui,sans-serif;letter-spacing:2px;color:#cfefff;text-shadow:0 0 4px #000,0 0 2px #000;white-space:nowrap', dob);
   // riscos de luz nas bordas (túnel de dobra) — só CSS, quase sem custo
-  const tunel = mk('position:absolute;inset:-20%;opacity:0;background:repeating-conic-gradient(from 0deg at 50% 50%,#bfe6ff00 0deg 3deg,#d6f0ff99 3.3deg 4.1deg,#bfe6ff00 4.2deg 9deg);-webkit-mask:radial-gradient(circle at 50% 50%,transparent 34%,#000 75%);mask:radial-gradient(circle at 50% 50%,transparent 34%,#000 75%)');
+  // listras de velocidade da dobra: desenhadas em canvas, cada raio vai do anel interno até além do canto da tela,
+  // então a cobertura é igual dos dois lados (o gradiente cônico girando num retângulo deixava falhas num lado)
+  const tunel = mk('position:absolute;inset:0;width:100%;height:100%;opacity:0', null, 'canvas'), tx = tunel.getContext('2d');
+  const NR = 64, raios = Array.from({ length: NR }, (_, i) => ({ a: (i + Math.random() * .6) / NR * Math.PI * 2, w: Math.random(), l: Math.random(), f: Math.random() }));
+  function desenharTunel(rot, pulso) {
+    const W = innerWidth, H = innerHeight, q = Math.min(1, devicePixelRatio || 1), cw = Math.round(W * q), ch = Math.round(H * q);
+    if (tunel.width !== cw || tunel.height !== ch) { tunel.width = cw; tunel.height = ch; }
+    tx.setTransform(q, 0, 0, q, 0, 0); tx.clearRect(0, 0, W, H);
+    const cx = W / 2, cy = H / 2, R = Math.hypot(cx, cy) + 30, r0 = Math.min(cx, cy) * .62 * pulso;
+    for (const s of raios) {
+      const a = s.a + rot, i0 = r0 * (1 + .7 * s.l), hw = .0035 + .006 * s.w, c = Math.cos(a), si = Math.sin(a);
+      const g = tx.createLinearGradient(cx + c * i0, cy + si * i0, cx + c * R, cy + si * R);
+      g.addColorStop(0, 'rgba(214,240,255,0)'); g.addColorStop(.45, 'rgba(214,240,255,' + (.18 + .3 * s.f).toFixed(2) + ')'); g.addColorStop(1, 'rgba(214,240,255,' + (.35 + .4 * s.f).toFixed(2) + ')');
+      tx.fillStyle = g; tx.beginPath(); tx.moveTo(cx + c * i0, cy + si * i0);
+      tx.lineTo(cx + Math.cos(a - hw) * R, cy + Math.sin(a - hw) * R); tx.lineTo(cx + Math.cos(a + hw) * R, cy + Math.sin(a + hw) * R); tx.fill();
+    }
+  }
   raiz.insertBefore(tunel, raiz.firstChild); // atrás de tudo
   let dobAng = 0, dobOn = false, ultTxt = '', ultMeio = '';
   function dobra(st) { // st: { modo: 'off'|'carga'|'dobra', f (0..1), meio (texto), rotulo, cor, k (0..1 intensidade do túnel), dt, t }
@@ -49,7 +65,7 @@ const Feedback = (() => {
     if (st.meio !== ultMeio) { ultMeio = st.meio; meio.textContent = st.meio; }
     if (st.rotulo !== ultTxt) { ultTxt = st.rotulo; rot.textContent = st.rotulo; }
     const k = st.modo === 'dobra' ? .25 + .75 * (st.k || 0) : 0;
-    tunel.style.opacity = k.toFixed(2); if (k > 0) tunel.style.transform = 'rotate(' + (dobAng * .15).toFixed(1) + 'deg) scale(' + (1 + .04 * Math.sin((st.t || 0) * 11)).toFixed(3) + ')';
+    tunel.style.opacity = k.toFixed(2); if (k > 0) desenharTunel(dobAng * .15 * Math.PI / 180, 1 + .04 * Math.sin((st.t || 0) * 11));
   }
   document.body.appendChild(raiz);
 
