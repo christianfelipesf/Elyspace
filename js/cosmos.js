@@ -458,7 +458,7 @@ const Cosmos = (() => {
 
   // Meteoros esporádicos (fundo constante): riscos rápidos e curtos. Na Terra à noite são "estrelas cadentes" no alto
   // do céu; no espaço, pedrinhas que passam perto da nave. (A CHUVA de meteoros é um evento à parte, em Fenomenos.)
-  const NMET = Cena.coarse ? 10 : 18, metPos = new Float32Array(NMET * 6), metCor = new Float32Array(NMET * 6), mets = [];
+  const NMET = Cena.lite ? 10 : 18, metPos = new Float32Array(NMET * 6), metCor = new Float32Array(NMET * 6), mets = [];
   const gMet = new THREE.BufferGeometry();
   gMet.setAttribute('position', new THREE.BufferAttribute(metPos, 3)); gMet.setAttribute('color', new THREE.BufferAttribute(metCor, 3));
   const meteoros = new THREE.LineSegments(gMet, new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));

@@ -8,7 +8,7 @@
    · some perto da câmera e na borda da caixa; desliga na atmosfera e na hipervelocidade (lá já há os riscos da dobra).
    ============================================================ */
 const Poeira = (() => {
-  const { scene } = Cena, N = Cena.coarse ? 180 : 360, B = 70; // B: meia-aresta da caixa (u)
+  const { scene } = Cena, N = Cena.lite ? 180 : 360, B = 70; // B: meia-aresta da caixa (u)
   const off = new Float32Array(N * 3); // posição de cada grão relativa à nave
   for (let i = 0; i < N * 3; i++) off[i] = (Math.random() * 2 - 1) * B;
   const pos = new Float32Array(N * 6), aT = new Float32Array(N * 2);

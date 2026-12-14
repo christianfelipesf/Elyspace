@@ -8,7 +8,7 @@
    O jogo chama Fenomenos.atualizar() uma vez por quadro e lê o objeto de efeitos devolvido.
    ============================================================ */
 const Fenomenos = (() => {
-  const { scene, cam } = Cena, coarse = Cena.coarse;
+  const { scene, cam } = Cena, coarse = Cena.lite; // lite: celular ou gráfico Desempenho
   const V = () => new THREE.Vector3();
   const rnd = (a, b) => a + Math.random() * (b - a), pick = a => a[Math.floor(Math.random() * a.length)];
   const { clamp, suave } = Utils;

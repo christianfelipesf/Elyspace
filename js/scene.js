@@ -4,13 +4,22 @@
    ============================================================ */
 const Cena = (() => {
   const coarse = matchMedia('(pointer:coarse)').matches; // celular/tablet
-  const ren = new THREE.WebGLRenderer({ antialias: !coarse, powerPreference: 'high-performance' });
-  // ULTRA: PC forte (8+ núcleos, WebGL2, placa que não é de software/integrada básica). Forçar: ?q=ultra · desligar: ?q=normal
+  // GRÁFICOS (menu de pausa, Esc): 'auto' | 'ultra' | 'medio' | 'desempenho', guardado no aparelho.
+  // AUTO: começa pelo que o aparelho aguenta (detecção abaixo) e o jogo corrige pelo FPS real (game.js): o nível
+  // aprendido fica guardado em 'elyAutoNivel'. Forçar por URL: ?q=ultra | ?q=medio | ?q=desempenho (?q=normal = médio).
+  const ls = k => { try { return localStorage.getItem(k); } catch (_) { return null; } };
+  const NIVEIS = ['desempenho', 'medio', 'ultra'];
+  let qp = new URLSearchParams(location.search).get('q'); if (qp === 'normal') qp = 'medio';
+  const modo = NIVEIS.includes(qp) ? qp : (['auto', ...NIVEIS].includes(ls('elyGrafico')) ? ls('elyGrafico') : 'auto');
+  const ren = new THREE.WebGLRenderer({ antialias: !coarse && !(modo === 'desempenho' || (modo === 'auto' && ls('elyAutoNivel') === 'desempenho')), powerPreference: 'high-performance' });
+  // capacidade: PC forte (8+ núcleos, WebGL2, placa que não é de software/integrada básica) aguenta o ULTRA
   const gpu = (() => { try { const gl = ren.getContext(), ext = gl.getExtension('WEBGL_debug_renderer_info'); return ext ? String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL)) : ''; } catch (_) { return ''; } })();
-  const qp = new URLSearchParams(location.search).get('q');
-  const ultra = qp === 'ultra' || (qp !== 'normal' && !coarse && ren.capabilities.isWebGL2 && (navigator.hardwareConcurrency || 4) >= 8 && !/swiftshader|llvmpipe|software|microsoft basic|intel\(r\) (hd|uhd) graphics/i.test(gpu));
+  const capaz = !coarse && ren.capabilities.isWebGL2 && (navigator.hardwareConcurrency || 4) >= 8 && !/swiftshader|llvmpipe|software|microsoft basic|intel\(r\) (hd|uhd) graphics/i.test(gpu) ? 'ultra' : 'medio';
+  const aprendido = ls('elyAutoNivel');
+  const nivel = modo !== 'auto' ? modo : (NIVEIS.includes(aprendido) && NIVEIS.indexOf(aprendido) <= NIVEIS.indexOf(capaz) ? aprendido : capaz);
+  const ultra = nivel === 'ultra', lite = coarse || nivel === 'desempenho'; // lite: menos detalhe (planetas, partículas, paisagem)
   const dpr = window.devicePixelRatio || 1;
-  const prMax = ultra ? Math.min(2, Math.max(dpr, 1.5)) : Math.min(dpr, 1.5); // ultra: até 2× (supersampling numa tela comum)
+  const prMax = ultra ? Math.min(2, Math.max(dpr, 1.5)) : nivel === 'desempenho' ? Math.min(dpr, 1) : Math.min(dpr, 1.5); // ultra: até 2× (supersampling numa tela comum)
   ren.setPixelRatio(Math.min(prMax, coarse ? 1 : 1.5)); // celular começa leve; a resolução adaptativa sobe se sobrar
   const aniso = ultra ? ren.capabilities.getMaxAnisotropy() : 4; // filtro de textura (nitidez vista de lado)
   const viewport = () => ({ w: Math.round(window.visualViewport?.width || innerWidth), h: Math.round(window.visualViewport?.height || innerHeight) });
@@ -32,5 +41,5 @@ const Cena = (() => {
   const solReal = new THREE.DirectionalLight(0xfff4e0, 1.15);
   const amb = new THREE.AmbientLight(0x8a9ab5, .36); // lado escuro: azulado e legível
   scene.add(solReal, solReal.target, amb);
-  return { ren, scene, cam, solReal, coarse, prMax, ajustar, ultra, aniso };
+  return { ren, scene, cam, solReal, coarse, prMax, ajustar, ultra, aniso, lite, modo, nivel, capaz, NIVEIS };
 })();

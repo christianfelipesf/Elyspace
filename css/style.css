@@ -110,3 +110,16 @@ body.fp #hudR{display:none}
 #radar.peq .rmk.mirado span{display:inline}
 body.clean #radar{display:none!important}
 .rmk.esq{flex-direction:row-reverse}
+
+/* menu de pausa (Esc) */
+#pausa{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;background:#000a;backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
+#pausa .pcx{background:rgba(6,12,28,.88);border:1px solid #ffffff26;border-radius:14px;padding:18px 20px;display:flex;flex-direction:column;gap:10px;width:min(360px,90vw)}
+#pausa .pt{font-size:18px;letter-spacing:5px;text-align:center}
+#pausa .psec{font-size:11px;letter-spacing:2px;text-transform:uppercase;opacity:.6;margin-top:4px}
+#pausa .pseg{display:flex;gap:6px;flex-wrap:wrap}
+#pausa .pseg button{flex:1;padding:8px 4px;border-radius:8px;border:1px solid #ffffff33;background:#ffffff10;font:inherit;font-size:12px;cursor:pointer}
+#pausa .pseg button.on{background:#44ddff40;border-color:#44ddff}
+#pausa .pbig{padding:11px;border-radius:10px;border:1px solid #44ddff;background:#44ddff30;font:inherit;font-size:14px;font-weight:600;cursor:pointer}
+#pausa .pbtn{padding:8px;border-radius:8px;border:1px solid #ffffff33;background:#ffffff10;font:inherit;cursor:pointer}
+#pausa .pinfo{opacity:.75;min-height:2.9em;line-height:1.45}
+#cfg{z-index:21}
