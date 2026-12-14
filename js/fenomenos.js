@@ -478,12 +478,12 @@ const Fenomenos = (() => {
   }
 
   // ============ DILATAÇÃO DO TEMPO (só no HUD / relógio, não mexe no cockpit) ============
-  // Velocidade: LORENTZ de verdade abaixo da luz — o relógio da nave anda √(1−v²/c²) do tempo do Sistema Solar.
-  // Na DOBRA (acima da luz, ficção) não se aplica: a bolha leva o espaço junto e o tempo a bordo corre normal.
+  // Velocidade: a hipervelocidade é um MOTOR DE DOBRA — a nave fica parada numa bolha de espaço plano, então
+  // não há dilatação por velocidade em nenhuma faixa (nem abaixo nem acima da luz): o relógio de bordo bate com o do Sistema Solar.
   // Gravidade (perto de mundos pesados) continua um efeito de jogo, exagerado de propósito.
   let lorentz = 1;
   function dilatacao(dt, s) {
-    const b = s.hiper && s.speed < Config.cLuz ? s.speed / Config.cLuz : 0;
+    const b = 0; // dentro da bolha não há γ
     lorentz = Math.sqrt(Math.max(0, 1 - b * b));
     const P = s.P, prox = P && P.nome !== 'Terra' && s.alt >= 0 ? suave(.45, .04, s.alt / P.R) * (P.sol ? 1 : clamp((P.g || 1) / 10, .3, 1)) : 0;
     const alvo = Math.min(lorentz, 1 - .22 * prox);

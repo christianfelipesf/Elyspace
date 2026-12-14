@@ -511,7 +511,7 @@ const Cabine = (() => {
     c.strokeStyle = cor; c.beginPath(); c.arc(gx2, gy2, R, a0, a0 + (a1 - a0) * f); c.stroke();
     c.lineWidth = 2; c.strokeStyle = 'rgba(200,230,255,.6)'; c.beginPath(); for (let i = 0; i <= 10; i++) { const a = a0 + (a1 - a0) * i / 10, r2 = R - (i % 5 ? 20 : 26); c.moveTo(gx2 + Math.cos(a) * (R - 14), gy2 + Math.sin(a) * (R - 14)); c.lineTo(gx2 + Math.cos(a) * r2, gy2 + Math.sin(a) * r2); } c.stroke();
     const an = a0 + (a1 - a0) * f; c.strokeStyle = '#eaf9ff'; c.lineWidth = 3; c.beginPath(); c.moveTo(gx2, gy2); c.lineTo(gx2 + Math.cos(an) * (R - 16), gy2 + Math.sin(an) * (R - 16)); c.stroke(); c.fillStyle = '#eaf9ff'; c.beginPath(); c.arc(gx2, gy2, 5, 0, 7); c.fill();
-    c.textAlign = 'center'; c.font = fnt(34, 700, true); c.fillText(String(st.vel), gx2, gy2 + 46, 120); c.font = fnt(14, 600); c.fillStyle = '#7fb4d6'; c.fillText(st.hiper ? (st.speed < Config.cLuz ? 'c · relatividade' : '× luz · dobra') : 'km/h', gx2, gy2 + 64);
+    c.textAlign = 'center'; c.font = fnt(34, 700, true); c.fillText(String(st.vel), gx2, gy2 + 46, 120); c.font = fnt(14, 600); c.fillStyle = '#7fb4d6'; c.fillText(st.hiper ? (st.speed < Config.cLuz ? 'c · bolha' : '× luz · dobra') : 'km/h', gx2, gy2 + 64);
     c.textAlign = 'left'; const x0 = 206;
     c.font = fnt(13, 600); c.fillStyle = '#7fb4d6'; c.fillText('ALTITUDE', x0, 78); c.font = fnt(28, 700, true); c.fillStyle = '#eaf9ff'; c.fillText(Math.round(st.alt) + ' m', x0, 108, w - x0 - 12);
     const vs = Math.round(st.vs); c.font = fnt(13, 600); c.fillStyle = '#7fb4d6'; c.fillText('RAZÃO', x0, 138); c.font = fnt(20, 700, true); c.fillStyle = vs < -25 && st.perto ? VERM : '#eaf9ff'; c.fillText((vs > 1 ? '▲ ' : vs < -1 ? '▼ ' : '– ') + Math.abs(vs) + ' m/s', x0, 162, w - x0 - 12);
