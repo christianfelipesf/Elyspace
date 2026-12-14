@@ -205,8 +205,8 @@ float dif=max(dot(normalize(vW),uD),0.);float luz=.2+uG*pow(dif,.85);gl_FragColo
   reg(planetaria('Anel Cinzento', polar(150, 650, -25), 14e6, 'nebulosa planetária · anã branca no centro'));
   reg(globular('Aglomerado Velho', polar(215, 1100, 60), 18e6, 'aglomerado globular · milhares de estrelas antigas'));
   reg(buracoNegro('Abismo', polar(100, 1800, 40), 120000, 'buraco negro · horizonte de eventos, disco de acreção'));
-  reg(mundoBN(nome2.Abismo, 'Miller', 3.1, 3600, 0x0d3a66, 0x9fd8ff, 20, .02, 'mundo oceânico rente ao horizonte · o tempo passa devagar'));
-  reg(mundoBN(nome2.Abismo, 'Mann', 11, 4200, 0x6a8fb0, 0xf2f8ff, 200, .006, 'mundo de gelo em órbita do buraco negro'));
+  reg(mundoBN(nome2.Abismo, 'Miller', 3.1, 3600, 0x0d3a66, 0x9fd8ff, 20, .00003, 'mundo oceânico rente ao horizonte · o tempo passa devagar'));
+  reg(mundoBN(nome2.Abismo, 'Mann', 11, 4200, 0x6a8fb0, 0xf2f8ff, 200, .00001, 'mundo de gelo em órbita do buraco negro'));
   reg(quasar('Farol Distante', polar(300, 2600, -120), 700000, 'quasar · núcleo ativo com jatos'));
   if (sCyg) reg(megaestrutura('Anel de Cygnus', sCyg.pos, 5.5e6, 'megaestrutura · anel artificial em volta da estrela'));
 

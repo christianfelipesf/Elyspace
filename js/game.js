@@ -883,6 +883,9 @@ const Jogo = (() => {
     if (!hiper && boost && livre && boostSeg >= Config.warpCarga && Bolha.pronta) { /* só fecha a bolha com os 4 emissores no lugar */ hiper = true; speed = Math.max(speed, 400); AudioFX.warpIn(); vibra([70, 50, 160]); elFlash.style.opacity = .6; Boosts.mostrar('bolha de dobra formada'); }
     const cancelarDobra = autoCancelWarp;
     Profundo.atualizar(dt, t, pos, 1 - esp.dia);
+    { const n = Cristais.atualizar(dt, t * .001, pos, speed, 1 - esp.dia, started && !cena && !hiper && !Intro.ativa()); // centelhas dos mundos do buraco negro: coleta relaxada, sem combo
+      if (n) { count += n; timer = Math.min(40, timer + 1.2 * n); $('n').textContent = count; if (count > best) { best = count; Detalhes.recorde(); $('rec').textContent = best; try { localStorage.setItem('elytraBest', best); } catch (_) {} }
+        Feedback.acerto(Cristais.cor, n, false, 0); AudioFX.anel(1); vibra(8); if (Cristais.total % 10 === 0) Boosts.mostrar('✦ ' + Cristais.total + ' centelhas colhidas'); } }
     if (!hiper && !cena && started) { // buraco negro: puxa a nave (velocidade acumulada que se dissipa devagar); o horizonte engole
       Profundo.forca(pos, fG);
       if (fG.lengthSq() > 0 || vG.lengthSq() > .01) { vG.addScaledVector(fG, dt).multiplyScalar(Math.exp(-.2 * dt)); pos.addScaledVector(vG, dt); }
