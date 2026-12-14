@@ -580,6 +580,7 @@ const Jogo = (() => {
   novoItem({ fixo: Cosmos.estacao.position, nome: 'Estação espacial', icone: '✚', cor: '#e8f4ff', cls: 'area', perto: 600000 });
   for (const cm of Fenomenos.cometas) novoItem({ fixo: cm.p, nome: 'Cometa de gelo', icone: '☄', cor: '#9fe6ff', cls: 'area', perto: 900000 });
   const rL = V(), rA = V();
+  const rF = V(), tmpFw = V();
   let radarQ = 0;
   function atualizarRadar(P, alt, livre, alvoFixo) {
     const noEspaco = started && !Intro.ativa() && (livre || hiper || alt > P.R * .6);
@@ -607,7 +608,7 @@ const Jogo = (() => {
       if (it.campo && !Cosmos.sistemas[0].ativo) mostra = false; // cinturões do Sistema Solar não aparecem de outro sistema
       if (it.campo && it.d === 0) mostra = false; // dentro do cinturão o aviso é o próprio cinturão
       if (!mostra) { if (it.on) { it.el.style.display = 'none'; it.on = false; } continue; }
-      Relat.aberrar(tmp.copy(it.p), cam.position).project(cam); let mx = tmp.x, my = tmp.y; const atras = tmp.z > 1; if (atras) { mx = -mx; my = -my; } // posição aparente (aberração abaixo da luz)
+      Relat.aberrar(tmp.copy(it.p), cam.position); rF.copy(tmp).sub(cam.position); const atras = rF.dot(tmpFw.set(0, 0, -1).applyQuaternion(cam.quaternion)) < 0; tmp.project(cam); let mx = tmp.x, my = tmp.y; // 'atrás' pelo produto escalar: objetos além do alcance da câmera (z > 1) continuam na frente if (atras) { mx = -mx; my = -my; } // posição aparente (aberração abaixo da luz)
       const mirado = it.corpo && it.corpo === miraC, alvo = alvoFixo && it.corpo && alvoFixo.pl === it.corpo;
       const vis = !atras && Math.abs(mx) < .96 && Math.abs(my) < .94;
       if (!vis && !mirado && !alvo && nBorda >= (peq ? 3 : 5)) { if (it.on) { it.el.style.display = 'none'; it.on = false; } continue; } // na borda só os mais próximos
