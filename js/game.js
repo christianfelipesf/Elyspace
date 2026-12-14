@@ -12,6 +12,7 @@ const Jogo = (() => {
   const CE = Cosmos.CENTRO;
   const terra = Object.assign({ nome: 'Terra', mesh: { position: CE }, R: Config.terraR, v: V() }, Planetas.fisica('Terra', 'oceano', Config.terraR));
   const corpos = [terra];
+  const fG = new THREE.Vector3(), vG = new THREE.Vector3(); let feixeT = 0; // gravidade de buraco negro (aceleração e velocidade acumulada) e recarga do feixe do pulsar
   for (const s of Cosmos.sistemas) for (const pl of s.planetas) corpos.push(pl);
   corpos.push(Cosmos.sol); // o Sol também é um destino
   for (const c of corpos) c.sky = new THREE.Color(c === terra ? 0x9ad0f0 : (c.atmoCor || 0x88aadd)).lerp(new THREE.Color(0xffffff), c === terra ? 0 : .25);
@@ -572,7 +573,9 @@ const Jogo = (() => {
     else if (c.nome === 'Lua') novoItem({ corpo: c, nome: 'Lua', icone: '☾', cor: '#dfe6ee', cls: 'mundo' });
     else novoItem({ corpo: c, nome: c.nome, icone: ANOES[c.nome] ? '◌' : '●', cor: css(c.atmoCor || 0x88aadd).replace('#000000', '#9ab'), cls: 'mundo' + (ANOES[c.nome] ? ' anao' : ''), desc: ANOES[c.nome] ? 'planeta anão' : '' });
   }
-  for (const sy of Cosmos.sistemas) if (sy.estrela) novoItem({ fixo: sy.pos, sis: sy, nome: sy.nome, icone: '✦', cor: css(sy.estrela.material.color), cls: 'mundo sol', desc: 'sistema distante' });
+  for (const sy of Cosmos.sistemas) if (sy.estrela) novoItem({ fixo: sy.pos, sis: sy, nome: sy.nome, icone: '✦', cor: css(sy.estrela.material.color), cls: 'mundo sol', desc: sy.bin ? 'sistema binário' : 'sistema distante' });
+    else if (sy.rotulo) novoItem({ fixo: sy.pos, sis: { rEst: sy.entrada / 3 }, nome: sy.nome, icone: '●', cor: '#9fb4d9', cls: 'mundo', desc: 'planeta sem estrela' });
+  for (const o of Profundo.objetos) novoItem({ fixo: o.pos, sis: o.sis, nome: o.nome, icone: o.icone, cor: o.cor, cls: 'mundo sol', desc: o.desc });
   for (const cp of Cosmos.campos) novoItem({ campo: cp, nome: cp.nome === 'Kuiper' ? 'Cinturão de Kuiper' : 'Cinturão de asteroides', icone: '⁂', cor: cp.nome === 'Kuiper' ? '#a9d4ff' : '#d8b48a', cls: 'area' });
   novoItem({ fixo: Cosmos.estacao.position, nome: 'Estação espacial', icone: '✚', cor: '#e8f4ff', cls: 'area', perto: 600000 });
   for (const cm of Fenomenos.cometas) novoItem({ fixo: cm.p, nome: 'Cometa de gelo', icone: '☄', cor: '#9fe6ff', cls: 'area', perto: 900000 });
@@ -634,7 +637,9 @@ const Jogo = (() => {
   // a cena só define direção e velocidade, e a câmera de cinema se mistura à do jogo no fim.
   const cnP = V(), cnL = V(), cnU = V(), cnM = new THREE.Matrix4(), cnQ = new THREE.Quaternion(), cnGP = V(), cnGQ = new THREE.Quaternion();
   // estrelas dos outros sistemas também são destino do portal (a dobra leva até a entrada do sistema; o portal, direto)
-  const alvosPortal = corpos.concat(Cosmos.sistemas.filter(s => s.estrela).map(s => ({ nome: s.nome, mesh: { position: s.pos }, R: s.rEst, sol: true, estrela: true, saidaD: s.entrada })));
+  const alvosPortal = corpos.concat(Cosmos.sistemas.filter(s => s.estrela).map(s => ({ nome: s.nome, mesh: { position: s.pos }, R: s.rEst, sol: true, estrela: true, saidaD: s.entrada })),
+    Profundo.objetos.map(o => ({ nome: o.nome, mesh: { position: o.pos }, R: o.R, sol: true, estrela: true, saidaD: o.chegada * 1.05 }))); // e o espaço profundo (nebulosas, pulsar, buraco negro…)
+  for (const o of Profundo.objetos) Cosmos.destinos.push({ nome: o.nome, sys: o.sis, pl: null, pos: o.pos, chegada: o.chegada }); // também são destinos da dobra (T cicla)
   function alvoPortal() {
     if (miraC) return miraC;
     let melhor = null, mk = .2; // senão: o mundo mais perto do centro da tela (até ~11° além da borda) — vale também no olhar livre
@@ -873,6 +878,13 @@ const Jogo = (() => {
     boostSeg = (boost && livre && !hiper && !(curvaOn && curvaAng > .2) && (!autoPilot || autoTravel)) ? boostSeg + dt : 0; // a dobra só carrega depois que a curva alinha
     if (!hiper && boost && livre && boostSeg >= Config.warpCarga && Bolha.pronta) { /* só fecha a bolha com os 4 emissores no lugar */ hiper = true; speed = Math.max(speed, 400); AudioFX.warpIn(); vibra([70, 50, 160]); elFlash.style.opacity = .6; Boosts.mostrar('bolha de dobra formada'); }
     const cancelarDobra = autoCancelWarp;
+    Profundo.atualizar(dt, t, pos, 1 - esp.dia);
+    if (!hiper && !cena && started) { // buraco negro: puxa a nave (velocidade acumulada que se dissipa devagar); o horizonte engole
+      Profundo.forca(pos, fG);
+      if (fG.lengthSq() > 0 || vG.lengthSq() > .01) { vG.addScaledVector(fG, dt).multiplyScalar(Math.exp(-.2 * dt)); pos.addScaledVector(vG, dt); }
+      feixeT -= dt; if (Profundo.estado.feixe && feixeT <= 0) { feixeT = 1.6; elFlash.style.opacity = .5; vibra(30); timer -= .6; Boosts.mostrar('FEIXE DO PULSAR · radiação'); }
+    } else vG.set(0, 0, 0);
+    if (started && !cena) { const bn = Profundo.engolido(pos); if (bn) { elFlash.style.opacity = 1; vG.set(0, 0, 0); fim('engolido por ' + bn.nome + ' · cruzou o horizonte de eventos'); } } // vale também em dobra
     const cz = Cosmos.atualizar(dt, t, { pos, dir: nose, camPos: cam.position, boost, boostSeg, cancelar: cancelarDobra, altM: 0, hiper, vel: speed, dia: esp.dia, atm: 1 - esp.espacial });
     autoCancelWarp = false;
     if (cz.alvoDir && hiper) {
@@ -883,7 +895,7 @@ const Jogo = (() => {
     travado = hiper; pousado = false;
     mirarAssistido(dt, P, alt, livre);
     if (started && !hiper && !cena && !(livre && !boost)) { // relógio: cada anel dá tempo; sem tempo, recomeça (no espaço sem o propulsor ele para)
-      timer -= dt * (1 + sunHeat * 1.6) * Fenomenos.fx.dil; impT -= dt; comboT = Math.max(0, comboT - dt * Fenomenos.fx.dil); if (!comboT) combo = 0;
+      timer -= dt * (1 + sunHeat * 1.6) * Fenomenos.fx.dil * Profundo.tempoK(pos); impT -= dt; comboT = Math.max(0, comboT - dt * Fenomenos.fx.dil); if (!comboT) combo = 0;
       if (timer < 8 && timer > 0) { tickT -= dt; if (tickT <= 0) { tickT = timer < 4 ? .4 : .8; AudioFX.tick(); Feedback.tique(timer < 4); } }
       if (timer <= 0) fim();
     }
@@ -904,7 +916,7 @@ const Jogo = (() => {
     if (hiper) { // VIAGEM LIVRE: você pilota; o limite de velocidade cai com a distância ao chão (freio automático)
       // freio do poço gravitacional: só conta a parte da velocidade que vai EM DIREÇÃO ao mundo (≈ 1/3 s até o chão);
       // saindo dele ou passando de lado, a bolha acelera livre (antes ficava presa em ~3× a altitude mesmo se afastando)
-      const aprox = -radial.dot(nose), wMax = Config.warpVel * (1 + 4 * Cosmos.espacoK()), vLim = vLimAtual = aprox > .02 ? Utils.clamp(alt * 3 / aprox, 240, wMax) : wMax; // entre sistemas a bolha chega a 5× (≈ 270 c)
+      const aprox = -radial.dot(nose), wMax = Math.min(Config.warpVel * (1 + 4 * Cosmos.espacoK()), Profundo.limite(pos, nose)), vLim = vLimAtual = aprox > .02 ? Utils.clamp(alt * 3 / aprox, 240, wMax) : wMax; // entre sistemas a bolha chega a 5× (≈ 270 c)
       // só acelera ENQUANTO o propulsor está apertado; soltou, a nave freia rápido e suave até a velocidade normal
       // MOTOR DE DOBRA: a nave fica parada numa bolha de espaço plano; o espaço encolhe à frente e estica atrás.
       // Sem força G, sem dilatação do tempo e sem a barreira da luz: a bolha só ganha velocidade (mais rápido acima de c).
@@ -915,8 +927,9 @@ const Jogo = (() => {
         if (v0 < C && speed >= C) { elFlash.style.opacity = .45; vibra(40); Boosts.mostrar('acima da luz · a bolha segura a nave'); }
       } else speed = Math.min(speed * Math.exp(-5 * dt), vLim);
       pos.addScaledVector(nose, speed * dt);
-      if (alt < Math.max(500, Math.min(P.R * .2, 1500)) || keys.KeyX || (!boost && speed < 400)) { // chegou perto de um mundo (ou X): sai da hipervelocidade
-        if (alt < Math.max(500, Math.min(P.R * .2, 1500)) && P.nome) Boosts.mostrar('poço gravitacional de ' + P.nome + ' · bolha desfeita');
+      const pocoP = Profundo.poco(pos); // buraco negro / pulsar: a bolha não resiste ao poço
+      if (alt < Math.max(500, Math.min(P.R * .2, 1500)) || keys.KeyX || (!boost && speed < 400) || pocoP) { // chegou perto de um mundo (ou X): sai da hipervelocidade
+        if (pocoP) Boosts.mostrar('poço gravitacional de ' + pocoP.nome + ' · bolha desfeita'); else if (alt < Math.max(500, Math.min(P.R * .2, 1500)) && P.nome) Boosts.mostrar('poço gravitacional de ' + P.nome + ' · bolha desfeita');
         hiper = false; speed = Math.min(speed, 220); AudioFX.warpOut(); elFlash.style.opacity = boost ? .6 : .35; Bolha.estourar(nose, pos); // ao estourar, a bolha solta à frente a luz que acumulou
         if (P !== terra && alt < P.R * 2 && !visitados.has(P.nome) && P.nome) { visitados.add(P.nome); bonus(P.nome + ' · +' + (P.sol ? 10 : 5), P.sol ? 10 : 5); timer = Math.min(40, timer + 8); }
         vel.copy(nose).multiplyScalar(speed); Aneis.reiniciar(pos, vel); Pprev = null;

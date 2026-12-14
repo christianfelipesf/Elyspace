@@ -297,6 +297,12 @@ const Cosmos = (() => {
     estrela.position.copy(pos); grupo.add(estrela);
     const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: telaRadial('rgba(255,240,210,.9)'), transparent: true, fog: false, depthWrite: false, opacity: .9 }));
     glow.scale.set(rEst * 6, rEst * 6, 1); glow.position.copy(pos); grupo.add(glow);
+    let bin = null; // Lyra (i = 3): sistema BINÁRIO — uma segunda estrela, menor e mais alaranjada, orbita a principal
+    if (i === 3) {
+      const r2 = rEst * .72, m2 = new THREE.Mesh(new THREE.SphereGeometry(r2, 32, 20), new THREE.MeshBasicMaterial({ color: 0xffb06b, map: texGranulo, fog: false, transparent: true }));
+      const g2 = new THREE.Sprite(new THREE.SpriteMaterial({ map: telaRadial('rgba(255,190,130,.9)'), transparent: true, fog: false, depthWrite: false, opacity: .9 }));
+      grupo.add(m2, g2); bin = { mesh: m2, glow: g2, r2, sep: rEst * 26, w: .0009, ang: 0, pos: pos.clone() };
+    }
     const planetas = [];
     const npl = PS.planetas;
     let orb = rEst * (130 + h(5) * 100) / 1.4; // 1º planeta a 130–230 raios da estrela (Mercúrio ≈ 83, Terra ≈ 215): a estrela fica ~0,5° no céu, como o Sol
@@ -315,7 +321,15 @@ const Cosmos = (() => {
       Object.assign(pl, fis, { R: tam, solU, v: new THREE.Vector3(), _p0: new THREE.Vector3() });
       planetas.push(pl);
     }
-    sistemas.push({ nome: NOMES[i], pos, estrela, glow, rEst, planetas, descoberto: false, entrada: Math.min(...planetas.map(p => p.orbR)) * .7 });
+    sistemas.push({ nome: NOMES[i], pos, estrela, glow, rEst, planetas, descoberto: false, bin, entrada: Math.min(...planetas.map(p => p.orbR)) * .7 });
+  }
+  // PLANETA ERRANTE: um mundo gelado sem estrela, sozinho no vazio (escuro; só aparece de perto e pelo radar)
+  if (Config.errante) {
+    const pos = new THREE.Vector3(Math.cos(.35) * 2.8e8, 6e6, Math.sin(.35) * 2.8e8), tam = 3800, atmo = 0x8fb4d9;
+    const { mesh, farol, casca, fis, surf, solU } = novoPlaneta('gelo', tam, 4242, false, atmo, '');
+    const pl = { mesh, farol, casca, surf, atmoR: fis.atmoR, atmoCor: atmo, gravR: fis.atmoR * 1.3, orbR: 0, ang: 0, vel: 0, tamanho: tam, tipo: 'gelo', nome: 'Errante', sistema: 'Errante', yOff: 0, luas: [] };
+    Object.assign(pl, fis, { R: tam, solU, v: new THREE.Vector3(), _p0: new THREE.Vector3() });
+    sistemas.push({ nome: 'Errante', pos, estrela: null, glow: null, rEst: 0, planetas: [pl], descoberto: false, rotulo: true, raioFix: 4e7, entrada: tam * 9 });
   }
 
   // Cinturões (de asteroides, entre Marte e Júpiter; de Kuiper, de gelo, além de Netuno) em volta do Sol.
@@ -507,10 +521,13 @@ const Cosmos = (() => {
   const contagem = () => sistemas.filter(s => s.descoberto).length;
   // Destinos da dobra: estrelas E planetas (cada planeta é visitável).
   // pos é referência viva: acompanha a órbita do planeta.
+  const Lp = Config.camLonge * .8; // além do alcance da câmera: a estrela vira impostor (mesma direção, mais perto, escala reduzida)
+  const colocarLonge = (obj, p, esc, cam) => { const d = cam.distanceTo(p); if (d > Lp) { obj.position.copy(cam).addScaledVector(_pv.copy(p).sub(cam), Lp / d); obj.scale.setScalar(esc * Lp / d); } else { obj.position.copy(p); obj.scale.setScalar(esc); } };
   const destinos = []; let fixo = null; // fixo: alvo travado pelo jogador (tecla T)
   destinos.push({ nome: 'Sol', sys: sysLocal, pl: sol, pos: sol.mesh.position, chegada: sol.R * 1.15 + 6000 });
   for (const s of sistemas) {
     // Só estrela real vira destino; o sistema local se visita pelos planetas.
+    if (s.rotulo) destinos.push({ nome: s.nome, sys: s, pl: null, pos: s.pos, chegada: s.entrada });
     if (s.estrela) destinos.push({ nome: s.nome, sys: s, pl: null, pos: s.pos, chegada: s.entrada || s.rEst * 1.6 + 1400 }); // a dobra para a estrela termina na entrada do sistema (antes do 1º planeta), não colada nela
     for (const pl of s.planetas) destinos.push({ nome: pl.nome, sys: s, pl, pos: pl.mesh.position, chegada: pl.tamanho * 1.5 + 800 });
   }
@@ -583,8 +600,10 @@ const Cosmos = (() => {
     // sistema — os locais, ao redor da Terra; os distantes, ao redor da estrela.
     for (const sys of sistemas) {
       // Só se vê o sistema em que se está: de outro sistema os planetas somem (ficam só as estrelas, como pontos)
-      if (!sys.raio) sys.raio = sys.planetas.reduce((m, p) => Math.max(m, p.orbR), 0) * 1.15 + (sys === sysLocal ? 2e6 : 1.5e6);
+      if (!sys.raio) sys.raio = sys.raioFix || sys.planetas.reduce((m, p) => Math.max(m, p.orbR), 0) * 1.15 + (sys === sysLocal ? 2e6 : 1.5e6);
       const kS = 1 - Utils.suave(sys.raio, sys.raio * 1.3, s.camPos.distanceTo(sys === sysLocal ? sol.mesh.position : sys.pos));
+      if (sys.estrela) { colocarLonge(sys.estrela, sys.pos, 1, s.camPos); colocarLonge(sys.glow, sys.pos, sys.rEst * 6, s.camPos); }
+      if (sys.bin) { const b = sys.bin; b.ang += b.w * dt; b.pos.set(sys.pos.x + Math.cos(b.ang) * b.sep, sys.pos.y + Math.sin(b.ang * .7) * b.sep * .15, sys.pos.z + Math.sin(b.ang) * b.sep); colocarLonge(b.mesh, b.pos, 1, s.camPos); colocarLonge(b.glow, b.pos, b.r2 * 6, s.camPos); b.mesh.material.opacity = vis; b.mesh.visible = vis > .02; b.glow.material.opacity = (.75 + Math.sin(t * .002 + b.ang) * .12) * vis; b.glow.visible = vis > .02; }
       sys.k = kS; sys.ativo = kS > .02; for (const pl of sys.planetas) pl.ativo = sys.ativo;
       if (sys.glow) {
         sys.glow.material.opacity = (.75 + Math.sin(t * .002 + sys.pos.x) * .15) * vis;

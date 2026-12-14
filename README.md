@@ -392,3 +392,15 @@ No **Sistema Solar** todos os planetas têm o padrão **ciano** (NORMAL, relaxad
 distante** tem cor e jeito de pegar anéis **exclusivos**, iguais para todos os seus planetas: Trappist violeta (abrem e fecham) ·
 Cygnus verde (circulam e inclinam). Já definidos para futuros sistemas: Kepler magenta/pisca · Lyra âmbar/vento · Vega
 branco/balança e inclina · Órion coral/redemoinho · Hélios lima/balança e pulsa · Éridanus turquesa/vento e balanço.
+
+## Espaço profundo (js/profundo.js)
+
+Objetos muito além dos sistemas (a 600 M – 2,6 G u), todos destinos da dobra (T cicla), alvos do portal e marcadores no radar:
+**Berçário Aurora** (nebulosa de emissão) · **Saco de Carvão** (nebulosa escura) · **Pulsar da Garra** (remanescente de supernova
+com pulsar: dois feixes varrem o espaço; atravessar um dá clarão e −0,6 s) · **Anel Cinzento** (nebulosa planetária + anã branca) ·
+**Aglomerado Velho** (globular, ~2600 estrelas) · **Abismo** (buraco negro: disco de acreção, anel de fótons, horizonte de
+eventos; gravidade a = 900·(Rh/d)², relógio mais lento perto dele, a dobra mergulha nele e **cruzar o horizonte recomeça a partida**)
+· **Farol Distante** (quasar com jatos) · **Anel de Cygnus** (megaestrutura em volta da estrela). Mais: galáxias distantes no céu,
+**Lyra** (sistema binário: duas estrelas) e o **Errante** (planeta sem estrela). Objetos além do alcance da câmera (200 M) são
+desenhados como impostores (mesma direção, escala reduzida), por isso também as estrelas dos sistemas distantes se veem de longe.
+Sem lente gravitacional em tela (o espaço de efeito é da bolha de dobra): o anel de fótons é desenhado, não calculado.
