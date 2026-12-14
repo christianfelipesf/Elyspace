@@ -8,7 +8,8 @@ const Planetas = (() => {
   const relCam = (mesh, u) => { const v = new THREE.Vector3(); mesh.onBeforeRender = (r, sc, cam) => { u.value.setFromMatrixPosition(mesh.matrixWorld).sub(v.setFromMatrixPosition(cam.matrixWorld)); }; };
   const VS = 'attribute float aH,aC;attribute vec3 aQ;uniform vec3 uRel;varying vec3 vP,vW,vNm,vQ;varying float vH,vCid;void main(){vP=position;vH=aH;vQ=aQ;vCid=aC;vNm=normal;vW=mat3(modelMatrix)*position+uRel;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}';
   const NZ = `precision highp float;
-#define OCT ${Cena.lite ? 5 : 8}
+#define OCT ${Cena.cru ? 4 : Cena.lite ? 5 : 8}
+#define CRU ${Cena.cru ? 1 : 0}
 #define DETF ${Cena.lite ? '.5' : 'vn(Pr*.85+1.)'}
 uniform float uR,uSeed;
 float hs(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
@@ -32,15 +33,15 @@ vec3 q=N*2.2,Lt=normalize(L-N*dot(L,N)+1e-4),col=vec3(.5);
 float lat=abs(N.y),sh=1.,spec=0.,em=0.,h=0.,hL=0.,lights=0.,fres=0.,acende=.5;
 if(uK<.5){
  if(uGeo>.5){Nm=normalize(vNm);h=vH;
-  vec3 Pw=N*uR;float perto=1.-smoothstep(500.,5000.,dist);
-  float dv=vn(Pw*.011)*.55+vn(Pw*.043)*.3+vn(Pw*.17)*.15*perto;
-  float bw=(vn(Pw*.021)-.5)*.03+(vn(Pw*.09)-.5)*.012*perto; // margem irregular (não segue as arestas da malha)
+  vec3 Pw=N*uR;float perto=CRU==1?0.:1.-smoothstep(500.,5000.,dist);
+  float dv=CRU==1?vn(Pw*.011)*.85+.075:vn(Pw*.011)*.55+vn(Pw*.043)*.3+vn(Pw*.17)*.15*perto;
+  float bw=CRU==1?0.:(vn(Pw*.021)-.5)*.03+(vn(Pw*.09)-.5)*.012*perto; // margem irregular (não segue as arestas da malha)
   float agua=max(max(1.-smoothstep(-.004,.006,h+bw*.4),smoothstep(-.004,.004,vQ.z+bw)),1.-smoothstep(.037,.043,abs(vQ.y)+bw));
   if(agua>.999){ // mar, lagos e rios
    float dep=clamp(-h*1.6,0.,1.),raso=1.-smoothstep(0.,.07,-h);
    col=(h<=0.)?mix(vec3(.1,.52,.62),vec3(.02,.13,.36),dep):vec3(.16,.55,.66);col=mix(col,vec3(.3,.78,.76),raso*.55*step(h,0.));
    spec=1.;fres=pow(1.-max(dot(N,V),0.),5.);
-   vec3 wv=N*360.+uT*.0003;Nm=normalize(N+.07*(vec3(vn(wv),vn(wv+9.),vn(wv+19.))-.5)*(1.-smoothstep(300.,3000.,dist)));}
+   if(CRU==0){vec3 wv=N*360.+uT*.0003;Nm=normalize(N+.07*(vec3(vn(wv),vn(wv+9.),vn(wv+19.))-.5)*(1.-smoothstep(300.,3000.,dist)));}}
   else{
    float seco=smoothstep(.45,.72,vQ.x),slope=1.-dot(Nm,N);
    vec3 trop=vec3(.12,.4,.14),temp=vec3(.3,.54,.2),tai=vec3(.15,.32,.2),tun=vec3(.5,.5,.4),sav=vec3(.64,.6,.3),des=vec3(.88,.73,.46);
@@ -48,20 +49,20 @@ if(uK<.5){
    vec3 arido=mix(des,sav,smoothstep(.32,.52,lat));arido=mix(arido,tun,smoothstep(.6,.74,lat));
    // DETALHE DE PERTO (textura procedural em 3D sobre a posição REAL do relevo, sem esticar nas encostas):
    // grama com manchas e grão, rocha com estratos, fendas, tons ocre e líquen; o relevo fino entra na luz.
-   vec3 Pr=vP;float hr=length(vP)-uR,nearF=1.-smoothstep(120.,1500.,dist);
+   vec3 Pr=vP;float hr=length(vP)-uR,nearF=CRU==1?0.:1.-smoothstep(120.,1500.,dist); // desempenho: sem o detalhe fino de perto
    float g1=vn(Pr*.045+3.),g2=0.,g3=0.;
    if(nearF>0.){g2=vn(Pr*.21+7.);g3=DETF;}
    float fine=mix(.5,g2*.6+g3*.4,nearF);
    col=mix(verde,arido,seco)*(.84+.32*dv);
    col*=mix(1.,.8+.4*g1,.6+.4*nearF); // manchas de pasto claro/escuro
-   col=mix(col,col*vec3(1.12,1.04,.7),smoothstep(.62,.8,vn(Pr*.012+9.))*.55); // capim seco amarelado
+   if(CRU==0)col=mix(col,col*vec3(1.12,1.04,.7),smoothstep(.62,.8,vn(Pr*.012+9.))*.55); // capim seco amarelado
    col*=1.+(fine-.5)*.35*nearF; // grão
    col=mix(vec3(.9,.84,.6),col,smoothstep(.02,.08,h+dv*.02)); // praia
    float rocha=max(smoothstep(.07,.17,slope+dv*.03+(fine-.5)*.06+(g1-.5)*.04),smoothstep(.36,.56,h+(g1-.5)*.08));
-   float est=sin(hr*.55+vn(Pr*.02)*5.)*.5+.5; // estratos: camadas que seguem a altura REAL (não as arestas da malha)
-   float rid=1.-abs(2.*vn(Pr*.09+5.)-1.); // fendas
+   float est=CRU==1?.5:sin(hr*.55+vn(Pr*.02)*5.)*.5+.5; // estratos: camadas que seguem a altura REAL (não as arestas da malha)
+   float rid=CRU==1?.6:1.-abs(2.*vn(Pr*.09+5.)-1.); // fendas
    vec3 rc=mix(vec3(.33,.31,.29),vec3(.6,.56,.5),clamp(est*.45+dv*.3+fine*.35-.05,0.,1.));
-   rc=mix(rc,vec3(.52,.42,.32),smoothstep(.5,.78,vn(Pr*.03+11.))*.55); // veios ocre
+   if(CRU==0)rc=mix(rc,vec3(.52,.42,.32),smoothstep(.5,.78,vn(Pr*.03+11.))*.55); // veios ocre
    rc*=.86+.2*rid; // blocos de rocha (claro nas cristas, escuro nos sulcos), sem linhas desenhadas
    rc=mix(rc,vec3(.36,.42,.26),smoothstep(.62,.8,g2)*.35*nearF*(1.-smoothstep(.3,.6,h))); // líquen
    col=mix(col,mix(col*.75+vec3(.12,.1,.08),rc,smoothstep(.35,.7,rocha)),smoothstep(0.,.35,rocha)); // borda: cascalho/terra
@@ -75,9 +76,9 @@ if(uK<.5){
    float pxA=px/max(abs(dot(normalize(vNm),V)),.06),cm=smoothstep(.05,.5,vCid),w1=1.-smoothstep(.35,1.4,pxA),w2=1.-smoothstep(1.5,5.,pxA);
    vec2 qd=abs(fract(vec2(dot(Pr,vec3(1.,0.,.6)),dot(Pr,vec3(-.6,.2,1.)))*.06)-.5);float rua=smoothstep(.43,.47,max(qd.x,qd.y))*w1;
    col=mix(col,mix(vec3(.5,.49,.5),vec3(.36,.35,.37),dv),cm*.75);col=mix(col,vec3(.22,.22,.24),rua*cm);
-   float bai=.2+.35*smoothstep(.3,.8,vn(Pr*.025)); // bairros: manchas largas que não serrilham
-   float dots=smoothstep(.5,.8,vn(Pr*.35))*.8*w1+mix(bai,smoothstep(.55,.85,vn(Pr*.08))*.5+bai*.4,w2)*(1.-w1*.5);
-   lights=cm*(dots+rua*1.2)*(1.-agua);acende=vn(Pr*.004+3.); // cada bairro acende num momento do crepúsculo
+   float bai=CRU==1?.35:.2+.35*smoothstep(.3,.8,vn(Pr*.025)); // bairros: manchas largas que não serrilham
+   float dots=CRU==1?.45:smoothstep(.5,.8,vn(Pr*.35))*.8*w1+mix(bai,smoothstep(.55,.85,vn(Pr*.08))*.5+bai*.4,w2)*(1.-w1*.5);
+   lights=cm*(dots+rua*1.2)*(1.-agua);acende=CRU==1?.5:vn(Pr*.004+3.); // cada bairro acende num momento do crepúsculo
    col=mix(col,vec3(.16,.55,.66),agua);if(agua>.5){spec=agua;fres=pow(1.-max(dot(N,V),0.),5.)*agua;}}
  }else{float m=fbm(N*3.3+7.,px*1.5);h=fbm(q,px);hL=fbm(q+Lt*ep*2.2,px);sh=1.-clamp((hL-h)/ep*uKb*.6,-.5,.5);
   if(h<uSea){col=mix(vec3(.09,.5,.62),vec3(.02,.1,.32),clamp((uSea-h)*6.,0.,1.));spec=1.;}
@@ -239,7 +240,7 @@ gl_FragColor=vec4(c,a*uVis);}`;
   // O shader reconstrói a normal de uma esfera em cada puff e ilumina pelo Sol real: topo claro, base azulada,
   // crepúsculo alaranjado e noite escura. Puffs somem suavemente perto da câmera (dá para atravessar a nuvem).
   function nuvens3D(R, lite) {
-    const MAXI = lite ? 950 : 3200, NC = lite ? 64 : 170; // celular: menos puffs (cada um é transparente e sobrepõe muito)
+    const MAXI = Cena.cru ? 380 : lite ? 950 : 3200, NC = Cena.cru ? 30 : lite ? 64 : 170; // celular: menos puffs (cada um é transparente e sobrepõe muito)
     const uni = THREE.UniformsUtils.merge([THREE.UniformsLib.fog]); uni.uSol = uSol; uni.uMaxD = { value: 1e9 }; // uSol compartilhado: não clonar
     const mat = new THREE.ShaderMaterial({ uniforms: uni, transparent: true, depthWrite: false, fog: true,
       vertexShader: `uniform float uMaxD;attribute vec4 aS;varying vec2 vUv;varying vec3 vC,vCen;varying float vSeed,vH,vD,vSz;
@@ -310,7 +311,7 @@ gl_FragColor=vec4(c,a*.92);
     const casca = new THREE.Mesh(new THREE.SphereGeometry(fis.atmoR * 1.08, Cena.lite ? 64 : 96, Cena.lite ? 40 : 64), cm) // 8% maior que o topo visível: o contorno da malha cai onde o brilho já é zero;
     casca.renderOrder = 2; casca.visible = fis.rho0 > 0;
     relCam(mesh, mat.uniforms.uRel); relCam(casca, cm.uniforms.uRel);
-    const nuvens = nome === 'Terra' ? nuvens3D(R, typeof matchMedia !== 'undefined' && matchMedia('(pointer:coarse)').matches) : null;
+    const nuvens = nome === 'Terra' ? nuvens3D(R, Cena.lite) : null;
     return { mesh, casca, fis, nuvens, solU };
   }
   return { relCam, uSol, uT, uHaze, uHazeK, params, fisica, criar, alturaTerra, alturaMalha, campoTerra, AMP };

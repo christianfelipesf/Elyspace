@@ -17,9 +17,9 @@ const Cena = (() => {
   const capaz = !coarse && ren.capabilities.isWebGL2 && (navigator.hardwareConcurrency || 4) >= 8 && !/swiftshader|llvmpipe|software|microsoft basic|intel\(r\) (hd|uhd) graphics/i.test(gpu) ? 'ultra' : 'medio';
   const aprendido = ls('elyAutoNivel');
   const nivel = modo !== 'auto' ? modo : (NIVEIS.includes(aprendido) && NIVEIS.indexOf(aprendido) <= NIVEIS.indexOf(capaz) ? aprendido : capaz);
-  const ultra = nivel === 'ultra', lite = coarse || nivel === 'desempenho'; // lite: menos detalhe (planetas, partículas, paisagem)
+  const ultra = nivel === 'ultra', cru = nivel === 'desempenho', lite = coarse || cru; // cru: DESEMPENHO — sombreamento simples, sem detalhe fino // lite: menos detalhe (planetas, partículas, paisagem)
   const dpr = window.devicePixelRatio || 1;
-  const prMax = ultra ? Math.min(2, Math.max(dpr, 1.5)) : nivel === 'desempenho' ? Math.min(dpr, 1) : Math.min(dpr, 1.5); // ultra: até 2× (supersampling numa tela comum)
+  const prMax = ultra ? Math.min(2, Math.max(dpr, 1.5)) : cru ? Math.min(dpr, .85) : Math.min(dpr, 1.5); // desempenho: abaixo de 1× (imagem um pouco mais macia, bem mais leve) // ultra: até 2× (supersampling numa tela comum)
   ren.setPixelRatio(Math.min(prMax, coarse ? 1 : 1.5)); // celular começa leve; a resolução adaptativa sobe se sobrar
   const aniso = ultra ? ren.capabilities.getMaxAnisotropy() : 4; // filtro de textura (nitidez vista de lado)
   const viewport = () => ({ w: Math.round(window.visualViewport?.width || innerWidth), h: Math.round(window.visualViewport?.height || innerHeight) });
@@ -41,5 +41,5 @@ const Cena = (() => {
   const solReal = new THREE.DirectionalLight(0xfff4e0, 1.15);
   const amb = new THREE.AmbientLight(0x8a9ab5, .36); // lado escuro: azulado e legível
   scene.add(solReal, solReal.target, amb);
-  return { ren, scene, cam, solReal, coarse, prMax, ajustar, ultra, aniso, lite, modo, nivel, capaz, NIVEIS };
+  return { ren, scene, cam, solReal, coarse, prMax, ajustar, ultra, aniso, lite, cru, modo, nivel, capaz, NIVEIS };
 })();
