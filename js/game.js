@@ -121,7 +121,7 @@ const Jogo = (() => {
     if (e.code === 'Escape') { if (pausadoMenu) { if (performance.now() - tPausa > 350) fecharPausa(); } else if ($('cfg').style.display !== 'none') opcoes(false); else abrirPausa(); return; }
     if (pausadoMenu || cena) return; // pausado ou na cena do portal: só o Esc conta
     if (Roda.aberta && !e.repeat) { // roda de ações aberta: 1/Enter confirma, Q fecha; o resto do voo segue
-      if (e.code === 'Digit1' || e.code === 'Numpad1' || e.code === 'Enter' || e.code === 'NumpadEnter') { Roda.confirmar(); return; }
+      if (e.code === 'Digit1' || e.code === 'Numpad1') return; // segurar 1 mantém a roda; confirma só com o mouse
       if (e.code === 'KeyQ') { Roda.fechar(); return; }
     }
     if (!e.repeat && (e.code === 'Digit1' || e.code === 'Numpad1')) { abrirRoda(); return; }
@@ -139,7 +139,7 @@ const Jogo = (() => {
       if (e.code === 'KeyQ' || e.code === 'KeyE') radioTecla(e.code === 'KeyE' ? 1 : -1);
     }
     if (e.code === 'KeyO') opcoes($('cfg').style.display === 'none'); });
-  addEventListener('keyup', e => { keys[e.code] = 0; if (e.code === 'KeyQ' || e.code === 'KeyE') radioSolta(); });
+  addEventListener('keyup', e => { if ((e.code === 'Digit1' || e.code === 'Numpad1') && Roda.aberta && !Cena.coarse) Roda.fechar(); keys[e.code] = 0; if (e.code === 'KeyQ' || e.code === 'KeyE') radioSolta(); });
   // ---- rádio da cabine: F liga/desliga · Q/E procura a estação anterior/seguinte (segure para varrer o dial) · Z automático
   let radioHold = null, radioVarre = false;
   const radioAlternar = () => { const on = AudioFX.radioLigar(); Boosts.mostrar(on ? (cfg.fp ? 'rádio ligado · Q/E sintoniza · Z automático' : 'rádio ligado · ouça na cabine (V)') : 'rádio desligado'); };
@@ -654,13 +654,14 @@ const Jogo = (() => {
     }
     return melhor;
   }
+  let hudAlvoT = 0; const elAlvo = document.createElement('div'); elAlvo.id = 'alvoHud'; document.body.appendChild(elAlvo);
   let btPortalT = 0; const elPortal = $('bportal');
   const EMERGE = .9; // s com o portal de saída abrindo, vazio, antes da nave irromper
   // roda de ações (tecla 1): por enquanto só o Portal — a viagem normal continua sendo a dobra, no propulsor
   function abrirRoda() {
     if (!started || cena || pausadoMenu || Intro.ativa()) return;
     const c = alvoPortal();
-    Roda.abrir([{ nome: 'PORTAL', icone: '◎', ok: !!c && !hiper, dica: Cena.coarse ? 'toque para ir' : 'clique · 1 · Enter',
+    Roda.abrir([{ nome: 'PORTAL', icone: '◎', ok: !!c && !hiper, dica: Cena.coarse ? 'toque para ir' : 'clique para ir',
       sub: hiper ? 'saia da dobra primeiro' : c ? '→ ' + c.nome : 'mire num mundo', acao: () => portal(c) }]);
     AudioFX.tick && AudioFX.tick();
   }
@@ -1148,6 +1149,10 @@ const Jogo = (() => {
     const dt = Math.min(.05, (t - ultimoT) / 1000 || 0); ultimoT = t;
     if (!pausadoMenu) update(started ? dt : 0, t); // pausado: tudo congela (a cena continua desenhada atrás do menu)
     if (cena && !pausadoMenu) cenaCamera(dt);
+    if ((hudAlvoT -= dt) < 0) { hudAlvoT = .12; // nome e cor do corpo mirado
+      const c = started && !cena && !hiper && !Intro.ativa() ? alvoPortal() : null;
+      let it = null; if (c) it = radarItens.find(r => r.corpo === c || (r.fixo && r.fixo === c.mesh.position));
+      if (it) { elAlvo.textContent = it.nome; elAlvo.style.setProperty('--c', it.cor); elAlvo.classList.add('on'); } else elAlvo.classList.remove('on'); }
     if (Cena.coarse && (btPortalT -= dt) < 0) { btPortalT = .3; elPortal.classList.toggle('on', started && !cena && !hiper && !!alvoPortal()); } // celular: o botão do portal acende com um mundo na mira // câmera de cinema por cima da câmera do jogo
     Portal.atualizar(pausadoMenu ? 0 : dt, t * .001);
     Intro.camera(dt, t, { pos, q, nose, speed, hiper }); // título e vinheta de decolagem assumem a câmera até o jogo começar
