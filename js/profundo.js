@@ -205,8 +205,8 @@ float dif=max(dot(normalize(vW),uD),0.);float luz=.2+uG*pow(dif,.85);gl_FragColo
   reg(planetaria('Anel Cinzento', polar(150, 650, -25), 14e6, 'nebulosa planetária · anã branca no centro'));
   reg(globular('Aglomerado Velho', polar(215, 1100, 60), 18e6, 'aglomerado globular · milhares de estrelas antigas'));
   reg(buracoNegro('Abismo', polar(100, 1800, 40), 120000, 'buraco negro · horizonte de eventos, disco de acreção'));
-  reg(mundoBN(nome2.Abismo, 'Miller', 3.1, 3600, 0x0d3a66, 0x9fd8ff, 20, .02, 'mundo oceânico rente ao horizonte · o tempo passa devagar'));
-  reg(mundoBN(nome2.Abismo, 'Mann', 11, 4200, 0x6a8fb0, 0xf2f8ff, 200, .006, 'mundo de gelo em órbita do buraco negro'));
+  reg(mundoBN(nome2.Abismo, 'Miller', 3.1, 3600, 0x0d3a66, 0x9fd8ff, 20, .00003, 'mundo oceânico rente ao horizonte · o tempo passa devagar'));
+  reg(mundoBN(nome2.Abismo, 'Mann', 11, 4200, 0x6a8fb0, 0xf2f8ff, 200, .00001, 'mundo de gelo em órbita do buraco negro'));
   reg(quasar('Farol Distante', polar(300, 2600, -120), 700000, 'quasar · núcleo ativo com jatos'));
   if (sCyg) reg(megaestrutura('Anel de Cygnus', sCyg.pos, 5.5e6, 'megaestrutura · anel artificial em volta da estrela'));
 
@@ -271,5 +271,16 @@ float dif=max(dot(normalize(vW),uD),0.);float luz=.2+uG*pow(dif,.85);gl_FragColo
     for (const o of objs) if (o.Rh) { _a.copy(o.pos).sub(p); const d = _a.length(); if (d > o.Rh * 60) continue; const k = _a.dot(nose) / d; if (k > .05) m = Math.min(m, Math.max(240, (d - o.Rh * 1.05) * 2.5 / k)); }
     return m;
   }
-  return { limite, objetos: objs, porNome: nome2, atualizar, forca, poco, engolido, tempoK, estado, L };
+  // zonas de perigo (para o escudo de dobra): buraco negro, feixe do pulsar e jatos do quasar; k de 0 (longe) a 1 (no centro)
+  const _per = { k: 0, nome: '' };
+  function perigo(p) {
+    _per.k = 0; _per.nome = '';
+    for (const o of objs) {
+      const d = o.pos.distanceTo(p); let k = 0;
+      if (o.Rh) k = 1 - (d - o.Rh) / (o.Rh * 13); else if (o.tipo === 'pulsar') k = 1 - d / (o.LB * 1.2); else if (o.tipo === 'quasar') k = 1 - d / (o.R * 40);
+      if (k > _per.k) { _per.k = Math.min(1, k); _per.nome = o.nome; }
+    }
+    return _per;
+  }
+  return { perigo, limite, objetos: objs, porNome: nome2, atualizar, forca, poco, engolido, tempoK, estado, L };
 })();

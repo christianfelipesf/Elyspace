@@ -22,10 +22,10 @@ vec4 mv=modelViewMatrix*vec4(p,1.);vN=normalize(normalMatrix*normal);vV=normaliz
   // A CASCA NASCE DAS PEÇAS: só existe numa cinta em volta do anel de emissores e cresce para o nariz e a cauda
   // (uForma 0→1), com uma frente de energia avançando, pontos quentes em cada peça (uNos) e filamentos de luz
   // correndo das peças para os polos.
-  const FS = `varying vec3 vN,vV,vP;varying float vZ;uniform float uA,uT,uV,uForma,uNosA,uFase;uniform vec3 uNos[12];
+  const FS = `varying vec3 vN,vV,vP;varying float vZ;uniform float uEs,uA,uT,uV,uForma,uNosA,uFase;uniform vec3 uNos[12];
 void main(){float f=1.-abs(dot(vN,vV));f=pow(f,3.4);
 float fr=smoothstep(.3,-.9,vZ); // z<0 é a frente (nariz): azulada; a traseira puxa para o violeta escuro
-vec3 c=mix(vec3(.55,.3,.75),vec3(.6,.82,1.),fr);
+vec3 c=mix(vec3(.55,.3,.75),vec3(.6,.82,1.),fr);c=mix(c,mix(vec3(.85,.3,.08),vec3(1.,.72,.32),fr),uEs);
 float onda=.5+.5*sin(vZ*9.-uT*(6.+uV*10.));
 float lim=uForma*1.3,az=abs(vP.z);
 float cinta=smoothstep(lim,lim-.25,az);
@@ -87,7 +87,7 @@ gl_FragColor=vec4(c*a+vec3(.72,.88,1.)*(hot*uNosA*.55+frente*uNosA*.35),1.);}`;
   function criar(o = {}) {
     const esc = o.esc || 1, N = 12, RAD = Math.PI / 180;
     const mat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, fog: false,
-      uniforms: { uA: { value: 0 }, uT: { value: 0 }, uV: { value: 0 }, uTrem: { value: 0 }, uForma: { value: 0 }, uNosA: { value: 0 }, uFase: { value: 0 }, uNos: { value: Array.from({ length: N }, () => V().set(9, 9, 9)) } },
+      uniforms: { uEs: { value: 0 }, uA: { value: 0 }, uT: { value: 0 }, uV: { value: 0 }, uTrem: { value: 0 }, uForma: { value: 0 }, uNosA: { value: 0 }, uFase: { value: 0 }, uNos: { value: Array.from({ length: N }, () => V().set(9, 9, 9)) } },
       vertexShader: VS, fragmentShader: FS });
     const malha = new THREE.Mesh(gEsf, mat); malha.frustumCulled = false; malha.visible = false; malha.renderOrder = 5; scene.add(malha);
     // vagas no casco (locais, nariz em -z), ponto onde cada emissor se divide, e ângulo de cada peça no anel
@@ -265,6 +265,7 @@ gl_FragColor=vec4(c*a+vec3(.72,.88,1.)*(hot*uNosA*.55+frente*uNosA*.35),1.);}`;
       chegar(nose, pos) { sumida = false; for (const p of pecas) { destDe(p, 0, p.L); p.VL.set(0, 0, 0); p.fase = 'dest'; p.tF = 0; p.dentro = false; p.atraso = 0; p.k2 = 30; p.z2 = .6; p.ax.set(rnd(-1, 1), rnd(-1, 1), rnd(-1, 1)).normalize(); p.w = rnd(-4, 4); } modo = 'aberto'; forma = 1; a = .8; this.estourar(nose, pos); },
       // partida vista de fora: a nave (com as peças) sai de cena num risco
       sumir() { sumida = true; a = 0; for (const p of pecas) { p.dentro = true; p.fase = 'slot'; p.L.copy(SLOT[p.m]); p.VL.set(0, 0, 0); } modo = 'parado'; forma = 0; arcos.visible = false; malha.visible = false; },
+      escudo(k) { mat.uniforms.uEs.value += (k - mat.uniforms.uEs.value) * .15; },
       get alfa() { return a; }, get pronta() { return pronta; }, get forma() { return forma; },
       get ocioso() { return modo === 'parado' && a < .01 && estouro <= 0 && faiscaT <= 0; },
       get modo() { return modo; },
@@ -279,6 +280,7 @@ gl_FragColor=vec4(c*a+vec3(.72,.88,1.)*(hot*uNosA*.55+frente*uNosA*.35),1.);}`;
     criar, onda, risco,
     atualizar(s) { efeitos(s.dt, s.cam); eu.atualizar(s); },
     estourar(nose, pos) { eu.estourar(nose, pos); },
+    escudo(k) { eu.escudo(k); },
     get alfa() { return eu.alfa; }, get pronta() { return eu.pronta; }, get forma() { return eu.forma; }, get modo() { return eu.modo; },
   };
 })();
