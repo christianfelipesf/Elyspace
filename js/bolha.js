@@ -89,6 +89,7 @@ gl_FragColor=vec4(c*a+vec3(.72,.88,1.)*(hot*uNosA*.55+frente*uNosA*.35),1.);}`;
     const mat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, fog: false,
       uniforms: { uEs: { value: 0 }, uA: { value: 0 }, uT: { value: 0 }, uV: { value: 0 }, uTrem: { value: 0 }, uForma: { value: 0 }, uNosA: { value: 0 }, uFase: { value: 0 }, uNos: { value: Array.from({ length: N }, () => V().set(9, 9, 9)) } },
       vertexShader: VS, fragmentShader: FS });
+    if (o.ambar) mat.uniforms.uEs.value = 1;
     const malha = new THREE.Mesh(gEsf, mat); malha.frustumCulled = false; malha.visible = false; malha.renderOrder = 5; scene.add(malha);
     // vagas no casco (locais, nariz em -z), ponto onde cada emissor se divide, e ângulo de cada peça no anel
     const SLOT = [V().set(-.5, .5, .9), V().set(.5, .5, .9), V().set(-.5, -.45, .9), V().set(.5, -.45, .9)];
@@ -97,11 +98,12 @@ gl_FragColor=vec4(c*a+vec3(.72,.88,1.)*(hot*uNosA*.55+frente*uNosA*.35),1.);}`;
     const pecas = [];
     for (let m = 0; m < 4; m++) for (let j = 0; j < 3; j++) {
       const g = new THREE.Group(), corpo = new THREE.Mesh(gPeca, matPeca), mio = new THREE.Mesh(gMiolo, new THREE.MeshBasicMaterial({ color: 0x9fd0ff, transparent: true, fog: false }));
-      mio.position.z = -.42; g.add(corpo, mio); g.visible = false; scene.add(g);
+      mio.position.z = -.42; g.add(corpo, mio); if (o.ambar) mio.material.color.set(0xffb455); g.visible = false; scene.add(g);
       // propulsor de verdade: chama saindo do bocal traseiro + brilho no bocal (filhos da peça: viram junto com ela)
       const chama = new THREE.Mesh(gChamaP, new THREE.MeshBasicMaterial({ color: 0x9cc8ff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, side: THREE.DoubleSide }));
       chama.position.z = .43; chama.visible = false; g.add(chama);
       const jato = new THREE.Sprite(new THREE.SpriteMaterial({ map: texBrilho, color: 0xbfe0ff, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
+      if (o.ambar) { chama.material.color.set(0xffa040); jato.material.color.set(0xffc070); }
       jato.position.z = .45; jato.visible = false; g.add(jato);
       pecas.push({ g, mio, jato, chama, ori: new THREE.Quaternion(), accL: V(), oriOk: false, m, j, ang0: (BASE[m] + (j - 1) * 30) * RAD, L: SLOT[m].clone(), VL: V(), fase: 'slot', tF: 0, tSep: 0, atraso: 0, k: 30, z: .6, k2: 30, z2: .6, ax: V(1, 0, 0), w: 0, rot: new THREE.Quaternion(), dentro: true, acc: 0 });
     }
@@ -109,14 +111,15 @@ gl_FragColor=vec4(c*a+vec3(.72,.88,1.)*(hot*uNosA*.55+frente*uNosA*.35),1.);}`;
     // anel de energia ligando as peças vizinhas, seguindo a curva da bolha (não mais um quadrado)
     const NS = 6;
     const arcGeo = new THREE.BufferGeometry(); arcGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(N * NS * 2 * 3), 3));
-    const arcMat = new THREE.LineBasicMaterial({ color: 0xa9d4ff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, fog: false });
+    const arcMat = new THREE.LineBasicMaterial({ color: o.ambar ? 0xffb860 : 0xa9d4ff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, fog: false });
     const arcos = new THREE.LineSegments(arcGeo, arcMat); arcos.frustumCulled = false; arcos.visible = false; scene.add(arcos);
     const faisca = sprite(texBrilho, 0xffffff); let faiscaT = 0;
     let a = 0, estouro = 0, modo = 'parado', tAbrir = 0, forma = 0, giro = 0, extra = 0, pronta = false, sumida = false;
     const qPrev = new THREE.Quaternion(), qInv = new THREE.Quaternion(), T = V(), d = V(), pv = V(), pr = V(), mid = V(), ultP = V();
     let iniQ = false; const posAnt = V(), velAnt = V(), velN = V(), aNave = V(); let iniP = false;
     const qT = new THREE.Quaternion(), Zm = new THREE.Vector3(0, 0, -1), dirA = V();
-    const destDe = (p, t, out) => { const an = p.ang0 + giro, r = .97 + .02 * Math.sin(t * 3 + p.ang0 * 3); return out.set(RX * r * Math.cos(an), RY * r * Math.sin(an), .25 * Math.sin(t * 2 + p.ang0 * 2)); };
+    const SG = o.giro || 1; // campo de proteção: gira ao contrário, num anel horizontal (em volta da nave, como um halo) e com as peças acesas
+    const destDe = (p, t, out) => { const an = p.ang0 + giro, r = .97 + .02 * Math.sin(t * 3 + p.ang0 * 3); return o.plano ? out.set(RX * r * Math.cos(an), .5 * Math.sin(t * 2 + p.ang0 * 2), RZ * r * Math.sin(an)) : out.set(RX * r * Math.cos(an), RY * r * Math.sin(an), .25 * Math.sin(t * 2 + p.ang0 * 2)); };
     function abrir() {
       modo = 'abrir'; tAbrir = 0; sumida = false;
       const ordem = [0, 1, 2, 3].sort(() => Math.random() - .5);
@@ -154,7 +157,7 @@ gl_FragColor=vec4(c*a+vec3(.72,.88,1.)*(hot*uNosA*.55+frente*uNosA*.35),1.);}`;
       velN.copy(s.pos).sub(posAnt).multiplyScalar(1 / dt); posAnt.copy(s.pos);
       aNave.copy(velN).sub(velAnt).multiplyScalar(1 / dt); velAnt.copy(velN);
       if (s.hiper || aNave.lengthSq() > 1e8) aNave.set(0, 0, 0); else { aNave.applyQuaternion(qInv); if (aNave.length() > 30) aNave.setLength(30); }
-      tAbrir += dt; giro += dt * (modo === 'aberto' ? .55 + .5 * (s.frac || 0) : modo === 'abrir' ? .3 : .15); // o anel de peças gira em volta da nave
+      tAbrir += dt; giro += SG * dt * (modo === 'aberto' ? .55 + .5 * (s.frac || 0) : modo === 'abrir' ? .3 : .15); // o anel de peças gira em volta da nave
       let noLugar = 0, guardadas = 0; const nos = mat.uniforms.uNos.value;
       for (let i = 0; i < N; i++) {
         const p = pecas[i]; nos[i].set(9, 9, 9);
@@ -194,13 +197,16 @@ gl_FragColor=vec4(c*a+vec3(.72,.88,1.)*(hot*uNosA*.55+frente*uNosA*.35),1.);}`;
         // parada no anel, gira devagar sobre si mesma
         const jt = Utils.clamp(p.acc / 70, 0, 1);
         p.rot.setFromAxisAngle(p.ax, p.w * tAbrir * (p.fase === 'slot' ? Utils.clamp(dist / 2, 0, 1) : p.fase === 'dest' ? .35 : 1));
-        if (jt > .12) { dirA.copy(p.accL).normalize(); qT.setFromUnitVectors(Zm, dirA); } else qT.copy(p.rot);
-        if (!p.oriOk) { p.ori.copy(qT); p.oriOk = true; } else p.ori.slerp(qT, Math.min(1, (jt > .12 ? 10 : 3) * dt));
+        let jt2 = jt;
+        if (o.ativas && p.fase === 'dest') { // peça do campo de proteção: nariz na direção da órbita, propulsor aceso
+          const an = p.ang0 + giro; dirA.set(-RX * Math.sin(an), 0, RZ * Math.cos(an)).multiplyScalar(SG).normalize(); qT.setFromUnitVectors(Zm, dirA); jt2 = .62;
+        } else if (jt > .12) { dirA.copy(p.accL).normalize(); qT.setFromUnitVectors(Zm, dirA); } else qT.copy(p.rot);
+        if (!p.oriOk) { p.ori.copy(qT); p.oriOk = true; } else p.ori.slerp(qT, Math.min(1, (jt2 > .12 ? 10 : 3) * dt));
         p.g.quaternion.copy(s.q).multiply(p.ori);
         p.mio.material.opacity = .35 + .65 * forma;
         // chama: comprimento e brilho seguem o empuxo, com tremulação
-        const fl = jt * (.75 + .25 * Math.sin(s.t * 60 + i * 2.3));
-        p.chama.visible = p.jato.visible = jt > .04;
+        const fl = jt2 * (.75 + .25 * Math.sin(s.t * 60 + i * 2.3));
+        p.chama.visible = p.jato.visible = jt2 > .04;
         if (p.chama.visible) { p.chama.scale.set(1, 1, .3 + 2.6 * fl); p.chama.material.opacity = .85 * fl; p.jato.scale.setScalar(.5 + .9 * fl); p.jato.material.opacity = fl; }
         if (p.fase === 'dest') nos[i].set(p.L.x / RX, p.L.y / RY, p.L.z / RZ); // ponto quente na casca, onde a peça está
       }
@@ -236,7 +242,7 @@ gl_FragColor=vec4(c*a+vec3(.72,.88,1.)*(hot*uNosA*.55+frente*uNosA*.35),1.);}`;
           const A = pecas[ANEL[q]].L, B = pecas[ANEL[(q + 1) % N]].L;
           for (let k = 0; k <= NS; k++) {
             mid.copy(A).lerp(B, k / NS); const e = Math.hypot(mid.x / RX, mid.y / RY);
-            if (e > .2) { mid.x *= .97 / e; mid.y *= .97 / e; } // puxa para a curva da bolha
+            if (e > .2 && !o.plano) { mid.x *= .97 / e; mid.y *= .97 / e; } // puxa para a curva da bolha
             if (k > 0 && k < NS) mid.add(d.set(rnd(-.12, .12), rnd(-.12, .12), rnd(-.12, .12)));
             mid.multiplyScalar(esc).applyQuaternion(s.q).add(s.pos);
             if (k > 0) { P.setXYZ(n++, ultP.x, ultP.y, ultP.z); P.setXYZ(n++, mid.x, mid.y, mid.z); }
