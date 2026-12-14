@@ -1,6 +1,7 @@
 'use strict';
 /* Anéis — cada mundo tem seu PERFIL: dificuldade (cor do anel) e uma MECÂNICA própria para pegar o anel.
-   Cores: ciano NORMAL (todos os planetas) · amarelo DIFÍCIL (só o Sol). Jogo para relaxar.
+   Sistema Solar: todos os planetas ciano NORMAL (relaxado), só o Sol amarelo DIFÍCIL. Cada SISTEMA distante tem cor e jeito de pegar
+   anéis EXCLUSIVOS (todos os planetas dele seguem o mesmo padrão).
    Mecânicas: pisca (só abre em intervalos), pulso (abre/fecha), mov (balança), orbita (anda em círculo),
    gira (inclina como pião), vento (rajadas laterais empurram a nave), vida (o anel se apaga se demorar). */
 const Aneis = (() => {
@@ -9,7 +10,9 @@ const Aneis = (() => {
   const CORES = [0x44ddff, 0xffd740, 0xff8a1f, 0xff3b3b, 0xc13bff];
   const CSS = CORES.map(c => '#' + c.toString(16).padStart(6, '0'));
   const NOMES = ['NORMAL', 'DIFÍCIL', 'MUITO DIFÍCIL', 'EXTREMO', 'IMPOSSÍVEL'], PTS = [1, 3, 3, 5, 8]; // em uso: NORMAL e DIFÍCIL (só o Sol)
-  const mats = CORES.map(c => [new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: .5, fog: false }), new THREE.MeshBasicMaterial({ color: c, fog: false })]);
+  const matsDe = c => [new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: .5, fog: false }), new THREE.MeshBasicMaterial({ color: c, fog: false })];
+  const mats = CORES.map(matsDe);
+  const corNova = c => { CORES.push(c); CSS.push('#' + c.toString(16).padStart(6, '0')); mats.push(matsDe(c)); return CORES.length - 1; }; // cor de sistema distante (índice em CORES/CSS/mats)
   // FECHADO não escurece nem fica transparente (passava batido): fica igual ao anel-alvo, sólido. O HUD avisa ✖ FECHADO.
   const matFechado = mats.map(m => m[1]);
   // t: dificuldade · est: manobras · esc: tamanho · amp: abertura das curvas · arc: espaçamento
@@ -26,16 +29,30 @@ const Aneis = (() => {
     Netuno: { t: 0, est: ['slalom', 'espiral', 'ondas'], esc: 1.1, amp: 1, arc: 155, mov: 6, desc: 'Netuno · NORMAL — anéis balançam suavemente' },
     Sol: { t: 1, est: ['slalom', 'loop', 'espiral'], esc: .7, amp: 1.4, arc: 230, mov: 40, pisca: 1, vento: 14, vida: 22, desc: 'Sol · DIFÍCIL — calor extremo, vento solar, anéis que piscam e somem em 22 s (dá para pousar)' },
   };
+  for (const k in PERF) PERF[k].ci = PERF[k].t; // Sistema Solar: ciano (t 0) ou amarelo (Sol, t 1)
+  // Sistemas distantes: cada um com COR e MECÂNICA exclusivas, iguais para todos os seus planetas (todos NORMAIS, anéis grandes)
+  const SIS = {
+    Trappist: { cor: 0xb06bff, nome: 'violeta', mec: { pulso: 1 }, txt: 'abrem e fecham (pulsam)' },
+    Cygnus: { cor: 0x4dff9a, nome: 'verde', mec: { orbita: 12, gira: 1 }, txt: 'circulam e inclinam' },
+    Errante: { cor: 0x9fb4d9, nome: 'prata-azulado', mec: { mov: 5, gira: 1 }, txt: 'balançam e inclinam no vazio' },
+    Kepler: { cor: 0xff4fd8, nome: 'magenta', mec: { pisca: 1 }, txt: 'piscam: passe quando abertos' },
+    Lyra: { cor: 0xffb13b, nome: 'âmbar', mec: { vento: 8 }, txt: 'com vento lateral' },
+    Vega: { cor: 0xf5f7ff, nome: 'branco', mec: { mov: 12, gira: 1 }, txt: 'balançam e inclinam' },
+    'Órion': { cor: 0xff6b6b, nome: 'coral', mec: { orbita: 14 }, txt: 'em redemoinho' },
+    'Hélios': { cor: 0xd8ff4d, nome: 'lima', mec: { mov: 16, pulso: 1 }, txt: 'balançam e pulsam' },
+    'Éridanus': { cor: 0x3dffe8, nome: 'turquesa', mec: { vento: 6, mov: 8 }, txt: 'com vento e balanço' },
+  };
   const cache = {};
-  function perfilDe(c) { // mundos sem perfil fixo (outros sistemas): sempre normais, balanço leve sorteado pelo nome
+  function perfilDe(c) {
     if (!c) return PERF.Terra;
     if (PERF[c.nome]) return PERF[c.nome];
-    const n = String(c.nome || 'x'); if (cache[n]) return cache[n];
-    let h = 0; for (let i = 0; i < n.length; i++) h = (h * 31 + n.charCodeAt(i)) >>> 0;
-    const f = k => (h >> k) & 1; // outros sistemas: sempre NORMAL (difícil é exclusivo do Sol); só um balanço leve sorteado pelo nome
-    return cache[n] = { t: 0, est: ['slalom', 'espiral', 'ondas'], esc: 1.1, amp: 1, arc: 155,
-      mov: f(1) ? 6 : 0, pulso: 0, pisca: 0, orbita: f(2) ? 10 : 0, gira: 0,
-      vento: 0, vida: 0, desc: (n || 'Mundo distante') + ' · NORMAL — anéis tranquilos' };
+    if (!c.sistema) return cache.padrao || (cache.padrao = { t: 0, ci: 0, est: ['slalom', 'espiral', 'ondas'], esc: 1.1, amp: 1, arc: 155, mov: 0, pulso: 0, pisca: 0, orbita: 0, gira: 0, vento: 0, vida: 0, desc: (c.nome || 'Mundo') + ' · NORMAL — anéis ciano, tranquilos' }); // Sistema Solar sem perfil próprio (Ceres, Plutão, Éris…): padrão ciano
+    const sn = c.sistema; if (cache[sn]) return cache[sn];
+    let h = 0; for (let i = 0; i < sn.length; i++) h = (h * 31 + sn.charCodeAt(i)) >>> 0;
+    h ^= h >>> 15; h = Math.imul(h, 2246822507) >>> 0; h ^= h >>> 13; h = Math.imul(h, 3266489909) >>> 0; h ^= h >>> 16;
+    const S = SIS[sn] || { cor: new THREE.Color().setHSL((h % 360) / 360, .85, .6).getHex(), nome: 'própria', mec: { mov: 8 }, txt: 'balançam' };
+    return cache[sn] = Object.assign({ t: 0, cor: S.cor, ci: corNova(S.cor), est: ['slalom', 'espiral', 'ondas'], esc: 1.1, amp: 1, arc: 155, mov: 0, pulso: 0, pisca: 0, orbita: 0, gira: 0, vento: 0, vida: 0,
+      desc: sn + ' · NORMAL — anéis ' + S.nome + 's que ' + S.txt }, S.mec);
   }
   const lista = [], ultimoP = new THREE.Vector3(), ultimoD = new THREE.Vector3(0, 0, -1);
   const rel = new THREE.Vector3(), eixo = new THREE.Vector3(), np = new THREE.Vector3(), nd = new THREE.Vector3(),
@@ -52,13 +69,13 @@ const Aneis = (() => {
   // cria o anel com os vetores de trabalho (pf, nd, side, up2). Nasce crescendo (atraso em ms permite aparecer em sequência).
   // facil: anel de recuperação, um pouco maior e sem as pegadinhas do mundo (só a cor da dificuldade)
   function emitir(c, pf0, atraso, facil) {
-    const m = new THREE.Mesh(geo, mats[pf0.t][0]), esc = pf0.esc * api.fac * (facil ? 1.25 : 1), f = facil ? 0 : 1;
+    const m = new THREE.Mesh(geo, mats[pf0.ci][0]), esc = pf0.esc * api.fac * (facil ? 1.25 : 1), f = facil ? 0 : 1;
     const uref = c ? pf.clone().sub(c.mesh.position).normalize() : new THREE.Vector3(0, 1, 0); // "para cima" local (radial do mundo)
     const sdv = new THREE.Vector3().crossVectors(dirN, uref); if (sdv.lengthSq() < 1e-4) sdv.copy(side); sdv.normalize();
     const upv = new THREE.Vector3().crossVectors(sdv, dirN).normalize();
     m.position.copy(pf); m.scale.setScalar(.001); m.visible = false; m.lookAt(tv.copy(pf).add(dirN)); scene.add(m);
     lista.push({ m, p: pf.clone(), base: pf.clone(), corpo: c, off: c ? pf.clone().sub(c.mesh.position) : null, dp: new THREE.Vector3(), side: sdv, up: upv, d: dirN.clone(), d0: dirN.clone(), dIn: dirN.clone(), uref,
-      jy: facil ? 0 : (Math.random() - .5) * .4, jp: facil ? 0 : (Math.random() - .5) * .4, pd: null, tier: pf0.t, esc, escAtual: esc,
+      jy: facil ? 0 : (Math.random() - .5) * .4, jp: facil ? 0 : (Math.random() - .5) * .4, pd: null, tier: pf0.t, ci: pf0.ci, esc, escAtual: esc,
       mov: f * (pf0.mov || 0), pulso: f * (pf0.pulso || 0), pisca: f * (pf0.pisca || 0), orbita: f * (pf0.orbita || 0), gira: f * (pf0.gira || 0), vida: f * (pf0.vida || 0), facil: !!facil, ap0: null, atraso: atraso || 0,
       aberto: true, rest: null, nasc: null, freq: (1 + Math.random() * .6) * (pf0.t >= 2 ? 1.3 : 1), ph: Math.random() * 6.28 });
   }
@@ -145,7 +162,7 @@ const Aneis = (() => {
     out.crossVectors(radial, nose); if (out.lengthSq() < 1e-6) return out.set(0, 0, 0);
     out.normalize().multiplyScalar(p.vento * g * sg); api.ventoF = g; return out;
   }
-  function marcar() { lista.forEach((r, i) => { r.m.material = mats[r.tier][i ? 0 : 1]; }); } // aberto ou fechado: o alvo é sempre sólido
+  function marcar() { lista.forEach((r, i) => { r.m.material = mats[r.ci][i ? 0 : 1]; }); } // aberto ou fechado: o alvo é sempre sólido
   function limpar() { for (const r of lista) scene.remove(r.m); for (const o of saindo) scene.remove(o.m); lista.length = 0; saindo.length = 0; recuperando = false; }
   // apaga TODOS os anéis em sequência (do mais próximo ao mais distante)
   function apagarTudo() {

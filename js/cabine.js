@@ -600,7 +600,7 @@ const Cabine = (() => {
     for (const T of [telaNav, telaVoo, lampE, lampD]) T.mat.color.setScalar(boot * boot);
     // radar (alvo e próximo anel no referencial da nave)
     qInvN.copy(st.q).conjugate(); radar.ta = !!(st.alvoPos && ldir(st.alvoPos, st.pos, qInvN, tmpO)); if (radar.ta) { radar.tx = tmpO.x; radar.ty = tmpO.y; radar.tf = tmpO.f; }
-    radar.n = 0; const an = st.aneis || []; for (let i = 0; i < an.length && radar.n < 4; i++) { if (!ldir(an[i].p, st.pos, qInvN, tmpO)) continue; const o = radar.r[radar.n++]; o.x = tmpO.x; o.y = tmpO.y; o.f = tmpO.f; o.d = tmpO.d; o.cor = st.anelCSS[an[i].tier] || '#ffd740'; }
+    radar.n = 0; const an = st.aneis || []; for (let i = 0; i < an.length && radar.n < 4; i++) { if (!ldir(an[i].p, st.pos, qInvN, tmpO)) continue; const o = radar.r[radar.n++]; o.x = tmpO.x; o.y = tmpO.y; o.f = tmpO.f; o.d = tmpO.d; o.cor = st.anelCSS[an[i].ci] || '#ffd740'; }
     // desempenho: se a cabine deixar o jogo lento, vai ficando mais leve (HUD/vidro com menos quadros, telas mais espaçadas)
     perfDt += (Math.min(dt, .2) - perfDt) * .05; perfT += dt;
     if (perfT > 3) { perfT = 0; if (perfDt > .036 && nivel < 2) { nivel++; gs = nivel > 1 ? .22 : gs; GW = Math.round(W * gs); GH = Math.round(H * gs); cvVidro.width = GW; cvVidro.height = GH; vidroLimpo = false; lampSig = ''; } }
