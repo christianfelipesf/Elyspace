@@ -1,0 +1,24 @@
+# dependências (reinstale com: npm install)
+node_modules/
+
+# logs e caches
+*.log
+npm-debug.log*
+.npm/
+.cache/
+
+# saídas de testes do Playwright
+test-results/
+playwright-report/
+playwright/.cache/
+
+# sistema / editores
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# segredos e configurações locais
+.env
+.env.*
+.claude/settings.local.json
