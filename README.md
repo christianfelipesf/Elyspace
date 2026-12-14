@@ -371,3 +371,11 @@ Chegar a um mundo novo pelo portal conta como visita (bônus e tempo).
 Na tela ficam só os essenciais: ⌖ travar alvo, ◎ **portal** (abre a roda de ações; acende quando há um mundo na mira),
 ✦ piloto automático, 📷 foto e ⚙ menu. Reiniciar, primeira pessoa, som, tela cheia e clean foram para o menu (⚙), em **Atalhos**.
 Na roda, toque na fatia para ir; toque fora para fechar.
+
+## Sistemas distantes (Trappist, Cygnus)
+
+`Config.nSistemas` = 3: o Sistema Solar + 2 sistemas gerados (estrela, 2–4 planetas, anéis, luas), a ~120–160 milhões de unidades
+(a dobra leva ~25 s; nos textos 32 M u ≈ 1 ano-luz). **Só se vê o sistema em que se está**: de fora, os planetas somem (ficam
+as estrelas, como pontos e marcadores ✦ no radar); planetas de outro sistema não entram na mira, no portal, no piloto automático
+nem no radar, e os bots ficam no Sistema Solar. A dobra mira a estrela do outro sistema (tecla T cicla os destinos) e mostra a
+distância em min-luz (dentro do sistema) ou anos-luz (entre sistemas).
