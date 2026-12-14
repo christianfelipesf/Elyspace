@@ -352,3 +352,12 @@ A hipervelocidade agora é justificada por um **motor de dobra** (bolha de Alcub
 - Círculo de carregamento embaixo do centro da tela: enche com as peças saindo e a carga, com o porcentual no meio e o que está acontecendo (FORMANDO A BOLHA, ALINHANDO A NAVE, ENTRANDO EM DOBRA).
 - Em dobra: anel cheio girando e pulsando, velocidade no meio (fração de c ou ×luz), rótulo EM DOBRA / SAINDO DA DOBRA, e riscos de luz nas bordas da tela que ficam mais fortes quanto mais rápido. Se o poço gravitacional de um mundo segura a nave, o anel fica âmbar e avisa: APONTE PARA FORA.
 - Correção: perto de planetas a curva até onde você olha brigava com a gravidade (que endireita as asas) e nunca terminava, então a carga da dobra ficava travada até soltar e apertar de novo. Agora a curva mira só a direção e conta como pronta quando o nariz aponta para lá.
+
+## Portal cinematográfico (tecla 1)
+
+Com um mundo no centro da tela (mirado), aperte **1**: entra uma cena de cinema (faixas pretas, interface some, título do destino).
+A câmera sai de trás da nave e gira suavemente até ficar **na frente** dela — a nave vem de frente, acelerando rumo a um portal
+que se abre às costas da câmera. No último segundo a câmera para, a nave passa raspando e mergulha no vórtice → **clarão** →
+ela irrompe de outro portal perto do mundo mirado, a câmera a acompanha e a vista volta ao jogo. O trajeto da cena é um trilho
+exato (gravidade não desvia a nave do portal); Esc pausa a cena normalmente; recomeçar (R) encerra a cena. Visitar um mundo novo
+pelo portal conta como visita (bônus e tempo).
