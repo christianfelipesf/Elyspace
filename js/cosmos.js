@@ -297,11 +297,12 @@ const Cosmos = (() => {
     estrela.position.copy(pos); grupo.add(estrela);
     const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: telaRadial('rgba(255,240,210,.9)'), transparent: true, fog: false, depthWrite: false, opacity: .9 }));
     glow.scale.set(rEst * 6, rEst * 6, 1); glow.position.copy(pos); grupo.add(glow);
-    let bin = null; // Lyra (i = 3): sistema BINÁRIO — uma segunda estrela, menor e mais alaranjada, orbita a principal
-    if (i === 3) {
-      const r2 = rEst * .72, m2 = new THREE.Mesh(new THREE.SphereGeometry(r2, 32, 20), new THREE.MeshBasicMaterial({ color: 0xffb06b, map: texGranulo, fog: false, transparent: true }));
-      const g2 = new THREE.Sprite(new THREE.SpriteMaterial({ map: telaRadial('rgba(255,190,130,.9)'), transparent: true, fog: false, depthWrite: false, opacity: .9 }));
-      grupo.add(m2, g2); bin = { mesh: m2, glow: g2, r2, sep: rEst * 26, w: .0009, ang: 0, pos: pos.clone() };
+    let bin = null; // sistemas BINÁRIOS: Lyra (i = 3), companheira alaranjada e afastada; Vega (i = 4), par azul e âmbar bem apertado e veloz
+    const BIN = { 3: { k: .72, sep: 26, w: .0009, c: 0xffb06b, gl: 'rgba(255,190,130,.9)' }, 4: { k: .9, sep: 9, w: .0042, c: 0xffa54a, gl: 'rgba(255,175,100,.9)' } }[i];
+    if (BIN) {
+      const r2 = rEst * BIN.k, m2 = new THREE.Mesh(new THREE.SphereGeometry(r2, 32, 20), new THREE.MeshBasicMaterial({ color: BIN.c, map: texGranulo, fog: false, transparent: true }));
+      const g2 = new THREE.Sprite(new THREE.SpriteMaterial({ map: telaRadial(BIN.gl), transparent: true, fog: false, depthWrite: false, opacity: .9 }));
+      grupo.add(m2, g2); bin = { mesh: m2, glow: g2, r2, sep: rEst * BIN.sep, w: BIN.w, ang: 0, pos: pos.clone() };
     }
     const planetas = [];
     const npl = PS.planetas;
