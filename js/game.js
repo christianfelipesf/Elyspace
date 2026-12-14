@@ -654,14 +654,14 @@ const Jogo = (() => {
     }
     return melhor;
   }
-  let hudAlvoT = 0; const elAlvo = document.createElement('div'); elAlvo.id = 'alvoHud'; document.body.appendChild(elAlvo);
   let btPortalT = 0; const elPortal = $('bportal');
   const EMERGE = .9; // s com o portal de saída abrindo, vazio, antes da nave irromper
   // roda de ações (tecla 1): por enquanto só o Portal — a viagem normal continua sendo a dobra, no propulsor
   function abrirRoda() {
     if (!started || cena || pausadoMenu || Intro.ativa()) return;
     const c = alvoPortal();
-    Roda.abrir([{ nome: 'PORTAL', icone: '◎', ok: !!c && !hiper, dica: Cena.coarse ? 'toque para ir' : 'clique para ir',
+    const ri = c && radarItens.find(r => r.corpo === c || (r.fixo && r.fixo === c.mesh.position)); // nome e cor do destino, mostrados na roda
+    Roda.abrir([{ nome: 'PORTAL', icone: '◎', destino: ri ? ri.nome : c ? c.nome : '', cor: ri ? ri.cor : '', ok: !!c && !hiper, dica: Cena.coarse ? 'toque para ir' : 'clique para ir',
       sub: hiper ? 'saia da dobra primeiro' : c ? '→ ' + c.nome : 'mire num mundo', acao: () => portal(c) }]);
     AudioFX.tick && AudioFX.tick();
   }
@@ -1156,10 +1156,6 @@ const Jogo = (() => {
     const dt = Math.min(.05, (t - ultimoT) / 1000 || 0); ultimoT = t;
     if (!pausadoMenu) update(started ? dt : 0, t); // pausado: tudo congela (a cena continua desenhada atrás do menu)
     if (cena && !pausadoMenu) cenaCamera(dt);
-    if ((hudAlvoT -= dt) < 0) { hudAlvoT = .12; // nome e cor do corpo mirado
-      const c = started && !cena && !hiper && !Intro.ativa() ? alvoPortal() : null;
-      let it = null; if (c) it = radarItens.find(r => r.corpo === c || (r.fixo && r.fixo === c.mesh.position));
-      if (it) { elAlvo.textContent = it.nome; elAlvo.style.setProperty('--c', it.cor); elAlvo.classList.add('on'); } else elAlvo.classList.remove('on'); }
     if (Cena.coarse && (btPortalT -= dt) < 0) { btPortalT = .3; elPortal.classList.toggle('on', started && !cena && !hiper && !!alvoPortal()); } // celular: o botão do portal acende com um mundo na mira // câmera de cinema por cima da câmera do jogo
     Portal.atualizar(pausadoMenu ? 0 : dt, t * .001);
     Intro.camera(dt, t, { pos, q, nose, speed, hiper }); // título e vinheta de decolagem assumem a câmera até o jogo começar
