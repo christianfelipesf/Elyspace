@@ -72,7 +72,7 @@ canvas{display:block}
 #quick .tbtn.on,#tc .tbtn.on{border-color:#44ddff;background:#0b6a8888;box-shadow:0 0 14px #44ddff55}
 #quick span{margin-left:5px;font-size:11px;letter-spacing:.03em}
 body.clean #hud,body.clean #tempo,body.clean #boost,body.clean #ar,body.clean #feed,body.clean #rank,body.clean #target-marker{display:none!important}
-@media (pointer:coarse){#quick{display:none}#tc{max-width:min(196px,48vw)}}
+@media (pointer:coarse){#quick{display:none}#tc{max-width:min(250px,62vw);flex-wrap:nowrap}}
 
 /* cockpit em primeira pessoa: o HUD do vidro some no modo clean; o painel de velocidade do HTML cede lugar aos instrumentos */
 body.clean #cabHud{display:none!important}
@@ -113,7 +113,7 @@ body.clean #radar{display:none!important}
 
 /* menu de pausa (Esc) */
 #pausa{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;background:#000a;backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
-#pausa .pcx{background:rgba(6,12,28,.88);border:1px solid #ffffff26;border-radius:14px;padding:18px 20px;display:flex;flex-direction:column;gap:10px;width:min(360px,90vw)}
+#pausa .pcx{max-height:94vh;overflow:auto;box-sizing:border-box;background:rgba(6,12,28,.88);border:1px solid #ffffff26;border-radius:14px;padding:18px 20px;display:flex;flex-direction:column;gap:10px;width:min(360px,90vw)}
 #pausa .pt{font-size:18px;letter-spacing:5px;text-align:center}
 #pausa .psec{font-size:11px;letter-spacing:2px;text-transform:uppercase;opacity:.6;margin-top:4px}
 #pausa .pseg{display:flex;gap:6px;flex-wrap:wrap}
@@ -134,7 +134,7 @@ body.cena > *:not(canvas):not(#cenaUI):not(#flash):not(script){opacity:0!importa
 /* roda de ações (tecla 1) */
 #roda{position:fixed;left:50%;top:50%;width:340px;height:340px;margin:-170px 0 0 -170px;z-index:25;pointer-events:none;opacity:0;transform:scale(.7) rotate(-8deg);transition:opacity .18s,transform .28s cubic-bezier(.2,1.4,.4,1)}
 #roda.on{opacity:1;transform:none;pointer-events:auto}
-#roda::before{content:"";position:absolute;inset:0;border-radius:50%;box-shadow:0 0 0 200vmax #000a,0 0 60px 30px #000a;background:#000a;pointer-events:none;z-index:-1}
+#roda::before{content:"";position:absolute;inset:0;border-radius:50%;box-shadow:0 0 60px 30px #000a;background:#000a;pointer-events:none;z-index:-1}
 #roda svg{width:100%;height:100%;overflow:visible}
 #roda .rF path{fill:#06121fee;stroke:#7fd8ff44;stroke-width:1.2;transition:fill .15s,stroke .15s}
 #roda .rF.vazia path{fill:#06121fcc;stroke:#7fd8ff22}
@@ -148,3 +148,7 @@ body.cena > *:not(canvas):not(#cenaUI):not(#flash):not(script){opacity:0!importa
 #roda .rMeio span{font-size:9.5px;font-weight:500;color:#9fc7dd;margin-top:4px;letter-spacing:.04em;padding:0 8px}
 #roda.nega{animation:rNega .3s}
 @keyframes rNega{25%{margin-left:-178px}75%{margin-left:-162px}}
+#rodaFundo{position:fixed;inset:0;z-index:24;background:#0008;opacity:0;pointer-events:none;transition:opacity .18s}
+#rodaFundo.on{opacity:1;pointer-events:auto}
+#pAtalhos button{flex:1 1 28%}
+#tc #bportal.on{border-color:#7fd8ff;background:#1d5f8a88;box-shadow:0 0 14px #44ddff77}

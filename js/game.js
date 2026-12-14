@@ -111,7 +111,7 @@ const Jogo = (() => {
   respawn();
   Aneis.reiniciar(tmp.copy(pos).addScaledVector(nose, 90), vel); // a abertura já mostra os anéis à frente, nos lugares finais: nada nasce quando a vinheta termina
 
-  addEventListener('mousedown', e => { if (Roda.aberta) { if (e.button === 2) Roda.fechar(); else if (document.pointerLockElement) Roda.confirmar(); return; } if (!started || pausadoMenu || cena || (e.target.closest && e.target.closest('.tbtn'))) return; if (e.button === 2) mouseR = 1; else { desligarPiloto(); down = true; try { ren.domElement.requestPointerLock(); } catch (_) {} } });
+  addEventListener('mousedown', e => { if (Roda.aberta) { if (e.button === 2) Roda.fechar(); else if (document.pointerLockElement && !Cena.coarse) Roda.confirmar(); return; } if (!started || pausadoMenu || cena || (e.target.closest && e.target.closest('.tbtn'))) return; if (e.button === 2) mouseR = 1; else { desligarPiloto(); down = true; try { ren.domElement.requestPointerLock(); } catch (_) {} } });
   addEventListener('mouseup', e => { if (e.button === 2) mouseR = 0; down = false; });
   addEventListener('mousemove', e => { if (Roda.aberta) { if (document.pointerLockElement) Roda.mover(e.movementX, e.movementY); return; } if (started && !cena && (document.pointerLockElement || down)) guiar(e.movementX, e.movementY, .0022); });
   addEventListener('contextmenu', e => e.preventDefault());
@@ -207,7 +207,8 @@ const Jogo = (() => {
   }
   $('bp').onclick = $('bpDesk').onclick = () => { if (started) mudarPiloto(); };
   $('bt').onclick = () => { if (started) alvoT(); };
-  $('br').onclick = () => { if (started) respawn(); };
+  $('br').onclick = () => { if (started) { if (pausadoMenu) fecharPausa(); respawn(); } };
+  $('bportal').onclick = e => { e.currentTarget.blur(); if (started) abrirRoda(); }; // celular: abre a roda de ações (toque na fatia confirma)
   $('bf').onclick = () => { // tela cheia + paisagem (onde o aparelho permite)
     try { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen({ navigationUI: 'hide' }).then(() => screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape').catch(() => {})).catch(() => {}); } catch (_) {}
   };
@@ -218,7 +219,7 @@ const Jogo = (() => {
   function aplicarCfg() {
     AudioFX.mutar(cfg.mudo); Feedback.modo(true); // efeitos visuais sempre, com ou sem som
     Cabine.ligar(cfg.fp); document.body.classList.toggle('fp', cfg.fp); // layout enxuto em primeira pessoa (o cockpit mostra velocidade/local)
-    $('bs').textContent = cfg.mudo ? '🔇' : '🔊'; $('bv').classList.toggle('on', cfg.fp);
+    $('bs').innerHTML = (cfg.mudo ? '🔇' : '🔊') + ' <span>Som</span>'; $('bv').classList.toggle('on', cfg.fp);
     $('cFp').checked = cfg.fp; $('cSom').checked = !cfg.mudo; $('cVis').checked = cfg.visuais;
     $('cVib').checked = cfg.vibra; salvarCfg();
   }
@@ -639,12 +640,13 @@ const Jogo = (() => {
     }
     return melhor;
   }
+  let btPortalT = 0; const elPortal = $('bportal');
   const EMERGE = .9; // s com o portal de saída abrindo, vazio, antes da nave irromper
   // roda de ações (tecla 1): por enquanto só o Portal — a viagem normal continua sendo a dobra, no propulsor
   function abrirRoda() {
     if (!started || cena || pausadoMenu || Intro.ativa()) return;
     const c = alvoPortal();
-    Roda.abrir([{ nome: 'PORTAL', icone: '◎', ok: !!c && !hiper, dica: 'clique · 1 · Enter',
+    Roda.abrir([{ nome: 'PORTAL', icone: '◎', ok: !!c && !hiper, dica: Cena.coarse ? 'toque para ir' : 'clique · 1 · Enter',
       sub: hiper ? 'saia da dobra primeiro' : c ? '→ ' + c.nome : 'mire num mundo', acao: () => portal(c) }]);
     AudioFX.tick && AudioFX.tick();
   }
@@ -1123,7 +1125,8 @@ const Jogo = (() => {
     if (++nq === 4 || nq === 40) { try { ren.compile(scene, cam); } catch (_) {} } // pré-compila todos os shaders (chamas, plasma, anéis, bots) enquanto a tela de título está aberta
     const dt = Math.min(.05, (t - ultimoT) / 1000 || 0); ultimoT = t;
     if (!pausadoMenu) update(started ? dt : 0, t); // pausado: tudo congela (a cena continua desenhada atrás do menu)
-    if (cena && !pausadoMenu) cenaCamera(dt); // câmera de cinema por cima da câmera do jogo
+    if (cena && !pausadoMenu) cenaCamera(dt);
+    if (Cena.coarse && (btPortalT -= dt) < 0) { btPortalT = .3; elPortal.classList.toggle('on', started && !cena && !hiper && !!alvoPortal()); } // celular: o botão do portal acende com um mundo na mira // câmera de cinema por cima da câmera do jogo
     Portal.atualizar(pausadoMenu ? 0 : dt, t * .001);
     Intro.camera(dt, t, { pos, q, nose, speed, hiper }); // título e vinheta de decolagem assumem a câmera até o jogo começar
     ema += (dt * 1000 - ema) * .05; // resolução adaptativa: segura o FPS em aparelhos fracos

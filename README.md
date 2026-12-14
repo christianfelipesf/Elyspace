@@ -365,3 +365,9 @@ raspando e mergulha no vórtice → **clarão**. Do outro lado, a câmera já es
 vazio; a nave **irrompe dele** vindo na direção da câmera, passa, e a câmera dá a volta até ficar atrás dela em terceira
 pessoa, voltando ao jogo. O trajeto é um trilho exato (a gravidade não desvia a nave); Esc pausa; R encerra a cena.
 Chegar a um mundo novo pelo portal conta como visita (bônus e tempo).
+
+## Celular: botões enxutos
+
+Na tela ficam só os essenciais: ⌖ travar alvo, ◎ **portal** (abre a roda de ações; acende quando há um mundo na mira),
+✦ piloto automático, 📷 foto e ⚙ menu. Reiniciar, primeira pessoa, som, tela cheia e clean foram para o menu (⚙), em **Atalhos**.
+Na roda, toque na fatia para ir; toque fora para fechar.

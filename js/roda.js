@@ -7,6 +7,8 @@
    ============================================================ */
 const Roda = (() => {
   const N = 6, R1 = 62, R2 = 150, NS = 'http://www.w3.org/2000/svg';
+  const fundo = document.createElement('div'); fundo.id = 'rodaFundo'; document.body.appendChild(fundo); // escurece a tela; tocar fora fecha
+  fundo.addEventListener('click', () => fechar());
   const el = document.createElement('div'); el.id = 'roda';
   const svg = document.createElementNS(NS, 'svg'); svg.setAttribute('viewBox', '-170 -170 340 340'); el.appendChild(svg);
   const meio = document.createElement('div'); meio.className = 'rMeio'; el.appendChild(meio);
@@ -36,10 +38,10 @@ const Roda = (() => {
     const it = itens[i]; meio.innerHTML = it ? `<b>${it.nome}</b><span>${it.ok ? (it.dica || 'clique ou 1') : (it.sub || '')}</span>` : '<b>AÇÕES</b><span>Esc fecha</span>';
   }
   function abrir(lista, fechado) {
-    itens = lista; aoFechar = fechado || null; mx = my = 0; montar(); aberta = true; el.classList.add('on');
+    itens = lista; aoFechar = fechado || null; mx = my = 0; montar(); aberta = true; el.classList.add('on'); fundo.classList.add('on');
     marcar(itens.findIndex(it => it && it.ok) >= 0 ? itens.findIndex(it => it && it.ok) : -1);
   }
-  function fechar() { if (!aberta) return; aberta = false; el.classList.remove('on'); const f = aoFechar; aoFechar = null; if (f) f(); }
+  function fechar() { if (!aberta) return; aberta = false; el.classList.remove('on'); fundo.classList.remove('on'); const f = aoFechar; aoFechar = null; if (f) f(); }
   function mover(dx, dy) { // mouse preso: a direção do movimento escolhe a fatia
     if (!aberta) return; mx = (mx + dx) * .9; my = (my + dy) * .9;
     if (Math.hypot(mx, my) < 18) return;
