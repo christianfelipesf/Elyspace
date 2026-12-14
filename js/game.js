@@ -51,7 +51,7 @@ const Jogo = (() => {
     }
   }
   escolherSpawn();
-  Bots.iniciar({ corpos, terra, superf, spawnDir });
+  Bots.iniciar({ corpos: corpos.filter(c => c === terra || c.sol || Cosmos.sistemas[0].planetas.includes(c)), terra, superf, spawnDir }); // bots só no Sistema Solar
 
   let count = 0, best = 0, started = false, boostSeg = 0, warpOn = false, travado = false, speedW = 0, speed = 40,
     keys = {}, mouseR = 0, tb = 0, down = false, wasBoost = false, arMode = '', pousado = false, alt = 0, calor = 0,
@@ -478,7 +478,7 @@ const Jogo = (() => {
   function proximoAlvo(aqui) {
     let melhor = null, mk = 1e300;
     for (const d of Cosmos.destinos) {
-      if (!d.pl || d.pl === aqui) continue;
+      if (!d.pl || d.pl === aqui || d.pl.ativo === false) continue;
       const dist = d.pos.distanceTo(pos); if (dist < d.chegada + 800) continue;
       const n = autoVisitas.get(d.pl) || 0;
       const k = dist * (1 + 2.5 * n) * (visitados.has(d.pl.nome) ? 1.6 : 1) * (d.pl.sol ? 3 : 1) * (.85 + .3 * Math.random());
@@ -532,6 +532,7 @@ const Jogo = (() => {
     if (!started || autoPilot || olharLivre || curvaOn || !(livre || hiper) || Intro.ativa()) { miraC = null; return; }
     let melhor = null, melhorK = 1, melhorA = 0;
     for (const c of corpos) {
+      if (c.ativo === false) continue; // planeta de outro sistema: não se mira nem se viaja até ele
       mDir.copy(c.mesh.position).sub(pos); const d = mDir.length();
       if (d - c.R < c.R * 2.5 || d < 1) continue; // o mundo em que você está não conta
       const a = Math.acos(Utils.clamp(mDir.dot(nose) / d, -1, 1));
@@ -571,6 +572,7 @@ const Jogo = (() => {
     else if (c.nome === 'Lua') novoItem({ corpo: c, nome: 'Lua', icone: '☾', cor: '#dfe6ee', cls: 'mundo' });
     else novoItem({ corpo: c, nome: c.nome, icone: ANOES[c.nome] ? '◌' : '●', cor: css(c.atmoCor || 0x88aadd).replace('#000000', '#9ab'), cls: 'mundo' + (ANOES[c.nome] ? ' anao' : ''), desc: ANOES[c.nome] ? 'planeta anão' : '' });
   }
+  for (const sy of Cosmos.sistemas) if (sy.estrela) novoItem({ fixo: sy.pos, sis: sy, nome: sy.nome, icone: '✦', cor: css(sy.estrela.material.color), cls: 'mundo sol', desc: 'sistema distante' });
   for (const cp of Cosmos.campos) novoItem({ campo: cp, nome: cp.nome === 'Kuiper' ? 'Cinturão de Kuiper' : 'Cinturão de asteroides', icone: '⁂', cor: cp.nome === 'Kuiper' ? '#a9d4ff' : '#d8b48a', cls: 'area' });
   novoItem({ fixo: Cosmos.estacao.position, nome: 'Estação espacial', icone: '✚', cor: '#e8f4ff', cls: 'area', perto: 600000 });
   for (const cm of Fenomenos.cometas) novoItem({ fixo: cm.p, nome: 'Cometa de gelo', icone: '☄', cor: '#9fe6ff', cls: 'area', perto: 900000 });
@@ -596,6 +598,8 @@ const Jogo = (() => {
     for (const it of radarItens) {
       let mostra = true;
       if (it.corpo && it.corpo === P && alt < P.R * 2.5) mostra = false; // já está nele
+      if (it.corpo && it.corpo.ativo === false) mostra = false; // planeta de outro sistema: invisível daqui
+      if (it.sis && it.d < it.sis.rEst * 3) mostra = false; // já está na estrela
       if (it.perto && it.d > it.perto) mostra = false; // estação e cometas só aparecem perto da Terra
       if (it.campo && it.d === 0) mostra = false; // dentro do cinturão o aviso é o próprio cinturão
       if (!mostra) { if (it.on) { it.el.style.display = 'none'; it.on = false; } continue; }
@@ -633,6 +637,7 @@ const Jogo = (() => {
     let melhor = null, mk = .2; // senão: o mundo mais perto do centro da tela (até ~11° além da borda) — vale também no olhar livre
     const vis = cnU.set(0, 0, -1).applyQuaternion(cam.quaternion);
     for (const c of corpos) {
+      if (c.ativo === false) continue; // planeta de outro sistema: não se mira nem se viaja até ele
       mDir.copy(c.mesh.position).sub(pos); const d = mDir.length();
       if (d - c.R < c.R * 2.5 || d < 1) continue;
       const k = Math.acos(Utils.clamp(mDir.dot(vis) / d, -1, 1)) - Math.asin(Math.min(1, c.R / d));

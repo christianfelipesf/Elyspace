@@ -289,7 +289,7 @@ const Cosmos = (() => {
   for (let i = 1; i < Config.nSistemas; i++) {
     const h = k => Utils.hash(i * 31 + k, 777);
     const ang = i / Config.nSistemas * Math.PI * 2 + h(1) * .7;
-    const raio = 70000000 + h(2) * 10000000; // bem além de Éris: outras estrelas
+    const raio = 120000000 + h(2) * 40000000; // muito além de Éris (≈46 M): a dobra leva ~25 s até lá. No mapa, 32 M u ≈ 1 ano-luz (ficção, só nos textos)
     const pos = new THREE.Vector3(Math.cos(ang) * raio, (h(3) - .5) * 16000000, Math.sin(ang) * raio);
     const PS = SIS_LEVES[(i - 1) % SIS_LEVES.length], cor = PS.cor, rEst = 38000 + h(4) * 42000;
     const estrela = new THREE.Mesh(new THREE.SphereGeometry(rEst, 40, 26),
@@ -552,10 +552,12 @@ const Cosmos = (() => {
   function pontuar(dist, angulo) { return dist * (1 + angulo * 20); }
   // Lei de aproximação: cruzeiro longe, desacelera perto para a curva fechar.
   function velAproximacao(dist) { return Utils.clamp(dist * 1.5, 350, Config.warpVel); }
+  const elegivel = d => !d.pl || d.pl.sol || d.sys.ativo !== false; // planeta de outro sistema não é destino (só a estrela)
   function escolherAlvo(pos, dir) {
     if (fixo) { _alvo.copy(fixo.pos).sub(pos); if (_alvo.length() < (fixo.chegada + 800)) fixo = null; else return fixo; }
     let melhor = null, melhorScore = 1e9;
     for (const d of destinos) {
+      if (!elegivel(d)) continue;
       _alvo.copy(d.pos).sub(pos);
       const dist = _alvo.length();
       if (dist < (d.chegada + 800)) continue; // ignora o lugar onde já está
@@ -567,7 +569,7 @@ const Cosmos = (() => {
     return melhor;
   }
   function ciclar(pos) { // T: troca o alvo da dobra, do mais próximo para o mais distante
-    const ok = destinos.filter(d => d.pos.distanceTo(pos) >= (d.chegada + 800)).sort((a, b) => a.pos.distanceTo(pos) - b.pos.distanceTo(pos));
+    const ok = destinos.filter(d => elegivel(d) && d.pos.distanceTo(pos) >= (d.chegada + 800)).sort((a, b) => a.pos.distanceTo(pos) - b.pos.distanceTo(pos));
     if (!ok.length) return fixo = null;
     return fixo = ok[(ok.indexOf(fixo) + 1) % ok.length];
   }
@@ -581,6 +583,10 @@ const Cosmos = (() => {
     // Órbitas (ecossistema vivo): cada planeta gira ao redor do centro do seu
     // sistema — os locais, ao redor da Terra; os distantes, ao redor da estrela.
     for (const sys of sistemas) {
+      // Só se vê o sistema em que se está: de outro sistema os planetas somem (ficam só as estrelas, como pontos)
+      if (!sys.raio) sys.raio = sys.planetas.reduce((m, p) => Math.max(m, p.orbR), 0) * 1.15 + (sys === sysLocal ? 2e6 : 1.5e6);
+      const kS = 1 - Utils.suave(sys.raio, sys.raio * 1.3, s.camPos.distanceTo(sys === sysLocal ? sol.mesh.position : sys.pos));
+      sys.ativo = kS > .02; for (const pl of sys.planetas) pl.ativo = sys.ativo;
       if (sys.glow) {
         sys.glow.material.opacity = (.75 + Math.sin(t * .002 + sys.pos.x) * .15) * vis;
         sys.glow.visible = vis > .02;
@@ -600,13 +606,13 @@ const Cosmos = (() => {
         pl.farol.position.copy(pl.mesh.position);
         // o céu de dia esconde os astros DISTANTES; o mundo em que você está chegando nunca some (ele "piscava" e
         // ficava invisível ao sair da hipervelocidade dentro da atmosfera dele)
-        const dCam = s.camPos.distanceTo(pl.mesh.position) - pl.R, visP = Math.max(vis, 1 - Utils.suave(pl.R * 3, pl.R * 8, dCam));
+        const dCam = s.camPos.distanceTo(pl.mesh.position) - pl.R, visP = Math.max(vis, 1 - Utils.suave(pl.R * 3, pl.R * 8, dCam)) * kS;
         pl.mesh.material.uniforms.uVis.value = visP;
         pl.mesh.visible = visP > .02;
         pl.solU.value.copy(sys.estrela ? sys.pos : Espaco.solPos).sub(pl.mesh.position).normalize(); // lado iluminado aponta para o Sol
         const fF = Utils.clamp(s.camPos.distanceTo(pl.mesh.position) / (pl.R * 120) - .5, 0, 1); // brilho de longe: some de perto (não vira um "segundo planeta")
-        pl.farol.material.uniforms.uO.value = .45 * vis * fF;
-        pl.farol.visible = vis * fF > .02;
+        pl.farol.material.uniforms.uO.value = .45 * vis * fF * kS;
+        pl.farol.visible = vis * fF * kS > .02;
         if (pl.casca) {
           pl.casca.position.copy(pl.mesh.position);
           pl.casca.material.uniforms.uVis.value = visP;
@@ -659,7 +665,7 @@ const Cosmos = (() => {
           _alvo.normalize();
           alvoDir = _alvo.clone();
           velAlvo = velAproximacao(dist); // desacelera chegando: curva fecha
-          destTxt = alvo.nome + ' · ' + (dist / 1000).toFixed(1) + ' al · X para parar';
+          destTxt = alvo.nome + ' · ' + (dist > 2e7 ? (dist / 3.2e7).toFixed(1).replace('.', ',') + ' anos-luz' : (dist / Config.cLuz / 60).toFixed(1).replace('.', ',') + ' min-luz') + ' · X para parar';
         }
       } else warp = false;
     } else if (noEspaco) {
