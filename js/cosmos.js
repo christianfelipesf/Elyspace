@@ -306,7 +306,7 @@ const Cosmos = (() => {
       orb *= 1.4 + h(20 + k) * .25; // órbitas espaçadas em progressão geométrica, como no Sistema Solar
       const { mesh, farol, casca, fis, surf, solU } = novoPlaneta(tipo, tam, i * 7 + k * 13, (tipo === 'gas' || tipo === 'gelo') && h(70 + k) < PS.aneis, ATMO_TIPO[tipo] || 0x6fb7ff, '');
       const atmoR = fis.atmoR;
-      const pl = { mesh, farol, casca, surf, atmoR, atmoCor: ATMO_TIPO[tipo] || 0x6fb7ff, gravR: atmoR * 1.3, orbR: orb, ang: h(30 + k) * 6.28, vel: .02 / Math.sqrt(orb), tamanho: tam, tipo, nome: NOMES[i] + ' ' + 'bcde'[k], yOff: (h(80 + k) - .5) * 6000, luas: [] };
+      const pl = { mesh, farol, casca, surf, atmoR, atmoCor: ATMO_TIPO[tipo] || 0x6fb7ff, gravR: atmoR * 1.3, orbR: orb, ang: h(30 + k) * 6.28, vel: .02 / Math.sqrt(orb), tamanho: tam, tipo, nome: NOMES[i] + ' ' + 'bcde'[k], sistema: NOMES[i], yOff: (h(80 + k) - .5) * 6000, luas: [] };
       if (h(50 + k) > .45) { // lua com crateras
         const r = tam * (.12 + h(62 + k) * .14), lua = new THREE.Mesh(geoLua, Relat.pronto(new THREE.MeshLambertMaterial({ map: texLua, fog: false, transparent: true })));
         lua.scale.setScalar(r); grupo.add(lua);

@@ -1,6 +1,7 @@
 'use strict';
 /* Anéis — cada mundo tem seu PERFIL: dificuldade (cor do anel) e uma MECÂNICA própria para pegar o anel.
-   Cada mundo tem COR própria (ci) e uma mecânica própria; todos NORMAIS (relaxado) · amarelo-ouro DIFÍCIL só no Sol.
+   Sistema Solar: todos os planetas ciano NORMAL (relaxado), só o Sol amarelo DIFÍCIL. Cada SISTEMA distante tem cor e jeito de pegar
+   anéis EXCLUSIVOS (todos os planetas dele seguem o mesmo padrão).
    Mecânicas: pisca (só abre em intervalos), pulso (abre/fecha), mov (balança), orbita (anda em círculo),
    gira (inclina como pião), vento (rajadas laterais empurram a nave), vida (o anel se apaga se demorar). */
 const Aneis = (() => {
@@ -11,40 +12,46 @@ const Aneis = (() => {
   const NOMES = ['NORMAL', 'DIFÍCIL', 'MUITO DIFÍCIL', 'EXTREMO', 'IMPOSSÍVEL'], PTS = [1, 3, 3, 5, 8]; // em uso: NORMAL e DIFÍCIL (só o Sol)
   const matsDe = c => [new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: .5, fog: false }), new THREE.MeshBasicMaterial({ color: c, fog: false })];
   const mats = CORES.map(matsDe);
-  const corNova = c => { const i = CORES.indexOf(c); if (i >= 0) return i; CORES.push(c); CSS.push('#' + c.toString(16).padStart(6, '0')); mats.push(matsDe(c)); return CORES.length - 1; }; // cor de mundo (índice em CORES/CSS/mats)
+  const corNova = c => { CORES.push(c); CSS.push('#' + c.toString(16).padStart(6, '0')); mats.push(matsDe(c)); return CORES.length - 1; }; // cor de sistema distante (índice em CORES/CSS/mats)
   // FECHADO não escurece nem fica transparente (passava batido): fica igual ao anel-alvo, sólido. O HUD avisa ✖ FECHADO.
   const matFechado = mats.map(m => m[1]);
   // t: dificuldade · est: manobras · esc: tamanho · amp: abertura das curvas · arc: espaçamento
   // mov: balanço lateral (u) · pulso · pisca · orbita: raio do círculo (u) · gira · vento: força lateral (u/s) · vida: segundos até apagar
-  // Cada mundo: COR do anel (cor) + MECÂNICA própria. Todos NORMAIS (t 0: anéis grandes, sem pegadinhas); só o Sol é DIFÍCIL (t 1).
-  const PERF = {
-    Terra: { t: 0, cor: 0x44ddff, est: ['reto', 'slalom', 'espiral', 'ondas'], esc: 1.1, amp: 1, arc: 140, desc: 'Terra · NORMAL — anéis ciano, fixos, sem pegadinhas' },
-    Lua: { t: 0, cor: 0xe3e9f2, est: ['ondas', 'espiral'], esc: 1.15, amp: .9, arc: 150, gira: 1, desc: 'Lua · NORMAL — anéis prateados que inclinam devagar (pouca gravidade)' },
-    'Mercúrio': { t: 0, cor: 0xffa24a, est: ['slalom', 'espiral'], esc: 1.15, amp: 1, arc: 150, pisca: 1, desc: 'Mercúrio · NORMAL — anéis laranja que piscam no calor: passe quando estiverem abertos' },
-    'Vênus': { t: 0, cor: 0xffe066, est: ['ondas', 'slalom'], esc: 1.1, amp: 1, arc: 150, vento: 7, desc: 'Vênus · NORMAL — anéis dourados; rajadas laterais empurram a nave' },
-    Marte: { t: 0, cor: 0xff5a36, est: ['ondas', 'espiral', 'slalom'], esc: 1.1, amp: 1, arc: 150, mov: 12, desc: 'Marte · NORMAL — anéis vermelhos que balançam com a poeira' },
-    Ceres: { t: 0, cor: 0xc9b8a4, est: ['slalom', 'ondas'], esc: 1.15, amp: 1, arc: 150, pulso: 1, desc: 'Ceres · NORMAL — anéis cinza que abrem e fecham devagar' },
-    'Júpiter': { t: 0, cor: 0xf0a64a, est: ['slalom', 'ondas', 'espiral'], esc: 1.15, amp: 1, arc: 155, orbita: 14, desc: 'Júpiter · NORMAL — anéis âmbar girando em redemoinhos' },
-    Saturno: { t: 0, cor: 0xf3e2a0, est: ['espiral', 'ondas'], esc: 1.15, amp: 1, arc: 155, gira: 1, mov: 6, desc: 'Saturno · NORMAL — anéis amarelo-claro que giram como pião' },
-    Urano: { t: 0, cor: 0x76f0e6, est: ['slalom', 'ondas'], esc: 1.1, amp: 1, arc: 150, pulso: 1, desc: 'Urano · NORMAL — anéis turquesa que pulsam (abrem e fecham)' },
-    Netuno: { t: 0, cor: 0x5f7dff, est: ['slalom', 'espiral', 'ondas'], esc: 1.1, amp: 1, arc: 155, vento: 9, desc: 'Netuno · NORMAL — anéis azul-profundo; ventos fortes empurram a nave' },
-    'Plutão': { t: 0, cor: 0xc9a8ff, est: ['ondas', 'slalom'], esc: 1.2, amp: 1, arc: 150, orbita: 10, desc: 'Plutão · NORMAL — anéis lilás que circulam' },
-    'Éris': { t: 0, cor: 0xf2f2ff, est: ['slalom', 'espiral'], esc: 1.2, amp: 1, arc: 155, mov: 10, gira: 1, desc: 'Éris · NORMAL — anéis brancos que balançam e inclinam' },
-    Sol: { t: 1, cor: 0xffd740, est: ['slalom', 'loop', 'espiral'], esc: .7, amp: 1.4, arc: 230, mov: 40, pisca: 1, vento: 14, vida: 22, desc: 'Sol · DIFÍCIL — calor extremo, vento solar, anéis que piscam e somem em 22 s (dá para pousar)' },
+  const PERF = { // jogo para relaxar: todos os mundos são NORMAIS (anéis grandes, sem pegadinhas); só o Sol é DIFÍCIL
+    Terra: { t: 0, est: ['reto', 'slalom', 'espiral', 'ondas'], esc: 1.1, amp: 1, arc: 140, desc: 'Terra · NORMAL — anéis fixos, sem pegadinhas' },
+    Lua: { t: 0, est: ['ondas', 'espiral'], esc: 1.15, amp: .9, arc: 150, desc: 'Lua · NORMAL — pouca gravidade, anéis em ondas' },
+    'Mercúrio': { t: 0, est: ['slalom', 'espiral'], esc: 1.1, amp: 1, arc: 150, desc: 'Mercúrio · NORMAL — rocha e calor, anéis fixos' },
+    Marte: { t: 0, est: ['ondas', 'espiral', 'slalom'], esc: 1.1, amp: 1, arc: 150, mov: 6, desc: 'Marte · NORMAL — poeira balança os anéis bem de leve' },
+    'Vênus': { t: 0, est: ['ondas', 'slalom'], esc: 1.1, amp: 1, arc: 150, desc: 'Vênus · NORMAL — nuvens douradas, anéis fixos' },
+    Saturno: { t: 0, est: ['espiral', 'ondas'], esc: 1.15, amp: 1, arc: 155, orbita: 10, desc: 'Saturno · NORMAL — anéis giram devagar em círculos pequenos' },
+    'Júpiter': { t: 0, est: ['slalom', 'ondas', 'espiral'], esc: 1.15, amp: 1, arc: 155, mov: 6, desc: 'Júpiter · NORMAL — anéis balançam suavemente' },
+    Urano: { t: 0, est: ['slalom', 'ondas'], esc: 1.1, amp: 1, arc: 150, desc: 'Urano · NORMAL — mundo gelado, anéis fixos' },
+    Netuno: { t: 0, est: ['slalom', 'espiral', 'ondas'], esc: 1.1, amp: 1, arc: 155, mov: 6, desc: 'Netuno · NORMAL — anéis balançam suavemente' },
+    Sol: { t: 1, est: ['slalom', 'loop', 'espiral'], esc: .7, amp: 1.4, arc: 230, mov: 40, pisca: 1, vento: 14, vida: 22, desc: 'Sol · DIFÍCIL — calor extremo, vento solar, anéis que piscam e somem em 22 s (dá para pousar)' },
   };
-  for (const k in PERF) PERF[k].ci = corNova(PERF[k].cor);
-  // mundos de outros sistemas: cor própria (matiz sorteado pelo nome, saturado) e mecânica pelo tipo do planeta
-  const MEC_TIPO = { oceano: { mov: 8 }, deserto: { vento: 7 }, lava: { pisca: 1 }, gelo: { pulso: 1 }, gas: { orbita: 12 } };
+  for (const k in PERF) PERF[k].ci = PERF[k].t; // Sistema Solar: ciano (t 0) ou amarelo (Sol, t 1)
+  // Sistemas distantes: cada um com COR e MECÂNICA exclusivas, iguais para todos os seus planetas (todos NORMAIS, anéis grandes)
+  const SIS = {
+    Trappist: { cor: 0xb06bff, nome: 'violeta', mec: { pulso: 1 }, txt: 'abrem e fecham (pulsam)' },
+    Cygnus: { cor: 0x4dff9a, nome: 'verde', mec: { orbita: 12, gira: 1 }, txt: 'circulam e inclinam' },
+    Kepler: { cor: 0xff4fd8, nome: 'magenta', mec: { pisca: 1 }, txt: 'piscam: passe quando abertos' },
+    Lyra: { cor: 0xffb13b, nome: 'âmbar', mec: { vento: 8 }, txt: 'com vento lateral' },
+    Vega: { cor: 0xf5f7ff, nome: 'branco', mec: { mov: 12, gira: 1 }, txt: 'balançam e inclinam' },
+    'Órion': { cor: 0xff6b6b, nome: 'coral', mec: { orbita: 14 }, txt: 'em redemoinho' },
+    'Hélios': { cor: 0xd8ff4d, nome: 'lima', mec: { mov: 16, pulso: 1 }, txt: 'balançam e pulsam' },
+    'Éridanus': { cor: 0x3dffe8, nome: 'turquesa', mec: { vento: 6, mov: 8 }, txt: 'com vento e balanço' },
+  };
   const cache = {};
   function perfilDe(c) {
     if (!c) return PERF.Terra;
     if (PERF[c.nome]) return PERF[c.nome];
-    const n = String(c.nome || 'x'); if (cache[n]) return cache[n];
-    let h = 0; for (let i = 0; i < n.length; i++) h = (h * 31 + n.charCodeAt(i)) >>> 0;
-    h ^= h >>> 15; h = Math.imul(h, 2246822507) >>> 0; h ^= h >>> 13; h = Math.imul(h, 3266489909) >>> 0; h ^= h >>> 16; // espalha: nomes parecidos (Trappist b, c, d) ganham matizes bem diferentes
-    const cor = new THREE.Color().setHSL(((h % 360) / 360), .85, .6).getHex(), mec = MEC_TIPO[c.tipo] || { mov: 6 };
-    return cache[n] = Object.assign({ t: 0, cor, ci: corNova(cor), est: ['slalom', 'espiral', 'ondas'], esc: 1.1, amp: 1, arc: 155, mov: 0, pulso: 0, pisca: 0, orbita: 0, gira: 0, vento: 0, vida: 0,
-      desc: n + ' · NORMAL — anéis de cor própria' + (mec.mov ? ', balançam' : mec.vento ? ', com vento lateral' : mec.pisca ? ', piscam' : mec.pulso ? ', pulsam' : ', circulam') }, mec);
+    if (!c.sistema) return cache.padrao || (cache.padrao = { t: 0, ci: 0, est: ['slalom', 'espiral', 'ondas'], esc: 1.1, amp: 1, arc: 155, mov: 0, pulso: 0, pisca: 0, orbita: 0, gira: 0, vento: 0, vida: 0, desc: (c.nome || 'Mundo') + ' · NORMAL — anéis ciano, tranquilos' }); // Sistema Solar sem perfil próprio (Ceres, Plutão, Éris…): padrão ciano
+    const sn = c.sistema; if (cache[sn]) return cache[sn];
+    let h = 0; for (let i = 0; i < sn.length; i++) h = (h * 31 + sn.charCodeAt(i)) >>> 0;
+    h ^= h >>> 15; h = Math.imul(h, 2246822507) >>> 0; h ^= h >>> 13; h = Math.imul(h, 3266489909) >>> 0; h ^= h >>> 16;
+    const S = SIS[sn] || { cor: new THREE.Color().setHSL((h % 360) / 360, .85, .6).getHex(), nome: 'própria', mec: { mov: 8 }, txt: 'balançam' };
+    return cache[sn] = Object.assign({ t: 0, cor: S.cor, ci: corNova(S.cor), est: ['slalom', 'espiral', 'ondas'], esc: 1.1, amp: 1, arc: 155, mov: 0, pulso: 0, pisca: 0, orbita: 0, gira: 0, vento: 0, vida: 0,
+      desc: sn + ' · NORMAL — anéis ' + S.nome + 's que ' + S.txt }, S.mec);
   }
   const lista = [], ultimoP = new THREE.Vector3(), ultimoD = new THREE.Vector3(0, 0, -1);
   const rel = new THREE.Vector3(), eixo = new THREE.Vector3(), np = new THREE.Vector3(), nd = new THREE.Vector3(),

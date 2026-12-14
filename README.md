@@ -386,10 +386,9 @@ mira, no portal, no piloto automático nem no radar, e os bots ficam no Sistema 
 - **Chegada**: a dobra e o portal para a estrela de outro sistema terminam na *entrada* do sistema (70 % da órbita do 1º planeta).
 - **Portal entre sistemas**: a roda (1) aceita a estrela de outro sistema como destino (✦ no centro da tela).
 
-## Anéis por mundo
+## Anéis por sistema
 
-Cada mundo tem **cor de anel** e **mecânica** própria (todos NORMAIS; só o Sol é difícil): Terra ciano/fixo · Lua prata/inclina ·
-Mercúrio laranja/pisca · Vênus dourado/vento · Marte vermelho/balança · Ceres cinza/pulsa · Júpiter âmbar/redemoinho ·
-Saturno amarelo-claro/gira · Urano turquesa/pulsa · Netuno azul/vento forte · Plutão lilás/circula · Éris branco/balança e inclina ·
-Sol amarelo-ouro/difícil. Mundos de outros sistemas ganham cor sorteada pelo nome e mecânica pelo tipo (oceano balança, deserto
-com vento, lava pisca, gelo pulsa, gás circula).
+No **Sistema Solar** todos os planetas têm o padrão **ciano** (NORMAL, relaxado); só o **Sol** é amarelo e difícil. Cada **sistema
+distante** tem cor e jeito de pegar anéis **exclusivos**, iguais para todos os seus planetas: Trappist violeta (abrem e fecham) ·
+Cygnus verde (circulam e inclinam). Já definidos para futuros sistemas: Kepler magenta/pisca · Lyra âmbar/vento · Vega
+branco/balança e inclina · Órion coral/redemoinho · Hélios lima/balança e pulsa · Éridanus turquesa/vento e balanço.
