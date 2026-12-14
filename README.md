@@ -315,3 +315,15 @@ Tudo escalar e barato (sem n-corpos). O jogo chama `Fenomenos.atualizar()` uma v
 - **Cometas e asteroides**: 4 cometas de gelo (3 no celular) com cauda de íons apontando para longe do Sol e cauda de poeira curva, e o cinturão de asteroides com colisão por esfera: desvio de rota e perda de combo (sem física de fragmentos). Desligado em hipervelocidade.
 - **Dilatação do tempo**: em hipervelocidade ou colado a um mundo massivo/ao Sol o relógio e o combo correm até 22% mais devagar (aviso no HUD; o cockpit não muda).
 - **Eventos cósmicos**: tempestade solar (14 s), chuva de meteoros (10 s) e flash distante (3 s), com intervalo de 45–90 s (60–115 s no celular).
+
+## Motor de dobra — js/bolha.js
+
+A hipervelocidade agora é justificada por um **motor de dobra** (bolha de Alcubierre): a nave fica parada dentro de uma bolha de espaço plano; o espaço encolhe à frente e estica atrás.
+
+- **Carga:** segurar o foguete forma a bolha, que tremula até fechar ("bolha de dobra formada").
+- **Bolha visível:** casca transparente em volta da nave, com borda azulada na frente, violeta atrás e ondas correndo para trás. No Ultra a parede funciona como lente e entorta as estrelas atrás dela.
+- **Sem força G nem dilatação:** os motores descansam (chama quase apagada), não há mais γ/Lorentz nem barreira da luz; a bolha acelera suave e passa de c direto.
+- **Controle:** acima da luz só curvas suaves (a nave mal "conversa" com a parede da bolha).
+- **Poço gravitacional:** perto de um mundo a bolha se desfaz sozinha.
+- **Saída:** a bolha estoura e solta à frente um anel de luz (a radiação acumulada).
+- **Som:** o ronco do motor dá lugar a um zumbido grave e estável.

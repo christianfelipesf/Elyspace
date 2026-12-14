@@ -7,7 +7,7 @@
 const Brilho = (() => {
   const { ren } = Cena;
   let ligado = !!Cena.ultra && ren.capabilities.isWebGL2, forca = .5, lentoT = 0;
-  if (!ligado) return { render: (s, c) => ren.render(s, c), set forca(v) {}, set onda(v) {}, get ligado() { return false; }, quadro() {} };
+  if (!ligado) return { render: (s, c) => ren.render(s, c), set forca(v) {}, set onda(v) {}, get ligado() { return false; }, quadro() {}, lente() {} };
   const sz = new THREE.Vector2(), w0 = { x: 0, y: 0 };
   const opt = { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, format: THREE.RGBAFormat };
   const rtA = new THREE.WebGLMultisampleRenderTarget(1, 1, opt); rtA.samples = 4;
@@ -19,7 +19,9 @@ const Brilho = (() => {
 vec3 s=texture2D(t,vUv).rgb*.2270;
 s+=(texture2D(t,vUv+uD*1.3846).rgb+texture2D(t,vUv-uD*1.3846).rgb)*.3162;
 s+=(texture2D(t,vUv+uD*3.2308).rgb+texture2D(t,vUv-uD*3.2308).rgb)*.0703;gl_FragColor=vec4(s,1.);}`, { t: { value: null }, uD: { value: new THREE.Vector2() } });
-  const soma = mk('uniform sampler2D tC,tB;uniform float uK,uOnda,uT;varying vec2 vUv;void main(){vec2 uv=vUv+uOnda*.0035*vec2(sin(vUv.y*70.+uT*9.)+.5*sin(vUv.y*23.-uT*5.),cos(vUv.x*60.+uT*7.));vec3 c=texture2D(tC,uv).rgb,b=texture2D(tB,uv).rgb;gl_FragColor=vec4(c+b*uK*(1.-c*.5),1.);}', { tC: { value: null }, tB: { value: null }, uK: { value: .5 }, uOnda: { value: 0 }, uT: { value: 0 } }); // uOnda: ar tremendo de calor perto do Sol
+  const soma = mk('uniform sampler2D tC,tB;uniform float uK,uOnda,uT,uLr,uLk,uAsp;uniform vec2 uLc;varying vec2 vUv;void main(){vec2 uv=vUv+uOnda*.0035*vec2(sin(vUv.y*70.+uT*9.)+.5*sin(vUv.y*23.-uT*5.),cos(vUv.x*60.+uT*7.));'+
+    'if(uLk>0.){vec2 d=uv-uLc;d.x*=uAsp;float r=length(d)+1e-5,w=uLr*.22,g=exp(-(r-uLr)*(r-uLr)/(w*w));uv-=d/r*vec2(1./uAsp,1.)*g*w*.55*uLk;}'+
+    'vec3 c=texture2D(tC,uv).rgb,b=texture2D(tB,uv).rgb;gl_FragColor=vec4(c+b*uK*(1.-c*.5),1.);}', { tC: { value: null }, tB: { value: null }, uK: { value: .5 }, uOnda: { value: 0 }, uT: { value: 0 }, uLc: { value: new THREE.Vector2() }, uLr: { value: 0 }, uLk: { value: 0 }, uAsp: { value: 1 } }); // uL*: lente da bolha de dobra · uOnda: ar tremendo de calor perto do Sol
   const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), claro); quad.frustumCulled = false;
   const cq = new THREE.Scene(); cq.add(quad); const camQ = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
   const passo = (m, alvo) => { quad.material = m; ren.setRenderTarget(alvo); ren.render(cq, camQ); };
@@ -34,12 +36,14 @@ s+=(texture2D(t,vUv+uD*3.2308).rgb+texture2D(t,vUv-uD*3.2308).rgb)*.0703;gl_Frag
       borra.uniforms.t.value = rtB.texture; borra.uniforms.uD.value.set((1 + k) / bw, 0); passo(borra, rtC);
       borra.uniforms.t.value = rtC.texture; borra.uniforms.uD.value.set(0, (1 + k) / bh); passo(borra, rtB);
     }
-    soma.uniforms.tC.value = rtA.texture; soma.uniforms.tB.value = rtB.texture; soma.uniforms.uK.value = forca; soma.uniforms.uT.value = performance.now() * .001; passo(soma, null);
+    soma.uniforms.tC.value = rtA.texture; soma.uniforms.tB.value = rtB.texture; soma.uniforms.uK.value = forca; soma.uniforms.uT.value = performance.now() * .001; soma.uniforms.uAsp.value = sz.x / sz.y; passo(soma, null);
   }
   return {
     render,
     set forca(v) { forca = v; },
     set onda(v) { soma.uniforms.uOnda.value = v; },
+    // lente da bolha de dobra: centro (0..1 na tela), raio (fração da altura) e força; a parede entorta o que está atrás
+    lente(x, y, r, k) { soma.uniforms.uLc.value.set(x, y); soma.uniforms.uLr.value = r; soma.uniforms.uLk.value = r > 0 ? k : 0; },
     get ligado() { return ligado; },
     // ms: tempo médio do quadro. Lento por 4 s seguidos (já na resolução mínima do ultra) → desliga o brilho de vez
     quadro(dt, ms) { if (!ligado) return; lentoT = ms > 22 ? lentoT + dt : Math.max(0, lentoT - dt * 2); if (lentoT > 4) { ligado = false; rtA.dispose(); rtB.dispose(); rtC.dispose(); } },

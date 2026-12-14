@@ -357,11 +357,12 @@ const AudioFX = (() => {
     set(N.whG.gain, .3 * wh, .07); set(N.whB.frequency, (300 + rateS * 330 + sp * 280 + clamp(dR, -8, 8) * 45) * (pf.wf > 1 ? 1.2 : 1), .08); set(N.panW.pan, clamp(cy * .4, -.85, .85), .1);
     rcsCool -= d; if (rhoE < .15 && !hiper && rcsCool <= 0 && Math.abs(dR) > 2.2) { rcs(sgn(cy), clamp(Math.abs(dR) / 7, .2, 1)); rcsCool = rnd(.07, .2); }
     // --- motor e carga
-    const Bs = hiper ? .6 : Bo, ab = .3 + .7 * rhoE; // no vácuo o motor não tem ar para soar: chega abafado, pela estrutura (grave, sem o rugido)
+    const Bs = hiper ? .12 : Bo, ab = .3 + .7 * rhoE; // no vácuo o motor não tem ar para soar: chega abafado, pela estrutura (grave, sem o rugido)
     set(N.eLP.frequency, (190 + Bs * 520 + sp * 220) * (.45 + .55 * rhoE), .25); set(N.eG1.gain, .22 * Bs * (hiper ? .6 : 1) * (.6 + .4 * rhoE), .2); set(N.eG2.gain, .07 * Bs * ab, .2); set(N.eG3.gain, .06 * Bs * ab, .25);
     set(N.eO1.frequency, 50 + sp * 22, .2); set(N.eO2.frequency, 53 + sp * 22.5, .2); set(N.eG4.gain, .08 * Bs * (.35 + .65 * rhoE), .12);
     if (Bo && !wasB && fp) { chacoalhar(.5); pip(busCab, t, 70, 40, .35, .1, 'sine', .02); } wasB = Bo;
     if (cargaV >= 0) { set(N.cG.gain, .1, .05); set(N.cGc.gain, .5, .05); set(N.cO.frequency, 80 + cargaV * 640, .05); set(N.cF.frequency, 300 + cargaV * 3200, .05); set(N.cSg.gain, .05 + .08 * cargaV, .08); set(N.cS.frequency, 42 + cargaV * 90, .08); }
+    else if (hiper) { const zz = .5 + .5 * Math.sin(t * 1.7); set(N.cG.gain, .035, .4); set(N.cGc.gain, .25, .4); set(N.cO.frequency, 55 + zz * 4, .3); set(N.cF.frequency, 380, .4); set(N.cSg.gain, .11, .4); set(N.cS.frequency, 33, .4); } // dobra: zumbido grave e estável da bolha
     else { set(N.cG.gain, 0, .08); set(N.cGc.gain, 0, .08); set(N.cSg.gain, 0, .1); }
     // --- cabine: turbina, canopy, rumor, chuva
     set(N.whiG.gain, (.008 + .03 * Bs) * (hiper ? 1.4 : 1) * (.5 + .5 * sp), .2); set(N.whiB.frequency, 330 + sp * 650 + Bs * 140, .2);

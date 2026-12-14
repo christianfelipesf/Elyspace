@@ -571,7 +571,7 @@ const Jogo = (() => {
   }
   function update(dt, t) {
     prev.copy(pos); yawAcc = 0; pitchAcc = 0; const qAntes = qAP.copy(q);
-    const kf = (travado ? .45 : 1) * (miraT > 0 ? .35 : 1); // em hipervelocidade a mira fica mais mansa; ao travar num planeta, mais ainda
+    const kf = (travado ? .45 : 1) * (miraT > 0 ? .35 : 1) * (hiper && speed > Config.cLuz ? .6 : 1); // acima da luz a nave mal "conversa" com a parede da bolha: só curvas suaves // em hipervelocidade a mira fica mais mansa; ao travar num planeta, mais ainda
     nose.set(0, 0, -1).applyQuaternion(q);
     if (autoPilot && started) {
       const Pa = Pprev || terra;
@@ -699,7 +699,7 @@ const Jogo = (() => {
     const esp = Espaco.atualizar(dt, pos.x, pos.z, P === terra ? alt / Config.bloco : 1e5, 0, t, info);
     espDia = esp.dia;
     boostSeg = (boost && livre && !hiper && !(curvaOn && curvaAng > .2) && (!autoPilot || autoTravel)) ? boostSeg + dt : 0; // a dobra só carrega depois que a curva alinha
-    if (!hiper && boost && livre && boostSeg >= Config.warpCarga) { hiper = true; speed = Math.max(speed, 400); AudioFX.warpIn(); vibra([70, 50, 160]); elFlash.style.opacity = .6; Boosts.mostrar('hipervelocidade'); }
+    if (!hiper && boost && livre && boostSeg >= Config.warpCarga) { hiper = true; speed = Math.max(speed, 400); AudioFX.warpIn(); vibra([70, 50, 160]); elFlash.style.opacity = .6; Boosts.mostrar('bolha de dobra formada'); }
     const cancelarDobra = autoCancelWarp;
     const cz = Cosmos.atualizar(dt, t, { pos, dir: nose, camPos: cam.position, boost, boostSeg, cancelar: cancelarDobra, altM: 0, hiper, vel: speed, dia: esp.dia, atm: 1 - esp.espacial });
     autoCancelWarp = false;
@@ -720,20 +720,18 @@ const Jogo = (() => {
     if (hiper) { // VIAGEM LIVRE: você pilota; o limite de velocidade cai com a distância ao chão (freio automático)
       const vLim = Utils.clamp(alt * 3, 240, Config.warpVel); // longe de tudo chega à velocidade da dobra; perto de um mundo freia sozinho
       // só acelera ENQUANTO o propulsor está apertado; soltou, a nave freia rápido e suave até a velocidade normal
-      // ABAIXO DA LUZ vale a relatividade: o motor empurra a RAPIDEZ (φ) em ritmo constante e a velocidade é c·tanh(φ),
-      // então ela chega cada vez mais devagar perto de c e nunca passa. Em 0,995c liga a DOBRA ESPACIAL (tecnologia
-      // fictícia: a bolha move o espaço, por isso dentro dela não há dilatação nem limite de c).
+      // MOTOR DE DOBRA: a nave fica parada numa bolha de espaço plano; o espaço encolhe à frente e estica atrás.
+      // Sem força G, sem dilatação do tempo e sem a barreira da luz: a bolha só ganha velocidade (mais rápido acima de c).
+      // O céu deformado (Relat) agora é a luz atravessando a parede da bolha, que age como lente.
       const C = Config.cLuz;
       if (boost) {
-        if (speed < C * .995) {
-          const fi = Math.atanh(Math.min(speed / C, .9999)) + .9 * dt;
-          speed = Math.min(C * Math.tanh(fi), vLim);
-          if (speed >= C * .99499 && vLim > C * 1.05) { speed = C * 1.05; elFlash.style.opacity = .55; AudioFX.warpIn(); vibra([70, 50, 160]); Boosts.mostrar('DOBRA ESPACIAL · acima da luz'); }
-        } else speed = Math.min(speed * Math.exp(3 * dt), vLim);
+        const v0 = speed; speed = Math.min(speed * Math.exp((speed < C ? 2.4 : 3) * dt), vLim);
+        if (v0 < C && speed >= C) { elFlash.style.opacity = .45; vibra(40); Boosts.mostrar('acima da luz · a bolha segura a nave'); }
       } else speed = Math.min(speed * Math.exp(-5 * dt), vLim);
       pos.addScaledVector(nose, speed * dt);
       if (alt < Math.max(500, Math.min(P.R * .2, 1500)) || keys.KeyX || (!boost && speed < 400)) { // chegou perto de um mundo (ou X): sai da hipervelocidade
-        hiper = false; speed = Math.min(speed, 220); AudioFX.warpOut(); elFlash.style.opacity = boost ? .5 : .25;
+        if (alt < Math.max(500, Math.min(P.R * .2, 1500)) && P.nome) Boosts.mostrar('poço gravitacional de ' + P.nome + ' · bolha desfeita');
+        hiper = false; speed = Math.min(speed, 220); AudioFX.warpOut(); elFlash.style.opacity = boost ? .6 : .35; Bolha.estourar(nose); // ao estourar, a bolha solta à frente a luz que acumulou
         if (P !== terra && alt < P.R * 2 && !visitados.has(P.nome) && P.nome) { visitados.add(P.nome); bonus(P.nome + ' · +' + (P.sol ? 10 : 5), P.sol ? 10 : 5); timer = Math.min(40, timer + 8); }
         vel.copy(nose).multiplyScalar(speed); Aneis.reiniciar(pos, vel); Pprev = null;
         autoCancelWarp = false;
@@ -864,12 +862,13 @@ const Jogo = (() => {
     if (dt > 0) { ctlYaw += (Utils.clamp(yawAcc / dt, -3, 3) - ctlYaw) * Math.min(1, 10 * dt); ctlPitch += (Utils.clamp(pitchAcc / dt, -3, 3) - ctlPitch) * Math.min(1, 10 * dt); gCarga += (1 + Utils.clamp(Math.abs(ctlPitch) * speed / 70, 0, 6) - gCarga) * Math.min(1, 4 * dt); }
     atualizarCamera(dt); trilha(dt, boost || Fenomenos.fx.esticar > .3, hiper, rho);
     const cargaAtual = hiper ? 1 : (boost && livre ? Utils.clamp(boostSeg / Config.warpCarga, 0, 1) : 0);
+    Bolha.atualizar({ dt, t: t * .001, pos, q: Terreno.eu.quaternion, nose, carga: !hiper && boost && livre ? cargaAtual : -1, hiper, frac: hiper ? Utils.clamp(Math.log(Math.max(1, speed / 400)) / Math.log(Config.warpVel / 400), 0, 1) : 0, fp: cfg.fp, cam });
     if (Terreno.atualizar) Terreno.atualizar(t * .001, { boost, hiper, carga: cargaAtual, calor, frac: hiper ? Utils.clamp(speed / Config.warpVel, 0, 1) : Utils.clamp(speed / Config.velMaxEspaco, 0, 1) });
     if (!Intro.ativa()) { // a nave do jogo é a mesma da abertura (Heroi); o casco leve só fica de reserva
       Terreno.corpoLeve.visible = false;
       heroiSt.vac = vacNave; heroiSt.yaw = ctlYaw; heroiSt.pitch = ctlPitch; heroiSt.bank = bank; heroiSt.lento = !livre && speed < 40 && alt < 80;
       tmp3.copy(Espaco.solPos).sub(pos).normalize(); heroiSt.corP = P.refl; heroiSt.upP = radial; heroiSt.kP = P.sol || hiper ? 0 : .55 * Utils.clamp(1 - alt / (P.R * .8), 0, 1) * Utils.clamp(radial.dot(tmp3) * 1.6 + .25, 0, 1);
-      if (!cfg.fp) Heroi.atualizar(Terreno.eu, hiper ? 1.8 : boost ? 1.3 : .3 + Utils.clamp(speed / 160, 0, .45), t * .001, Terreno.eu.quaternion, true, Math.max(calor, Sensacoes.fx.calorCasco), heroiSt); else Heroi.ocultar();
+      if (!cfg.fp) Heroi.atualizar(Terreno.eu, hiper ? .12 : boost ? 1.3 : .3 + Utils.clamp(speed / 160, 0, .45), t * .001, Terreno.eu.quaternion, true, Math.max(calor, Sensacoes.fx.calorCasco), heroiSt); else Heroi.ocultar();
     }
     Detalhes.atualizar(dt, { pos, P, centro: P.mesh.position, superf, alt, solPos: Espaco.solPos, nose, ativo: started && !hiper && !Intro.ativa(), gravar: started && !hiper && !Intro.ativa(), mostrar: started && !hiper && alt < P.R * 1.5 && !Intro.ativa() });
     { const ctxR = hiper || vacNave ? 'espaco' : P === terra ? 'terra' : (P.sol || P.refl.r > P.refl.b * 1.1) ? 'quente' : 'frio'; // o que o metal reflete aqui
@@ -877,15 +876,15 @@ const Jogo = (() => {
     Feedback.seq(count % Config.aneisParaBoost, Config.aneisParaBoost, combo); rV.set(1, 0, 0).applyQuaternion(cam.quaternion); Feedback.vento(Aneis.ventoF, vtmp.dot(rV));
     cam.fov += ((hiper ? (speed < Config.cLuz ? 78 : 100) : 70 + (speed - 24) * .22 + (cfg.fp ? 12 : 0) + Fenomenos.fx.esticar * 14) - cam.fov) * Math.min(1, 3 * dt); cam.updateProjectionMatrix();
     // HUD
-    if (hiper) { // abaixo da luz: fração de c e o fator de Lorentz γ; acima: múltiplos da luz na dobra
+    if (hiper) { // abaixo da luz: fração de c; acima: múltiplos da luz
       const C = Config.cLuz, b = speed / C;
-      if (b < 1) { setT($('sp'), b.toFixed(b > .9 ? 3 : 2).replace('.', ',') + 'c'); setT($('un'), 'γ ' + (1 / Math.sqrt(1 - b * b)).toFixed(b > .99 ? 1 : 2).replace('.', ',')); }
+      if (b < 1) { setT($('sp'), b.toFixed(b > .9 ? 3 : 2).replace('.', ',') + 'c'); setT($('un'), 'luz · bolha'); } // dentro da bolha não há dilatação (sem γ)
       else { setT($('sp'), (b >= 10 ? Math.round(b) : b.toFixed(1).replace('.', ',')) + '×'); setT($('un'), 'luz · dobra'); }
     }
     else { setT($('sp'), Math.round(speed * 3.6 / 1.5)); setT($('un'), 'km/h'); }
     setT($('al'), Math.round(alt));
     const eT = $('tempo'); setT(eT, '⏱ ' + Math.max(0, timer).toFixed(0) + 's' + (combo > 1 ? '  ×' + combo : '')); eT.style.color = timer < 8 ? '#ff6a5a' : '#fff';
-    let dtx = hiper ? (boost ? 'hipervelocidade · solte o foguete para frear' : 'freando…') : (livre ? (boost ? 'carregando hipervelocidade…' : 'segure o foguete 1 s: hipervelocidade · T trava um alvo') : '');
+    let dtx = hiper ? (boost ? 'dobra · solte o foguete para frear' : 'freando…') : (livre ? (boost ? 'formando a bolha de dobra…' : 'segure o foguete 1 s: hipervelocidade · T trava um alvo') : '');
     setT($('dest'), dtx || '');
     const al = Cosmos.fixoAtual() ? Cosmos.alvoAtual(pos, nose) : null;
     if (al) {
