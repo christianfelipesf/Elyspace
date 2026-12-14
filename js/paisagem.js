@@ -8,7 +8,7 @@
    · 4 malhas instanciadas (4 chamadas de desenho) com a MESMA luz e a MESMA bruma do chão (não "descolam" do terreno).
    ============================================================ */
 const Paisagem = (() => {
-  const { scene } = Cena, lite = Cena.coarse;
+  const { scene } = Cena, lite = Cena.lite;
   const U = Cena.ultra; // ultra: árvores, rochas e prédios até mais longe (menos coisas "surgindo" no horizonte)
   const RAIO = lite ? 950 : U ? 2300 : 1500, CEL = lite ? 44 : 34, MAXI = lite ? 1400 : U ? 8000 : 3800, MAXR = lite ? 260 : U ? 1500 : 700, MAXB = lite ? 500 : U ? 3200 : 1500;
   const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);

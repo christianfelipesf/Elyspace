@@ -8,7 +8,7 @@
    Netuno: os ventos mais rápidos, rajadas · Plutão/Éris: neve de nitrogênio, gelo trincando · cinturões: pedrinhas batendo
    ============================================================ */
 const Sensacoes = (() => {
-  const { scene } = Cena, lite = Cena.coarse, V = () => new THREE.Vector3();
+  const { scene } = Cena, lite = Cena.lite, V = () => new THREE.Vector3();
   // perfis: vento (u/s, lateral), peso (afunda u/s), ctl (resposta do comando), turb (multiplica), part (partículas), névoa
   const PERFIS = {
     'Vênus': { ctl: .62, turb: 1.1, part: 'acida', nevoa: [.86, .7, .32, .42], hazeK: 8e-4, chuva: .55, raio: 1 },

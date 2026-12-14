@@ -5,7 +5,7 @@
    Sem recompensa e sem HUD: é só ambiente vivo. Se o piloto chega perto, a nave se assusta e salta para longe. */
 const Alienigenas = (() => {
   const { scene } = Cena;
-  const MAX = Cena.coarse ? 1 : 2;
+  const MAX = Cena.lite ? 1 : 2;
   const PERTO = 140, LONGE = 3200;           // se o piloto chega a PERTO a nave se assusta; além de LONGE ela some
   const NASCE = 1.2, SAI = .6;               // duração (s) da entrada e da saída
   // brilho suave compartilhado por todas as naves (uma textura só)

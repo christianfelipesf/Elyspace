@@ -336,3 +336,13 @@ A hipervelocidade agora é justificada por um **motor de dobra** (bolha de Alcub
 - **Propulsores reais:** cada peça aponta o nariz para onde acelera e solta chama pelo bocal traseiro (comprimento e brilho seguem o empuxo). Fora da dobra elas sentem a aceleração da nave, ficam um pouco para trás e compensam; dentro da bolha não há força G.
 - **Animação procedural:** a cada uso sorteia ordem, atrasos, impulso inicial (caminho), rigidez/amortecimento da mola e giro. As peças têm inércia: se a nave vira, ficam para trás e corrigem.
 - **Bots (só perto de você):** carregam a bolha com as mesmas peças, disparam num risco de luz com anel de choque e o estrondo chega depois (atraso pela distância). Na chegada: risco, clarão, a bolha estoura e as peças voltam. Se um bot em dobra passa perto, aparece um risco cruzando o céu com um zumbido rápido. O feed avisa "entrou/saiu da dobra".
+
+## Menu de pausa e gráficos (Esc)
+
+- **Esc** pausa o jogo (tudo congela) e abre o menu: Continuar, Gráficos e Mais opções. No celular, o botão ⚙ abre o mesmo menu. Com o mouse preso, o navegador usa o Esc para soltá-lo; perder a trava no meio do jogo também pausa.
+- **Gráficos:**
+  - **Auto** (padrão): começa pelo que o aparelho aguenta (PC forte → Ultra, demais → Médio) e confere o FPS real. Se ficar pesado mesmo com a resolução já baixa, desce um nível (alivia na hora e completa ao recomeçar); se sobrar muito FPS, sobe no próximo início. O nível aprendido fica guardado no aparelho.
+  - **Ultra:** resolução até 2×, bloom, reflexo ao vivo, mais estrelas e paisagem maior.
+  - **Médio:** o visual padrão.
+  - **Desempenho:** resolução 1×, sem antisserrilhado, planetas e partículas mais leves (como no celular).
+- Trocar o nível recarrega o jogo (estrelas, planetas e efeitos são montados no início). Pela URL: `?q=ultra`, `?q=medio`, `?q=desempenho`.

@@ -109,11 +109,14 @@ const Jogo = (() => {
   respawn();
   Aneis.reiniciar(tmp.copy(pos).addScaledVector(nose, 90), vel); // a abertura já mostra os anéis à frente, nos lugares finais: nada nasce quando a vinheta termina
 
-  addEventListener('mousedown', e => { if (!started || (e.target.closest && e.target.closest('.tbtn'))) return; if (e.button === 2) mouseR = 1; else { desligarPiloto(); down = true; try { ren.domElement.requestPointerLock(); } catch (_) {} } });
+  addEventListener('mousedown', e => { if (!started || pausadoMenu || (e.target.closest && e.target.closest('.tbtn'))) return; if (e.button === 2) mouseR = 1; else { desligarPiloto(); down = true; try { ren.domElement.requestPointerLock(); } catch (_) {} } });
   addEventListener('mouseup', e => { if (e.button === 2) mouseR = 0; down = false; });
   addEventListener('mousemove', e => { if (started && (document.pointerLockElement || down)) guiar(e.movementX, e.movementY, .0022); });
   addEventListener('contextmenu', e => e.preventDefault());
-  addEventListener('keydown', e => { keys[e.code] = 1; if (e.code === 'Space') e.preventDefault();
+  addEventListener('keydown', e => {
+    if (e.code === 'Escape') { if (pausadoMenu) { if (performance.now() - tPausa > 350) fecharPausa(); } else if ($('cfg').style.display !== 'none') opcoes(false); else abrirPausa(); return; }
+    if (pausadoMenu) return; // pausado: só o Esc conta
+    keys[e.code] = 1; if (e.code === 'Space') e.preventDefault();
     if (!e.repeat && e.code === 'KeyH') mudarClean();
     if (!e.repeat && e.code === 'KeyP' && started) mudarPiloto();
     if (['KeyA','KeyD','KeyW','KeyS','ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.code)) desligarPiloto();
@@ -213,8 +216,47 @@ const Jogo = (() => {
   }
   const mudarFp = () => { cfg.fp = !cfg.fp; aplicarCfg(); Boosts.mostrar(cfg.fp ? 'primeira pessoa' : 'terceira pessoa'); };
   const mudarSom = () => { cfg.mudo = !cfg.mudo; aplicarCfg(); Boosts.mostrar(cfg.mudo ? 'sem som' : 'som ligado'); };
-  const opcoes = on => { $('cfg').style.display = on ? 'flex' : 'none'; if (on) { try { document.exitPointerLock(); } catch (_) {} } };
-  $('bv').onclick = mudarFp; $('bs').onclick = mudarSom; $('bo').onclick = () => opcoes($('cfg').style.display === 'none');
+  const opcoes = on => { $('cfg').style.display = on ? 'flex' : 'none'; if (on) { sairLock = true; try { document.exitPointerLock(); } catch (_) {} } };
+  $('bv').onclick = mudarFp; $('bs').onclick = mudarSom; $('bo').onclick = () => { if (started) abrirPausa(); else opcoes($('cfg').style.display === 'none'); };
+  // ---------- MENU DE PAUSA (Esc) com gráficos Auto / Ultra / Médio / Desempenho ----------
+  // Com o mouse preso (pointer lock) o navegador usa o Esc para soltá-lo e não manda a tecla: perder a trava no meio do
+  // jogo também abre a pausa. Trocar o nível recarrega o jogo (estrelas, planetas e efeitos são montados no início).
+  let pausadoMenu = false, sairLock = false, tPausa = 0, autoLento = 0, autoFolga = 0, autoFeito = false;
+  const NOME_G = { auto: 'Auto', ultra: 'Ultra', medio: 'Médio', desempenho: 'Desempenho' };
+  const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (_) {} };
+  const lsGet = k => { try { return localStorage.getItem(k); } catch (_) { return null; } };
+  const nivelAuto = () => { const a = lsGet('elyAutoNivel'), N = Cena.NIVEIS; return N.includes(a) && N.indexOf(a) <= N.indexOf(Cena.capaz) ? a : Cena.capaz; };
+  function grafInfo(msg) {
+    document.querySelectorAll('#pGraf button').forEach(b => b.classList.toggle('on', b.dataset.g === Cena.modo));
+    const fps = Math.round(1000 / Math.max(1, ema));
+    $('pGrafInfo').textContent = msg || ((Cena.modo === 'auto' ? 'Auto: usando ' + NOME_G[Cena.nivel] + ' — verifica o FPS e escolhe o melhor para este aparelho.' : 'Fixo em ' + NOME_G[Cena.nivel] + '.') + ' Agora: ~' + fps + ' FPS.');
+  }
+  function abrirPausa() {
+    if (!started || pausadoMenu || Intro.fase() !== 'pronto') return;
+    pausadoMenu = true; tPausa = performance.now(); keys = {}; down = false; mouseR = 0; tb = 0;
+    sairLock = true; try { document.exitPointerLock(); } catch (_) {}
+    AudioFX.pausar(true); $('pausa').style.display = 'flex'; grafInfo();
+  }
+  function fecharPausa() {
+    if (!pausadoMenu) return;
+    pausadoMenu = false; $('pausa').style.display = 'none'; $('cfg').style.display = 'none'; keys = {};
+    AudioFX.pausar(false); try { ren.domElement.requestPointerLock(); } catch (_) {}
+  }
+  document.addEventListener('pointerlockchange', () => {
+    if (document.pointerLockElement) return;
+    if (sairLock) { sairLock = false; return; } // fomos nós que soltamos (menu, opções)
+    if (started && !pausadoMenu && Intro.fase() === 'pronto' && $('cfg').style.display === 'none') abrirPausa();
+  });
+  $('pCont').onclick = fecharPausa;
+  $('pOpc').onclick = () => opcoes(true);
+  $('pausa').addEventListener('mousedown', e => e.stopPropagation());
+  document.querySelectorAll('#pGraf button').forEach(b => b.onclick = () => {
+    const g = b.dataset.g; lsSet('elyGrafico', g);
+    const alvo = g === 'auto' ? nivelAuto() : g;
+    if (alvo === Cena.nivel) { Cena.modo = g; grafInfo(); return; }
+    Cena.modo = g; grafInfo('Aplicando ' + NOME_G[alvo] + '… o jogo vai recarregar.');
+    setTimeout(() => location.reload(), 350);
+  });
   $('cFecha').onclick = () => opcoes(false);
   $('cFp').onchange = e => { cfg.fp = e.target.checked; aplicarCfg(); };
   $('cSom').onchange = e => { cfg.mudo = !e.target.checked; aplicarCfg(); };
@@ -947,10 +989,23 @@ const Jogo = (() => {
     requestAnimationFrame(frame);
     if (++nq === 4 || nq === 40) { try { ren.compile(scene, cam); } catch (_) {} } // pré-compila todos os shaders (chamas, plasma, anéis, bots) enquanto a tela de título está aberta
     const dt = Math.min(.05, (t - ultimoT) / 1000 || 0); ultimoT = t;
-    update(started ? dt : 0, t);
+    if (!pausadoMenu) update(started ? dt : 0, t); // pausado: tudo congela (a cena continua desenhada atrás do menu)
     Intro.camera(dt, t, { pos, q, nose, speed, hiper }); // título e vinheta de decolagem assumem a câmera até o jogo começar
     ema += (dt * 1000 - ema) * .05; // resolução adaptativa: segura o FPS em aparelhos fracos
-    if (started && t - tAdj > 1500) {
+    if (started && !pausadoMenu && Cena.modo === 'auto' && !Intro.ativa() && !autoFeito) { // AUTO: corrige o nível pelo FPS real
+      const N = Cena.NIVEIS, i = N.indexOf(Cena.nivel);
+      autoLento = ema > 26 && pr <= .76 ? autoLento + dt : Math.max(0, autoLento - dt * .5); // pesado mesmo com a resolução já baixa
+      autoFolga = ema < 13 && pr >= Cena.prMax - .01 ? autoFolga + dt : 0;                  // sobrando muito, na resolução máxima
+      if (autoLento > 8 && i > 0) {
+        const novo = N[i - 1]; lsSet('elyAutoNivel', novo); autoFeito = true;
+        Cena.prMax = novo === 'desempenho' ? Math.min(window.devicePixelRatio || 1, 1) : Math.min(window.devicePixelRatio || 1, 1.5); // já alivia agora
+        Boosts.mostrar('gráfico automático → ' + NOME_G[novo] + ' (FPS baixo) · completo ao recomeçar');
+      } else if (autoFolga > 40 && i < N.indexOf(Cena.capaz)) {
+        const novo = N[i + 1]; lsSet('elyAutoNivel', novo); autoFeito = true;
+        Boosts.mostrar('gráfico automático → ' + NOME_G[novo] + ' no próximo início (sobra FPS)');
+      }
+    }
+    if (started && !pausadoMenu && t - tAdj > 1500) {
       tAdj = t; let np = pr;
       // desce rápido se pesar; só sobe depois de muito tempo folgado (cada troca recria o buffer e dá um tranco: subir e
       // descer sem parar travava o celular a cada ~10 s)

@@ -6,7 +6,7 @@
 const Intro = (() => {
   const { cam, scene } = Cena, coarse = Cena.coarse, DUR0 = 3.8, TW0 = 1.0, FRENTE0 = 90; // dur: duração (s) · tw: quando a nave começa a andar · frente: distância percorrida (u)
   let dur = DUR0, tw = TW0, frente = FRENTE0, modo = 'novo'; // modo 'retomar': volta de uma pausa — a nave NÃO anda (só a câmera), o jogo segue de onde parou
-  const PR_ALTO = Math.min(window.devicePixelRatio || 1, matchMedia('(pointer:coarse)').matches ? 1.5 : 2); // resolução da abertura; o jogo a MANTÉM na saída (sem recriar o canvas = sem piscada) e a adaptativa baixa aos poucos se precisar
+  const PR_ALTO = Math.min(window.devicePixelRatio || 1, matchMedia('(pointer:coarse)').matches ? 1.5 : 2, Cena.nivel === 'desempenho' ? 1 : 9); // resolução da abertura; o jogo a MANTÉM na saída (sem recriar o canvas = sem piscada) e a adaptativa baixa aos poucos se precisar
   let fase = 'titulo', tt = 0, aoFim = null, somOk = false, flashOk = false, prOk = false, poeiraOk = false, hudOk = false;
   const V = () => new THREE.Vector3(), tmp = V(), aim = V(), up = V(), pose0 = V(), off = V();
   const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
