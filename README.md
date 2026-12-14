@@ -344,5 +344,5 @@ A hipervelocidade agora é justificada por um **motor de dobra** (bolha de Alcub
   - **Auto** (padrão): começa pelo que o aparelho aguenta (PC forte → Ultra, demais → Médio) e confere o FPS real. Se ficar pesado mesmo com a resolução já baixa, desce um nível (alivia na hora e completa ao recomeçar); se sobrar muito FPS, sobe no próximo início. O nível aprendido fica guardado no aparelho.
   - **Ultra:** resolução até 2×, bloom, reflexo ao vivo, mais estrelas e paisagem maior.
   - **Médio:** o visual padrão.
-  - **Desempenho:** resolução 1×, sem antisserrilhado, planetas e partículas mais leves (como no celular).
+  - **Desempenho:** modo "cru" para PCs modestos: resolução 0,85× (a adaptativa pode descer até 0,4×), sem antisserrilhado, naves e estação com luz simples (Lambert em vez de PBR/reflexo), Terra sem o detalhe fino de perto (grão, estratos, veios, ondas, ruas), menos nuvens e planetas, partículas e paisagem leves. No teste, o quadro ficou ~2,7× mais leve que antes.
 - Trocar o nível recarrega o jogo (estrelas, planetas e efeitos são montados no início). Pela URL: `?q=ultra`, `?q=medio`, `?q=desempenho`.

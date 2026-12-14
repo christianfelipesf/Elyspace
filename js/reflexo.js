@@ -33,7 +33,10 @@ const Reflexo = (() => {
     camC = new THREE.CubeCamera(1, Config.camLonge, rtC); scene.add(camC);
   }
   const mats = []; let atual = null, ctxAtual = '';
-  function usar(mat, k) { mat.envMap = atual || PRONTOS.terra; mat.envMapIntensity = k === undefined ? 1 : k; mat.needsUpdate = true; mats.push(mat); return mat; }
+  // DESEMPENHO: troca o PBR (MeshStandard + reflexo) por Lambert — luz simples por vértice, bem mais barato na placa
+  const LAMB = ['color', 'map', 'emissive', 'emissiveIntensity', 'emissiveMap', 'transparent', 'opacity', 'side', 'fog', 'vertexColors', 'alphaTest', 'depthWrite'];
+  function cru(mat) { const l = new THREE.MeshLambertMaterial(); for (const k of LAMB) if (mat[k] !== undefined) { if (mat[k] && mat[k].isColor) l[k].copy(mat[k]); else l[k] = mat[k]; } mat.dispose(); return l; }
+  function usar(mat, k) { if (Cena.cru && mat.isMeshStandardMaterial) return cru(mat); mat.envMap = atual || PRONTOS.terra; mat.envMapIntensity = k === undefined ? 1 : k; mat.needsUpdate = true; mats.push(mat); return mat; }
   function aplicar(tex) { if (tex === atual) return; atual = tex; for (const m of mats) m.envMap = tex; }
   // ctx: 'terra' | 'espaco' | 'quente' | 'frio' · p: onde fica o "olho" do reflexo · esconder: objetos que não podem aparecer no próprio reflexo
   function atualizar(ctx, p, esconder, congelar) {
