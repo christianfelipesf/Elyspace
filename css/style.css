@@ -155,10 +155,8 @@ body.cena > *:not(canvas):not(#cenaUI):not(#flash):not(script){opacity:0!importa
 
 #roda .rMeio em{display:block;padding:0 6px;font:700 12px/1.15 system-ui,sans-serif;font-style:normal;letter-spacing:.08em;text-transform:uppercase;color:var(--c,#fff);text-shadow:0 0 10px var(--c,#fff),0 1px 3px #000;margin:3px 0}
 
-/* splash: logo da Absocorp por ~2 s (entra com zoom suave e foco, passa um brilho e sai em fade) */
+/* splash: logo da Absocorp por ~2 s — fundo branco, o logo aparece em fade e some em fade */
 #splash{position:fixed;inset:0;z-index:1000;background:#fefefe;display:flex;align-items:center;justify-content:center;overflow:hidden;opacity:1;transition:opacity .45s ease-in}
 #splash.sai{opacity:0}
-#splash img{width:min(100vw,177vh);height:auto;max-height:100vh;object-fit:contain;opacity:0;transform:scale(.9);filter:blur(10px);transition:opacity 1.1s cubic-bezier(.2,.7,.2,1),transform 1.3s cubic-bezier(.2,.7,.2,1),filter 1.1s ease-out}
-#splash.go img{opacity:1;transform:scale(1);filter:blur(0)}
-#splash::after{content:"";position:absolute;inset:0;background:linear-gradient(105deg,#fff0 35%,#ffffffb0 50%,#fff0 65%);transform:translateX(-100%);mix-blend-mode:soft-light}
-#splash.go::after{transform:translateX(100%);transition:transform 1s ease-in-out .7s}
+#splash img{width:min(100vw,177vh);height:auto;max-height:100vh;object-fit:contain;opacity:0;transition:opacity .9s ease-out}
+#splash.go img{opacity:1}
