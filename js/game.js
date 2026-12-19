@@ -690,7 +690,7 @@ const Jogo = (() => {
     desligarPiloto();
     origemPortal = { nome: 'Partida · ' + ((Pprev || terra).nome || 'espaço'), mesh: { position: pos.clone() }, R: 300, saidaD: 1800 }; // o portal de retorno volta para cá
     const dir = V().copy(c.mesh.position).sub(pos).normalize(), up = V().copy(radial.lengthSq() > .5 ? radial : Ya);
-    const T = 3.4, v0 = Math.min(Math.max(60, speed), 300), v1 = 900, D = v0 * T + (v1 - v0) * T / 3;
+    const T = 3.6, v0 = Math.min(Math.max(60, speed), 260), v1 = 380, D = v0 * T + (v1 - v0) * T / 3;
     const dn = up.dot(dir); if (dn < .3 && alt < D * 1.3) dir.addScaledVector(up, .3 - dn).normalize(); // não mergulha no chão do mundo atual
     const side = V().crossVectors(dir, up); if (side.lengthSq() < 1e-3) side.set(1, 0, 0); side.normalize(); up.crossVectors(side, dir).normalize();
     cena = Object.assign(estiloCena(), { t: 0, T, v0, v1, c, dir, up, side, ini: pos.clone(), portalP: pos.clone().addScaledVector(dir, D), fase: 0, abriu: false, fechouB: false, fpAntes: cfg.fp, w: 0,
@@ -703,23 +703,24 @@ const Jogo = (() => {
   function cenaPasso(dt) {
     const C = cena; C.t += dt; keys = {};
     if (C.fase === 0) {
-      if (C.t > .3 && !C.abriu) { C.abriu = true; Portal.A.abrir(C.portalP, C.dir, C.cores[0], 42, C.ep); AudioFX.portalAbre && AudioFX.portalAbre(C.ep); Faiscas.estouro(C.portalP, 24, .55, 40); }
+      if (C.t > .3 && !C.abriu) { C.abriu = true; Portal.A.abrir(C.portalP, C.dir, C.cores[0], 58, C.ep); AudioFX.portalAbre && AudioFX.portalAbre(C.ep); Faiscas.estouro(C.portalP, 24, .55, 40); }
       olhar(C.dir, C.up, q);
       speed = C.v0 + (C.v1 - C.v0) * Math.pow(Math.min(1, C.t / C.T), 2);
       if (C.t >= C.T) atravessar();
     } else {
       olhar(C.dir2, C.up2, q);
-      const k = C.t - C.T, kk = k - EMERGE; speed = kk < 0 ? 90 : 90 + 80 * kk;
+      const k = C.t - C.T, kk = k - EMERGE; speed = kk < 0 ? 150 : 150 + 80 * kk;
       if (kk >= 0 && !C.saiu) { C.saiu = true; AudioFX.portalSai && AudioFX.portalSai(C.ep); elFlash.style.opacity = .4; Faiscas.estouro(C.saida, 18, .55, 22); vibra(40); } // a nave irrompe do portal
       if (kk > 1 && !C.fechouB) { C.fechouB = true; Portal.B.fechar(); AudioFX.portalFecha && AudioFX.portalFecha(); }
       if (kk > 2.2) fimCena();
     }
     nose.set(0, 0, -1).applyQuaternion(q); vel.copy(nose).multiplyScalar(speed);
   }
+  const alongSaida = kk => kk < 0 ? -30 : -18 + 150 * kk + 40 * kk * kk; // posição da nave ao longo do eixo do portal de saída: parte de trás do portal, já a ~150 u/s
   function cenaTrilho() { // depois da física: a nave segue exatamente o trilho da cena (gravidade e arrasto não a desviam do portal)
     const C = cena; if (!C) return;
     if (C.fase === 0) { const t = Math.min(C.t, C.T); pos.copy(C.ini).addScaledVector(C.dir, C.v0 * t + (C.v1 - C.v0) * t * t * t / (3 * C.T * C.T)); }
-    else { const kk = C.t - C.T - EMERGE; pos.copy(C.saida).addScaledVector(C.dir2, kk < 0 ? -3 : -3 + 90 * kk + 40 * kk * kk); } // escondida atrás do portal até ele abrir
+    else { const kk = C.t - C.T - EMERGE; pos.copy(C.saida).addScaledVector(C.dir2, alongSaida(kk)); } // escondida atrás do portal até ele abrir; ao sair já vem em velocidade (sem engatinhar pelo portal)
   }
   function atravessar() {
     const C = cena, c = C.c; C.fase = 1; C.t = C.T;
@@ -729,8 +730,8 @@ const Jogo = (() => {
     C.saida.copy(c.mesh.position).addScaledVector(u, h); C.dir2.copy(u).negate();
     C.up2.set(0, 1, 0).addScaledVector(C.dir2, -C.dir2.y); if (C.up2.lengthSq() < 1e-3) C.up2.set(1, 0, 0); C.up2.normalize(); C.side2.crossVectors(C.dir2, C.up2).normalize();
     Portal.B.abrir(C.saida, u, C.cores[1], 26, C.ep); AudioFX.portalCruza && AudioFX.portalCruza();
-    pos.copy(C.saida).addScaledVector(C.dir2, -3); prev.copy(pos); Pprev = null; trilhaReset(); fpInit = false;
-    olhar(C.dir2, C.up2, q); camQ.copy(q); speed = 90; nose.copy(C.dir2); vel.copy(nose).multiplyScalar(speed); Aneis.reiniciar(pos, vel);
+    pos.copy(C.saida).addScaledVector(C.dir2, -30); prev.copy(pos); Pprev = null; trilhaReset(); fpInit = false;
+    olhar(C.dir2, C.up2, q); camQ.copy(q); speed = 150; nose.copy(C.dir2); vel.copy(nose).multiplyScalar(speed); Aneis.reiniciar(pos, vel);
     if (c !== terra && c.nome && !visitados.has(c.nome)) { visitados.add(c.nome); bonus(c.nome + ' · +' + (c.sol ? 10 : 5), c.sol ? 10 : 5); timer = Math.min(40, timer + 8); }
   }
   function fimCena() {
@@ -748,7 +749,7 @@ const Jogo = (() => {
     const C = cena; cnGP.copy(cam.position); cnGQ.copy(cam.quaternion); // câmera que o jogo calculou
     let w; C.fovAdd = 0;
     if (C.fase === 0) {
-      const tFix = C.T - .9;
+      const tFix = C.T - 1.2; // a câmera para um pouco antes do mergulho: a nave ainda está a ~300 u do portal e dá para ver a entrada inteira
       if (C.ec === 0) {
         // 1) a câmera sai de trás da nave e, num arco suave, passa para a FRENTE dela: a nave aparece de frente, vindo
         //    em direção à câmera (e ao portal, que fica às costas da câmera); 2) no último segundo a câmera para no espaço,
@@ -766,10 +767,13 @@ const Jogo = (() => {
           if (C.t >= tFix) C.fixo = cnP.clone();
         } else cnP.copy(C.fixo);
         cnL.copy(pos).lerp(C.portalP, Utils.suave(C.T - .8, C.T, C.t) * .7); cnU.copy(C.up); w = Utils.suave(0, .9, C.t); C.fovAdd = -8 * gi;
-      } else if (C.ec === 2) { // ângulo baixo: a câmera espera embaixo, junto ao portal, e vê a nave crescer vindo de longe e passar por cima
-        if (!C.fixo) C.fixo = C.portalP.clone().addScaledVector(C.dir, -22).addScaledVector(C.side, 11).addScaledVector(C.up, -7);
-        cnP.copy(C.fixo); cnL.copy(pos).lerp(C.portalP, Utils.suave(C.T - 1.3, C.T - .1, C.t)); cnU.copy(C.up).addScaledVector(C.side, .25 * Math.sin(C.t * .7)).normalize();
-        w = Utils.suave(0, .8, C.t); C.fovAdd = 12 * Utils.suave(C.T - 1.5, C.T, C.t);
+      } else if (C.ec === 2) { // ângulo baixo: a câmera vai à frente da nave, rente e por baixo, olhando para trás para a nave; ela passa por cima da câmera e mergulha no portal
+        if (C.t < tFix || !C.fixo) {
+          cnP.copy(pos).addScaledVector(C.dir, 12 - 3 * Utils.suave(0, C.T, C.t)).addScaledVector(C.side, 4.5).addScaledVector(C.up, -2.4);
+          if (C.t >= tFix) C.fixo = cnP.clone();
+        } else cnP.copy(C.fixo);
+        cnL.copy(pos).lerp(C.portalP, Utils.suave(C.T - 1.4, C.T - .1, C.t)); cnU.copy(C.up).addScaledVector(C.side, .2 * Math.sin(C.t * .7)).normalize();
+        w = Utils.suave(0, .8, C.t); C.fovAdd = 10 * Utils.suave(C.T - 1.8, C.T, C.t);
       } else { // perseguição colada: a câmera voa grudada atrás da nave, a lente vai abrindo e o portal cresce à frente
         const k = Utils.suave(0, C.T, C.t);
         cnP.copy(pos).addScaledVector(C.dir, -7 + 2 * k).addScaledVector(C.up, 2 - .4 * k).addScaledVector(C.side, Math.sin(C.t * 1.3) * 1.6 * (1 - k));
@@ -784,7 +788,7 @@ const Jogo = (() => {
       else cnP.copy(C.saida).addScaledVector(C.dir2, 18).addScaledVector(C.side2, 58).addScaledVector(C.up2, 9);
       cnL.copy(pos).addScaledVector(C.dir2, -14).addScaledVector(C.up2, 3.5); cnP.lerp(cnL, g); // posição de perseguição atrás da nave
       cnL.copy(kk < 0 ? C.saida : pos).addScaledVector(C.dir2, 30 * g); cnU.copy(C.up2); w = 1 - Utils.suave(1.6, 2.2, kk);
-      if (kk < 0) Terreno.eu.visible = false; // ainda do outro lado do portal
+      if (alongSaida(kk) < -6) Terreno.eu.visible = false; // só aparece quando o nariz atravessa o plano do portal
       C.fovAdd = C.ech === 2 ? -6 * (1 - g) : C.ech === 1 ? 10 * (1 - g) : 0;
     }
     cnM.lookAt(cnP, cnL, cnU); cnQ.setFromRotationMatrix(cnM);
@@ -1246,6 +1250,6 @@ const Jogo = (() => {
   }
   requestAnimationFrame(frame);
   // estado para testes automáticos (somente leitura, exceto forçar a viagem do piloto)
-  const _dbg = v => { if (v && v.portal) portal(); if (v && v.viajar) { autoTravel = true; autoViagemT = 0; } if (v && v.pegos) autoPegos = v.pegos; if (v && v.mirar) { olhar(V().copy(v.mirar).sub(pos).normalize(), Ya, q); camQ.copy(q); lookQ.copy(q); } if (v && v.timer) timer = v.timer; return { protModo: prot.modo, dobraModo: Bolha.modo, autoPilot, autoTravel, alvo: autoTarget && autoTarget.nome, autoPegos, hiper, alt: Math.round(alt), P: Pprev && Pprev.nome, speed: Math.round(speed), count, zonaOn, aneis: Aneis.lista.length, timer: +timer.toFixed(2), olharLivre, curvaOn, anelT: +autoAnelT.toFixed(1), apertado: autoApertado, noseLook: +nose.dot(tmp3.set(0, 0, -1).applyQuaternion(lookQ)).toFixed(4), noseCam: +nose.dot(tmp3.set(0, 0, -1).applyQuaternion(cam.quaternion)).toFixed(4), cena: !!cena }; };
+  const _dbg = v => { if (v && v.portal) portal(); if (v && v.viajar) { autoTravel = true; autoViagemT = 0; } if (v && v.pegos) autoPegos = v.pegos; if (v && v.mirar) { olhar(V().copy(v.mirar).sub(pos).normalize(), Ya, q); camQ.copy(q); lookQ.copy(q); } if (v && v.timer) timer = v.timer; return { camDist: Math.round(cam.position.distanceTo(pos)), cenaT: cena ? +cena.t.toFixed(2) : -1, protModo: prot.modo, dobraModo: Bolha.modo, autoPilot, autoTravel, alvo: autoTarget && autoTarget.nome, autoPegos, hiper, alt: Math.round(alt), P: Pprev && Pprev.nome, speed: Math.round(speed), count, zonaOn, aneis: Aneis.lista.length, timer: +timer.toFixed(2), olharLivre, curvaOn, anelT: +autoAnelT.toFixed(1), apertado: autoApertado, noseLook: +nose.dot(tmp3.set(0, 0, -1).applyQuaternion(lookQ)).toFixed(4), noseCam: +nose.dot(tmp3.set(0, 0, -1).applyQuaternion(cam.quaternion)).toFixed(4), cena: !!cena }; };
   return { pos, vel, bonus, _dbg };
 })();
