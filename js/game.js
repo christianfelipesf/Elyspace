@@ -780,16 +780,15 @@ const Jogo = (() => {
         cnL.copy(pos).addScaledVector(C.dir, 28); cnU.copy(C.up).addScaledVector(C.side, .18 * Math.sin(C.t * 2.1)).normalize(); w = Utils.suave(0, .7, C.t); C.fovAdd = 34 * k;
       }
     } else {
-      // do outro lado: três ângulos de chegada (ech). 0: a câmera espera DE FRENTE para o portal e a nave irrompe passando por ela; 1: câmera atrás do portal, vê a nave
-      // sair "de costas"; 2: plano lateral largo, a nave cruza o quadro. Nos três a câmera termina em perseguição atrás da nave e se mistura à câmera do jogo
+      // do outro lado: três ângulos de chegada (ech), todos na frente do portal: a câmera espera olhando para ele e a nave irrompe passando por ela. Nos três a câmera termina em perseguição atrás da nave e se mistura à câmera do jogo
       const kk = C.t - C.T - EMERGE, g = Utils.suave(.4, 1.6, kk);
+      // sempre na frente do portal (nunca atrás nem de lado distante): 0 de frente · 1 por baixo, à esquerda · 2 por cima, à direita
       if (C.ech === 0) cnP.copy(C.saida).addScaledVector(C.dir2, 70).addScaledVector(C.side2, 10).addScaledVector(C.up2, 3.5);
-      else if (C.ech === 1) cnP.copy(C.saida).addScaledVector(C.dir2, -34).addScaledVector(C.side2, 13).addScaledVector(C.up2, 7);
-      else cnP.copy(C.saida).addScaledVector(C.dir2, 18).addScaledVector(C.side2, 58).addScaledVector(C.up2, 9);
+      else if (C.ech === 1) cnP.copy(C.saida).addScaledVector(C.dir2, 62).addScaledVector(C.side2, -26).addScaledVector(C.up2, -4);
+      else cnP.copy(C.saida).addScaledVector(C.dir2, 66).addScaledVector(C.side2, 24).addScaledVector(C.up2, 14);
       cnL.copy(pos).addScaledVector(C.dir2, -14).addScaledVector(C.up2, 3.5); cnP.lerp(cnL, g); // posição de perseguição atrás da nave
       cnL.copy(kk < 0 ? C.saida : pos).addScaledVector(C.dir2, 30 * g); cnU.copy(C.up2); w = 1 - Utils.suave(1.6, 2.2, kk);
       if (alongSaida(kk) < -6) Terreno.eu.visible = false; // só aparece quando o nariz atravessa o plano do portal
-      C.fovAdd = C.ech === 2 ? -6 * (1 - g) : C.ech === 1 ? 10 * (1 - g) : 0;
     }
     cnM.lookAt(cnP, cnL, cnU); cnQ.setFromRotationMatrix(cnM);
     cam.position.copy(cnGP).lerp(cnP, w); cam.quaternion.copy(cnGQ).slerp(cnQ, w); cam.updateMatrixWorld();
