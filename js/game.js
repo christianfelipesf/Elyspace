@@ -431,6 +431,7 @@ const Jogo = (() => {
       const d = cam.position.distanceTo(c.mesh.position);
       if (d < c.R + 200) { dirC.copy(cam.position).sub(c.mesh.position).multiplyScalar(1 / d); const rs = superf(c, dirC) + 4; if (d < rs) cam.position.copy(c.mesh.position).addScaledVector(dirC, rs); }
     }
+    for (const o of Profundo.objetos) if (o.tipo === 'mundoBN') { const d = cam.position.distanceTo(o.pos); if (d < o.R + 25) { dC.copy(cam.position).sub(o.pos).multiplyScalar(1 / (d || 1)); cam.position.copy(o.pos).addScaledVector(dC, o.R + 25); } }
     Feedback.aplicar(dt, cam); // tremida de câmera + vinheta de alerta
   }
   function bonus(txt, n) {
@@ -655,6 +656,7 @@ const Jogo = (() => {
     }
     return melhor;
   }
+  const dC = V(); let avisoSup = null, origemPortal = null; // origemPortal: de onde saiu no último portal (o portal de retorno volta para lá)
   const prot = Bolha.criar({ esc: 1.22, ambar: true, plano: true, giro: -1, ativas: true }); // campo de proteção: outra bolha (âmbar, anel horizontal, gira ao contrário)
   let btPortalT = 0; const elPortal = $('bportal');
   const EMERGE = .9; // s com o portal de saída abrindo, vazio, antes da nave irromper
@@ -663,20 +665,37 @@ const Jogo = (() => {
     if (!started || cena || pausadoMenu || Intro.ativa()) return;
     const c = alvoPortal();
     const ri = c && radarItens.find(r => r.corpo === c || (r.fixo && r.fixo === c.mesh.position)); // nome e cor do destino, mostrados na roda
-    Roda.abrir([{ nome: 'PORTAL', icone: '◎', destino: ri ? ri.nome : c ? c.nome : '', cor: ri ? ri.cor : '', ok: !!c && !hiper, dica: Cena.coarse ? 'toque para ir' : 'clique para ir',
-      sub: hiper ? 'saia da dobra primeiro' : c ? '→ ' + c.nome : 'mire num mundo', acao: () => portal(c) }]);
+    const dica = Cena.coarse ? 'toque para ir' : 'clique para ir', espera = hiper ? 'saia da dobra primeiro' : '';
+    const ret = destinoRetorno(), est = { nome: 'Estação espacial', mesh: { position: Cosmos.estacao.position }, R: 150, saidaD: 1600 };
+    const longe = (d, lim) => pos.distanceTo(d.mesh.position) > lim;
+    Roda.abrir([
+      { nome: 'PORTAL', icone: '◎', destino: ri ? ri.nome : c ? c.nome : '', cor: ri ? ri.cor : '', ok: !!c && !hiper, dica,
+        sub: espera || (c ? '→ ' + c.nome : 'mire num mundo'), acao: () => portal(c) },
+      { nome: 'RETORNO', icone: '↺', destino: ret.nome, cor: '#9fe6ff', ok: !hiper && longe(ret, 20000), dica,
+        sub: espera || (longe(ret, 20000) ? '→ ' + ret.nome : 'você já está aqui'), acao: () => portal(ret) },
+      { nome: 'ALEATÓRIO', icone: '⚄', destino: '???', cor: '#ffd27a', ok: !hiper, dica,
+        sub: espera || 'salto às cegas', acao: () => { const s = sortearDestino(); if (s) { Boosts.mostrar('✦ salto às cegas · ' + s.nome); portal(s); } } },
+      { nome: 'ESTAÇÃO', icone: '✚', destino: 'Estação espacial', cor: '#e8f4ff', ok: !hiper && longe(est, 6000), dica,
+        sub: espera || (longe(est, 6000) ? '→ Estação espacial' : 'você já está aqui'), acao: () => portal(est) }]);
     AudioFX.tick && AudioFX.tick();
+  }
+  function destinoRetorno() { return origemPortal || { nome: 'Terra', mesh: terra.mesh, R: terra.R, saidaD: terra.R * 1.6 + 1500 }; } // volta ao ponto de partida do último portal; sem portal anterior, à Terra
+  function sortearDestino() { // um corpo qualquer, que não seja o mundo onde se está nem um que esteja colado
+    const lista = alvosPortal.filter(c => c.ativo !== false && pos.distanceTo(c.mesh.position) - c.R > c.R * 2.5 + 5000 && c !== Pprev);
+    return lista.length ? lista[Math.floor(Math.random() * lista.length)] : null;
   }
   function portal(c) {
     if (!started || cena || hiper || pausadoMenu || Intro.ativa()) return;
     c = c || alvoPortal(); if (!c) { Boosts.mostrar('mire num mundo e aperte 1 para abrir um portal'); return; }
     desligarPiloto();
+    origemPortal = { nome: 'Partida · ' + ((Pprev || terra).nome || 'espaço'), mesh: { position: pos.clone() }, R: 300, saidaD: 1800 }; // o portal de retorno volta para cá
     const dir = V().copy(c.mesh.position).sub(pos).normalize(), up = V().copy(radial.lengthSq() > .5 ? radial : Ya);
     const T = 3.4, v0 = Math.min(Math.max(60, speed), 300), v1 = 900, D = v0 * T + (v1 - v0) * T / 3;
     const dn = up.dot(dir); if (dn < .3 && alt < D * 1.3) dir.addScaledVector(up, .3 - dn).normalize(); // não mergulha no chão do mundo atual
     const side = V().crossVectors(dir, up); if (side.lengthSq() < 1e-3) side.set(1, 0, 0); side.normalize(); up.crossVectors(side, dir).normalize();
-    cena = { t: 0, T, v0, v1, c, dir, up, side, ini: pos.clone(), portalP: pos.clone().addScaledVector(dir, D), fase: 0, abriu: false, fechouB: false, fpAntes: cfg.fp, w: 0,
-      saida: V(), dir2: V(), up2: V(), side2: V() };
+    cena = Object.assign(estiloCena(), { t: 0, T, v0, v1, c, dir, up, side, ini: pos.clone(), portalP: pos.clone().addScaledVector(dir, D), fase: 0, abriu: false, fechouB: false, fpAntes: cfg.fp, w: 0,
+      saida: V(), dir2: V(), up2: V(), side2: V() });
+    AudioFX.portalSobe && AudioFX.portalSobe(T);
     if (cfg.fp) { cfg.fp = false; aplicarCfg(); }
     keys = {}; down = false; mouseR = 0; tb = 0; olharLivre = false; curvaOn = false;
     Portal.cinema(true, 'PORTAL  →  ' + (c.nome || 'destino').toUpperCase());
@@ -684,15 +703,15 @@ const Jogo = (() => {
   function cenaPasso(dt) {
     const C = cena; C.t += dt; keys = {};
     if (C.fase === 0) {
-      if (C.t > .3 && !C.abriu) { C.abriu = true; Portal.A.abrir(C.portalP, C.dir, 0x5fd8ff, 42); }
+      if (C.t > .3 && !C.abriu) { C.abriu = true; Portal.A.abrir(C.portalP, C.dir, C.cores[0], 42, C.ep); AudioFX.portalAbre && AudioFX.portalAbre(C.ep); Faiscas.estouro(C.portalP, 24, .55, 40); }
       olhar(C.dir, C.up, q);
       speed = C.v0 + (C.v1 - C.v0) * Math.pow(Math.min(1, C.t / C.T), 2);
       if (C.t >= C.T) atravessar();
     } else {
       olhar(C.dir2, C.up2, q);
       const k = C.t - C.T, kk = k - EMERGE; speed = kk < 0 ? 90 : 90 + 80 * kk;
-      if (kk >= 0 && !C.saiu) { C.saiu = true; elFlash.style.opacity = .4; Faiscas.estouro(C.saida, 18, .55, 22); vibra(40); } // a nave irrompe do portal
-      if (kk > 1 && !C.fechouB) { C.fechouB = true; Portal.B.fechar(); }
+      if (kk >= 0 && !C.saiu) { C.saiu = true; AudioFX.portalSai && AudioFX.portalSai(C.ep); elFlash.style.opacity = .4; Faiscas.estouro(C.saida, 18, .55, 22); vibra(40); } // a nave irrompe do portal
+      if (kk > 1 && !C.fechouB) { C.fechouB = true; Portal.B.fechar(); AudioFX.portalFecha && AudioFX.portalFecha(); }
       if (kk > 2.2) fimCena();
     }
     nose.set(0, 0, -1).applyQuaternion(q); vel.copy(nose).multiplyScalar(speed);
@@ -709,7 +728,7 @@ const Jogo = (() => {
     const h = c.saidaD || c.R * (c.sol ? 2.4 : 1.6) + 1500; // estrela de outro sistema: sai na entrada do sistema
     C.saida.copy(c.mesh.position).addScaledVector(u, h); C.dir2.copy(u).negate();
     C.up2.set(0, 1, 0).addScaledVector(C.dir2, -C.dir2.y); if (C.up2.lengthSq() < 1e-3) C.up2.set(1, 0, 0); C.up2.normalize(); C.side2.crossVectors(C.dir2, C.up2).normalize();
-    Portal.B.abrir(C.saida, u, 0x9fe6ff, 26);
+    Portal.B.abrir(C.saida, u, C.cores[1], 26, C.ep); AudioFX.portalCruza && AudioFX.portalCruza();
     pos.copy(C.saida).addScaledVector(C.dir2, -3); prev.copy(pos); Pprev = null; trilhaReset(); fpInit = false;
     olhar(C.dir2, C.up2, q); camQ.copy(q); speed = 90; nose.copy(C.dir2); vel.copy(nose).multiplyScalar(speed); Aneis.reiniciar(pos, vel);
     if (c !== terra && c.nome && !visitados.has(c.nome)) { visitados.add(c.nome); bonus(c.nome + ' · +' + (c.sol ? 10 : 5), c.sol ? 10 : 5); timer = Math.min(40, timer + 8); }
@@ -718,30 +737,55 @@ const Jogo = (() => {
     Portal.cinema(false); if (cena.fpAntes) { cfg.fp = true; aplicarCfg(); }
     camQ.copy(q); fpInit = false; cena = null;
   }
+  // ESTILOS da cena do portal: a cada viagem sorteia um ângulo de câmera na saída (ec) e outro na chegada (ech), um jeito do portal abrir (ep)
+  // e um par de cores — as viagens não ficam repetidas. ec: 0 órbita até a frente · 1 plano lateral · 2 ângulo baixo ao lado do portal · 3 perseguição colada com lente que abre
+  const PALETAS = [[0x5fd8ff, 0x9fe6ff], [0xb06bff, 0xe0b8ff], [0xff9a3c, 0xffd29a], [0x5fffb0, 0xb8ffe0], [0xff5fa8, 0xffc0dd]];
+  let ultEst = -1;
+  const sortear = (n, ult) => { let k; do k = Math.floor(Math.random() * n); while (n > 1 && k === ult); return k; };
+  function estiloCena() { const ec = sortear(4, ultEst); ultEst = ec; const pal = PALETAS[Math.floor(Math.random() * PALETAS.length)];
+    return { ec, ech: Math.floor(Math.random() * 3), ep: Math.floor(Math.random() * 4), cores: pal, fovAdd: 0 }; }
   function cenaCamera(dt) {
     const C = cena; cnGP.copy(cam.position); cnGQ.copy(cam.quaternion); // câmera que o jogo calculou
-    let w;
+    let w; C.fovAdd = 0;
     if (C.fase === 0) {
-      // 1) a câmera sai de trás da nave e, num arco suave, passa para a FRENTE dela: a nave aparece de frente, vindo
-      //    em direção à câmera (e ao portal, que fica às costas da câmera); 2) no último segundo a câmera para no espaço,
-      //    a nave passa raspando por ela, e a câmera vira acompanhando a nave mergulhar no portal → clarão
-      const gi = Utils.suave(0, 1.7, C.t), a = .15 + (Math.PI * .84 - .15) * gi, dd = 14 - 5.5 * gi, tFix = C.T - .9;
-      if (C.t < tFix || !C.fixo) {
-        cnP.copy(pos).addScaledVector(C.dir, -Math.cos(a) * dd).addScaledVector(C.side, Math.sin(a) * dd).addScaledVector(C.up, 3 - 1.2 * gi);
-        if (C.t >= tFix) C.fixo = cnP.clone();
-      } else cnP.copy(C.fixo);
-      cnL.copy(pos).lerp(C.portalP, Utils.suave(C.T - .45, C.T, C.t) * .6); cnU.copy(C.up); w = Utils.suave(0, 1.3, C.t);
+      const tFix = C.T - .9;
+      if (C.ec === 0) {
+        // 1) a câmera sai de trás da nave e, num arco suave, passa para a FRENTE dela: a nave aparece de frente, vindo
+        //    em direção à câmera (e ao portal, que fica às costas da câmera); 2) no último segundo a câmera para no espaço,
+        //    a nave passa raspando por ela, e a câmera vira acompanhando a nave mergulhar no portal → clarão
+        const gi = Utils.suave(0, 1.7, C.t), a = .15 + (Math.PI * .84 - .15) * gi, dd = 14 - 5.5 * gi;
+        if (C.t < tFix || !C.fixo) {
+          cnP.copy(pos).addScaledVector(C.dir, -Math.cos(a) * dd).addScaledVector(C.side, Math.sin(a) * dd).addScaledVector(C.up, 3 - 1.2 * gi);
+          if (C.t >= tFix) C.fixo = cnP.clone();
+        } else cnP.copy(C.fixo);
+        cnL.copy(pos).lerp(C.portalP, Utils.suave(C.T - .45, C.T, C.t) * .6); cnU.copy(C.up); w = Utils.suave(0, 1.3, C.t);
+      } else if (C.ec === 1) { // plano lateral: a câmera corre ao lado da nave, olhando de perfil, e para quando o portal chega; a nave cruza o quadro e mergulha
+        const gi = Utils.suave(0, C.T, C.t);
+        if (C.t < tFix || !C.fixo) {
+          cnP.copy(pos).addScaledVector(C.side, 17 - 3 * gi).addScaledVector(C.dir, -8 + 16 * gi).addScaledVector(C.up, 2.2 + 1.5 * gi);
+          if (C.t >= tFix) C.fixo = cnP.clone();
+        } else cnP.copy(C.fixo);
+        cnL.copy(pos).lerp(C.portalP, Utils.suave(C.T - .8, C.T, C.t) * .7); cnU.copy(C.up); w = Utils.suave(0, .9, C.t); C.fovAdd = -8 * gi;
+      } else if (C.ec === 2) { // ângulo baixo: a câmera espera embaixo, junto ao portal, e vê a nave crescer vindo de longe e passar por cima
+        if (!C.fixo) C.fixo = C.portalP.clone().addScaledVector(C.dir, -22).addScaledVector(C.side, 11).addScaledVector(C.up, -7);
+        cnP.copy(C.fixo); cnL.copy(pos).lerp(C.portalP, Utils.suave(C.T - 1.3, C.T - .1, C.t)); cnU.copy(C.up).addScaledVector(C.side, .25 * Math.sin(C.t * .7)).normalize();
+        w = Utils.suave(0, .8, C.t); C.fovAdd = 12 * Utils.suave(C.T - 1.5, C.T, C.t);
+      } else { // perseguição colada: a câmera voa grudada atrás da nave, a lente vai abrindo e o portal cresce à frente
+        const k = Utils.suave(0, C.T, C.t);
+        cnP.copy(pos).addScaledVector(C.dir, -7 + 2 * k).addScaledVector(C.up, 2 - .4 * k).addScaledVector(C.side, Math.sin(C.t * 1.3) * 1.6 * (1 - k));
+        cnL.copy(pos).addScaledVector(C.dir, 28); cnU.copy(C.up).addScaledVector(C.side, .18 * Math.sin(C.t * 2.1)).normalize(); w = Utils.suave(0, .7, C.t); C.fovAdd = 34 * k;
+      }
     } else {
-      // do outro lado: a câmera espera diante do portal de saída; a nave irrompe dele no clarão, passa pela câmera
-      // e a câmera vira acompanhando-a rumo ao mundo; no fim, mistura de volta à câmera do jogo
-      // chegada: a câmera já espera do outro lado, DE FRENTE para o portal de saída (no clarão ele está abrindo, vazio);
-      // a nave irrompe dele vindo na direção da câmera, passa por ela e a câmera dá a volta até ficar atrás da nave
-      // (terceira pessoa); então se mistura à câmera do jogo
+      // do outro lado: três ângulos de chegada (ech). 0: a câmera espera DE FRENTE para o portal e a nave irrompe passando por ela; 1: câmera atrás do portal, vê a nave
+      // sair "de costas"; 2: plano lateral largo, a nave cruza o quadro. Nos três a câmera termina em perseguição atrás da nave e se mistura à câmera do jogo
       const kk = C.t - C.T - EMERGE, g = Utils.suave(.4, 1.6, kk);
-      cnP.copy(C.saida).addScaledVector(C.dir2, 70).addScaledVector(C.side2, 10).addScaledVector(C.up2, 3.5);
+      if (C.ech === 0) cnP.copy(C.saida).addScaledVector(C.dir2, 70).addScaledVector(C.side2, 10).addScaledVector(C.up2, 3.5);
+      else if (C.ech === 1) cnP.copy(C.saida).addScaledVector(C.dir2, -34).addScaledVector(C.side2, 13).addScaledVector(C.up2, 7);
+      else cnP.copy(C.saida).addScaledVector(C.dir2, 18).addScaledVector(C.side2, 58).addScaledVector(C.up2, 9);
       cnL.copy(pos).addScaledVector(C.dir2, -14).addScaledVector(C.up2, 3.5); cnP.lerp(cnL, g); // posição de perseguição atrás da nave
       cnL.copy(kk < 0 ? C.saida : pos).addScaledVector(C.dir2, 30 * g); cnU.copy(C.up2); w = 1 - Utils.suave(1.6, 2.2, kk);
       if (kk < 0) Terreno.eu.visible = false; // ainda do outro lado do portal
+      C.fovAdd = C.ech === 2 ? -6 * (1 - g) : C.ech === 1 ? 10 * (1 - g) : 0;
     }
     cnM.lookAt(cnP, cnL, cnU); cnQ.setFromRotationMatrix(cnM);
     cam.position.copy(cnGP).lerp(cnP, w); cam.quaternion.copy(cnGQ).slerp(cnQ, w); cam.updateMatrixWorld();
@@ -885,6 +929,14 @@ const Jogo = (() => {
     if (!hiper && boost && livre && boostSeg >= Config.warpCarga && Bolha.pronta) { /* só fecha a bolha com os 4 emissores no lugar */ hiper = true; speed = Math.max(speed, 400); AudioFX.warpIn(); vibra([70, 50, 160]); elFlash.style.opacity = .6; Boosts.mostrar('bolha de dobra formada'); }
     const cancelarDobra = autoCancelWarp;
     Profundo.atualizar(dt, t, pos, 1 - esp.dia);
+    for (const o of Profundo.objetos) if (o.tipo === 'mundoBN' && !cena) { // Miller e Mann têm superfície: dá para voar rente a eles, mas não atravessar
+      dC.copy(pos).sub(o.pos); const d = dC.length(), lim = o.R + 90;
+      if (d < lim) {
+        pos.copy(o.pos).addScaledVector(dC.multiplyScalar(1 / (d || 1)), lim); speed = Math.max(Config.velBase * .8, speed * (1 - 2.5 * dt)); // raspa: perde um pouco de velocidade
+        if (hiper) { hiper = false; speed = Math.min(speed, 220); AudioFX.warpOut(); Bolha.estourar(nose, pos); elFlash.style.opacity = .35; autoCancelWarp = false; Boosts.mostrar('gravidade de ' + o.nome + ' · bolha desfeita'); }
+        else if (avisoSup !== o) { avisoSup = o; Boosts.mostrar('sobrevoando ' + o.nome); }
+      } else if (hiper && d < lim + 1500) { hiper = false; speed = Math.min(speed, 220); AudioFX.warpOut(); Bolha.estourar(nose, pos); autoCancelWarp = false; Boosts.mostrar('gravidade de ' + o.nome + ' · bolha desfeita'); }
+    }
     { const n = Cristais.atualizar(dt, t * .001, pos, speed, 1 - esp.dia, started && !cena && !hiper && !Intro.ativa()); // centelhas dos mundos do buraco negro: coleta relaxada, sem combo
       if (n) { count += n; timer = Math.min(40, timer + 1.2 * n); $('n').textContent = count; if (count > best) { best = count; Detalhes.recorde(); $('rec').textContent = best; try { localStorage.setItem('elytraBest', best); } catch (_) {} }
         Feedback.acerto(Cristais.cor, n, false, 0); AudioFX.anel(1); vibra(8); if (Cristais.total % 10 === 0) Boosts.mostrar('✦ ' + Cristais.total + ' centelhas colhidas'); } }
@@ -1087,7 +1139,7 @@ const Jogo = (() => {
     { const ctxR = hiper || vacNave ? 'espaco' : P === terra ? 'terra' : (P.sol || P.refl.r > P.refl.b * 1.1) ? 'quente' : 'frio'; // o que o metal reflete aqui
       Reflexo.atualizar(ctxR, cfg.fp ? cam.position : pos, [Heroi.grupo], hiper || Intro.ativa()); }
     Feedback.seq(count % Config.aneisParaBoost, Config.aneisParaBoost, combo); rV.set(1, 0, 0).applyQuaternion(cam.quaternion); Feedback.vento(Aneis.ventoF, vtmp.dot(rV));
-    cam.fov += ((hiper ? (speed < Config.cLuz ? 78 : 100) : 70 + (speed - 24) * .22 + (cfg.fp ? 12 : 0) + Fenomenos.fx.esticar * 14) - cam.fov) * Math.min(1, 3 * dt); cam.updateProjectionMatrix();
+    cam.fov += ((hiper ? (speed < Config.cLuz ? 78 : 100) : 70 + (speed - 24) * .22 + (cfg.fp ? 12 : 0) + Fenomenos.fx.esticar * 14) + (cena ? cena.fovAdd || 0 : 0) - cam.fov) * Math.min(1, 3 * dt); cam.updateProjectionMatrix();
     // HUD
     if (hiper) { // abaixo da luz: fração de c; acima: múltiplos da luz
       const C = Config.cLuz, b = speed / C;
