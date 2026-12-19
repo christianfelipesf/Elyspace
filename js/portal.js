@@ -27,19 +27,28 @@ float al=uA*borda*(.25+.55*esp+.6*miolo);gl_FragColor=vec4(c*al,1.);}`;
     const fg = new THREE.BufferGeometry(); fg.setAttribute('position', new THREE.BufferAttribute(fp, 3));
     const pts = new THREE.Points(fg, new THREE.PointsMaterial({ color: 0xe6f8ff, size: 2.2, sizeAttenuation: false, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
     [disco, aro, aro2, pts].forEach(o => { o.frustumCulled = false; g.add(o); });
-    let tA = 0, estado = 'fechado', raio = 40;
+    const am3 = am.clone(), onda = new THREE.Mesh(gAro, am3); onda.frustumCulled = false; g.add(onda);
+    let tA = 0, estado = 'fechado', raio = 40, est = 0;
     return {
       g,
-      abrir(p, dir, cor, r) { g.position.copy(p); g.lookAt(p.clone().add(dir)); raio = r || 40; dm.uniforms.uC.value.set(cor || 0x5fd8ff); estado = 'abrindo'; tA = 0; g.visible = true; },
+      abrir(p, dir, cor, r, e) { g.position.copy(p); g.lookAt(p.clone().add(dir)); raio = r || 40; est = e || 0; aro.material.color.set(cor || 0xbfefff); aro2.material.color.set(cor || 0xbfefff); am3.color.set(cor || 0xbfefff); dm.uniforms.uC.value.set(cor || 0x5fd8ff); estado = 'abrindo'; tA = 0; g.visible = true; },
       fechar() { if (estado !== 'fechado') { estado = 'fechando'; tA = 0; } },
       atualizar(dt, t) {
         if (!g.visible) return;
         tA += dt;
-        let s;
-        if (estado === 'abrindo') { const k = Math.min(1, tA / .6); s = 1 + Math.sin(k * Math.PI * 1.5) * (1 - k) * .35; s *= k < 1 ? Utils.suave(0, 1, k * 1.6) : 1; if (k >= 1) estado = 'aberto'; } // estalo elástico
-        else if (estado === 'fechando') { const k = Math.min(1, tA / .45); s = 1 - k * k; if (k >= 1) { estado = 'fechado'; g.visible = false; return; } }
+        let s, sx = 1, sy = 1;
+        if (estado === 'abrindo') {
+          const k = Math.min(1, tA / (est === 2 ? .9 : .6));
+          if (est === 1) { s = 1; sx = Utils.suave(0, .45, k); sy = Math.max(.04, Utils.suave(.3, 1, k)); } // fenda: um risco de luz que se abre em círculo
+          else { s = 1 + Math.sin(k * Math.PI * 1.5) * (1 - k) * .35; s *= k < 1 ? Utils.suave(0, 1, k * 1.6) : 1; } // estalo elástico
+          if (est === 2) { aro.rotation.z += dt * 16 * (1 - k); aro2.rotation.z -= dt * 22 * (1 - k); } // espiral: gira rápido enquanto abre
+          if (k >= 1) estado = 'aberto';
+        }
+        else if (estado === 'fechando') { const k = Math.min(1, tA / .45); s = 1 - k * k; if (est === 1) { sy = 1 - k; } if (k >= 1) { estado = 'fechado'; g.visible = false; return; } }
         else s = 1 + .025 * Math.sin(t * 6);
-        g.scale.setScalar(Math.max(.001, s) * raio);
+        g.scale.set(Math.max(.001, s * sx) * raio, Math.max(.001, s * sy) * raio, Math.max(.001, s) * raio);
+        { const ko = estado === 'abrindo' || tA < 1.1 ? Math.min(1, tA / (est === 3 ? 1.1 : .7)) : 1; // onda de choque: um anel que se alarga e some
+          onda.visible = ko < 1; if (ko < 1) { onda.scale.setScalar(1 + ko * (est === 3 ? 3.4 : 1.6)); am3.opacity = (1 - ko) * (est === 3 ? .95 : .5); } }
         dm.uniforms.uT.value = t; dm.uniforms.uA.value = Math.min(1, s * 1.2);
         aro.material.opacity = .9 * Math.min(1, s); aro2.material.opacity = .45 * Math.min(1, s); aro.rotation.z += dt * .6; aro2.rotation.z -= dt * .9;
         const P = fg.attributes.position;

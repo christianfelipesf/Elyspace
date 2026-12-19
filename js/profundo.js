@@ -123,11 +123,11 @@ float fil=smoothstep(.38,.8,f);vec3 c=mix(uC1,uC2,f);float al=(.12+.9*pow(rim,1.
 
   // ---------- buraco negro ----------
   const VS_DISCO = 'varying vec2 vP;void main(){vP=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}';
-  const FS_DISCO = `uniform float uT,uA,uR0,uR1;varying vec2 vP;
+  const FS_DISCO = `uniform float uT,uA,uR0,uR1,uGR,uGW;varying vec2 vP;
 void main(){float r=length(vP);float k=clamp((r-uR0)/(uR1-uR0),0.,1.);float a=atan(vP.y,vP.x);
 float sp=.5+.5*sin(a*3.+log(r)*13.-uT*(2.6/(.25+k)));float band=.5+.5*sin(k*46.+sp*2.2);
 float q=pow(1.-k,1.5);vec3 c=mix(vec3(1.,.22,.04),vec3(1.,.78,.4),q);c=mix(c,vec3(1.),pow(q,4.)*.85);
-float dop=.62+.58*cos(a-.7);float al=(.22+.78*band)*smoothstep(0.,.05,k)*smoothstep(1.,.55,k)*dop;gl_FragColor=vec4(c*al*1.5*uA,1.);}`;
+float dop=.62+.58*cos(a-.7);float al=(.22+.78*band)*smoothstep(0.,.05,k)*smoothstep(1.,.55,k)*dop;al*=smoothstep(uGW*.55,uGW*1.25,abs(r-uGR));gl_FragColor=vec4(c*al*1.5*uA,1.);}`;
   const VS_ANEL = 'varying vec2 vU;void main(){vU=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}';
   const FS_ANEL = `uniform float uA,uR;varying vec2 vU;
 void main(){vec2 p=vU/uR;float r=length(p);float a=atan(p.y,p.x);float g=exp(-pow((r-1.)/.085,2.))+.35*exp(-pow((r-1.)/.4,2.));
@@ -135,7 +135,7 @@ float arco=.55+.45*abs(sin(a-.35));float al=g*arco*(.75+.5*cos(a-.7));gl_FragCol
   function buracoNegro(nome, pos, Rh, desc) {
     const g = new THREE.Group(), esfera = new THREE.Mesh(new THREE.SphereGeometry(Rh, 40, 28), new THREE.MeshBasicMaterial({ color: 0x000000, fog: false }));
     const disco = new THREE.Mesh(new THREE.RingGeometry(Rh * 1.7, Rh * 8, 140, 1), new THREE.ShaderMaterial({ vertexShader: VS_DISCO, fragmentShader: FS_DISCO, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
-      uniforms: { uT: { value: 0 }, uA: { value: 1 }, uR0: { value: Rh * 1.7 }, uR1: { value: Rh * 8 } } }));
+      uniforms: { uT: { value: 0 }, uA: { value: 1 }, uR0: { value: Rh * 1.7 }, uR1: { value: Rh * 8 }, uGR: { value: Rh * 3.1 }, uGW: { value: 3600 * 3.3 } } })); // vão no disco, aberto pela órbita de Miller
     disco.rotation.x = Math.PI / 2 - .3; // plano do disco, inclinado
     const anel = new THREE.Mesh(new THREE.PlaneGeometry(Rh * 7, Rh * 7), new THREE.ShaderMaterial({ vertexShader: VS_ANEL, fragmentShader: FS_ANEL, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
       uniforms: { uA: { value: 1 }, uR: { value: Rh * 1.45 } } }));

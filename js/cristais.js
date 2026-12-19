@@ -22,8 +22,8 @@ const Cristais = (() => {
     for (let i = 0; i < N; i++) nasce(w, i, true);
     mundos.push(w);
   }
-  function nasce(w, i, ini) { // casca de 0,4R a 3,7R em volta do mundo (as de dentro se veem de dentro do planeta)
-    const R = w.o.R, u = Math.random() * 2 - 1, a = Math.random() * 6.283, s = Math.sqrt(1 - u * u), q = R * (.4 + Math.pow(Math.random(), 1.1) * 3.3);
+  function nasce(w, i, ini) { // casca de 1,15R a 4R (do lado de fora da superfície) em volta do mundo (as de dentro se veem de dentro do planeta)
+    const R = w.o.R, u = Math.random() * 2 - 1, a = Math.random() * 6.283, s = Math.sqrt(1 - u * u), q = R * (1.15 + Math.pow(Math.random(), 1.1) * 2.9);
     w.P[i * 3] = s * Math.cos(a) * q; w.P[i * 3 + 1] = u * q * .8; w.P[i * 3 + 2] = s * Math.sin(a) * q;
     w.S[i] = 240 + Math.random() * 160; w.F[i] = Math.random(); w.M[i].vivo = true;
     w.geo.attributes.position.needsUpdate = w.geo.attributes.aSz.needsUpdate = w.geo.attributes.aPh.needsUpdate = true;
