@@ -72,7 +72,8 @@ const Profundo = (() => {
 float h3(vec3 p){return fract(sin(dot(p,vec3(127.1,311.7,74.7)))*43758.5453);}
 float n3(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z);}
 void main(){float rim=1.-abs(dot(normalize(vN),normalize(vV)));float f=n3(normalize(vP)*7.+uT*.03)*.65+n3(normalize(vP)*16.-uT*.02)*.35;
-float fil=smoothstep(.38,.8,f);vec3 c=mix(uC1,uC2,f);float al=(.12+.9*pow(rim,1.7))*(.25+fil)*uA;gl_FragColor=vec4(c*al,1.);}`;
+float fil=smoothstep(.5,.85,f);float gap=smoothstep(.35,.7,n3(normalize(vP)*3.+7.)); // filamentos esparsos e rasgados, sem contorno liso de esfera
+vec3 c=mix(uC1,uC2,f);float al=fil*fil*gap*(.08+.3*rim)*uA;gl_FragColor=vec4(c*al,1.);}`;
   const VS_CASCA = 'varying vec3 vN,vV,vP;void main(){vN=normalize(normalMatrix*normal);vec4 mv=modelViewMatrix*vec4(position,1.);vV=-mv.xyz;vP=position;gl_Position=projectionMatrix*mv;}';
   function casca(R, c1, c2, esc) {
     const m = new THREE.ShaderMaterial({ vertexShader: VS_CASCA, fragmentShader: FS_CASCA, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, fog: false,
@@ -96,7 +97,7 @@ float fil=smoothstep(.38,.8,f);vec3 c=mix(uC1,uC2,f);float al=(.12+.9*pow(rim,1.
     const spin = new THREE.Group(), tilt = new THREE.Group(); spin.add(tilt); tilt.rotation.z = .95; g.add(spin);
     const LB = Math.min(R * .5, 9e6), geo = feixeGeo(LB, LB * .004, LB * .05), mb = feixeMat(0x8fd0ff);
     const b1 = new THREE.Mesh(geo, mb), b2 = new THREE.Mesh(geo, mb); b2.rotation.z = Math.PI; tilt.add(b1, b2);
-    const anel = new THREE.Mesh(new THREE.RingGeometry(R * .05, R * .16, 64), new THREE.MeshBasicMaterial({ map: texDisco, color: 0x9fd8ff, transparent: true, opacity: .8, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false }));
+    const anel = new THREE.Mesh(new THREE.RingGeometry(R * .05, R * .16, 64), new THREE.MeshBasicMaterial({ map: texDisco, color: 0x9fd8ff, transparent: true, opacity: .3, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false }));
     anel.rotation.x = Math.PI / 2; tilt.add(anel); // vento do pulsar: disco equatorial, ortogonal aos feixes
     const o = novo({ nome, pos, R, chegada: Math.max(LB * 1.3, R * .25), cor: '#8fd6ff', icone: '✦', desc, g, LB, spin, tilt, nucleo, halo, fx, fy, shell, shellK: .5, mb, tipo: 'pulsar' });
     feixes.push(o); return o;
