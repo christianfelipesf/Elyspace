@@ -6,7 +6,8 @@
 const Alienigenas = (() => {
   const { scene } = Cena;
   const MAX = Cena.lite ? 1 : 2;
-  const PERTO = 140, LONGE = 3200;           // se o piloto chega a PERTO a nave se assusta; além de LONGE ela some
+  const ESC = 7;                              // as naves são grandes: imponentes, não pontinhos
+  const PERTO = 420, LONGE = 5200;           // se o piloto chega a PERTO a nave se assusta; além de LONGE ela some
   const NASCE = 1.2, SAI = .6;               // duração (s) da entrada e da saída
   // brilho suave compartilhado por todas as naves (uma textura só)
   const cv = document.createElement('canvas'); cv.width = cv.height = 32;
@@ -27,23 +28,37 @@ const Alienigenas = (() => {
     const corpo = new THREE.Mesh(new THREE.SphereGeometry(1, 14, 8), lamb(0x9aa6b8, 0x1a2230)); corpo.scale.set(15, 3.6, 15);
     const cup = new THREE.Mesh(new THREE.SphereGeometry(1, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), lamb(0x7fffe0, 0x1fa080, 1.2)); cup.scale.set(6.5, 5, 6.5); cup.position.y = 2.4;
     const luzes = new THREE.Mesh(new THREE.TorusGeometry(12, .8, 4, 18), bas(0x9bffd0)); luzes.rotation.x = Math.PI / 2; luzes.position.y = -.4;
-    giro.add(luzes); const a = aura(0x7fffd0, 70); g.add(corpo, cup, giro, a);
+    giro.add(luzes);
+    for (let i = 0; i < 10; i++) { // luzes de posição em volta da borda, giram junto
+      const an = i / 10 * Math.PI * 2, l = new THREE.Mesh(new THREE.SphereGeometry(1, 6, 4), bas(i % 2 ? 0xffffff : 0xff6aa0));
+      l.scale.setScalar(1.1); l.position.set(Math.cos(an) * 13.6, -.4, Math.sin(an) * 13.6); giro.add(l);
+    }
+    const casco = new THREE.Mesh(new THREE.TorusGeometry(14.2, 1.1, 6, 24), lamb(0x6e7a8e, 0x10151e)); casco.rotation.x = Math.PI / 2; casco.position.y = .2;
+    const bojo = new THREE.Mesh(new THREE.SphereGeometry(1, 10, 6, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), lamb(0x5c6679, 0x0e131c)); bojo.scale.set(7, 3.2, 7); bojo.position.y = -1.4;
+    const a = aura(0x7fffd0, 80); g.add(corpo, casco, bojo, cup, giro, a);
     return { g, a, giro, tipo: 0, peso: 55, msg: '👽 nave desconhecida à vista' };
   }
   function orbe() { // esfera de energia que pulsa
     const g = new THREE.Group();
     const nuc = new THREE.Mesh(new THREE.SphereGeometry(1, 12, 10), bas(0xd9c4ff)); nuc.scale.setScalar(5);
     const casca = new THREE.Mesh(new THREE.SphereGeometry(1, 10, 8), new THREE.MeshBasicMaterial({ color: 0x8a5cff, transparent: true, opacity: .28, depthWrite: false, fog: false })); casca.scale.setScalar(11);
-    const a = aura(0xa070ff, 95); g.add(nuc, casca, a);
-    return { g, a, casca, tipo: 1, peso: 30, msg: '🔮 orbe de energia desconhecido' };
+    const sat = new THREE.Group();
+    for (let i = 0; i < 3; i++) { // faíscas orbitando o núcleo
+      const m = new THREE.Mesh(new THREE.SphereGeometry(1, 8, 6), bas(i ? 0xc9a8ff : 0xffffff)); m.scale.setScalar(1.8);
+      const an = i / 3 * Math.PI * 2; m.position.set(Math.cos(an) * 16, Math.sin(an * 2) * 4, Math.sin(an) * 16); sat.add(m);
+    }
+    const aro = new THREE.Mesh(new THREE.TorusGeometry(16, .35, 4, 32), new THREE.MeshBasicMaterial({ color: 0xb890ff, transparent: true, opacity: .55, depthWrite: false, fog: false })); aro.rotation.x = Math.PI / 2; sat.add(aro);
+    const a = aura(0xa070ff, 110); g.add(nuc, casca, sat, a);
+    return { g, a, casca, sat, tipo: 1, peso: 30, msg: '🔮 orbe de energia desconhecido' };
   }
   function anel() { // a mais rara: dois anéis girando em eixos diferentes em volta de um núcleo
     const g = new THREE.Group();
     const t1 = new THREE.Mesh(new THREE.TorusGeometry(14, 2, 6, 20), lamb(0xffb070, 0xff6a1a, 1.3));
     const t2 = new THREE.Mesh(new THREE.TorusGeometry(9, 1.4, 6, 16), lamb(0xffd9a0, 0xffa040, 1.3)); t2.rotation.y = Math.PI / 2;
     const nuc = new THREE.Mesh(new THREE.SphereGeometry(1, 10, 8), bas(0xfff0d0)); nuc.scale.setScalar(3.2);
-    const a = aura(0xff9a4d, 85); g.add(t1, t2, nuc, a);
-    return { g, a, t1, t2, tipo: 2, peso: 15, msg: '✨ nave anelar rara! quase ninguém vê uma' };
+    const t3 = new THREE.Mesh(new THREE.TorusGeometry(19, .9, 6, 28), lamb(0xff8a40, 0xff5a10, 1.1)); t3.rotation.x = Math.PI / 2.4;
+    const a = aura(0xff9a4d, 100); g.add(t1, t2, t3, nuc, a);
+    return { g, a, t1, t2, t3, tipo: 2, peso: 15, msg: '✨ nave anelar rara! quase ninguém vê uma' };
   }
   const lista = [disco(), orbe(), anel()];
   for (const e of lista) {
@@ -62,12 +77,12 @@ const Alienigenas = (() => {
   function nascer(e, pos, nose) {
     // fica à frente do piloto (dentro de ~50°) e cruza o campo de visão
     dir.set(Math.random() - .5, (Math.random() - .5) * .6, Math.random() - .5).multiplyScalar(1.1).add(nose).normalize();
-    e.g.position.copy(pos).addScaledVector(dir, 450 + Math.random() * 350);
+    e.g.position.copy(pos).addScaledVector(dir, 800 + Math.random() * 500);
     tmp.set(Math.random() - .5, Math.random() - .5, Math.random() - .5);
     e.h.crossVectors(dir, tmp); if (e.h.lengthSq() < 1e-4) e.h.set(1, 0, 0); e.h.normalize();
     e.eixo.set(Math.random() - .5, Math.random() - .5, Math.random() - .5).normalize();
-    e.taxa = (Math.random() - .5) * .3; e.vel = 35 + Math.random() * 45; e.vida = 22 + Math.random() * 28;
-    e.fase = 0; e.t = 0; e.fl = 1; e.g.visible = true; e.g.scale.setScalar(.001);
+    e.taxa = (Math.random() - .5) * .3; e.vel = 70 + Math.random() * 80; e.vida = 22 + Math.random() * 28;
+    e.fase = 0; e.t = 0; e.fl = 1; e.g.visible = true; e.g.scale.setScalar(.001 * ESC);
     Boosts.mostrar(e.msg);
   }
   function sair(e) { if (e.fase === 2) return; e.fase = 2; e.t = 0; }
@@ -83,11 +98,11 @@ const Alienigenas = (() => {
       const u = Math.min(1, e.t / SAI); esc = Math.max(.001, 1 - u); v = e.vel * (1 + u * 14); e.fl = Math.max(e.fl, u);
       if (u >= 1) { e.fase = -1; e.g.visible = false; return; }
     }
-    e.g.position.addScaledVector(e.h, v * dt); e.g.scale.setScalar(esc);
+    e.g.position.addScaledVector(e.h, v * dt); e.g.scale.setScalar(esc * ESC);
     e.a.material.opacity = Math.min(1, .5 + .2 * Math.sin(t * 4 + e.tipo) + e.fl);
     if (e.tipo === 0) { e.giro.rotation.y += dt * 2.5; e.g.rotation.z = Math.sin(t * .9) * .12; e.g.rotation.x = Math.cos(t * .7) * .06; }
-    else if (e.tipo === 1) { e.casca.scale.setScalar(11 + Math.sin(t * 3) * 1.6); }
-    else { tmp.copy(e.g.position).add(e.h); e.g.lookAt(tmp); e.t1.rotation.z += dt * 1.1; e.t2.rotation.x += dt * 1.9; }
+    else if (e.tipo === 1) { e.casca.scale.setScalar(11 + Math.sin(t * 3) * 1.6); e.sat.rotation.y += dt * 1.6; e.sat.rotation.z += dt * .5; }
+    else { tmp.copy(e.g.position).add(e.h); e.g.lookAt(tmp); e.t1.rotation.z += dt * 1.1; e.t2.rotation.x += dt * 1.9; e.t3.rotation.z -= dt * .8; }
   }
   function reiniciar() { for (const e of lista) { e.fase = -1; e.g.visible = false; } prox = 15 + Math.random() * 20; }
   function atualizar(dt, t, c) {
