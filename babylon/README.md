@@ -74,3 +74,15 @@ cd babylon && npm i && npm run build
 - Terreno com dois remendos LOD (grosso + fino perto do solo) e prédios 3D instanciados nas células de cidade; mapa de altura RGBA (R = relevo, G = máscara de cidade) compartilhado entre shader e colisão na CPU.
 - Verificado só em WebGL2 headless (sem erros de console, terreno renderiza). Prédios de perto, WebGPU e FPS real não foram verificados.
 - Correção: limiar da máscara de cidade era .82 (praticamente inalcançável com o ruído) → .64; agora prédios 3D e quarteirões do shader aparecem (verificado em screenshot, lado noturno, WebGL2).
+
+## Como retomar o porte (branch `babylon-port`)
+O porte foi pausado aqui. A `main` voltou a ser só a versão Three.js (commit `bf4b03c` removeu `babylon/`).
+Para trazer novidades da `main` sem perder o porte:
+```
+git checkout babylon-port
+git merge main            # vai tentar apagar babylon/
+git checkout b9bd55c -- babylon   # restaura o porte
+git commit -m "merge main + restaura babylon"
+```
+Para rodar: `cd babylon && npm install && npm run build`, depois servir a raiz e abrir `/babylon/index.html`.
+Pendências conhecidas: nebulosa escura não confirmada visualmente; WebGPU, FPS, toque, pointer lock e som nunca testados; pacote de 5,3 MB (importações pontuais reduziriam).
