@@ -61,7 +61,7 @@ const Heroi = (() => {
     z.strokeStyle = M.junta; z.lineWidth = 3; for (const v of [.22, .55, .85]) linha(z, 0, 256 * v, 512, 256 * v); for (let k = 0; k < 8; k++) linha(z, k * 64, 0, k * 64, 256);
     z.fillStyle = M.rebite; for (const v of [.22, .55, .85]) { rebites(z, 0, 256 * v - 7, 512, 256 * v - 7, 12, 3); rebites(z, 0, 256 * v + 7, 512, 256 * v + 7, 12, 3); }
   });
-  const chapaMat = (t, m, extra) => std(0xffffff, m, 1, Object.assign({ map: t.cor, roughnessMap: t.rug, bumpMap: t.rel, bumpScale: .008 }, extra || {}));
+  const chapaMat = (t, m, extra) => std(0xffffff, Cena.ultra ? Math.min(.92, m + .2) : m, Cena.ultra ? .5 : 1, Object.assign({ map: t.cor, roughnessMap: t.rug, bumpMap: t.rel, bumpScale: .008, envMapIntensity: Cena.ultra ? 1.8 : 1.2 }, extra || {}));
   const matAsaT = chapaMat(texAsa, .7), matDer = chapaMat(texDer, .7), matNac = chapaMat(texNac, .6);
   const texRug = pinta('rgb(80,80,80)', 'rgb(225,225,225)', 'rgb(150,150,150)', '255,255,255'), texRel = pinta('rgb(128,128,128)', 'rgb(40,40,40)', 'rgb(235,235,235)', null);
   const casco = std(0xffffff, Cena.ultra ? .85 : .55, Cena.ultra ? .62 : 1, { map: texCasco, roughnessMap: texRug, bumpMap: texRel, bumpScale: .012, envMapIntensity: Cena.ultra ? 1.7 : 1.2 }), painel = std(0x2a4378, .7, Cena.ultra ? .18 : .35, { envMapIntensity: Cena.ultra ? 1.6 : 1.2 }), escuro = std(0x0b1226, .6, Cena.ultra ? .28 : .45, { envMapIntensity: Cena.ultra ? 1.6 : 1.2 });
