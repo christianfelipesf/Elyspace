@@ -19,6 +19,7 @@ const Cabine = (() => {
   const cena = new THREE.Scene();
   const cam = new THREE.PerspectiveCamera(FOV, 1, .05, 20);
   const raiz = new THREE.Group(); cena.add(raiz);
+  const cAmbDia = new THREE.Color(0xfff4e6), cAmbNoite = new THREE.Color(0x5a78b8), cAmbPoente = new THREE.Color(0xffa860), cAmbAlA = new THREE.Color(0xffb040), cAmbAlV = new THREE.Color(0xff4a3a);
   const luzAmb = new THREE.AmbientLight(0xffffff, .55), luzSol = new THREE.DirectionalLight(0xfff0dc, .9), luzFogo = new THREE.PointLight(0xff7a2a, 0, 3);
   luzFogo.position.set(0, -.2, -.5); cena.add(luzAmb, luzSol); if (!coarse) cena.add(luzFogo);
 
@@ -600,9 +601,16 @@ const Cabine = (() => {
     luzSol.position.copy(sunL).multiplyScalar(5); luzSol.intensity = (oculto ? .08 : .25 + .9 * U.clamp(glare * 1.2 + st.dia * .8, 0, 1));
     luzAmb.intensity = (.28 + .5 * U.clamp(st.dia, 0, 1) + st.raio * 1.2) * boot; luzFogo.intensity = (q * (1.6 + .8 * Math.sin(t * 31))) * 1.4;
     luzFogo.color.setHex(st.sunHeat > st.calor ? 0xffe0a0 : 0xff6a20);
+    { // COR da luz da cabine: azul frio à noite → branca quente de dia, laranja no amanhecer/pôr do sol, e um toque do alerta
+      const dd = U.clamp(st.dia, 0, 1), poente = Math.max(0, 1 - Math.abs(dd - .3) / .22); // 1 perto de dia≈0,3 (transição)
+      luzAmb.color.copy(cAmbNoite).lerp(cAmbDia, U.suave(.05, .7, dd)).lerp(cAmbPoente, poente * .55);
+      if (st.alNivel > 0) luzAmb.color.lerp(st.alNivel > 1 ? cAmbAlV : cAmbAlA, (st.alNivel > 1 ? (Math.sin(t * 9) > -.2 ? .4 : .1) : .22));
+      luzAmb.intensity += .1 * (1 - dd) * boot; // à noite a cabine nunca fica no breu: um fundo azul suave
+      luzSol.color.setHex(0xfff0dc).lerp(cAmbPoente, poente * .5);
+    }
     const tint = U.clamp(.42 + .58 * st.dia + st.raio * .5 + glare * .1, .38, 1);
     frameMat.color.setRGB(tint + q * .35, tint * (1 - q * .12) + q * .1, tint * (1 - q * .45) + q * .02);
-    for (const T of [telaNav, telaVoo, lampE, lampD]) T.mat.color.setScalar(boot * boot);
+    for (const T of [telaNav, telaVoo, lampE, lampD]) T.mat.color.setScalar(boot * boot * (.86 + .14 * (1 - U.clamp(st.dia, 0, 1)))); // telas um pouco mais vivas à noite
     // radar (alvo e próximo anel no referencial da nave)
     qInvN.copy(st.q).conjugate(); radar.ta = !!(st.alvoPos && ldir(st.alvoPos, st.pos, qInvN, tmpO)); if (radar.ta) { radar.tx = tmpO.x; radar.ty = tmpO.y; radar.tf = tmpO.f; }
     radar.n = 0; const an = st.aneis || []; for (let i = 0; i < an.length && radar.n < 4; i++) { if (!ldir(an[i].p, st.pos, qInvN, tmpO)) continue; const o = radar.r[radar.n++]; o.x = tmpO.x; o.y = tmpO.y; o.f = tmpO.f; o.d = tmpO.d; o.cor = st.anelCSS[an[i].ci] || '#ffd740'; }
