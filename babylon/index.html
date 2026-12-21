@@ -12,6 +12,11 @@
   #hud .n{font-size:17px}.dim{opacity:.6}
   #ajuda{position:fixed;bottom:12px;left:50%;transform:translateX(-50%);background:#000a;border:1px solid #ffffff2e;border-radius:18px;padding:6px 14px;font-size:11px;letter-spacing:1px;opacity:.8;pointer-events:none;text-transform:uppercase;white-space:nowrap}
   #radar{position:fixed;inset:0;pointer-events:none;overflow:hidden}.rl{position:absolute;left:0;top:0;font-size:11px;white-space:nowrap;text-shadow:0 0 3px #000,0 0 3px #000;opacity:.85}.rl.al{font-size:13px;opacity:1}
+  #borda{position:fixed;inset:0;pointer-events:none;box-shadow:inset 0 0 90px 20px #f22;opacity:0}
+  #alerta{position:fixed;top:12px;left:50%;transform:translateX(-50%);margin-top:62px;padding:5px 14px;border-radius:16px;font-size:12px;letter-spacing:1px;pointer-events:none;background:rgba(6,12,28,.6);border:1px solid #3d7}#alerta.n0{color:#5f9}#alerta.n1{color:#fb4;border-color:#fb4}#alerta.n2{color:#f65;border-color:#f65;background:rgba(40,6,6,.7)}
+  #menu{position:fixed;inset:0;background:rgba(2,4,12,.82);display:none;align-items:center;justify-content:center;text-align:center;z-index:9}#menu h1{letter-spacing:8px;margin:0 0 4px;font-size:34px}
+  #menu .niv{margin:18px 0;display:flex;gap:8px;justify-content:center;align-items:center;flex-wrap:wrap}#menu .niv a{padding:6px 12px;border:1px solid #fff4;border-radius:14px;cursor:pointer}#menu .niv a.on{background:#44ddff33;border-color:#44ddff}
+  #menu button{font:700 18px system-ui;padding:10px 38px;border-radius:24px;border:0;background:#44ddff;color:#021;cursor:pointer}#menu p{max-width:420px;margin:10px auto}
   #pts{position:fixed;top:64px;left:10px;background:rgba(6,12,28,.58);border:1px solid rgba(255,255,255,.13);border-radius:10px;padding:6px 10px;pointer-events:none}
   #rank{position:fixed;right:10px;top:64px;font-size:12px;line-height:1.35;text-align:right;background:rgba(6,12,28,.55);border:1px solid rgba(255,255,255,.12);border-radius:10px;padding:6px 8px;pointer-events:none;text-shadow:0 0 4px #000}
   #feed{position:fixed;left:12px;bottom:56px;font-size:11px;line-height:1.5;pointer-events:none;text-shadow:0 0 4px #000}
@@ -24,7 +29,7 @@
 </head>
 <body>
 <canvas id="c"></canvas>
-<div id="hud"><div><span class="n" id="v">0</span> <span class="dim">m/s</span><br><span id="a">0</span> <span class="dim">m acima do solo</span></div><div id="alvo"></div><div id="q" class="dim"></div></div><div id="radar"></div><div id="pts"></div><div id="rank"></div><div id="feed"></div><div id="banner"></div><div id="proximo"></div>
+<div id="hud"><div><span class="n" id="v">0</span> <span class="dim">m/s</span><br><span id="a">0</span> <span class="dim">m acima do solo</span></div><div id="alvo"></div><div id="q" class="dim"></div></div><div id="borda"></div><div id="alerta" class="n0"></div><div id="menu"><div class="cx"><h1>ELYSPACE</h1><p class="dim">Babylon.js · WebGPU/WebGL2</p><div class="niv"><span>Gráficos:</span><a data-q="retro">Retrô</a><a data-q="desempenho">Desempenho</a><a data-q="medio">Médio</a><a data-q="ultra">Ultra</a></div><button id="jogar">JOGAR</button><p id="melhor" class="dim"></p><p class="dim">mouse/toque: proa · W/S/Shift · A/D · V cabine · Tab alvo · H dobra · G piloto · K relativístico · M som · P pausa</p></div></div><div id="radar"></div><div id="pts"></div><div id="rank"></div><div id="feed"></div><div id="banner"></div><div id="proximo"></div>
 <div id="ajuda">mouse/toque: proa · W/S/Shift: acelera · A/D: rola · V: cabine · Tab: alvo · K: relativístico · H: dobra · G: piloto automático</div>
 <script src="dist/game.js"></script>
 </body>

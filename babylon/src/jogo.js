@@ -21,7 +21,7 @@ const PODERES = [
 ];
 const BOTS = [['NOVA', .5, '#ff6ad5'], ['KAIRO', .62, '#7dff6a'], ['ZEPH', .72, '#ffb347'], ['LYRA', .82, '#6ab7ff'], ['ORION', .93, '#c99bff'], ['VEGA', .58, '#ff5a5a']];
 
-export function criarJogo(scene, mundo, alvos, SOL) {
+export function criarJogo(scene, mundo, alvos, SOL, ev = () => {}) {
   const el = id => document.getElementById(id);
   const elPts = el('pts'), elRank = el('rank'), elFeed = el('feed'), elBan = el('banner'), elProx = el('proximo');
   const S = { pontos: 0, aneis: 0, combo: 0, visitados: new Set(['Terra']), poderes: [], mult: 1, nitro: false };
@@ -91,14 +91,14 @@ export function criarJogo(scene, mundo, alvos, SOL) {
       const perto = !nearest.deep && nearAlt < Math.max(5000, nearest.R * 1.5) && nearAlt > 60;
       if (perto && (!curso || curso.corpo !== nearest || curso.prox >= N_ANEIS)) { if (!curso || curso.corpo !== nearest || t - (ultimoCurso || -99) > 3) { gerar(nearest, pos, fwd); ultimoCurso = t; } }
       if (curso && curso.corpo !== nearest && nearAlt > 8000) curso = null;
-      if (nearAlt < nearest.R * .6 + 450 && !S.visitados.has(nearest.nome)) { S.visitados.add(nearest.nome); S.pontos += 10; banner('NOVO MUNDO · ' + nearest.nome + ' +10'); aviso('Você chegou a ' + nearest.nome); }
+      if (nearAlt < nearest.R * .6 + 450 && !S.visitados.has(nearest.nome)) { S.visitados.add(nearest.nome); S.pontos += 10; ev('mundo'); banner('NOVO MUNDO · ' + nearest.nome + ' +10'); aviso('Você chegou a ' + nearest.nome); }
       // anéis
       let prox = null;
       meshes.forEach(m => m.setEnabled(false));
       if (curso) curso.aneis.forEach((a, i) => {
         a.vida -= dt; const d = sub(pos, a.p), s = dot(d, a.n), rad = Math.sqrt(Math.max(0, dot(d, d) - s * s)); const esc = curso.esc * (tem('ima') ? 1.7 : 1);
-        if (!a.got && a.s0 !== null && a.s0 * s <= 0 && rad < RR * esc) { a.got = true; curso.prox = Math.max(curso.prox, i + 1); S.aneis++; S.combo++; const pt = (curso.corpo === SOL ? 3 : 1) * (tem('x2') ? 2 : 1) * (1 + Math.floor(S.combo / 5)); S.pontos += pt; banner('ANEL +' + pt + (S.combo > 1 ? ' · combo ' + S.combo : ''));
-          if (S.aneis % 5 === 0) { const p = PODERES[Math.floor(Math.random() * PODERES.length)]; S.poderes = S.poderes.filter(x => x.id !== p.id); S.poderes.push({ id: p.id, nome: p.nome, resto: p.dur }); banner('PODER · ' + p.nome); } }
+        if (!a.got && a.s0 !== null && a.s0 * s <= 0 && rad < RR * esc) { a.got = true; curso.prox = Math.max(curso.prox, i + 1); S.aneis++; S.combo++; const pt = (curso.corpo === SOL ? 3 : 1) * (tem('x2') ? 2 : 1) * (1 + Math.floor(S.combo / 5)); S.pontos += pt; ev('anel'); banner('ANEL +' + pt + (S.combo > 1 ? ' · combo ' + S.combo : ''));
+          if (S.aneis % 5 === 0) { const p = PODERES[Math.floor(Math.random() * PODERES.length)]; S.poderes = S.poderes.filter(x => x.id !== p.id); S.poderes.push({ id: p.id, nome: p.nome, resto: p.dur }); ev('poder'); banner('PODER · ' + p.nome); } }
         a.s0 = s;
         if (a.got && i < curso.prox - 3) return;
         const open = curso.corpo !== SOL || a.vida > 0 && Math.sin(t * 1.6 + i) > -.3; const m = meshes[i]; if (!m || a.vida < -5 && !a.got) return;

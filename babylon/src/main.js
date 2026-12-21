@@ -14,6 +14,8 @@ import { criarJogo } from './jogo.js';
 import { criarProfundo } from './profundo.js';
 import { criarAlien } from './alien.js';
 import { criarPortais } from './portal.js';
+import { criarAudio } from './audio.js';
+import { criarAlertas } from './alertas.js';
 import { C, fmtKm, fmtLuz } from './config.js';
 import { criarPosicoes } from './corpos.js';
 
@@ -114,16 +116,26 @@ async function main() {
   });
   scene.meshes.forEach(m => { if (m !== ceu && m.renderingGroupId === 0) m.renderingGroupId = 1; });
 
-  const J = criarJogo(scene, mundo, alvos, SOL);
+  const AU = criarAudio(), AA = criarAlertas();
+  const J = criarJogo(scene, mundo, alvos, SOL, n => AU.ev(n));
   const PF = criarProfundo(scene, alvos, SOL), AL = criarAlien(scene, J.aviso), PT = criarPortais(scene, mundo, alvos, J.aviso);
   // ---------- câmera e voo ----------
   const cam = new UniversalCamera('cam', new Vector3(0, 4, -16), scene); cam.fov = 1.1; cam.minZ = 0.4; cam.maxZ = 4.5e5; cam.inputs.clear();
   const pos = { x: 0, y: C.terraR + 500, z: 0 };       // posição da nave em dupla precisão
   const q = Quaternion.RotationAxis(new Vector3(1, 0, 0), 0.42);
   let vel = 120, yawIn = 0, pitchIn = 0, rollIn = 0, dobra = false, piloto = false, iAlvo = alvos.indexOf(SOL);
+  let pausa = QS.get('menu') !== '0';
+  const elMenu = document.getElementById('menu');
+  const iniciar = () => { pausa = false; elMenu.style.display = 'none'; AU.iniciar(); };
+  elMenu.style.display = pausa ? 'flex' : 'none';
+  document.getElementById('jogar').onclick = iniciar;
+  document.querySelectorAll('#menu [data-q]').forEach(a => { a.onclick = () => { QS.set('q', a.dataset.q); QS.set('menu', '0'); location.search = QS.toString(); }; if (a.dataset.q === NIVEL) a.classList.add('on'); });
+  const melhor = +(localStorage.getItem('elyBabylonMelhor') || 0); document.getElementById('melhor').textContent = melhor ? 'Melhor: ' + melhor + ' pts' : '';
   const teclas = new Set();
   addEventListener('keydown', e => {
-    teclas.add(e.code);
+    teclas.add(e.code); AU.iniciar();
+    if (e.code === 'Escape' || e.code === 'KeyP') { pausa = !pausa; elMenu.style.display = pausa ? 'flex' : 'none'; }
+    if (e.code === 'KeyM') J.aviso(AU.alternarMudo() ? '🔇 Som desligado' : '🔊 Som ligado');
     if (e.code === 'KeyV') { cabine = !cabine; N.modo(cabine); cam.fov = cabine ? 1.25 : 1.1; cam.minZ = cabine ? 0.05 : 0.4; }
     if (e.code === 'KeyK') { relat = !relat; J.aviso(relat ? '⚛ Modo relativístico ligado (W acelera até 0,995 c)' : 'Modo relativístico desligado'); if (!relat) vel = 120; }
     if (e.code === 'KeyH') { dobra = !dobra; piloto = false; if (!dobra) vel = 120; }
@@ -153,7 +165,7 @@ async function main() {
   const P = new Vector3(), tmpV = new Vector3(), dir = new Vector3(), proj = Matrix.Identity();
   let tt = 0, nearest = null, nearAlt = 1e9;
   scene.onBeforeRenderObservable.add(() => {
-    const dt = Math.min(0.05, motor.getDeltaTime() / 1000); tt += dt;
+    const dt = pausa ? 0 : Math.min(0.05, motor.getDeltaTime() / 1000); tt += dt;
     const k = (a, b) => (teclas.has(a) ? 1 : 0) - (teclas.has(b) ? 1 : 0);
     q.toRotationMatrix(mat); Vector3.TransformNormalToRef(ZZ, mat, fwd); Vector3.TransformNormalToRef(YY, mat, up);
     // corpo mais próximo (por altitude de superfície)
@@ -182,15 +194,15 @@ async function main() {
     const mj = J.S.mult; pos.x += fwd.x * vel * mj * dt; pos.y += fwd.y * vel * mj * dt; pos.z += fwd.z * vel * mj * dt;
     // colisão com a superfície de qualquer corpo (inclui o Sol)
     const fg = PF.forca(pos); if (fg) { pos.x += fg.x * dt; pos.y += fg.y * dt; pos.z += fg.z * dt; }
-    for (const b of alvos) { if (b.deep && !b.solido) continue; const r = sub(pos, b.p), d = len(r); if (b.solido && d < b.R + 6) { pos.x = 0; pos.y = C.terraR + 3000; pos.z = 0; vel = 120; piloto = dobra = false; J.aviso('☄ Engolido pelo buraco negro! Reaparecendo na Terra'); continue; } if (d < b.R + 6) { const s = (b.R + 6) / d; pos.x = b.p.x + r.x * s; pos.y = b.p.y + r.y * s; pos.z = b.p.z + r.z * s; vel *= 0.98; } }
+    for (const b of alvos) { if (b.deep && !b.solido) continue; const r = sub(pos, b.p), d = len(r); if (b.solido && d < b.R + 6) { pos.x = 0; pos.y = C.terraR + 3000; pos.z = 0; vel = 120; piloto = dobra = false; AU.ev('engolido'); J.aviso('☄ Engolido pelo buraco negro! Reaparecendo na Terra'); continue; } if (d < b.R + 6) { const s = (b.R + 6) / d; pos.x = b.p.x + r.x * s; pos.y = b.p.y + r.y * s; pos.z = b.p.z + r.z * s; vel *= 0.98; } }
     nave.rotationQuaternion = q;
     if (cabine) { const o = N.OLHO, S = N.ESC, rx = Vector3.TransformNormal(new Vector3(o.x * S, o.y * S, o.z * S), mat); cam.position.copyFrom(rx); cam.upVector = up; cam.setTarget(rx.add(fwd.scale(20))); }
     else { cam.position.copyFromFloats(-fwd.x * 16 + up.x * 4.5, -fwd.y * 16 + up.y * 4.5, -fwd.z * 16 + up.z * 4.5); cam.upVector = up; cam.setTarget(fwd.scale(20)); }
     const vr = Vector3.TransformNormal(fwd, mat); void vr;
-    N.atualizar(tt, dt, { vel: vel > C.cLuz * 0.05 ? (vel / C.cLuz).toFixed(2) + ' c' : Math.round(vel) + ' u/s', alt: fmtKm(Math.max(0, nearAlt)), dobra, piloto, perigo: false, rol: rollIn, alvo: alvo.nome, dist: fmtKm(Math.max(0, altAl)), luz: fmtLuz(Math.max(0, altAl)), ax: 0, ay: 0 });
+    N.atualizar(tt, dt, { vel: vel > C.cLuz * 0.05 ? (vel / C.cLuz).toFixed(2) + ' c' : Math.round(vel) + ' u/s', alt: fmtKm(Math.max(0, nearAlt)), dobra, piloto, perigo: AA.estado.nivel === 2, rol: rollIn, alvo: alvo.nome, dist: fmtKm(Math.max(0, altAl)), luz: fmtLuz(Math.max(0, altAl)), ax: 0, ay: 0 });
     // luz do Sol visto da nave
     const rs = sub(mundo.sol, pos), ds = len(rs); sol.direction.copyFromFloats(-rs.x / ds, -rs.y / ds, -rs.z / ds);
-    if (PT.atualizar(dt, tt, pos)) flash = 1.2;
+    if (PT.atualizar(dt, tt, pos)) { flash = 1.2; AU.ev('portal'); }
     flash = Math.max(0, flash - dt); const wAlvo = (dobra || piloto && vel > 3e4) ? 1 : Math.min(1, flash); wv += (wAlvo - wv) * Math.min(1, 4 * dt);
     beta = relat && !dobra ? Math.min(.995, vel / C.cLuz) : 0; gama = 1 / Math.sqrt(1 - beta * beta);
     const quer = beta > .01 || wv > .01; if (quer !== ppOn) { ppOn = quer; if (quer) cam.attachPostProcess(ppR); else cam.detachPostProcess(ppR); }
@@ -217,6 +229,11 @@ async function main() {
     cr = Math.min(1, cr); cg = Math.min(1, cg); cb = Math.min(1, cb);
     scene.clearColor = new Color4(cr, cg, cb, 1); skyV.copyFromFloats(cr, cg, cb); mCeu.setFloat('uVis', vis);
     chamas.forEach(ps => { ps.emitRate = 80 + Math.min(1, vel / 400) * 200; });
+    AA.atualizar(dt, alvos, pos, vel, nearest, nearAlt, n => { AU.ev('alerta'); if (navigator.vibrate) navigator.vibrate(n === 2 ? [120, 60, 120] : 60); });
+    const tr = AA.tremor(teclas.has('ShiftLeft') || J.S.mult > 1 ? 1 : 0); if (tr > .01) cam.position.addInPlace(new Vector3((Math.random() - .5) * tr, (Math.random() - .5) * tr, (Math.random() - .5) * tr).scale(cabine ? .15 : .5));
+    const atmE = nearest.atm ? clamp(1 - Math.max(0, nearAlt) / nearest.atm[0], 0, 1) * nearest.atm[1] : 0;
+    AU.atualizar(dt, { vel, atm: atmE, empuxo: clamp(vel / 400, 0, 2) * (pausa ? 0 : 1), turb: AA.estado.turb, rad: AA.estado.rad, nivel: AA.estado.nivel, cabine, dobra: wv, relat: beta });
+    if (J.S.pontos > melhor && tt % 5 < dt) localStorage.setItem('elyBabylonMelhor', J.S.pontos);
     // HUD + radar (rótulos projetados na tela)
     const c = vel / C.cLuz;
     elV.textContent = relat && beta > .01 ? beta.toFixed(3) + ' c · γ ' + gama.toFixed(2) : vel > C.cLuz * 0.05 ? c.toFixed(c < 10 ? 2 : 0) + ' c' : Math.round(vel);
@@ -235,6 +252,6 @@ async function main() {
     });
   });
   motor.runRenderLoop(() => scene.render());
-  window.ELY = { PT, J, AL, PF, motor, scene, pos, q, cam, NIVEL, api, mundo, alvos, set alvo(i) { iAlvo = i; }, set vel(v) { vel = v; }, get nearest() { return nearest; }, get piloto() { return piloto; }, set piloto(v) { piloto = v; } };
+  window.ELY = { AU, AA, PT, J, AL, PF, motor, scene, pos, q, cam, NIVEL, api, mundo, alvos, set alvo(i) { iAlvo = i; }, set vel(v) { vel = v; }, get nearest() { return nearest; }, get piloto() { return piloto; }, set piloto(v) { piloto = v; } };
 }
 main();
