@@ -23,7 +23,7 @@ const Cena = (() => {
   const prRetro = () => Math.min(1, RETRO_H / Math.max(1, Math.round(window.visualViewport?.height || innerHeight)));
   const prMax = retro ? prRetro() : ultra ? Math.min(2, Math.max(dpr, 1.5)) : cru ? Math.min(dpr, .85) : Math.min(dpr, 1.5); // desempenho: abaixo de 1× (imagem um pouco mais macia, bem mais leve) // ultra: até 2× (supersampling numa tela comum)
   ren.setPixelRatio(retro ? prMax : Math.min(prMax, coarse ? 1 : 1.5));
-  if (retro) ren.domElement.style.imageRendering = 'pixelated'; // celular começa leve; a resolução adaptativa sobe se sobrar
+  if (retro) ren.domElement.style.imageRendering = 'pixelated'; if (retro) document.body.classList.add('retro'); // HUD combina: fontes monoespaçadas, cantos retos, sombras duras // celular começa leve; a resolução adaptativa sobe se sobrar
   const aniso = ultra ? ren.capabilities.getMaxAnisotropy() : 4; // filtro de textura (nitidez vista de lado)
   const viewport = () => ({ w: Math.round(window.visualViewport?.width || innerWidth), h: Math.round(window.visualViewport?.height || innerHeight) });
   const vp = viewport();

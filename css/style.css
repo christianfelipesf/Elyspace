@@ -170,3 +170,17 @@ body.cena > *:not(canvas):not(#cenaUI):not(#flash):not(script){opacity:0!importa
 
 /* efeito Doppler na dobra: azul no centro (à frente), vermelho nas bordas (atrás) */
 #dopp{position:fixed;inset:0;pointer-events:none;z-index:2;opacity:0;mix-blend-mode:screen;background:radial-gradient(ellipse at center,rgba(110,170,255,.35) 0%,rgba(110,170,255,.14) 22%,rgba(0,0,0,0) 52%,rgba(255,80,50,.12) 85%,rgba(255,70,40,.28) 100%)}
+
+/* ===== MODO RETRÔ: HUD em estilo pixel art ===== */
+body.retro,body.retro *{font-family:"Courier New",ui-monospace,Menlo,Consolas,monospace !important;-webkit-font-smoothing:none;font-smooth:never;text-rendering:optimizeSpeed;letter-spacing:0}
+body.retro *{border-radius:0 !important;backdrop-filter:none !important;-webkit-backdrop-filter:none !important;text-shadow:1px 1px 0 #000 !important}
+body.retro #hud>div,body.retro #rank,body.retro #boost,body.retro #alerta,body.retro #cfg,body.retro .fchip,body.retro .rmk b,body.retro #tempo,body.retro #pausa>*{background:#0a1024 !important;border:2px solid #cfe4ff !important;box-shadow:3px 3px 0 #000 !important}
+body.retro .rmk i{background:#0a1024 !important;border:2px solid var(--c) !important;box-shadow:2px 2px 0 #000 !important}
+body.retro .rmk b{border-color:var(--c) !important}
+body.retro .tbtn,body.retro button{border:2px solid #cfe4ff !important;background:#16264d !important;box-shadow:2px 2px 0 #000 !important;font-weight:700}
+body.retro .tbtn:active,body.retro button:active{box-shadow:none !important;transform:translate(2px,2px)}
+body.retro #alerta.n0{border-color:#51ff9a !important}
+body.retro #alerta.n1{border-color:#ffb040 !important}
+body.retro #alerta.n2{border-color:#ff5a4a !important;animation:alPisca .5s steps(2) infinite}
+body.retro #hud .n{font-weight:700}
+body.retro #radar,body.retro #hud{image-rendering:pixelated}
