@@ -1,8 +1,0 @@
-{
-  "name": "elyspace-babylon",
-  "private": true,
-  "description": "Port do Elyspace para Babylon.js (WebGPU com WebGL como alternativa) — fatia vertical",
-  "scripts": { "build": "esbuild src/main.js --bundle --minify --format=iife --outfile=dist/game.js" },
-  "dependencies": { "@babylonjs/core": "^7.30.0" },
-  "devDependencies": { "esbuild": "^0.21.0" }
-}
