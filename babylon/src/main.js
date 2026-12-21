@@ -1,101 +1,25 @@
-// Elyspace — port para Babylon.js (fatia vertical): WebGPU quando existe, senão WebGL2.
-// Reaproveita as ideias do jogo em Three.js: planeta procedural, halo de atmosfera, céu estrelado, Sol, nave com voo arcade,
-// e os níveis de gráfico (?q=retro | desempenho | medio | ultra).
+// Elyspace — port para Babylon.js: WebGPU quando existe, senão WebGL2.
+// Item 1 do roteiro: escala de mundo, origem flutuante e Sistema Solar real (Sol, 11 corpos, anel de Saturno, radar, dobra, piloto automático).
+// Origem flutuante: posições do mundo são números JS (dupla precisão); a nave e a câmera ficam SEMPRE na origem e cada corpo é
+// colocado em (posição do corpo − posição da nave). Corpos além de LIM viram "impostores" (mesma direção e tamanho angular, mais perto).
 import '@babylonjs/core/Engines/WebGPU/Extensions';
 import {
-  Engine, WebGPUEngine, Scene, Vector3, Color3, Color4, Quaternion, Matrix, MeshBuilder, ShaderMaterial, Effect, PostProcess,
-  StandardMaterial, PBRMaterial, TransformNode, UniversalCamera, DirectionalLight, HemisphericLight, GlowLayer, DefaultRenderingPipeline,
-  DynamicTexture, ParticleSystem, Constants, Texture,
+  Engine, WebGPUEngine, Scene, Vector3, Color3, Color4, Quaternion, Matrix, MeshBuilder, ShaderMaterial, PostProcess,
+  PBRMaterial, TransformNode, UniversalCamera, DirectionalLight, HemisphericLight, DefaultRenderingPipeline,
+  DynamicTexture, ParticleSystem, Constants, Texture, Mesh,
 } from '@babylonjs/core';
+import './shaders.js';
+import { C, fmtKm, fmtLuz } from './config.js';
+import { criarPosicoes } from './corpos.js';
 
-const Q = new URLSearchParams(location.search).get('q') || 'medio';
-const API = new URLSearchParams(location.search).get('api'); // ?api=webgl força o WebGL2
+const QS = new URLSearchParams(location.search);
+const Q = QS.get('q') || 'medio';
+const API = QS.get('api'); // ?api=webgl força o WebGL2
 const NIVEL = ['retro', 'desempenho', 'medio', 'ultra'].includes(Q) ? Q : 'medio';
-const R = 2400;                       // raio da Terra (mesma escala do jogo original)
-const SUN_DIR = new Vector3(0.55, 0.25, 0.8).normalize();
 
-// ---------- shaders (GLSL; no WebGPU o Babylon converte para WGSL sozinho) ----------
-Effect.ShadersStore['planetaVertexShader'] = `
-precision highp float;
-attribute vec3 position; attribute vec3 normal;
-uniform mat4 world; uniform mat4 worldViewProjection;
-varying vec3 vP; varying vec3 vNw; varying vec3 vW;
-void main(){ vP=normalize(position); vNw=normalize(mat3(world)*normal); vec4 w=world*vec4(position,1.); vW=w.xyz; gl_Position=worldViewProjection*vec4(position,1.); }`;
-Effect.ShadersStore['planetaFragmentShader'] = `
-precision highp float;
-varying vec3 vP; varying vec3 vNw; varying vec3 vW;
-uniform vec3 uSun; uniform vec3 cameraPosition; uniform float uT; uniform float uAlt;
-float h3(vec3 p){ return fract(sin(dot(p,vec3(127.1,311.7,74.7)))*43758.5453); }
-float n3(vec3 p){ vec3 i=floor(p),f=fract(p); f=f*f*(3.-2.*f);
-  return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),
-             mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z); }
-float fbm(vec3 p){ return n3(p)*.5+n3(p*2.1)*.25+n3(p*4.3)*.125+n3(p*8.7)*.0625; }
-void main(){
-  vec3 n=normalize(vP); float h=fbm(n*3.2);
-  float land=smoothstep(.5,.54,h);
-  vec3 sea=mix(vec3(.01,.06,.25),vec3(.04,.22,.5),smoothstep(.2,.5,h));
-  vec3 grass=mix(vec3(.08,.36,.1),vec3(.42,.36,.25),smoothstep(.58,.78,h));
-  vec3 col=mix(sea,grass,land);
-  col=mix(col,vec3(.92,.95,1.),smoothstep(.82,.95,abs(n.y)));                 // gelo nos polos
-  float nuv=fbm(n*5.+uT*.004); col=mix(col,vec3(1.),smoothstep(.52,.72,nuv)*.85*clamp(uAlt/700.,0.,1.));   // nuvens
-  float perto=1.-clamp(uAlt/900.,0.,1.); // voo baixo: relevo fino no chão (a malha do planeta é lisa)
-  float det=n3(n*2400.*1.2)*.5+n3(n*2400.*4.)*.3+n3(n*2400.*14.)*.2; col*=mix(1.,.65+.7*det,perto);
-  vec3 N=normalize(vNw), L=normalize(uSun), V=normalize(cameraPosition-vW);
-  float nl=dot(N,L), l=clamp(nl*1.25+.08,0.,1.);
-  float spec=pow(max(dot(reflect(-L,N),V),0.),120.)*(1.-land)*.45*clamp(uAlt/900.,0.,1.);
-  vec3 night=vec3(.01,.012,.03)+vec3(1.,.8,.4)*land*step(.62,h3(floor(n*260.)))*.35*smoothstep(.1,-.2,nl); // luzes de cidade
-  gl_FragColor=vec4(col*l+night+spec*vec3(1.,.95,.85),1.);
-}`;
-Effect.ShadersStore['atmoVertexShader'] = `
-precision highp float;
-attribute vec3 position; attribute vec3 normal; uniform mat4 world; uniform mat4 worldViewProjection;
-varying vec3 vNw; varying vec3 vW;
-void main(){ vNw=normalize(mat3(world)*normal); vec4 w=world*vec4(position,1.); vW=w.xyz; gl_Position=worldViewProjection*vec4(position,1.); }`;
-Effect.ShadersStore['atmoFragmentShader'] = `
-precision highp float;
-varying vec3 vNw; varying vec3 vW; uniform vec3 uSun; uniform vec3 cameraPosition; uniform float uVis;
-void main(){
-  vec3 N=normalize(vNw), V=normalize(cameraPosition-vW);
-  float rim=1.-abs(dot(N,V)); float l=clamp(dot(N,normalize(uSun))*1.2+.45,0.,1.);
-  float a=pow(rim,3.2)*uVis*(.25+.9*l);
-  vec3 c=mix(vec3(.25,.55,1.),vec3(1.,.55,.3),exp(-pow(dot(N,normalize(uSun))*3.5,2.))*.5);
-  gl_FragColor=vec4(c*a,a);
-}`;
-Effect.ShadersStore['estrelasVertexShader'] = `
-precision highp float;
-attribute vec3 position; uniform mat4 worldViewProjection; varying vec3 vP;
-void main(){ vP=position; gl_Position=worldViewProjection*vec4(position,1.); }`;
-Effect.ShadersStore['estrelasFragmentShader'] = `
-precision highp float;
-varying vec3 vP; uniform float uVis; uniform vec3 uBg;
-float h1(vec3 p){ return fract(sin(dot(p,vec3(12.9898,78.233,37.719)))*43758.5453); }
-float n3(vec3 p){ vec3 i=floor(p),f=fract(p); f=f*f*(3.-2.*f);
-  return mix(mix(mix(h1(i),h1(i+vec3(1,0,0)),f.x),mix(h1(i+vec3(0,1,0)),h1(i+vec3(1,1,0)),f.x),f.y),
-             mix(mix(h1(i+vec3(0,0,1)),h1(i+vec3(1,0,1)),f.x),mix(h1(i+vec3(0,1,1)),h1(i+vec3(1,1,1)),f.x),f.y),f.z); }
-vec3 camada(vec3 d,float esc,float lim){
-  vec3 p=d*esc, id=floor(p), f=fract(p)-.5; float r=h1(id);
-  vec3 off=(vec3(h1(id+1.7),h1(id+2.9),h1(id+4.1))-.5)*.7;
-  float s=step(lim,r)*smoothstep(.16,.0,length(f-off));
-  float t=h1(id+9.3); vec3 tint=mix(vec3(.7,.8,1.),vec3(1.,.85,.65),t);
-  return tint*s*(.5+1.2*h1(id+5.5)); }
-void main(){
-  vec3 d=normalize(vP);
-  vec3 c=camada(d,90.,.93)+camada(d,170.,.955)+camada(d,320.,.97);
-  float band=exp(-pow(d.y*2.4+.25*sin(d.x*3.+d.z*2.),2.)); float nb=n3(d*6.)*.6+n3(d*14.)*.4; // Via Láctea
-  c+=vec3(.55,.5,.7)*band*nb*.16;
-  gl_FragColor=vec4(uBg+c*uVis,1.); // a esfera pinta o céu inteiro: cor do ar + estrelas (sem depender de mistura)
-}`;
-Effect.ShadersStore['retroFragmentShader'] = `
-precision highp float;
-varying vec2 vUV; uniform sampler2D textureSampler;
-void main(){ vec3 c=texture2D(textureSampler,vUV).rgb; float l=dot(c,vec3(.299,.587,.114)); c=mix(vec3(l),c,1.18);
-  c=clamp(floor(c*31.+.5)/31.,0.,1.); gl_FragColor=vec4(c,1.); }`; // cor de 15 bits (estilo Super Nintendo)
-
-// ---------- motor: WebGPU se existir, senão WebGL2 ----------
 async function criarMotor(canvas) {
   let motor = null, api = 'WebGL2';
   try {
-    // WebGPU só se o navegador entregar um adaptador de verdade (navigator.gpu existir não basta)
     const adaptador = navigator.gpu && API !== 'webgl' ? await navigator.gpu.requestAdapter().catch(() => null) : null;
     const dispositivo = adaptador ? await adaptador.requestDevice().catch(() => null) : null; if (dispositivo) dispositivo.destroy();
     if (dispositivo && await WebGPUEngine.IsSupportedAsync) {
@@ -106,64 +30,80 @@ async function criarMotor(canvas) {
   return { motor, api };
 }
 
+const sub = (a, b) => ({ x: a.x - b.x, y: a.y - b.y, z: a.z - b.z });
+const len = v => Math.hypot(v.x, v.y, v.z);
+const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+
 async function main() {
   const canvas = document.getElementById('c');
   const { motor, api } = await criarMotor(canvas);
-  // resolução interna por nível (retro: 224 linhas, como o Super Nintendo)
   const alturaCss = () => canvas.clientHeight || innerHeight;
   const aplicarEscala = () => {
     const dpr = devicePixelRatio || 1;
-    const lvl = NIVEL === 'retro' ? Math.max(1, alturaCss() / 224) : NIVEL === 'desempenho' ? 1.4 : NIVEL === 'ultra' ? 1 / Math.min(2, dpr) : 1 / Math.min(1.5, dpr);
-    motor.setHardwareScalingLevel(lvl);
+    motor.setHardwareScalingLevel(NIVEL === 'retro' ? Math.max(1, alturaCss() / 224) : NIVEL === 'desempenho' ? 1.4 : NIVEL === 'ultra' ? 1 / Math.min(2, dpr) : 1 / Math.min(1.5, dpr));
   };
   aplicarEscala(); addEventListener('resize', () => { motor.resize(); aplicarEscala(); });
   if (NIVEL === 'retro') canvas.style.imageRendering = 'pixelated';
   document.body.dataset.q = NIVEL;
 
-  const scene = new Scene(motor); scene.clearColor = new Color4(0.01, 0.01, 0.03, 1);
-  scene.skipPointerMovePicking = true; scene.autoClear = true;
+  const scene = new Scene(motor); scene.clearColor = new Color4(0.01, 0.01, 0.03, 1); scene.skipPointerMovePicking = true;
+  const mundo = criarPosicoes();                       // Terra na origem, em dupla precisão
+  const alvos = mundo.corpos.slice();
+  const SOL = { nome: 'Sol', R: C.solR, p: mundo.sol, cor: '#ffd27a', tipo: -1 }; alvos.push(SOL);
 
-  // luz: Sol direcional + fraca ambiente azulada (lado escuro legível)
-  const sol = new DirectionalLight('sol', SUN_DIR.scale(-1), scene); sol.intensity = 2.2;
+  const sol = new DirectionalLight('sol', new Vector3(0, 0, -1), scene); sol.intensity = 2.2;
   const amb = new HemisphericLight('amb', new Vector3(0, 1, 0), scene); amb.intensity = 0.25; amb.groundColor = new Color3(0.05, 0.06, 0.12);
 
-  // céu estrelado
-  const ceu = MeshBuilder.CreateSphere('ceu', { diameter: 9e4, segments: 24, sideOrientation: 1 }, scene);
+  // céu estrelado (grupo 0: desenhado antes; os demais vêm no grupo 1, depois de limpar a profundidade)
+  const ceu = MeshBuilder.CreateSphere('ceu', { diameter: 9e4, segments: 24, sideOrientation: Mesh.BACKSIDE }, scene);
   const mCeu = new ShaderMaterial('ceu', scene, 'estrelas', { attributes: ['position'], uniforms: ['worldViewProjection', 'uVis', 'uBg'] });
-  mCeu.backFaceCulling = false; mCeu.setFloat('uVis', 1); mCeu.disableDepthWrite = true;
-  ceu.material = mCeu; ceu.infiniteDistance = true; ceu.isPickable = false; ceu.renderingGroupId = 0; ceu.alphaIndex = -1;
+  const skyV = new Vector3(0.01, 0.012, 0.03); mCeu.setVector3('uBg', skyV); mCeu.backFaceCulling = false; mCeu.setFloat('uVis', 1); mCeu.disableDepthWrite = true;
+  ceu.material = mCeu; ceu.infiniteDistance = true; ceu.isPickable = false; ceu.renderingGroupId = 0;
 
-  // planeta + atmosfera
-  const terra = MeshBuilder.CreateSphere('terra', { diameter: R * 2, segments: NIVEL === 'desempenho' || NIVEL === 'retro' ? 48 : 96 }, scene);
-  const mT = new ShaderMaterial('terra', scene, 'planeta', { attributes: ['position', 'normal'], uniforms: ['world', 'worldViewProjection', 'uSun', 'cameraPosition', 'uT', 'uAlt'] });
-  mT.setVector3('uSun', SUN_DIR); terra.material = mT;
-  const atmo = MeshBuilder.CreateSphere('atmo', { diameter: R * 2.16, segments: 64 }, scene);
-  const mA = new ShaderMaterial('atmo', scene, 'atmo', { attributes: ['position', 'normal'], uniforms: ['world', 'worldViewProjection', 'uSun', 'cameraPosition', 'uVis'],
-    needAlphaBlending: true });
-  mA.setVector3('uSun', SUN_DIR); mA.setFloat('uVis', 1); mA.alphaMode = Constants.ALPHA_ADD; mA.backFaceCulling = false; mA.disableDepthWrite = true;
-  atmo.material = mA; atmo.isPickable = false; atmo.renderingGroupId = 0;
+  // ---------- corpos ----------
+  const seg = NIVEL === 'desempenho' || NIVEL === 'retro' ? 40 : 72;
+  const planetaUnif = ['world', 'worldViewProjection', 'uSun', 'uA', 'uB', 'uC', 'uTipo', 'uSeed', 'uAlt', 'uT', 'uR'];
+  const filhoDe = [];
+  const novo = (m, g = 1) => { m.renderingGroupId = g; m.isPickable = false; m.alwaysSelectAsActiveMesh = true; return m; };
+  for (const b of mundo.corpos) {
+    b.mesh = novo(MeshBuilder.CreateSphere(b.nome, { diameter: 2, segments: b.centro ? 96 : seg }, scene));
+    const m = new ShaderMaterial(b.nome, scene, 'planeta', { attributes: ['position', 'normal'], uniforms: planetaUnif });
+    m.setVector3('uA', Vector3.FromArray(b.A || [0, 0, 0])); m.setVector3('uB', Vector3.FromArray(b.B || [1, 1, 1])); m.setVector3('uC', Vector3.FromArray(b.C || [1, 1, 1]));
+    m.setFloat('uTipo', b.tipo); m.setFloat('uSeed', mundo.corpos.indexOf(b) * 1.7); m.setFloat('uR', b.R); m.setFloat('uT', 0); m.setFloat('uAlt', 1e6);
+    b.sunV = new Vector3(0, 0, 1); m.setVector3('uSun', b.sunV); b.mat = m; b.mesh.material = m;
+    if (b.atm) {
+      b.ma = novo(MeshBuilder.CreateSphere(b.nome + '_atm', { diameter: 2, segments: 48 }, scene));
+      const a = new ShaderMaterial(b.nome + '_atm', scene, 'atmo', { attributes: ['position', 'normal'], uniforms: ['world', 'worldViewProjection', 'uSun', 'uVis', 'uCor'], needAlphaBlending: true });
+      a.setVector3('uCor', Vector3.FromArray(b.atm[2])); a.setFloat('uVis', b.atm[1]); a.setVector3('uSun', b.sunV);
+      a.alphaMode = Constants.ALPHA_ADD; a.backFaceCulling = false; a.disableDepthWrite = true; b.ma.material = a; b.matA = a;
+    }
+    if (b.anel) {
+      b.mr = novo(MeshBuilder.CreateDisc(b.nome + '_anel', { radius: 1, tessellation: 96 }, scene));
+      const r = new ShaderMaterial(b.nome + '_anel', scene, 'anel', { attributes: ['position'], uniforms: ['worldViewProjection', 'uIn', 'uCor'], needAlphaBlending: true });
+      r.setFloat('uIn', b.anel[0] / b.anel[1]); r.setVector3('uCor', new Vector3(0.86, 0.78, 0.6)); r.backFaceCulling = false; r.disableDepthWrite = true; b.mr.material = r;
+      b.mr.rotationQuaternion = Quaternion.RotationYawPitchRoll(0.3, Math.PI / 2 + 0.45, 0);
+    }
+  }
+  // Sol
+  SOL.mesh = novo(MeshBuilder.CreateSphere('Sol', { diameter: 2, segments: 48 }, scene));
+  const mSol = new ShaderMaterial('sol', scene, 'sol', { attributes: ['position', 'normal'], uniforms: ['world', 'worldViewProjection', 'uT'] }); SOL.mesh.material = mSol;
+  SOL.corona = novo(MeshBuilder.CreatePlane('corona', { size: 2 }, scene)); SOL.corona.billboardMode = Mesh.BILLBOARDMODE_ALL;
+  const mCor = new ShaderMaterial('corona', scene, 'corona', { attributes: ['position', 'uv'], uniforms: ['worldViewProjection', 'uCor', 'uK'], needAlphaBlending: true });
+  mCor.setVector3('uCor', new Vector3(1, 0.8, 0.45)); mCor.setFloat('uK', 0.9); mCor.alphaMode = Constants.ALPHA_ADD; mCor.backFaceCulling = false; mCor.disableDepthWrite = true; SOL.corona.material = mCor;
 
-  // Sol visível
-  const solMesh = MeshBuilder.CreateSphere('solMesh', { diameter: 1400, segments: 24 }, scene);
-  const mS = new StandardMaterial('solMat', scene); mS.emissiveColor = new Color3(1, 0.92, 0.7); mS.disableLighting = true; solMesh.material = mS;
-  solMesh.position = SUN_DIR.scale(60000); solMesh.isPickable = false;
-
-  // ---------- nave ----------
+  // ---------- nave (sempre na origem) ----------
   const nave = new TransformNode('nave', scene);
   const casco = new PBRMaterial('casco', scene); casco.albedoColor = new Color3(0.18, 0.32, 0.65); casco.metallic = 0.85; casco.roughness = 0.28;
   const painel = new PBRMaterial('painel', scene); painel.albedoColor = new Color3(0.08, 0.14, 0.32); painel.metallic = 0.7; painel.roughness = 0.2;
   const vidro = new PBRMaterial('vidro', scene); vidro.albedoColor = new Color3(0.5, 0.85, 1); vidro.metallic = 0.1; vidro.roughness = 0.04; vidro.alpha = 0.7;
   const fus = MeshBuilder.CreateCylinder('fus', { diameterTop: 0.1, diameterBottom: 1.8, height: 8, tessellation: 28 }, scene);
-  fus.rotation.x = Math.PI / 2; fus.parent = nave; fus.material = casco;      // nariz para +Z
+  fus.rotation.x = Math.PI / 2; fus.parent = nave; fus.material = casco;
   const asaE = MeshBuilder.CreateBox('asaE', { width: 7, height: 0.14, depth: 3.2 }, scene); asaE.position.set(-4.1, 0, -1.6); asaE.rotation.z = 0.05; asaE.parent = nave; asaE.material = painel;
   const asaD = asaE.clone('asaD'); asaD.position.x = 4.1; asaD.rotation.z = -0.05; asaD.parent = nave;
   const deriva = MeshBuilder.CreateBox('deriva', { width: 0.14, height: 1.8, depth: 1.8 }, scene); deriva.position.set(0, 1.1, -3.2); deriva.parent = nave; deriva.material = painel;
   const cup = MeshBuilder.CreateSphere('cup', { diameter: 1.1, segments: 16 }, scene); cup.scaling.set(0.9, 0.6, 1.7); cup.position.set(0, 0.55, 0.6); cup.parent = nave; cup.material = vidro;
   const motores = [];
-  for (const x of [-0.9, 0.9]) {
-    const m = MeshBuilder.CreateCylinder('mot', { diameter: 0.8, height: 1.6, tessellation: 16 }, scene); m.rotation.x = Math.PI / 2; m.position.set(x, -0.1, -3.4); m.parent = nave; m.material = painel; motores.push(m);
-  }
-  // chama dos motores (partículas)
+  for (const x of [-0.9, 0.9]) { const m = MeshBuilder.CreateCylinder('mot', { diameter: 0.8, height: 1.6, tessellation: 16 }, scene); m.rotation.x = Math.PI / 2; m.position.set(x, -0.1, -3.4); m.parent = nave; m.material = painel; motores.push(m); }
   const tx = new DynamicTexture('brilho', 64, scene, false); { const c = tx.getContext(); const g = c.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.4, 'rgba(255,200,120,.5)'); g.addColorStop(1, 'rgba(255,120,40,0)'); c.fillStyle = g; c.fillRect(0, 0, 64, 64); tx.update(); }
   const chamas = motores.map((m, i) => {
     const ps = new ParticleSystem('chama' + i, NIVEL === 'desempenho' || NIVEL === 'retro' ? 80 : 240, scene); ps.particleTexture = tx; ps.emitter = m;
@@ -171,58 +111,112 @@ async function main() {
     ps.color1 = new Color4(1, 0.9, 0.6, 1); ps.color2 = new Color4(1, 0.45, 0.15, 1); ps.colorDead = new Color4(0.3, 0.1, 0.05, 0);
     ps.minSize = 0.5; ps.maxSize = 1.1; ps.minLifeTime = 0.12; ps.maxLifeTime = 0.3; ps.emitRate = 160; ps.blendMode = ParticleSystem.BLENDMODE_ADD;
     ps.direction1 = new Vector3(-0.1, -1, -0.1); ps.direction2 = new Vector3(0.1, -1, 0.1); ps.minEmitPower = 6; ps.maxEmitPower = 12; ps.updateSpeed = 0.02;
-    ps.isLocal = false; ps.start(); return ps;
+    ps.isLocal = false; ps.renderingGroupId = 1; ps.start(); return ps;
   });
+  scene.meshes.forEach(m => { if (m !== ceu && m.renderingGroupId === 0) m.renderingGroupId = 1; });
 
-  // ---------- câmera e voo arcade ----------
-  const cam = new UniversalCamera('cam', new Vector3(0, R + 700, -30), scene); cam.fov = 1.1; cam.minZ = 0.3; cam.maxZ = 2e5; cam.inputs.clear();
-  const pos = new Vector3(0, R + 500, 0), q = Quaternion.RotationAxis(new Vector3(1, 0, 0), 0.42); // começa a 500 m, proa levemente para baixo
-  let vel = 120, yawIn = 0, pitchIn = 0, rollIn = 0, acel = 0;
-  const teclas = new Set(); addEventListener('keydown', e => teclas.add(e.code)); addEventListener('keyup', e => teclas.delete(e.code));
-  let ptr = { x: 0, y: 0, on: false };
+  // ---------- câmera e voo ----------
+  const cam = new UniversalCamera('cam', new Vector3(0, 4, -16), scene); cam.fov = 1.1; cam.minZ = 0.4; cam.maxZ = 4.5e5; cam.inputs.clear();
+  const pos = { x: 0, y: C.terraR + 500, z: 0 };       // posição da nave em dupla precisão
+  const q = Quaternion.RotationAxis(new Vector3(1, 0, 0), 0.42);
+  let vel = 120, yawIn = 0, pitchIn = 0, rollIn = 0, dobra = false, piloto = false, iAlvo = alvos.length - 1;
+  const teclas = new Set();
+  addEventListener('keydown', e => {
+    teclas.add(e.code);
+    if (e.code === 'KeyH') { dobra = !dobra; piloto = false; if (!dobra) vel = 120; }
+    if (e.code === 'Tab') { e.preventDefault(); iAlvo = (iAlvo + 1) % alvos.length; }
+    if (e.code === 'KeyG') { piloto = !piloto; dobra = false; if (!piloto) vel = 120; }
+  });
+  addEventListener('keyup', e => teclas.delete(e.code));
+  const ptr = { x: 0, y: 0, on: false };
   canvas.addEventListener('pointerdown', e => { ptr.on = true; canvas.setPointerCapture(e.pointerId); });
   canvas.addEventListener('pointerup', () => { ptr.on = false; ptr.x = ptr.y = 0; });
-  canvas.addEventListener('pointermove', e => { if (!ptr.on && e.pointerType === 'mouse') { ptr.x = (e.clientX / innerWidth - 0.5) * 2; ptr.y = (e.clientY / innerHeight - 0.5) * 2; return; } if (ptr.on) { ptr.x = (e.clientX / innerWidth - 0.5) * 2; ptr.y = (e.clientY / innerHeight - 0.5) * 2; } });
-  const elV = document.getElementById('v'), elA = document.getElementById('a'), elQ = document.getElementById('q');
+  canvas.addEventListener('pointermove', e => { if (ptr.on || e.pointerType === 'mouse') { ptr.x = (e.clientX / innerWidth - 0.5) * 2; ptr.y = (e.clientY / innerHeight - 0.5) * 2; } });
+  const elV = document.getElementById('v'), elA = document.getElementById('a'), elQ = document.getElementById('q'), elAlvo = document.getElementById('alvo'), elRadar = document.getElementById('radar');
   elQ.textContent = `${api} · ${NIVEL}`;
+  const rotulos = alvos.map(b => { const d = document.createElement('div'); d.className = 'rl'; d.style.color = b.cor; elRadar.appendChild(d); return d; });
 
-  // pós-processamento por nível
   if (NIVEL === 'retro') { new PostProcess('retro', 'retro', [], null, 1, cam, Texture.NEAREST_SAMPLINGMODE, motor); }
   else if (NIVEL === 'ultra') {
     const pipe = new DefaultRenderingPipeline('pipe', true, scene, [cam]); pipe.bloomEnabled = true; pipe.bloomThreshold = 0.8; pipe.bloomWeight = 0.5; pipe.bloomKernel = 48; pipe.fxaaEnabled = true;
     pipe.imageProcessingEnabled = true; pipe.imageProcessing.toneMappingEnabled = true; pipe.imageProcessing.exposure = 0.8; pipe.imageProcessing.contrast = 1.15;
   }
 
-  const fwd = new Vector3(), up = new Vector3(), tmpQ = new Quaternion(), m = new Matrix();
-  let t0 = performance.now(), tt = 0;
+  const fwd = new Vector3(), up = new Vector3(), tmpQ = new Quaternion(), mat = new Matrix(), ZZ = new Vector3(0, 0, 1), YY = new Vector3(0, 1, 0), XX = new Vector3(1, 0, 0);
+  const P = new Vector3(), tmpV = new Vector3(), dir = new Vector3(), proj = Matrix.Identity();
+  let tt = 0, nearest = null, nearAlt = 1e9;
   scene.onBeforeRenderObservable.add(() => {
     const dt = Math.min(0.05, motor.getDeltaTime() / 1000); tt += dt;
-    // entrada: mouse/toque governam proa; A/D rolam; W/S aceleram
     const k = (a, b) => (teclas.has(a) ? 1 : 0) - (teclas.has(b) ? 1 : 0);
-    yawIn += ((ptr.x * 1.2 + 0) - yawIn) * Math.min(1, 4 * dt); pitchIn += ((ptr.y * 1.0) - pitchIn) * Math.min(1, 4 * dt); rollIn += (k('KeyD', 'KeyA') - rollIn) * Math.min(1, 5 * dt);
-    acel = k('KeyW', 'KeyS') + (teclas.has('ShiftLeft') ? 2 : 0);
-    vel = Math.max(40, Math.min(900, vel + acel * 160 * dt)); if (!acel) vel += (120 - vel) * Math.min(1, 0.4 * dt);
-    // gira em torno dos eixos locais da nave
-    Quaternion.RotationAxisToRef(new Vector3(0, 1, 0), yawIn * 1.1 * dt, tmpQ); q.multiplyInPlace(tmpQ);
-    Quaternion.RotationAxisToRef(new Vector3(1, 0, 0), pitchIn * 0.9 * dt, tmpQ); q.multiplyInPlace(tmpQ);
-    Quaternion.RotationAxisToRef(new Vector3(0, 0, 1), -rollIn * 1.4 * dt, tmpQ); q.multiplyInPlace(tmpQ); q.normalize();
-    q.toRotationMatrix(m); Vector3.TransformNormalToRef(new Vector3(0, 0, 1), m, fwd); Vector3.TransformNormalToRef(new Vector3(0, 1, 0), m, up);
-    pos.addInPlace(fwd.scale(vel * dt));
-    // superfície: não atravessa o planeta
-    const d = pos.length(), alt = d - R;
-    if (alt < 6) { pos.scaleInPlace((R + 6) / d); vel *= 0.98; }
-    nave.position.copyFrom(pos); nave.rotationQuaternion = q;
-    // câmera atrás e acima
-    const alvoCam = pos.subtract(fwd.scale(16)).addInPlace(up.scale(4.5)); cam.position.copyFromFloats(alvoCam.x, alvoCam.y, alvoCam.z); cam.upVector = up; cam.setTarget(pos.add(fwd.scale(20)));
-    // céu muda com a altitude (azul do ar → preto do espaço)
-    const ar = Math.max(0, Math.min(1, 1 - alt / 1400)), l = Math.max(0, Math.min(1, pos.normalizeToNew().dot(SUN_DIR) * 2 + 0.3));
-    const cr = 0.03 + 0.5 * ar * l, cg = 0.05 + 0.7 * ar * l, cb = 0.1 + 1.0 * ar * l; scene.clearColor = new Color4(cr, cg, cb, 1); mCeu.setVector3('uBg', new Vector3(cr, cg, cb));
-    mCeu.setFloat('uVis', 1 - ar * l * 0.95); mT.setVector3('cameraPosition', cam.position); mT.setFloat('uT', tt); mT.setFloat('uAlt', alt); mA.setVector3('cameraPosition', cam.position);
-    mA.setFloat('uVis', 1);
+    q.toRotationMatrix(mat); Vector3.TransformNormalToRef(ZZ, mat, fwd); Vector3.TransformNormalToRef(YY, mat, up);
+    // corpo mais próximo (por altitude de superfície)
+    nearest = null; nearAlt = 1e18;
+    for (const b of alvos) { const d = len(sub(pos, b.p)), a = d - b.R; if (a < nearAlt) { nearAlt = a; nearest = b; } }
+    const alvo = alvos[iAlvo], rAl = sub(alvo.p, pos), dAl = len(rAl), altAl = dAl - alvo.R;
+    // entrada
+    yawIn += (ptr.x * 1.2 - yawIn) * Math.min(1, 4 * dt); pitchIn += (ptr.y - pitchIn) * Math.min(1, 4 * dt); rollIn += (k('KeyD', 'KeyA') - rollIn) * Math.min(1, 5 * dt);
+    if (piloto) {
+      // gira a proa até o alvo (mais de 1,6 rad/s não) e acelera conforme a distância; para perto da superfície
+      dir.set(rAl.x / dAl, rAl.y / dAl, rAl.z / dAl);
+      const alinh = Vector3.Dot(fwd, dir);
+      if (alinh < 0.99999) { Vector3.CrossToRef(fwd, dir, tmpV); const s = tmpV.length(); if (s > 1e-6) { tmpV.scaleInPlace(1 / s); const ang = Math.min(Math.atan2(s, alinh), 1.6 * dt); Quaternion.RotationAxisToRef(tmpV, ang, tmpQ); tmpQ.multiplyToRef(q, q); q.normalize(); } else if (alinh < 0) { Quaternion.RotationAxisToRef(up, 1.6 * dt, tmpQ); tmpQ.multiplyToRef(q, q); } }
+      vel = alinh > 0.97 ? clamp(altAl * 0.8, 120, C.warpVel) : 120;
+      if (altAl < alvo.R * 0.6 + 300) { piloto = false; vel = 120; }
+    } else {
+      Quaternion.RotationAxisToRef(YY, yawIn * 1.1 * dt, tmpQ); q.multiplyInPlace(tmpQ);
+      Quaternion.RotationAxisToRef(XX, pitchIn * 0.9 * dt, tmpQ); q.multiplyInPlace(tmpQ);
+      Quaternion.RotationAxisToRef(ZZ, -rollIn * 1.4 * dt, tmpQ); q.multiplyInPlace(tmpQ); q.normalize();
+      if (dobra) vel = clamp(nearAlt * 0.8 + 200, 200, C.warpVel);
+      else { const acel = k('KeyW', 'KeyS') + (teclas.has('ShiftLeft') ? 2 : 0); vel = clamp(vel + acel * 160 * dt, C.velMin, acel > 0 && teclas.has('ShiftLeft') ? C.velBoost : C.velMax * 4); if (!acel) vel += (120 - vel) * Math.min(1, 0.4 * dt); }
+    }
+    q.toRotationMatrix(mat); Vector3.TransformNormalToRef(ZZ, mat, fwd); Vector3.TransformNormalToRef(YY, mat, up);
+    if (piloto || dobra) vel = Math.min(vel, Math.max(200, nearAlt * 0.8 + 200));
+    pos.x += fwd.x * vel * dt; pos.y += fwd.y * vel * dt; pos.z += fwd.z * vel * dt;
+    // colisão com a superfície de qualquer corpo (inclui o Sol)
+    for (const b of alvos) { const r = sub(pos, b.p), d = len(r); if (d < b.R + 6) { const s = (b.R + 6) / d; pos.x = b.p.x + r.x * s; pos.y = b.p.y + r.y * s; pos.z = b.p.z + r.z * s; vel *= 0.98; } }
+    nave.rotationQuaternion = q;
+    cam.position.copyFromFloats(-fwd.x * 16 + up.x * 4.5, -fwd.y * 16 + up.y * 4.5, -fwd.z * 16 + up.z * 4.5); cam.upVector = up; cam.setTarget(fwd.scale(20));
+    // luz do Sol visto da nave
+    const rs = sub(mundo.sol, pos), ds = len(rs); sol.direction.copyFromFloats(-rs.x / ds, -rs.y / ds, -rs.z / ds);
+    // coloca cada corpo relativo à nave; além de LIM vira impostor (preserva a ordem e o tamanho angular)
+    alvos.forEach((b, i) => {
+      const r = sub(b.p, pos), d = len(r); const dr = d > C.LIM ? C.LIM * (2 - C.LIM / d) : d, kk = dr / d;
+      P.copyFromFloats(r.x * kk, r.y * kk, r.z * kk); b.mesh.position.copyFrom(P); b.mesh.scaling.setAll(b.R * kk);
+      b.rel = r; b.dist = d; b.mp = P.clone();
+      if (b.mat) {
+        const sb = sub(mundo.sol, b.p), db = len(sb); b.sunV.copyFromFloats(sb.x / db, sb.y / db, sb.z / db); b.mat.setFloat('uAlt', d - b.R); b.mat.setFloat('uT', tt);
+        if (b.ma) { b.ma.position.copyFrom(P); b.ma.scaling.setAll((b.R + b.atm[0]) * kk);  b.ma.setEnabled(true); }
+        if (b.mr) { b.mr.position.copyFrom(P); b.mr.scaling.setAll(b.R * b.anel[1] * kk); }
+      }
+    });
+    SOL.mesh.material.setFloat('uT', tt); SOL.corona.position.copyFrom(SOL.mesh.position); SOL.corona.scaling.setAll(C.solR * 5 * (SOL.dist > C.LIM ? (C.LIM * (2 - C.LIM / SOL.dist)) / SOL.dist : 1));
+    // céu: azul do ar perto de um corpo com atmosfera, preto no espaço
+    let cr = 0.01, cg = 0.012, cb = 0.03, vis = 1;
+    for (const b of mundo.corpos) if (b.atm) {
+      const d = b.dist, alt = d - b.R, ar = clamp(1 - alt / b.atm[0], 0, 1) * b.atm[1];
+      if (ar > 0) { const bx = -b.rel.x / d, by = -b.rel.y / d, bz = -b.rel.z / d; const l = clamp((bx * -sol.direction.x + by * -sol.direction.y + bz * -sol.direction.z) * 2 + 0.3, 0, 1); const f = ar * l; cr += b.atm[2][0] * 1.8 * f; cg += b.atm[2][1] * 1.2 * f; cb += b.atm[2][2] * 1.1 * f; vis *= 1 - f * 0.95; }
+    }
+    cr = Math.min(1, cr); cg = Math.min(1, cg); cb = Math.min(1, cb);
+    scene.clearColor = new Color4(cr, cg, cb, 1); skyV.copyFromFloats(cr, cg, cb); mCeu.setFloat('uVis', vis);
     chamas.forEach(ps => { ps.emitRate = 80 + Math.min(1, vel / 400) * 200; });
-    elV.textContent = Math.round(vel); elA.textContent = Math.max(0, Math.round(alt));
+    // HUD + radar (rótulos projetados na tela)
+    const c = vel / C.cLuz;
+    elV.textContent = vel > C.cLuz * 0.05 ? c.toFixed(c < 10 ? 2 : 0) + ' c' : Math.round(vel);
+    elA.textContent = nearest.nome + ' · ' + fmtKm(Math.max(0, nearAlt));
+    elAlvo.textContent = (piloto ? '⟳ PILOTO → ' : dobra ? '≫ DOBRA · alvo ' : 'alvo ') + alvo.nome + ' · ' + fmtKm(Math.max(0, altAl)) + ' · luz/rádio ' + fmtLuz(Math.max(0, altAl));
+    const view = cam.getViewMatrix(), W = innerWidth, H = innerHeight, vp = cam.viewport.toGlobal(motor.getRenderWidth(), motor.getRenderHeight()), tm = scene.getTransformMatrix();
+    const usados = [];
+    [iAlvo, ...alvos.map((_, i) => i).filter(i => i !== iAlvo)].forEach(i => {
+      const b = alvos[i], el = rotulos[i]; Vector3.TransformCoordinatesToRef(b.mp, view, tmpV);
+      const px = Vector3.Project(b.mp, Matrix.IdentityReadOnly, tm, vp);
+      const sx = px.x / motor.getRenderWidth() * W, sy = px.y / motor.getRenderHeight() * H, ang = b.R / b.dist;
+      const vis2 = tmpV.z > 0 && sx > -20 && sx < W + 20 && sy > -20 && sy < H + 20 && (i === iAlvo || ang < 0.35) && (i === iAlvo || !usados.some(u => Math.abs(u[0] - sx) < 110 && Math.abs(u[1] - sy) < 14));
+      if (vis2) usados.push([sx, sy]);
+      el.style.display = vis2 ? 'block' : 'none';
+      if (vis2) { el.style.transform = `translate(${sx.toFixed(0)}px,${(sy - 6).toFixed(0)}px)`; el.textContent = (i === iAlvo ? '◉ ' : '') + b.nome + ' · ' + fmtKm(Math.max(0, b.dist - b.R)); el.classList.toggle('al', i === iAlvo); }
+    });
   });
   motor.runRenderLoop(() => scene.render());
-  window.ELY = { motor, scene, pos, q, cam, NIVEL, api };
+  window.ELY = { motor, scene, pos, q, cam, NIVEL, api, mundo, alvos, set alvo(i) { iAlvo = i; }, set vel(v) { vel = v; }, get nearest() { return nearest; }, get piloto() { return piloto; }, set piloto(v) { piloto = v; } };
 }
 main();

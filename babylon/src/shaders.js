@@ -1,0 +1,124 @@
+// Shaders GLSL (no WebGPU o Babylon converte para WGSL). A câmera fica sempre na origem (origem flutuante), então
+// a posição de mundo de cada fragmento (vW) já é a posição RELATIVA à nave: cameraPosition = 0.
+import { Effect } from '@babylonjs/core';
+
+const NOISE = `
+float h3(vec3 p){ return fract(sin(dot(p,vec3(127.1,311.7,74.7)))*43758.5453); }
+float n3(vec3 p){ vec3 i=floor(p),f=fract(p); f=f*f*(3.-2.*f);
+  return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),
+             mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z); }
+float fbm(vec3 p){ return n3(p)*.5+n3(p*2.1)*.25+n3(p*4.3)*.125+n3(p*8.7)*.0625; }`;
+const VS_BASE = `
+precision highp float;
+attribute vec3 position; attribute vec3 normal; uniform mat4 world; uniform mat4 worldViewProjection;
+varying vec3 vP; varying vec3 vNw; varying vec3 vW;
+void main(){ vP=normalize(position); vNw=normalize(mat3(world)*normal); vec4 w=world*vec4(position,1.); vW=w.xyz; gl_Position=worldViewProjection*vec4(position,1.); }`;
+
+const S = Effect.ShadersStore;
+
+// ---------- planetas (4 tipos de superfície) ----------
+S['planetaVertexShader'] = VS_BASE;
+S['planetaFragmentShader'] = `
+precision highp float;
+varying vec3 vP; varying vec3 vNw; varying vec3 vW;
+uniform vec3 uSun; uniform vec3 uA; uniform vec3 uB; uniform vec3 uC; uniform float uTipo; uniform float uSeed; uniform float uAlt; uniform float uT; uniform float uR;
+${NOISE}
+void main(){
+  vec3 n=normalize(vP)+vec3(uSeed*.37,uSeed*.91,uSeed*.53);
+  vec3 col; float spec=0.; vec3 luzNoite=vec3(0.); float land=1.;
+  float perto=1.-clamp(uAlt/900.,0.,1.);
+  if(uTipo<.5){                                  // Terra: oceano, terra, gelo polar, nuvens, luzes de cidade
+    float h=fbm(n*3.2); land=smoothstep(.5,.54,h);
+    vec3 sea=mix(vec3(.01,.06,.25),vec3(.04,.22,.5),smoothstep(.2,.5,h));
+    vec3 grass=mix(vec3(.08,.36,.1),vec3(.42,.36,.25),smoothstep(.58,.78,h));
+    col=mix(sea,grass,land); col=mix(col,vec3(.92,.95,1.),smoothstep(.82,.95,abs(vP.y)));
+    col=mix(col,vec3(1.),smoothstep(.52,.72,fbm(n*5.+uT*.004))*.85*clamp(uAlt/700.,0.,1.));
+    luzNoite=vec3(1.,.8,.4)*land*step(.62,h3(floor(n*260.)))*.35;
+  } else if(uTipo<1.5){                          // rochoso: manchas e crateras
+    float h=fbm(n*4.); float c=fbm(n*15.); float cr=smoothstep(.55,.62,n3(n*22.));
+    col=mix(uA,uB,h)*(.78+.45*c)*(1.-.28*cr);
+  } else if(uTipo<2.5){                          // gasoso: faixas turbulentas e tempestades
+    float turb=fbm(vec3(n.x*3.,n.y*16.,n.z*3.)+uT*.01);
+    float band=sin(n.y*20.+turb*4.5)*.5+.5; col=mix(uA,uB,band);
+    col=mix(col,uC,smoothstep(.58,.9,fbm(n*6.+vec3(0.,uT*.003,0.)))*.7);
+  } else {                                       // gelo: pálido, com rachaduras
+    float h=fbm(n*5.); col=mix(uA,uB,h); col*=1.-.35*smoothstep(.02,0.,abs(n3(n*34.)-.5));
+  }
+  if(uTipo>.5&&uTipo<1.5||uTipo>2.5){ float det=n3(vP*uR*1.2)*.5+n3(vP*uR*4.)*.3+n3(vP*uR*14.)*.2; col*=mix(1.,.65+.7*det,perto); } // relevo fino em voo rasante
+  vec3 N=normalize(vNw), L=normalize(uSun), V=normalize(-vW);
+  float nl=dot(N,L), l=clamp(nl*1.25+.06,0.,1.);
+  if(uTipo<.5){ spec=pow(max(dot(reflect(-L,N),V),0.),120.)*(1.-land)*.45*clamp(uAlt/900.,0.,1.); luzNoite*=smoothstep(.1,-.2,nl); }
+  gl_FragColor=vec4(col*l+vec3(.008,.01,.02)*col+luzNoite+spec*vec3(1.,.95,.85),1.);
+}`;
+
+// ---------- halo de atmosfera ----------
+S['atmoVertexShader'] = VS_BASE;
+S['atmoFragmentShader'] = `
+precision highp float;
+varying vec3 vP; varying vec3 vNw; varying vec3 vW; uniform vec3 uSun; uniform vec3 uCor; uniform float uVis;
+void main(){
+  vec3 N=normalize(vNw), V=normalize(-vW);
+  float rim=1.-abs(dot(N,V)); float nl=dot(N,normalize(uSun)); float l=clamp(nl*1.2+.45,0.,1.);
+  float a=pow(rim,3.2)*uVis*(.25+.9*l);
+  vec3 c=mix(uCor,vec3(1.,.55,.3),exp(-pow(nl*3.5,2.))*.5);
+  gl_FragColor=vec4(c*a,a);
+}`;
+
+// ---------- Sol e corona ----------
+S['solVertexShader'] = VS_BASE;
+S['solFragmentShader'] = `
+precision highp float;
+varying vec3 vP; varying vec3 vNw; varying vec3 vW; uniform float uT;
+${NOISE}
+void main(){
+  vec3 N=normalize(vNw), V=normalize(-vW); float mu=clamp(dot(N,V),0.,1.);
+  float g=n3(vP*26.+uT*.05)*.6+n3(vP*60.-uT*.08)*.4;
+  vec3 c=mix(vec3(1.,.42,.08),vec3(1.,.96,.78),pow(mu,.45))*(.85+.3*g);
+  gl_FragColor=vec4(c*1.25,1.);
+}`;
+S['coronaVertexShader'] = `
+precision highp float; attribute vec3 position; attribute vec2 uv; uniform mat4 worldViewProjection; varying vec2 vUv;
+void main(){ vUv=uv; gl_Position=worldViewProjection*vec4(position,1.); }`;
+S['coronaFragmentShader'] = `
+precision highp float; varying vec2 vUv; uniform vec3 uCor; uniform float uK;
+void main(){ float r=length(vUv-.5)*2.; if(r>=1.) discard; float a=pow(1.-r,2.4)*uK; gl_FragColor=vec4(uCor*a,a); }`;
+
+// ---------- anel (Saturno) ----------
+S['anelVertexShader'] = `
+precision highp float; attribute vec3 position; uniform mat4 worldViewProjection; varying vec2 vXY;
+void main(){ vXY=position.xy; gl_Position=worldViewProjection*vec4(position,1.); }`;
+S['anelFragmentShader'] = `
+precision highp float; varying vec2 vXY; uniform float uIn; uniform vec3 uCor;
+void main(){ float r=length(vXY); if(r>1.||r<uIn) discard; float t=(r-uIn)/(1.-uIn);
+  float b=.5+.5*sin(t*95.)*sin(t*37.+1.3); float gap=smoothstep(.0,.03,abs(t-.62))*.9+.1;
+  float a=(.25+.6*b)*gap*smoothstep(0.,.05,t)*smoothstep(1.,.93,t);
+  gl_FragColor=vec4(uCor*(.7+.5*b),a); }`;
+
+// ---------- céu estrelado ----------
+S['estrelasVertexShader'] = `
+precision highp float; attribute vec3 position; uniform mat4 worldViewProjection; varying vec3 vP;
+void main(){ vP=position; gl_Position=worldViewProjection*vec4(position,1.); }`;
+S['estrelasFragmentShader'] = `
+precision highp float;
+varying vec3 vP; uniform float uVis; uniform vec3 uBg;
+${NOISE}
+vec3 camada(vec3 d,float esc,float lim){
+  vec3 p=d*esc, id=floor(p), f=fract(p)-.5; float r=h3(id);
+  vec3 off=(vec3(h3(id+1.7),h3(id+2.9),h3(id+4.1))-.5)*.7;
+  float s=step(lim,r)*smoothstep(.16,.0,length(f-off));
+  float t=h3(id+9.3); vec3 tint=mix(vec3(.7,.8,1.),vec3(1.,.85,.65),t);
+  return tint*s*(.5+1.2*h3(id+5.5)); }
+void main(){
+  vec3 d=normalize(vP);
+  vec3 c=camada(d,90.,.93)+camada(d,170.,.955)+camada(d,320.,.97);
+  float band=exp(-pow(d.y*2.4+.25*sin(d.x*3.+d.z*2.),2.)); float nb=n3(d*6.)*.6+n3(d*14.)*.4;
+  c+=vec3(.55,.5,.7)*band*nb*.16;
+  gl_FragColor=vec4(uBg+c*uVis,1.);
+}`;
+
+// ---------- pós-processamento retrô (cor de 15 bits) ----------
+S['retroFragmentShader'] = `
+precision highp float;
+varying vec2 vUV; uniform sampler2D textureSampler;
+void main(){ vec3 c=texture2D(textureSampler,vUV).rgb; float l=dot(c,vec3(.299,.587,.114)); c=mix(vec3(l),c,1.18);
+  c=clamp(floor(c*31.+.5)/31.,0.,1.); gl_FragColor=vec4(c,1.); }`;
