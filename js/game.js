@@ -192,10 +192,13 @@ const Jogo = (() => {
     const pr0 = ren.getPixelRatio(), sz = ren.getSize(new THREE.Vector2()), gl = ren.getContext();
     const maxD = Math.min(gl.getParameter(gl.MAX_RENDERBUFFER_SIZE), gl.getParameter(gl.MAX_VIEWPORT_DIMS)[0], 8192);
     const lado = Math.max(sz.x, sz.y), alvo = Cena.coarse ? 2560 : 5120; // PC: lado maior ~5K · celular: ~2,5K (memória)
-    const k = Math.max(pr0, Math.min(alvo, maxD) / lado);
+    const dbg = Debug.on, k = dbg ? pr0 : Math.max(pr0, Math.min(alvo, maxD) / lado); // com o debug ligado: resolução normal da tela (nunca maior), com o painel desenhado por cima
     let ok = false;
     try {
-      ren.setPixelRatio(k); cam.updateMatrixWorld(); Relat.camara(cam); Brilho.render(scene, cam);
+      if (!dbg) ren.setPixelRatio(k); cam.updateMatrixWorld(); Relat.camara(cam); Brilho.render(scene, cam);
+      if (dbg) { const cw = ren.domElement.width, ch = ren.domElement.height, f = Math.min(1, 1280 / Math.max(cw, ch)), c2 = document.createElement('canvas'); c2.width = Math.round(cw * f); c2.height = Math.round(ch * f); const x2 = c2.getContext('2d'); x2.drawImage(ren.domElement, 0, 0, c2.width, c2.height); Debug.pintar(x2, c2.width, c2.height);
+        c2.toBlob(b => { if (!b) return; const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'elyspace-debug-' + new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-') + '.png'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }, 'image/png');
+        elFlash.style.opacity = .35; Boosts.mostrar('foto de debug salva · ' + c2.width + '×' + c2.height); return; }
       const nome = 'elyspace-' + new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-') + '.png';
       ren.domElement.toBlob(b => { // o navegador copia a imagem já aqui, antes de a tela voltar ao tamanho normal
         if (!b) { Boosts.mostrar('não deu para salvar a foto'); return; }
@@ -227,7 +230,7 @@ const Jogo = (() => {
   }
   const mudarFp = () => { cfg.fp = !cfg.fp; aplicarCfg(); Boosts.mostrar(cfg.fp ? 'primeira pessoa' : 'terceira pessoa'); };
   const mudarSom = () => { cfg.mudo = !cfg.mudo; aplicarCfg(); Boosts.mostrar(cfg.mudo ? 'sem som' : 'som ligado'); };
-  const opcoes = on => { $('cfg').style.display = on ? 'flex' : 'none'; if (on) { sairLock = true; try { document.exitPointerLock(); } catch (_) {} } };
+  const opcoes = on => { $('cfg').style.display = on ? 'flex' : 'none'; if (on) $('cDbg').checked = Debug.on; if (on) { sairLock = true; try { document.exitPointerLock(); } catch (_) {} } };
   $('bv').onclick = mudarFp; $('bs').onclick = mudarSom; $('bo').onclick = () => { if (started) abrirPausa(); else opcoes($('cfg').style.display === 'none'); };
   // ---------- MENU DE PAUSA (Esc) com gráficos Auto / Ultra / Médio / Desempenho ----------
   // Com o mouse preso (pointer lock) o navegador usa o Esc para soltá-lo e não manda a tecla: perder a trava no meio do
@@ -274,6 +277,7 @@ const Jogo = (() => {
   $('cFp').onchange = e => { cfg.fp = e.target.checked; aplicarCfg(); };
   $('cSom').onchange = e => { cfg.mudo = !e.target.checked; aplicarCfg(); };
   $('cVis').onchange = e => { cfg.visuais = e.target.checked; aplicarCfg(); };
+  $('cDbg').onchange = e => Debug.ligar(e.target.checked);
   $('cVib').onchange = e => { cfg.vibra = e.target.checked; aplicarCfg(); };
   aplicarCfg();
   // início: o toque dispara a vinheta de decolagem (Intro); ao terminar, o jogo começa de verdade
@@ -1112,6 +1116,7 @@ const Jogo = (() => {
       AudioFX.atualizar(dt, audSt);
     }
     fogos(boost);
+    if (Debug.on) { const S = Debug.S; S.alt = alt; S.rho = rho; S.boost = boost; S.planeta = P.nome; S.calor = calor; S.turb = typeof turb === 'number' ? turb : 0; if (boost !== wasBoost) Debug.ev(boost ? 'boost ON' : 'boost off'); if (hiper !== !!Debug._h) { Debug._h = hiper; Debug.ev(hiper ? 'dobra ON' : 'dobra off'); } }
     wasBoost = boost;
     // anéis
     const aneis = Aneis.lista;
@@ -1233,8 +1238,10 @@ const Jogo = (() => {
   function frame(t) {
     requestAnimationFrame(frame);
     if (++nq === 4 || nq === 40) { try { ren.compile(scene, cam); } catch (_) {} } // pré-compila todos os shaders (chamas, plasma, anéis, bots) enquanto a tela de título está aberta
+    Debug.ini(t);
     const dt = Math.min(.05, (t - ultimoT) / 1000 || 0); ultimoT = t;
-    if (!pausadoMenu) update(started ? dt : 0, t); // pausado: tudo congela (a cena continua desenhada atrás do menu)
+    if (!pausadoMenu) update(started ? dt : 0, t);
+    Debug.m1(); // pausado: tudo congela (a cena continua desenhada atrás do menu)
     if (cena && !pausadoMenu) cenaCamera(dt);
     if (Cena.coarse && (btPortalT -= dt) < 0) { btPortalT = .3; elPortal.classList.toggle('on', started && !cena && !hiper && !!alvoPortal()); } // celular: o botão do portal acende com um mundo na mira // câmera de cinema por cima da câmera do jogo
     Portal.atualizar(pausadoMenu ? 0 : dt, t * .001);
@@ -1258,16 +1265,18 @@ const Jogo = (() => {
       // desce rápido se pesar; só sobe depois de muito tempo folgado (cada troca recria o buffer e dá um tranco: subir e
       // descer sem parar travava o celular a cada ~10 s)
       if (ema > 24) { np = Math.max(Cena.cru ? .4 : .5, pr - .2); tUp = t + 20000; if (t - tSubiu < 45000) teto = Math.min(teto, np); } else if (ema < 14.5 && pr < Math.min(Cena.prMax, teto) && t > tUp) { np = Math.min(Cena.prMax, teto, pr + .1); tUp = t + 6000; tSubiu = t; } // se subir e voltar a pesar logo (ex.: boost liga/desliga), trava o teto: nada de sobe-e-desce
-      if (Math.abs(np - pr) > 1e-3) { pr = np; ren.setPixelRatio(pr); ren.setSize(innerWidth, innerHeight); Espaco.nuvensQ(pr < .8 ? .5 : 1); }
+      if (Math.abs(np - pr) > 1e-3) { Debug.ev('resolução ' + pr.toFixed(2) + ' → ' + np.toFixed(2) + ' (ema ' + ema.toFixed(1) + 'ms)'); pr = np; ren.setPixelRatio(pr); ren.setSize(innerWidth, innerHeight); Espaco.nuvensQ(pr < .8 ? .5 : 1); }
     }
     Faiscas.atualizar(dt);
     Paisagem.atualizar(cam.position, terra.mesh.position, terra.R); // árvores e rochas perto da câmera
     Cosmos.ceuNaCamara(cam.position); Espaco.ceuNaCamara(cam.position); // estrelas centradas onde a câmera está AGORA (em dobra ela anda ~200 mil u por quadro)
     Brilho.forca = .5 * (1 - .6 * espDia); Brilho.quadro(dt, ema); // ultra: halo das luzes (mais fraco de dia: o céu claro já é brilhante)
-    cam.updateMatrixWorld(); Relat.camara(cam); Brilho.render(scene, cam);
+    cam.updateMatrixWorld(); Relat.camara(cam); Debug.m2(); Brilho.render(scene, cam);
     if (fotoPedida) { fotoPedida = false; tirarFoto(); }
     if (cfg.fp && !Intro.ativa()) Cabine.desenhar();
+    Debug.fim();
   }
+  Debug.estado = () => { const cl = Clima.nivel(); return { pr, teto, ema, velocidade: speed, hiper, aneis: count, piloto: autoPilot, fp: cfg.fp, pausado: pausadoMenu, chuva: cl.chuva, neve: cl.neve, paisagem: Paisagem.info().join('/') }; };
   requestAnimationFrame(frame);
   // estado para testes automáticos (somente leitura, exceto forçar a viagem do piloto)
   const _dbg = v => { if (v && v.portal) portal(); if (v && v.viajar) { autoTravel = true; autoViagemT = 0; } if (v && v.pegos) autoPegos = v.pegos; if (v && v.mirar) { olhar(V().copy(v.mirar).sub(pos).normalize(), Ya, q); camQ.copy(q); lookQ.copy(q); } if (v && v.timer) timer = v.timer; return { camDist: Math.round(cam.position.distanceTo(pos)), cenaT: cena ? +cena.t.toFixed(2) : -1, protModo: prot.modo, dobraModo: Bolha.modo, autoPilot, autoTravel, alvo: autoTarget && autoTarget.nome, autoPegos, hiper, alt: Math.round(alt), P: Pprev && Pprev.nome, speed: Math.round(speed), count, zonaOn, aneis: Aneis.lista.length, timer: +timer.toFixed(2), olharLivre, curvaOn, anelT: +autoAnelT.toFixed(1), apertado: autoApertado, noseLook: +nose.dot(tmp3.set(0, 0, -1).applyQuaternion(lookQ)).toFixed(4), noseCam: +nose.dot(tmp3.set(0, 0, -1).applyQuaternion(cam.quaternion)).toFixed(4), cena: !!cena }; };
