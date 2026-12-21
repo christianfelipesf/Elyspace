@@ -7,6 +7,18 @@
 const Brilho = (() => {
   const { ren } = Cena;
   let ligado = !!Cena.ultra && ren.capabilities.isWebGL2, forca = .5, lentoT = 0;
+  if (Cena.retro) { // RETRÔ: cena → alvo sem filtro → paleta reduzida (8 níveis por canal) + dithering ordenado 4×4, tudo na resolução baixa
+    const rt = new THREE.WebGLRenderTarget(1, 1, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, format: THREE.RGBAFormat });
+    const mat = new THREE.ShaderMaterial({ vertexShader: 'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}', depthTest: false, depthWrite: false, uniforms: { t: { value: rt.texture } },
+      fragmentShader: `uniform sampler2D t;varying vec2 vUv;
+float b2(vec2 p){p=floor(mod(p,2.));return mod(2.*p.x+3.*p.y,4.)/4.;}
+float b4(vec2 p){return b2(p)*.25+b2(floor(p*.5));}
+void main(){vec3 c=texture2D(t,vUv).rgb;float l=dot(c,vec3(.299,.587,.114));c=mix(vec3(l),c,1.25);
+float th=(b4(gl_FragCoord.xy)-.47)*.55*smoothstep(.04,.3,l);const float L=8.;c=clamp(floor(c*L+th+.5)/L,0.,1.);gl_FragColor=vec4(c,1.);}` });
+    const q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mat); q.frustumCulled = false; const cs = new THREE.Scene(); cs.add(q); const co = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), s2 = new THREE.Vector2();
+    return { render(scene, cam) { ren.getDrawingBufferSize(s2); if (s2.x !== rt.width || s2.y !== rt.height) rt.setSize(s2.x, s2.y); ren.setRenderTarget(rt); ren.render(scene, cam); ren.setRenderTarget(null); ren.render(cs, co); },
+      set forca(v) {}, set onda(v) {}, get ligado() { return false; }, quadro() {}, lente() {} };
+  }
   if (!ligado) return { render: (s, c) => ren.render(s, c), set forca(v) {}, set onda(v) {}, get ligado() { return false; }, quadro() {}, lente() {} };
   const sz = new THREE.Vector2(), w0 = { x: 0, y: 0 };
   const opt = { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, format: THREE.RGBAFormat };

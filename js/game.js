@@ -233,7 +233,7 @@ const Jogo = (() => {
   // Com o mouse preso (pointer lock) o navegador usa o Esc para soltá-lo e não manda a tecla: perder a trava no meio do
   // jogo também abre a pausa. Trocar o nível recarrega o jogo (estrelas, planetas e efeitos são montados no início).
   let pausadoMenu = false, sairLock = false, tPausa = 0, autoLento = 0, autoFolga = 0, autoFeito = false;
-  const NOME_G = { auto: 'Auto', ultra: 'Ultra', medio: 'Médio', desempenho: 'Desempenho' };
+  const NOME_G = { auto: 'Auto', ultra: 'Ultra', medio: 'Médio', desempenho: 'Desempenho', retro: 'Retrô' };
   const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (_) {} };
   const lsGet = k => { try { return localStorage.getItem(k); } catch (_) { return null; } };
   const nivelAuto = () => { const a = lsGet('elyAutoNivel'), N = Cena.NIVEIS; return N.includes(a) && N.indexOf(a) <= N.indexOf(Cena.capaz) ? a : Cena.capaz; };
@@ -1244,7 +1244,7 @@ const Jogo = (() => {
       const N = Cena.NIVEIS, i = N.indexOf(Cena.nivel);
       autoLento = ema > 26 && pr <= .76 ? autoLento + dt : Math.max(0, autoLento - dt * .5); // pesado mesmo com a resolução já baixa
       autoFolga = ema < 13 && pr >= Cena.prMax - .01 ? autoFolga + dt : 0;                  // sobrando muito, na resolução máxima
-      if (autoLento > 8 && i > 0) {
+      if (autoLento > 8 && i > N.indexOf('desempenho')) { // o auto nunca desce sozinho para o Retrô (esse é escolha do jogador)
         const novo = N[i - 1]; lsSet('elyAutoNivel', novo); autoFeito = true;
         Cena.prMax = novo === 'desempenho' ? Math.min(window.devicePixelRatio || 1, 1) : Math.min(window.devicePixelRatio || 1, 1.5); // já alivia agora
         Boosts.mostrar('gráfico automático → ' + NOME_G[novo] + ' (FPS baixo) · completo ao recomeçar');
@@ -1253,7 +1253,7 @@ const Jogo = (() => {
         Boosts.mostrar('gráfico automático → ' + NOME_G[novo] + ' no próximo início (sobra FPS)');
       }
     }
-    if (started && !pausadoMenu && t - tAdj > 1500) {
+    if (started && !pausadoMenu && !Cena.retro && t - tAdj > 1500) {
       tAdj = t; let np = pr;
       // desce rápido se pesar; só sobe depois de muito tempo folgado (cada troca recria o buffer e dá um tranco: subir e
       // descer sem parar travava o celular a cada ~10 s)
