@@ -13,6 +13,7 @@ import { criarNave } from './nave.js';
 import { criarJogo } from './jogo.js';
 import { criarProfundo } from './profundo.js';
 import { criarAlien } from './alien.js';
+import { criarSistemas } from './sistemas.js';
 import { criarPortais } from './portal.js';
 import { criarAudio } from './audio.js';
 import { criarAlertas } from './alertas.js';
@@ -93,7 +94,7 @@ async function main() {
   }
   // Sol
   SOL.mesh = novo(MeshBuilder.CreateSphere('Sol', { diameter: 2, segments: 48 }, scene));
-  const mSol = new ShaderMaterial('sol', scene, 'sol', { attributes: ['position', 'normal'], uniforms: ['world', 'worldViewProjection', 'uT'] }); SOL.mesh.material = mSol;
+  const mSol = new ShaderMaterial('sol', scene, 'sol', { attributes: ['position', 'normal'], uniforms: ['world', 'worldViewProjection', 'uT', 'uTint'] }); mSol.setVector3('uTint', new Vector3(1, 1, 1)); SOL.mesh.material = mSol;
   SOL.corona = novo(MeshBuilder.CreatePlane('corona', { size: 2 }, scene)); SOL.corona.billboardMode = Mesh.BILLBOARDMODE_ALL;
   const mCor = new ShaderMaterial('corona', scene, 'corona', { attributes: ['position', 'uv'], uniforms: ['worldViewProjection', 'uCor', 'uK'], needAlphaBlending: true });
   mCor.setVector3('uCor', new Vector3(1, 0.8, 0.45)); mCor.setFloat('uK', 0.9); mCor.alphaMode = Constants.ALPHA_ADD; mCor.backFaceCulling = false; mCor.disableDepthWrite = true; SOL.corona.material = mCor;
@@ -118,7 +119,7 @@ async function main() {
 
   const AU = criarAudio(), AA = criarAlertas();
   const J = criarJogo(scene, mundo, alvos, SOL, n => AU.ev(n));
-  const PF = criarProfundo(scene, alvos, SOL), AL = criarAlien(scene, J.aviso), PT = criarPortais(scene, mundo, alvos, J.aviso);
+  const PF = criarProfundo(scene, alvos, SOL), SI = criarSistemas(scene, alvos), AL = criarAlien(scene, J.aviso), PT = criarPortais(scene, mundo, alvos, J.aviso);
   // ---------- câmera e voo ----------
   const cam = new UniversalCamera('cam', new Vector3(0, 4, -16), scene); cam.fov = 1.1; cam.minZ = 0.4; cam.maxZ = 4.5e5; cam.inputs.clear();
   const pos = { x: 0, y: C.terraR + 500, z: 0 };       // posição da nave em dupla precisão
@@ -126,8 +127,12 @@ async function main() {
   let vel = 40, rollIn = 0, dobra = false, piloto = false, iAlvo = alvos.indexOf(SOL);
   let pausa = QS.get('menu') !== '0';
   const elMenu = document.getElementById('menu');
-  let dica = false;
-  const iniciar = () => { if (!dica) { dica = true; [['mouse guia a nave · segure ESPAÇO para o foguete', 0], ['atravesse os anéis para pontuar · 5 anéis = um poder', 3500], ['no vácuo segure o foguete por 1 s: bolha de dobra · X sai', 7000], ['Tab escolhe um destino · G pilota sozinho · V troca para a cabine', 10500]].forEach(([t, d]) => setTimeout(() => J.aviso(t), d)); }
+  // tutorial interativo (só na primeira vez): cada passo espera você fazer a ação
+  const tutOn = !localStorage.getItem('elyBabylonTut'); let tutI = 0, tutT = 0, moveu = false;
+  const elTut = document.createElement('div'); elTut.id = 'tut'; document.body.appendChild(elTut);
+  const TUT = [['Mova o mouse (ou A/D/W/S) para guiar a nave', () => moveu], ['Segure ESPAÇO para acelerar com o foguete', () => vel > 110], ['Atravesse um anel para pontuar', () => J.S.aneis > 0], ['Vá ao espaço e segure o foguete 1 s: bolha de dobra', () => dobra], ['Tab escolhe um destino; G pilota sozinho', () => piloto || iAlvo !== alvos.indexOf(SOL)]];
+  const tutAtualizar = dt => { if (!tutOn || tutI >= TUT.length || pausa) { if (tutI >= TUT.length) elTut.style.display = 'none'; return; } elTut.style.display = 'block'; elTut.textContent = '▶ ' + (tutI + 1) + '/' + TUT.length + ' · ' + TUT[tutI][0] + ' · (K pula)'; if (TUT[tutI][1]()) { tutI++; if (tutI >= TUT.length) { localStorage.setItem('elyBabylonTut', '1'); J.aviso('✔ tutorial concluído'); } } };
+  const iniciar = () => {
     pausa = false; elMenu.style.display = 'none'; AU.iniciar(); try { canvas.requestPointerLock && canvas.requestPointerLock(); } catch (_) {} };
   elMenu.style.display = pausa ? 'flex' : 'none';
   document.getElementById('jogar').onclick = iniciar;
@@ -145,11 +150,11 @@ async function main() {
     [['X', 'KeyX'], ['G', 'KeyG'], ['V', 'KeyV'], ['⇥', 'Tab'], ['K', 'KeyK']].forEach(([t, k]) => { const b = document.createElement('button'); b.textContent = t; b.ontouchstart = e => { e.preventDefault(); dispatchEvent(new KeyboardEvent('keydown', { code: k })); dispatchEvent(new KeyboardEvent('keyup', { code: k })); }; bar.appendChild(b); });
   }
   addEventListener('keydown', e => {
-    teclas.add(e.code); AU.iniciar();
+    teclas.add(e.code); AU.iniciar(); if (['KeyA', 'KeyD', 'KeyW', 'KeyS'].includes(e.code)) moveu = true;
     if (e.code === 'Escape' || e.code === 'KeyP') { pausa = !pausa; if (pausa) { const p = J.S.pontos; if (p > 0) { const r = lerRank(); r.push(p); r.sort((a, b) => b - a); localStorage.setItem('elyBabylonRank', JSON.stringify([...new Set(r)].slice(0, 5))); mostrarRank(); } } elMenu.style.display = pausa ? 'flex' : 'none'; }
     if (e.code === 'KeyM') J.aviso(AU.alternarMudo() ? '🔇 Som desligado' : '🔊 Som ligado');
     if (e.code === 'KeyV') { cabine = !cabine; N.modo(cabine); cam.fov = cabine ? 1.25 : 1.1; cam.minZ = cabine ? 0.05 : 0.4; }
-    if (e.code === 'KeyK') { relat = !relat; J.aviso(relat ? '⚛ Modo relativístico ligado (segure o foguete: acelera até 0,995 c)' : 'Modo relativístico desligado'); if (!relat) vel = 60; }
+    if (e.code === 'KeyK' && tutOn && tutI < TUT.length) { tutI++; if (tutI >= TUT.length) localStorage.setItem('elyBabylonTut', '1'); } else if (e.code === 'KeyK') { relat = !relat; J.aviso(relat ? '⚛ Modo relativístico ligado (segure o foguete: acelera até 0,995 c)' : 'Modo relativístico desligado'); if (!relat) vel = 60; }
     if (e.code === 'Space') e.preventDefault();
     if (['KeyA', 'KeyD', 'KeyW', 'KeyS', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.code)) piloto = false;
     if (e.code === 'Tab') { e.preventDefault(); iAlvo = (iAlvo + 1) % alvos.length; }
@@ -167,7 +172,7 @@ async function main() {
     const s0 = Math.abs(Vector3.Dot(fwd, radial)); qBack.copyFrom(q); rotL(q, XX, a); q.toRotationMatrix(mat); Vector3.TransformNormalToRef(ZZ, mat, tmpF);
     const s1 = Math.abs(Vector3.Dot(tmpF, radial)); if (infl > .3 && s1 > .985 && s1 > s0) q.copyFrom(qBack);
   }
-  const guiar = (dx, dy, s) => { piloto = false; if (olharLivre || curvaOn) girarVista(dx * s, dy * s); else { yawNave(dx * s); pitchNave(dy * s); } };
+  const guiar = (dx, dy, s) => { piloto = false; moveu = true; if (olharLivre || curvaOn) girarVista(dx * s, dy * s); else { yawNave(dx * s); pitchNave(dy * s); } };
   const ult = { x: 0, y: 0 };
   canvas.addEventListener('contextmenu', e => e.preventDefault());
   canvas.addEventListener('pointerdown', e => {
@@ -288,14 +293,14 @@ async function main() {
     flash = Math.max(0, flash - dt); const wAlvo = (dobra || piloto && vel > 3e4) ? 1 : Math.min(1, flash); wv += (wAlvo - wv) * Math.min(1, 4 * dt);
     beta = relat && !dobra ? Math.min(.995, vel / C.cLuz) : 0; gama = 1 / Math.sqrt(1 - beta * beta);
     const quer = beta > .01 || wv > .01; if (quer !== ppOn) { ppOn = quer; if (quer) cam.attachPostProcess(ppR); else cam.detachPostProcess(ppR); }
-    PF.atualizar(tt); AL.atualizar(dt, tt, pos, nearAlt);
+    PF.atualizar(tt); SI.atualizar(tt); tutAtualizar(dt); AL.atualizar(dt, tt, pos, nearAlt);
     // coloca cada corpo relativo à nave; além de LIM vira impostor (preserva a ordem e o tamanho angular)
     alvos.forEach((b, i) => {
       const r = sub(b.p, pos), d = len(r); const dr = d > C.LIM ? C.LIM * (2 - C.LIM / d) : d, kk = dr / d;
       P.copyFromFloats(r.x * kk, r.y * kk, r.z * kk); b.mesh.position.copyFrom(P); b.mesh.scaling.setAll((b.Rv || b.R) * kk);
       b.rel = r; b.dist = d; b.mp = P.clone();
       if (b.mat) {
-        const sb = sub(mundo.sol, b.p), db = len(sb); if (!b.bnMundo) b.sunV.copyFromFloats(sb.x / db, sb.y / db, sb.z / db); b.mat.setFloat('uAlt', d - b.R); b.mat.setFloat('uT', tt);
+        const sb = sub(mundo.sol, b.p), db = len(sb); if (!b.luzPropria) b.sunV.copyFromFloats(sb.x / db, sb.y / db, sb.z / db); b.mat.setFloat('uAlt', d - b.R); b.mat.setFloat('uT', tt);
         if (b.ma) { b.ma.position.copyFrom(P); b.ma.scaling.setAll((b.R + b.atm[0]) * kk);  b.matA.setFloat('uVis', b.atm[1] * clamp((d - b.R - 0.15 * b.atm[0]) / (0.6 * b.atm[0]), 0, 1)); }
         if (b.mr) { b.mr.position.copyFrom(P); b.mr.scaling.setAll(b.R * b.anel[1] * kk); }
       }

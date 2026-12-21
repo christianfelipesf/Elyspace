@@ -10,7 +10,7 @@ export function criarAlertas() {
     atualizar(dt, alvos, pos, vel, nearest, nearAlt, onNivel) {
       let rad = 0;
       for (const b of alvos) {
-        if (b.nome === 'Sol') { const d = Math.hypot(pos.x - b.p.x, pos.y - b.p.y, pos.z - b.p.z); rad = Math.max(rad, clamp(1 - (d - b.R) / (b.R * 5), 0, 1)); }
+        if (b.nome === 'Sol' || b.estrela) { const d = Math.hypot(pos.x - b.p.x, pos.y - b.p.y, pos.z - b.p.z); rad = Math.max(rad, clamp(1 - (d - b.R) / (b.R * 5), 0, 1)); }
         else if (b.nome === 'Pulsar da Garra' || b.nome === 'Buraco Negro Ouroboros') { const d = Math.hypot(pos.x - b.p.x, pos.y - b.p.y, pos.z - b.p.z); const alc = b.nome[0] === 'P' ? 8e7 : 4e5; rad = Math.max(rad, clamp(1 - d / alc, 0, 1)); }
       }
       let turb = 0; if (nearest.atm) { const a = nearest.atm[0] * .6; if (nearAlt < a) turb = clamp((vel - 250) / 600, 0, 1) * (1 - Math.max(0, nearAlt) / a) * nearest.atm[1]; }

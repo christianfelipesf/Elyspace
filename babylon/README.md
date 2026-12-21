@@ -28,6 +28,13 @@ Parâmetros: `?q=retro|desempenho|medio|ultra` · `?api=webgl` força o WebGL2.
 - Perto de um mundo a gravidade alinha a nave com a curvatura e endireita as asas; o controle não passa da vertical.
 - **G** piloto automático (qualquer tecla/mouse cancela), **Tab** alvo, **V** cabine, **K** modo relativístico, **M** som, **P** pausa.
 
+## Quarta rodada de complementos
+- **Sistemas distantes** Trappist (anã vermelha), Cygnus (estrela azul) e Lyra (amarela): estrela com cor/corona própria, 2–3 planetas em órbita iluminados pela sua estrela, radiação das estrelas, tudo alvo do radar/dobra/piloto.
+- **Paisagem de voo baixo** na Terra (shader): copas de floresta, campos e cidades em quadras (com luzes à noite). Não é geometria de terreno.
+- **Tempestades visuais** nos gigantes gasosos (vórtice tipo Grande Mancha, posição por mundo).
+- **Tutorial interativo** na primeira vez (5 passos que esperam a ação; **K** pula).
+- **Ainda fora:** malha de terreno com LOD/altura real (e colisão com relevo), vegetação em 3D, tempestades como perigo de jogo.
+
 ## Terceira rodada de complementos
 - Chama volumétrica nos motores (shader, cresce com o empuxo); vidro da cabine avisa o perigo em vermelho; cabine vibra com a turbulência/radiação.
 - Vento solar (empurra a nave perto do Sol) e estilingue gravitacional (raspar um gigante gasoso em velocidade dá +60 u/s).

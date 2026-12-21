@@ -34,6 +34,14 @@ void main(){
     col=mix(sea,grass,land); col=mix(col,vec3(.92,.95,1.),smoothstep(.82,.95,abs(vP.y)));
     col=mix(col,vec3(1.),smoothstep(.52,.72,fbm(n*5.+uT*.004))*.85*clamp(uAlt/700.,0.,1.));
     luzNoite=vec3(1.,.8,.4)*land*step(.62,h3(floor(n*260.)))*.35;
+    if(perto>0.){ // paisagem de voo baixo: florestas (copas), campos e cidades em quadras
+      float forest=smoothstep(.55,.6,h)*(1.-smoothstep(.72,.82,h)); float cop=h3(floor(vP*uR*.9));
+      col=mix(col,col*(.55+.7*cop)*vec3(.8,1.05,.8),forest*perto*land);
+      float campo=step(.5,h3(floor(vP*uR*.06)))*smoothstep(.54,.58,h)*(1.-forest); col=mix(col,col*vec3(1.25,1.15,.7),campo*.5*perto*land);
+      float cid=step(.82,fbm(n*9.))*land*step(h,.62); vec3 cel=fract(vP*uR*.22); float bl=step(.18,cel.x)*step(.18,cel.y)*step(.1,h3(floor(vP*uR*.22)+vec3(3.))); 
+      col=mix(col,vec3(.5,.5,.56)*(.7+.5*h3(floor(vP*uR*.22))),cid*bl*perto);
+      luzNoite+=vec3(1.,.8,.45)*cid*bl*perto*.5*step(.5,h3(floor(vP*uR*.22)+vec3(9.)));
+    }
   } else if(uTipo<1.5){                          // rochoso: manchas e crateras
     float h=fbm(n*4.); float c=fbm(n*15.); float cr=smoothstep(.55,.62,n3(n*22.));
     col=mix(uA,uB,h)*(.78+.45*c)*(1.-.28*cr);
@@ -41,6 +49,8 @@ void main(){
     float turb=fbm(vec3(n.x*3.,n.y*16.,n.z*3.)+uT*.01);
     float band=sin(n.y*20.+turb*4.5)*.5+.5; col=mix(uA,uB,band);
     col=mix(col,uC,smoothstep(.58,.9,fbm(n*6.+vec3(0.,uT*.003,0.)))*.7);
+    float lg=atan(n.x,n.z)+uSeed*.9; vec2 dd=vec2(sin(lg-1.1)*.9,(n.y+.3+uSeed*.03)*1.8); float tem=smoothstep(.34,.05,length(dd*vec2(.8,1.)));
+    float giro=sin(atan(dd.y,dd.x)*3.+length(dd)*14.-uT*.3)*.5+.5; col=mix(col,mix(uC*1.15,vec3(1.,.9,.8),giro*.4),tem*.85);
   } else {                                       // gelo: pálido, com rachaduras
     float h=fbm(n*5.); col=mix(uA,uB,h); col*=1.-.35*smoothstep(.02,0.,abs(n3(n*34.)-.5));
   }
@@ -72,13 +82,13 @@ void main(){
 S['solVertexShader'] = VS_BASE;
 S['solFragmentShader'] = `
 precision highp float;
-varying vec3 vP; varying vec3 vNw; varying vec3 vW; uniform float uT;
+varying vec3 vP; varying vec3 vNw; varying vec3 vW; uniform float uT; uniform vec3 uTint;
 ${NOISE}
 void main(){
   vec3 N=normalize(vNw), V=normalize(-vW); float mu=clamp(dot(N,V),0.,1.);
   float g=n3(vP*26.+uT*.05)*.6+n3(vP*60.-uT*.08)*.4;
   vec3 c=mix(vec3(1.,.42,.08),vec3(1.,.96,.78),pow(mu,.45))*(.85+.3*g);
-  gl_FragColor=vec4(c*1.25,1.);
+  gl_FragColor=vec4(c*1.25*uTint,1.);
 }`;
 S['coronaVertexShader'] = `
 precision highp float; attribute vec3 position; attribute vec2 uv; uniform mat4 worldViewProjection; varying vec2 vUv;

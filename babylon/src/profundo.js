@@ -74,7 +74,7 @@ export function criarProfundo(scene, alvos, SOL) {
     const mat = new ShaderMaterial(nome, scene, 'planeta', { attributes: ['position', 'normal'], uniforms: ['world', 'worldViewProjection', 'uSun', 'uA', 'uB', 'uC', 'uTipo', 'uSeed', 'uAlt', 'uT', 'uR'] });
     mat.setVector3('uA', new Vector3(A[0] / 255, A[1] / 255, A[2] / 255)); mat.setVector3('uB', new Vector3(B[0] / 255, B[1] / 255, B[2] / 255)); mat.setVector3('uC', new Vector3(1, 1, 1)); mat.setFloat('uTipo', 1); mat.setFloat('uSeed', 11 + i); mat.setFloat('uR', R); mat.setFloat('uT', 0); mat.setFloat('uAlt', 1e6);
     const sunV = new Vector3(0, 0, 1); mat.setVector3('uSun', sunV); mesh.material = mat;
-    const o = { nome, tipo: 1, R, mesh, mat, sunV, cor: '#ffb070', p: { x: bn.p.x, y: bn.p.y, z: bn.p.z }, orbR: Rh * orbR, ang: i * 2.4, w: .02 / (i + 1), bnMundo: true }; alvos.push(o); return o;
+    const o = { nome, tipo: 1, R, mesh, mat, sunV, cor: '#ffb070', p: { x: bn.p.x, y: bn.p.y, z: bn.p.z }, orbR: Rh * orbR, ang: i * 2.4, w: .02 / (i + 1), luzPropria: true }; alvos.push(o); return o;
   });
   // --- cometa (órbita elíptica em dupla precisão, cauda sempre oposta ao Sol) ---
   const cometa = novo({ nome: 'Cometa Vagante', az: 0, el: 0, d: 1, R: 900, cor: '#bfe8ff' });
