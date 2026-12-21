@@ -185,7 +185,7 @@ async function main() {
       b.rel = r; b.dist = d; b.mp = P.clone();
       if (b.mat) {
         const sb = sub(mundo.sol, b.p), db = len(sb); b.sunV.copyFromFloats(sb.x / db, sb.y / db, sb.z / db); b.mat.setFloat('uAlt', d - b.R); b.mat.setFloat('uT', tt);
-        if (b.ma) { b.ma.position.copyFrom(P); b.ma.scaling.setAll((b.R + b.atm[0]) * kk);  b.ma.setEnabled(true); }
+        if (b.ma) { b.ma.position.copyFrom(P); b.ma.scaling.setAll((b.R + b.atm[0]) * kk);  b.matA.setFloat('uVis', b.atm[1] * clamp((d - b.R - 0.15 * b.atm[0]) / (0.6 * b.atm[0]), 0, 1)); }
         if (b.mr) { b.mr.position.copyFrom(P); b.mr.scaling.setAll(b.R * b.anel[1] * kk); }
       }
     });

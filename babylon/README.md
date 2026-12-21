@@ -14,7 +14,7 @@ Parâmetros: `?q=retro|desempenho|medio|ultra` · `?api=webgl` força o WebGL2.
 - HUD (velocidade, corpo mais próximo, alvo, API e nível).
 
 ## O que falta portar (ordem sugerida)
-2. `cosmos`, `terrain`, `paisagem` — luas menores, terreno de voo baixo (hoje os planetas são esferas lisas com ruído no shader).
+2. *(parcial, feito)* luas (Fobos, Deimos, Io, Europa, Ganimedes, Calisto, Titã com atmosfera) e relevo de voo baixo por *bump* no shader (crateras/montanhas iluminadas de lado). **Falta:** malha de terreno real (LOD/quadtree com altura), vegetação/`paisagem`, cidades, `cosmos` (anéis de poeira, cinturão).
 3. `heroi`, `cabine` — **a nave atual é um modelo provisório de primitivas**; falta o modelo detalhado da nave e a cabine em 1ª pessoa.
 4. `rings`, `bots`, `boosts`, `game` — anéis, pilotos IA, regras, placar, controles completos.
 5. `profundo`, `fenomenos`, `alienigenas` — espaço profundo, cometas, naves alienígenas.

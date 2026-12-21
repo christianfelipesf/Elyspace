@@ -17,6 +17,13 @@ export const LISTA = [
   { nome: 'Netuno', tipo: 2, diam: 49244, ua: 3.05, inc: 1.8, A: h(58, 98, 216), B: h(106, 142, 255), C: h(80, 120, 235), cor: '#4e7dff' },
   { nome: 'Plutão', tipo: 3, diam: 2377, ua: 3.35, inc: 17, A: h(184, 154, 128), B: h(232, 216, 196), cor: '#d9c3a5' },
   { nome: 'Éris', tipo: 3, diam: 2326, ua: 3.6, inc: 25, A: h(216, 216, 224), B: h(244, 244, 250), cor: '#e8e8f0' },
+  { nome: 'Fobos', tipo: 1, diam: 22, pai: 'Marte', orb: 9376, A: h(90, 80, 74), B: h(130, 118, 108), cor: '#b8a89a' },
+  { nome: 'Deimos', tipo: 1, diam: 12, pai: 'Marte', orb: 23463, A: h(110, 98, 88), B: h(150, 136, 122), cor: '#b8a89a' },
+  { nome: 'Io', tipo: 1, diam: 3643, pai: 'Júpiter', orb: 421700, A: h(200, 170, 60), B: h(240, 224, 130), cor: '#f0d860' },
+  { nome: 'Europa', tipo: 3, diam: 3122, pai: 'Júpiter', orb: 671000, A: h(190, 170, 140), B: h(235, 225, 210), cor: '#e8dcc8' },
+  { nome: 'Ganimedes', tipo: 1, diam: 5268, pai: 'Júpiter', orb: 1070000, A: h(110, 100, 90), B: h(170, 160, 150), cor: '#b0a898' },
+  { nome: 'Calisto', tipo: 1, diam: 4821, pai: 'Júpiter', orb: 1883000, A: h(70, 62, 54), B: h(120, 108, 96), cor: '#8c8070' },
+  { nome: 'Titã', tipo: 2, diam: 5150, pai: 'Saturno', orb: 1222000, A: h(210, 150, 60), B: h(235, 185, 90), C: h(200, 140, 50), atm: [300, 0.8, h(230, 150, 60)], cor: '#e0a040' },
 ];
 
 // Posições em DUPLA precisão (números do JS): a Terra fica na origem; planetas giram em torno do Sol; a Lua em torno da Terra.
@@ -28,6 +35,7 @@ export function criarPosicoes() {
     const R = L.diam / 2 * KU;
     let p;
     if (L.centro) { p = { x: 0, y: 0, z: 0 }; terra = p; }
+    else if (L.pai) { const P = out.corpos.find(c => c.nome === L.pai).p, a = 0.7 + k * 1.9, r = L.orb * KU; p = { x: P.x + Math.cos(a) * r, y: P.y + Math.sin(a * 0.5) * r * 0.05, z: P.z + Math.sin(a) * r }; }
     else if (L.terra) { const a = 1.3, r = L.terra * KU, i = (L.inc || 0) * Math.PI / 180; p = { x: terra.x + Math.cos(a) * r, y: terra.y + Math.sin(i) * Math.sin(a) * r, z: terra.z + Math.sin(a) * r * Math.cos(i) }; }
     else { const a = 1 + (k * 2.39996) % 4.3, r = L.ua * C.UA, i = (L.inc || 0) * Math.PI / 180; p = { x: sol.x + Math.cos(a) * r, y: sol.y + Math.sin(i) * Math.sin(a) * r, z: sol.z + Math.sin(a) * r * Math.cos(i) }; }
     out.corpos.push(Object.assign({}, L, { R, p }));

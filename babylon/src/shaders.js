@@ -46,6 +46,10 @@ void main(){
   }
   if(uTipo>.5&&uTipo<1.5||uTipo>2.5){ float det=n3(vP*uR*1.2)*.5+n3(vP*uR*4.)*.3+n3(vP*uR*14.)*.2; col*=mix(1.,.65+.7*det,perto); } // relevo fino em voo rasante
   vec3 N=normalize(vNw), L=normalize(uSun), V=normalize(-vW);
+  if(uTipo!=2.&&perto>0.){ // relevo: gradiente do ruído inclina a normal (montanhas e crateras iluminadas de lado)
+    vec3 q=vP*uR*.05; float e=.35; float h0=fbm(q)+.4*n3(q*7.);
+    vec3 g=vec3(fbm(q+vec3(e,0,0))+.4*n3((q+vec3(e,0,0))*7.)-h0,fbm(q+vec3(0,e,0))+.4*n3((q+vec3(0,e,0))*7.)-h0,fbm(q+vec3(0,0,e))+.4*n3((q+vec3(0,0,e))*7.)-h0);
+    N=normalize(N-g*(uTipo<.5?1.2:3.)*perto); }
   float nl=dot(N,L), l=clamp(nl*1.25+.06,0.,1.);
   if(uTipo<.5){ spec=pow(max(dot(reflect(-L,N),V),0.),120.)*(1.-land)*.45*clamp(uAlt/900.,0.,1.); luzNoite*=smoothstep(.1,-.2,nl); }
   gl_FragColor=vec4(col*l+vec3(.008,.01,.02)*col+luzNoite+spec*vec3(1.,.95,.85),1.);
