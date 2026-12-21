@@ -123,35 +123,60 @@ async function main() {
   const cam = new UniversalCamera('cam', new Vector3(0, 4, -16), scene); cam.fov = 1.1; cam.minZ = 0.4; cam.maxZ = 4.5e5; cam.inputs.clear();
   const pos = { x: 0, y: C.terraR + 500, z: 0 };       // posição da nave em dupla precisão
   const q = Quaternion.RotationAxis(new Vector3(1, 0, 0), 0.42);
-  let vel = 120, yawIn = 0, pitchIn = 0, rollIn = 0, dobra = false, piloto = false, iAlvo = alvos.indexOf(SOL);
+  let vel = 40, rollIn = 0, dobra = false, piloto = false, iAlvo = alvos.indexOf(SOL);
   let pausa = QS.get('menu') !== '0';
   const elMenu = document.getElementById('menu');
-  const iniciar = () => { pausa = false; elMenu.style.display = 'none'; AU.iniciar(); };
+  let dica = false;
+  const iniciar = () => { if (!dica) { dica = true; [['mouse guia a nave · segure ESPAÇO para o foguete', 0], ['atravesse os anéis para pontuar · 5 anéis = um poder', 3500], ['no vácuo segure o foguete por 1 s: bolha de dobra · X sai', 7000], ['Tab escolhe um destino · G pilota sozinho · V troca para a cabine', 10500]].forEach(([t, d]) => setTimeout(() => J.aviso(t), d)); }
+    pausa = false; elMenu.style.display = 'none'; AU.iniciar(); try { canvas.requestPointerLock && canvas.requestPointerLock(); } catch (_) {} };
   elMenu.style.display = pausa ? 'flex' : 'none';
   document.getElementById('jogar').onclick = iniciar;
   document.querySelectorAll('#menu [data-q]').forEach(a => { a.onclick = () => { QS.set('q', a.dataset.q); QS.set('menu', '0'); location.search = QS.toString(); }; if (a.dataset.q === NIVEL) a.classList.add('on'); });
   const melhor = +(localStorage.getItem('elyBabylonMelhor') || 0); document.getElementById('melhor').textContent = melhor ? 'Melhor: ' + melhor + ' pts' : '';
+  let ptrOn = false;
   const teclas = new Set();
   if (matchMedia('(pointer:coarse)').matches) {
     const bar = document.createElement('div'); bar.id = 'toque'; document.body.appendChild(bar);
-    [['▲', 'KeyW'], ['▼', 'KeyS'], ['⚡', 'ShiftLeft'], ['↺', 'KeyA'], ['↻', 'KeyD']].forEach(([t, k]) => { const b = document.createElement('button'); b.textContent = t; b.ontouchstart = e => { e.preventDefault(); teclas.add(k); AU.iniciar(); }; b.ontouchend = b.ontouchcancel = () => teclas.delete(k); bar.appendChild(b); });
-    [['H', 'KeyH'], ['G', 'KeyG'], ['V', 'KeyV'], ['⇥', 'Tab'], ['K', 'KeyK']].forEach(([t, k]) => { const b = document.createElement('button'); b.textContent = t; b.ontouchstart = e => { e.preventDefault(); dispatchEvent(new KeyboardEvent('keydown', { code: k })); dispatchEvent(new KeyboardEvent('keyup', { code: k })); }; bar.appendChild(b); });
+    [['🚀', 'Space'], ['▲', 'KeyS'], ['▼', 'KeyW'], ['↺', 'KeyA'], ['↻', 'KeyD']].forEach(([t, k]) => { const b = document.createElement('button'); b.textContent = t; b.ontouchstart = e => { e.preventDefault(); teclas.add(k); AU.iniciar(); }; b.ontouchend = b.ontouchcancel = () => teclas.delete(k); bar.appendChild(b); });
+    [['X', 'KeyX'], ['G', 'KeyG'], ['V', 'KeyV'], ['⇥', 'Tab'], ['K', 'KeyK']].forEach(([t, k]) => { const b = document.createElement('button'); b.textContent = t; b.ontouchstart = e => { e.preventDefault(); dispatchEvent(new KeyboardEvent('keydown', { code: k })); dispatchEvent(new KeyboardEvent('keyup', { code: k })); }; bar.appendChild(b); });
   }
   addEventListener('keydown', e => {
     teclas.add(e.code); AU.iniciar();
     if (e.code === 'Escape' || e.code === 'KeyP') { pausa = !pausa; elMenu.style.display = pausa ? 'flex' : 'none'; }
     if (e.code === 'KeyM') J.aviso(AU.alternarMudo() ? '🔇 Som desligado' : '🔊 Som ligado');
     if (e.code === 'KeyV') { cabine = !cabine; N.modo(cabine); cam.fov = cabine ? 1.25 : 1.1; cam.minZ = cabine ? 0.05 : 0.4; }
-    if (e.code === 'KeyK') { relat = !relat; J.aviso(relat ? '⚛ Modo relativístico ligado (W acelera até 0,995 c)' : 'Modo relativístico desligado'); if (!relat) vel = 120; }
-    if (e.code === 'KeyH') { dobra = !dobra; piloto = false; if (!dobra) vel = 120; }
+    if (e.code === 'KeyK') { relat = !relat; J.aviso(relat ? '⚛ Modo relativístico ligado (segure o foguete: acelera até 0,995 c)' : 'Modo relativístico desligado'); if (!relat) vel = 60; }
+    if (e.code === 'Space') e.preventDefault();
+    if (['KeyA', 'KeyD', 'KeyW', 'KeyS', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.code)) piloto = false;
     if (e.code === 'Tab') { e.preventDefault(); iAlvo = (iAlvo + 1) % alvos.length; }
-    if (e.code === 'KeyG') { piloto = !piloto; dobra = false; if (!piloto) vel = 120; }
+    if (e.code === 'KeyG') { piloto = !piloto; dobra = false; if (!piloto) vel = 60; }
   });
   addEventListener('keyup', e => teclas.delete(e.code));
-  const ptr = { x: 0, y: 0, on: false };
-  canvas.addEventListener('pointerdown', e => { ptr.on = true; canvas.setPointerCapture(e.pointerId); });
-  canvas.addEventListener('pointerup', () => { ptr.on = false; ptr.x = ptr.y = 0; });
-  canvas.addEventListener('pointermove', e => { if (ptr.on || e.pointerType === 'mouse') { ptr.x = (e.clientX / innerWidth - 0.5) * 2; ptr.y = (e.clientY / innerHeight - 0.5) * 2; } });
+  // controles iguais aos do jogo original: o mouse (preso ao clicar) ou o arrasto do dedo guiam a proa; A/D guinam, W/S mergulham/sobem;
+  // ESPAÇO / Shift / botão direito / botão 🚀 = foguete (segurar no espaço carrega a dobra); X sai da dobra; no vácuo sem o foguete: olhar livre.
+  let mouseR = false, tb = false, olharLivre = false, curvaOn = false, curvaT = 0, curvaAng = 0, boostSeg = 0, yawAcc = 0, infl = 0;
+  const lookQ = q.clone(), camQ = q.clone(), radial = new Vector3(0, 1, 0), rPrev = new Vector3(0, 1, 0); let Pprev = null;
+  const rotL = (Q, ax, a) => { Quaternion.RotationAxisToRef(ax, a, tmpQ); Q.multiplyInPlace(tmpQ); Q.normalize(); };
+  const girarVista = (ay, ap) => { rotL(lookQ, YY, ay); rotL(lookQ, XX, ap); };
+  function yawNave(a) { rotL(q, YY, a); yawAcc += a; }
+  function pitchNave(a) { // não passa da vertical perto de um mundo (o controle nunca inverte)
+    const s0 = Math.abs(Vector3.Dot(fwd, radial)); qBack.copyFrom(q); rotL(q, XX, a); q.toRotationMatrix(mat); Vector3.TransformNormalToRef(ZZ, mat, tmpF);
+    const s1 = Math.abs(Vector3.Dot(tmpF, radial)); if (infl > .3 && s1 > .985 && s1 > s0) q.copyFrom(qBack);
+  }
+  const guiar = (dx, dy, s) => { piloto = false; if (olharLivre || curvaOn) girarVista(dx * s, dy * s); else { yawNave(dx * s); pitchNave(dy * s); } };
+  const ult = { x: 0, y: 0 };
+  canvas.addEventListener('contextmenu', e => e.preventDefault());
+  canvas.addEventListener('pointerdown', e => {
+    if (pausa) return; if (e.pointerType === 'mouse') { if (e.button === 2) mouseR = true; else { ptrOn = true; try { canvas.requestPointerLock && canvas.requestPointerLock(); } catch (_) {} } } else { ptrOn = true; ult.x = e.clientX; ult.y = e.clientY; }
+    canvas.setPointerCapture(e.pointerId);
+  });
+  addEventListener('pointerup', e => { ptrOn = false; if (e.button === 2) mouseR = false; });
+  addEventListener('pointermove', e => {
+    if (pausa) return;
+    if (e.pointerType === 'mouse') { if (document.pointerLockElement || ptrOn) guiar(e.movementX, e.movementY, .0022); }
+    else if (ptrOn) { guiar(e.clientX - ult.x, e.clientY - ult.y, .0045); ult.x = e.clientX; ult.y = e.clientY; }
+  });
+  document.addEventListener('pointerlockchange', () => { if (!document.pointerLockElement && !pausa) { pausa = true; elMenu.style.display = 'flex'; } }); // Esc solta o mouse: pausa, como no original
   const elV = document.getElementById('v'), elA = document.getElementById('a'), elQ = document.getElementById('q'), elAlvo = document.getElementById('alvo'), elRadar = document.getElementById('radar');
   elQ.textContent = `${api} · ${NIVEL}`;
   const rotulos = alvos.map(b => { const d = document.createElement('div'); d.className = 'rl'; d.style.color = b.cor; elRadar.appendChild(d); return d; });
@@ -166,9 +191,10 @@ async function main() {
   let relat = false, beta = 0, wv = 0, flash = 0, gama = 1, ppOn = false;
   const ppR = new PostProcess('relat', 'relat', ['uBeta', 'uW', 'uAsp', 'uTH', 'uT'], null, 1, null, Texture.BILINEAR_SAMPLINGMODE, motor);
   ppR.onApply = ef => { ef.setFloat('uBeta', beta); ef.setFloat('uW', wv); ef.setFloat('uAsp', motor.getRenderWidth() / motor.getRenderHeight()); ef.setFloat('uTH', Math.tan(cam.fov / 2)); ef.setFloat('uT', tt); };
+  const qBack = new Quaternion(), tmpF = new Vector3(), qs = new Quaternion(), qt = new Quaternion(), qd = new Quaternion(), matC = new Matrix(), fwdC = new Vector3(), upC = new Vector3(), QI = Quaternion.Identity();
   const fwd = new Vector3(), up = new Vector3(), tmpQ = new Quaternion(), mat = new Matrix(), ZZ = new Vector3(0, 0, 1), YY = new Vector3(0, 1, 0), XX = new Vector3(1, 0, 0);
   const P = new Vector3(), tmpV = new Vector3(), dir = new Vector3(), proj = Matrix.Identity();
-  let tt = 0, nearest = null, nearAlt = 1e9;
+  let tt = 0, nearest = null, nearAlt = 1e9, avisoLivre = -99;
   scene.onBeforeRenderObservable.add(() => {
     const dt = pausa ? 0 : Math.min(0.05, motor.getDeltaTime() / 1000); tt += dt;
     const k = (a, b) => (teclas.has(a) ? 1 : 0) - (teclas.has(b) ? 1 : 0);
@@ -176,9 +202,16 @@ async function main() {
     // corpo mais próximo (por altitude de superfície)
     nearest = null; nearAlt = 1e18;
     for (const b of alvos) { if (b.deep && !b.solido) continue; const d = len(sub(pos, b.p)), a = d - b.R; if (a < nearAlt) { nearAlt = a; nearest = b; } }
+    if (J.S.colisao) { J.S.colisao = null; vel = Math.min(vel, 45); J.S.casco = Math.max(1, J.S.casco - 12); flash = .35; }
     const alvo = alvos[iAlvo], rAl = sub(alvo.p, pos), dAl = len(rAl), altAl = dAl - alvo.R;
-    // entrada
-    yawIn += (ptr.x * 1.2 - yawIn) * Math.min(1, 4 * dt); pitchIn += (ptr.y - pitchIn) * Math.min(1, 4 * dt); rollIn += (k('KeyD', 'KeyA') - rollIn) * Math.min(1, 5 * dt);
+    // mundo mais próximo: atmosfera, gravidade, "livre" (vácuo)
+    const Rp = nearest.R, alt = Math.max(0, nearAlt), pd = Math.max(1, nearAlt + Rp);
+    radial.copyFromFloats((pos.x - nearest.p.x) / pd, (pos.y - nearest.p.y) / pd, (pos.z - nearest.p.z) / pd);
+    const rho = nearest.atm ? nearest.atm[1] * Math.exp(-alt / (nearest.atm[0] * .25)) : 0, thr = Math.max(700, Math.min(Rp * .25, 1800)), livre = rho < .01 && alt > thr && !nearest.deep;
+    const suave = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+    infl = nearest.deep ? 0 : 1 - suave(Rp * .8, Rp * 2.5, alt);
+    const boostManual = teclas.has('Space') || teclas.has('ShiftLeft') || teclas.has('ShiftRight') || mouseR || tb || J.S.turbo; let boost = boostManual;
+    const kL = teclas.has('KeyA') || teclas.has('ArrowLeft'), kR = teclas.has('KeyD') || teclas.has('ArrowRight'), kU = teclas.has('KeyW') || teclas.has('ArrowUp'), kD = teclas.has('KeyS') || teclas.has('ArrowDown');
     if (piloto) {
       // gira a proa até o alvo (mais de 1,6 rad/s não) e acelera conforme a distância; para perto da superfície
       dir.set(rAl.x / dAl, rAl.y / dAl, rAl.z / dAl);
@@ -186,24 +219,59 @@ async function main() {
       if (alinh < 0.99999) { Vector3.CrossToRef(fwd, dir, tmpV); const s = tmpV.length(); if (s > 1e-6) { tmpV.scaleInPlace(1 / s); const ang = Math.min(Math.atan2(s, alinh), 1.6 * dt); Quaternion.RotationAxisToRef(tmpV, ang, tmpQ); tmpQ.multiplyToRef(q, q); q.normalize(); } else if (alinh < 0) { Quaternion.RotationAxisToRef(up, 1.6 * dt, tmpQ); tmpQ.multiplyToRef(q, q); } }
       vel = alinh > 0.97 ? clamp(altAl * 0.8, 120, C.warpVel) : 120;
       if (altAl < alvo.R * 0.6 + 300) { piloto = false; vel = 120; }
+      boost = false;
     } else {
-      Quaternion.RotationAxisToRef(YY, yawIn * 1.1 * dt, tmpQ); q.multiplyInPlace(tmpQ);
-      Quaternion.RotationAxisToRef(XX, pitchIn * 0.9 * dt, tmpQ); q.multiplyInPlace(tmpQ);
-      Quaternion.RotationAxisToRef(ZZ, -rollIn * 1.4 * dt, tmpQ); q.multiplyInPlace(tmpQ); q.normalize();
-      if (dobra) vel = clamp(nearAlt * 0.8 + 200, 200, C.warpVel);
-      else if (relat) { const acel = k('KeyW', 'KeyS'); vel = clamp(vel + acel * C.cLuz * .25 * dt, C.velMin, C.cLuz * .995); if (!acel) vel += (120 - vel) * Math.min(1, 0.15 * dt); }
-      else { const acel = k('KeyW', 'KeyS') + (teclas.has('ShiftLeft') ? 2 : 0); vel = clamp(vel + acel * 160 * dt, C.velMin, acel > 0 && teclas.has('ShiftLeft') ? C.velBoost : C.velMax * 4); if (!acel) vel += (120 - vel) * Math.min(1, 0.4 * dt); }
+      // olhar livre: no vácuo, sem o foguete, mouse/WASD giram só a câmera; com o foguete a nave faz uma curva suave até onde você olha
+      const solto = !boost && livre && !piloto && !dobra && !relat;
+      if (solto && !olharLivre) { olharLivre = true; curvaOn = false; lookQ.copyFrom(camQ); if (tt - avisoLivre > 25) { avisoLivre = tt; J.aviso('olhar livre · segure o foguete para ir aonde olha · segure por 1 s para a dobra'); } }
+      else if (!solto && olharLivre) { olharLivre = false; lookQ.toRotationMatrix(matC); Vector3.TransformNormalToRef(ZZ, matC, tmpV); curvaOn = boost && !piloto && Vector3.Dot(fwd, tmpV) < .9995; curvaT = 0; }
+      if (olharLivre || curvaOn) girarVista(((kR ? 1 : 0) - (kL ? 1 : 0)) * 1.6 * dt, ((kU ? 1 : 0) - (kD ? 1 : 0)) * 1.2 * dt);
+      else { if (kL) yawNave(-1.6 * dt); if (kR) yawNave(1.6 * dt); if (kU) pitchNave(1.2 * dt); if (kD) pitchNave(-1.2 * dt); }
+      if (curvaOn) { // curva espacial: começa mansa, ganha ritmo e assenta no fim
+        if (dobra && !boost) curvaOn = false;
+        const ang = 2 * Math.acos(Math.min(1, Math.abs(Quaternion.Dot(q, lookQ)))); curvaAng = ang;
+        if (ang < .01 || curvaT > 3) curvaOn = false; else { curvaT += dt; const w = Math.min(1.7, .45 + ang * 1.5) * suave(0, .45, curvaT); Quaternion.SlerpToRef(q, lookQ, Math.min(1, w * dt / ang), q); q.normalize(); }
+      }
+      // gravidade como alinhamento: gira a nave junto com a curvatura do mundo e endireita as asas ("para cima" = longe do planeta)
+      if (dt > 0 && infl > 0) {
+        if (Pprev === nearest) { Quaternion.FromUnitVectorsToRef(rPrev, radial, qt); Quaternion.SlerpToRef(QI, qt, infl, qs); qs.multiplyToRef(q, q); }
+        q.toRotationMatrix(mat); Vector3.TransformNormalToRef(ZZ, mat, fwd); Vector3.TransformNormalToRef(YY, mat, up);
+        tmpV.copyFrom(radial).subtractInPlace(fwd.scale(Vector3.Dot(radial, fwd)));
+        if (tmpV.lengthSquared() > .02) { tmpV.normalize(); Quaternion.FromUnitVectorsToRef(up, tmpV, qt); Quaternion.SlerpToRef(QI, qt, Math.min(1, 3 * dt) * infl, qs); qs.multiplyToRef(q, q); }
+      }
+      rPrev.copyFrom(radial); Pprev = nearest; q.normalize();
+      q.toRotationMatrix(mat); Vector3.TransformNormalToRef(ZZ, mat, fwd); Vector3.TransformNormalToRef(YY, mat, up);
+      // dobra: segurar o foguete no vácuo por 1 s fecha a bolha; ela só acelera enquanto o foguete está apertado
+      boostSeg = boost && livre && !dobra && !relat && !(curvaOn && curvaAng > .2) ? boostSeg + dt : 0;
+      if (!dobra && !relat && boost && livre && boostSeg >= 1) { dobra = true; vel = Math.max(vel, 400); flash = .6; AU.ev('portal'); J.aviso('bolha de dobra formada'); }
+      if (dobra) {
+        const aprox = -Vector3.Dot(radial, fwd), vLim = aprox > .02 ? clamp(alt * 3 / aprox, 240, C.warpVel) : C.warpVel;
+        vel = boost ? Math.min(vel * Math.exp((vel < C.cLuz ? 2.4 : 3) * dt), vLim) : Math.min(vel * Math.exp(-5 * dt), vLim);
+        if (alt < Math.max(500, Math.min(Rp * .2, 1500)) || teclas.has('KeyX') || (!boost && vel < 400)) { dobra = false; vel = Math.min(vel, 220); flash = .35; J.aviso('bolha desfeita' + (alt < 1500 ? ' · gravidade de ' + nearest.nome : '')); }
+      } else if (relat) {
+        if (boost) vel = Math.min(C.cLuz * .995, vel + C.cLuz * .25 * dt); else vel += (60 - vel) * Math.min(1, .15 * dt); vel = Math.max(C.velMin, vel);
+      } else {
+        // física arcade leve: mergulhar acelera, subir cansa, o ar puxa para o cruzeiro, o foguete é forte
+        const gP = clamp(9.8 * Math.sqrt(Rp / 2400), 1, 25), grav = (J.S.leve ? .5 : 1) * (6 + gP * .6) * (Rp / pd) * (Rp / pd) * (1 - suave(Rp * 2, Rp * 5, alt)), nitro = J.S.mult > 1 ? 1.5 : 1;
+        vel += -Vector3.Dot(radial, fwd) * grav * dt;
+        vel += (40 - vel) * (.12 + 1.1 * Math.min(1, rho)) * (boost ? .25 : 1) * dt;
+        if (boost) vel += (45 + 60 * (1 - Math.min(1, rho))) * nitro * dt; else if (livre && vel > 60) vel += (60 - vel) * Math.min(1, 1.6 * dt);
+        const vmax = rho > .05 ? C.velMax : C.velMaxEspaco; vel = clamp(vel, C.velMin, boost ? vmax * nitro : Math.max(100, vel));
+      }
     }
-    q.toRotationMatrix(mat); Vector3.TransformNormalToRef(ZZ, mat, fwd); Vector3.TransformNormalToRef(YY, mat, up);
-    if (piloto || dobra || relat) vel = Math.min(vel, Math.max(200, nearAlt * 0.8 + 200));
-    const mj = J.S.mult; pos.x += fwd.x * vel * mj * dt; pos.y += fwd.y * vel * mj * dt; pos.z += fwd.z * vel * mj * dt;
+    if (piloto) { q.toRotationMatrix(mat); Vector3.TransformNormalToRef(ZZ, mat, fwd); Vector3.TransformNormalToRef(YY, mat, up); vel = Math.min(vel, Math.max(200, nearAlt * 0.8 + 200)); }
+    rollIn += (clamp(yawAcc / Math.max(dt, .001) * .5, -1, 1) - rollIn) * Math.min(1, 5 * dt); yawAcc = 0;
+    pos.x += fwd.x * vel * dt; pos.y += fwd.y * vel * dt; pos.z += fwd.z * vel * dt;
     // colisão com a superfície de qualquer corpo (inclui o Sol)
     { const vw = J.S.vento; pos.x += vw.x * dt; pos.y += vw.y * dt; pos.z += vw.z * dt; }
     const fg = PF.forca(pos); if (fg) { pos.x += fg.x * dt; pos.y += fg.y * dt; pos.z += fg.z * dt; }
-    for (const b of alvos) { if (b.deep && !b.solido) continue; const r = sub(pos, b.p), d = len(r); if (b.solido && d < b.R + 6) { pos.x = 0; pos.y = C.terraR + 3000; pos.z = 0; vel = 120; piloto = dobra = false; AU.ev('engolido'); J.aviso('☄ Engolido pelo buraco negro! Reaparecendo na Terra'); continue; } if (d < b.R + 6) { const s = (b.R + 6) / d; pos.x = b.p.x + r.x * s; pos.y = b.p.y + r.y * s; pos.z = b.p.z + r.z * s; vel *= 0.98; } }
+    for (const b of alvos) { if (b.deep && !b.solido) continue; const r = sub(pos, b.p), d = len(r); if (b.solido && d < b.R + 6) { pos.x = 0; pos.y = C.terraR + 3000; pos.z = 0; vel = 120; piloto = dobra = false; AU.ev('engolido'); J.aviso('☄ Engolido pelo buraco negro! Reaparecendo na Terra'); continue; } if (d < b.R + 6) { const s = (b.R + 6) / d; pos.x = b.p.x + r.x * s; pos.y = b.p.y + r.y * s; pos.z = b.p.z + r.z * s; if (vel > 45) vel = 45; else if (!boost) vel += (13 - vel) * Math.min(1, 2 * dt); } }
     nave.rotationQuaternion = q;
-    if (cabine) { const o = N.OLHO, S = N.ESC, rx = Vector3.TransformNormal(new Vector3(o.x * S, o.y * S, o.z * S), mat); cam.position.copyFrom(rx); cam.upVector = up; cam.setTarget(rx.add(fwd.scale(20))); }
-    else { cam.position.copyFromFloats(-fwd.x * 16 + up.x * 4.5, -fwd.y * 16 + up.y * 4.5, -fwd.z * 16 + up.z * 4.5); cam.upVector = up; cam.setTarget(fwd.scale(20)); }
+    // câmera: segue a nave, ou o olhar livre / a mira durante a curva
+    { const alvoQ = olharLivre || curvaOn ? lookQ : q; if (olharLivre) camQ.copyFrom(lookQ); else Quaternion.SlerpToRef(camQ, alvoQ, Math.min(1, 5 * dt), camQ); camQ.normalize();
+      camQ.toRotationMatrix(matC); Vector3.TransformNormalToRef(ZZ, matC, fwdC); Vector3.TransformNormalToRef(YY, matC, upC); }
+    if (cabine) { const o = N.OLHO, S = N.ESC, rx = Vector3.TransformNormal(new Vector3(o.x * S, o.y * S, o.z * S), mat); cam.position.copyFrom(rx); cam.upVector = upC; cam.setTarget(rx.add(fwdC.scale(20))); }
+    else { cam.position.copyFromFloats(-fwdC.x * 16 + upC.x * 4.5, -fwdC.y * 16 + upC.y * 4.5, -fwdC.z * 16 + upC.z * 4.5); cam.upVector = upC; cam.setTarget(fwdC.scale(20)); }
     const vr = Vector3.TransformNormal(fwd, mat); void vr;
     N.atualizar(tt, dt, { vel: vel > C.cLuz * 0.05 ? (vel / C.cLuz).toFixed(2) + ' c' : Math.round(vel) + ' u/s', alt: fmtKm(Math.max(0, nearAlt)), dobra, piloto, perigo: AA.estado.nivel === 2, rol: rollIn, alvo: alvo.nome, dist: fmtKm(Math.max(0, altAl)), luz: fmtLuz(Math.max(0, altAl)), ax: 0, ay: 0 });
     // luz do Sol visto da nave

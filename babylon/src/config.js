@@ -7,7 +7,7 @@ export const C = {
   UA: 60000 * 215,                  // distância Terra–Sol
   cLuz: 299792.458 * (2400 / 6371), // velocidade da luz em u/s (≈ 112 900)
   warpVel: 6000000,                 // dobra (ficção)
-  velMin: 40, velMax: 220, velBoost: 900,
+  velMin: 9, velMax: 180, velMaxEspaco: 220, velBase: 30,
   LIM: 2e5,                         // além disso o corpo vira "impostor": mesma direção, mais perto, escala reduzida
 };
 export const KM = 1 / C.kmU;

@@ -19,6 +19,8 @@ const PODERES = [
   { id: 'ima', nome: 'ÍMÃ DE ANÉIS · 12 s', dur: 12 },
   { id: 'x2', nome: 'ANÉIS EM DOBRO · 10 s', dur: 10 },
   { id: 'escudo', nome: 'ESCUDO · 20 s', dur: 20 },
+  { id: 'turbo', nome: 'TURBO INFINITO · 6 s', dur: 6 },
+  { id: 'leve', nome: 'ASAS LEVES · 10 s', dur: 10 },
 ];
 const BOTS = [['NOVA', .5, '#ff6ad5'], ['KAIRO', .62, '#7dff6a'], ['ZEPH', .72, '#ffb347'], ['LYRA', .82, '#6ab7ff'], ['ORION', .93, '#c99bff'], ['VEGA', .58, '#ff5a5a']];
 
@@ -88,7 +90,7 @@ export function criarJogo(scene, mundo, alvos, SOL, ev = () => {}) {
     atualizar(dt, t, pos, fwd, vel, nearest, nearAlt, projetar) {
       // poderes
       for (const p of S.poderes) p.resto -= dt; S.poderes = S.poderes.filter(p => p.resto > 0);
-      const tem = id => S.poderes.some(p => p.id === id); S.mult = tem('nitro') ? 1.5 : 1; S.escudo = tem('escudo');
+      const tem = id => S.poderes.some(p => p.id === id); S.mult = tem('nitro') ? 1.5 : 1; S.escudo = tem('escudo'); S.turbo = tem('turbo'); S.leve = tem('leve');
       { const mv = curso && curso.mec.vento && curso.corpo === nearest ? curso.mec.vento : 0; S.vento = { x: 0, y: 0, z: 0 }; if (mv && curso.aneis[0]) { const u = curso.aneis[0].u, f = Math.sin(t * .5) * mv; S.vento = { x: u.x * f, y: u.y * f, z: u.z * f }; } }
       // curso: gera perto de um mundo (altitude < 3×raio+2000), troca ao mudar de mundo ou ao terminar
       const perto = !nearest.deep && nearAlt < Math.max(5000, nearest.R * 1.5) && nearAlt > 60;
@@ -117,6 +119,7 @@ export function criarJogo(scene, mundo, alvos, SOL, ev = () => {}) {
       botsAtualizar(dt);
       for (const b of bots) {
         const r = sub(b.p, pos), d = len(r), vis = d < 30000; b.n.setEnabled(vis); b.rel = r; b.dist = d;
+        if (vis && d < 22 && (t - (b.batida || -9)) > 2) { b.batida = t; S.colisao = b.nome; aviso('💥 Colisão com ' + b.nome); ev('engolido'); }
         if (vis) { b.n.position.copyFromFloats(r.x, r.y, r.z); b.n.lookAt(new Vector3(r.x + b.dir.x, r.y + b.dir.y, r.z + b.dir.z)); }
       }
       // HUD

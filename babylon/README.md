@@ -21,7 +21,15 @@ Parâmetros: `?q=retro|desempenho|medio|ultra` · `?api=webgl` força o WebGL2.
 6. *(parcial, feito)* **`Relat` como pós-processamento** (em vez de material plugin): tecla **K** liga o modo relativístico (W acelera até 0,995 c) com aberração da luz (estrelas se concentram à frente), efeito Doppler (azul à frente, vermelho atrás), brilho direcional e γ no HUD; **bolha de dobra** (borrão radial + casca azul) na dobra, no piloto automático rápido e ao atravessar portais; **portais** em pares (Terra↔Júpiter, Marte↔Netuno), alvos do radar. O pós-processo só é ligado à câmera quando há efeito. **Falta:** deformação por aberração só do céu (hoje é a imagem inteira, inclusive a nave/HUD 3D), dilatação do tempo no jogo, buracos de minhoca com estilingue gravitacional, portais dos sistemas distantes.
 7. *(parcial, feito)* **áudio procedural** (Web Audio, sem arquivos: motor, vento, geiger, alarme, respiração, dobra, anel/poder/mundo/portal; som externo some no vácuo; **M** muda); **painel de alertas** único (radiação perto do Sol/pulsar/buraco negro e turbulência na atmosfera, com nível verde/âmbar/vermelho, borda piscando e lâmpada na cabine); **tremor** da câmera e vibração no celular; **menu inicial** (escolha de gráficos, JOGAR, melhor pontuação) e **pausa** (P/Esc); `?menu=0` pula o menu. **Falta:** sons ainda não ouvidos/ajustados por um humano (testado só sem erros), menus de configuração/ranking, controles de toque dedicados, dano por radiação, HUD completo do original, tutorial.
 
+## Controles (iguais ao jogo original)
+- Mouse (o clique prende o ponteiro; Esc solta e pausa) ou arrasto do dedo guiam a proa; **A/D** guinam, **W** mergulha, **S** sobe.
+- **ESPAÇO / Shift / botão direito / 🚀** = foguete (física arcade: mergulho acelera, subir cansa, o ar puxa para o cruzeiro). No vácuo, **segurar 1 s** fecha a bolha de dobra; solte para frear; **X** sai.
+- No vácuo, sem o foguete: **olhar livre** (a câmera gira em volta da nave); com o foguete a nave faz a curva suave até onde você olha.
+- Perto de um mundo a gravidade alinha a nave com a curvatura e endireita as asas; o controle não passa da vertical.
+- **G** piloto automático (qualquer tecla/mouse cancela), **Tab** alvo, **V** cabine, **K** modo relativístico, **M** som, **P** pausa.
+
 ## Complementos dos itens parciais (rodada final)
+- Poderes turbo infinito e asas leves; colisão com bots (−12% de casco); dicas iniciais (tutorial curto).
 - Item 3: asas varrem para trás no vácuo; plasma de reentrada (bainha em shader; visual não confirmado em tela).
 - Item 4: mecânicas por mundo (anéis balançam em Marte/Júpiter/Netuno, giram em Saturno, vento lateral e balanço no Sol), poder ESCUDO, casco com % no HUD.
 - Item 5: quasar com jatos, remanescente de supernova, Anel de Cygnus.
