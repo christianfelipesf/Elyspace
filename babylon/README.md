@@ -15,7 +15,7 @@ Parâmetros: `?q=retro|desempenho|medio|ultra` · `?api=webgl` força o WebGL2.
 
 ## O que falta portar (ordem sugerida)
 2. *(parcial, feito)* luas (Fobos, Deimos, Io, Europa, Ganimedes, Calisto, Titã com atmosfera) e relevo de voo baixo por *bump* no shader (crateras/montanhas iluminadas de lado). **Falta:** malha de terreno real (LOD/quadtree com altura), vegetação/`paisagem`, cidades, `cosmos` (anéis de poeira, cinturão).
-3. `heroi`, `cabine` — **a nave atual é um modelo provisório de primitivas**; falta o modelo detalhado da nave e a cabine em 1ª pessoa.
+3. *(parcial, feito)* `heroi`: nave detalhada (fuselagem de revolução, asas varridas com chapas pintadas, naceles, tubeiras, deriva, luzes de navegação/estroboscópio, RCS) com reflexo do espaço no metal (ReflectionProbe em médio/ultra); `cabine`: tecla **V** alterna 1ª pessoa com painel, 2 telas (NAV/VOO), lâmpadas, manche e quadro da canopy. **Falta:** asas que varrem no vácuo, chama volumétrica por shader, plasma de reentrada, telas/lâmpadas de alerta, vidro com reflexo, vibração e ajuste de luz dia/noite na cabine.
 4. `rings`, `bots`, `boosts`, `game` — anéis, pilotos IA, regras, placar, controles completos.
 5. `profundo`, `fenomenos`, `alienigenas` — espaço profundo, cometas, naves alienígenas.
 6. `bolha`, `portal`, `Relat` — dobra e aberração relativística (o `Relat` injeta código nos shaders internos do Three.js; no Babylon vira um *material plugin*).

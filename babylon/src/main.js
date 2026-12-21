@@ -6,9 +6,10 @@ import '@babylonjs/core/Engines/WebGPU/Extensions';
 import {
   Engine, WebGPUEngine, Scene, Vector3, Color3, Color4, Quaternion, Matrix, MeshBuilder, ShaderMaterial, PostProcess,
   PBRMaterial, TransformNode, UniversalCamera, DirectionalLight, HemisphericLight, DefaultRenderingPipeline,
-  DynamicTexture, ParticleSystem, Constants, Texture, Mesh,
+  DynamicTexture, ParticleSystem, Constants, Texture, Mesh, ReflectionProbe,
 } from '@babylonjs/core';
 import './shaders.js';
+import { criarNave } from './nave.js';
 import { C, fmtKm, fmtLuz } from './config.js';
 import { criarPosicoes } from './corpos.js';
 
@@ -91,25 +92,19 @@ async function main() {
   const mCor = new ShaderMaterial('corona', scene, 'corona', { attributes: ['position', 'uv'], uniforms: ['worldViewProjection', 'uCor', 'uK'], needAlphaBlending: true });
   mCor.setVector3('uCor', new Vector3(1, 0.8, 0.45)); mCor.setFloat('uK', 0.9); mCor.alphaMode = Constants.ALPHA_ADD; mCor.backFaceCulling = false; mCor.disableDepthWrite = true; SOL.corona.material = mCor;
 
-  // ---------- nave (sempre na origem) ----------
-  const nave = new TransformNode('nave', scene);
-  const casco = new PBRMaterial('casco', scene); casco.albedoColor = new Color3(0.18, 0.32, 0.65); casco.metallic = 0.85; casco.roughness = 0.28;
-  const painel = new PBRMaterial('painel', scene); painel.albedoColor = new Color3(0.08, 0.14, 0.32); painel.metallic = 0.7; painel.roughness = 0.2;
-  const vidro = new PBRMaterial('vidro', scene); vidro.albedoColor = new Color3(0.5, 0.85, 1); vidro.metallic = 0.1; vidro.roughness = 0.04; vidro.alpha = 0.7;
-  const fus = MeshBuilder.CreateCylinder('fus', { diameterTop: 0.1, diameterBottom: 1.8, height: 8, tessellation: 28 }, scene);
-  fus.rotation.x = Math.PI / 2; fus.parent = nave; fus.material = casco;
-  const asaE = MeshBuilder.CreateBox('asaE', { width: 7, height: 0.14, depth: 3.2 }, scene); asaE.position.set(-4.1, 0, -1.6); asaE.rotation.z = 0.05; asaE.parent = nave; asaE.material = painel;
-  const asaD = asaE.clone('asaD'); asaD.position.x = 4.1; asaD.rotation.z = -0.05; asaD.parent = nave;
-  const deriva = MeshBuilder.CreateBox('deriva', { width: 0.14, height: 1.8, depth: 1.8 }, scene); deriva.position.set(0, 1.1, -3.2); deriva.parent = nave; deriva.material = painel;
-  const cup = MeshBuilder.CreateSphere('cup', { diameter: 1.1, segments: 16 }, scene); cup.scaling.set(0.9, 0.6, 1.7); cup.position.set(0, 0.55, 0.6); cup.parent = nave; cup.material = vidro;
-  const motores = [];
-  for (const x of [-0.9, 0.9]) { const m = MeshBuilder.CreateCylinder('mot', { diameter: 0.8, height: 1.6, tessellation: 16 }, scene); m.rotation.x = Math.PI / 2; m.position.set(x, -0.1, -3.4); m.parent = nave; m.material = painel; motores.push(m); }
+  // ---------- nave detalhada (sempre na origem) ----------
+  const N = criarNave(scene, { nivel: NIVEL }); const nave = N.raiz; const motores = N.bocais;
+  let cabine = false;
+  if (NIVEL === 'medio' || NIVEL === 'ultra') {   // reflexo do espaço no metal (cubo fotografado em volta da nave)
+    const sonda = new ReflectionProbe('sonda', NIVEL === 'ultra' ? 256 : 64, scene, true); sonda.renderList.push(ceu); alvos.forEach(b => { if (b.mesh) sonda.renderList.push(b.mesh); });
+    sonda.refreshRate = NIVEL === 'ultra' ? 4 : 12; scene.environmentTexture = sonda.cubeTexture; scene.environmentIntensity = 1;
+  }
   const tx = new DynamicTexture('brilho', 64, scene, false); { const c = tx.getContext(); const g = c.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.4, 'rgba(255,200,120,.5)'); g.addColorStop(1, 'rgba(255,120,40,0)'); c.fillStyle = g; c.fillRect(0, 0, 64, 64); tx.update(); }
   const chamas = motores.map((m, i) => {
     const ps = new ParticleSystem('chama' + i, NIVEL === 'desempenho' || NIVEL === 'retro' ? 80 : 240, scene); ps.particleTexture = tx; ps.emitter = m;
-    ps.minEmitBox = new Vector3(0, -0.8, 0); ps.maxEmitBox = new Vector3(0, -0.8, 0);
+    ps.minEmitBox = new Vector3(0, 0, 0); ps.maxEmitBox = new Vector3(0, 0, 0);
     ps.color1 = new Color4(1, 0.9, 0.6, 1); ps.color2 = new Color4(1, 0.45, 0.15, 1); ps.colorDead = new Color4(0.3, 0.1, 0.05, 0);
-    ps.minSize = 0.5; ps.maxSize = 1.1; ps.minLifeTime = 0.12; ps.maxLifeTime = 0.3; ps.emitRate = 160; ps.blendMode = ParticleSystem.BLENDMODE_ADD;
+    ps.minSize = 0.3; ps.maxSize = 0.7; ps.minLifeTime = 0.12; ps.maxLifeTime = 0.3; ps.emitRate = 160; ps.blendMode = ParticleSystem.BLENDMODE_ADD;
     ps.direction1 = new Vector3(-0.1, -1, -0.1); ps.direction2 = new Vector3(0.1, -1, 0.1); ps.minEmitPower = 6; ps.maxEmitPower = 12; ps.updateSpeed = 0.02;
     ps.isLocal = false; ps.renderingGroupId = 1; ps.start(); return ps;
   });
@@ -123,6 +118,7 @@ async function main() {
   const teclas = new Set();
   addEventListener('keydown', e => {
     teclas.add(e.code);
+    if (e.code === 'KeyV') { cabine = !cabine; N.modo(cabine); cam.fov = cabine ? 1.25 : 1.1; cam.minZ = cabine ? 0.05 : 0.4; }
     if (e.code === 'KeyH') { dobra = !dobra; piloto = false; if (!dobra) vel = 120; }
     if (e.code === 'Tab') { e.preventDefault(); iAlvo = (iAlvo + 1) % alvos.length; }
     if (e.code === 'KeyG') { piloto = !piloto; dobra = false; if (!piloto) vel = 120; }
@@ -175,7 +171,10 @@ async function main() {
     // colisão com a superfície de qualquer corpo (inclui o Sol)
     for (const b of alvos) { const r = sub(pos, b.p), d = len(r); if (d < b.R + 6) { const s = (b.R + 6) / d; pos.x = b.p.x + r.x * s; pos.y = b.p.y + r.y * s; pos.z = b.p.z + r.z * s; vel *= 0.98; } }
     nave.rotationQuaternion = q;
-    cam.position.copyFromFloats(-fwd.x * 16 + up.x * 4.5, -fwd.y * 16 + up.y * 4.5, -fwd.z * 16 + up.z * 4.5); cam.upVector = up; cam.setTarget(fwd.scale(20));
+    if (cabine) { const o = N.OLHO, S = N.ESC, rx = Vector3.TransformNormal(new Vector3(o.x * S, o.y * S, o.z * S), mat); cam.position.copyFrom(rx); cam.upVector = up; cam.setTarget(rx.add(fwd.scale(20))); }
+    else { cam.position.copyFromFloats(-fwd.x * 16 + up.x * 4.5, -fwd.y * 16 + up.y * 4.5, -fwd.z * 16 + up.z * 4.5); cam.upVector = up; cam.setTarget(fwd.scale(20)); }
+    const vr = Vector3.TransformNormal(fwd, mat); void vr;
+    N.atualizar(tt, dt, { vel: vel > C.cLuz * 0.05 ? (vel / C.cLuz).toFixed(2) + ' c' : Math.round(vel) + ' u/s', alt: fmtKm(Math.max(0, nearAlt)), dobra, piloto, perigo: false, rol: rollIn, alvo: alvo.nome, dist: fmtKm(Math.max(0, altAl)), luz: fmtLuz(Math.max(0, altAl)), ax: 0, ay: 0 });
     // luz do Sol visto da nave
     const rs = sub(mundo.sol, pos), ds = len(rs); sol.direction.copyFromFloats(-rs.x / ds, -rs.y / ds, -rs.z / ds);
     // coloca cada corpo relativo à nave; além de LIM vira impostor (preserva a ordem e o tamanho angular)
