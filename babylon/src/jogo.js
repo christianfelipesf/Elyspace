@@ -61,7 +61,7 @@ export function criarJogo(scene, mundo, alvos, SOL) {
   const base = (b) => { const c = b.base; const R = c.R + 320; b.p = { x: c.p.x + (b.u.x * Math.cos(b.ang) + b.v.x * Math.sin(b.ang)) * R, y: c.p.y + (b.u.y * Math.cos(b.ang) + b.v.y * Math.sin(b.ang)) * R, z: c.p.z + (b.u.z * Math.cos(b.ang) + b.v.z * Math.sin(b.ang)) * R }; };
   bots.forEach((b, i) => { b.u = nrm({ x: 1, y: .2 * i, z: .3 }); b.v = nrm(cross(b.u, { x: 0, y: 1, z: .1 * i })); base(b); });
   const escolher = b => {
-    let w = alvos.map((c, i) => { const d = len(sub(c.p, b.p)); const sol = c === SOL; return (i === b.alvo ? 0 : 1 / (1 + Math.log10(1 + d)) * (sol ? (b.hab > .8 ? .5 : .05) : 1) * (0.5 + Math.random())); });
+    let w = alvos.map((c, i) => { const d = len(sub(c.p, b.p)); const sol = c === SOL; if (c.deep) return 0; return (i === b.alvo ? 0 : 1 / (1 + Math.log10(1 + d)) * (sol ? (b.hab > .8 ? .5 : .05) : 1) * (0.5 + Math.random())); });
     const tot = w.reduce((a, x) => a + x, 0); let r = Math.random() * tot, i = 0; for (; i < w.length - 1; i++) { r -= w[i]; if (r <= 0) break; } return i;
   };
   function botsAtualizar(dt) {
@@ -88,7 +88,7 @@ export function criarJogo(scene, mundo, alvos, SOL) {
       for (const p of S.poderes) p.resto -= dt; S.poderes = S.poderes.filter(p => p.resto > 0);
       const tem = id => S.poderes.some(p => p.id === id); S.mult = tem('nitro') ? 1.5 : 1;
       // curso: gera perto de um mundo (altitude < 3×raio+2000), troca ao mudar de mundo ou ao terminar
-      const perto = nearAlt < Math.max(5000, nearest.R * 1.5) && nearAlt > 60;
+      const perto = !nearest.deep && nearAlt < Math.max(5000, nearest.R * 1.5) && nearAlt > 60;
       if (perto && (!curso || curso.corpo !== nearest || curso.prox >= N_ANEIS)) { if (!curso || curso.corpo !== nearest || t - (ultimoCurso || -99) > 3) { gerar(nearest, pos, fwd); ultimoCurso = t; } }
       if (curso && curso.corpo !== nearest && nearAlt > 8000) curso = null;
       if (nearAlt < nearest.R * .6 + 450 && !S.visitados.has(nearest.nome)) { S.visitados.add(nearest.nome); S.pontos += 10; banner('NOVO MUNDO · ' + nearest.nome + ' +10'); aviso('Você chegou a ' + nearest.nome); }
@@ -125,6 +125,7 @@ export function criarJogo(scene, mundo, alvos, SOL) {
       const pr = prox ? projetar(new Vector3(prox.x, prox.y, prox.z)) : null;
       elProx.style.display = pr ? 'block' : 'none'; if (pr) { elProx.style.transform = `translate(${pr.x.toFixed(0)}px,${pr.y.toFixed(0)}px)`; elProx.textContent = '◎ ' + fmtKm(Math.hypot(prox.x, prox.y, prox.z)) + (prox.open ? '' : ' ✖'); }
     },
+    aviso,
     resetCombo() { S.combo = 0; },
     bots,
   };

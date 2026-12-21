@@ -126,3 +126,60 @@ precision highp float;
 varying vec2 vUV; uniform sampler2D textureSampler;
 void main(){ vec3 c=texture2D(textureSampler,vUV).rgb; float l=dot(c,vec3(.299,.587,.114)); c=mix(vec3(l),c,1.18);
   c=clamp(floor(c*31.+.5)/31.,0.,1.); gl_FragColor=vec4(c,1.); }`;
+
+// ---------- espaço profundo: nuvens/galáxias em "billboard" (o próprio vértice gira para a câmera) ----------
+S['nuvemVertexShader'] = `
+precision highp float; attribute vec3 position; attribute vec2 uv;
+uniform mat4 world; uniform mat4 view; uniform mat4 projection; uniform float uRot; uniform vec2 uOff; varying vec2 vUv;
+void main(){ vUv=uv; float s=length(world[0].xyz);
+  float cs=cos(uRot), sn=sin(uRot); vec2 p=vec2(position.x*cs-position.y*sn, position.x*sn+position.y*cs);
+  vec4 cc=view*world*vec4(0.,0.,0.,1.); cc.xy+=uOff*s; gl_Position=projection*(cc+vec4(p*s,0.,0.)); }`;
+S['nuvemFragmentShader'] = `
+precision highp float; varying vec2 vUv;
+uniform float uModo; uniform float uSeed; uniform float uK; uniform float uT; uniform vec3 uC1; uniform vec3 uC2; uniform float uTilt;
+${NOISE}
+void main(){
+  vec2 p=(vUv-.5)*2.; float r=length(p); if(r>=1.) discard;
+  float f=1.-r; vec3 col=uC1; float a=0.;
+  if(uModo<.5){
+    float n=fbm(vec3(p*2.4+uSeed*7.3,uSeed)); float n2=fbm(vec3(p*5.+uSeed*3.1,uSeed+4.));
+    a=pow(f,1.4)*(.15+1.1*smoothstep(.3,.75,n))*(.6+.8*n2); col=mix(uC1,uC2,n2);
+  } else if(uModo<1.5){
+    vec3 q=vec3(p*38.,uSeed); vec3 id=floor(q); vec3 fr=fract(q)-.5; float h=h3(id);
+    float dens=pow(f,2.2); float s=step(1.-dens*.55,h)*smoothstep(.34,.0,length(fr.xy));
+    a=s*(.5+h3(id+3.1))+pow(f,5.)*.7; col=mix(uC1,uC2,h3(id+7.));
+  } else if(uModo<2.5){
+    vec2 e=vec2(p.x,p.y/uTilt); float re=length(e); float ang=atan(e.y,e.x);
+    float arms=pow(.5+.5*sin(2.*ang+log(re+.04)*5.5+uSeed),3.);
+    a=exp(-re*3.2)*1.1+arms*exp(-re*2.2)*(.4+.6*fbm(vec3(e*6.,uSeed)));
+    a*=smoothstep(1.,.7,re); col=mix(uC1,uC2,clamp(re*1.6,0.,1.));
+  } else if(uModo<3.5){
+    a=exp(-r*r*26.)+.35*exp(-abs(p.x)*18.)*exp(-r*2.)+.35*exp(-abs(p.y)*18.)*exp(-r*2.); col=uC1;
+  } else {
+    float n=fbm(vec3(p*3.+uSeed,uT*.01)); a=pow(f,2.4)*.7; float ring=smoothstep(.1,.0,abs(r-.62))*(.5+n); a+=ring*.9; col=mix(uC1,uC2,r);
+  }
+  a*=uK; gl_FragColor=vec4(col*a,a);
+}`;
+// feixe/cauda: cilindro/cone com brilho no centro (fresnel) e apagando ao longo do comprimento (uv.y)
+S['feixeVertexShader'] = `
+precision highp float; attribute vec3 position; attribute vec3 normal; attribute vec2 uv;
+uniform mat4 world; uniform mat4 worldViewProjection; varying vec3 vNw; varying vec3 vW; varying vec2 vUv;
+void main(){ vUv=uv; vNw=normalize(mat3(world)*normal); vec4 w=world*vec4(position,1.); vW=w.xyz; gl_Position=worldViewProjection*vec4(position,1.); }`;
+S['feixeFragmentShader'] = `
+precision highp float; varying vec3 vNw; varying vec3 vW; varying vec2 vUv; uniform vec3 uCor; uniform float uK; uniform float uT;
+${NOISE}
+void main(){ vec3 N=normalize(vNw), V=normalize(-vW); float nv=abs(dot(N,V)); float t=vUv.y;
+  float a=pow(nv,1.6)*pow(1.-t,1.3)*uK*(.75+.5*n3(vec3(vUv.x*8.,t*14.-uT*3.,uT)));
+  gl_FragColor=vec4(uCor*a,a); }`;
+// disco de acreção do buraco negro
+S['discoVertexShader'] = `
+precision highp float; attribute vec3 position; uniform mat4 worldViewProjection; varying vec2 vXY;
+void main(){ vXY=position.xy; gl_Position=worldViewProjection*vec4(position,1.); }`;
+S['discoFragmentShader'] = `
+precision highp float; varying vec2 vXY; uniform float uIn; uniform float uT;
+${NOISE}
+void main(){ float r=length(vXY); if(r>1.||r<uIn) discard; float t=(r-uIn)/(1.-uIn); float ang=atan(vXY.y,vXY.x);
+  float sw=n3(vec3(cos(ang+uT*.6/(.2+t))*3.*(1.+t),sin(ang+uT*.6/(.2+t))*3.*(1.+t),t*6.));
+  float doppler=.65+.55*cos(ang-.6);
+  vec3 c=mix(vec3(1.,.97,.85),vec3(1.,.35,.05),pow(t,.5)); c=mix(c,vec3(.45,.05,.0),pow(t,2.));
+  float a=(1.-t)*(.45+.9*sw)*doppler*smoothstep(0.,.06,t); gl_FragColor=vec4(c*a*1.6,a); }`;

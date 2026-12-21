@@ -11,6 +11,8 @@ import {
 import './shaders.js';
 import { criarNave } from './nave.js';
 import { criarJogo } from './jogo.js';
+import { criarProfundo } from './profundo.js';
+import { criarAlien } from './alien.js';
 import { C, fmtKm, fmtLuz } from './config.js';
 import { criarPosicoes } from './corpos.js';
 
@@ -112,11 +114,12 @@ async function main() {
   scene.meshes.forEach(m => { if (m !== ceu && m.renderingGroupId === 0) m.renderingGroupId = 1; });
 
   const J = criarJogo(scene, mundo, alvos, SOL);
+  const PF = criarProfundo(scene, alvos, SOL), AL = criarAlien(scene, J.aviso);
   // ---------- câmera e voo ----------
   const cam = new UniversalCamera('cam', new Vector3(0, 4, -16), scene); cam.fov = 1.1; cam.minZ = 0.4; cam.maxZ = 4.5e5; cam.inputs.clear();
   const pos = { x: 0, y: C.terraR + 500, z: 0 };       // posição da nave em dupla precisão
   const q = Quaternion.RotationAxis(new Vector3(1, 0, 0), 0.42);
-  let vel = 120, yawIn = 0, pitchIn = 0, rollIn = 0, dobra = false, piloto = false, iAlvo = alvos.length - 1;
+  let vel = 120, yawIn = 0, pitchIn = 0, rollIn = 0, dobra = false, piloto = false, iAlvo = alvos.indexOf(SOL);
   const teclas = new Set();
   addEventListener('keydown', e => {
     teclas.add(e.code);
@@ -149,7 +152,7 @@ async function main() {
     q.toRotationMatrix(mat); Vector3.TransformNormalToRef(ZZ, mat, fwd); Vector3.TransformNormalToRef(YY, mat, up);
     // corpo mais próximo (por altitude de superfície)
     nearest = null; nearAlt = 1e18;
-    for (const b of alvos) { const d = len(sub(pos, b.p)), a = d - b.R; if (a < nearAlt) { nearAlt = a; nearest = b; } }
+    for (const b of alvos) { if (b.deep && !b.solido) continue; const d = len(sub(pos, b.p)), a = d - b.R; if (a < nearAlt) { nearAlt = a; nearest = b; } }
     const alvo = alvos[iAlvo], rAl = sub(alvo.p, pos), dAl = len(rAl), altAl = dAl - alvo.R;
     // entrada
     yawIn += (ptr.x * 1.2 - yawIn) * Math.min(1, 4 * dt); pitchIn += (ptr.y - pitchIn) * Math.min(1, 4 * dt); rollIn += (k('KeyD', 'KeyA') - rollIn) * Math.min(1, 5 * dt);
@@ -171,7 +174,8 @@ async function main() {
     if (piloto || dobra) vel = Math.min(vel, Math.max(200, nearAlt * 0.8 + 200));
     const mj = J.S.mult; pos.x += fwd.x * vel * mj * dt; pos.y += fwd.y * vel * mj * dt; pos.z += fwd.z * vel * mj * dt;
     // colisão com a superfície de qualquer corpo (inclui o Sol)
-    for (const b of alvos) { const r = sub(pos, b.p), d = len(r); if (d < b.R + 6) { const s = (b.R + 6) / d; pos.x = b.p.x + r.x * s; pos.y = b.p.y + r.y * s; pos.z = b.p.z + r.z * s; vel *= 0.98; } }
+    const fg = PF.forca(pos); if (fg) { pos.x += fg.x * dt; pos.y += fg.y * dt; pos.z += fg.z * dt; }
+    for (const b of alvos) { if (b.deep && !b.solido) continue; const r = sub(pos, b.p), d = len(r); if (b.solido && d < b.R + 6) { pos.x = 0; pos.y = C.terraR + 3000; pos.z = 0; vel = 120; piloto = dobra = false; J.aviso('☄ Engolido pelo buraco negro! Reaparecendo na Terra'); continue; } if (d < b.R + 6) { const s = (b.R + 6) / d; pos.x = b.p.x + r.x * s; pos.y = b.p.y + r.y * s; pos.z = b.p.z + r.z * s; vel *= 0.98; } }
     nave.rotationQuaternion = q;
     if (cabine) { const o = N.OLHO, S = N.ESC, rx = Vector3.TransformNormal(new Vector3(o.x * S, o.y * S, o.z * S), mat); cam.position.copyFrom(rx); cam.upVector = up; cam.setTarget(rx.add(fwd.scale(20))); }
     else { cam.position.copyFromFloats(-fwd.x * 16 + up.x * 4.5, -fwd.y * 16 + up.y * 4.5, -fwd.z * 16 + up.z * 4.5); cam.upVector = up; cam.setTarget(fwd.scale(20)); }
@@ -179,10 +183,11 @@ async function main() {
     N.atualizar(tt, dt, { vel: vel > C.cLuz * 0.05 ? (vel / C.cLuz).toFixed(2) + ' c' : Math.round(vel) + ' u/s', alt: fmtKm(Math.max(0, nearAlt)), dobra, piloto, perigo: false, rol: rollIn, alvo: alvo.nome, dist: fmtKm(Math.max(0, altAl)), luz: fmtLuz(Math.max(0, altAl)), ax: 0, ay: 0 });
     // luz do Sol visto da nave
     const rs = sub(mundo.sol, pos), ds = len(rs); sol.direction.copyFromFloats(-rs.x / ds, -rs.y / ds, -rs.z / ds);
+    PF.atualizar(tt); AL.atualizar(dt, tt, pos, nearAlt);
     // coloca cada corpo relativo à nave; além de LIM vira impostor (preserva a ordem e o tamanho angular)
     alvos.forEach((b, i) => {
       const r = sub(b.p, pos), d = len(r); const dr = d > C.LIM ? C.LIM * (2 - C.LIM / d) : d, kk = dr / d;
-      P.copyFromFloats(r.x * kk, r.y * kk, r.z * kk); b.mesh.position.copyFrom(P); b.mesh.scaling.setAll(b.R * kk);
+      P.copyFromFloats(r.x * kk, r.y * kk, r.z * kk); b.mesh.position.copyFrom(P); b.mesh.scaling.setAll((b.Rv || b.R) * kk);
       b.rel = r; b.dist = d; b.mp = P.clone();
       if (b.mat) {
         const sb = sub(mundo.sol, b.p), db = len(sb); b.sunV.copyFromFloats(sb.x / db, sb.y / db, sb.z / db); b.mat.setFloat('uAlt', d - b.R); b.mat.setFloat('uT', tt);
@@ -219,6 +224,6 @@ async function main() {
     });
   });
   motor.runRenderLoop(() => scene.render());
-  window.ELY = { J, motor, scene, pos, q, cam, NIVEL, api, mundo, alvos, set alvo(i) { iAlvo = i; }, set vel(v) { vel = v; }, get nearest() { return nearest; }, get piloto() { return piloto; }, set piloto(v) { piloto = v; } };
+  window.ELY = { J, AL, PF, motor, scene, pos, q, cam, NIVEL, api, mundo, alvos, set alvo(i) { iAlvo = i; }, set vel(v) { vel = v; }, get nearest() { return nearest; }, get piloto() { return piloto; }, set piloto(v) { piloto = v; } };
 }
 main();
