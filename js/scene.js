@@ -29,6 +29,7 @@ const Cena = (() => {
   const vp = viewport();
   ren.setSize(vp.w, vp.h);
   document.body.prepend(ren.domElement);
+  ren.outputColorSpace = THREE.LinearSRGBColorSpace; ren.useLegacyLights = true; // mantém o visual do r128 (cor e luz sem conversão física)
   const CEU = new THREE.Color(0x9ad0f0);
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(CEU);
