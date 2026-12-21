@@ -1,5 +1,6 @@
 // Sistemas distantes (Trappist, Cygnus, Lyra): cada um com estrela própria, cor de luz própria e planetas em órbita.
 // Os planetas são iluminados pela estrela do sistema; estrelas dão radiação e viram alvo do radar/dobra/piloto.
+import { texMapa } from './terreno.js';
 import { MeshBuilder, ShaderMaterial, TransformNode, Vector3, Constants, Mesh } from '@babylonjs/core';
 const dir = (az, el) => ({ x: Math.cos(el) * Math.sin(az), y: Math.sin(el), z: Math.cos(el) * Math.cos(az) });
 const rgb = h => new Vector3(parseInt(h.slice(1, 3), 16) / 255, parseInt(h.slice(3, 5), 16) / 255, parseInt(h.slice(5, 7), 16) / 255);
@@ -21,9 +22,9 @@ export function criarSistemas(scene, alvos) {
     alvos.push(estrela); todos.push(estrela);
     S.planetas.forEach(([nome, tipo, R, orb, A, B], i) => {
       const pm = marca(MeshBuilder.CreateSphere(nome, { diameter: 2, segments: 44 }, scene));
-      const m = new ShaderMaterial(nome, scene, 'planeta', { attributes: ['position', 'normal'], uniforms: ['world', 'worldViewProjection', 'uSun', 'uA', 'uB', 'uC', 'uTipo', 'uSeed', 'uAlt', 'uT', 'uR'] });
+      const m = new ShaderMaterial(nome, scene, 'planeta', { attributes: ['position', 'normal'], uniforms: ['world', 'worldViewProjection', 'uSun', 'uA', 'uB', 'uC', 'uTipo', 'uSeed', 'uAlt', 'uT', 'uR'], samplers: ['uHeight'] });
       m.setVector3('uA', rgb(A)); m.setVector3('uB', rgb(B)); m.setVector3('uC', rgb(B).scale(.8)); m.setFloat('uTipo', tipo); m.setFloat('uSeed', 20 + i * 3 + SIS.indexOf(S)); m.setFloat('uR', R); m.setFloat('uT', 0); m.setFloat('uAlt', 1e6);
-      const sunV = new Vector3(0, 0, 1); m.setVector3('uSun', sunV); pm.material = m;
+      const sunV = new Vector3(0, 0, 1); m.setVector3('uSun', sunV); m.setTexture('uHeight', texMapa); pm.material = m;
       const o = { nome, tipo, R, mesh: pm, mat: m, sunV, luzPropria: true, cor: B, p: { ...p }, estr: estrela, orbR: S.R * (6 + i * 5) + orb, ang: i * 2.1 + SIS.indexOf(S), w: .03 / (i + 1) };
       alvos.push(o); todos.push(o);
     });

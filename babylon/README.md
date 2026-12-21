@@ -28,6 +28,12 @@ Parâmetros: `?q=retro|desempenho|medio|ultra` · `?api=webgl` força o WebGL2.
 - Perto de um mundo a gravidade alinha a nave com a curvatura e endireita as asas; o controle não passa da vertical.
 - **G** piloto automático (qualquer tecla/mouse cancela), **Tab** alvo, **V** cabine, **K** modo relativístico, **M** som, **P** pausa.
 
+## Quinta rodada de complementos
+- **Terreno com relevo real** (`src/terreno.js`): um remendo de malha 151×151 em volta da nave, com relevo que some nas bordas, cobre a esfera lisa perto do chão (Terra, Lua, Marte, Mercúrio, luas, Plutão/Éris...). A Terra usa um **mapa de altura** (textura) lido tanto pelo shader do planeta quanto pela CPU, então cores e geometria concordam; os outros corpos usam ruído. **Colisão** com o relevo.
+- **Vegetação 3D:** até 1600 árvores (instâncias finas) em volta da nave, só na Terra, em terra com floresta (posições determinísticas).
+- **Tempestades dos gigantes gasosos** como perigo: turbulência/alerta ao voar baixo sobre eles.
+- **Limitações:** só **um** remendo (sem anéis de LOD, então o relevo some ao longe e há leve "pop" nas bordas); relevo dos outros corpos não coincide com as crateras do shader; cidades continuam só no shader (sem prédios 3D).
+
 ## Quarta rodada de complementos
 - **Sistemas distantes** Trappist (anã vermelha), Cygnus (estrela azul) e Lyra (amarela): estrela com cor/corona própria, 2–3 planetas em órbita iluminados pela sua estrela, radiação das estrelas, tudo alvo do radar/dobra/piloto.
 - **Paisagem de voo baixo** na Terra (shader): copas de floresta, campos e cidades em quadras (com luzes à noite). Não é geometria de terreno.

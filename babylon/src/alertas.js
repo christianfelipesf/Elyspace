@@ -14,6 +14,7 @@ export function criarAlertas() {
         else if (b.nome === 'Pulsar da Garra' || b.nome === 'Buraco Negro Ouroboros') { const d = Math.hypot(pos.x - b.p.x, pos.y - b.p.y, pos.z - b.p.z); const alc = b.nome[0] === 'P' ? 8e7 : 4e5; rad = Math.max(rad, clamp(1 - d / alc, 0, 1)); }
       }
       let turb = 0; if (nearest.atm) { const a = nearest.atm[0] * .6; if (nearAlt < a) turb = clamp((vel - 250) / 600, 0, 1) * (1 - Math.max(0, nearAlt) / a) * nearest.atm[1]; }
+      if (nearest.tipo === 2 && !nearest.deep && !nearest.atm && nearAlt < nearest.R * .5) turb = Math.max(turb, clamp(1 - Math.max(0, nearAlt) / (nearest.R * .5), 0, 1) * .9); // tempestades dos gigantes gasosos
       sm += (rad - sm) * Math.min(1, 3 * dt); smT += (turb - smT) * Math.min(1, 3 * dt);
       const pior = Math.max(sm, smT), nivel = pior > .6 ? 2 : pior > .25 ? 1 : 0;
       if (nivel !== nivelAnt) { if (nivel > nivelAnt && onNivel) onNivel(nivel); nivelAnt = nivel; }

@@ -14,6 +14,7 @@ import { criarJogo } from './jogo.js';
 import { criarProfundo } from './profundo.js';
 import { criarAlien } from './alien.js';
 import { criarSistemas } from './sistemas.js';
+import { criarTerreno, mapaAltura } from './terreno.js';
 import { criarPortais } from './portal.js';
 import { criarAudio } from './audio.js';
 import { criarAlertas } from './alertas.js';
@@ -73,11 +74,14 @@ async function main() {
   const planetaUnif = ['world', 'worldViewProjection', 'uSun', 'uA', 'uB', 'uC', 'uTipo', 'uSeed', 'uAlt', 'uT', 'uR'];
   const filhoDe = [];
   const novo = (m, g = 1) => { m.renderingGroupId = g; m.isPickable = false; m.alwaysSelectAsActiveMesh = true; return m; };
+  const hTex = mapaAltura(scene);
   for (const b of mundo.corpos) {
+    b.seed = mundo.corpos.indexOf(b) * 1.7;
     b.mesh = novo(MeshBuilder.CreateSphere(b.nome, { diameter: 2, segments: b.centro ? 96 : seg }, scene));
-    const m = new ShaderMaterial(b.nome, scene, 'planeta', { attributes: ['position', 'normal'], uniforms: planetaUnif });
+    const m = new ShaderMaterial(b.nome, scene, 'planeta', { attributes: ['position', 'normal'], uniforms: planetaUnif, samplers: ['uHeight'] });
     m.setVector3('uA', Vector3.FromArray(b.A || [0, 0, 0])); m.setVector3('uB', Vector3.FromArray(b.B || [1, 1, 1])); m.setVector3('uC', Vector3.FromArray(b.C || [1, 1, 1]));
     m.setFloat('uTipo', b.tipo); m.setFloat('uSeed', mundo.corpos.indexOf(b) * 1.7); m.setFloat('uR', b.R); m.setFloat('uT', 0); m.setFloat('uAlt', 1e6);
+    m.setTexture('uHeight', hTex);
     b.sunV = new Vector3(0, 0, 1); m.setVector3('uSun', b.sunV); b.mat = m; b.mesh.material = m;
     if (b.atm) {
       b.ma = novo(MeshBuilder.CreateSphere(b.nome + '_atm', { diameter: 2, segments: 48 }, scene));
@@ -119,7 +123,7 @@ async function main() {
 
   const AU = criarAudio(), AA = criarAlertas();
   const J = criarJogo(scene, mundo, alvos, SOL, n => AU.ev(n));
-  const PF = criarProfundo(scene, alvos, SOL), SI = criarSistemas(scene, alvos), AL = criarAlien(scene, J.aviso), PT = criarPortais(scene, mundo, alvos, J.aviso);
+  const TE = criarTerreno(scene, mundo, hTex), PF = criarProfundo(scene, alvos, SOL), SI = criarSistemas(scene, alvos), AL = criarAlien(scene, J.aviso), PT = criarPortais(scene, mundo, alvos, J.aviso);
   // ---------- câmera e voo ----------
   const cam = new UniversalCamera('cam', new Vector3(0, 4, -16), scene); cam.fov = 1.1; cam.minZ = 0.4; cam.maxZ = 4.5e5; cam.inputs.clear();
   const pos = { x: 0, y: C.terraR + 500, z: 0 };       // posição da nave em dupla precisão
@@ -278,7 +282,7 @@ async function main() {
     if (!dobra && !relat && nearest.tipo === 2 && !nearest.atm && nearAlt < nearest.R * 1.2 && nearAlt > 100 && vel > 90 && tt - tEstil > 20) { tEstil = tt; vel = Math.min(C.velMaxEspaco * 1.35, vel + 60); flash = .3; AU.ev('poder'); J.aviso('🌀 estilingue gravitacional de ' + nearest.nome + ' · +60 u/s'); }
     { const vw = J.S.vento; pos.x += vw.x * dt; pos.y += vw.y * dt; pos.z += vw.z * dt; }
     const fg = PF.forca(pos); if (fg) { pos.x += fg.x * dt; pos.y += fg.y * dt; pos.z += fg.z * dt; }
-    for (const b of alvos) { if (b.deep && !b.solido) continue; const r = sub(pos, b.p), d = len(r); if (b.solido && d < b.R + 6) { pos.x = 0; pos.y = C.terraR + 3000; pos.z = 0; vel = 120; piloto = dobra = false; AU.ev('engolido'); J.aviso('☄ Engolido pelo buraco negro! Reaparecendo na Terra'); continue; } if (d < b.R + 6) { const s = (b.R + 6) / d; pos.x = b.p.x + r.x * s; pos.y = b.p.y + r.y * s; pos.z = b.p.z + r.z * s; if (vel > 45) vel = 45; else if (!boost) vel += (13 - vel) * Math.min(1, 2 * dt); } }
+    for (const b of alvos) { if (b.deep && !b.solido) continue; const r = sub(pos, b.p), d = len(r); if (b.solido && d < b.R + 6) { pos.x = 0; pos.y = C.terraR + 3000; pos.z = 0; vel = 120; piloto = dobra = false; AU.ev('engolido'); J.aviso('☄ Engolido pelo buraco negro! Reaparecendo na Terra'); continue; } const g = TE.solo(b, pos); if (d < b.R + g + 6) { const s = (b.R + g + 6) / d; pos.x = b.p.x + r.x * s; pos.y = b.p.y + r.y * s; pos.z = b.p.z + r.z * s; if (vel > 45) vel = 45; else if (!boost) vel += (13 - vel) * Math.min(1, 2 * dt); } }
     nave.rotationQuaternion = q;
     // câmera: segue a nave, ou o olhar livre / a mira durante a curva
     { const alvoQ = olharLivre || curvaOn ? lookQ : q; if (olharLivre) camQ.copyFrom(lookQ); else Quaternion.SlerpToRef(camQ, alvoQ, Math.min(1, 5 * dt), camQ); camQ.normalize();
@@ -307,6 +311,7 @@ async function main() {
     });
     SOL.mesh.material.setFloat('uT', tt); SOL.corona.position.copyFrom(SOL.mesh.position); SOL.corona.scaling.setAll(C.solR * 5 * (SOL.dist > C.LIM ? (C.LIM * (2 - C.LIM / SOL.dist)) / SOL.dist : 1));
     J.atualizar(dt, tt, pos, fwd, vel, nearest, nearAlt, v => { Vector3.TransformCoordinatesToRef(v, cam.getViewMatrix(), tmpV); if (tmpV.z <= 0) return null; const p = Vector3.Project(v, Matrix.IdentityReadOnly, scene.getTransformMatrix(), cam.viewport.toGlobal(motor.getRenderWidth(), motor.getRenderHeight())); return { x: p.x / motor.getRenderWidth() * innerWidth, y: p.y / motor.getRenderHeight() * innerHeight }; });
+    TE.atualizar(nearest, pos, nearAlt, nearest.sunV || tmpV, tt);
     // céu: azul do ar perto de um corpo com atmosfera, preto no espaço
     let cr = 0.01, cg = 0.012, cb = 0.03, vis = 1;
     for (const b of mundo.corpos) if (b.atm) {

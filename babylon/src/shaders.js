@@ -21,14 +21,14 @@ S['planetaVertexShader'] = VS_BASE;
 S['planetaFragmentShader'] = `
 precision highp float;
 varying vec3 vP; varying vec3 vNw; varying vec3 vW;
-uniform vec3 uSun; uniform vec3 uA; uniform vec3 uB; uniform vec3 uC; uniform float uTipo; uniform float uSeed; uniform float uAlt; uniform float uT; uniform float uR;
+uniform vec3 uSun; uniform vec3 uA; uniform vec3 uB; uniform vec3 uC; uniform float uTipo; uniform float uSeed; uniform float uAlt; uniform float uT; uniform float uR; uniform sampler2D uHeight;
 ${NOISE}
 void main(){
   vec3 n=normalize(vP)+vec3(uSeed*.37,uSeed*.91,uSeed*.53);
   vec3 col; float spec=0.; vec3 luzNoite=vec3(0.); float land=1.;
   float perto=1.-clamp(uAlt/900.,0.,1.);
   if(uTipo<.5){                                  // Terra: oceano, terra, gelo polar, nuvens, luzes de cidade
-    float h=fbm(n*3.2); land=smoothstep(.5,.54,h);
+    float h=texture2D(uHeight,vec2(atan(n.x,n.z)*.1591549+.5,asin(clamp(n.y,-1.,1.))*.3183099+.5)).r+(fbm(n*30.)-.45)*.05*perto; land=smoothstep(.5,.54,h);
     vec3 sea=mix(vec3(.01,.06,.25),vec3(.04,.22,.5),smoothstep(.2,.5,h));
     vec3 grass=mix(vec3(.08,.36,.1),vec3(.42,.36,.25),smoothstep(.58,.78,h));
     col=mix(sea,grass,land); col=mix(col,vec3(.92,.95,1.),smoothstep(.82,.95,abs(vP.y)));
