@@ -56,7 +56,7 @@ const Jogo = (() => {
 
   let count = 0, best = 0, started = false, boostSeg = 0, warpOn = false, travado = false, speedW = 0, speed = 40,
     keys = {}, mouseR = 0, tb = 0, down = false, wasBoost = false, arMode = '', pousado = false, alt = 0, calor = 0,
-    infl = 1, rk = 0, hiper = false, visitados = new Set(), nTr = 0, timer = 30, combo = 0, comboT = 0, impT = 0, tickT = 0, chama = 0, ema = 16.7, pr = Math.min(Cena.prMax, Cena.coarse ? 1.25 : 1.5), tAdj = 0, tUp = 0, Pprev = null, bank = 0, yawAcc = 0, pitchAcc = 0, ctlYaw = 0, ctlPitch = 0, gCarga = 1;
+    infl = 1, rk = 0, hiper = false, visitados = new Set(), nTr = 0, timer = 30, combo = 0, comboT = 0, impT = 0, tickT = 0, chama = 0, ema = 16.7, teto = 9, tSubiu = -1e9, pr = Math.min(Cena.prMax, Cena.coarse ? 1.25 : 1.5), tAdj = 0, tUp = 0, Pprev = null, bank = 0, yawAcc = 0, pitchAcc = 0, ctlYaw = 0, ctlPitch = 0, gCarga = 1;
   // ---- 1ª pessoa: câmera com inércia (mola angular) + turbulência; áudio dirigido pelo estado do voo
   const fpQ = new THREE.Quaternion(), fpW = V(), qE = new THREE.Quaternion(), qR = new THREE.Quaternion(), vA = V(), vX = V(), vY = V(), vZ = V(), qJ = new THREE.Quaternion(), eJ = new THREE.Euler(), altRs = {}, audSt = { altRDe: n => altRs[n] };
   let espDia = 0, fpInit = false, turb = 0, bumpT = 3, bumpV = 0, lagYaw = 0, lagPitch = 0, rollS = 0, tTurb = 0;
@@ -1257,7 +1257,7 @@ const Jogo = (() => {
       tAdj = t; let np = pr;
       // desce rápido se pesar; só sobe depois de muito tempo folgado (cada troca recria o buffer e dá um tranco: subir e
       // descer sem parar travava o celular a cada ~10 s)
-      if (ema > 24) { np = Math.max(Cena.cru ? .4 : .5, pr - .2); tUp = t + 20000; } else if (ema < 14.5 && pr < Cena.prMax && t > tUp) { np = Math.min(Cena.prMax, pr + .1); tUp = t + 6000; }
+      if (ema > 24) { np = Math.max(Cena.cru ? .4 : .5, pr - .2); tUp = t + 20000; if (t - tSubiu < 45000) teto = Math.min(teto, np); } else if (ema < 14.5 && pr < Math.min(Cena.prMax, teto) && t > tUp) { np = Math.min(Cena.prMax, teto, pr + .1); tUp = t + 6000; tSubiu = t; } // se subir e voltar a pesar logo (ex.: boost liga/desliga), trava o teto: nada de sobe-e-desce
       if (Math.abs(np - pr) > 1e-3) { pr = np; ren.setPixelRatio(pr); ren.setSize(innerWidth, innerHeight); Espaco.nuvensQ(pr < .8 ? .5 : 1); }
     }
     Faiscas.atualizar(dt);
