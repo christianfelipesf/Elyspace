@@ -10,6 +10,7 @@ import {
 } from '@babylonjs/core';
 import './shaders.js';
 import { criarNave } from './nave.js';
+import { criarJogo } from './jogo.js';
 import { C, fmtKm, fmtLuz } from './config.js';
 import { criarPosicoes } from './corpos.js';
 
@@ -110,6 +111,7 @@ async function main() {
   });
   scene.meshes.forEach(m => { if (m !== ceu && m.renderingGroupId === 0) m.renderingGroupId = 1; });
 
+  const J = criarJogo(scene, mundo, alvos, SOL);
   // ---------- câmera e voo ----------
   const cam = new UniversalCamera('cam', new Vector3(0, 4, -16), scene); cam.fov = 1.1; cam.minZ = 0.4; cam.maxZ = 4.5e5; cam.inputs.clear();
   const pos = { x: 0, y: C.terraR + 500, z: 0 };       // posição da nave em dupla precisão
@@ -167,7 +169,7 @@ async function main() {
     }
     q.toRotationMatrix(mat); Vector3.TransformNormalToRef(ZZ, mat, fwd); Vector3.TransformNormalToRef(YY, mat, up);
     if (piloto || dobra) vel = Math.min(vel, Math.max(200, nearAlt * 0.8 + 200));
-    pos.x += fwd.x * vel * dt; pos.y += fwd.y * vel * dt; pos.z += fwd.z * vel * dt;
+    const mj = J.S.mult; pos.x += fwd.x * vel * mj * dt; pos.y += fwd.y * vel * mj * dt; pos.z += fwd.z * vel * mj * dt;
     // colisão com a superfície de qualquer corpo (inclui o Sol)
     for (const b of alvos) { const r = sub(pos, b.p), d = len(r); if (d < b.R + 6) { const s = (b.R + 6) / d; pos.x = b.p.x + r.x * s; pos.y = b.p.y + r.y * s; pos.z = b.p.z + r.z * s; vel *= 0.98; } }
     nave.rotationQuaternion = q;
@@ -189,6 +191,7 @@ async function main() {
       }
     });
     SOL.mesh.material.setFloat('uT', tt); SOL.corona.position.copyFrom(SOL.mesh.position); SOL.corona.scaling.setAll(C.solR * 5 * (SOL.dist > C.LIM ? (C.LIM * (2 - C.LIM / SOL.dist)) / SOL.dist : 1));
+    J.atualizar(dt, tt, pos, fwd, vel, nearest, nearAlt, v => { Vector3.TransformCoordinatesToRef(v, cam.getViewMatrix(), tmpV); if (tmpV.z <= 0) return null; const p = Vector3.Project(v, Matrix.IdentityReadOnly, scene.getTransformMatrix(), cam.viewport.toGlobal(motor.getRenderWidth(), motor.getRenderHeight())); return { x: p.x / motor.getRenderWidth() * innerWidth, y: p.y / motor.getRenderHeight() * innerHeight }; });
     // céu: azul do ar perto de um corpo com atmosfera, preto no espaço
     let cr = 0.01, cg = 0.012, cb = 0.03, vis = 1;
     for (const b of mundo.corpos) if (b.atm) {
@@ -216,6 +219,6 @@ async function main() {
     });
   });
   motor.runRenderLoop(() => scene.render());
-  window.ELY = { motor, scene, pos, q, cam, NIVEL, api, mundo, alvos, set alvo(i) { iAlvo = i; }, set vel(v) { vel = v; }, get nearest() { return nearest; }, get piloto() { return piloto; }, set piloto(v) { piloto = v; } };
+  window.ELY = { J, motor, scene, pos, q, cam, NIVEL, api, mundo, alvos, set alvo(i) { iAlvo = i; }, set vel(v) { vel = v; }, get nearest() { return nearest; }, get piloto() { return piloto; }, set piloto(v) { piloto = v; } };
 }
 main();
