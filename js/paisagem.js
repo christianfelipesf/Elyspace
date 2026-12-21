@@ -75,7 +75,7 @@ ${BRUMA}gl_FragColor=vec4(c,1.);}` });
     const m = new THREE.InstancedMesh(geo, m0 || mat, n);
     m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     const cor = new THREE.InstancedBufferAttribute(new Float32Array(n * 3), 3); cor.setUsage(THREE.DynamicDrawUsage);
-    geo.setAttribute('aCor', cor); m.count = 0; m.frustumCulled = false; scene.add(m); return { m, cor, n, k: 0 };
+    geo.setAttribute('aCor', cor); m.count = 0; m.frustumCulled = false; scene.add(m); return { m, cor, n, k: 0, sm: new Float32Array(n * 16), sc: new Float32Array(n * 3) };
   }
   const pinhos = malha(gPinho, MAXI), copas = malha(gCopa, MAXI), pedras = malha(gPedra, MAXR), predios = malha(gPredio, MAXB, matP);
   const todas = [pinhos, copas, pedras, predios];
@@ -108,7 +108,7 @@ ${BRUMA}gl_FragColor=vec4(c,1.);}` });
     up.set(x, y, z); qa.setFromUnitVectors(Y, up); qy.setFromAxisAngle(Y, yaw); qa.multiply(qy);
     const h = R + Planetas.alturaMalha(x, y, z) - afunda;
     o3.position.set(CEN.x + x * h, CEN.y + y * h, CEN.z + z * h); o3.quaternion.copy(qa); o3.scale.set(sx, sy, sz); o3.updateMatrix();
-    g.m.setMatrixAt(g.k, o3.matrix); g.cor.setXYZ(g.k, r, gg, b); g.k++;
+    o3.matrix.toArray(g.sm, g.k * 16); g.sc[g.k * 3] = r; g.sc[g.k * 3 + 1] = gg; g.sc[g.k * 3 + 2] = b; g.k++; // grava no rascunho: só vai para a malha visível no fim
   }
   const CORES_P = [[.62, .6, .57], [.72, .68, .6], [.48, .5, .53], [.55, .58, .62], [.78, .74, .66], [.4, .42, .46]];
   function cidade(i, j, s0, nx, ny, nz, cid) { // um quarteirão: até 4 prédios, mais altos no miolo da cidade
@@ -125,13 +125,14 @@ ${BRUMA}gl_FragColor=vec4(c,1.);}` });
       poe(predios, tmp.x, tmp.y, tmp.z, w, alto, d, ((hsh(i, j, s0, 90) * 4) | 0) * 1.5708 + .3, cc[0], cc[1], cc[2], 1.5);
     }
   }
-  function gerar(cx, cy, cz) { // (cx,cy,cz): ponto da superfície (relativo ao centro da Terra) sob a câmera
+  function* gerar(cx, cy, cz) { // (cx,cy,cz): ponto da superfície (relativo ao centro da Terra) sob a câmera
     for (const g of todas) g.k = 0;
     const eixos = [[0, 1, 2], [1, 2, 0], [2, 0, 1]], c = [cx, cy, cz], lim = R / Math.sqrt(3) - RAIO;
     for (const [ia, ib, ic] of eixos) for (const sg of [1, -1]) {
       if (sg * c[ia] < lim) continue; // esta face do cubo não encosta na região
       const b0 = Math.floor((c[ib] - RAIO) / CEL), b1 = Math.ceil((c[ib] + RAIO) / CEL), c0 = Math.floor((c[ic] - RAIO) / CEL), c1 = Math.ceil((c[ic] + RAIO) / CEL);
       for (let i = b0; i <= b1; i++) for (let j = c0; j <= c1; j++) {
+        if (performance.now() > prazo) { yield; prazo = performance.now() + BUD; } // devolve o quadro: a geração é feita em fatias de ~1,5 ms
         const s0 = (ia * 2 + (sg > 0 ? 0 : 1)) * 7919, h1 = hsh(i, j, s0, 1);
         const pb = (i + .1 + .8 * h1) * CEL, pc = (j + .1 + .8 * hsh(i, j, s0, 2)) * CEL, r2 = R * R - pb * pb - pc * pc;
         if (r2 <= 0) continue;
@@ -160,18 +161,20 @@ ${BRUMA}gl_FragColor=vec4(c,1.);}` });
         }
       }
     }
-    for (const g of todas) { g.m.count = g.k; g.m.instanceMatrix.needsUpdate = true; g.cor.needsUpdate = true; }
+    for (const g of todas) { g.m.instanceMatrix.array.set(g.sm.subarray(0, g.k * 16)); g.cor.array.set(g.sc.subarray(0, g.k * 3)); g.m.count = g.k; g.m.instanceMatrix.needsUpdate = true; g.cor.needsUpdate = true; }
   }
+  const BUD = 1.5; let prazo = 0, tarefa = null;
   let ativo = false;
   // camPos: posição da câmera; cen: centro da Terra; raio: raio da Terra
   function atualizar(camPos, cen, raio) {
     R = raio; CEN = cen; mat.uniforms.uCen.value.copy(cen); matP.uniforms.uCen.value.copy(cen);
     cLocal.copy(camPos).sub(cen); const d = cLocal.length(), alt = d - R;
     const on = alt < 2600;
-    if (on !== ativo) { ativo = on; for (const g of todas) g.m.visible = on; if (!on) centro.set(1e9, 0, 0); }
+    if (on !== ativo) { ativo = on; for (const g of todas) g.m.visible = on; if (!on) { centro.set(1e9, 0, 0); tarefa = null; } }
     if (!on) return;
     cLocal.multiplyScalar(R / d); // ponto da superfície sob a câmera
-    if (tmp.copy(cLocal).sub(centro).lengthSq() > (RAIO * .22) ** 2) { centro.copy(cLocal); gerar(cLocal.x, cLocal.y, cLocal.z); }
+    if (!tarefa && tmp.copy(cLocal).sub(centro).lengthSq() > (RAIO * .22) ** 2) { centro.copy(cLocal); for (const g of todas) g.k = 0; tarefa = gerar(cLocal.x, cLocal.y, cLocal.z); }
+    if (tarefa) { prazo = performance.now() + BUD; if (tarefa.next().done) tarefa = null; }
   }
   return { atualizar, info: () => todas.map(g => g.k) };
 })();
