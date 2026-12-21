@@ -29,7 +29,7 @@ const Reflexo = (() => {
   // ULTRA: cubo dinâmico
   let rtC = null, camC = null, face = 0, cheio = false;
   if (Cena.ultra) {
-    rtC = new THREE.WebGLCubeRenderTarget(64, { format: THREE.RGBAFormat, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter });
+    rtC = new THREE.WebGLCubeRenderTarget(256, { format: THREE.RGBAFormat, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter });
     camC = new THREE.CubeCamera(1, Config.camLonge, rtC); scene.add(camC);
   }
   const mats = []; let atual = null, ctxAtual = '';

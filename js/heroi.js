@@ -64,7 +64,7 @@ const Heroi = (() => {
   const chapaMat = (t, m, extra) => std(0xffffff, m, 1, Object.assign({ map: t.cor, roughnessMap: t.rug, bumpMap: t.rel, bumpScale: .008 }, extra || {}));
   const matAsaT = chapaMat(texAsa, .7), matDer = chapaMat(texDer, .7), matNac = chapaMat(texNac, .6);
   const texRug = pinta('rgb(80,80,80)', 'rgb(225,225,225)', 'rgb(150,150,150)', '255,255,255'), texRel = pinta('rgb(128,128,128)', 'rgb(40,40,40)', 'rgb(235,235,235)', null);
-  const casco = std(0xffffff, .55, 1, { map: texCasco, roughnessMap: texRug, bumpMap: texRel, bumpScale: .012 }), painel = std(0x2a4378, .7, .35), escuro = std(0x0b1226, .6, .45);
+  const casco = std(0xffffff, Cena.ultra ? .85 : .55, Cena.ultra ? .62 : 1, { map: texCasco, roughnessMap: texRug, bumpMap: texRel, bumpScale: .012, envMapIntensity: Cena.ultra ? 1.7 : 1.2 }), painel = std(0x2a4378, .7, Cena.ultra ? .18 : .35, { envMapIntensity: Cena.ultra ? 1.6 : 1.2 }), escuro = std(0x0b1226, .6, Cena.ultra ? .28 : .45, { envMapIntensity: Cena.ultra ? 1.6 : 1.2 });
   const vidro = std(0x7fdcff, .1, .04, { transparent: true, opacity: .62, emissive: 0x0a3a55, envMapIntensity: 2.4, depthWrite: false });
   const ciano = bas(0x44ddff), ambar = bas(0xffb040);
   // ---- fuselagem lisa (torno) com o nariz para -Z
