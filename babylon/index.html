@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Elyspace · Babylon.js (WebGPU)</title>
+<style>
+  html,body{margin:0;height:100%;background:#000;overflow:hidden;color:#fff;font:600 13px system-ui,sans-serif}
+  #c{position:fixed;inset:0;width:100%;height:100%;touch-action:none;outline:none}
+  #hud{position:fixed;top:10px;left:10px;right:10px;display:flex;justify-content:space-between;pointer-events:none}
+  #hud>div{background:rgba(6,12,28,.58);border:1px solid rgba(255,255,255,.13);border-radius:10px;padding:7px 10px}
+  #hud .n{font-size:17px}.dim{opacity:.6}
+  #ajuda{position:fixed;bottom:12px;left:50%;transform:translateX(-50%);background:#000a;border:1px solid #ffffff2e;border-radius:18px;padding:6px 14px;font-size:11px;letter-spacing:1px;opacity:.8;pointer-events:none;text-transform:uppercase;white-space:nowrap}
+  body[data-q=retro] #hud>div,body[data-q=retro] #ajuda{border-radius:0;border:2px solid #cfe4ff;background:#0a1024;box-shadow:3px 3px 0 #000;font-family:"Courier New",monospace}
+  body[data-q=retro]{font-family:"Courier New",monospace}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="hud"><div><span class="n" id="v">0</span> <span class="dim">m/s</span><br><span id="a">0</span> <span class="dim">m acima do solo</span></div><div id="q" class="dim"></div></div>
+<div id="ajuda">mouse/toque: proa · W/S/Shift: acelera · A/D: rola</div>
+<script src="dist/game.js"></script>
+</body>
+</html>
