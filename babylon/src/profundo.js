@@ -14,7 +14,7 @@ export function criarProfundo(scene, alvos, SOL) {
     const s = new ShaderMaterial('nv', scene, 'nuvem', { attributes: ['position', 'uv'], uniforms: ['world', 'view', 'projection', 'uRot', 'uOff', 'uModo', 'uSeed', 'uK', 'uT', 'uC1', 'uC2', 'uTilt'], needAlphaBlending: true });
     s.setFloat('uModo', modo); s.setFloat('uSeed', o.seed || 0); s.setFloat('uK', o.k || 1); s.setFloat('uT', 0); s.setFloat('uRot', o.rot || 0); s.setFloat('uTilt', o.tilt || 1);
     s.setVector3('uC1', col(o.c1 || '#ffffff')); s.setVector3('uC2', col(o.c2 || o.c1 || '#ffffff')); s.setArray2('uOff', [(o.ox || 0), (o.oy || 0)]);
-    s.alphaMode = Constants.ALPHA_ADD; s.backFaceCulling = false; s.disableDepthWrite = true; m.material = s; m.scaling.setAll(o.esc || 1); m.position.setAll(0);
+    s.alphaMode = modo === 5 ? Constants.ALPHA_COMBINE : Constants.ALPHA_ADD; s.backFaceCulling = false; s.disableDepthWrite = true; m.material = s; m.scaling.setAll(o.esc || 1); m.position.setAll(0);
     m.onBeforeRenderObservable.add(() => 0); return { m, s };
   };
   const feixeMat = (c, k) => { const s = new ShaderMaterial('fx', scene, 'feixe', { attributes: ['position', 'normal', 'uv'], uniforms: ['world', 'worldViewProjection', 'uCor', 'uK', 'uT'], needAlphaBlending: true }); s.setVector3('uCor', col(c)); s.setFloat('uK', k); s.setFloat('uT', 0); s.alphaMode = Constants.ALPHA_ADD; s.backFaceCulling = false; s.disableDepthWrite = true; return s; };
@@ -66,6 +66,16 @@ export function criarProfundo(scene, alvos, SOL) {
   // --- Anel de Cygnus (megaestrutura) ---
   { const o = novo({ nome: 'Anel de Cygnus', az: -1.1, el: -.35, d: 6e8, R: 2e7, cor: '#ffd9a0' }); const t = MeshBuilder.CreateTorus('anelC', { diameter: 4e8, thickness: 8e6, tessellation: 96 }, scene); t.parent = o.mesh; t.rotation.set(1.1, .4, 0); const m = new StandardMaterial('anelC', scene); m.emissiveColor = new Color3(1, .72, .35); m.disableLighting = true; t.material = m; t.renderingGroupId = 1; t.isPickable = false; t.alwaysSelectAsActiveMesh = true;
     const t2 = MeshBuilder.CreateTorus('anelC2', { diameter: 4e8, thickness: 3e7, tessellation: 96 }, scene); t2.parent = o.mesh; t2.rotation.set(1.1, .4, 0); t2.scaling.y = .12; const m2 = new StandardMaterial('anelC2', scene); m2.emissiveColor = new Color3(.25, .2, .12); m2.disableLighting = true; t2.material = m2; t2.renderingGroupId = 1; t2.isPickable = false; t2.alwaysSelectAsActiveMesh = true; }
+ // --- nebulosa escura (Saco de Carvão): engole as estrelas atrás dela ---
+  { const o = novo({ nome: 'Saco de Carvão', az: 1.55, el: .12, d: 1.5e9, R: 3e6, cor: '#9a8a7a' }); nuvens(o, 5, [0, 1, 2].map(i => ({ seed: 40 + i * 2.3, k: 1.6, rot: i * 1.3, esc: 2.4e8 * (1 - i * .14), ox: (i - 1) * .05, oy: (i % 2 - .5) * .05 }))); }
+  // --- mundos em órbita do buraco negro (iluminados pelo disco de acreção) ---
+  const mundosBN = [['Ouroboros I', 22, 1800, [90, 60, 40], [200, 130, 70]], ['Ouroboros II', 38, 2600, [60, 70, 110], [120, 150, 220]]].map(([nome, orbR, R, A, B], i) => {
+    const mesh = MeshBuilder.CreateSphere(nome, { diameter: 2, segments: 40 }, scene); mesh.renderingGroupId = 1; mesh.isPickable = false; mesh.alwaysSelectAsActiveMesh = true;
+    const mat = new ShaderMaterial(nome, scene, 'planeta', { attributes: ['position', 'normal'], uniforms: ['world', 'worldViewProjection', 'uSun', 'uA', 'uB', 'uC', 'uTipo', 'uSeed', 'uAlt', 'uT', 'uR'] });
+    mat.setVector3('uA', new Vector3(A[0] / 255, A[1] / 255, A[2] / 255)); mat.setVector3('uB', new Vector3(B[0] / 255, B[1] / 255, B[2] / 255)); mat.setVector3('uC', new Vector3(1, 1, 1)); mat.setFloat('uTipo', 1); mat.setFloat('uSeed', 11 + i); mat.setFloat('uR', R); mat.setFloat('uT', 0); mat.setFloat('uAlt', 1e6);
+    const sunV = new Vector3(0, 0, 1); mat.setVector3('uSun', sunV); mesh.material = mat;
+    const o = { nome, tipo: 1, R, mesh, mat, sunV, cor: '#ffb070', p: { x: bn.p.x, y: bn.p.y, z: bn.p.z }, orbR: Rh * orbR, ang: i * 2.4, w: .02 / (i + 1), bnMundo: true }; alvos.push(o); return o;
+  });
   // --- cometa (órbita elíptica em dupla precisão, cauda sempre oposta ao Sol) ---
   const cometa = novo({ nome: 'Cometa Vagante', az: 0, el: 0, d: 1, R: 900, cor: '#bfe8ff' });
   { const m = cometa.mesh, nuc = MeshBuilder.CreateSphere('nuc', { diameter: 1800, segments: 12 }, scene); nuc.parent = m; const sn = new StandardMaterial('nuc', scene); sn.diffuseColor = new Color3(.35, .33, .3); sn.specularColor = Color3.Black(); nuc.material = sn; nuc.renderingGroupId = 1; nuc.isPickable = false; nuc.alwaysSelectAsActiveMesh = true;
@@ -84,7 +94,7 @@ export function criarProfundo(scene, alvos, SOL) {
   }
   return {
     lista, bn,
-    atualizar(t) { cometaOrbita(t); for (const f of upd) f(t); },
+    atualizar(t) { cometaOrbita(t); for (const f of upd) f(t); for (const o of mundosBN) { const a = o.ang + t * o.w; o.p = { x: bn.p.x + Math.cos(a) * o.orbR, y: bn.p.y, z: bn.p.z + Math.sin(a) * o.orbR }; const d = Math.hypot(bn.p.x - o.p.x, bn.p.z - o.p.z) || 1; o.sunV.copyFromFloats((bn.p.x - o.p.x) / d, 0, (bn.p.z - o.p.z) / d); } },
     // gravidade do buraco negro: puxa a nave (deslocamento em u/s) e engole ao cruzar o horizonte (tratado no main)
     forca(pos) { const b = bn, r = sub(b.p, pos), d = len(r); if (d > b.grav) return null; const g = 900 * Math.pow(b.grav / d, 2) * (b.R / d) * 6; const k = Math.min(g, 40000) / d; return { x: r.x * k, y: r.y * k, z: r.z * k }; },
   };

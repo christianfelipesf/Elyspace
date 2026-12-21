@@ -155,6 +155,8 @@ void main(){
     a*=smoothstep(1.,.7,re); col=mix(uC1,uC2,clamp(re*1.6,0.,1.));
   } else if(uModo<3.5){
     a=exp(-r*r*26.)+.35*exp(-abs(p.x)*18.)*exp(-r*2.)+.35*exp(-abs(p.y)*18.)*exp(-r*2.); col=uC1;
+  } else if(uModo>4.5){
+    float n=fbm(vec3(p*2.2+uSeed*5.,uSeed)); float n2=fbm(vec3(p*6.+uSeed,uSeed+2.)); float al=pow(f,.9)*smoothstep(.25,.7,n)*(.7+.5*n2); gl_FragColor=vec4(.0,.0,.01,clamp(al*uK,0.,.96)); return;
   } else {
     float n=fbm(vec3(p*3.+uSeed,uT*.01)); a=pow(f,2.4)*.7; float ring=smoothstep(.1,.0,abs(r-.62))*(.5+n); a+=ring*.9; col=mix(uC1,uC2,r);
   }

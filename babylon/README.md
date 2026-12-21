@@ -28,6 +28,15 @@ Parâmetros: `?q=retro|desempenho|medio|ultra` · `?api=webgl` força o WebGL2.
 - Perto de um mundo a gravidade alinha a nave com a curvatura e endireita as asas; o controle não passa da vertical.
 - **G** piloto automático (qualquer tecla/mouse cancela), **Tab** alvo, **V** cabine, **K** modo relativístico, **M** som, **P** pausa.
 
+## Terceira rodada de complementos
+- Chama volumétrica nos motores (shader, cresce com o empuxo); vidro da cabine avisa o perigo em vermelho; cabine vibra com a turbulência/radiação.
+- Vento solar (empurra a nave perto do Sol) e estilingue gravitacional (raspar um gigante gasoso em velocidade dá +60 u/s).
+- Buracos de minhoca espontâneos no espaço (45 s, levam a um objeto do espaço profundo).
+- Nebulosa escura (Saco de Carvão — **visual não confirmado em tela**) e dois mundos em órbita do buraco negro.
+- Bots aprendem: memória por mundo (retorno real vs. esperado) pesa a próxima escolha.
+- Ranking local (top 5, salvo ao pausar/sair) no menu.
+- **Ainda fora:** terreno com LOD, vegetação/cidades, tempestades visuais, sistemas distantes, tutorial interativo completo.
+
 ## Complementos dos itens parciais (rodada final)
 - Poderes turbo infinito e asas leves; colisão com bots (−12% de casco); dicas iniciais (tutorial curto).
 - Item 3: asas varrem para trás no vácuo; plasma de reentrada (bainha em shader; visual não confirmado em tela).

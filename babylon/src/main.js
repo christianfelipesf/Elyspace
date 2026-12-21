@@ -132,7 +132,11 @@ async function main() {
   elMenu.style.display = pausa ? 'flex' : 'none';
   document.getElementById('jogar').onclick = iniciar;
   document.querySelectorAll('#menu [data-q]').forEach(a => { a.onclick = () => { QS.set('q', a.dataset.q); QS.set('menu', '0'); location.search = QS.toString(); }; if (a.dataset.q === NIVEL) a.classList.add('on'); });
-  const melhor = +(localStorage.getItem('elyBabylonMelhor') || 0); document.getElementById('melhor').textContent = melhor ? 'Melhor: ' + melhor + ' pts' : '';
+  const lerRank = () => { try { return JSON.parse(localStorage.getItem('elyBabylonRank') || '[]'); } catch (_) { return []; } };
+  const melhor = Math.max(0, ...lerRank());
+  const mostrarRank = () => { const r = lerRank(); document.getElementById('melhor').innerHTML = r.length ? 'Ranking: ' + r.map((v, i) => (i + 1) + '. ' + v).join(' · ') + ' pts' : ''; }; mostrarRank();
+  const salvarRank = () => { const p = J.S.pontos; if (p > 0) { const r = lerRank(); r.push(p); r.sort((a, b) => b - a); localStorage.setItem('elyBabylonRank', JSON.stringify([...new Set(r)].slice(0, 5))); J.S.pontos = 0; J.S.aneis = 0; J.S.combo = 0; mostrarRank(); } };
+  addEventListener('pagehide', () => { const p = J.S.pontos; if (p > 0) { const r = lerRank(); r.push(p); r.sort((a, b) => b - a); localStorage.setItem('elyBabylonRank', JSON.stringify([...new Set(r)].slice(0, 5))); } });
   let ptrOn = false;
   const teclas = new Set();
   if (matchMedia('(pointer:coarse)').matches) {
@@ -142,7 +146,7 @@ async function main() {
   }
   addEventListener('keydown', e => {
     teclas.add(e.code); AU.iniciar();
-    if (e.code === 'Escape' || e.code === 'KeyP') { pausa = !pausa; elMenu.style.display = pausa ? 'flex' : 'none'; }
+    if (e.code === 'Escape' || e.code === 'KeyP') { pausa = !pausa; if (pausa) { const p = J.S.pontos; if (p > 0) { const r = lerRank(); r.push(p); r.sort((a, b) => b - a); localStorage.setItem('elyBabylonRank', JSON.stringify([...new Set(r)].slice(0, 5))); mostrarRank(); } } elMenu.style.display = pausa ? 'flex' : 'none'; }
     if (e.code === 'KeyM') J.aviso(AU.alternarMudo() ? '🔇 Som desligado' : '🔊 Som ligado');
     if (e.code === 'KeyV') { cabine = !cabine; N.modo(cabine); cam.fov = cabine ? 1.25 : 1.1; cam.minZ = cabine ? 0.05 : 0.4; }
     if (e.code === 'KeyK') { relat = !relat; J.aviso(relat ? '⚛ Modo relativístico ligado (segure o foguete: acelera até 0,995 c)' : 'Modo relativístico desligado'); if (!relat) vel = 60; }
@@ -210,7 +214,7 @@ async function main() {
     const rho = nearest.atm ? nearest.atm[1] * Math.exp(-alt / (nearest.atm[0] * .25)) : 0, thr = Math.max(700, Math.min(Rp * .25, 1800)), livre = rho < .01 && alt > thr && !nearest.deep;
     const suave = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
     infl = nearest.deep ? 0 : 1 - suave(Rp * .8, Rp * 2.5, alt);
-    const boostManual = teclas.has('Space') || teclas.has('ShiftLeft') || teclas.has('ShiftRight') || mouseR || tb || J.S.turbo; let boost = boostManual;
+    boostFlag = false; const boostManual = teclas.has('Space') || teclas.has('ShiftLeft') || teclas.has('ShiftRight') || mouseR || tb || J.S.turbo; let boost = boostManual; boostFlag = boost;
     const kL = teclas.has('KeyA') || teclas.has('ArrowLeft'), kR = teclas.has('KeyD') || teclas.has('ArrowRight'), kU = teclas.has('KeyW') || teclas.has('ArrowUp'), kD = teclas.has('KeyS') || teclas.has('ArrowDown');
     if (piloto) {
       // gira a proa até o alvo (mais de 1,6 rad/s não) e acelera conforme a distância; para perto da superfície
@@ -263,6 +267,10 @@ async function main() {
     rollIn += (clamp(yawAcc / Math.max(dt, .001) * .5, -1, 1) - rollIn) * Math.min(1, 5 * dt); yawAcc = 0;
     pos.x += fwd.x * vel * dt; pos.y += fwd.y * vel * dt; pos.z += fwd.z * vel * dt;
     // colisão com a superfície de qualquer corpo (inclui o Sol)
+    // vento solar: perto do Sol, a corrente de partículas empurra a nave para fora (e o céu fica mais agitado)
+    if (SOL.dist < SOL.R * 6) { const k = clamp(1 - (SOL.dist - SOL.R) / (SOL.R * 5), 0, 1), dx = pos.x - SOL.p.x, dy = pos.y - SOL.p.y, dz = pos.z - SOL.p.z, dl = Math.hypot(dx, dy, dz) || 1; pos.x += dx / dl * 55 * k * dt; pos.y += dy / dl * 55 * k * dt; pos.z += dz / dl * 55 * k * dt; if (k > .3 && tt - avisoVento > 30) { avisoVento = tt; J.aviso('☀ vento solar empurrando a nave'); } }
+    // estilingue gravitacional: passar raspando um gigante gasoso, em velocidade, dá um empurrão extra
+    if (!dobra && !relat && nearest.tipo === 2 && !nearest.atm && nearAlt < nearest.R * 1.2 && nearAlt > 100 && vel > 90 && tt - tEstil > 20) { tEstil = tt; vel = Math.min(C.velMaxEspaco * 1.35, vel + 60); flash = .3; AU.ev('poder'); J.aviso('🌀 estilingue gravitacional de ' + nearest.nome + ' · +60 u/s'); }
     { const vw = J.S.vento; pos.x += vw.x * dt; pos.y += vw.y * dt; pos.z += vw.z * dt; }
     const fg = PF.forca(pos); if (fg) { pos.x += fg.x * dt; pos.y += fg.y * dt; pos.z += fg.z * dt; }
     for (const b of alvos) { if (b.deep && !b.solido) continue; const r = sub(pos, b.p), d = len(r); if (b.solido && d < b.R + 6) { pos.x = 0; pos.y = C.terraR + 3000; pos.z = 0; vel = 120; piloto = dobra = false; AU.ev('engolido'); J.aviso('☄ Engolido pelo buraco negro! Reaparecendo na Terra'); continue; } if (d < b.R + 6) { const s = (b.R + 6) / d; pos.x = b.p.x + r.x * s; pos.y = b.p.y + r.y * s; pos.z = b.p.z + r.z * s; if (vel > 45) vel = 45; else if (!boost) vel += (13 - vel) * Math.min(1, 2 * dt); } }
@@ -273,10 +281,10 @@ async function main() {
     if (cabine) { const o = N.OLHO, S = N.ESC, rx = Vector3.TransformNormal(new Vector3(o.x * S, o.y * S, o.z * S), mat); cam.position.copyFrom(rx); cam.upVector = upC; cam.setTarget(rx.add(fwdC.scale(20))); }
     else { cam.position.copyFromFloats(-fwdC.x * 16 + upC.x * 4.5, -fwdC.y * 16 + upC.y * 4.5, -fwdC.z * 16 + upC.z * 4.5); cam.upVector = upC; cam.setTarget(fwdC.scale(20)); }
     const vr = Vector3.TransformNormal(fwd, mat); void vr;
-    N.atualizar(tt, dt, { vel: vel > C.cLuz * 0.05 ? (vel / C.cLuz).toFixed(2) + ' c' : Math.round(vel) + ' u/s', alt: fmtKm(Math.max(0, nearAlt)), dobra, piloto, perigo: AA.estado.nivel === 2, rol: rollIn, alvo: alvo.nome, dist: fmtKm(Math.max(0, altAl)), luz: fmtLuz(Math.max(0, altAl)), ax: 0, ay: 0 });
+    N.atualizar(tt, dt, { emp: boostFlag ? 1.2 : clamp(vel / 200, 0, .7), tremor: AA.tremor(0), vacuo: nearAlt > 1500, vel: vel > C.cLuz * 0.05 ? (vel / C.cLuz).toFixed(2) + ' c' : Math.round(vel) + ' u/s', alt: fmtKm(Math.max(0, nearAlt)), dobra, piloto, perigo: AA.estado.nivel === 2, rol: rollIn, alvo: alvo.nome, dist: fmtKm(Math.max(0, altAl)), luz: fmtLuz(Math.max(0, altAl)), ax: 0, ay: 0 });
     // luz do Sol visto da nave
     const rs = sub(mundo.sol, pos), ds = len(rs); sol.direction.copyFromFloats(-rs.x / ds, -rs.y / ds, -rs.z / ds);
-    if (PT.atualizar(dt, tt, pos)) { flash = 1.2; AU.ev('portal'); }
+    if (PT.atualizar(dt, tt, pos, fwd, livre)) { flash = 1.2; AU.ev('portal'); }
     flash = Math.max(0, flash - dt); const wAlvo = (dobra || piloto && vel > 3e4) ? 1 : Math.min(1, flash); wv += (wAlvo - wv) * Math.min(1, 4 * dt);
     beta = relat && !dobra ? Math.min(.995, vel / C.cLuz) : 0; gama = 1 / Math.sqrt(1 - beta * beta);
     const quer = beta > .01 || wv > .01; if (quer !== ppOn) { ppOn = quer; if (quer) cam.attachPostProcess(ppR); else cam.detachPostProcess(ppR); }
@@ -287,7 +295,7 @@ async function main() {
       P.copyFromFloats(r.x * kk, r.y * kk, r.z * kk); b.mesh.position.copyFrom(P); b.mesh.scaling.setAll((b.Rv || b.R) * kk);
       b.rel = r; b.dist = d; b.mp = P.clone();
       if (b.mat) {
-        const sb = sub(mundo.sol, b.p), db = len(sb); b.sunV.copyFromFloats(sb.x / db, sb.y / db, sb.z / db); b.mat.setFloat('uAlt', d - b.R); b.mat.setFloat('uT', tt);
+        const sb = sub(mundo.sol, b.p), db = len(sb); if (!b.bnMundo) b.sunV.copyFromFloats(sb.x / db, sb.y / db, sb.z / db); b.mat.setFloat('uAlt', d - b.R); b.mat.setFloat('uT', tt);
         if (b.ma) { b.ma.position.copyFrom(P); b.ma.scaling.setAll((b.R + b.atm[0]) * kk);  b.matA.setFloat('uVis', b.atm[1] * clamp((d - b.R - 0.15 * b.atm[0]) / (0.6 * b.atm[0]), 0, 1)); }
         if (b.mr) { b.mr.position.copyFrom(P); b.mr.scaling.setAll(b.R * b.anel[1] * kk); }
       }
@@ -310,7 +318,6 @@ async function main() {
     const tr = AA.tremor(teclas.has('ShiftLeft') || J.S.mult > 1 ? 1 : 0); if (tr > .01) cam.position.addInPlace(new Vector3((Math.random() - .5) * tr, (Math.random() - .5) * tr, (Math.random() - .5) * tr).scale(cabine ? .15 : .5));
     const atmE = nearest.atm ? clamp(1 - Math.max(0, nearAlt) / nearest.atm[0], 0, 1) * nearest.atm[1] : 0;
     AU.atualizar(dt, { vel, atm: atmE, empuxo: clamp(vel / 400, 0, 2) * (pausa ? 0 : 1), turb: AA.estado.turb, rad: AA.estado.rad, nivel: AA.estado.nivel, cabine, dobra: wv, relat: beta });
-    if (J.S.pontos > melhor && tt % 5 < dt) localStorage.setItem('elyBabylonMelhor', J.S.pontos);
     // HUD + radar (rótulos projetados na tela)
     const c = vel / C.cLuz;
     elV.textContent = relat && beta > .01 ? beta.toFixed(3) + ' c · γ ' + gama.toFixed(2) : vel > C.cLuz * 0.05 ? c.toFixed(c < 10 ? 2 : 0) + ' c' : Math.round(vel);
@@ -329,6 +336,6 @@ async function main() {
     });
   });
   motor.runRenderLoop(() => scene.render());
-  window.ELY = { AU, AA, PT, J, AL, PF, motor, scene, pos, q, cam, NIVEL, api, mundo, alvos, set alvo(i) { iAlvo = i; }, set vel(v) { vel = v; }, get nearest() { return nearest; }, get piloto() { return piloto; }, set piloto(v) { piloto = v; } };
+  window.ELY = { lookQ, AU, AA, PT, J, AL, PF, motor, scene, pos, q, cam, NIVEL, api, mundo, alvos, set alvo(i) { iAlvo = i; }, set vel(v) { vel = v; }, get nearest() { return nearest; }, get piloto() { return piloto; }, set piloto(v) { piloto = v; } };
 }
 main();

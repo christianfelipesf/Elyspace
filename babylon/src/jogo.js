@@ -60,12 +60,12 @@ export function criarJogo(scene, mundo, alvos, SOL, ev = () => {}) {
     const mat = new StandardMaterial('bm' + nome, scene); mat.emissiveColor = hex(cor).scale(.75); mat.diffuseColor = hex(cor); corpo.material = asa.material = mat;
     for (const m of [corpo, asa]) { m.renderingGroupId = 1; m.isPickable = false; m.alwaysSelectAsActiveMesh = true; }
     const idx = (i * 3 + 1) % (alvos.length - 1), c = alvos[idx];
-    return { nome, hab, cor, n, pts: 0, alvo: idx, fase: 'orbita', t: 10 + i * 6, ang: i * 1.3, p: { x: c.p.x + c.R + 400, y: c.p.y, z: c.p.z }, base: c, u: { x: 0, y: 1, z: 0 }, v: { x: 0, y: 0, z: 1 }, dir: { x: 0, y: 0, z: 1 }, vel: 0 };
+    return { nome, hab, cor, n, pts: 0, alvo: idx, fase: 'orbita', mem: {}, ganho0: 0, t0: 0, t: 10 + i * 6, ang: i * 1.3, p: { x: c.p.x + c.R + 400, y: c.p.y, z: c.p.z }, base: c, u: { x: 0, y: 1, z: 0 }, v: { x: 0, y: 0, z: 1 }, dir: { x: 0, y: 0, z: 1 }, vel: 0 };
   });
   const base = (b) => { const c = b.base; const R = c.R + 320; b.p = { x: c.p.x + (b.u.x * Math.cos(b.ang) + b.v.x * Math.sin(b.ang)) * R, y: c.p.y + (b.u.y * Math.cos(b.ang) + b.v.y * Math.sin(b.ang)) * R, z: c.p.z + (b.u.z * Math.cos(b.ang) + b.v.z * Math.sin(b.ang)) * R }; };
   bots.forEach((b, i) => { b.u = nrm({ x: 1, y: .2 * i, z: .3 }); b.v = nrm(cross(b.u, { x: 0, y: 1, z: .1 * i })); base(b); });
   const escolher = b => {
-    let w = alvos.map((c, i) => { const d = len(sub(c.p, b.p)); const sol = c === SOL; if (c.deep) return 0; return (i === b.alvo ? 0 : 1 / (1 + Math.log10(1 + d)) * (sol ? (b.hab > .8 ? .5 : .05) : 1) * (0.5 + Math.random())); });
+    let w = alvos.map((c, i) => { const d = len(sub(c.p, b.p)); const sol = c === SOL; if (c.deep) return 0; return (i === b.alvo ? 0 : (b.mem[c.nome] ?? 1) * 1 / (1 + Math.log10(1 + d)) * (sol ? (b.hab > .8 ? .5 : .05) : 1) * (0.5 + Math.random())); });
     const tot = w.reduce((a, x) => a + x, 0); let r = Math.random() * tot, i = 0; for (; i < w.length - 1; i++) { r -= w[i]; if (r <= 0) break; } return i;
   };
   function botsAtualizar(dt) {
@@ -74,12 +74,12 @@ export function criarJogo(scene, mundo, alvos, SOL, ev = () => {}) {
         const c = b.base, tier = c === SOL ? 3 : 1; b.ang += dt * 150 / (c.R + 320); base(b);
         b.pts += dt * .12 * b.hab * tier; b.t -= dt; b.dir = nrm({ x: -b.u.x * Math.sin(b.ang) + b.v.x * Math.cos(b.ang), y: -b.u.y * Math.sin(b.ang) + b.v.y * Math.cos(b.ang), z: -b.u.z * Math.sin(b.ang) + b.v.z * Math.cos(b.ang) });
         if (c === SOL && Math.random() < dt * .04 * (1 - b.hab)) { b.pts = Math.max(0, b.pts - 6); aviso(b.nome + ' queimou no Sol'); b.t = 0; }
-        if (b.t <= 0) { b.alvo = escolher(b); b.fase = 'viaja'; }
+        if (b.t <= 0) { const dur = Math.max(5, 25), ganho = b.pts - b.ganho0; b.mem[c.nome] = .6 * (b.mem[c.nome] ?? 1) + .4 * clamp(ganho / (dur * .12 * b.hab * tier), 0, 2); b.alvo = escolher(b); b.fase = 'viaja'; }
       } else {
         const c = alvos[b.alvo], r = sub(c.p, b.p), d = len(r), alt = d - c.R; b.dir = nrm(r);
         b.vel = clamp(alt * .7, 150, 2.5e6 * b.hab); const passo = Math.min(b.vel * dt, Math.max(0, alt - 320));
         b.p = { x: b.p.x + b.dir.x * passo, y: b.p.y + b.dir.y * passo, z: b.p.z + b.dir.z * passo };
-        if (alt < 330) { b.fase = 'orbita'; b.base = c; b.t = 25 + Math.random() * 30; b.u = nrm(sub(b.p, c.p)); b.v = nrm(cross(b.u, { x: 0, y: 1, z: .2 })); b.ang = 0; b.pts += 4; aviso(b.nome + ' chegou a ' + c.nome); }
+        if (alt < 330) { b.fase = 'orbita'; b.base = c; b.ganho0 = b.pts; b.t = 25 + Math.random() * 30; b.u = nrm(sub(b.p, c.p)); b.v = nrm(cross(b.u, { x: 0, y: 1, z: .2 })); b.ang = 0; b.pts += 4; aviso(b.nome + ' chegou a ' + c.nome); }
       }
     }
   }
