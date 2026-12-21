@@ -140,7 +140,7 @@ void main(){
     const f = new THREE.Group(); f.position.set(0, 0, .01);
     const nuc = volume(gChama, fogoMat(0, 0xe8f6ff, 0x7fc8ff, 1.1, 1, s * 3.1), 0, 0, 0, .1, .1, 1);   // núcleo branco-azulado
     const fora = volume(gChama, fogoMat(0, 0xfff0b0, 0xff5a12, 1.5, 0, s * 7.7), 0, 0, 0, .17, .17, 1);  // chama principal amarelo → laranja
-    const halo = volume(gChama, fogoMat(0, 0xff8a30, 0x7a1405, 1.9, 0, s * 1.3), 0, 0, 0, .27, .27, 1);  // halo avermelhado, mais largo e fraco
+    const halo = volume(gChama, fogoMat(0, 0xff8a30, 0x7a1405, 3.4, 0, s * 1.3), 0, 0, 0, .27, .27, 1);  // halo avermelhado, mais largo e fraco
     f.add(halo, fora, nuc); carda.add(f);
     const brilho = new THREE.Sprite(new THREE.SpriteMaterial({ map: null, color: cor, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, fog: false })); brilho.position.set(0, 0, .03); carda.add(brilho);
     motores.push({ f, nuc, fora, halo, brilho, miolo, carda });
@@ -233,9 +233,9 @@ void main(){
         m.nuc.scale.set(.1 * lx, .1 * lx, (.35 + 1.5 * emp) * jj * lz); m.fora.scale.set(.17 * lx, .17 * lx, (.7 + 2.4 * emp) * jj * lz); m.halo.scale.set(.27 * lx * 1.2, .27 * lx * 1.2, (.9 + 3.2 * emp) * jj * lz);
         for (const [mm, k] of [[m.nuc, 0], [m.fora, 1], [m.halo, 2]]) { mm.material.uniforms.uC1.value.copy(COR_AR[k][0]).lerp(COR_VAC[k][0], vs); mm.material.uniforms.uC2.value.copy(COR_AR[k][1]).lerp(COR_VAC[k][1], vs); }
         m.brilho.material.color.copy(BR_AR).lerp(BR_VAC, vs);
-        m.nuc.material.uniforms.uI.value = 1.7 * ik; m.fora.material.uniforms.uI.value = 1.3 * ik; m.halo.material.uniforms.uI.value = .75 * ik;
+        m.nuc.material.uniforms.uI.value = 1.7 * ik; m.fora.material.uniforms.uI.value = 1.3 * ik; m.halo.material.uniforms.uI.value = .5 * ik;
         m.nuc.material.uniforms.uDia.value = emp > .8 ? 1 : 0;
-        m.brilho.scale.setScalar(.2 + emp * .55); m.brilho.material.opacity = Math.min(.7, emp * .55); // só o calor do jato, sem bola de luz parada
+        m.brilho.scale.setScalar(.2 + emp * .55); m.brilho.material.opacity = Math.min(.4, emp * .35); // só o calor do jato, sem bola de luz parada
         m.miolo.material.color.setRGB(Math.min(1, .08 + ik * .9), Math.min(1, .03 + ik * .45), ik * .12); // câmara aquece com o empuxo
       }
       const on2 = (calor || 0) > .03; bainha.visible = esteira.visible = on2;
