@@ -21,6 +21,14 @@ Parâmetros: `?q=retro|desempenho|medio|ultra` · `?api=webgl` força o WebGL2.
 6. *(parcial, feito)* **`Relat` como pós-processamento** (em vez de material plugin): tecla **K** liga o modo relativístico (W acelera até 0,995 c) com aberração da luz (estrelas se concentram à frente), efeito Doppler (azul à frente, vermelho atrás), brilho direcional e γ no HUD; **bolha de dobra** (borrão radial + casca azul) na dobra, no piloto automático rápido e ao atravessar portais; **portais** em pares (Terra↔Júpiter, Marte↔Netuno), alvos do radar. O pós-processo só é ligado à câmera quando há efeito. **Falta:** deformação por aberração só do céu (hoje é a imagem inteira, inclusive a nave/HUD 3D), dilatação do tempo no jogo, buracos de minhoca com estilingue gravitacional, portais dos sistemas distantes.
 7. *(parcial, feito)* **áudio procedural** (Web Audio, sem arquivos: motor, vento, geiger, alarme, respiração, dobra, anel/poder/mundo/portal; som externo some no vácuo; **M** muda); **painel de alertas** único (radiação perto do Sol/pulsar/buraco negro e turbulência na atmosfera, com nível verde/âmbar/vermelho, borda piscando e lâmpada na cabine); **tremor** da câmera e vibração no celular; **menu inicial** (escolha de gráficos, JOGAR, melhor pontuação) e **pausa** (P/Esc); `?menu=0` pula o menu. **Falta:** sons ainda não ouvidos/ajustados por um humano (testado só sem erros), menus de configuração/ranking, controles de toque dedicados, dano por radiação, HUD completo do original, tutorial.
 
+## Complementos dos itens parciais (rodada final)
+- Item 3: asas varrem para trás no vácuo; plasma de reentrada (bainha em shader; visual não confirmado em tela).
+- Item 4: mecânicas por mundo (anéis balançam em Marte/Júpiter/Netuno, giram em Saturno, vento lateral e balanço no Sol), poder ESCUDO, casco com % no HUD.
+- Item 5: quasar com jatos, remanescente de supernova, Anel de Cygnus.
+- Item 6: tempo a bordo (×1/γ) no HUD no modo relativístico.
+- Item 7: dano por radiação (casco, reaparece na Terra com −30% dos pontos; escudo protege), botões de toque (celular).
+- **Ainda fora:** malha de terreno com LOD, vegetação/cidades, chama volumétrica por shader, reflexo/vibração do vidro na cabine, mundos do buraco negro, nebulosa escura, buracos de minhoca/estilingue/vento solar/tempestades, sistemas distantes, turbo/asas leves, colisão com bots, ranking/tutorial, aprendizado dos bots.
+
 ## Limitações conhecidas
 - O caminho **WebGPU não foi testado** (o ambiente de teste não tem GPU WebGPU). O WebGL2 foi testado em retro, médio e ultra.
 - No WebGPU, shaders GLSL são convertidos para WGSL pelo `twgsl`, baixado de `cdn.babylonjs.com` na inicialização.

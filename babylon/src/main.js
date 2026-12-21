@@ -132,6 +132,11 @@ async function main() {
   document.querySelectorAll('#menu [data-q]').forEach(a => { a.onclick = () => { QS.set('q', a.dataset.q); QS.set('menu', '0'); location.search = QS.toString(); }; if (a.dataset.q === NIVEL) a.classList.add('on'); });
   const melhor = +(localStorage.getItem('elyBabylonMelhor') || 0); document.getElementById('melhor').textContent = melhor ? 'Melhor: ' + melhor + ' pts' : '';
   const teclas = new Set();
+  if (matchMedia('(pointer:coarse)').matches) {
+    const bar = document.createElement('div'); bar.id = 'toque'; document.body.appendChild(bar);
+    [['▲', 'KeyW'], ['▼', 'KeyS'], ['⚡', 'ShiftLeft'], ['↺', 'KeyA'], ['↻', 'KeyD']].forEach(([t, k]) => { const b = document.createElement('button'); b.textContent = t; b.ontouchstart = e => { e.preventDefault(); teclas.add(k); AU.iniciar(); }; b.ontouchend = b.ontouchcancel = () => teclas.delete(k); bar.appendChild(b); });
+    [['H', 'KeyH'], ['G', 'KeyG'], ['V', 'KeyV'], ['⇥', 'Tab'], ['K', 'KeyK']].forEach(([t, k]) => { const b = document.createElement('button'); b.textContent = t; b.ontouchstart = e => { e.preventDefault(); dispatchEvent(new KeyboardEvent('keydown', { code: k })); dispatchEvent(new KeyboardEvent('keyup', { code: k })); }; bar.appendChild(b); });
+  }
   addEventListener('keydown', e => {
     teclas.add(e.code); AU.iniciar();
     if (e.code === 'Escape' || e.code === 'KeyP') { pausa = !pausa; elMenu.style.display = pausa ? 'flex' : 'none'; }
@@ -193,6 +198,7 @@ async function main() {
     if (piloto || dobra || relat) vel = Math.min(vel, Math.max(200, nearAlt * 0.8 + 200));
     const mj = J.S.mult; pos.x += fwd.x * vel * mj * dt; pos.y += fwd.y * vel * mj * dt; pos.z += fwd.z * vel * mj * dt;
     // colisão com a superfície de qualquer corpo (inclui o Sol)
+    { const vw = J.S.vento; pos.x += vw.x * dt; pos.y += vw.y * dt; pos.z += vw.z * dt; }
     const fg = PF.forca(pos); if (fg) { pos.x += fg.x * dt; pos.y += fg.y * dt; pos.z += fg.z * dt; }
     for (const b of alvos) { if (b.deep && !b.solido) continue; const r = sub(pos, b.p), d = len(r); if (b.solido && d < b.R + 6) { pos.x = 0; pos.y = C.terraR + 3000; pos.z = 0; vel = 120; piloto = dobra = false; AU.ev('engolido'); J.aviso('☄ Engolido pelo buraco negro! Reaparecendo na Terra'); continue; } if (d < b.R + 6) { const s = (b.R + 6) / d; pos.x = b.p.x + r.x * s; pos.y = b.p.y + r.y * s; pos.z = b.p.z + r.z * s; vel *= 0.98; } }
     nave.rotationQuaternion = q;
@@ -230,6 +236,9 @@ async function main() {
     scene.clearColor = new Color4(cr, cg, cb, 1); skyV.copyFromFloats(cr, cg, cb); mCeu.setFloat('uVis', vis);
     chamas.forEach(ps => { ps.emitRate = 80 + Math.min(1, vel / 400) * 200; });
     AA.atualizar(dt, alvos, pos, vel, nearest, nearAlt, n => { AU.ev('alerta'); if (navigator.vibrate) navigator.vibrate(n === 2 ? [120, 60, 120] : 60); });
+    { const S = J.S, r = AA.estado.rad; const dano = r > .6 ? (r - .6) * 14 : 0; if (dano && !S.escudo) S.casco -= dano * dt; else if (r < .2) S.casco = Math.min(100, S.casco + 1.5 * dt);
+      if (S.casco <= 0) { S.casco = 100; S.pontos = Math.floor(S.pontos * .7); pos.x = 0; pos.y = C.terraR + 3000; pos.z = 0; vel = 120; piloto = dobra = false; AU.ev('engolido'); J.aviso('☢ Casco destruído pela radiação! Reaparecendo na Terra (−30% dos pontos)'); } }
+    { const atm0 = nearest.atm ? clamp(1 - Math.max(0, nearAlt) / nearest.atm[0], 0, 1) * nearest.atm[1] : 0; N.plasma(clamp((vel - 350) / 500, 0, 1) * atm0 * (cabine ? .0 : 1)); N.varrer(atm0 < .05 ? 1 : 0); }
     const tr = AA.tremor(teclas.has('ShiftLeft') || J.S.mult > 1 ? 1 : 0); if (tr > .01) cam.position.addInPlace(new Vector3((Math.random() - .5) * tr, (Math.random() - .5) * tr, (Math.random() - .5) * tr).scale(cabine ? .15 : .5));
     const atmE = nearest.atm ? clamp(1 - Math.max(0, nearAlt) / nearest.atm[0], 0, 1) * nearest.atm[1] : 0;
     AU.atualizar(dt, { vel, atm: atmE, empuxo: clamp(vel / 400, 0, 2) * (pausa ? 0 : 1), turb: AA.estado.turb, rad: AA.estado.rad, nivel: AA.estado.nivel, cabine, dobra: wv, relat: beta });
@@ -237,7 +246,7 @@ async function main() {
     // HUD + radar (rótulos projetados na tela)
     const c = vel / C.cLuz;
     elV.textContent = relat && beta > .01 ? beta.toFixed(3) + ' c · γ ' + gama.toFixed(2) : vel > C.cLuz * 0.05 ? c.toFixed(c < 10 ? 2 : 0) + ' c' : Math.round(vel);
-    elA.textContent = nearest.nome + ' · ' + fmtKm(Math.max(0, nearAlt));
+    elA.textContent = nearest.nome + ' · ' + fmtKm(Math.max(0, nearAlt)) + (relat && beta > .01 ? ' · tempo a bordo ×' + (1 / gama).toFixed(2) : '');
     elAlvo.textContent = (piloto ? '⟳ PILOTO → ' : dobra ? '≫ DOBRA · alvo ' : 'alvo ') + alvo.nome + ' · ' + fmtKm(Math.max(0, altAl)) + ' · luz/rádio ' + fmtLuz(Math.max(0, altAl));
     const view = cam.getViewMatrix(), W = innerWidth, H = innerHeight, vp = cam.viewport.toGlobal(motor.getRenderWidth(), motor.getRenderHeight()), tm = scene.getTransformMatrix();
     const usados = [];

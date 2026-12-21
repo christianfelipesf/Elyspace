@@ -58,6 +58,14 @@ export function criarProfundo(scene, alvos, SOL) {
     quad(o.mesh, 4, { k: 1.3, esc: Rh * 4.2, c1: '#ffcf90', c2: '#ff8a3a', seed: 3 });
     quad(o.mesh, 3, { k: .9, esc: Rh * 22, c1: '#ffb070' }); }
 
+  // --- quasar com jatos ---
+  { const o = novo({ nome: 'Quasar Farol', az: -.3, el: -.7, d: 2.2e10, R: 1e7, cor: '#cfe2ff' }); quad(o.mesh, 3, { k: 2, esc: 6e8, c1: '#dfeaff' }); quad(o.mesh, 0, { seed: 21, k: .5, esc: 9e8, c1: '#8aa8ff', c2: '#ffffff' });
+    for (const s of [1, -1]) { const f = MeshBuilder.CreateCylinder('jato', { diameterTop: 6e7, diameterBottom: 2e6, height: 2.4e9, tessellation: 20, cap: Mesh.NO_CAP }, scene); f.parent = o.mesh; f.position.y = s * 1.2e9; f.rotation.z = .35; if (s < 0) f.rotation.x = Math.PI; f.material = feixeMat('#9ab8ff', 1.2); f.renderingGroupId = 1; f.isPickable = false; f.alwaysSelectAsActiveMesh = true; upd.push(t => f.material.setFloat('uT', t)); } }
+  // --- remanescente de supernova ---
+  { const o = novo({ nome: 'Remanescente do Véu', az: 3.3, el: .3, d: 5.5e9, R: 3e7, cor: '#ff7ab0' }); const cs = nuvens(o, 4, [{ seed: 7, k: .9, esc: 5e8, c1: '#ff7ab0', c2: '#7a9aff' }, { seed: 9, k: .6, esc: 4e8, c1: '#7affc8', c2: '#ff9a4a', rot: 1.4 }]); const c2 = nuvens(o, 0, [{ seed: 31, k: .6, esc: 5.5e8, c1: '#ff5a8a', c2: '#5a8aff' }]); upd.push(t => [...cs, ...c2].forEach(c => c.s.setFloat('uT', t))); }
+  // --- Anel de Cygnus (megaestrutura) ---
+  { const o = novo({ nome: 'Anel de Cygnus', az: -1.1, el: -.35, d: 6e8, R: 2e7, cor: '#ffd9a0' }); const t = MeshBuilder.CreateTorus('anelC', { diameter: 4e8, thickness: 8e6, tessellation: 96 }, scene); t.parent = o.mesh; t.rotation.set(1.1, .4, 0); const m = new StandardMaterial('anelC', scene); m.emissiveColor = new Color3(1, .72, .35); m.disableLighting = true; t.material = m; t.renderingGroupId = 1; t.isPickable = false; t.alwaysSelectAsActiveMesh = true;
+    const t2 = MeshBuilder.CreateTorus('anelC2', { diameter: 4e8, thickness: 3e7, tessellation: 96 }, scene); t2.parent = o.mesh; t2.rotation.set(1.1, .4, 0); t2.scaling.y = .12; const m2 = new StandardMaterial('anelC2', scene); m2.emissiveColor = new Color3(.25, .2, .12); m2.disableLighting = true; t2.material = m2; t2.renderingGroupId = 1; t2.isPickable = false; t2.alwaysSelectAsActiveMesh = true; }
   // --- cometa (órbita elíptica em dupla precisão, cauda sempre oposta ao Sol) ---
   const cometa = novo({ nome: 'Cometa Vagante', az: 0, el: 0, d: 1, R: 900, cor: '#bfe8ff' });
   { const m = cometa.mesh, nuc = MeshBuilder.CreateSphere('nuc', { diameter: 1800, segments: 12 }, scene); nuc.parent = m; const sn = new StandardMaterial('nuc', scene); sn.diffuseColor = new Color3(.35, .33, .3); sn.specularColor = Color3.Black(); nuc.material = sn; nuc.renderingGroupId = 1; nuc.isPickable = false; nuc.alwaysSelectAsActiveMesh = true;

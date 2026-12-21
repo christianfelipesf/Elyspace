@@ -1,7 +1,7 @@
 // Nave detalhada (porte de js/heroi.js) + cabine em 1ª pessoa (porte reduzido de js/cabine.js).
 // Convenção do Babylon: proa para +Z (no Three.js era −Z, então todo z do original aparece negado aqui).
 import {
-  MeshBuilder, PBRMaterial, StandardMaterial, TransformNode, Vector3, Color3, DynamicTexture, Mesh, VertexData, Curve3, Constants,
+  MeshBuilder, ShaderMaterial, PBRMaterial, StandardMaterial, TransformNode, Vector3, Color3, DynamicTexture, Mesh, VertexData, Curve3, Constants,
 } from '@babylonjs/core';
 
 const ESC = 2.0; // tamanho da nave no mundo (a original usa 1,5)
@@ -56,10 +56,10 @@ export function criarNave(scene, { nivel, pai }) {
 
   // asas varridas + bordo de ataque metálico + ailerons + luzes de navegação
   const ptsAsa = [[.3, -.7], [3.4, .3], [3.05, 1.0], [2.35, 1.6], [.3, 1.3]];
-  const luzes = [];
+  const luzes = [], asas = [];
   for (const s of [1, -1]) {
     const pts = ptsAsa.map(p => [p[0] * s, -p[1]]); if (s < 0) pts.reverse();
-    const asa = nex(chapa(scene, pts, .08, matAsa, 'asa' + s)); asa.position.y = 0; asa.rotation.z = -s * .035;
+    const asa = nex(chapa(scene, pts, .08, matAsa, 'asa' + s)); asa.position.y = 0; asa.rotation.z = -s * .035; asa.setPivotPoint(new Vector3(s * .3, 0, -1.3)); asas.push({ asa, s });
     const fil = nex(MeshBuilder.CreateBox('fil', { width: 3.26, height: .03, depth: .05 }, scene), asa); fil.rotation.y = s * .312; fil.position.set(s * 1.85, -.02, .2); fil.material = metal;
     for (const [x0, x1] of [[1.35, 2.25], [.55, 1.3]]) { const L = x1 - x0, ail = nex(MeshBuilder.CreateBox('ail', { width: L * .96, height: .035, depth: .2 }, scene), asa); ail.position.set(s * (x0 + x1) / 2, .005, -(1.3 + (x0 + x1) / 2 * .146) + .02 - .1 + .35); ail.rotation.y = s * .146; ail.material = painel; }
     const lente = nex(MeshBuilder.CreateSphere('nav', { diameter: .1, segments: 8 }, scene), asa); lente.scaling.set(1, .7, 1.4); lente.position.set(s * 3.4, -.08, -.32); lente.material = emi('nav', s > 0 ? '#3dff7a' : '#ff2a2a'); luzes.push({ m: lente, tipo: 'nav' });
@@ -82,6 +82,10 @@ export function criarNave(scene, { nivel, pai }) {
   // bicos RCS
   for (const p of [[0, 0, 1.55], [0, .12, -1.75], [.5, .05, -.25], [-.5, .05, -.25]]) { const c = nex(MeshBuilder.CreateCylinder('rcs', { diameterTop: .05, diameterBottom: .07, height: .06, tessellation: 8 }, scene)); c.position.set(...p); c.material = metal; }
 
+  // plasma de reentrada: bainha incandescente em volta do casco, só no ar em alta velocidade
+  const plasma = nex(MeshBuilder.CreateSphere('plasma', { diameter: 1, segments: 20 }, scene)); plasma.scaling.set(2.1, 1.5, 6.4); plasma.position.z = .1; plasma.setEnabled(false);
+  const plasmaM = new ShaderMaterial('plasma', scene, 'feixe', { attributes: ['position', 'normal', 'uv'], uniforms: ['world', 'worldViewProjection', 'uCor', 'uK', 'uT'], needAlphaBlending: true });
+  plasmaM.setVector3('uCor', new Vector3(1, .5, .15)); plasmaM.setFloat('uK', 0); plasmaM.setFloat('uT', 0); plasmaM.alphaMode = Constants.ALPHA_ADD; plasmaM.backFaceCulling = false; plasmaM.disableDepthWrite = true; plasma.material = plasmaM; plasma.renderingGroupId = 1;
   // ---------- cabine (1ª pessoa) ----------
   const OLHO = new Vector3(0, .42, .25);                           // olho do piloto (coordenadas locais, antes da escala)
   const escuro = pbr('dash', '#0b1226', 0.5, 0.5);
@@ -114,10 +118,11 @@ export function criarNave(scene, { nivel, pai }) {
   const ocultarNaCabine = [fus, cup, aro, leme, ponta, beacon, cauda];
 
   return {
+    varrer(v) { for (const a of asas) a.asa.rotation.y += (a.s * .5 * v - a.asa.rotation.y) * .08; }, plasma(k) { plasmaM.setFloat('uK', k); plasma.setEnabled(k > .02); },
     raiz, bocais, OLHO, ESC, ext, cab, vidro, escuro,
     cabine: false,
     modo(cabine) { this.cabine = cabine; cab.setEnabled(cabine); ocultarNaCabine.forEach(m => m.setEnabled(!cabine)); },
-    atualizar(t, dt, st) {
+    atualizar(t, dt, st) { plasmaM.setFloat('uT', t);
       for (const l of luzes) { const v = l.tipo === 'nav' ? 1 : l.tipo === 'beacon' ? (Math.sin(t * 5) > .6 ? 1 : .05) : (((t * 1.3) % 1) < .08 || ((t * 1.3) % 1 > .16 && (t * 1.3) % 1 < .24) ? 1 : 0); l.m.setEnabled(v > .5 || l.tipo === 'nav' && true); }
       if (!this.cabine) return;
       tTela -= dt; if (tTela <= 0) { tTela = .12; for (const T of telas) pintarTela(T, T.nome, st, t); }
