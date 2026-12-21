@@ -196,9 +196,9 @@ const Jogo = (() => {
     let ok = false;
     try {
       if (!dbg) ren.setPixelRatio(k); cam.updateMatrixWorld(); Relat.camara(cam); Brilho.render(scene, cam);
-      if (dbg) { const cw = ren.domElement.width, ch = ren.domElement.height, f = Math.min(1, 1280 / Math.max(cw, ch)), c2 = document.createElement('canvas'); c2.width = Math.round(cw * f); c2.height = Math.round(ch * f); const x2 = c2.getContext('2d'); x2.drawImage(ren.domElement, 0, 0, c2.width, c2.height); Debug.pintar(x2, c2.width, c2.height);
-        c2.toBlob(b => { if (!b) return; const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'elyspace-debug-' + new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-') + '.png'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }, 'image/png');
-        elFlash.style.opacity = .35; Boosts.mostrar('foto de debug salva · ' + c2.width + '×' + c2.height); return; }
+      if (dbg) { const cw = ren.domElement.width, ch = ren.domElement.height, f = Math.min(1, 960 / Math.max(cw, ch)); // PDF: página 1 cena limpa, página 2 com caixas de colisão, depois o relatório
+        const imgs = Debug.capturas(() => { cam.updateMatrixWorld(); Relat.camara(cam); Brilho.render(scene, cam); }, () => { const c2 = document.createElement('canvas'); c2.width = Math.round(cw * f); c2.height = Math.round(ch * f); c2.getContext('2d').drawImage(ren.domElement, 0, 0, c2.width, c2.height); return c2; });
+        const kb = Math.round(Debug.salvarPdf(imgs) / 1024); elFlash.style.opacity = .35; Boosts.mostrar('PDF de debug salvo · cena + caixas + relatório · ' + kb + ' KB'); return; }
       const nome = 'elyspace-' + new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-') + '.png';
       ren.domElement.toBlob(b => { // o navegador copia a imagem já aqui, antes de a tela voltar ao tamanho normal
         if (!b) { Boosts.mostrar('não deu para salvar a foto'); return; }
@@ -1276,7 +1276,53 @@ const Jogo = (() => {
     if (cfg.fp && !Intro.ativa()) Cabine.desenhar();
     Debug.fim();
   }
-  Debug.estado = () => { const cl = Clima.nivel(); return { pr, teto, ema, velocidade: speed, hiper, aneis: count, piloto: autoPilot, fp: cfg.fp, pausado: pausadoMenu, chuva: cl.chuva, neve: cl.neve, paisagem: Paisagem.info().join('/') }; };
+  Debug.estado = () => {
+    const cl = Clima.nivel(), r1 = n => +n.toFixed(1), v3 = v => [r1(v.x), r1(v.y), r1(v.z)], d3 = v => [+v.x.toFixed(3), +v.y.toFixed(3), +v.z.toFixed(3)];
+    const cdir = new THREE.Vector3(); cam.getWorldDirection(cdir);
+    const near = corpos.concat(typeof Cosmos.sistemas === 'function' ? [] : []).map(c => { const m = c.mesh.position, d = Math.hypot(pos.x - m.x, pos.y - m.y, pos.z - m.z); return { n: c.nome, alt: Math.round(d - c.R), d: Math.round(d) }; }).sort((a, b) => a.alt - b.alt).slice(0, 4);
+    let lat = null, lon = null; const Pn = Debug.S.planeta && corpos.find(c => c.nome === Debug.S.planeta);
+    if (Pn) { const m = Pn.mesh.position, dx = pos.x - m.x, dy = pos.y - m.y, dz = pos.z - m.z, l = Math.hypot(dx, dy, dz) || 1; lat = +(Math.asin(dy / l) * 57.2958).toFixed(2); lon = +(Math.atan2(dx, dz) * 57.2958).toFixed(2); }
+    const an = Aneis.lista[0], al = Cosmos.fixoAtual() ? Cosmos.fixoAtual() : null;
+    const dirSol = new THREE.Vector3().copy(Cena.solReal.position).normalize();
+    const eu = Terreno.eu;
+    return { pr, teto, ema, velocidade: speed, hiper, aneis: count, piloto: autoPilot, fp: cfg.fp, pausado: pausadoMenu, chuva: cl.chuva, neve: cl.neve, paisagem: Paisagem.info().join('/'),
+      pos: v3(pos), mirando: d3(nose), cima: d3(upV), radial: d3(radial), cameraPos: v3(cam.position), cameraDir: d3(cdir), cameraFov: r1(cam.fov),
+      quatNave: [q.x, q.y, q.z, q.w].map(n => +n.toFixed(3)), quatCam: [camQ.x, camQ.y, camQ.z, camQ.w].map(n => +n.toFixed(3)),
+      rumoGraus: +(Math.atan2(nose.x, nose.z) * 57.2958).toFixed(1), arfagemGraus: +(Math.asin(Math.max(-1, Math.min(1, nose.y))) * 57.2958).toFixed(1), latLon: lat === null ? null : [lat, lon],
+      olharLivre, curva: curvaOn, tempoRestante: r1(timer), combo, dia: +(espDia || 0).toFixed(2), dirSol: d3(dirSol),
+      proximoAnel: an ? { pos: v3(an.p), dist: Math.round(an.p.distanceTo(pos)) } : null, alvoDobra: al ? (al.nome || '?') : null,
+      corposPerto: near, naveVisivel: eu ? eu.visible : null, tela: innerWidth + 'x' + innerHeight, canvas: ren.domElement.width + 'x' + ren.domElement.height };
+  };  // ---------- DEBUG: formas de colisão (3D) e seções de estado (PDF) ----------
+  Debug.formas = () => {
+    const F = [], RRa = Config.anelRaio, ima = Boosts.tem('ima') ? 1.8 : 1, V3 = THREE.Vector3;
+    F.push({ t: 'e', p: pos, r: 5, c: 0x44ddff }); // nave: o jogo trata como ponto, o piso do terreno fica a +5 u
+    const ax = (v, len, c) => F.push({ t: 's', a: pos, b: new V3().copy(pos).addScaledVector(v, len), c });
+    ax(nose, 40, 0x4a8cff); ax(upV, 25, 0x4cff6a); ax(radial, 25, 0xffe14c); if (vel.lengthSq() > 1e-4) ax(new V3().copy(vel).normalize(), 35, 0xffffff);
+    const per = corpos.map(c => ({ c, d: pos.distanceTo(c.mesh.position) })).sort((a, b) => (a.d - a.c.R) - (b.d - b.c.R)).slice(0, 3);
+    for (const { c, d } of per) { if (d - c.R > c.R * 2 + 3000) continue; F.push({ t: 'e', p: c.mesh.position, r: c.R, c: 0xff3a3a }, { t: 'e', p: c.mesh.position, r: c.R + 200, c: 0xff9a2a }); } // superfície e zona onde o terreno empurra a nave
+    const L = Aneis.lista; L.forEach((r, i) => { const rad = RRa * Aneis.raioFator(r, nose) * (i === 0 ? ima : 1); F.push({ t: 'a', p: r.p, n: r.d, r: rad, c: r.aberto ? 0x3aff6a : 0xff6a6a }); });
+    if (L[0]) { F.push({ t: 's', a: pos, b: L[0].p, c: 0xff4fd8 }, { t: 'e', p: L[0].p, r: 380, c: 0xffe14c }); } // 380 u: depois disso, anel atrás da nave conta como perdido
+    for (const b of Bots.bots) F.push({ t: 'e', p: b.mesh.position, r: 6, c: 0xffaa33 });
+    return F;
+  };
+  Debug.secoes = () => {
+    const v3 = v => v ? [v.x, v.y, v.z] : null, ks = Object.keys(keys).filter(k => keys[k]), pl = c => c.nome + ' d=' + Math.round(pos.distanceTo(c.mesh.position)) + ' alt=' + Math.round(pos.distanceTo(c.mesh.position) - c.R) + ' R=' + Math.round(c.R) + ' pos=[' + v3(c.mesh.position).map(n => Math.round(n)).join(',') + ']';
+    const camD = new THREE.Vector3(); cam.getWorldDirection(camD); const Sg = Debug.S, plano = o => { const r = {}; if (o) for (const k of Object.keys(o)) { const x = o[k]; if (typeof x === 'number' || typeof x === 'boolean' || typeof x === 'string') r[k] = x; else if (x && typeof x.x === 'number') r[k] = x; } return r; };
+    const C = o => Object.fromEntries(Object.entries(o).map(([k, f]) => [k, f]));
+    return {
+      MODO: C({ iniciado: () => started, pausado: () => pausadoMenu, cena: () => !!cena, intro: () => Intro.fase(), roda: () => Roda.aberta, piloto: () => autoPilot, viagemAuto: () => autoTravel, zonaOn: () => zonaOn, clean: () => cleanMode, primeiraPessoa: () => cfg.fp, grafico: () => Cena.nivel + '/' + Cena.modo, cfg: () => cfg }),
+      NAVE: C({ pos: () => pos, vel: () => speed, velVec: () => vel, nariz: () => nose, cima: () => upV, radial: () => radial, quat: () => [q.x, q.y, q.z, q.w], rumo: () => Math.atan2(nose.x, nose.z) * 57.2958, arfagem: () => Math.asin(Math.max(-1, Math.min(1, nose.y))) * 57.2958, bank: () => bank, ctlYaw: () => ctlYaw, ctlPitch: () => ctlPitch, g: () => gCarga, alt: () => Sg.alt, rho: () => Sg.rho, planeta: () => Sg.planeta, pousado: () => pousado, infl: () => infl, boost: () => Sg.boost, boostSeg: () => boostSeg, hiper: () => hiper, vLim: () => vLimAtual, olharLivre: () => olharLivre, curva: () => curvaOn, impT: () => impT, atrasT: () => atrasT, calor: () => Sg.calor, turb: () => turb, timer: () => timer, combo: () => combo, pts: () => count }),
+      CAMERA: C({ pos: () => cam.position, dir: () => camD, fov: () => cam.fov, near: () => cam.near, far: () => cam.far, aspect: () => cam.aspect, quat: () => [cam.quaternion.x, cam.quaternion.y, cam.quaternion.z, cam.quaternion.w], camQ: () => [camQ.x, camQ.y, camQ.z, camQ.w], cabine: () => Cabine.ativo(), naveVisivel: () => Terreno.eu.visible, canvas: () => ren.domElement.width + 'x' + ren.domElement.height, pr: () => pr, teto: () => teto, ema: () => ema }),
+      MUNDO: corpos.map(c => ({ c, a: pos.distanceTo(c.mesh.position) - c.R })).sort((a, b) => a.a - b.a).slice(0, 8).map(x => pl(x.c)).concat(['dia=' + espDia.toFixed(2) + ' dirSol=' + JSON.stringify(v3(Cena.solReal.position.clone().normalize()).map(n => +n.toFixed(2)))]),
+      'ANEIS (cada anel: dist, abre?, raio de passagem)': Aneis.lista.map((r, i) => '#' + i + ' dist=' + Math.round(pos.distanceTo(r.p)) + ' ' + (r.aberto ? 'ABERTO' : 'fechado') + ' tier=' + r.tier + ' esc=' + r.escAtual.toFixed(1) + ' raioPass=' + (Config.anelRaio * Aneis.raioFator(r, nose) * (i === 0 && Boosts.tem('ima') ? 1.8 : 1)).toFixed(1) + ' rest=' + (r.rest === null ? '-' : r.rest.toFixed(1)) + ' pos=[' + v3(r.p).map(n => Math.round(n)).join(',') + ']'),
+      REGRAS_COLISAO: ['terreno: nave empurrada para superficie+5u (superf(c,dir)); impacto >45 u/s = -3s e velocidade 45', 'anel: conta quando a trajetoria cruza o plano do anel dentro do raio de passagem (raio base ' + Config.anelRaio + ' x fator de inclinacao; x1.8 com IMA)', 'anel perdido: >1800u, ou >380u e anel atras do nariz por >0.8s', 'camera: empurrada para fora da superficie (+4u) perto de corpos'],
+      BOTS: Bots.bots.map(b => b.nome + ' ' + b.estado + ' dist=' + Math.round(pos.distanceTo(b.mesh.position)) + ' vel=' + Math.round(b.vel) + ' pts=' + b.pts),
+      BOOSTS: C({ nitro: () => Boosts.tem('nitro'), turbo: () => Boosts.tem('turbo'), ima: () => Boosts.tem('ima'), escudo: () => Boosts.tem('escudo'), x2: () => Boosts.tem('x2'), leve: () => Boosts.tem('leve') }),
+      FENOMENOS: plano(Fenomenos.fx), 'FENOMENOS.estado': plano(Fenomenos.estado), SENSACOES: plano(Sensacoes.fx), CLIMA: C({ nivel: () => Clima.nivel() }),
+      ENTRADA: C({ teclas: () => ks.join('+') || '-', mouseDir: () => mouseR, toque: () => tb, pointerLock: () => !!document.pointerLockElement, coarse: () => Cena.coarse, visivel: () => document.visibilityState, foco: () => document.hasFocus() }),
+      SISTEMA: C({ online: () => navigator.onLine, bateria: () => (navigator.getBattery ? 'api' : 'n/a'), conexao: () => navigator.connection ? navigator.connection.effectiveType : 'n/a', paisagem: () => Paisagem.info().join('/'), cosmos: () => typeof Cosmos.contagem === 'function' ? Cosmos.contagem() : '-', formas: () => Debug.formasAtuais ? Debug.formasAtuais().length : 0 })
+    };
+  };
   requestAnimationFrame(frame);
   // estado para testes automáticos (somente leitura, exceto forçar a viagem do piloto)
   const _dbg = v => { if (v && v.portal) portal(); if (v && v.viajar) { autoTravel = true; autoViagemT = 0; } if (v && v.pegos) autoPegos = v.pegos; if (v && v.mirar) { olhar(V().copy(v.mirar).sub(pos).normalize(), Ya, q); camQ.copy(q); lookQ.copy(q); } if (v && v.timer) timer = v.timer; return { camDist: Math.round(cam.position.distanceTo(pos)), cenaT: cena ? +cena.t.toFixed(2) : -1, protModo: prot.modo, dobraModo: Bolha.modo, autoPilot, autoTravel, alvo: autoTarget && autoTarget.nome, autoPegos, hiper, alt: Math.round(alt), P: Pprev && Pprev.nome, speed: Math.round(speed), count, zonaOn, aneis: Aneis.lista.length, timer: +timer.toFixed(2), olharLivre, curvaOn, anelT: +autoAnelT.toFixed(1), apertado: autoApertado, noseLook: +nose.dot(tmp3.set(0, 0, -1).applyQuaternion(lookQ)).toFixed(4), noseCam: +nose.dot(tmp3.set(0, 0, -1).applyQuaternion(cam.quaternion)).toFixed(4), cena: !!cena }; };
