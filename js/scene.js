@@ -41,5 +41,5 @@ const Cena = (() => {
   const solReal = new THREE.DirectionalLight(0xfff4e0, 1.15);
   const amb = new THREE.AmbientLight(0x8a9ab5, .36); // lado escuro: azulado e legível
   scene.add(solReal, solReal.target, amb);
-  return { ren, scene, cam, solReal, coarse, prMax, ajustar, ultra, aniso, lite, cru, modo, nivel, capaz, NIVEIS };
+  return { ren, scene, cam, solReal, amb, coarse, prMax, ajustar, ultra, aniso, lite, cru, modo, nivel, capaz, NIVEIS };
 })();

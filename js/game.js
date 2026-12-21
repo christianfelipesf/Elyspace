@@ -556,11 +556,14 @@ const Jogo = (() => {
     nose.set(0, 0, -1).applyQuaternion(q).normalize();
   }
   // ---- RADAR: ícone + nome + distância de todos os mundos e lugares exploráveis (no espaço tudo é longe e pequeno)
+  let dopK = 0, dopOp = -1, microT = 60 + Math.random() * 60;
+  const elDopp = document.createElement('div'); elDopp.id = 'dopp'; document.body.appendChild(elDopp);
   let alRad = 0, alTurb = 0, alNivel = 0, alNome = '', alTxt = '';
   const elAlerta = document.createElement('div'); elAlerta.id = 'alerta'; elAlerta.className = 'n0'; document.body.appendChild(elAlerta);
   const radarEl = document.createElement('div'); radarEl.id = 'radar'; document.body.appendChild(radarEl);
   const KM = 1 / Config.kmU;
   const fmtKm = u => { const km = u * KM; return km >= 1e6 ? (km / 1e6).toFixed(km >= 1e7 ? 0 : 1).replace('.', ',') + ' mi km' : km >= 1000 ? Math.round(km / 1000) + ' mil km' : Math.round(km) + ' km'; };
+  const fmtLuz = u => { const s = u * KM / 299792.458; return s < 1 ? '<1 s' : s < 90 ? Math.round(s) + ' s' : s < 5400 ? Math.round(s / 60) + ' min' : s < 172800 ? (s / 3600).toFixed(1).replace('.', ',') + ' h' : s < 3.15e7 * 2 ? Math.round(s / 86400) + ' dias' : (s / 3.156e7).toFixed(1).replace('.', ',') + ' anos'; }; // tempo que a luz e o rádio levam
   const ANOES = { Ceres: 1, 'Plutão': 1, 'Éris': 1 };
   const radarItens = [];
   const novoItem = (o) => {
@@ -626,7 +629,7 @@ const Jogo = (() => {
       if (livreTxt || mirado || alvo) ocupados.push([sx, sy]);
       const cls = 'rmk ' + (it.cls || '') + (vis ? '' : ' borda') + (mirado ? ' mirado' : '') + (alvo ? ' alvo' : '') + (livreTxt || mirado || alvo ? '' : ' mudo') + (esq ? ' esq' : '');
       if (cls !== it.clsA) { it.el.className = cls; it.clsA = cls; }
-      const txt = (mirado ? 'MIRADO · ' : '') + fmtKm(it.d) + (it.desc && (mirado || alvo) ? ' · ' + it.desc : '');
+      const txt = (mirado ? 'MIRADO · ' : '') + fmtKm(it.d) + (mirado || alvo ? ' · luz/rádio ' + fmtLuz(it.d) : '') + (it.desc && (mirado || alvo) ? ' · ' + it.desc : '');
       if (txt !== it.txt && ((radarQ & 3) === 0 || mirado !== it.mirA)) { it.ds.textContent = txt; it.txt = txt; }
       it.mirA = mirado;
       it.el.style.transform = 'translate(' + sx.toFixed(1) + 'px,' + sy.toFixed(1) + 'px)' + (esq ? ' translateX(calc(-100% + 18px))' : '');
@@ -930,6 +933,13 @@ const Jogo = (() => {
     nose.set(0, 0, -1).applyQuaternion(q); upV.set(0, 1, 0).applyQuaternion(q);
     info.rho = P.rho0 * Math.exp(-alt / (P.H * 4)); info.cor = P.sky; info.terra = P === terra; info.up.copy(radial); info.dip = Math.acos(Utils.clamp(P.R / (P.R + alt), 0, 1)); // inclinação do horizonte real (planeta curvo)
     const esp = Espaco.atualizar(dt, pos.x, pos.z, P === terra ? alt / Config.bloco : 1e5, 0, t, info);
+    { // VÁCUO: sem ar não há luz difusa — sombras bem pretas e o Sol mais duro
+      const vac = Utils.clamp(esp.espacial || 0, 0, 1); Cena.amb.intensity = .36 * (1 - .72 * vac); Cena.solReal.intensity = 1.15 * (1 + .3 * vac);
+      // DOPPLER na dobra: estrelas à frente azuladas no centro, atrás avermelhadas nas bordas
+      const dk = hiper ? Utils.clamp(speed / (Config.cLuz * 2), .25, 1) : 0; dopK += (dk - dopK) * Math.min(1, 2 * dt); if (Math.abs(dopK - dopOp) > .01) { dopOp = dopK; elDopp.style.opacity = dopK.toFixed(2); }
+      // micrometeoroide: raríssimo, só no vácuo — um estalo seco no casco
+      if (started && !hiper && vac > .9 && !Intro.ativa()) { microT -= dt; if (microT <= 0) { microT = 80 + Math.random() * 140; AudioFX.micro(); vibra(18); Boosts.mostrar('micrometeoroide no casco'); } }
+    }
     espDia = esp.dia;
     boostSeg = (boost && livre && !hiper && !(curvaOn && curvaAng > .2) && (!autoPilot || autoTravel)) ? boostSeg + dt : 0; // a dobra só carrega depois que a curva alinha
     if (!hiper && boost && livre && boostSeg >= Config.warpCarga && Bolha.pronta) { /* só fecha a bolha com os 4 emissores no lugar */ hiper = true; speed = Math.max(speed, 400); AudioFX.warpIn(); vibra([70, 50, 160]); elFlash.style.opacity = .6; Boosts.mostrar('bolha de dobra formada'); }

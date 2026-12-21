@@ -167,3 +167,6 @@ body.cena > *:not(canvas):not(#cenaUI):not(#flash):not(script){opacity:0!importa
 #alerta.n1{color:#ffb040;opacity:.95;box-shadow:0 0 10px #ffb04055}
 #alerta.n2{color:#ff5a4a;opacity:1;box-shadow:0 0 14px #ff5a4a88;animation:alPisca .7s steps(2) infinite}
 @keyframes alPisca{50%{background:#5a0d08cc}}
+
+/* efeito Doppler na dobra: azul no centro (à frente), vermelho nas bordas (atrás) */
+#dopp{position:fixed;inset:0;pointer-events:none;z-index:2;opacity:0;mix-blend-mode:screen;background:radial-gradient(ellipse at center,rgba(110,170,255,.35) 0%,rgba(110,170,255,.14) 22%,rgba(0,0,0,0) 52%,rgba(255,80,50,.12) 85%,rgba(255,70,40,.28) 100%)}
