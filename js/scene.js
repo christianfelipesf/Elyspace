@@ -18,7 +18,7 @@ const Cena = (() => {
   const aprendido = ls('elyAutoNivel');
   const nivel = modo !== 'auto' ? modo : (NIVEIS.includes(aprendido) && NIVEIS.indexOf(aprendido) <= NIVEIS.indexOf(capaz) ? aprendido : capaz);
   const ultra = nivel === 'ultra', retro = nivel === 'retro', cru = nivel === 'desempenho' || retro, lite = coarse || cru; // cru: DESEMPENHO — sombreamento simples, sem detalhe fino // lite: menos detalhe (planetas, partículas, paisagem)
-  const RETRO_H = 216; // altura interna do modo retrô (linhas de pixels reais); a tela só amplia, sem suavizar
+  const RETRO_H = 224; // altura interna do modo retrô (linhas de pixels reais); a tela só amplia, sem suavizar
   const dpr = window.devicePixelRatio || 1;
   const prRetro = () => Math.min(1, RETRO_H / Math.max(1, Math.round(window.visualViewport?.height || innerHeight)));
   const prMax = retro ? prRetro() : ultra ? Math.min(2, Math.max(dpr, 1.5)) : cru ? Math.min(dpr, .85) : Math.min(dpr, 1.5); // desempenho: abaixo de 1× (imagem um pouco mais macia, bem mais leve) // ultra: até 2× (supersampling numa tela comum)
