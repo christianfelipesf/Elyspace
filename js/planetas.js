@@ -125,7 +125,8 @@ vec3 N=normalize(d*max(tca,0.)-vC);
 if(tca>0.&&b>=uTop)discard;
 float t=clamp((b-uR)/(uTop-uR),0.,1.);
 float k=max(b-uR,0.)/(uTop-uR),fF=.4*pow(1.-t,1.6)+.7*exp(-k/.1),fD=pow(1.-abs(dot(normalize(vW-vC),V)),2.4);
-float f=mix(fD,fF,smoothstep(-.05*uR,.05*uR,tca));
+float tC=clamp((length(oc)-uR)/(uTop-uR),0.,1.),wd=mix(.05*uR,.3*length(oc),smoothstep(.02,.15,tC)); // subindo: o brilho de 'céu' some e a transição no horizonte se alarga (sem barra reta)
+float f=mix(fD*(1.-smoothstep(.04,.3,tC)),fF,smoothstep(-wd,wd,tca));
 float nl=dot(N,normalize(uSol)),l=clamp(nl*1.2+.45,0.,1.),tw=exp(-pow(nl*3.5,2.));
 float a=f*uInt*(.3+.7*l+.35*tw);vec3 c=mix(uCor*(.45+.75*l),vec3(1.,.5,.2),tw*.45);c=mix(c,vec3(1.,.96,.88),exp(-k/.04)*.35*l); // halo largo + linha luminosa rente ao horizonte, mais branca no lado do sol
 gl_FragColor=vec4(c,a*uVis);}`;
