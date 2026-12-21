@@ -38,7 +38,7 @@ void main(){
       float forest=smoothstep(.55,.6,h)*(1.-smoothstep(.72,.82,h)); float cop=h3(floor(vP*uR*.9));
       col=mix(col,col*(.55+.7*cop)*vec3(.8,1.05,.8),forest*perto*land);
       float campo=step(.5,h3(floor(vP*uR*.06)))*smoothstep(.54,.58,h)*(1.-forest); col=mix(col,col*vec3(1.25,1.15,.7),campo*.5*perto*land);
-      float cid=step(.82,tm.g)*land*step(h,.62); vec3 cel=fract(vP*uR*.22); float bl=step(.18,cel.x)*step(.18,cel.y)*step(.1,h3(floor(vP*uR*.22)+vec3(3.))); 
+      float cid=step(.64,tm.g)*land*step(h,.62); vec3 cel=fract(vP*uR*.22); float bl=step(.18,cel.x)*step(.18,cel.y)*step(.1,h3(floor(vP*uR*.22)+vec3(3.))); 
       col=mix(col,vec3(.5,.5,.56)*(.7+.5*h3(floor(vP*uR*.22))),cid*bl*perto);
       luzNoite+=vec3(1.,.8,.45)*cid*bl*perto*.5*step(.5,h3(floor(vP*uR*.22)+vec3(9.)));
     }

@@ -73,3 +73,4 @@ cd babylon && npm i && npm run build
 ### Sexta rodada de complementos
 - Terreno com dois remendos LOD (grosso + fino perto do solo) e prédios 3D instanciados nas células de cidade; mapa de altura RGBA (R = relevo, G = máscara de cidade) compartilhado entre shader e colisão na CPU.
 - Verificado só em WebGL2 headless (sem erros de console, terreno renderiza). Prédios de perto, WebGPU e FPS real não foram verificados.
+- Correção: limiar da máscara de cidade era .82 (praticamente inalcançável com o ruído) → .64; agora prédios 3D e quarteirões do shader aparecem (verificado em screenshot, lado noturno, WebGL2).

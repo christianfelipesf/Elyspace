@@ -90,7 +90,7 @@ export function criarTerreno(scene, mundo, hTex) {
     }
     I.m.thinInstanceCount = I.n; I.m.thinInstanceBufferUpdated('matrix');
   }
-  const ehCidade = (dx, dy, dz) => { const h = altura(dx, dy, dz); return cidade(dx, dy, dz) > .82 && h > .54 && h < .62; };
+  const ehCidade = (dx, dy, dz) => { const h = altura(dx, dy, dz); return cidade(dx, dy, dz) > .64 && h > .54 && h < .62; };
   return {
     st,
     achaCidade() { for (let j = 0; j < 400; j++) for (let i = 0; i < 800; i++) { const lat = (j / 400 - .5) * Math.PI * .8, lon = (i / 800 - .5) * 2 * Math.PI, c = Math.cos(lat), x = c * Math.sin(lon), y = Math.sin(lat), z = c * Math.cos(lon); if (ehCidade(x, y, z)) return [x, y, z]; } return null; },
@@ -108,7 +108,7 @@ export function criarTerreno(scene, mundo, hTex) {
       st.fino = alt < 350;
       if (b.nome === 'Terra' && alt < 600) {
         for (const [I, raio, cs, filtro, esc] of [
-          [ARV, 400, 11, (i, j, x, y, z) => { if (h3(i * 1.31, j * 2.17, 5.5) < .55) return false; const h = altura(x, y, z); return h > .57 && h < .8 && cidade(x, y, z) < .8; }, (i, j) => { const a = 5 + h3(i, j, 7.7) * 6; return [a * .5, a, a * .5]; }],
+          [ARV, 400, 11, (i, j, x, y, z) => { if (h3(i * 1.31, j * 2.17, 5.5) < .55) return false; const h = altura(x, y, z); return h > .57 && h < .8 && cidade(x, y, z) < .62; }, (i, j) => { const a = 5 + h3(i, j, 7.7) * 6; return [a * .5, a, a * .5]; }],
           [PRE, 380, 9, (i, j, x, y, z) => h3(i * 1.7, j * 1.3, 8.8) > .35 && ehCidade(x, y, z), (i, j) => { const w = 4 + h3(i, j, 3.3) * 3, a = 6 + Math.pow(h3(i, j, 4.4), 2) * 34; return [w, a, w]; }]]) {
           if (!I.anc || Math.hypot(nave.x - I.anc.x, nave.y - I.anc.y, nave.z - I.anc.z) > 120 || !I.m.isEnabled()) ancorar(I, b, nave, raio, cs, filtro, esc);
           I.m.setEnabled(true); I.m.position.copyFromFloats(I.anc.x - nave.x, I.anc.y - nave.y, I.anc.z - nave.z);
