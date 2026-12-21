@@ -325,7 +325,7 @@ const AudioFX = (() => {
   function bip(f, dur, vol, dest, quando = 0, tipo = 'sine') { if (!pronto) return; const t = ctx.currentTime + quando; pip(dest || busCab, t, f, f, dur, vol, tipo, .004); }
   function alarme(tipo) {
     if (!pronto) return;
-    if (tipo === 'solo') { bip(620, .2, .035, busCab, 0, 'sine'); } else { bip(900, .12, .03, busCab, 0, 'sine'); }
+    if (tipo === 'rad') { bip(1100, .1, .04, busCab, 0, 'square'); bip(780, .1, .04, busCab, .14, 'square'); } else if (tipo === 'solo') { bip(620, .2, .035, busCab, 0, 'sine'); } else { bip(900, .12, .03, busCab, 0, 'sine'); }
   }
   function trovao() {
     if (!pronto && !pronta()) return; const t = ctx.currentTime + .01, d = rnd(.8, 1.6);
@@ -336,7 +336,7 @@ const AudioFX = (() => {
   }
 
   // ---------- ATUALIZAÇÃO POR QUADRO ----------
-  let rateS = 0, rateP = 0, creakT = 0, rattleT = 0, tinkT = 0, geloT = 0, alarmeT = 0, pingT = 6, blipT = 14, rcsCool = 0, onsetCool = 0, wasB = 0, cargaV = -1, ambInst = null, ambId = null, perfAtual = '', trovT = 0;
+  let rateS = 0, rateP = 0, creakT = 0, rattleT = 0, tinkT = 0, geloT = 0, alarmeT = 0, geigerT = 0, pingT = 6, blipT = 14, rcsCool = 0, onsetCool = 0, wasB = 0, cargaV = -1, ambInst = null, ambId = null, perfAtual = '', trovT = 0;
   function atualizar(dt, s) {
     if (!ctx || !pronto) return;
     acc += dt; if (acc < .028) return; const d = acc; acc = 0;
@@ -377,7 +377,7 @@ const AudioFX = (() => {
     N.pad.forEach((p, i) => { const pb = padBase / (1 + i * .35); set(p.g.gain, pb * .75, 1.2); set(p.lg.gain, pb * .25, 1.2); });
     // --- estresse estrutural: rangidos, chacoalhos, estalos térmicos
     const estr = clamp(Math.abs(cy) * .42 + Math.abs(cp) * .5 + ((s.g || 1) - 1) * .35 + turb * .75 + calor * .5 + (Bo && !hiper ? .1 : 0), 0, 1.6);
-    creakT -= d; rattleT -= d; tinkT -= d; geloT -= d; alarmeT -= d; onsetCool -= d; pingT -= d; blipT -= d;
+    creakT -= d; rattleT -= d; tinkT -= d; geloT -= d; alarmeT -= d; geigerT -= d; onsetCool -= d; pingT -= d; blipT -= d;
     if (fp) {
       if (estr > .28 && creakT <= 0) { rangido(estr); creakT = rnd(.45, 1.5) / (.4 + estr); }
       if (dR > 3.4 && onsetCool <= 0 && rateS > .35) { rangido(clamp(.6 + rateS * .3, 0, 1.4)); onsetCool = .7; }                     // início da curva: a estrutura "pega"
@@ -387,7 +387,9 @@ const AudioFX = (() => {
       const fr = s.frio || 0; if (fr > .1 && geloT <= 0) { gelo(fr * .6); geloT = rnd(.8, 4) / (.3 + fr * 3); }
       if (rhoE < .05 && q < .1 && pingT <= 0) { tink(.12); pingT = rnd(70, 190); }                                   // contração térmica no vácuo (raro)
       if (blipT <= 0) { const f = rnd(1500, 2400); bip(f, .03, .004, busCab, 0, 'sine'); blipT = rnd(300, 900); } // avionics
-      if ((s.solo || q > .55) && alarmeT <= 0) { alarme(s.solo ? 'solo' : 'calor'); alarmeT = s.solo ? 1.8 : 2.4; }
+      if ((s.alRad || 0) > .1 && geigerT <= 0) { bip(rnd(2500, 4200), .012, .008 + .02 * s.alRad, busCab, 0, 'square'); geigerT = rnd(.03, .5) * (1.15 - s.alRad); } // contador Geiger: estala mais rápido com mais radiação
+      if (s.alNivel === 2 && (s.alRad || 0) > .5 && alarmeT <= 0) { alarme('rad'); alarmeT = .9; }
+      else if ((s.solo || q > .55) && alarmeT <= 0) { alarme(s.solo ? 'solo' : 'calor'); alarmeT = s.solo ? 1.8 : 2.4; }
     }
     // --- trovão eventual perto de tempestades (Júpiter/Vênus)
     trovT -= d; if ((pn === 'jupiter' || pn === 'venus') && rhoE > .3 && trovT <= 0) { trovao(); trovT = rnd(9, 24); } else if (trovT <= 0) trovT = 6;

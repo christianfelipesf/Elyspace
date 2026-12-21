@@ -556,6 +556,8 @@ const Jogo = (() => {
     nose.set(0, 0, -1).applyQuaternion(q).normalize();
   }
   // ---- RADAR: ícone + nome + distância de todos os mundos e lugares exploráveis (no espaço tudo é longe e pequeno)
+  let alRad = 0, alTurb = 0, alNivel = 0, alNome = '', alTxt = '';
+  const elAlerta = document.createElement('div'); elAlerta.id = 'alerta'; elAlerta.className = 'n0'; document.body.appendChild(elAlerta);
   const radarEl = document.createElement('div'); radarEl.id = 'radar'; document.body.appendChild(radarEl);
   const KM = 1 / Config.kmU;
   const fmtKm = u => { const km = u * KM; return km >= 1e6 ? (km / 1e6).toFixed(km >= 1e7 ? 0 : 1).replace('.', ',') + ' mi km' : km >= 1000 ? Math.round(km / 1000) + ' mil km' : Math.round(km) + ' km'; };
@@ -1073,8 +1075,16 @@ const Jogo = (() => {
       const ar = Math.min(1, rho * 1.3) * Utils.clamp(speed / 110, .15, 1.3), cl = Clima.nivel();
       let tg = ar * ((STORM[P.nome] !== undefined ? STORM[P.nome] : (P.rho0 > 0 ? .3 : 0)) * .9 + .1) + (cl.chuva + cl.neve) * .35 * ar + Aneis.ventoF * .45 * ar;
       if (P === terra && alt < 160) tg += Utils.clamp(1 - alt / 160, 0, 1) * .22 * Math.min(1, speed / 60);
-      tg = tg * Sensacoes.fx.turb + Sensacoes.fx.turbAdd; tg += calor * .65 + sunHeat * .5 + (boost ? .08 : 0); if (hiper) tg = .1;
+      tg = tg * Sensacoes.fx.turb + Sensacoes.fx.turbAdd; tg += calor * .65 + sunHeat * .5 + perigoK * .45 * (1 - .6 * protK) + (boost ? .08 : 0); if (hiper) tg = .1;
       turb += (Utils.clamp(tg, 0, 1) - turb) * Math.min(1, 2.2 * dt);
+      { // PAINEL DE ALERTAS: um nível só (0 normal · 1 atenção · 2 perigo) a partir de radiação, turbulência, calor e solo
+        alRad = hiper ? 0 : perigoK * (1 - .6 * protK); alTurb = turb;
+        const nv = (alRad > .5 || alTurb > .7 || calor > .6) ? 2 : (alRad > .12 || alTurb > .35 || calor > .25) ? 1 : 0;
+        if (nv !== alNivel || (nv && alRad > alTurb && perigoNome !== alNome)) { alNivel = nv; alNome = perigoNome; }
+        const dom = alRad >= alTurb && alRad >= calor ? ['RADIAÇÃO', alRad, perigoNome] : calor > alTurb ? ['CALOR', calor, ''] : ['TURBULÊNCIA', alTurb, ''];
+        const txt = nv ? (nv === 2 ? '⚠ PERIGO · ' : '▲ ATENÇÃO · ') + dom[0] + ' ' + Math.round(dom[1] * 100) + '%' : '● SISTEMAS NORMAIS';
+        if (txt !== alTxt) { alTxt = txt; elAlerta.textContent = txt; elAlerta.className = 'n' + nv; }
+      }
       bumpT -= dt;
       if (started && turb > .12 && bumpT <= 0) {
         const a = .25 + turb * .75 * Math.random(), sg = () => Math.random() < .5 ? -1 : 1;
@@ -1084,7 +1094,7 @@ const Jogo = (() => {
         bumpT = (1.2 + Math.random() * 3.3) / (.3 + turb * 2.2);
       }
       rV.set(1, 0, 0).applyQuaternion(q);
-      audSt.fp = cfg.fp; audSt.rho = rho; audSt.speed = speed; audSt.boost = boost; audSt.hiper = hiper; audSt.calor = calor; audSt.sunHeat = sunHeat; audSt.turb = turb;
+      audSt.fp = cfg.fp; audSt.rho = rho; audSt.speed = speed; audSt.boost = boost; audSt.hiper = hiper; audSt.calor = calor; audSt.sunHeat = sunHeat; audSt.turb = turb; audSt.alNivel = alNivel; audSt.alRad = alRad;
       audSt.ctlYaw = ctlYaw; audSt.ctlPitch = ctlPitch; audSt.g = gCarga; audSt.chuva = cl.chuva; audSt.vento = Aneis.ventoF; audSt.ventoLado = vtmp.dot(rV) > 0 ? Aneis.ventoF : -Aneis.ventoF;
       audSt.frio = Math.max(cl.neve, Sensacoes.fx.frio, Sensacoes.fx.gelo, (P.tipo === 'gelo' || P.nome === 'Urano' || P.nome === 'Netuno') && rho > .05 ? .7 : 0); audSt.chuva = Math.max(audSt.chuva, Sensacoes.fx.chuva);
       audSt.corpo = P; audSt.altR = alt / Math.max(1, P.R); audSt.timer = timer;
@@ -1171,7 +1181,7 @@ const Jogo = (() => {
       cabSt.perto = alt < P.R * 2.5; cabSt.pousado = pousado; cabSt.autoPilot = autoPilot; cabSt.autoTravel = autoTravel; cabSt.timer = timer;
       cabSt.chuva = Math.max(cl.chuva, Sensacoes.fx.chuva); cabSt.neve = Math.max(cl.neve, Sensacoes.fx.gelo); cabSt.raio = esp.clarão || 0; cabSt.dia = esp.dia; cabSt.noEspaco = esp.espacial > .5;
       cabSt.fov = cam.fov; cabSt.camQ = cam.quaternion; cabSt.camPos = cam.position; cabSt.q = q; cabSt.pos = pos; cabSt.nose = nose; cabSt.radial = radial;
-      cabSt.turb = turb; cabSt.lagYaw = lagYaw; cabSt.lagPitch = lagPitch; cabSt.radio = AudioFX.radioInfo();
+      cabSt.turb = turb; cabSt.alNivel = alNivel; cabSt.alRad = alRad; cabSt.alTurb = alTurb; cabSt.lagYaw = lagYaw; cabSt.lagPitch = lagPitch; cabSt.radio = AudioFX.radioInfo();
       cabSt.corpos = corposSol; cabSt.ctlYaw = ctlYaw; cabSt.ctlPitch = ctlPitch; cabSt.bank = bank; cabSt.g = gCarga;
       cabSt.local = hiper ? (P.nome || 'Espaço') : (alt < P.R * 2.5 ? (P.nome || 'Espaço') : 'Espaço');
       cabSt.modo = emDobra ? 'DOBRA' : carregando ? 'CARGA DOBRA' : boost ? 'PROPULSOR' : pousado ? 'SOLO' : 'VOO';

@@ -160,3 +160,10 @@ body.cena > *:not(canvas):not(#cenaUI):not(#flash):not(script){opacity:0!importa
 #splash.sai{opacity:0}
 #splash img{width:min(100vw,177vh);height:auto;max-height:100vh;object-fit:contain;opacity:0;transition:opacity .9s ease-out}
 #splash.go img{opacity:1}
+
+/* painel de alertas único: verde normal · âmbar atenção · vermelho piscando perigo */
+#alerta{position:fixed;top:calc(env(safe-area-inset-top,0px) + 74px);left:50%;transform:translateX(-50%);font:700 11px system-ui,sans-serif;letter-spacing:1.5px;padding:4px 12px;border-radius:14px;background:#000a;border:1px solid currentColor;pointer-events:none;z-index:5;white-space:nowrap;transition:opacity .3s}
+#alerta.n0{color:#51ff9a;opacity:.45}
+#alerta.n1{color:#ffb040;opacity:.95;box-shadow:0 0 10px #ffb04055}
+#alerta.n2{color:#ff5a4a;opacity:1;box-shadow:0 0 14px #ff5a4a88;animation:alPisca .7s steps(2) infinite}
+@keyframes alPisca{50%{background:#5a0d08cc}}

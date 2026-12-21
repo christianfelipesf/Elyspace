@@ -283,7 +283,7 @@ const Cabine = (() => {
     const chuva = st.chuva, neve = st.neve, calor = Math.max(st.calor, st.sunHeat * .85), warp = st.hiper ? 1 : 0;
     // gelo: cresce com neve, derrete com calor
     gelo = U.clamp(gelo + (neve > .05 ? neve * .1 * dt : -.03 * dt) - calor * .5 * dt, 0, 1);
-    const algo = chuva > .02 || neve > .02 || calor > .03 || glare > .02 || st.raio > .02 || warp || gelo > .01;
+    const algo = chuva > .02 || neve > .02 || calor > .03 || glare > .02 || st.raio > .02 || warp || gelo > .01 || st.alNivel > 0;
     let vivos = 0; for (const o of gotas) vivos += o.on; for (const o of flocos) vivos += o.on; for (const o of riscos) vivos += o.on;
     if (!algo && !vivos) { if (!vidroLimpo) { c.clearRect(0, 0, GW, GH); vidroLimpo = true; } return; }
     vidroLimpo = false;
@@ -338,6 +338,11 @@ const Cabine = (() => {
       g.addColorStop(0, 'rgba(' + cr + ',' + (.06 * calor * fl).toFixed(3) + ')'); g.addColorStop(.5, 'rgba(' + cr + ',' + (.2 * calor * fl).toFixed(3) + ')'); g.addColorStop(1, 'rgba(' + cr2 + ',' + (.75 * calor * fl).toFixed(3) + ')');
       c.fillStyle = g; c.fillRect(0, 0, GW, GH);
       if (calor > .5) { c.fillStyle = 'rgba(255,230,190,' + (.09 * (calor - .5) * 2 * fl).toFixed(3) + ')'; c.fillRect(0, 0, GW, GH); }
+    }
+    if (st.alNivel > 0) { // reflexo da luz de alerta do painel no vidro (âmbar fixo · vermelho piscando)
+      const pk = st.alNivel > 1, k = pk ? (Math.sin(t * 9) > -.2 ? .85 : .25) : .55, cor = pk ? '255,70,50' : '255,176,64';
+      const g = c.createLinearGradient(0, GH, 0, GH * .4); g.addColorStop(0, 'rgba(' + cor + ',' + (.3 * k).toFixed(3) + ')'); g.addColorStop(1, 'rgba(' + cor + ',0)');
+      c.fillStyle = g; c.fillRect(0, GH * .4, GW, GH * .6);
     }
     if (glare > .02) {
       const gx = (glareX + 1) / 2 * GW, gy = (1 - glareY) / 2 * GH, R = GH * (.35 + .55 * glare);
@@ -537,11 +542,11 @@ const Cabine = (() => {
   function desenharLampadas(st, t) {
     const solo = st.perto && st.alt < 140 && st.vs < -10 && !st.pousado;
     const warn = st.calor > .5 || solo || st.sunHeat > .5 || st.timer < 6;
-    const E = [['ALERTA', VERM, warn, true], ['CALOR', '#ff8a30', st.calor > .22 || st.sunHeat > .2, st.calor > .6], ['SOLO', '#ffd740', solo, true], ['GELO', '#8fe9ff', gelo > .25 || st.neve > .25, false]];
-    const Dr = [['PILOTO', '#51ff9a', st.autoPilot, false], ['PROP', '#5aa8ff', st.boost && !st.hiper, false], ['DOBRA', '#ffb040', st.hiper || st.carga > 0, !st.hiper], ['CHUVA', '#8fe9ff', st.chuva > .1, false]];
+    const nvA = warn ? 2 : (st.alNivel || 0), E = [nvA ? ['ALERTA', nvA > 1 ? VERM : AMBAR, true, nvA > 1] : ['NORMAL', '#51ff9a', true, false], ['CALOR', '#ff8a30', st.calor > .22 || st.sunHeat > .2, st.calor > .6], ['SOLO', '#ffd740', solo, true], ['GELO', '#8fe9ff', gelo > .25 || st.neve > .25, false], ['RAD', VERM, (st.alRad || 0) > .12, (st.alRad || 0) > .5]];
+    const Dr = [['PILOTO', '#51ff9a', st.autoPilot, false], ['PROP', '#5aa8ff', st.boost && !st.hiper, false], ['DOBRA', '#ffb040', st.hiper || st.carga > 0, !st.hiper], ['CHUVA', '#8fe9ff', st.chuva > .1, false], ['TURB', '#ffd740', (st.alTurb || 0) > .3, (st.alTurb || 0) > .7]];
     // só redesenha quando alguma lâmpada muda (ou pisca): evita subir textura à toa
     const fase = Math.floor(t * 10) % 2; let sig = '', pisca2 = false;
-    for (const it of E.concat(Dr)) { sig += it[2] ? 1 : 0; if (it[2] && it[3]) pisca2 = true; } if (pisca2) sig += fase;
+    sig += nvA + (E[0][1] === VERM ? 'v' : 'a'); for (const it of E.concat(Dr)) { sig += it[2] ? 1 : 0; if (it[2] && it[3]) pisca2 = true; } if (pisca2) sig += fase;
     if (sig === lampSig) return; lampSig = sig;
     for (const [T, items] of [[lampE, E], [lampD, Dr]]) {
       const c = T.ctx, w = 384, h = 80; c.setTransform(T.w / w, 0, 0, T.h / h, 0, 0); c.clearRect(0, 0, w, h); const cw = w / items.length;
