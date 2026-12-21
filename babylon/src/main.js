@@ -346,6 +346,6 @@ async function main() {
     });
   });
   motor.runRenderLoop(() => scene.render());
-  window.ELY = { lookQ, AU, AA, PT, J, AL, PF, motor, scene, pos, q, cam, NIVEL, api, mundo, alvos, set alvo(i) { iAlvo = i; }, set vel(v) { vel = v; }, get nearest() { return nearest; }, get piloto() { return piloto; }, set piloto(v) { piloto = v; } };
+  window.ELY = { TE, lookQ, AU, AA, PT, J, AL, PF, motor, scene, pos, q, cam, NIVEL, api, mundo, alvos, set alvo(i) { iAlvo = i; }, set vel(v) { vel = v; }, get nearest() { return nearest; }, get piloto() { return piloto; }, set piloto(v) { piloto = v; } };
 }
 main();

@@ -28,7 +28,7 @@ void main(){
   vec3 col; float spec=0.; vec3 luzNoite=vec3(0.); float land=1.;
   float perto=1.-clamp(uAlt/900.,0.,1.);
   if(uTipo<.5){                                  // Terra: oceano, terra, gelo polar, nuvens, luzes de cidade
-    float h=texture2D(uHeight,vec2(atan(n.x,n.z)*.1591549+.5,asin(clamp(n.y,-1.,1.))*.3183099+.5)).r+(fbm(n*30.)-.45)*.05*perto; land=smoothstep(.5,.54,h);
+    vec4 tm=texture2D(uHeight,vec2(atan(n.x,n.z)*.1591549+.5,asin(clamp(n.y,-1.,1.))*.3183099+.5)); float h=tm.r+(fbm(n*30.)-.45)*.05*perto; land=smoothstep(.5,.54,h);
     vec3 sea=mix(vec3(.01,.06,.25),vec3(.04,.22,.5),smoothstep(.2,.5,h));
     vec3 grass=mix(vec3(.08,.36,.1),vec3(.42,.36,.25),smoothstep(.58,.78,h));
     col=mix(sea,grass,land); col=mix(col,vec3(.92,.95,1.),smoothstep(.82,.95,abs(vP.y)));
@@ -38,7 +38,7 @@ void main(){
       float forest=smoothstep(.55,.6,h)*(1.-smoothstep(.72,.82,h)); float cop=h3(floor(vP*uR*.9));
       col=mix(col,col*(.55+.7*cop)*vec3(.8,1.05,.8),forest*perto*land);
       float campo=step(.5,h3(floor(vP*uR*.06)))*smoothstep(.54,.58,h)*(1.-forest); col=mix(col,col*vec3(1.25,1.15,.7),campo*.5*perto*land);
-      float cid=step(.82,fbm(n*9.))*land*step(h,.62); vec3 cel=fract(vP*uR*.22); float bl=step(.18,cel.x)*step(.18,cel.y)*step(.1,h3(floor(vP*uR*.22)+vec3(3.))); 
+      float cid=step(.82,tm.g)*land*step(h,.62); vec3 cel=fract(vP*uR*.22); float bl=step(.18,cel.x)*step(.18,cel.y)*step(.1,h3(floor(vP*uR*.22)+vec3(3.))); 
       col=mix(col,vec3(.5,.5,.56)*(.7+.5*h3(floor(vP*uR*.22))),cid*bl*perto);
       luzNoite+=vec3(1.,.8,.45)*cid*bl*perto*.5*step(.5,h3(floor(vP*uR*.22)+vec3(9.)));
     }
