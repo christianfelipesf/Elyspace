@@ -183,3 +183,43 @@ void main(){ float r=length(vXY); if(r>1.||r<uIn) discard; float t=(r-uIn)/(1.-u
   float doppler=.65+.55*cos(ang-.6);
   vec3 c=mix(vec3(1.,.97,.85),vec3(1.,.35,.05),pow(t,.5)); c=mix(c,vec3(.45,.05,.0),pow(t,2.));
   float a=(1.-t)*(.45+.9*sw)*doppler*smoothstep(0.,.06,t); gl_FragColor=vec4(c*a*1.6,a); }`;
+
+// ---------- aberração relativística + Doppler + bolha de dobra (pós-processamento) ----------
+S['relatFragmentShader'] = `
+precision highp float;
+varying vec2 vUV; uniform sampler2D textureSampler; uniform float uBeta; uniform float uW; uniform float uAsp; uniform float uTH; uniform float uT;
+void main(){
+  vec2 p=(vUV-.5)*2.; p.x*=uAsp; float pl=length(p);
+  vec2 uv=vUV; float D=1.;
+  if(uBeta>.001&&pl>1e-4){
+    float th=atan(pl*uTH), c=cos(th);
+    float cs=(c-uBeta)/(1.-uBeta*c); float ths=acos(clamp(cs,-1.,1.));
+    float rs=ths>1.5?60.:tan(ths)/uTH;
+    vec2 q=p/pl*rs; q.x/=uAsp; uv=clamp(q*.5+.5,.002,.998);
+    float g=1./sqrt(1.-uBeta*uBeta); D=1./(g*(1.-uBeta*cs));
+  }
+  vec3 col=texture2D(textureSampler,uv).rgb;
+  if(uBeta>.001){
+    float b=clamp(pow(D,2.2),.15,6.); col*=b;
+    col=mix(col,col*vec3(.75,.95,1.5),clamp(D-1.,0.,1.)); col=mix(col,col*vec3(1.4,.85,.55),clamp(1.-D,0.,1.)*.8);
+  }
+  if(uW>.001){
+    vec2 dir=(vUV-.5); vec3 acc=vec3(0.); float tot=0.;
+    for(int i=0;i<10;i++){ float k=float(i)/9.; vec3 s=texture2D(textureSampler,vUV-dir*k*.28*uW).rgb; float w=1.-k*.6; acc+=s*w; tot+=w; }
+    col=mix(col,acc/tot*1.25,clamp(uW*1.2,0.,1.));
+    float rr=length(dir)*2.; float shell=smoothstep(.0,.9,rr)*uW; col+=vec3(.15,.4,1.)*shell*shell*.7;
+    col+=vec3(.3,.5,1.)*exp(-pow((rr-(.55+.1*sin(uT*3.)))*7.,2.))*uW*.25;
+  }
+  gl_FragColor=vec4(col,1.);
+}`;
+// portal: redemoinho
+S['portalVertexShader'] = `
+precision highp float; attribute vec3 position; uniform mat4 worldViewProjection; varying vec2 vXY;
+void main(){ vXY=position.xy; gl_Position=worldViewProjection*vec4(position,1.); }`;
+S['portalFragmentShader'] = `
+precision highp float; varying vec2 vXY; uniform float uT; uniform vec3 uC1; uniform vec3 uC2;
+${NOISE}
+void main(){ float r=length(vXY); if(r>1.) discard; float a=atan(vXY.y,vXY.x);
+  float sw=n3(vec3(cos(a+uT*.9+r*7.)*2.5*(.5+r),sin(a+uT*.9+r*7.)*2.5*(.5+r),r*4.-uT*.4));
+  vec3 c=mix(uC1,uC2,sw)*(.5+1.4*(1.-r)); float al=(.35+.65*sw)*smoothstep(1.,.78,r)+(1.-r)*.3;
+  gl_FragColor=vec4(c*al,al); }`;

@@ -13,6 +13,7 @@ import { criarNave } from './nave.js';
 import { criarJogo } from './jogo.js';
 import { criarProfundo } from './profundo.js';
 import { criarAlien } from './alien.js';
+import { criarPortais } from './portal.js';
 import { C, fmtKm, fmtLuz } from './config.js';
 import { criarPosicoes } from './corpos.js';
 
@@ -114,7 +115,7 @@ async function main() {
   scene.meshes.forEach(m => { if (m !== ceu && m.renderingGroupId === 0) m.renderingGroupId = 1; });
 
   const J = criarJogo(scene, mundo, alvos, SOL);
-  const PF = criarProfundo(scene, alvos, SOL), AL = criarAlien(scene, J.aviso);
+  const PF = criarProfundo(scene, alvos, SOL), AL = criarAlien(scene, J.aviso), PT = criarPortais(scene, mundo, alvos, J.aviso);
   // ---------- câmera e voo ----------
   const cam = new UniversalCamera('cam', new Vector3(0, 4, -16), scene); cam.fov = 1.1; cam.minZ = 0.4; cam.maxZ = 4.5e5; cam.inputs.clear();
   const pos = { x: 0, y: C.terraR + 500, z: 0 };       // posição da nave em dupla precisão
@@ -124,6 +125,7 @@ async function main() {
   addEventListener('keydown', e => {
     teclas.add(e.code);
     if (e.code === 'KeyV') { cabine = !cabine; N.modo(cabine); cam.fov = cabine ? 1.25 : 1.1; cam.minZ = cabine ? 0.05 : 0.4; }
+    if (e.code === 'KeyK') { relat = !relat; J.aviso(relat ? '⚛ Modo relativístico ligado (W acelera até 0,995 c)' : 'Modo relativístico desligado'); if (!relat) vel = 120; }
     if (e.code === 'KeyH') { dobra = !dobra; piloto = false; if (!dobra) vel = 120; }
     if (e.code === 'Tab') { e.preventDefault(); iAlvo = (iAlvo + 1) % alvos.length; }
     if (e.code === 'KeyG') { piloto = !piloto; dobra = false; if (!piloto) vel = 120; }
@@ -143,6 +145,10 @@ async function main() {
     pipe.imageProcessingEnabled = true; pipe.imageProcessing.toneMappingEnabled = true; pipe.imageProcessing.exposure = 0.8; pipe.imageProcessing.contrast = 1.15;
   }
 
+  // pós-processo relativístico/bolha de dobra: só é ligado à câmera quando há efeito
+  let relat = false, beta = 0, wv = 0, flash = 0, gama = 1, ppOn = false;
+  const ppR = new PostProcess('relat', 'relat', ['uBeta', 'uW', 'uAsp', 'uTH', 'uT'], null, 1, null, Texture.BILINEAR_SAMPLINGMODE, motor);
+  ppR.onApply = ef => { ef.setFloat('uBeta', beta); ef.setFloat('uW', wv); ef.setFloat('uAsp', motor.getRenderWidth() / motor.getRenderHeight()); ef.setFloat('uTH', Math.tan(cam.fov / 2)); ef.setFloat('uT', tt); };
   const fwd = new Vector3(), up = new Vector3(), tmpQ = new Quaternion(), mat = new Matrix(), ZZ = new Vector3(0, 0, 1), YY = new Vector3(0, 1, 0), XX = new Vector3(1, 0, 0);
   const P = new Vector3(), tmpV = new Vector3(), dir = new Vector3(), proj = Matrix.Identity();
   let tt = 0, nearest = null, nearAlt = 1e9;
@@ -168,10 +174,11 @@ async function main() {
       Quaternion.RotationAxisToRef(XX, pitchIn * 0.9 * dt, tmpQ); q.multiplyInPlace(tmpQ);
       Quaternion.RotationAxisToRef(ZZ, -rollIn * 1.4 * dt, tmpQ); q.multiplyInPlace(tmpQ); q.normalize();
       if (dobra) vel = clamp(nearAlt * 0.8 + 200, 200, C.warpVel);
+      else if (relat) { const acel = k('KeyW', 'KeyS'); vel = clamp(vel + acel * C.cLuz * .25 * dt, C.velMin, C.cLuz * .995); if (!acel) vel += (120 - vel) * Math.min(1, 0.15 * dt); }
       else { const acel = k('KeyW', 'KeyS') + (teclas.has('ShiftLeft') ? 2 : 0); vel = clamp(vel + acel * 160 * dt, C.velMin, acel > 0 && teclas.has('ShiftLeft') ? C.velBoost : C.velMax * 4); if (!acel) vel += (120 - vel) * Math.min(1, 0.4 * dt); }
     }
     q.toRotationMatrix(mat); Vector3.TransformNormalToRef(ZZ, mat, fwd); Vector3.TransformNormalToRef(YY, mat, up);
-    if (piloto || dobra) vel = Math.min(vel, Math.max(200, nearAlt * 0.8 + 200));
+    if (piloto || dobra || relat) vel = Math.min(vel, Math.max(200, nearAlt * 0.8 + 200));
     const mj = J.S.mult; pos.x += fwd.x * vel * mj * dt; pos.y += fwd.y * vel * mj * dt; pos.z += fwd.z * vel * mj * dt;
     // colisão com a superfície de qualquer corpo (inclui o Sol)
     const fg = PF.forca(pos); if (fg) { pos.x += fg.x * dt; pos.y += fg.y * dt; pos.z += fg.z * dt; }
@@ -183,6 +190,10 @@ async function main() {
     N.atualizar(tt, dt, { vel: vel > C.cLuz * 0.05 ? (vel / C.cLuz).toFixed(2) + ' c' : Math.round(vel) + ' u/s', alt: fmtKm(Math.max(0, nearAlt)), dobra, piloto, perigo: false, rol: rollIn, alvo: alvo.nome, dist: fmtKm(Math.max(0, altAl)), luz: fmtLuz(Math.max(0, altAl)), ax: 0, ay: 0 });
     // luz do Sol visto da nave
     const rs = sub(mundo.sol, pos), ds = len(rs); sol.direction.copyFromFloats(-rs.x / ds, -rs.y / ds, -rs.z / ds);
+    if (PT.atualizar(dt, tt, pos)) flash = 1.2;
+    flash = Math.max(0, flash - dt); const wAlvo = (dobra || piloto && vel > 3e4) ? 1 : Math.min(1, flash); wv += (wAlvo - wv) * Math.min(1, 4 * dt);
+    beta = relat && !dobra ? Math.min(.995, vel / C.cLuz) : 0; gama = 1 / Math.sqrt(1 - beta * beta);
+    const quer = beta > .01 || wv > .01; if (quer !== ppOn) { ppOn = quer; if (quer) cam.attachPostProcess(ppR); else cam.detachPostProcess(ppR); }
     PF.atualizar(tt); AL.atualizar(dt, tt, pos, nearAlt);
     // coloca cada corpo relativo à nave; além de LIM vira impostor (preserva a ordem e o tamanho angular)
     alvos.forEach((b, i) => {
@@ -208,7 +219,7 @@ async function main() {
     chamas.forEach(ps => { ps.emitRate = 80 + Math.min(1, vel / 400) * 200; });
     // HUD + radar (rótulos projetados na tela)
     const c = vel / C.cLuz;
-    elV.textContent = vel > C.cLuz * 0.05 ? c.toFixed(c < 10 ? 2 : 0) + ' c' : Math.round(vel);
+    elV.textContent = relat && beta > .01 ? beta.toFixed(3) + ' c · γ ' + gama.toFixed(2) : vel > C.cLuz * 0.05 ? c.toFixed(c < 10 ? 2 : 0) + ' c' : Math.round(vel);
     elA.textContent = nearest.nome + ' · ' + fmtKm(Math.max(0, nearAlt));
     elAlvo.textContent = (piloto ? '⟳ PILOTO → ' : dobra ? '≫ DOBRA · alvo ' : 'alvo ') + alvo.nome + ' · ' + fmtKm(Math.max(0, altAl)) + ' · luz/rádio ' + fmtLuz(Math.max(0, altAl));
     const view = cam.getViewMatrix(), W = innerWidth, H = innerHeight, vp = cam.viewport.toGlobal(motor.getRenderWidth(), motor.getRenderHeight()), tm = scene.getTransformMatrix();
@@ -224,6 +235,6 @@ async function main() {
     });
   });
   motor.runRenderLoop(() => scene.render());
-  window.ELY = { J, AL, PF, motor, scene, pos, q, cam, NIVEL, api, mundo, alvos, set alvo(i) { iAlvo = i; }, set vel(v) { vel = v; }, get nearest() { return nearest; }, get piloto() { return piloto; }, set piloto(v) { piloto = v; } };
+  window.ELY = { PT, J, AL, PF, motor, scene, pos, q, cam, NIVEL, api, mundo, alvos, set alvo(i) { iAlvo = i; }, set vel(v) { vel = v; }, get nearest() { return nearest; }, get piloto() { return piloto; }, set piloto(v) { piloto = v; } };
 }
 main();
