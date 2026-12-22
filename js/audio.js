@@ -23,10 +23,22 @@ const AudioFX = (() => {
 
   // ---------- utilidades de grafo ----------
   const G = v => { const g = ctx.createGain(); g.gain.value = v; return g; };
-  const bq = (tipo, f, Q = .7) => { const b = ctx.createBiquadFilter(); b.type = tipo; b.frequency.value = f; b.Q.value = Q; return b; };
+  const bq = (tipo, f, Q = .7) => { const b = ctx.createBiquadFilter(); b.type = tipo; b.frequency.value = Math.min(f, ctx.sampleRate * .49); b.Q.value = Q;
+    for (const p of [b.frequency, b.Q, b.gain, b.detune]) try { p.automationRate = 'k-rate'; } catch (_) {} // recalcula o filtro a cada bloco de 128 amostras, não a cada amostra (era o que mais pesava no som)
+    return b; };
   const ligar = (...nos) => { for (let i = 0; i < nos.length - 1; i++) nos[i].connect(nos[i + 1]); return nos[nos.length - 1]; };
   const laco = (buf, destino) => { const s = ctx.createBufferSource(); s.buffer = buf; s.loop = true; s.start(0, Math.random() * buf.duration); if (destino) s.connect(destino); return s; };
   const osc = (tipo, f, destino) => { const o = ctx.createOscillator(); o.type = tipo; o.frequency.value = f; o.start(); if (destino) o.connect(destino); return o; };
+  // CAMADAS QUE DORMEM: com volume zero por mais de 1,5 s, a camada é desligada do grafo e o navegador para de processá-la
+  // (ruído + filtros); quando o volume volta, ela é religada antes de subir. porta(ganho, saída) registra; alvo() controla.
+  const portas = new Map(), ultimo = new Map();
+  const porta = (g, saida) => { portas.set(g.gain, { g, saida, on: true, zero: 0 }); return g; };
+  function alvo(p, v, t, tc) {
+    const P = portas.get(p);
+    if (P) { if (v > 1e-4) { P.zero = 0; if (!P.on) { P.on = true; P.g.connect(P.saida); } } else if (P.on) { if (!P.zero) P.zero = t; else if (t - P.zero > Math.max(1.5, tc * 7)) { P.on = false; P.g.disconnect(P.saida); } } }
+    const u = ultimo.get(p); if (u !== undefined && Math.abs(v - u) <= Math.abs(u) * .004 + 1e-6) return; // nada mudou: não agenda de novo
+    ultimo.set(p, v); p.setTargetAtTime(v, t, tc);
+  }
   const pan = v => { const p = ctx.createStereoPanner(); p.pan.value = v; return p; };
 
   // Ruído estéreo (canais independentes), com emenda cruzada para o laço não "estalar".
@@ -280,11 +292,19 @@ const AudioFX = (() => {
     N.canB = bq('bandpass', 1500, 22); N.canG = G(0); ligar(laco(B.rosa), N.canB, N.canG, busCab);               // assobio da canopy
     N.rmG = G(0); ligar(laco(B.marrom), bq('lowpass', 105, .7), N.rmG, busCab);                                 // rumor da estrutura
     N.rcG = G(0); ligar(laco(B.chuva), bq('bandpass', 2600, .6), N.rcG, busCab);                                // chuva na canopy
+    porta(cabG, mg); porta(radioG, mg); // cabine e rádio inteiros dormem na 3ª pessoa
+    for (const g of [N.eG1, N.eG2, N.eG3, N.eG4, N.rG, N.hG, N.hG2, N.howG, N.cG, N.cSg]) porta(g, busExt);
+    porta(N.whG, N.panW); porta(N.wBg, N.gust); porta(N.wHg, N.gust); porta(N.cGc, busCab); porta(N.rcG, busCab);
     pronto = true;
+  }
+  function criarCtx() { // celular: 32 mil amostras por segundo (2/3 do trabalho; o que se perde fica acima de 16 kHz) e blocos um pouco maiores
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (matchMedia('(pointer:coarse)').matches) try { return new AC({ sampleRate: 32000, latencyHint: 'balanced' }); } catch (_) {}
+    return new AC();
   }
   function pronta() {
     if (!ctx) {
-      try { ctx = window.__criarAudioCtx ? window.__criarAudioCtx() : new (window.AudioContext || window.webkitAudioContext)(); iniciar(); } catch (e) { ctx = null; pronto = false; try { console.warn('áudio indisponível', e); } catch (_) {} }
+      try { ctx = window.__criarAudioCtx ? window.__criarAudioCtx() : criarCtx(); iniciar(); } catch (e) { ctx = null; pronto = false; try { console.warn('áudio indisponível', e); } catch (_) {} }
     }
     if (ctx && !pausado && ctx.state === 'suspended' && ctx.resume && !ctx.startRendering) { try { const p = ctx.resume(); if (p && p.catch) p.catch(() => {}); } catch (_) {} }
     return ctx;
@@ -340,12 +360,13 @@ const AudioFX = (() => {
   function atualizar(dt, s) {
     if (!ctx || !pronto) return;
     acc += dt; if (acc < .028) return; const d = acc; acc = 0;
-    const t = ctx.currentTime, set = (p, v, tc = .12) => p.setTargetAtTime(v, t, tc);
+    const t = ctx.currentTime, set = (p, v, tc = .12) => alvo(p, v, t, tc);
     fp = !!s.fp;
     const rho = clamp(s.rho || 0, 0, 2), rhoE = Math.min(1, rho * 1.4), sp = clamp((s.speed || 0) / 180, 0, 1.35), hiper = !!s.hiper, Bo = s.boost ? 1 : 0, turb = s.turb || 0, calor = s.calor || 0, sunH = s.sunHeat || 0;
     const pn = perfilDe(s.corpo), pf = PERFIL[(s.altR !== undefined && s.altR > 14) ? 'vazio' : pn], near = 1 / (1 + (s.altR === undefined ? 0 : s.altR) / 2.5);
     // --- mistura 1ª / 3ª pessoa
-    set(cabG.gain, fp ? 1 : 0, .15); set(extG.gain, (fp ? .62 : 1) * (.3 + .7 * rhoE), .15); // vácuo: o som de fora quase some (só sobra o que vibra pela estrutura) set(extLP.frequency, fp ? 520 + 1500 * rhoE * clamp(sp * 1.2, 0, 1) : 20000, .15);
+    set(cabG.gain, fp ? 1 : 0, .15); set(extG.gain, (fp ? .62 : 1) * (.3 + .7 * rhoE), .15); // vácuo: o som de fora quase some (só sobra o que vibra pela estrutura)
+    set(extLP.frequency, fp ? 520 + 1500 * rhoE * clamp(sp * 1.2, 0, 1) : Math.min(20000, ctx.sampleRate * .49), .15); // na cabine o som de fora chega abafado
     // --- vento
     const wL = hiper ? 0 : rhoE * Math.pow(sp, 1.3), wg = pf.wg === 0 ? 0 : (pf.wg || 1) * (pn === 'vazio' ? 0 : 1);
     set(N.wB.frequency, (170 + sp * 640) * (pf.wf || 1), .15); set(N.wBg.gain, .85 * wL * Math.max(wg, 0), .12); set(N.wHg.gain, .3 * Math.pow(wL, 1.7) * (pf.hiss || 0), .12);
@@ -407,7 +428,7 @@ const AudioFX = (() => {
 
   function atualizaRadio(d, s, fp3) {
     const t = ctx.currentTime, tocando = R.on && fp3;
-    set0(busRadio, 1); radioG.gain.setTargetAtTime(tocando ? .85 * R.volume : 0, t, .08);
+    alvo(radioG.gain, tocando ? .85 * R.volume : 0, t, .08);
     // --- movimento do dial
     const desejado = (s.altR !== undefined && s.altR > 14) ? POR_ID.hidrogenio : POR_ID[estacaoDoCorpo(s.corpo)];
     if (R.modo === 'auto' && desejado && Math.abs(R.lf - desejado.lf) > .002 && R.dir === 0 && R.alvo === null) R.alvo = desejado.lf;
@@ -442,7 +463,6 @@ const AudioFX = (() => {
     N.hetG.gain.setTargetAtTime(het ? .003 * (1 - nearAbs / (SIG * 4)) : 0, t, .04); N.hetO.frequency.setTargetAtTime(120 + Math.min(nearAbs / SIG, 4) * 780, t, .03);
     if (tocando && Math.random() < d * .1) estalos(busRadio, t, .02, 1);                           // estalinhos de atmosfera, bem leves
   }
-  const set0 = (p, v) => { p.gain.setTargetAtTime(v, ctx.currentTime, .05); };
 
   // ---------- API ----------
   Object.assign(api, {

@@ -250,7 +250,7 @@ const Jogo = (() => {
     if (!started || pausadoMenu || Intro.fase() !== 'pronto') return;
     pausadoMenu = true; tPausa = performance.now(); keys = {}; down = false; mouseR = 0; tb = 0;
     sairLock = true; try { document.exitPointerLock(); } catch (_) {}
-    AudioFX.pausar(true); $('pausa').style.display = 'flex'; grafInfo();
+    AudioFX.pausar(true); $('pausa').style.display = 'flex'; grafInfo(); resInfo();
   }
   function fecharPausa() {
     if (!pausadoMenu) return;
@@ -273,11 +273,25 @@ const Jogo = (() => {
     Cena.modo = g; grafInfo('Aplicando ' + NOME_G[alvo] + '… o jogo vai recarregar.');
     setTimeout(() => { const u = new URL(location.href); if (u.searchParams.has('q')) { u.searchParams.delete('q'); location.replace(u.href); } else location.reload(); }, 350); // ?q= na URL mandaria no lugar da escolha
   });
+  // RESOLUÇÃO: dinâmica (o jogo ajusta sozinho) ou fixa, em % da resolução real da tela. Vale na hora, sem recarregar.
+  const DPR = window.devicePixelRatio || 1, RES = DPR >= 1.75 ? [.35, .5, .75, 1] : [.5, .75, 1, 1.5];
+  $('pRes').innerHTML = RES.map(r => '<button class="tbtn" data-r="' + r + '">' + Math.round(r * 100) + '%</button>').join('');
+  function resInfo() {
+    const f = Cena.resFixa, c = ren.domElement; $('pResDin').textContent = 'Resolução dinâmica: ' + (f ? 'desligada' : 'ligada'); $('pResDin').classList.toggle('on', !f);
+    document.querySelectorAll('#pRes button').forEach(b => b.classList.toggle('on', !!f && Math.abs(b.dataset.r - f) < .01));
+    $('pResInfo').textContent = (f ? 'Fixa em ' + Math.round(f * 100) + '% da tela' : 'O jogo ajusta sozinho para segurar o FPS') + ' · agora ' + c.width + '×' + c.height + (f && f * DPR > Cena.prMax + .3 ? ' · acima do recomendado, pode pesar' : '');
+  }
+  function definirRes(f) { // f: fração da tela, ou null para dinâmica
+    Cena.resFixa = f; lsSet('elyRes', f || 'auto'); antesQ = null; teto = 9; ema = emaR = 16.7; tUp = tAdj = performance.now() + 3000;
+    const np = Cena.prFixa || Math.min(Cena.prMax, Cena.coarse ? 1.25 : 1.5); if (Math.abs(np - ren.getPixelRatio()) > 1e-3) { Debug.ev('resolução ' + pr.toFixed(2) + ' → ' + np.toFixed(2) + (f ? ' (fixa)' : ' (dinâmica)')); ren.setPixelRatio(np); } pr = np; resInfo();
+  }
+  $('pResDin').onclick = () => definirRes(Cena.resFixa ? null : RES.reduce((a, b) => Math.abs(b * DPR - pr) < Math.abs(a * DPR - pr) ? b : a)); // desligar: fica na opção mais próxima da atual
+  document.querySelectorAll('#pRes button').forEach(b => b.onclick = () => definirRes(+b.dataset.r));
   Vigia.ligar({
     pausar() { if (started) { keys = {}; down = false; mouseR = 0; tb = 0; sairLock = true; } AudioFX.pausar(true); Brilho.render(scene, cam); }, // redesenha: baixar a resolução limpa a tela
     continuar() { if (!pausadoMenu) AudioFX.pausar(false); ultimoT = performance.now(); },
     salvar: () => started && !cena ? { t: Date.now(), count, timer: Math.max(timer, 15), combo } : null,
-    aliviar() { Brilho.desligar(); Espaco.nuvensQ(.35); if (performance.now() < travaRes) return; antesQ = { pr, ms: emaR, t: performance.now() }; teto = pr = Math.min(pr, Cena.coarse ? .7 : .5); ren.setPixelRatio(pr); tUp = performance.now() + 20000; },
+    aliviar() { Brilho.desligar(); Espaco.nuvensQ(.35); if (Cena.resFixa || performance.now() < travaRes) return; antesQ = { pr, ms: emaR, t: performance.now() }; teto = pr = Math.min(pr, Cena.coarse ? .7 : .5); ren.setPixelRatio(pr); tUp = performance.now() + 20000; },
     recuperar() { teto = 9; tUp = 0; Espaco.nuvensQ(1); Brilho.religar(); }, // a resolução sobe aos poucos, como sempre
   });
   { const a = Vigia.aviso(); if (a) setTimeout(() => Boosts.mostrar(a), 1200); }
@@ -1297,8 +1311,8 @@ const Jogo = (() => {
     ema += (dt * 1000 - ema) * .05; // resolução adaptativa: segura o FPS em aparelhos fracos
     if (started && !pausadoMenu && Cena.modo === 'auto' && !Intro.ativa() && !autoFeito) { // AUTO: corrige o nível pelo FPS real
       const N = Cena.NIVEIS, i = N.indexOf(Cena.nivel);
-      autoLento = ema > 26 && pr <= .76 ? autoLento + dr : Math.max(0, autoLento - dr * .5); // pesado mesmo com a resolução já baixa
-      autoFolga = ema < 13 && pr >= Cena.prMax - .01 ? autoFolga + dt : 0;                  // sobrando muito, na resolução máxima
+      autoLento = ema > 26 && (pr <= .76 || Cena.resFixa || t < travaRes) ? autoLento + dr : Math.max(0, autoLento - dr * .5); // pesado mesmo com a resolução já baixa
+      autoFolga = ema < 13 && (Cena.resFixa || pr >= Cena.prMax - .01) ? autoFolga + dt : 0;                  // sobrando muito, na resolução máxima
       if (autoLento > 8 && i > N.indexOf('desempenho')) {
         const novo = N[i - 1]; lsSet('elyAutoNivel', novo); autoFeito = true;
         Cena.prMax = novo === 'desempenho' ? Math.min(window.devicePixelRatio || 1, 1) : Math.min(window.devicePixelRatio || 1, 1.5); // já alivia agora
@@ -1308,7 +1322,7 @@ const Jogo = (() => {
         Boosts.mostrar('gráfico automático → ' + NOME_G[novo] + ' no próximo início (sobra FPS)');
       }
     }
-    if (started && !pausadoMenu && !Debug.testando && t - tAdj > 1500) {
+    if (started && !pausadoMenu && !Debug.testando && !Cena.resFixa && t - tAdj > 1500) {
       tAdj = t; let np = pr;
       // baixou a resolução e o FPS não melhorou? Então o peso não está no desenho 3D: devolve a nitidez e para de baixar por um tempo
       if (antesQ && t - antesQ.t > 2800) { const a = antesQ; antesQ = null;

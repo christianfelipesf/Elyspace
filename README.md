@@ -345,7 +345,11 @@ A hipervelocidade agora é justificada por um **motor de dobra** (bolha de Alcub
   - **Ultra:** resolução até 2×, bloom, reflexo ao vivo, mais estrelas e paisagem maior.
   - **Médio:** o visual padrão.
   - **Desempenho:** modo "cru" para PCs modestos: resolução 0,85× (a adaptativa pode descer até 0,4×), sem antisserrilhado, naves e estação com luz simples (Lambert em vez de PBR/reflexo), Terra sem o detalhe fino de perto (grão, estratos, veios, ondas, ruas), menos nuvens e planetas, partículas e paisagem leves. No teste, o quadro ficou ~2,7× mais leve que antes.
+- **Resolução dinâmica: ligada/desligada** (logo abaixo dos gráficos): ligada, o jogo ajusta sozinho; desligada, fica fixa na porcentagem escolhida da resolução real da tela (celular: 35, 50, 75 ou 100%; PC comum: 50, 75, 100 ou 150%). Vale na hora e fica guardada (`elyRes`). Com ela fixa, o alívio de FPS muito baixo mexe só em brilho e nuvens.
 - Trocar o nível recarrega o jogo (estrelas, planetas e efeitos são montados no início). Pela URL: `?q=ultra`, `?q=medio`, `?q=desempenho`.
+
+### Som mais leve — `js/audio.js`
+- Camadas em volume zero são desligadas do grafo (chuva, dobra, cabine e rádio na 3ª pessoa…) e religadas quando voltam a soar; filtros recalculados por bloco; no celular, som em 32 kHz. Cerca de 1/3 do processamento anterior, com o mesmo volume.
 
 ### Indicador visual da dobra (sem som)
 

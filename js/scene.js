@@ -29,7 +29,9 @@ const Cena = (() => {
   const ultra = nivel === 'ultra', cru = nivel === 'desempenho', lite = coarse || cru; // cru: DESEMPENHO — sombreamento simples, sem detalhe fino // lite: menos detalhe (planetas, partículas, paisagem)
   const dpr = window.devicePixelRatio || 1;
   const prMax = ultra ? Math.min(2, Math.max(dpr, 1.5)) : cru ? Math.min(dpr, .85) : Math.min(dpr, 1.5); // desempenho: abaixo de 1× (imagem um pouco mais macia, bem mais leve) // ultra: até 2× (supersampling numa tela comum)
-  ren.setPixelRatio(Math.min(prMax, coarse ? 1 : 1.5)); // celular começa leve; a resolução adaptativa sobe se sobrar
+  // resolução escolhida pelo jogador, em fração da resolução real da tela (null = dinâmica); ver o menu de pausa
+  const resLida = parseFloat(ls('elyRes')), resFixa = resLida >= .2 && resLida <= 2 ? resLida : null;
+  ren.setPixelRatio(resFixa ? resFixa * dpr : Math.min(prMax, coarse ? 1 : 1.5)); // celular começa leve; a resolução adaptativa sobe se sobrar
   const aniso = ultra ? ren.capabilities.getMaxAnisotropy() : 4; // filtro de textura (nitidez vista de lado)
   const viewport = () => ({ w: Math.round(window.visualViewport?.width || innerWidth), h: Math.round(window.visualViewport?.height || innerHeight) });
   const vp = viewport();
@@ -52,5 +54,5 @@ const Cena = (() => {
   const solReal = new THREE.DirectionalLight(0xfff4e0, 1.15);
   const amb = new THREE.AmbientLight(0x8a9ab5, .36); // lado escuro: azulado e legível
   scene.add(solReal, solReal.target, amb);
-  return { avisoBoot, gpu, ren, scene, cam, solReal, amb, coarse, prMax, ajustar, ultra, aniso, lite, cru, modo: avisoBoot && modo !== 'auto' ? nivel : modo, nivel, capaz, NIVEIS };
+  return { resFixa, get prFixa() { return this.resFixa ? this.resFixa * (window.devicePixelRatio || 1) : 0; }, avisoBoot, gpu, ren, scene, cam, solReal, amb, coarse, prMax, ajustar, ultra, aniso, lite, cru, modo: avisoBoot && modo !== 'auto' ? nivel : modo, nivel, capaz, NIVEIS };
 })();

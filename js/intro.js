@@ -91,7 +91,7 @@ const Intro = (() => {
   function camera(dt, t, c) {
     if (fase === 'pronto') return;
     const eu = Terreno.eu, ts = t * .001; eu.visible = false; // a nave detalhada (Heroi) toma o lugar da leve
-    if (!prOk) { prOk = true; try { Cena.ren.setPixelRatio(PR_ALTO); Cena.ajustar(); } catch (_) {} } // resolução alta só na abertura
+    if (!prOk) { prOk = true; try { Cena.ren.setPixelRatio(Cena.prFixa || PR_ALTO); Cena.ajustar(); } catch (_) {} } // resolução alta só na abertura
     if (!poeiraOk) { poeiraOk = true; poeira.position.copy(c.pos); }
     up.set(0, 1, 0).applyQuaternion(c.q);
     if (fase === 'titulo') {
