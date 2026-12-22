@@ -1,0 +1,186 @@
+html,body{margin:0;height:100%;overflow:hidden;background:#060a1c;font:400 12px/1.5 system-ui,sans-serif;color:#fff;touch-action:none;user-select:none;-webkit-user-select:none}
+canvas{display:block}
+#hud{position:fixed;top:0;left:0;right:0;pointer-events:none;padding:calc(env(safe-area-inset-top,0px) + 10px) 12px 0;display:flex;justify-content:space-between;align-items:flex-start;gap:12px;z-index:3}
+#hud>div{background:rgba(6,12,28,.58);border:1px solid rgba(255,255,255,.13);border-radius:10px;padding:7px 10px;min-width:0}
+#hudR{text-align:right;max-width:44vw}
+#hudL{max-width:52vw}
+#hud .n{font-size:15px;font-weight:600}
+.dim{opacity:.55;font-weight:400}
+#fx{margin-top:2px;font-size:11px;opacity:.75;max-width:40vw}
+body.fp #hud{opacity:.82}
+body.fp #hudR{opacity:.55}
+#boost{position:fixed;bottom:calc(env(safe-area-inset-bottom,0px) + 28px);left:50%;transform:translateX(-50%);background:#000a;border:1px solid #ffffff2e;color:#fff;font-size:12px;letter-spacing:2px;text-transform:uppercase;padding:7px 16px;border-radius:20px;opacity:0;pointer-events:none;transition:opacity .3s;white-space:normal;max-width:88vw;text-align:center;z-index:5}
+#boost.show{opacity:.95}
+#flash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:6}
+#fogo{position:fixed;inset:0;pointer-events:none;opacity:0;box-shadow:inset 0 0 180px 60px rgba(255,90,20,.55);z-index:6}
+#ar{position:fixed;left:0;top:0;font-size:16px;color:#fff;opacity:.7;pointer-events:none;margin:-8px 0 0 -8px;width:16px;text-align:center}
+#ov{position:fixed;inset:0;cursor:pointer;z-index:10;background:radial-gradient(ellipse at center,#0000 38%,#000b 100%)}
+body.titulo>*:not(:first-child):not(#ov):not(#splash){opacity:0!important;pointer-events:none!important}
+@keyframes hudIn{from{opacity:0}}
+body.entrando>*:not(:first-child):not(#ov):not(#splash){animation:hudIn 1.5s ease-out}
+#b{position:fixed;right:calc(env(safe-area-inset-right,0px) + 18px);bottom:calc(env(safe-area-inset-bottom,0px) + 22px);width:76px;height:76px;border-radius:50%;border:1px solid #ffffff55;background:#ffffff14;font-size:22px;display:none;touch-action:none;z-index:4;color:#fff}
+@media (pointer:coarse){#b{display:block}}
+#tempo{position:fixed;top:calc(env(safe-area-inset-top,0px) + 10px);left:50%;transform:translateX(-50%);font-size:17px;font-weight:600;letter-spacing:1px;pointer-events:none;white-space:pre;z-index:3;background:rgba(6,12,28,.55);border:1px solid rgba(255,255,255,.12);border-radius:999px;padding:3px 12px}
+
+*{-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none}
+.tc{display:none}
+#tc{position:fixed;left:calc(env(safe-area-inset-left,0px) + 14px);bottom:calc(env(safe-area-inset-bottom,0px) + 18px);display:none;gap:10px;z-index:4}
+.tbtn{touch-action:none;color:#fff;font-family:inherit}
+#tc .tbtn{width:46px;height:46px;border-radius:50%;border:1px solid #ffffff44;background:#ffffff12;font-size:19px;padding:0}
+.tbtn:active{background:#ffffff40}
+@media (pointer:coarse){#tc{display:flex}.pc{display:none}.tc{display:inline}}
+@media (max-width:640px),(max-height:480px){
+  #hud{padding-left:calc(env(safe-area-inset-left,0px) + 10px);padding-right:calc(env(safe-area-inset-right,0px) + 10px);font-size:11px}
+  #hud .n{font-size:13px}#fx{display:none}
+  #tempo{font-size:15px}
+  #boost{font-size:10px;padding:5px 11px;bottom:calc(env(safe-area-inset-bottom,0px) + 14px)}
+  #ov{gap:6px;padding:10px}}
+
+#tc{flex-wrap:wrap;max-width:200px}
+#tc .tbtn.on{background:#44ddff55;border-color:#44ddff}
+#cfg{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:20;background:#0a1228ee;border:1px solid #ffffff33;border-radius:12px;padding:14px 18px;color:#fff;font:13px sans-serif;display:flex;flex-direction:column;gap:9px;max-width:88vw;max-height:88vh;overflow:auto}
+#cfg[style*="display: none"]{display:none!important}
+#cfg label{display:flex;align-items:center;gap:8px}
+#cfg small{opacity:.55}
+#cfg input[type=checkbox]{width:18px;height:18px}
+#cfg #cFecha{margin-top:4px;padding:8px;border-radius:8px;border:1px solid #ffffff44;background:#ffffff18;font-size:13px}
+.so-cel{display:none!important}
+@media (pointer:coarse){.so-cel{display:flex!important}}
+@media (pointer:coarse){#tc{bottom:calc(env(safe-area-inset-bottom,0px) + 14px)}}
+
+#tc{max-width:190px;gap:8px}
+#tc .tbtn{width:40px;height:40px;font-size:17px}
+#feed{bottom:calc(env(safe-area-inset-bottom,0px) + 118px)!important;max-width:52vw}
+@media (pointer:coarse){#feed{bottom:calc(env(safe-area-inset-bottom,0px) + 132px)!important}}
+@media (max-width:640px){#tempo{top:calc(env(safe-area-inset-top,0px) + 64px);font-size:14px}#hud>div{padding:5px 7px}#hudR{max-width:38vw}#hudL{max-width:46vw}}
+
+/* Controles e dados mantêm dimensões previsíveis em telas estreitas e baixas. */
+html,body{width:100%;min-width:0;min-height:100%;overscroll-behavior:none}
+canvas{display:block}
+#hud{box-sizing:border-box;padding-left:calc(env(safe-area-inset-left,0px) + 12px);padding-right:calc(env(safe-area-inset-right,0px) + 12px)}
+#hud>div{box-sizing:border-box;overflow:hidden;overflow-wrap:anywhere}
+#hudL{width:min(52vw,260px)}#hudR{width:min(40vw,210px)}
+#hud .n{font-variant-numeric:tabular-nums}
+#tc{box-sizing:border-box;max-width:min(188px,48vw);gap:clamp(5px,1.4vw,9px)}
+#tc .tbtn{flex:0 0 clamp(36px,10vw,42px);width:clamp(36px,10vw,42px);height:clamp(36px,10vw,42px);font-size:clamp(15px,4.4vw,18px);display:grid;place-items:center}
+#tempo{max-width:calc(100vw - 24px);box-sizing:border-box;white-space:nowrap;font-variant-numeric:tabular-nums}
+#boost{box-sizing:border-box}
+@media (max-width:640px){#hudL{width:auto;max-width:47vw}#hudR{width:auto;max-width:40vw}#tempo{top:calc(env(safe-area-inset-top,0px) + 10px)}}
+@media (max-height:480px){#tc{bottom:calc(env(safe-area-inset-bottom,0px) + 8px)}#b{width:60px;height:60px;bottom:calc(env(safe-area-inset-bottom,0px) + 10px)}#tempo{top:calc(env(safe-area-inset-top,0px) + 8px)}}
+#quick{position:fixed;right:14px;bottom:14px;display:flex;gap:8px;z-index:4}
+#quick .tbtn{border:1px solid #ffffff44;border-radius:999px;background:#071126b8;color:#fff;padding:9px 13px;font-size:13px;backdrop-filter:blur(8px)}
+#quick .tbtn.on,#tc .tbtn.on{border-color:#44ddff;background:#0b6a8888;box-shadow:0 0 14px #44ddff55}
+#quick span{margin-left:5px;font-size:11px;letter-spacing:.03em}
+body.clean #hud,body.clean #tempo,body.clean #boost,body.clean #ar,body.clean #feed,body.clean #rank,body.clean #target-marker{display:none!important}
+@media (pointer:coarse){#quick{display:none}#tc{max-width:min(250px,62vw);flex-wrap:nowrap}}
+
+/* cockpit em primeira pessoa: o HUD do vidro some no modo clean; o painel de velocidade do HTML cede lugar aos instrumentos */
+body.clean #cabHud{display:none!important}
+body.fp #hudR{display:none}
+
+/* Rádio da cabine (celular): coluna acima do botão do foguete, só em primeira pessoa */
+#radioBtns{position:fixed;right:calc(env(safe-area-inset-right,0px) + 30px);bottom:calc(env(safe-area-inset-bottom,0px) + 112px);display:none;flex-direction:column;gap:8px;z-index:4}
+#radioBtns .tbtn{width:38px;height:38px;border-radius:50%;border:1px solid #ffffff44;background:#ffffff12;font-size:15px;padding:0}
+@media (pointer:coarse){body.fp #radioBtns{display:flex}}
+
+/* Fenômenos: avisos de universo, evento, radiação e dilatação do tempo */
+#fen{position:fixed;top:calc(env(safe-area-inset-top,0px) + 92px);left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:4px;z-index:3;pointer-events:none;max-width:92vw}
+.fchip{display:none;font:600 11px/1.3 system-ui,sans-serif;letter-spacing:.5px;padding:3px 10px;border-radius:12px;border:1px solid #ffffff55;background:rgba(6,12,28,.6);color:#fff;text-align:center;white-space:nowrap}
+@media (max-width:640px){#fen{top:calc(env(safe-area-inset-top,0px) + 112px)}.fchip{font-size:10px;white-space:normal}}
+/* Radar do espaço: ícone + nome + distância dos mundos e lugares exploráveis */
+#radar{position:fixed;inset:0;pointer-events:none;z-index:3}
+.rmk{position:absolute;left:0;top:0;display:flex;align-items:center;gap:5px;white-space:nowrap;font:600 11px system-ui,sans-serif;color:#fff;text-shadow:0 0 4px #000;--c:#9cf;margin:-9px 0 0 -9px;transition:opacity .25s}
+.rmk i{font-style:normal;width:18px;height:18px;line-height:18px;text-align:center;border-radius:50%;border:1.5px solid var(--c);color:var(--c);font-size:11px;box-shadow:0 0 8px color-mix(in srgb,var(--c) 45%,transparent);background:rgba(6,12,28,.45);flex:none}
+.rmk b{font-weight:700;color:var(--c);background:rgba(6,12,28,.6);border:1px solid rgba(255,255,255,.13);border-radius:12px;padding:2px 7px 2px 7px}
+.rmk span{opacity:.78;font-weight:500;font-size:10px}
+.rmk.area i{border-style:dashed}
+.rmk.anao b{font-weight:600}
+.rmk.mudo b,.rmk.mudo span{display:none}
+.rmk.mudo{opacity:.7}
+.rmk.borda i{border:none;background:none;box-shadow:none;font-size:15px}
+.rmk.borda{opacity:.85}
+.rmk.borda span{display:none}
+.rmk.mirado:not(.borda) i{border-width:2px;animation:rmkPulso 1s ease-in-out infinite;background:rgba(6,12,28,.2)}
+.rmk.mirado b{background:color-mix(in srgb,var(--c) 30%,rgba(6,12,28,.75));border-color:var(--c)}
+.rmk.mirado span,.rmk.alvo span{opacity:1;display:inline}
+.rmk.alvo b{border-color:#7fe}
+@keyframes rmkPulso{0%,100%{transform:scale(1)}50%{transform:scale(1.35)}}
+#radar.peq .rmk{font-size:10px}
+#radar.peq .rmk span{display:none}
+#radar.peq .rmk.mirado span{display:inline}
+body.clean #radar{display:none!important}
+.rmk.esq{flex-direction:row-reverse}
+
+/* menu de pausa (Esc) */
+#pausa{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;background:#000a;backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
+#pausa .pcx{max-height:94vh;overflow:auto;box-sizing:border-box;background:rgba(6,12,28,.88);border:1px solid #ffffff26;border-radius:14px;padding:18px 20px;display:flex;flex-direction:column;gap:10px;width:min(360px,90vw)}
+#pausa .pt{font-size:18px;letter-spacing:5px;text-align:center}
+#pausa .psec{font-size:11px;letter-spacing:2px;text-transform:uppercase;opacity:.6;margin-top:4px}
+#pausa .pseg{display:flex;gap:6px;flex-wrap:wrap}
+#pausa .pseg button{flex:1;padding:8px 4px;border-radius:8px;border:1px solid #ffffff33;background:#ffffff10;font:inherit;font-size:12px;cursor:pointer}
+#pausa .pseg button.on{background:#44ddff40;border-color:#44ddff}
+#pausa .pbig{padding:11px;border-radius:10px;border:1px solid #44ddff;background:#44ddff30;font:inherit;font-size:14px;font-weight:600;cursor:pointer}
+#pausa .pbtn{padding:8px;border-radius:8px;border:1px solid #ffffff33;background:#ffffff10;font:inherit;cursor:pointer}
+#pausa .pinfo{opacity:.75;min-height:2.9em;line-height:1.45}
+#cfg{z-index:21}
+
+/* cena do portal: faixas de cinema + some a interface */
+#cenaUI .lbT,#cenaUI .lbB{position:fixed;left:0;right:0;height:0;background:#000;z-index:15;transition:height .9s cubic-bezier(.4,0,.2,1);display:flex;align-items:center;justify-content:center;overflow:hidden}
+#cenaUI .lbT{top:0}#cenaUI .lbB{bottom:0}
+#cenaUI .lbB span{color:#cfe8ff;font:600 13px/1 system-ui,sans-serif;letter-spacing:.35em;opacity:0;transition:opacity 1s .6s}
+body.cena #cenaUI .lbT,body.cena #cenaUI .lbB{height:11vh}
+body.cena #cenaUI .lbB span{opacity:.85}
+body.cena > *:not(canvas):not(#cenaUI):not(#flash):not(script){opacity:0!important;pointer-events:none!important}
+/* roda de ações (tecla 1) */
+#roda{position:fixed;left:50%;top:50%;width:340px;height:340px;margin:-170px 0 0 -170px;z-index:25;pointer-events:none;opacity:0;transform:scale(.7) rotate(-8deg);transition:opacity .18s,transform .28s cubic-bezier(.2,1.4,.4,1)}
+#roda.on{opacity:1;transform:none;pointer-events:auto}
+#roda::before{content:"";position:absolute;inset:0;border-radius:50%;box-shadow:0 0 60px 30px #000a;background:#000a;pointer-events:none;z-index:-1}
+#roda svg{width:100%;height:100%;overflow:visible}
+#roda .rF path{fill:#06121fee;stroke:#7fd8ff44;stroke-width:1.2;transition:fill .15s,stroke .15s}
+#roda .rF.vazia path{fill:#06121fcc;stroke:#7fd8ff22}
+#roda .rF.ok{cursor:pointer}
+#roda .rF.sel.ok path{fill:#1d5f8acc;stroke:#bdf0ff;stroke-width:2}
+#roda .rF.sel.off path{fill:#3a2a12cc;stroke:#ffbf6a88}
+#roda text{text-anchor:middle;fill:#dff4ff;font-family:system-ui,sans-serif;pointer-events:none}
+#roda .rIc{font-size:24px}#roda .rNome{font-size:13px;font-weight:700;letter-spacing:.12em}#roda .rSub{font-size:10px;fill:#9fc7dd}
+#roda .rF.off text{fill:#8aa}
+#roda .rMeio{position:absolute;left:50%;top:50%;width:112px;height:112px;margin:-56px 0 0 -56px;border-radius:50%;background:#020a12dd;border:1px solid #7fd8ff55;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;color:#dff4ff;font:600 12px system-ui,sans-serif;letter-spacing:.1em;pointer-events:none}
+#roda .rMeio span{font-size:9.5px;font-weight:500;color:#9fc7dd;margin-top:4px;letter-spacing:.04em;padding:0 8px}
+#roda.nega{animation:rNega .3s}
+@keyframes rNega{25%{margin-left:-178px}75%{margin-left:-162px}}
+#rodaFundo{position:fixed;inset:0;z-index:24;background:#0008;opacity:0;pointer-events:none;transition:opacity .18s}
+#rodaFundo.on{opacity:1;pointer-events:auto}
+#pAtalhos button{flex:1 1 28%}
+#tc #bportal.on{border-color:#7fd8ff;background:#1d5f8a88;box-shadow:0 0 14px #44ddff77}
+
+#roda .rMeio em{display:block;padding:0 6px;font:700 12px/1.15 system-ui,sans-serif;font-style:normal;letter-spacing:.08em;text-transform:uppercase;color:var(--c,#fff);text-shadow:0 0 10px var(--c,#fff),0 1px 3px #000;margin:3px 0}
+
+/* splash: logo da Absocorp por ~2 s — fundo branco, o logo aparece em fade e some em fade */
+#splash{position:fixed;inset:0;z-index:1000;background:#fefefe;display:flex;align-items:center;justify-content:center;overflow:hidden;opacity:1;transition:opacity .45s ease-in}
+#splash.sai{opacity:0}
+#splash img{width:min(100vw,177vh);height:auto;max-height:100vh;object-fit:contain;opacity:0;transition:opacity .9s ease-out}
+#splash.go img{opacity:1}
+
+/* painel de alertas único: verde normal · âmbar atenção · vermelho piscando perigo */
+#alerta{position:fixed;top:calc(env(safe-area-inset-top,0px) + 74px);left:50%;transform:translateX(-50%);font:700 11px system-ui,sans-serif;letter-spacing:1.5px;padding:4px 12px;border-radius:14px;background:#000a;border:1px solid currentColor;pointer-events:none;z-index:5;white-space:nowrap;transition:opacity .3s}
+#alerta.n0{color:#51ff9a;opacity:.45}
+#alerta.n1{color:#ffb040;opacity:.95;box-shadow:0 0 10px #ffb04055}
+#alerta.n2{color:#ff5a4a;opacity:1;box-shadow:0 0 14px #ff5a4a88;animation:alPisca .7s steps(2) infinite}
+@keyframes alPisca{50%{background:#5a0d08cc}}
+
+/* efeito Doppler na dobra: azul no centro (à frente), vermelho nas bordas (atrás) */
+#dopp{position:fixed;inset:0;pointer-events:none;z-index:2;opacity:0;mix-blend-mode:screen;background:radial-gradient(ellipse at center,rgba(110,170,255,.35) 0%,rgba(110,170,255,.14) 22%,rgba(0,0,0,0) 52%,rgba(255,80,50,.12) 85%,rgba(255,70,40,.28) 100%)}
+
+/* ===== MODO RETRÔ: HUD em estilo pixel art ===== */
+body.retro,body.retro *{font-family:"Courier New",ui-monospace,Menlo,Consolas,monospace !important;-webkit-font-smoothing:none;font-smooth:never;text-rendering:optimizeSpeed;letter-spacing:0}
+body.retro *{border-radius:0 !important;backdrop-filter:none !important;-webkit-backdrop-filter:none !important;text-shadow:1px 1px 0 #000 !important}
+body.retro #hud>div,body.retro #rank,body.retro #boost,body.retro #alerta,body.retro #cfg,body.retro .fchip,body.retro .rmk b,body.retro #tempo,body.retro #pausa>*{background:#0a1024 !important;border:2px solid #cfe4ff !important;box-shadow:3px 3px 0 #000 !important}
+body.retro .rmk i{background:#0a1024 !important;border:2px solid var(--c) !important;box-shadow:2px 2px 0 #000 !important}
+body.retro .rmk b{border-color:var(--c) !important}
+body.retro .tbtn,body.retro button{border:2px solid #cfe4ff !important;background:#16264d !important;box-shadow:2px 2px 0 #000 !important;font-weight:700}
+body.retro .tbtn:active,body.retro button:active{box-shadow:none !important;transform:translate(2px,2px)}
+body.retro #alerta.n0{border-color:#51ff9a !important}
+body.retro #alerta.n1{border-color:#ffb040 !important}
+body.retro #alerta.n2{border-color:#ff5a4a !important;animation:alPisca .5s steps(2) infinite}
+body.retro #hud .n{font-weight:700}
+body.retro #radar,body.retro #hud{image-rendering:pixelated}

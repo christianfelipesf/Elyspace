@@ -1,6 +1,6 @@
 // Espaço profundo (porte reduzido de js/profundo.js + comet de fenomenos.js): nebulosas, pulsar, planetária, aglomerado globular,
 // buraco negro, galáxias e um cometa. Tudo é "impostor" (mesma direção, mais perto) e vira alvo do radar/dobra/piloto automático.
-import { texMapa } from './terreno.js';
+import { mundoAvulso } from './globo.js';
 import { MeshBuilder, ShaderMaterial, StandardMaterial, TransformNode, Vector3, Color3, Quaternion, Constants, Mesh } from '@babylonjs/core';
 import { C } from './config.js';
 
@@ -10,15 +10,16 @@ const dir = (az, el) => ({ x: Math.cos(el) * Math.sin(az), y: Math.sin(el), z: M
 const col = h => Vector3.FromArray([parseInt(h.slice(1, 3), 16) / 255, parseInt(h.slice(3, 5), 16) / 255, parseInt(h.slice(5, 7), 16) / 255]);
 
 export function criarProfundo(scene, alvos, SOL) {
+  const fades = []; let visA = 1; // de dia, dentro do ar, o céu profundo some (igual ao original)
   const quad = (pai, modo, o) => {   // uma camada de nuvem: plano com vértice de billboard
     const m = MeshBuilder.CreatePlane('nv', { size: 2 }, scene); m.parent = pai; m.renderingGroupId = 1; m.isPickable = false; m.alwaysSelectAsActiveMesh = true;
     const s = new ShaderMaterial('nv', scene, 'nuvem', { attributes: ['position', 'uv'], uniforms: ['world', 'view', 'projection', 'uRot', 'uOff', 'uModo', 'uSeed', 'uK', 'uT', 'uC1', 'uC2', 'uTilt'], needAlphaBlending: true });
-    s.setFloat('uModo', modo); s.setFloat('uSeed', o.seed || 0); s.setFloat('uK', o.k || 1); s.setFloat('uT', 0); s.setFloat('uRot', o.rot || 0); s.setFloat('uTilt', o.tilt || 1);
+    s.setFloat('uModo', modo); s.setFloat('uSeed', o.seed || 0); s.setFloat('uK', o.k || 1); fades.push([s, o.k || 1]); s.setFloat('uT', 0); s.setFloat('uRot', o.rot || 0); s.setFloat('uTilt', o.tilt || 1);
     s.setVector3('uC1', col(o.c1 || '#ffffff')); s.setVector3('uC2', col(o.c2 || o.c1 || '#ffffff')); s.setArray2('uOff', [(o.ox || 0), (o.oy || 0)]);
     s.alphaMode = modo === 5 ? Constants.ALPHA_COMBINE : Constants.ALPHA_ADD; s.backFaceCulling = false; s.disableDepthWrite = true; m.material = s; m.scaling.setAll(o.esc || 1); m.position.setAll(0);
     m.onBeforeRenderObservable.add(() => 0); return { m, s };
   };
-  const feixeMat = (c, k) => { const s = new ShaderMaterial('fx', scene, 'feixe', { attributes: ['position', 'normal', 'uv'], uniforms: ['world', 'worldViewProjection', 'uCor', 'uK', 'uT'], needAlphaBlending: true }); s.setVector3('uCor', col(c)); s.setFloat('uK', k); s.setFloat('uT', 0); s.alphaMode = Constants.ALPHA_ADD; s.backFaceCulling = false; s.disableDepthWrite = true; return s; };
+  const feixeMat = (c, k) => { const s = new ShaderMaterial('fx', scene, 'feixe', { attributes: ['position', 'normal', 'uv'], uniforms: ['world', 'worldViewProjection', 'uCor', 'uK', 'uT'], needAlphaBlending: true }); s.setVector3('uCor', col(c)); s.setFloat('uK', k); fades.push([s, k]); s.setFloat('uT', 0); s.alphaMode = Constants.ALPHA_ADD; s.backFaceCulling = false; s.disableDepthWrite = true; return s; };
   const lista = [], upd = [];
   // cada objeto: raiz com escala 1 (o main aplica Rv*kk), filhos em tamanho real (u). R = raio físico (chegada/colisão).
   function novo(def) {
@@ -71,11 +72,8 @@ export function criarProfundo(scene, alvos, SOL) {
   { const o = novo({ nome: 'Saco de Carvão', az: 1.55, el: .12, d: 1.5e9, R: 3e6, cor: '#9a8a7a' }); nuvens(o, 5, [0, 1, 2].map(i => ({ seed: 40 + i * 2.3, k: 1.6, rot: i * 1.3, esc: 2.4e8 * (1 - i * .14), ox: (i - 1) * .05, oy: (i % 2 - .5) * .05 }))); }
   // --- mundos em órbita do buraco negro (iluminados pelo disco de acreção) ---
   const mundosBN = [['Ouroboros I', 22, 1800, [90, 60, 40], [200, 130, 70]], ['Ouroboros II', 38, 2600, [60, 70, 110], [120, 150, 220]]].map(([nome, orbR, R, A, B], i) => {
-    const mesh = MeshBuilder.CreateSphere(nome, { diameter: 2, segments: 40 }, scene); mesh.renderingGroupId = 1; mesh.isPickable = false; mesh.alwaysSelectAsActiveMesh = true;
-    const mat = new ShaderMaterial(nome, scene, 'planeta', { attributes: ['position', 'normal'], uniforms: ['world', 'worldViewProjection', 'uSun', 'uA', 'uB', 'uC', 'uTipo', 'uSeed', 'uAlt', 'uT', 'uR'], samplers: ['uHeight'] });
-    mat.setVector3('uA', new Vector3(A[0] / 255, A[1] / 255, A[2] / 255)); mat.setVector3('uB', new Vector3(B[0] / 255, B[1] / 255, B[2] / 255)); mat.setVector3('uC', new Vector3(1, 1, 1)); mat.setFloat('uTipo', 1); mat.setFloat('uSeed', 11 + i); mat.setFloat('uR', R); mat.setFloat('uT', 0); mat.setFloat('uAlt', 1e6);
-    const sunV = new Vector3(0, 0, 1); mat.setVector3('uSun', sunV); mat.setTexture('uHeight', texMapa); mesh.material = mat;
-    const o = { nome, tipo: 1, R, mesh, mat, sunV, cor: '#ffb070', p: { x: bn.p.x, y: bn.p.y, z: bn.p.z }, orbR: Rh * orbR, ang: i * 2.4, w: .02 / (i + 1), luzPropria: true }; alvos.push(o); return o;
+    const o = { nome, tipo: 1, R, seed: 40 + i, A: A.map(x => x / 255), B: B.map(x => x / 255), C: [1, 1, 1], sunV: new Vector3(0, 0, 1), cor: '#ffb070', p: { x: bn.p.x, y: bn.p.y, z: bn.p.z }, orbR: Rh * orbR, ang: i * 2.4, w: .02 / (i + 1), luzPropria: true };
+    mundoAvulso(o); alvos.push(o); return o;
   });
   // --- cometa (órbita elíptica em dupla precisão, cauda sempre oposta ao Sol) ---
   const cometa = novo({ nome: 'Cometa Vagante', az: 0, el: 0, d: 1, R: 900, cor: '#bfe8ff' });
@@ -95,6 +93,7 @@ export function criarProfundo(scene, alvos, SOL) {
   }
   return {
     lista, bn,
+    visao(v) { if (Math.abs(v - visA) < .01) return; visA = v; for (const [m, k] of fades) m.setFloat('uK', k * v); for (const o of lista) o.mesh.setEnabled(v > .03); },
     atualizar(t) { cometaOrbita(t); for (const f of upd) f(t); for (const o of mundosBN) { const a = o.ang + t * o.w; o.p = { x: bn.p.x + Math.cos(a) * o.orbR, y: bn.p.y, z: bn.p.z + Math.sin(a) * o.orbR }; const d = Math.hypot(bn.p.x - o.p.x, bn.p.z - o.p.z) || 1; o.sunV.copyFromFloats((bn.p.x - o.p.x) / d, 0, (bn.p.z - o.p.z) / d); } },
     // gravidade do buraco negro: puxa a nave (deslocamento em u/s) e engole ao cruzar o horizonte (tratado no main)
     forca(pos) { const b = bn, r = sub(b.p, pos), d = len(r); if (d > b.grav) return null; const g = 900 * Math.pow(b.grav / d, 2) * (b.R / d) * 6; const k = Math.min(g, 40000) / d; return { x: r.x * k, y: r.y * k, z: r.z * k }; },

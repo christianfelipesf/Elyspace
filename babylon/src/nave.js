@@ -4,7 +4,9 @@ import {
   MeshBuilder, ShaderMaterial, PBRMaterial, StandardMaterial, TransformNode, Vector3, Color3, DynamicTexture, Mesh, VertexData, Curve3, Constants,
 } from '@babylonjs/core';
 
-const ESC = 2.0; // tamanho da nave no mundo (a original usa 1,5)
+import { THREE, converteGeometria, converteMaterial } from './tres.js';
+import { criaFogo } from './orig.gen.js';
+const ESC = 1.5; // tamanho da nave no mundo (igual ao original)
 
 // textura de chapas pintada em canvas (costuras, rebites, faixa ciano/âmbar)
 function pintar(scene, w, h, c0, c1, costuras, faixas) {
@@ -66,15 +68,16 @@ export function criarNave(scene, { nivel, pai }) {
     const st = nex(MeshBuilder.CreateSphere('strobe', { diameter: .07, segments: 6 }, scene), asa); st.position.set(s * 3.3, -.08, -.55); st.material = emi('strobe', '#ffffff'); luzes.push({ m: st, tipo: 'strobe' });
   }
   // naceles + tubeiras + bocais (emissores da chama)
-  const bocais = [], chamas = [];
+  const bocais = [], chamas = [], Fogo = criaFogo(THREE);
+  let vac = 0; const cAr = [[0xe8f6ff, 0x7fc8ff], [0xfff0b0, 0xff5a12], [0xff8a30, 0x7a1405]].map(p => p.map(h => new THREE.Color(h))), cVac = [[0xeef4ff, 0x9fc0ff], [0xb9d4ff, 0x5b62ff], [0x7c8cff, 0x2c1770]].map(p => p.map(h => new THREE.Color(h)));
   for (const s of [1, -1]) {
     const nac = nex(MeshBuilder.CreateCylinder('nac', { diameterTop: .38, diameterBottom: .5, height: .95, tessellation: 24 }, scene)); nac.rotation.x = Math.PI / 2; nac.position.set(.42 * s, -.04, -1.5); nac.material = matNac;
     const sino = nex(MeshBuilder.CreateCylinder('sino', { diameterTop: .4, diameterBottom: .48, height: .22, tessellation: 24, cap: Mesh.NO_CAP }, scene)); sino.rotation.x = Math.PI / 2; sino.position.set(.42 * s, -.04, -2.06); sino.material = bocalM;
     const miolo = nex(MeshBuilder.CreateDisc('miolo', { radius: .19, tessellation: 24 }, scene)); miolo.position.set(.42 * s, -.04, -1.98); miolo.rotation.y = Math.PI; miolo.material = emi('miolo', '#1a0800');
     const entrada = nex(MeshBuilder.CreateBox('ent', { width: .16, height: .22, depth: .5 }, scene)); entrada.position.set(.5 * s, -.02, .3); entrada.material = painel;
     const b = new TransformNode('bocal', scene); b.parent = ext; b.position.set(.42 * s, -.04, -2.1); b.rotation.x = Math.PI / 2; bocais.push(b);
-    { const f = MeshBuilder.CreateCylinder('chama', { diameterTop: .04, diameterBottom: .5, height: 4, tessellation: 16, cap: Mesh.NO_CAP }, scene); f.parent = b; f.position.y = -2; f.rotation.z = Math.PI; f.renderingGroupId = 1; f.isPickable = false;
-      const fm = new ShaderMaterial('chama', scene, 'feixe', { attributes: ['position', 'normal', 'uv'], uniforms: ['world', 'worldViewProjection', 'uCor', 'uK', 'uT'], needAlphaBlending: true }); fm.setVector3('uCor', new Vector3(1, .62, .22)); fm.setFloat('uK', 0); fm.setFloat('uT', 0); fm.alphaMode = Constants.ALPHA_ADD; fm.backFaceCulling = false; fm.disableDepthWrite = true; f.material = fm; chamas.push({ f, fm }); } // eixo local −Y aponta para trás
+    chamas.push([[0xe8f6ff, 0x7fc8ff, 1.1, 1, 3.1, 1.7], [0xfff0b0, 0xff5a12, 1.5, 0, 7.7, 1.3], [0xff8a30, 0x7a1405, 3.4, 0, 1.3, .5]].map(([a, c, e, d, sd, I]) => { // núcleo, chama e halo: mesma malha e shader do original
+      const mt = Fogo.fogoMat(0, a, c, e, d, s * sd), m = converteGeometria(scene, Fogo.gChama, 'chama'); m.material = converteMaterial(scene, mt); m.parent = ext; m.position.set(.42 * s, -.04, -1.98); m.rotation.y = Math.PI; m.alphaIndex = 40; return { m, u: mt.uniforms, I }; }));
   }
   // deriva, farol anticolisão e luz de cauda
   const leme = nex(MeshBuilder.CreateBox('leme', { width: .06, height: .78, depth: .6 }, scene)); leme.position.set(0, .48, -1.35); leme.rotation.x = .2; leme.material = matDer;
@@ -125,7 +128,9 @@ export function criarNave(scene, { nivel, pai }) {
     cabine: false,
     modo(cabine) { this.cabine = cabine; cab.setEnabled(cabine); ocultarNaCabine.forEach(m => m.setEnabled(!cabine)); },
     atualizar(t, dt, st) { plasmaM.setFloat('uT', t);
-      for (const c of chamas) { const k = Math.min(1.5, st.emp || 0); c.fm.setFloat('uK', k * 1.3); c.fm.setFloat('uT', t); c.f.scaling.y = .35 + .65 * Math.min(1, k) * (st.vacuo ? 1.4 : 1); c.f.setEnabled(k > .03); }
+      { const emp = st.emp || 0, ik = Math.min(1.4, emp * 1.5); vac += Math.max(-dt / 1.5, Math.min(dt / 1.5, (st.vacuo ? 1 : 0) - vac)); const v = vac * vac * (3 - 2 * vac), lx = 1 + .7 * v, lz = 1 - .3 * v;
+        chamas.forEach((f, i) => { const jj = 1 + .1 * Math.sin(t * 38 + i * 2) + .05 * Math.sin(t * 71), L = [[.1 * lx, .35 + 1.5 * emp], [.17 * lx, .7 + 2.4 * emp], [.324 * lx, .9 + 3.2 * emp]];
+          f.forEach((c, k) => { c.m.setEnabled(emp > .04); c.m.scaling.set(L[k][0], L[k][0], L[k][1] * jj * lz); c.u.uT.value = t; c.u.uI.value = c.I * ik; c.u.uC1.value.copy(cAr[k][0]).lerp(cVac[k][0], v); c.u.uC2.value.copy(cAr[k][1]).lerp(cVac[k][1], v); }); f[0].u.uDia.value = emp > .8 ? 1 : 0; }); }
       cab.position.set((Math.random() - .5) * st.tremor * .01, (Math.random() - .5) * st.tremor * .01, 0); // cabine vibra
       vidro.emissiveColor.set(.02 + (st.perigo ? .35 : 0), .14 - (st.perigo ? .1 : 0), .2 - (st.perigo ? .15 : 0));
       for (const l of luzes) { const v = l.tipo === 'nav' ? 1 : l.tipo === 'beacon' ? (Math.sin(t * 5) > .6 ? 1 : .05) : (((t * 1.3) % 1) < .08 || ((t * 1.3) % 1 > .16 && (t * 1.3) % 1 < .24) ? 1 : 0); l.m.setEnabled(v > .5 || l.tipo === 'nav' && true); }

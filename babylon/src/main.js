@@ -14,7 +14,11 @@ import { criarJogo } from './jogo.js';
 import { criarProfundo } from './profundo.js';
 import { criarAlien } from './alien.js';
 import { criarSistemas } from './sistemas.js';
-import { criarTerreno, mapaAltura } from './terreno.js';
+import { criarGlobo } from './globo.js';
+import { criarEntorno } from './entorno.js';
+import { THREE } from './tres.js';
+import { criarTrilha } from './trilha.js';
+import { criarRadar } from './radar.js';
 import { criarPortais } from './portal.js';
 import { criarAudio } from './audio.js';
 import { criarAlertas } from './alertas.js';
@@ -53,7 +57,7 @@ async function main() {
   };
   aplicarEscala(); addEventListener('resize', () => { motor.resize(); aplicarEscala(); });
   if (NIVEL === 'retro') canvas.style.imageRendering = 'pixelated';
-  document.body.dataset.q = NIVEL;
+  document.body.classList.toggle('retro', NIVEL === 'retro');
 
   const scene = new Scene(motor); scene.clearColor = new Color4(0.01, 0.01, 0.03, 1); scene.skipPointerMovePicking = true;
   const mundo = criarPosicoes();                       // Terra na origem, em dupla precisão
@@ -69,39 +73,16 @@ async function main() {
   const skyV = new Vector3(0.01, 0.012, 0.03); mCeu.setVector3('uBg', skyV); mCeu.backFaceCulling = false; mCeu.setFloat('uVis', 1); mCeu.disableDepthWrite = true;
   ceu.material = mCeu; ceu.infiniteDistance = true; ceu.isPickable = false; ceu.renderingGroupId = 0;
 
-  // ---------- corpos ----------
-  const seg = NIVEL === 'desempenho' || NIVEL === 'retro' ? 40 : 72;
-  const planetaUnif = ['world', 'worldViewProjection', 'uSun', 'uA', 'uB', 'uC', 'uTipo', 'uSeed', 'uAlt', 'uT', 'uR'];
-  const filhoDe = [];
+  // ---------- corpos (shaders, relevo, nuvens e vegetação do original) ----------
   const novo = (m, g = 1) => { m.renderingGroupId = g; m.isPickable = false; m.alwaysSelectAsActiveMesh = true; return m; };
-  const hTex = mapaAltura(scene);
-  for (const b of mundo.corpos) {
-    b.seed = mundo.corpos.indexOf(b) * 1.7;
-    b.mesh = novo(MeshBuilder.CreateSphere(b.nome, { diameter: 2, segments: b.centro ? 96 : seg }, scene));
-    const m = new ShaderMaterial(b.nome, scene, 'planeta', { attributes: ['position', 'normal'], uniforms: planetaUnif, samplers: ['uHeight'] });
-    m.setVector3('uA', Vector3.FromArray(b.A || [0, 0, 0])); m.setVector3('uB', Vector3.FromArray(b.B || [1, 1, 1])); m.setVector3('uC', Vector3.FromArray(b.C || [1, 1, 1]));
-    m.setFloat('uTipo', b.tipo); m.setFloat('uSeed', mundo.corpos.indexOf(b) * 1.7); m.setFloat('uR', b.R); m.setFloat('uT', 0); m.setFloat('uAlt', 1e6);
-    m.setTexture('uHeight', hTex);
-    b.sunV = new Vector3(0, 0, 1); m.setVector3('uSun', b.sunV); b.mat = m; b.mesh.material = m;
-    if (b.atm) {
-      b.ma = novo(MeshBuilder.CreateSphere(b.nome + '_atm', { diameter: 2, segments: 48 }, scene));
-      const a = new ShaderMaterial(b.nome + '_atm', scene, 'atmo', { attributes: ['position', 'normal'], uniforms: ['world', 'worldViewProjection', 'uSun', 'uVis', 'uCor'], needAlphaBlending: true });
-      a.setVector3('uCor', Vector3.FromArray(b.atm[2])); a.setFloat('uVis', b.atm[1]); a.setVector3('uSun', b.sunV);
-      a.alphaMode = Constants.ALPHA_ADD; a.backFaceCulling = false; a.disableDepthWrite = true; b.ma.material = a; b.matA = a;
-    }
-    if (b.anel) {
-      b.mr = novo(MeshBuilder.CreateDisc(b.nome + '_anel', { radius: 1, tessellation: 96 }, scene));
-      const r = new ShaderMaterial(b.nome + '_anel', scene, 'anel', { attributes: ['position'], uniforms: ['worldViewProjection', 'uIn', 'uCor'], needAlphaBlending: true });
-      r.setFloat('uIn', b.anel[0] / b.anel[1]); r.setVector3('uCor', new Vector3(0.86, 0.78, 0.6)); r.backFaceCulling = false; r.disableDepthWrite = true; b.mr.material = r;
-      b.mr.rotationQuaternion = Quaternion.RotationYawPitchRoll(0.3, Math.PI / 2 + 0.45, 0);
-    }
-  }
+  const GL = criarGlobo(scene, NIVEL);
+  for (const b of mundo.corpos) { b.seed = mundo.corpos.indexOf(b) * 1.7; const s = sub(mundo.sol, b.p), d = len(s); b.sunV = new Vector3(s.x / d, s.y / d, s.z / d); if (b.centro) GL.iniciarTerra(b); else GL.corpo(b); }
   // Sol
   SOL.mesh = novo(MeshBuilder.CreateSphere('Sol', { diameter: 2, segments: 48 }, scene));
-  const mSol = new ShaderMaterial('sol', scene, 'sol', { attributes: ['position', 'normal'], uniforms: ['world', 'worldViewProjection', 'uT', 'uTint'] }); mSol.setVector3('uTint', new Vector3(1, 1, 1)); SOL.mesh.material = mSol;
+  const mSol = GL.materialSol(); SOL.mesh.material = mSol;
   SOL.corona = novo(MeshBuilder.CreatePlane('corona', { size: 2 }, scene)); SOL.corona.billboardMode = Mesh.BILLBOARDMODE_ALL;
   const mCor = new ShaderMaterial('corona', scene, 'corona', { attributes: ['position', 'uv'], uniforms: ['worldViewProjection', 'uCor', 'uK'], needAlphaBlending: true });
-  mCor.setVector3('uCor', new Vector3(1, 0.8, 0.45)); mCor.setFloat('uK', 0.9); mCor.alphaMode = Constants.ALPHA_ADD; mCor.backFaceCulling = false; mCor.disableDepthWrite = true; SOL.corona.material = mCor;
+  mCor.setVector3('uCor', new Vector3(1, 0.85, 0.52)); mCor.setFloat('uK', 1); mCor.alphaMode = Constants.ALPHA_ADD; mCor.backFaceCulling = false; mCor.disableDepthWrite = true; SOL.corona.material = mCor;
 
   // ---------- nave detalhada (sempre na origem) ----------
   const N = criarNave(scene, { nivel: NIVEL }); const nave = N.raiz; const motores = N.bocais;
@@ -110,31 +91,25 @@ async function main() {
     const sonda = new ReflectionProbe('sonda', NIVEL === 'ultra' ? 256 : 64, scene, true); sonda.renderList.push(ceu); alvos.forEach(b => { if (b.mesh) sonda.renderList.push(b.mesh); });
     sonda.refreshRate = NIVEL === 'ultra' ? 4 : 12; scene.environmentTexture = sonda.cubeTexture; scene.environmentIntensity = 1;
   }
-  const tx = new DynamicTexture('brilho', 64, scene, false); { const c = tx.getContext(); const g = c.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.4, 'rgba(255,200,120,.5)'); g.addColorStop(1, 'rgba(255,120,40,0)'); c.fillStyle = g; c.fillRect(0, 0, 64, 64); tx.update(); }
-  const chamas = motores.map((m, i) => {
-    const ps = new ParticleSystem('chama' + i, NIVEL === 'desempenho' || NIVEL === 'retro' ? 80 : 240, scene); ps.particleTexture = tx; ps.emitter = m;
-    ps.minEmitBox = new Vector3(0, 0, 0); ps.maxEmitBox = new Vector3(0, 0, 0);
-    ps.color1 = new Color4(1, 0.9, 0.6, 1); ps.color2 = new Color4(1, 0.45, 0.15, 1); ps.colorDead = new Color4(0.3, 0.1, 0.05, 0);
-    ps.minSize = 0.3; ps.maxSize = 0.7; ps.minLifeTime = 0.12; ps.maxLifeTime = 0.3; ps.emitRate = 160; ps.blendMode = ParticleSystem.BLENDMODE_ADD;
-    ps.direction1 = new Vector3(-0.1, -1, -0.1); ps.direction2 = new Vector3(0.1, -1, 0.1); ps.minEmitPower = 6; ps.maxEmitPower = 12; ps.updateSpeed = 0.02;
-    ps.isLocal = false; ps.renderingGroupId = 1; ps.start(); return ps;
-  });
-  scene.meshes.forEach(m => { if (m !== ceu && m.renderingGroupId === 0) m.renderingGroupId = 1; });
+  N.raiz.getChildMeshes().forEach(m => { m.renderingGroupId = 1; });
 
   const AU = criarAudio(), AA = criarAlertas();
   const J = criarJogo(scene, mundo, alvos, SOL, n => AU.ev(n));
-  const TE = criarTerreno(scene, mundo, hTex), PF = criarProfundo(scene, alvos, SOL), SI = criarSistemas(scene, alvos), AL = criarAlien(scene, J.aviso), PT = criarPortais(scene, mundo, alvos, J.aviso);
+  const EN = criarEntorno(scene, NIVEL, alvos, SOL, mundo.corpos.find(b => b.centro)), TE = GL, PF = criarProfundo(scene, alvos, SOL), SI = criarSistemas(scene, alvos), AL = criarAlien(scene, J.aviso), PT = criarPortais(scene, mundo, alvos, J.aviso);
   // ---------- câmera e voo ----------
-  const cam = new UniversalCamera('cam', new Vector3(0, 4, -16), scene); cam.fov = 1.1; cam.minZ = 0.4; cam.maxZ = 4.5e5; cam.inputs.clear();
-  const pos = { x: 0, y: C.terraR + 500, z: 0 };       // posição da nave em dupla precisão
-  const q = Quaternion.RotationAxis(new Vector3(1, 0, 0), 0.42);
+  const cam = new UniversalCamera('cam', new Vector3(0, 4, -16), scene); cam.fov = 1.2217; cam.minZ = 0.4; cam.maxZ = 4.5e5; cam.inputs.clear();
+  // ponto de partida do original: terra verde perto da costa, montanhas à vista, Sol de lado, 110 u acima do chão
+  const pos = { x: 0, y: 0, z: 0 }, q = new Quaternion(); // posição da nave em dupla precisão
+  function nascer() { const { dir: d, rumo: r } = GL.partida(mundo.sol), h = C.terraR + GL.Planetas.alturaMalha(d.x, d.y, d.z) + 110, u = new Vector3(d.x, d.y, d.z), f = new Vector3(r.x, r.y, r.z).normalize(); pos.x = d.x * h; pos.y = d.y * h; pos.z = d.z * h; Quaternion.RotationQuaternionFromAxisToRef(Vector3.Cross(u, f), u, f, q); }
+  nascer(); J.iniciar(GL.Planetas.alturaMalha); J.recomecar(pos, Vector3.TransformNormal(new Vector3(0, 0, 1), q.toRotationMatrix(new Matrix())), 40);
+  const renascer = () => { nascer(); vel = 40; piloto = dobra = olharLivre = curvaOn = false; Pprev = null; camQ.copyFrom(q); lookQ.copyFrom(q); J.recomecar(pos, Vector3.TransformNormal(new Vector3(0, 0, 1), q.toRotationMatrix(new Matrix())), 40); };
   let vel = 40, rollIn = 0, dobra = false, piloto = false, iAlvo = alvos.indexOf(SOL);
   let pausa = QS.get('menu') !== '0';
   const elMenu = document.getElementById('menu');
   // tutorial interativo (só na primeira vez): cada passo espera você fazer a ação
   const tutOn = !localStorage.getItem('elyBabylonTut'); let tutI = 0, tutT = 0, moveu = false;
   const elTut = document.createElement('div'); elTut.id = 'tut'; document.body.appendChild(elTut);
-  const TUT = [['Mova o mouse (ou A/D/W/S) para guiar a nave', () => moveu], ['Segure ESPAÇO para acelerar com o foguete', () => vel > 110], ['Atravesse um anel para pontuar', () => J.S.aneis > 0], ['Vá ao espaço e segure o foguete 1 s: bolha de dobra', () => dobra], ['Tab escolhe um destino; G pilota sozinho', () => piloto || iAlvo !== alvos.indexOf(SOL)]];
+  const TUT = [['Mova o mouse (ou A/D/W/S) para guiar a nave', () => moveu], ['Segure ESPAÇO para acelerar com o foguete', () => vel > 110], ['Atravesse um anel para pontuar', () => J.S.pontos > 0], ['Vá ao espaço e segure o foguete 1 s: bolha de dobra', () => dobra], ['Tab escolhe um destino; G pilota sozinho', () => piloto || iAlvo !== alvos.indexOf(SOL)]];
   const tutAtualizar = dt => { if (!tutOn || tutI >= TUT.length || pausa) { if (tutI >= TUT.length) elTut.style.display = 'none'; return; } elTut.style.display = 'block'; elTut.textContent = '▶ ' + (tutI + 1) + '/' + TUT.length + ' · ' + TUT[tutI][0] + ' · (K pula)'; if (TUT[tutI][1]()) { tutI++; if (tutI >= TUT.length) { localStorage.setItem('elyBabylonTut', '1'); J.aviso('✔ tutorial concluído'); } } };
   const iniciar = () => {
     pausa = false; elMenu.style.display = 'none'; AU.iniciar(); try { canvas.requestPointerLock && canvas.requestPointerLock(); } catch (_) {} };
@@ -144,7 +119,7 @@ async function main() {
   const lerRank = () => { try { return JSON.parse(localStorage.getItem('elyBabylonRank') || '[]'); } catch (_) { return []; } };
   const melhor = Math.max(0, ...lerRank());
   const mostrarRank = () => { const r = lerRank(); document.getElementById('melhor').innerHTML = r.length ? 'Ranking: ' + r.map((v, i) => (i + 1) + '. ' + v).join(' · ') + ' pts' : ''; }; mostrarRank();
-  const salvarRank = () => { const p = J.S.pontos; if (p > 0) { const r = lerRank(); r.push(p); r.sort((a, b) => b - a); localStorage.setItem('elyBabylonRank', JSON.stringify([...new Set(r)].slice(0, 5))); J.S.pontos = 0; J.S.aneis = 0; J.S.combo = 0; mostrarRank(); } };
+  const salvarRank = () => { const p = J.S.pontos; if (p > 0) { const r = lerRank(); r.push(p); r.sort((a, b) => b - a); localStorage.setItem('elyBabylonRank', JSON.stringify([...new Set(r)].slice(0, 5))); J.S.pontos = 0; J.S.combo = 0; mostrarRank(); } };
   addEventListener('pagehide', () => { const p = J.S.pontos; if (p > 0) { const r = lerRank(); r.push(p); r.sort((a, b) => b - a); localStorage.setItem('elyBabylonRank', JSON.stringify([...new Set(r)].slice(0, 5))); } });
   let ptrOn = false;
   const teclas = new Set();
@@ -157,12 +132,12 @@ async function main() {
     teclas.add(e.code); AU.iniciar(); if (['KeyA', 'KeyD', 'KeyW', 'KeyS'].includes(e.code)) moveu = true;
     if (e.code === 'Escape' || e.code === 'KeyP') { pausa = !pausa; if (pausa) { const p = J.S.pontos; if (p > 0) { const r = lerRank(); r.push(p); r.sort((a, b) => b - a); localStorage.setItem('elyBabylonRank', JSON.stringify([...new Set(r)].slice(0, 5))); mostrarRank(); } } elMenu.style.display = pausa ? 'flex' : 'none'; }
     if (e.code === 'KeyM') J.aviso(AU.alternarMudo() ? '🔇 Som desligado' : '🔊 Som ligado');
-    if (e.code === 'KeyV') { cabine = !cabine; N.modo(cabine); cam.fov = cabine ? 1.25 : 1.1; cam.minZ = cabine ? 0.05 : 0.4; }
+    if (e.code === 'KeyV') { cabine = !cabine; N.modo(cabine);  cam.minZ = cabine ? 0.05 : 0.4; }
     if (e.code === 'KeyK' && tutOn && tutI < TUT.length) { tutI++; if (tutI >= TUT.length) localStorage.setItem('elyBabylonTut', '1'); } else if (e.code === 'KeyK') { relat = !relat; J.aviso(relat ? '⚛ Modo relativístico ligado (segure o foguete: acelera até 0,995 c)' : 'Modo relativístico desligado'); if (!relat) vel = 60; }
     if (e.code === 'Space') e.preventDefault();
     if (['KeyA', 'KeyD', 'KeyW', 'KeyS', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.code)) piloto = false;
     if (e.code === 'Tab') { e.preventDefault(); iAlvo = (iAlvo + 1) % alvos.length; }
-    if (e.code === 'KeyG') { piloto = !piloto; dobra = false; if (!piloto) vel = 60; }
+    if (e.code === 'KeyG') ligarPiloto();
   });
   addEventListener('keyup', e => teclas.delete(e.code));
   // controles iguais aos do jogo original: o mouse (preso ao clicar) ou o arrasto do dedo guiam a proa; A/D guinam, W/S mergulham/sobem;
@@ -190,14 +165,20 @@ async function main() {
     else if (ptrOn) { guiar(e.clientX - ult.x, e.clientY - ult.y, .0045); ult.x = e.clientX; ult.y = e.clientY; }
   });
   document.addEventListener('pointerlockchange', () => { if (!document.pointerLockElement && !pausa) { pausa = true; elMenu.style.display = 'flex'; } }); // Esc solta o mouse: pausa, como no original
-  const elV = document.getElementById('v'), elA = document.getElementById('a'), elQ = document.getElementById('q'), elAlvo = document.getElementById('alvo'), elRadar = document.getElementById('radar');
-  elQ.textContent = `${api} · ${NIVEL}`;
-  const rotulos = alvos.map(b => { const d = document.createElement('div'); d.className = 'rl'; d.style.color = b.cor; elRadar.appendChild(d); return d; });
+  const elV = document.getElementById('v'), elUn = document.getElementById('un'), elA = document.getElementById('a'), elAu = document.getElementById('au'), elDest = document.getElementById('dest'), elFogo = document.getElementById('fogo'), elFlash = document.getElementById('flash'), setT = (e, t) => { if (e.textContent !== t) e.textContent = t; };
+  document.getElementById('q').textContent = `Babylon.js · ${api} · ${NIVEL}`;
+  // projeta um ponto relativo à nave na tela; com `sempre`, devolve também o que está atrás (o radar põe na borda)
+  const projetar = (v, sempre) => { const m = scene.getTransformMatrix().m, w = v.x * m[3] + v.y * m[7] + v.z * m[11] + m[15], atras = w <= 0; if (atras && !sempre) return null; const x = (v.x * m[0] + v.y * m[4] + v.z * m[8] + m[12]) / (w || 1e-6), y = (v.x * m[1] + v.y * m[5] + v.z * m[9] + m[13]) / (w || 1e-6); return { x: (x * .5 + .5) * innerWidth, y: (.5 - y * .5) * innerHeight, atras }; };
+  const RD = criarRadar(alvos, projetar);
+  const limpar = () => document.body.classList.toggle('clean'), ligarPiloto = () => { piloto = !piloto; dobra = false; if (!piloto) vel = 60; document.getElementById('bpDesk').classList.toggle('on', piloto); };
+  let querFoto = false; const foto = () => { querFoto = true; }; document.getElementById('bcDesk').onclick = e => { e.currentTarget.blur(); limpar(); }; document.getElementById('bpDesk').onclick = e => { e.currentTarget.blur(); ligarPiloto(); }; document.getElementById('bfotoDesk').onclick = e => { e.currentTarget.blur(); foto(); };
+  addEventListener('keydown', e => { if (e.repeat) return; if (e.code === 'KeyH') limpar(); if (e.code === 'KeyC') foto(); });
 
+  let pipeBrilho = null;
   if (NIVEL === 'retro') { new PostProcess('retro', 'retro', [], null, 1, cam, Texture.NEAREST_SAMPLINGMODE, motor); }
   else if (NIVEL === 'ultra') {
-    const pipe = new DefaultRenderingPipeline('pipe', true, scene, [cam]); pipe.bloomEnabled = true; pipe.bloomThreshold = 0.8; pipe.bloomWeight = 0.5; pipe.bloomKernel = 48; pipe.fxaaEnabled = true;
-    pipe.imageProcessingEnabled = true; pipe.imageProcessing.toneMappingEnabled = true; pipe.imageProcessing.exposure = 0.8; pipe.imageProcessing.contrast = 1.15;
+    const pipe = new DefaultRenderingPipeline('pipe', true, scene, [cam]); pipe.bloomEnabled = true; pipe.bloomThreshold = 0.82; pipe.bloomWeight = 0.5; pipe.bloomKernel = 48; pipe.fxaaEnabled = true;
+    pipe.imageProcessingEnabled = false; pipeBrilho = pipe; // sem tone mapping, como o original
   }
 
   // pós-processo relativístico/bolha de dobra: só é ligado à câmera quando há efeito
@@ -206,8 +187,10 @@ async function main() {
   ppR.onApply = ef => { ef.setFloat('uBeta', beta); ef.setFloat('uW', wv); ef.setFloat('uAsp', motor.getRenderWidth() / motor.getRenderHeight()); ef.setFloat('uTH', Math.tan(cam.fov / 2)); ef.setFloat('uT', tt); };
   const qBack = new Quaternion(), tmpF = new Vector3(), qs = new Quaternion(), qt = new Quaternion(), qd = new Quaternion(), matC = new Matrix(), fwdC = new Vector3(), upC = new Vector3(), QI = Quaternion.Identity();
   const fwd = new Vector3(), up = new Vector3(), tmpQ = new Quaternion(), mat = new Matrix(), ZZ = new Vector3(0, 0, 1), YY = new Vector3(0, 1, 0), XX = new Vector3(1, 0, 0);
+  const trilha = criarTrilha(scene); let vacNave = 0, visCeu = 1;
+  const tremeCam = { d: new THREE.Vector3(), quaternion: new THREE.Quaternion(), rotateZ() {} }; tremeCam.position = tremeCam.d;
   const P = new Vector3(), tmpV = new Vector3(), dir = new Vector3(), proj = Matrix.Identity();
-  let tt = 0, nearest = null, nearAlt = 1e9, avisoLivre = -99;
+  let tt = 0, nearest = null, nearAlt = 1e9, avisoLivre = -99, avisoVento = -99, tEstil = -99;
   scene.onBeforeRenderObservable.add(() => {
     const dt = pausa ? 0 : Math.min(0.05, motor.getDeltaTime() / 1000); tt += dt;
     const k = (a, b) => (teclas.has(a) ? 1 : 0) - (teclas.has(b) ? 1 : 0);
@@ -215,12 +198,12 @@ async function main() {
     // corpo mais próximo (por altitude de superfície)
     nearest = null; nearAlt = 1e18;
     for (const b of alvos) { if (b.deep && !b.solido) continue; const d = len(sub(pos, b.p)), a = d - b.R; if (a < nearAlt) { nearAlt = a; nearest = b; } }
-    if (J.S.colisao) { J.S.colisao = null; vel = Math.min(vel, 45); J.S.casco = Math.max(1, J.S.casco - 12); flash = .35; }
+    if (J.S.colisao) { J.S.colisao = null; vel = Math.min(vel, 45); if (!J.Boosts.consumirEscudo()) J.S.tempo -= 3; J.Feedback.impacto(.8); flash = .35; }
     const alvo = alvos[iAlvo], rAl = sub(alvo.p, pos), dAl = len(rAl), altAl = dAl - alvo.R;
     // mundo mais próximo: atmosfera, gravidade, "livre" (vácuo)
     const Rp = nearest.R, alt = Math.max(0, nearAlt), pd = Math.max(1, nearAlt + Rp);
     radial.copyFromFloats((pos.x - nearest.p.x) / pd, (pos.y - nearest.p.y) / pd, (pos.z - nearest.p.z) / pd);
-    const rho = nearest.atm ? nearest.atm[1] * Math.exp(-alt / (nearest.atm[0] * .25)) : 0, thr = Math.max(700, Math.min(Rp * .25, 1800)), livre = rho < .01 && alt > thr && !nearest.deep;
+    const rho = nearest.fis ? nearest.fis.rho0 * Math.exp(-alt / nearest.fis.H) : 0, thr = Math.max(700, Math.min(Rp * .25, 1800)), livre = rho < .01 && alt > thr && !nearest.deep;
     const suave = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
     infl = nearest.deep ? 0 : 1 - suave(Rp * .8, Rp * 2.5, alt);
     boostFlag = false; const boostManual = teclas.has('Space') || teclas.has('ShiftLeft') || teclas.has('ShiftRight') || mouseR || tb || J.S.turbo; let boost = boostManual; boostFlag = boost;
@@ -282,15 +265,21 @@ async function main() {
     if (!dobra && !relat && nearest.tipo === 2 && !nearest.atm && nearAlt < nearest.R * 1.2 && nearAlt > 100 && vel > 90 && tt - tEstil > 20) { tEstil = tt; vel = Math.min(C.velMaxEspaco * 1.35, vel + 60); flash = .3; AU.ev('poder'); J.aviso('🌀 estilingue gravitacional de ' + nearest.nome + ' · +60 u/s'); }
     { const vw = J.S.vento; pos.x += vw.x * dt; pos.y += vw.y * dt; pos.z += vw.z * dt; }
     const fg = PF.forca(pos); if (fg) { pos.x += fg.x * dt; pos.y += fg.y * dt; pos.z += fg.z * dt; }
-    for (const b of alvos) { if (b.deep && !b.solido) continue; const r = sub(pos, b.p), d = len(r); if (b.solido && d < b.R + 6) { pos.x = 0; pos.y = C.terraR + 3000; pos.z = 0; vel = 120; piloto = dobra = false; AU.ev('engolido'); J.aviso('☄ Engolido pelo buraco negro! Reaparecendo na Terra'); continue; } const g = TE.solo(b, pos); if (d < b.R + g + 6) { const s = (b.R + g + 6) / d; pos.x = b.p.x + r.x * s; pos.y = b.p.y + r.y * s; pos.z = b.p.z + r.z * s; if (vel > 45) vel = 45; else if (!boost) vel += (13 - vel) * Math.min(1, 2 * dt); } }
+    for (const b of alvos) { if (b.deep && !b.solido) continue; const r = sub(pos, b.p), d = len(r); if (b.solido && d < b.R + 6) { renascer(); AU.ev('engolido'); J.aviso('☄ Engolido pelo buraco negro! Reaparecendo na Terra'); continue; } const g = TE.solo(b, pos); if (d < b.R + g + 6) { const s = (b.R + g + 6) / d; pos.x = b.p.x + r.x * s; pos.y = b.p.y + r.y * s; pos.z = b.p.z + r.z * s; if (vel > 45) vel = 45; else if (!boost) vel += (13 - vel) * Math.min(1, 2 * dt); } }
     nave.rotationQuaternion = q;
     // câmera: segue a nave, ou o olhar livre / a mira durante a curva
-    { const alvoQ = olharLivre || curvaOn ? lookQ : q; if (olharLivre) camQ.copyFrom(lookQ); else Quaternion.SlerpToRef(camQ, alvoQ, Math.min(1, 5 * dt), camQ); camQ.normalize();
+    { const alvoQ = olharLivre || curvaOn ? lookQ : q; if (olharLivre) camQ.copyFrom(lookQ); else Quaternion.SlerpToRef(camQ, alvoQ, Math.min(1, 10 * dt), camQ); camQ.normalize();
       camQ.toRotationMatrix(matC); Vector3.TransformNormalToRef(ZZ, matC, fwdC); Vector3.TransformNormalToRef(YY, matC, upC); }
     if (cabine) { const o = N.OLHO, S = N.ESC, rx = Vector3.TransformNormal(new Vector3(o.x * S, o.y * S, o.z * S), mat); cam.position.copyFrom(rx); cam.upVector = upC; cam.setTarget(rx.add(fwdC.scale(20))); }
-    else { cam.position.copyFromFloats(-fwdC.x * 16 + upC.x * 4.5, -fwdC.y * 16 + upC.y * 4.5, -fwdC.z * 16 + upC.z * 4.5); cam.upVector = upC; cam.setTarget(fwdC.scale(20)); }
+    else { const z = 13 + Math.min(vel * .05, 8); cam.position.copyFromFloats(-fwdC.x * z + upC.x * 3.5, -fwdC.y * z + upC.y * 3.5, -fwdC.z * z + upC.z * 3.5);
+      const b = nearest, gx = pos.x + cam.position.x - b.p.x, gy = pos.y + cam.position.y - b.p.y, gz = pos.z + cam.position.z - b.p.z, gd = Math.hypot(gx, gy, gz); if (!b.deep && gd < b.R + 200) { const rs = b.R + TE.solo(b, { x: pos.x + cam.position.x, y: pos.y + cam.position.y, z: pos.z + cam.position.z }) + 4; if (gd < rs) { const s = (rs - gd) / gd; cam.position.addInPlaceFromFloats(gx * s, gy * s, gz * s); } } // a câmera nunca entra no terreno
+      cam.upVector = upC; cam.setTarget(cam.position.add(fwdC)); }
+    cam.fov += (((dobra ? (vel < C.cLuz ? 78 : 100) : 70 + (Math.min(vel, 300) - 24) * .22 + (cabine ? 12 : 0)) * Math.PI / 180) - cam.fov) * Math.min(1, 3 * dt);
     const vr = Vector3.TransformNormal(fwd, mat); void vr;
-    N.atualizar(tt, dt, { emp: boostFlag ? 1.2 : clamp(vel / 200, 0, .7), tremor: AA.tremor(0), vacuo: nearAlt > 1500, vel: vel > C.cLuz * 0.05 ? (vel / C.cLuz).toFixed(2) + ' c' : Math.round(vel) + ' u/s', alt: fmtKm(Math.max(0, nearAlt)), dobra, piloto, perigo: AA.estado.nivel === 2, rol: rollIn, alvo: alvo.nome, dist: fmtKm(Math.max(0, altAl)), luz: fmtLuz(Math.max(0, altAl)), ax: 0, ay: 0 });
+    N.atualizar(tt, dt, { emp: pausa ? .3 : dobra ? .12 : boostFlag ? 1.3 : .3 + clamp(vel / 160, 0, .45), tremor: AA.tremor(0), vacuo: vacNave, vel: vel > C.cLuz * 0.05 ? (vel / C.cLuz).toFixed(2) + ' c' : Math.round(vel) + ' u/s', alt: fmtKm(Math.max(0, nearAlt)), dobra, piloto, perigo: AA.estado.nivel === 2, rol: rollIn, alvo: alvo.nome, dist: fmtKm(Math.max(0, altAl)), luz: fmtLuz(Math.max(0, altAl)), ax: 0, ay: 0 });
+    if (dobra || (rho < .004 && alt > thr * 1.15)) vacNave = 1; else if (rho > .012 || alt < thr * .85) vacNave = 0;
+    { tmpV.copyFromFloats(mat.m[0], mat.m[1], mat.m[2]); const bo = boostFlag ? 1 : 0, cv = clamp((Math.abs(rollIn) * 2 * vel / 70 - .4) / 2.2, 0, 1) * clamp(rho * 2, 0, 1); trilha(dt, pos, cam.position, tmpV, up, fwd, cabine || dobra ? 0 : clamp(vel / 90, .3, 1) * (bo ? .7 : .55) * clamp(rho * 4, 0, 1) * (.8 + .9 * cv), (bo ? .5 : .4) * (1 + .6 * cv)); }
+    EN.orbitas(dt, pos);
     // luz do Sol visto da nave
     const rs = sub(mundo.sol, pos), ds = len(rs); sol.direction.copyFromFloats(-rs.x / ds, -rs.y / ds, -rs.z / ds);
     if (PT.atualizar(dt, tt, pos, fwd, livre)) { flash = 1.2; AU.ev('portal'); }
@@ -301,51 +290,40 @@ async function main() {
     // coloca cada corpo relativo à nave; além de LIM vira impostor (preserva a ordem e o tamanho angular)
     alvos.forEach((b, i) => {
       const r = sub(b.p, pos), d = len(r); const dr = d > C.LIM ? C.LIM * (2 - C.LIM / d) : d, kk = dr / d;
-      P.copyFromFloats(r.x * kk, r.y * kk, r.z * kk); b.mesh.position.copyFrom(P); b.mesh.scaling.setAll((b.Rv || b.R) * kk);
-      b.rel = r; b.dist = d; b.mp = P.clone();
+      P.copyFromFloats(r.x * kk, r.y * kk, r.z * kk); b.mesh.position.copyFrom(P); b.rel = r; b.dist = d; (b.mp || (b.mp = new Vector3())).copyFrom(P);
+      if (b.real) { const on = b === nearest || visCeu > .3 || d < b.R * 3; if (b.on !== on) { b.on = on; b.mesh.setEnabled(on); b.ma && b.ma.setEnabled(on); b.mr && b.mr.setEnabled(on); } if (on) GL.colocar(b, P, kk); return; } b.mesh.scaling.setAll((b.Rv || b.R) * kk);
       if (b.mat) {
         const sb = sub(mundo.sol, b.p), db = len(sb); if (!b.luzPropria) b.sunV.copyFromFloats(sb.x / db, sb.y / db, sb.z / db); b.mat.setFloat('uAlt', d - b.R); b.mat.setFloat('uT', tt);
-        if (b.ma) { b.ma.position.copyFrom(P); b.ma.scaling.setAll((b.R + b.atm[0]) * kk);  b.matA.setFloat('uVis', b.atm[1] * clamp((d - b.R - 0.15 * b.atm[0]) / (0.6 * b.atm[0]), 0, 1)); }
-        if (b.mr) { b.mr.position.copyFrom(P); b.mr.scaling.setAll(b.R * b.anel[1] * kk); }
       }
     });
-    SOL.mesh.material.setFloat('uT', tt); SOL.corona.position.copyFrom(SOL.mesh.position); SOL.corona.scaling.setAll(C.solR * 5 * (SOL.dist > C.LIM ? (C.LIM * (2 - C.LIM / SOL.dist)) / SOL.dist : 1));
-    J.atualizar(dt, tt, pos, fwd, vel, nearest, nearAlt, v => { Vector3.TransformCoordinatesToRef(v, cam.getViewMatrix(), tmpV); if (tmpV.z <= 0) return null; const p = Vector3.Project(v, Matrix.IdentityReadOnly, scene.getTransformMatrix(), cam.viewport.toGlobal(motor.getRenderWidth(), motor.getRenderHeight())); return { x: p.x / motor.getRenderWidth() * innerWidth, y: p.y / motor.getRenderHeight() * innerHeight }; });
-    TE.atualizar(nearest, pos, nearAlt, nearest.sunV || tmpV, tt);
-    // céu: azul do ar perto de um corpo com atmosfera, preto no espaço
-    let cr = 0.01, cg = 0.012, cb = 0.03, vis = 1;
-    for (const b of mundo.corpos) if (b.atm) {
-      const d = b.dist, alt = d - b.R, ar = clamp(1 - alt / b.atm[0], 0, 1) * b.atm[1];
-      if (ar > 0) { const bx = -b.rel.x / d, by = -b.rel.y / d, bz = -b.rel.z / d; const l = clamp((bx * -sol.direction.x + by * -sol.direction.y + bz * -sol.direction.z) * 2 + 0.3, 0, 1); const f = ar * l; cr += b.atm[2][0] * 1.8 * f; cg += b.atm[2][1] * 1.2 * f; cb += b.atm[2][2] * 1.1 * f; vis *= 1 - f * 0.95; }
-    }
-    cr = Math.min(1, cr); cg = Math.min(1, cg); cb = Math.min(1, cb);
-    scene.clearColor = new Color4(cr, cg, cb, 1); skyV.copyFromFloats(cr, cg, cb); mCeu.setFloat('uVis', vis);
-    chamas.forEach(ps => { ps.emitRate = 80 + Math.min(1, vel / 400) * 200; });
-    AA.atualizar(dt, alvos, pos, vel, nearest, nearAlt, n => { AU.ev('alerta'); if (navigator.vibrate) navigator.vibrate(n === 2 ? [120, 60, 120] : 60); });
-    { const S = J.S, r = AA.estado.rad; const dano = r > .6 ? (r - .6) * 14 : 0; if (dano && !S.escudo) S.casco -= dano * dt; else if (r < .2) S.casco = Math.min(100, S.casco + 1.5 * dt);
-      if (S.casco <= 0) { S.casco = 100; S.pontos = Math.floor(S.pontos * .7); pos.x = 0; pos.y = C.terraR + 3000; pos.z = 0; vel = 120; piloto = dobra = false; AU.ev('engolido'); J.aviso('☢ Casco destruído pela radiação! Reaparecendo na Terra (−30% dos pontos)'); } }
-    { const atm0 = nearest.atm ? clamp(1 - Math.max(0, nearAlt) / nearest.atm[0], 0, 1) * nearest.atm[1] : 0; N.plasma(clamp((vel - 350) / 500, 0, 1) * atm0 * (cabine ? .0 : 1)); N.varrer(atm0 < .05 ? 1 : 0); }
+    mSol.rel.set(SOL.rel.x - cam.position.x, SOL.rel.y - cam.position.y, SOL.rel.z - cam.position.z); SOL.corona.position.copyFrom(SOL.mesh.position); SOL.corona.scaling.setAll(C.solR * 3.5 * (SOL.dist > C.LIM ? (C.LIM * (2 - C.LIM / SOL.dist)) / SOL.dist : 1));
+    const calorSol = nearest === SOL ? clamp(1 - nearAlt / 6000, 0, 1) : 0;
+    J.atualizar(dt, tt, pos, fwd, vel, nearest, nearAlt, projetar, { hiper: dobra || relat || (piloto && vel > 400), livre, olharLivre, rho, calor: calorSol, piloto, cabine, semRelogio: livre && !boost });
+    if (J.S.impulso) vel = Math.min(vel + J.S.impulso, J.S.mult > 1 ? C.velMaxEspaco : C.velMax);
+    if (J.S.morreu) { J.S.morreu = false; const p = J.S.final; if (p > 0) { const r = lerRank(); r.push(p); r.sort((a, b) => b - a); localStorage.setItem('elyBabylonRank', JSON.stringify([...new Set(r)].slice(0, 5))); } renascer(); }
+    GL.atualizar(dt, tt, pos, nearest, Math.max(0, nearAlt));
+    { const e = GL.st, k = e.ceu; scene.clearColor.set(k.r, k.g, k.b, 1); skyV.copyFromFloats(k.r, k.g, k.b); mCeu.setFloat('uVis', Math.max(1 - e.dia, 0) * (.1 + .9 * e.espacial));
+      { const v = Math.max(1 - e.dia, e.espacial); PF.visao(v < .3 ? 0 : (v - .3) / .7); visCeu = v; if (pipeBrilho) pipeBrilho.bloomWeight = .5 * (.4 + .6 * Math.min(1, v)); }
+      EN.atualizar(dt, tt, pos, e, nearest.centro, Math.max(0, nearAlt), dobra || vel > 5000, radial); if (EN.st.batida) { J.Feedback.impacto(.55); J.S.combo = 0; vel *= .72; AU.ev('engolido'); J.aviso('ASTEROIDE · desvio, combo perdido'); }
+      amb.intensity = .36 * (1 - .72 * e.espacial) + .1; }
+    if (AA.estado.calor > .45 && vel > 45 && !dobra && !relat && !piloto) vel = Math.max(45, vel - AA.estado.calor * 30 * dt); // o ar freia na reentrada
+    AA.atualizar(dt, alvos, pos, vel, nearest, nearAlt, n => { AU.ev('alerta'); if (navigator.vibrate) navigator.vibrate(n === 2 ? [120, 60, 120] : 60); }, { rho, mergulho: Vector3.Dot(radial, fwd) < 0, chuva: EN.st.chuva + EN.st.neve, vento: J.Aneis.ventoF, boost: boostFlag, hiper: dobra || relat || vel > 5000, sunHeat: calorSol });
+    { const atm0 = nearest.atm ? clamp(1 - Math.max(0, nearAlt) / nearest.atm[0], 0, 1) * nearest.atm[1] : 0; N.plasma(cabine ? 0 : AA.estado.calor); N.varrer(vacNave); }
     const tr = AA.tremor(teclas.has('ShiftLeft') || J.S.mult > 1 ? 1 : 0); if (tr > .01) cam.position.addInPlace(new Vector3((Math.random() - .5) * tr, (Math.random() - .5) * tr, (Math.random() - .5) * tr).scale(cabine ? .15 : .5));
     const atmE = nearest.atm ? clamp(1 - Math.max(0, nearAlt) / nearest.atm[0], 0, 1) * nearest.atm[1] : 0;
     AU.atualizar(dt, { vel, atm: atmE, empuxo: clamp(vel / 400, 0, 2) * (pausa ? 0 : 1), turb: AA.estado.turb, rad: AA.estado.rad, nivel: AA.estado.nivel, cabine, dobra: wv, relat: beta });
-    // HUD + radar (rótulos projetados na tela)
-    const c = vel / C.cLuz;
-    elV.textContent = relat && beta > .01 ? beta.toFixed(3) + ' c · γ ' + gama.toFixed(2) : vel > C.cLuz * 0.05 ? c.toFixed(c < 10 ? 2 : 0) + ' c' : Math.round(vel);
-    elA.textContent = nearest.nome + ' · ' + fmtKm(Math.max(0, nearAlt)) + (relat && beta > .01 ? ' · tempo a bordo ×' + (1 / gama).toFixed(2) : '');
-    elAlvo.textContent = (piloto ? '⟳ PILOTO → ' : dobra ? '≫ DOBRA · alvo ' : 'alvo ') + alvo.nome + ' · ' + fmtKm(Math.max(0, altAl)) + ' · luz/rádio ' + fmtLuz(Math.max(0, altAl));
-    const view = cam.getViewMatrix(), W = innerWidth, H = innerHeight, vp = cam.viewport.toGlobal(motor.getRenderWidth(), motor.getRenderHeight()), tm = scene.getTransformMatrix();
-    const usados = [];
-    [iAlvo, ...alvos.map((_, i) => i).filter(i => i !== iAlvo)].forEach(i => {
-      const b = alvos[i], el = rotulos[i]; Vector3.TransformCoordinatesToRef(b.mp, view, tmpV);
-      const px = Vector3.Project(b.mp, Matrix.IdentityReadOnly, tm, vp);
-      const sx = px.x / motor.getRenderWidth() * W, sy = px.y / motor.getRenderHeight() * H, ang = b.R / b.dist;
-      const vis2 = tmpV.z > 0 && sx > -20 && sx < W + 20 && sy > -20 && sy < H + 20 && (i === iAlvo || ang < 0.35) && (i === iAlvo || !usados.some(u => Math.abs(u[0] - sx) < 110 && Math.abs(u[1] - sy) < 14));
-      if (vis2) usados.push([sx, sy]);
-      el.style.display = vis2 ? 'block' : 'none';
-      if (vis2) { el.style.transform = `translate(${sx.toFixed(0)}px,${(sy - 6).toFixed(0)}px)`; el.textContent = (i === iAlvo ? '◉ ' : '') + b.nome + ' · ' + fmtKm(Math.max(0, b.dist - b.R)); el.classList.toggle('al', i === iAlvo); }
-    });
+    // HUD (mesmas unidades do original) + radar
+    const c = vel / C.cLuz, emDobra = dobra || c > .05;
+    if (relat && beta > .01) { setT(elV, beta.toFixed(3).replace('.', ',') + 'c'); setT(elUn, 'γ ' + gama.toFixed(2)); } else if (emDobra) { setT(elV, c < 1 ? c.toFixed(c > .9 ? 3 : 2).replace('.', ',') + 'c' : (c >= 10 ? Math.round(c) : c.toFixed(1).replace('.', ',')) + '×'); setT(elUn, c < 1 ? 'luz · bolha' : 'luz · dobra'); } else { setT(elV, '' + Math.round(vel * 3.6 / 1.5)); setT(elUn, 'km/h'); }
+    const am = Math.max(0, nearAlt - TE.solo(nearest, pos)); if (am < 1e5) { setT(elA, '' + Math.round(am)); setT(elAu, ' m'); } else { setT(elA, fmtKm(am)); setT(elAu, ''); }
+    setT(elDest, piloto ? 'piloto → ' + alvo.nome + ' · ' + fmtKm(Math.max(0, altAl)) : dobra ? (boost ? 'dobra · solte o foguete para frear' : 'freando…') : livre ? (boost ? 'formando a bolha de dobra…' : 'segure o foguete 1 s: hipervelocidade · Tab troca o alvo') : '');
+    RD.quadro(!pausa && (livre || dobra || piloto || nearAlt > nearest.R * .6), iAlvo, nearest, Math.max(0, nearAlt));
+    J.Feedback.vento(J.Aneis.ventoF, 1); J.Feedback.dobra(dobra ? { modo: 'dobra', f: clamp(Math.log(Math.max(1, vel / 400)) / Math.log(C.warpVel / 400), 0, 1), k: clamp(c, 0, 1), meio: c < 1 ? c.toFixed(2) + 'c' : Math.round(c) + '×', rotulo: 'DOBRA', dt, t: tt } : boostSeg > .05 ? { modo: 'carga', f: clamp(boostSeg, 0, 1), meio: Math.round(clamp(boostSeg, 0, 1) * 100) + '%', rotulo: 'FORMANDO A BOLHA', dt, t: tt } : { modo: 'off' });
+    J.Feedback.aplicar(dt, tremeCam); if (tremeCam.d.lengthSq() > 0) { cam.position.addInPlaceFromFloats(tremeCam.d.x, tremeCam.d.y, tremeCam.d.z); tremeCam.d.set(0, 0, 0); }
+    elFogo.style.opacity = cabine ? 0 : Math.max(AA.estado.calor, calorSol * .75).toFixed(2); elFlash.style.opacity = Math.max(0, EN.st.clarao * .25).toFixed(2);
   });
+  scene.onAfterRenderObservable.add(() => { if (!querFoto) return; querFoto = false; canvas.toBlob(b => { if (!b) return; const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'elyspace-babylon.png'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); J.aviso('foto salva'); }); });
   motor.runRenderLoop(() => scene.render());
-  window.ELY = { TE, lookQ, AU, AA, PT, J, AL, PF, motor, scene, pos, q, cam, NIVEL, api, mundo, alvos, set alvo(i) { iAlvo = i; }, set vel(v) { vel = v; }, get nearest() { return nearest; }, get piloto() { return piloto; }, set piloto(v) { piloto = v; } };
+  window.ELY = { get calor() { return AA.estado.calor; }, tele(p, Q) { pos.x = p[0]; pos.y = p[1]; pos.z = p[2]; q.copyFrom(Q); lookQ.copyFrom(Q); camQ.copyFrom(Q); Pprev = null; vel = 20; }, EN, GL, RD, renascer, TE, lookQ, AU, AA, PT, J, AL, PF, motor, scene, pos, q, cam, NIVEL, api, mundo, alvos, set alvo(i) { iAlvo = i; }, set vel(v) { vel = v; }, get nearest() { return nearest; }, get piloto() { return piloto; }, set piloto(v) { piloto = v; } };
 }
 main();

@@ -95,18 +95,18 @@ precision highp float; attribute vec3 position; attribute vec2 uv; uniform mat4 
 void main(){ vUv=uv; gl_Position=worldViewProjection*vec4(position,1.); }`;
 S['coronaFragmentShader'] = `
 precision highp float; varying vec2 vUv; uniform vec3 uCor; uniform float uK;
-void main(){ float r=length(vUv-.5)*2.; if(r>=1.) discard; float a=pow(1.-r,2.4)*uK; gl_FragColor=vec4(uCor*a,a); }`;
+void main(){ float r=length(vUv-.5)*2.; if(r>=1.) discard; float a=r<.15?mix(.9,.35,r/.15):r<.5?mix(.35,.08,(r-.15)/.35):mix(.08,0.,(r-.5)/.5); a*=uK; gl_FragColor=vec4(uCor,a); }`;
 
 // ---------- anel (Saturno) ----------
 S['anelVertexShader'] = `
 precision highp float; attribute vec3 position; uniform mat4 worldViewProjection; varying vec2 vXY;
 void main(){ vXY=position.xy; gl_Position=worldViewProjection*vec4(position,1.); }`;
 S['anelFragmentShader'] = `
-precision highp float; varying vec2 vXY; uniform float uIn; uniform vec3 uCor;
-void main(){ float r=length(vXY); if(r>1.||r<uIn) discard; float t=(r-uIn)/(1.-uIn);
-  float b=.5+.5*sin(t*95.)*sin(t*37.+1.3); float gap=smoothstep(.0,.03,abs(t-.62))*.9+.1;
-  float a=(.25+.6*b)*gap*smoothstep(0.,.05,t)*smoothstep(1.,.93,t);
-  gl_FragColor=vec4(uCor*(.7+.5*b),a); }`;
+precision highp float; varying vec2 vXY; uniform float uIn; uniform float uRo; uniform float uOp; uniform float uEst; uniform vec3 uCor;
+void main(){ float r=length(vXY)/uRo; if(r>1.||r<uIn) discard; float t=(r-uIn)/(1.-uIn), b;
+  if(uEst>.5){ b=.4+.6*abs(sin(t*256.*43./256.)*.55+sin(t*14.+2.)*.45); if(t>.6&&t<.65) b*=.04; }
+  else { b=(.3+.7*abs(sin(t*31.)))*(t>.8?1.4:.6); }
+  gl_FragColor=vec4(uCor,min(1.,b*uOp)); }`;
 
 // ---------- céu estrelado ----------
 S['estrelasVertexShader'] = `
@@ -124,9 +124,9 @@ vec3 camada(vec3 d,float esc,float lim){
   return tint*s*(.5+1.2*h3(id+5.5)); }
 void main(){
   vec3 d=normalize(vP);
-  vec3 c=camada(d,90.,.93)+camada(d,170.,.955)+camada(d,320.,.97);
+  vec3 c=vec3(0.);
   float band=exp(-pow(d.y*2.4+.25*sin(d.x*3.+d.z*2.),2.)); float nb=n3(d*6.)*.6+n3(d*14.)*.4;
-  c+=vec3(.55,.5,.7)*band*nb*.16;
+  c+=vec3(.55,.5,.7)*band*nb*.07;
   gl_FragColor=vec4(uBg+c*uVis,1.);
 }`;
 

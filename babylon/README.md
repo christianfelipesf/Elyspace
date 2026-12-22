@@ -28,6 +28,15 @@ Parâmetros: `?q=retro|desempenho|medio|ultra` · `?api=webgl` força o WebGL2.
 - Perto de um mundo a gravidade alinha a nave com a curvatura e endireita as asas; o controle não passa da vertical.
 - **G** piloto automático (qualquer tecla/mouse cancela), **Tab** alvo, **V** cabine, **K** modo relativístico, **M** som, **P** pausa.
 
+## Sexta rodada: fidelidade ao original (comparação lado a lado)
+Vale sobre o que as seções antigas abaixo disserem em contrário.
+- **Código do original em vez de imitação:** `ferramentas/extrair.mjs` lê `../js/*.js` no build e gera `src/orig.gen.js` (planetas, paisagem, anéis, boosts, feedback, poeira, clima, fogo, céu, Sol, ponto de partida); `src/tres.js` adapta geometrias, shaders e instâncias do Three para o Babylon. O CSS vem de `../css/style.css`. **Depois de `git merge main`, basta `npm run build`** para trazer mudanças desses módulos (o que está em `js/game.js` continua manual).
+- **Mundo** (`globo.js`): Terra, planetas, atmosferas, nuvens, anéis, vegetação, prédios, cúpula do céu e Sol do original. `terreno.js` saiu: no original os outros mundos são esferas lisas.
+- **Entorno** (`entorno.js`): estrelas, poeira, chuva/neve/raios, cinturões de asteroides e Kuiper com colisão, estação e satélites.
+- **Jogo** (`jogo.js`): relógio de 30 s, combo, níveis, boosts e placar do original (o "casco", invenção do porte, saiu). HUD, radar, câmera, campo de visão, chamas, rastro das asas, alertas e bloom sem tone mapping também seguem o original.
+- **Ainda difere ou falta:** rotação do dia da Terra, sopros de RCS e detalhes finos da cabine, IA original dos bots, visual da bolha de dobra, eventos de `fenomenos.js` (chuva de meteoros, tempestade solar etc.), sistema de debug.
+- **Não testado:** WebGPU, FPS real, toque, captura do ponteiro e som.
+
 ## Quinta rodada de complementos
 - **Terreno com relevo real** (`src/terreno.js`): um remendo de malha 151×151 em volta da nave, com relevo que some nas bordas, cobre a esfera lisa perto do chão (Terra, Lua, Marte, Mercúrio, luas, Plutão/Éris...). A Terra usa um **mapa de altura** (textura) lido tanto pelo shader do planeta quanto pela CPU, então cores e geometria concordam; os outros corpos usam ruído. **Colisão** com o relevo.
 - **Vegetação 3D:** até 1600 árvores (instâncias finas) em volta da nave, só na Terra, em terra com floresta (posições determinísticas).
