@@ -195,7 +195,7 @@ const Jogo = (() => {
     const dbg = Debug.on, k = dbg ? pr0 : Math.max(pr0, Math.min(alvo, maxD) / lado); // com o debug ligado: resolução normal da tela (nunca maior), com o painel desenhado por cima
     let ok = false;
     try {
-      if (!dbg) ren.setPixelRatio(k); cam.updateMatrixWorld(); Relat.camara(cam); Brilho.render(scene, cam);
+      Traco.amostrar(16); if (!dbg) ren.setPixelRatio(k); cam.updateMatrixWorld(); Relat.camara(cam); Brilho.render(scene, cam);
       if (dbg) { const cw = ren.domElement.width, ch = ren.domElement.height, f = Math.min(1, 960 / Math.max(cw, ch)); // PDF: página 1 cena limpa, página 2 com caixas de colisão, depois o relatório
         const imgs = Debug.capturas(() => { cam.updateMatrixWorld(); Relat.camara(cam); Brilho.render(scene, cam); }, () => { const c2 = document.createElement('canvas'); c2.width = Math.round(cw * f); c2.height = Math.round(ch * f); c2.getContext('2d').drawImage(ren.domElement, 0, 0, c2.width, c2.height); return c2; });
         const kb = Math.round(Debug.salvarPdf(imgs) / 1024); elFlash.style.opacity = .35; Boosts.mostrar('PDF de debug salvo · cena + caixas + relatório · ' + kb + ' KB'); return; }
@@ -207,7 +207,7 @@ const Jogo = (() => {
       }, 'image/png');
       ok = true;
     } catch (_) { ok = false; }
-    ren.setPixelRatio(pr0); Brilho.render(scene, cam); // volta ao normal e redesenha este quadro
+    Traco.amostrar(1); ren.setPixelRatio(pr0); Brilho.render(scene, cam); // volta ao normal e redesenha este quadro
     elFlash.style.opacity = .35; Boosts.mostrar(ok ? 'foto salva · ' + Math.round(sz.x * k) + '×' + Math.round(sz.y * k) : 'não deu para salvar a foto');
   }
   $('bp').onclick = $('bpDesk').onclick = () => { if (started) mudarPiloto(); };
@@ -250,7 +250,7 @@ const Jogo = (() => {
     if (!started || pausadoMenu || Intro.fase() !== 'pronto') return;
     pausadoMenu = true; tPausa = performance.now(); keys = {}; down = false; mouseR = 0; tb = 0;
     sairLock = true; try { document.exitPointerLock(); } catch (_) {}
-    AudioFX.pausar(true); $('pausa').style.display = 'flex'; grafInfo(); resInfo();
+    AudioFX.pausar(true); $('pausa').style.display = 'flex'; grafInfo(); resInfo(); raiosInfo();
   }
   function fecharPausa() {
     if (!pausadoMenu) return;
@@ -273,6 +273,8 @@ const Jogo = (() => {
     Cena.modo = g; grafInfo('Aplicando ' + NOME_G[alvo] + '… o jogo vai recarregar.');
     setTimeout(() => { const u = new URL(location.href); if (u.searchParams.has('q')) { u.searchParams.delete('q'); location.replace(u.href); } else location.reload(); }, 350); // ?q= na URL mandaria no lugar da escolha
   });
+  const raiosInfo = () => { $('pRaios').style.display = Traco.pode ? '' : 'none'; $('pRaios').textContent = 'Path tracing: ' + (Traco.ligado ? 'ligado' : 'desligado'); $('pRaios').classList.toggle('on', Traco.ligado); };
+  $('pRaios').onclick = () => { Traco.ligar(!Traco.ligado); ema = emaR = 16.7; raiosInfo(); };
   // RESOLUÇÃO: dinâmica (o jogo ajusta sozinho) ou fixa, em % da resolução real da tela. Vale na hora, sem recarregar.
   const DPR = window.devicePixelRatio || 1, RES = DPR >= 1.75 ? [.35, .5, .75, 1] : [.5, .75, 1, 1.5];
   $('pRes').innerHTML = RES.map(r => '<button class="tbtn" data-r="' + r + '">' + Math.round(r * 100) + '%</button>').join('');
@@ -1337,11 +1339,13 @@ const Jogo = (() => {
       if (Math.abs(np - pr) > 1e-3) { Debug.ev('resolução ' + pr.toFixed(2) + ' → ' + np.toFixed(2) + ' (ema ' + ema.toFixed(1) + 'ms)'); pr = np; ren.setPixelRatio(pr); /* já refaz o buffer: chamar setSize junto recriava tudo duas vezes */ Espaco.nuvensQ(pr < .8 ? .5 : 1); }
     }
     Faiscas.atualizar(dt);
+    if (Cena.ultra) { const cT = terra.mesh.position; Vento.atualizar(pausadoMenu ? 0 : dt, Clima.nivel().chuva, tmpP.copy(pos).sub(cT), .35 + Math.min(1, speed / 120) * .8); Grama.atualizar(cam.position, cT, terra.R); Vida.atualizar(pausadoMenu ? 0 : dt, cam.position, cT, terra.R, pos, Planetas.uSol.value); }
     Paisagem.atualizar(cam.position, terra.mesh.position, terra.R); // árvores e rochas perto da câmera
     Cosmos.ceuNaCamara(cam.position); Espaco.ceuNaCamara(cam.position); // estrelas centradas onde a câmera está AGORA (em dobra ela anda ~200 mil u por quadro)
     Brilho.forca = .5 * (1 - .6 * espDia); Brilho.quadro(dt, ema); // ultra: halo das luzes (mais fraco de dia: o céu claro já é brilhante)
     cam.updateMatrixWorld(); Relat.camara(cam); Planetas.recortar(Espaco.terra, cam);
     for (const o of scene.children) o.matrixWorldAutoUpdate = o.visible; // escondido não recalcula posição
+    if (Traco.pode) { let m = null, am = 1e9; for (const c of corpos) if (!c.sol && c.ativo !== false && c.mesh.matrixWorld) { const a = cam.position.distanceTo(c.mesh.position) - c.R; if (a < am) { am = a; m = c; } } const perto = m && am < m.R; Traco.onde(perto ? m.mesh : null, perto ? m.R : 0, perto && m.nome === 'Terra' ? Utils.clamp(1.4 - am / Config.atmoFim, 0, 1) : perto ? .5 : 0, hiper || Relat.beta() > .01); }
     solNaTela(); Debug.m2(); Brilho.render(scene, cam);
     if (fotoPedida) { fotoPedida = false; tirarFoto(); }
     HudGL.desenhar(t); // celular: seta e efeitos de tela

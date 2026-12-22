@@ -10,7 +10,7 @@
 const Paisagem = (() => {
   const { scene } = Cena, lite = Cena.lite;
   const U = Cena.ultra; // ultra: árvores, rochas e prédios até mais longe (menos coisas "surgindo" no horizonte)
-  const RAIO = lite ? 950 : U ? 2300 : 1500, CEL = lite ? 44 : 34, MAXI = lite ? 1400 : U ? 8000 : 3800, MAXR = lite ? 260 : U ? 1500 : 700, MAXB = lite ? 500 : U ? 3200 : 1500;
+  const RAIO = lite ? 950 : U ? 2300 : 1500, CEL = lite ? 44 : U ? 23 : 34, MAXI = lite ? 1400 : U ? 15000 : 3800, DET = 1150, MAXR = lite ? 260 : U ? 1500 : 700, MAXB = lite ? 500 : U ? 3200 : 1500;
   const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 
   // geometria low-poly com "parte" por vértice (0 tronco, 1 copa) — tudo numa malha só por tipo
@@ -30,8 +30,11 @@ const Paisagem = (() => {
   const tronco = (r, h) => { const g = new THREE.CylinderGeometry(r * .7, r, h, 5); g.translate(0, h / 2, 0); return g; };
   const cone = (r, h, y) => { const g = new THREE.ConeGeometry(r, h, 7); g.translate(0, y + h / 2, 0); return g; };
   const bola = (r, y, sx = 1, sy = 1) => { const g = new THREE.IcosahedronGeometry(r, 0); g.scale(sx, sy, sx); g.translate(0, y, 0); return g; };
-  const gPinho = junta([[tronco(.35, 3), 0], [cone(2.6, 5.5, 2), 1], [cone(2, 4.5, 5), 1], [cone(1.3, 3.6, 8), 1]]);
-  const gCopa = junta([[tronco(.45, 4.2), 0], [bola(3.1, 6.2, 1, .85), 1], [bola(2, 7.8, 1, .8), 1]]);
+  const gPinho = !U ? junta([[tronco(.35, 3), 0], [cone(2.6, 5.5, 2), 1], [cone(2, 4.5, 5), 1], [cone(1.3, 3.6, 8), 1]])
+    : junta([[tronco(.32, 3), 0], ...[[2.9, 2.6, 1.7], [2.5, 2.5, 3.3], [2.05, 2.4, 4.9], [1.55, 2.3, 6.5], [1.05, 2.2, 8.1], [.55, 1.9, 9.8]].map(([r, h, y], i) => { const g = new THREE.ConeGeometry(r, h, 10, 1, true), p = g.attributes.position; for (let k = 0; k < p.count; k++) if (p.getY(k) < 0) { const f = k % 2 ? 1.1 : .74; p.setXYZ(k, p.getX(k) * f, p.getY(k) - (k % 2 ? .35 : 0), p.getZ(k) * f); } g.rotateY(i * 1.1); g.translate(0, y + h / 2, 0); return [g, 1]; })]); // ultra: galhos em pontas
+  const irreg = (g, f) => { const p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), k = 1 + f * (Math.sin(x * 2.3 + y * 1.7) * Math.cos(z * 2.9 - y * 1.1) + .5 * Math.sin(x * 5.1 + z * 4.3)); p.setXYZ(i, x * k, y, z * k); } return g; };
+  const gCopa = !U ? null : junta([[tronco(.42, 4.6), 0], ...[[2.5, 0, 6.3, 0], [1.9, 1.9, 5.5, .6], [1.8, -1.5, 5.7, 1.2], [1.7, .1, 8.1, -.5]].map(([r, x, y, z]) => { const g = new THREE.IcosahedronGeometry(r, 1); g.scale(1, .85, 1); irreg(g, .13); g.translate(x, y, z); return [g, 1]; })]);
+  const gCopa0 = U ? gCopa : junta([[tronco(.45, 4.2), 0], [bola(3.1, 6.2, 1, .85), 1], [bola(2, 7.8, 1, .8), 1]]);
   const gPedra = (() => { const g = new THREE.DodecahedronGeometry(1.6, 0); const p = g.attributes.position;
     for (let i = 0; i < p.count; i++) p.setXYZ(i, p.getX(i) * (1 + .25 * Math.sin(i * 1.7)), p.getY(i) * .62, p.getZ(i) * (1 + .2 * Math.cos(i * 2.3)));
     g.translate(0, .45, 0); return junta([[g, 1]]); })();
@@ -45,21 +48,22 @@ float nlc=dot(up,L),dia=smoothstep(-.12,.2,nlc),night=1.-dia;
 vec3 Nl=normalize(N*.55+up*.75);float nl=dot(Nl,L),dif=clamp((nl+.08)/1.08,0.,1.);dif=mix(dif,smoothstep(0.,1.,dif),.35)*smoothstep(-.15,.1,nlc);
 vec3 c=col*(dif*1.12+.035)+col*vec3(.1,.19,.29)*night;`;
   const BRUMA = `float dist=length(cameraPosition-vW),hz=clamp(1.-exp(-dist*uHazeK),0.,1.);
-hz=max(hz,pow(1.-max(dot(up,V),0.),4.)*clamp(uHazeK*16000.,0.,1.)*.85);c=mix(c,uHaze${U ? '+vec3(1.,.7,.38)*pow(max(dot(-V,L),0.),7.)*.32*smoothstep(-.15,.15,nlc)' : ''},hz);`;
+hz=max(hz,pow(1.-max(dot(up,V),0.),4.)*clamp(uHazeK*16000.,0.,1.)*.85${U ? '*smoothstep(60.,700.,dist)' : ''});c=mix(c,uHaze${U ? '+vec3(1.,.7,.38)*pow(max(dot(-V,L),0.),7.)*.32*smoothstep(-.15,.15,nlc)' : ''},hz);`;
   const uni = () => ({ uSol: Planetas.uSol, uHaze: Planetas.uHaze, uHazeK: Planetas.uHazeK, uCen: { value: V() } });
-  const VS = `attribute float aParte;attribute vec3 aCor;varying vec3 vN,vW,vC,vL,vNo;varying float vP,vS;
+  const VS = `${U ? Vento.GLSL + 'uniform vec3 uCen;uniform float uArv;' : ''}attribute float aParte;attribute vec3 aCor;varying vec3 vN,vW,vC,vL,vNo;varying float vP,vS;
 void main(){vec4 w=modelMatrix*instanceMatrix*vec4(position,1.);vW=w.xyz;vN=normalize(mat3(modelMatrix*instanceMatrix)*normal);vC=aCor;vP=aParte;
-vL=position*vec3(length(instanceMatrix[0].xyz),length(instanceMatrix[1].xyz),length(instanceMatrix[2].xyz));vNo=normal;vS=fract(instanceMatrix[3].x*.137+instanceMatrix[3].z*.071);
+vL=position*vec3(length(instanceMatrix[0].xyz),length(instanceMatrix[1].xyz),length(instanceMatrix[2].xyz));vNo=normal;${U ? 'if(uArv>.5&&vL.y>1.){vec3 o=(modelMatrix*vec4(instanceMatrix[3].xyz,1.)).xyz-uCen,up=normalize(o);float k=vL.y*vL.y*.0105;vec3 v=vento(o,up);vW+=v*k+aParte*k*.35*uVF*vec3(sin(uVT*7.+vL.x*2.+o.x),sin(uVT*6.3+vL.z*2.+o.y),sin(uVT*7.7+vL.y+o.z))*.5;w.xyz=vW;}' : ''}vS=fract(instanceMatrix[3].x*.137+instanceMatrix[3].z*.071);
 gl_Position=projectionMatrix*viewMatrix*w;}`;
-  const mat = new THREE.ShaderMaterial({ uniforms: Object.assign(uni(), { uTr: { value: new THREE.Color(.24, .17, .11) } }), vertexShader: VS,
+  const mat = new THREE.ShaderMaterial({ uniforms: Object.assign(uni(), { uTr: { value: new THREE.Color(.24, .17, .11) }, uArv: { value: 1 }, ...(U ? Vento.u : {}) }), vertexShader: VS,
     fragmentShader: `precision highp float;uniform vec3 uSol,uHaze,uCen,uTr;uniform float uHazeK;varying vec3 vN,vW,vC,vL,vNo;varying float vP,vS;
-void main(){vec3 N=normalize(vN),col=mix(uTr,vC,step(.5,vP));
+${U ? 'float hf(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}float nf(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(hf(i),hf(i+vec3(1,0,0)),f.x),mix(hf(i+vec3(0,1,0)),hf(i+vec3(1,1,0)),f.x),f.y),mix(mix(hf(i+vec3(0,0,1)),hf(i+vec3(1,0,1)),f.x),mix(hf(i+vec3(0,1,1)),hf(i+vec3(1,1,1)),f.x),f.y),f.z);}' : ''}
+void main(){vec3 N=normalize(vN),col=mix(uTr,vC,step(.5,vP));${U ? 'float pd=1.-smoothstep(120.,420.,length(cameraPosition-vW));if(pd>0.){float a=nf(vL*2.6),b=nf(vL*6.5+3.);col*=mix(1.25,.85+a*.75+b*.55,pd);N=normalize(N+(vec3(a,b,nf(vL*4.+9.))-.5)*.9*pd);}' : ''}
 ${LUZ}
 c+=col*.1*dia*max(dot(N,up),0.); // céu iluminando o topo da copa
 ${BRUMA}gl_FragColor=vec4(c,1.);}` });
   // Prédios: fachada com andares e janelas (coordenadas locais em u). De dia, vidro escuro que reflete o céu;
   // à noite, cerca de metade das janelas acende (amarelo quente / branco frio), sorteadas por janela e por prédio.
-  const matP = new THREE.ShaderMaterial({ uniforms: uni(), vertexShader: VS,
+  const matP = new THREE.ShaderMaterial({ uniforms: Object.assign(uni(), { uArv: { value: 0 } }, U ? Vento.u : {}), vertexShader: VS,
     fragmentShader: `precision highp float;uniform vec3 uSol,uHaze,uCen;uniform float uHazeK;varying vec3 vN,vW,vC,vL,vNo;varying float vP,vS;
 float hs(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);} // hash estável (o de seno chuviscava nas janelas)
 void main(){vec3 N=normalize(vN),col=vC;vec3 nF=floor(vNo+.5);float sd=fract(vS*.6180339)*97.;
@@ -77,8 +81,12 @@ ${BRUMA}gl_FragColor=vec4(c,1.);}` });
     const cor = new THREE.InstancedBufferAttribute(new Float32Array(n * 3), 3); cor.setUsage(THREE.DynamicDrawUsage);
     geo.setAttribute('aCor', cor); m.count = 0; m.frustumCulled = false; scene.add(m); return { m, cor, n, k: 0, sm: new Float32Array(n * 16), sc: new Float32Array(n * 3) };
   }
-  const pinhos = malha(gPinho, MAXI), copas = malha(gCopa, MAXI), pedras = malha(gPedra, MAXR), predios = malha(gPredio, MAXB, matP);
-  const todas = [pinhos, copas, pedras, predios];
+  const pinhos = malha(gPinho, MAXI), copas = malha(gCopa0, MAXI), pedras = malha(gPedra, MAXR), predios = malha(gPredio, MAXB, matP);
+  // ultra: árvores detalhadas até ~1150 u; além disso, a versão simples (mesma cor e tamanho, ~1/8 dos triângulos)
+  const simples = (r, h, y, c) => junta(c ? [[tronco(.42, 4.6), 0], [bola(3.3, 6.5, 1, .95), 1]] : [[tronco(.32, 3), 0], [(() => { const g = new THREE.ConeGeometry(r, h, 6, 1, true); g.translate(0, y + h / 2, 0); return g; })(), 1]]);
+  const pinhosL = U ? malha(simples(2.5, 10, 1.7, false), MAXI) : pinhos, copasL = U ? malha(simples(0, 0, 0, true), MAXI) : copas;
+  const todas = U ? [pinhos, copas, pedras, predios, pinhosL, copasL] : [pinhos, copas, pedras, predios];
+  if (U) for (const g of todas) g.m.layers.set(1); // o reflexo da nave (câmera cúbica) não precisa redesenhar a floresta
 
   // sorteio determinístico por célula
   const hsh = (a, b, c, s) => { let n = Math.imul(a | 0, 374761393) + Math.imul(b | 0, 668265263) + Math.imul(c | 0, 1274126177) + Math.imul(s, 362437) | 0; n = Math.imul(n ^ (n >>> 13), 1274126177); return ((n ^ (n >>> 16)) >>> 0) / 4294967296; };
@@ -91,7 +99,7 @@ ${BRUMA}gl_FragColor=vec4(c,1.);}` });
   const mixC = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
   const TROP = [.12, .4, .14], TEMP = [.3, .54, .2], TAI = [.15, .32, .2], TUN = [.5, .5, .4], SAV = [.64, .6, .3], DES = [.88, .73, .46];
   function corChao(lat, u) {
-    let verde = mixC(TROP, TEMP, sst(.12, .42, lat)); verde = mixC(verde, TAI, sst(.5, .64, lat)); verde = mixC(verde, TUN, sst(.66, .78, lat));
+    let verde = mixC(TROP, TEMP, sst(.12, .42, lat)); verde = mixC(verde, TAI, sst(.5, .64, lat)); verde = mixC(verde, TUN, sst(.66, .78, lat)); if (U) { const m = (verde[0] + verde[1] + verde[2]) * .4; verde = mixC(verde, [m * 1.15, m * 1.12, m * .62], .3); } // ultra: verde menos puro (igual ao chão em planetas.js)
     let arido = mixC(DES, SAV, sst(.32, .52, lat)); arido = mixC(arido, TUN, sst(.6, .74, lat));
     return mixC(verde, arido, sst(.45, .72, u));
   }
@@ -139,7 +147,7 @@ ${BRUMA}gl_FragColor=vec4(c,1.);}` });
         const pa = sg * Math.sqrt(r2);
         if (Math.abs(pa) < Math.abs(pb) || Math.abs(pa) < Math.abs(pc)) continue; // o ponto pertence a outra face
         const p = [0, 0, 0]; p[ia] = pa; p[ib] = pb; p[ic] = pc;
-        const dx = p[0] - cx, dy = p[1] - cy, dz = p[2] - cz; if (dx * dx + dy * dy + dz * dz > RAIO * RAIO) continue;
+        const dx = p[0] - cx, dy = p[1] - cy, dz = p[2] - cz; if (dx * dx + dy * dy + dz * dz > RAIO * RAIO) continue; const pertoD = dx * dx + dy * dy + dz * dz < DET * DET;
         const nx = p[0] / R, ny = p[1] / R, nz = p[2] / R, cp = Planetas.campoTerra(nx, ny, nz);
         if (cp.v <= .09 || cp.lago > -.03 || cp.rio < .07) continue; // mar, praia, lago, rio (com margem)
         if (cp.cid > .3) { cidade(i, j, s0, nx, ny, nz, cp.cid); continue; } // cidade: prédios, nada de floresta
@@ -151,19 +159,19 @@ ${BRUMA}gl_FragColor=vec4(c,1.);}` });
         if (rocha > .35 || cp.cid > .08) continue; // encosta de pedra e subúrbio: sem árvore
         // densidade da floresta: manchas grandes + clareiras; menos no seco, nada no gelo e no alto da montanha
         const mancha = Utils.vn(nx * 61 + ny * 17 + 40, nz * 61 - ny * 23 + 9);
-        const dens = (.25 + .85 * mancha) * (1 - sst(.45, .72, seco) * .9) * (1 - sst(.3, .42, hN)) * (1 - sst(.68, .78, lat));
+        const dens = (U ? .38 + 1.1 * mancha * mancha : .25 + .85 * mancha) * (1 - sst(.45, .72, seco) * .9) * (1 - sst(.3, .42, hN)) * (1 - sst(.68, .78, lat));
         if (sorte > dens) continue;
         const e = .9 + hsh(i, j, s0, 7) * 1.3, var1 = hsh(i, j, s0, 8), alt = e * (.85 + .3 * hsh(i, j, s0, 9)), ch = corChao(lat, seco);
         if (lat > .5 || hN > .26 || (lat > .35 && var1 < .5)) { // conífera: verde-escuro azulado do mesmo bioma
-          const k = .5 + var1 * .18; poe(pinhos, nx, ny, nz, e, alt, e, yaw, ch[0] * k * .8, ch[1] * k, ch[2] * k * 1.05, .6 * e);
+          const k = .5 + var1 * .18; poe(pertoD ? pinhos : pinhosL, nx, ny, nz, e, alt, e, yaw, ch[0] * k * .8, ch[1] * k, ch[2] * k * 1.05, .6 * e);
         } else { // folhosa: o verde do chão, mais escuro e saturado (na savana, árvore baixa e esparsa)
-          const k = .62 + var1 * .22, sv = seco > .55 ? .6 : 1; poe(copas, nx, ny, nz, e * sv, alt * sv, e * sv, yaw, ch[0] * k * .85, ch[1] * k, ch[2] * k * .8, .6 * e);
+          const k = .62 + var1 * .22, sv = seco > .55 ? .6 : 1; poe(pertoD ? copas : copasL, nx, ny, nz, e * sv, alt * sv, e * sv, yaw, ch[0] * k * .85, ch[1] * k, ch[2] * k * .8, .6 * e);
         }
       }
     }
     for (const g of todas) { g.m.instanceMatrix.array.set(g.sm.subarray(0, g.k * 16)); g.cor.array.set(g.sc.subarray(0, g.k * 3)); g.m.count = g.k; g.m.instanceMatrix.needsUpdate = true; g.cor.needsUpdate = true; }
   }
-  const BUD = 1.5; let prazo = 0, tarefa = null;
+  const BUD = U ? 2.6 : 1.5; let prazo = 0, tarefa = null;
   let ativo = false;
   // camPos: posição da câmera; cen: centro da Terra; raio: raio da Terra
   function atualizar(camPos, cen, raio) {
@@ -176,5 +184,7 @@ ${BRUMA}gl_FragColor=vec4(c,1.);}` });
     if (!tarefa && tmp.copy(cLocal).sub(centro).lengthSq() > (RAIO * .22) ** 2) { centro.copy(cLocal); for (const g of todas) g.k = 0; tarefa = gerar(cLocal.x, cLocal.y, cLocal.z); }
     if (tarefa) { prazo = performance.now() + BUD; if (tarefa.next().done) tarefa = null; }
   }
-  return { atualizar, info: () => todas.map(g => g.k) };
+  // folhosas a menos de r da câmera (o: relativo ao centro da Terra), para as folhas soltas (vida.js)
+  function copasPerto(o, r) { const A = copas.m.instanceMatrix.array, C = copas.cor.array, l = []; for (let i = 0; i < copas.m.count && l.length < 160; i++) { const j = i * 16, x = A[j + 12] - CEN.x, y = A[j + 13] - CEN.y, z = A[j + 14] - CEN.z; if ((x - o.x) ** 2 + (y - o.y) ** 2 + (z - o.z) ** 2 < r * r) l.push({ x, y, z, e: Math.hypot(A[j], A[j + 1], A[j + 2]), r: C[i * 3], g: C[i * 3 + 1], b: C[i * 3 + 2] }); } return l; }
+  return { atualizar, copasPerto, sst, corChao, inclinacao, info: () => todas.map(g => g.k) };
 })();

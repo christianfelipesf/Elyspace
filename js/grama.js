@@ -1,0 +1,72 @@
+'use strict';
+/* ============================================================
+   MÓDULO: Grama — tufos em volta da nave, na Terra (ULTRA)
+   O chão é dividido em quadrados fixos (grade de faces de cubo, como a Paisagem). Cada quadrado perto da nave ocupa uma vaga
+   fixa no buffer: ao voar, só os quadrados novos são calculados e enviados. O vento e o sopro da nave são da placa.
+   ============================================================ */
+const Grama = (() => {
+  if (!Cena.ultra || Cena.coarse) return { atualizar() {}, info: () => 0 };
+  const { scene } = Cena, Q = 30, L = 23, POR = L * L, RAIO = 145, VAGAS = 106, N = VAGAS * POR, PLACA = 2.6; // Q: lado do quadrado; PLACA: ms por quadro para gerar
+  // tufo: 6 lâminas curvas de 2 trechos (18 triângulos)
+  const geo = new THREE.InstancedBufferGeometry(); {
+    const p = [], ix = []; let k = 0;
+    for (let i = 0; i < 6; i++) { const a = i * 2.4, r = .18 + (i % 3) * .3, bx = Math.cos(a) * r, bz = Math.sin(a) * r, dx = Math.cos(a * 1.7 + 1), dz = Math.sin(a * 1.7 + 1), w = .055, h = .75 + (i * .37 % 1) * .5, cv = .22 + (i % 2) * .16;
+      for (const [y, lw] of [[0, 1], [.5, .8]]) for (const s of [-1, 1]) p.push(bx + dx * w * lw * s - dz * cv * y * y, y * h, bz + dz * w * lw * s + dx * cv * y * y);
+      p.push(bx - dz * cv, h * .96, bz + dx * cv); ix.push(k, k + 1, k + 2, k + 1, k + 3, k + 2, k + 2, k + 3, k + 4); k += 5; }
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); geo.setIndex(ix);
+  }
+  const aP = new THREE.InstancedBufferAttribute(new Float32Array(N * 4), 4), aC = new THREE.InstancedBufferAttribute(new Float32Array(N * 4), 4);
+  for (const a of [aP, aC]) a.setUsage(THREE.DynamicDrawUsage); geo.setAttribute('aP', aP); geo.setAttribute('aC', aC); geo.instanceCount = N;
+  const uRel = { value: new THREE.Vector3() };
+  const mat = new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: { ...Vento.u, uRel, uSol: Planetas.uSol, uHaze: Planetas.uHaze, uHazeK: Planetas.uHazeK },
+    vertexShader: Vento.GLSL + `attribute vec4 aP,aC;uniform vec3 uRel;uniform vec4 uVN;varying vec3 vW,vC,vU;varying float vY,vB;
+void main(){vec3 up=normalize(aP.xyz),W0=aP.xyz+uRel;float d=length(W0),k=aP.w*(1.-smoothstep(${(RAIO * .55).toFixed(1)},${(RAIO * .97).toFixed(1)},d));
+if(k<.02){gl_Position=vec4(2.,2.,2.,1.);return;}
+vec3 a=normalize(cross(up,abs(up.y)<.9?vec3(0.,1.,0.):vec3(1.,0.,0.))),b=cross(up,a);float c=cos(aC.w),s=sin(aC.w);vec2 q=mat2(c,s,-s,c)*position.xz;
+float y=position.y*k,larg=1.+smoothstep(25.,120.,d)*2.2; // ao longe as lâminas engrossam (não somem em meio pixel)
+vec3 v=vento(aP.xyz,up);vec3 dn=aP.xyz-uVN.xyz;float al=dot(uVN.xyz-aP.xyz,up);dn-=up*dot(dn,up);float r=length(dn)+.01;
+v+=dn/r*uVN.w*exp(-r*.11)*smoothstep(26.,4.,al)*(1.2+.5*sin(uVT*19.-r*1.3)); // sopro da nave
+float m=length(v),t=position.y*position.y*k;v*=min(1.,1.15/max(m,.01));
+vW=W0+(a*q.x+b*q.y)*mix(1.,larg,.5)*k+up*(y-.08-dot(v,v)*t*.38)+v*t;vU=up;vY=position.y;vB=min(m,1.2);vC=aC.rgb;gl_Position=projectionMatrix*vec4(mat3(viewMatrix)*vW,1.);}`,
+    fragmentShader: `precision highp float;uniform vec3 uSol,uHaze;uniform float uHazeK;varying vec3 vW,vC,vU;varying float vY,vB;
+void main(){vec3 L=normalize(uSol),up=normalize(vU),V=normalize(-vW),N=up;float nlc=dot(up,L),night=1.-smoothstep(-.12,.2,nlc),dif=clamp((nlc+.08)/1.08,0.,1.);dif=mix(dif,smoothstep(0.,1.,dif),.35);
+vec3 col=vC*mix(.66,1.34,vY);col=mix(col,col*1.25+vec3(.05,.05,.01),vB*vY*.55); // pé escuro, ponta clara; a rajada deixa um brilho que corre
+vec3 c=col*(dif*1.12+.035)+col*vec3(.1,.19,.29)*night;c+=vC*vec3(1.1,1.,.35)*pow(max(dot(-V,L),0.),4.)*.55*vY*smoothstep(-.05,.15,nlc); // luz atravessando a folha
+float hz=clamp(1.-exp(-length(vW)*uHazeK),0.,1.);hz=max(hz,pow(1.-max(dot(up,V),0.),4.)*clamp(uHazeK*16000.,0.,1.)*.85*smoothstep(60.,700.,length(vW)));c=mix(c,uHaze,hz);gl_FragColor=vec4(c,1.);}` });
+  const malha = new THREE.Mesh(geo, mat); malha.frustumCulled = false; malha.visible = false; malha.layers.set(1); scene.add(malha);
+  Planetas.relCam(malha, uRel);
+  const hsh = (a, b, c, s) => { let n = Math.imul(a | 0, 374761393) + Math.imul(b | 0, 668265263) + Math.imul(c | 0, 1274126177) + Math.imul(s, 362437) | 0; n = Math.imul(n ^ (n >>> 13), 1274126177); return ((n ^ (n >>> 16)) >>> 0) / 4294967296; };
+  const vagas = new Map(), livres = [...Array(VAGAS).keys()], EIX = [[0, 1, 2], [1, 2, 0], [2, 0, 1]], p = [0, 0, 0], loc = new THREE.Vector3(); let fila = [], R = 1, ux = 1e9, uy = 0, uz = 0;
+  const ponto = (f, b, c) => { const [ia, ib, ic] = EIX[f >> 1], r2 = R * R - b * b - c * c; if (r2 <= 0) return false; const a = Math.sqrt(r2); if (a < Math.abs(b) || a < Math.abs(c)) return false; p[ia] = f & 1 ? -a : a; p[ib] = b; p[ic] = c; return true; };
+  function encher(v, f, i, j) {
+    const o = v * POR; let k = 0; const G = [], P = aP.array, C = aC.array;
+    for (let a = 0; a < 4; a++) for (let b = 0; b < 4; b++) { // solo em 16 pontos; dentro, interpola
+      if (!ponto(f, (i + a / 3) * Q, (j + b / 3) * Q)) { G.push([0, 1, 1, 0, 0]); continue; } const x = p[0] / R, y = p[1] / R, z = p[2] / R, c = Planetas.campoTerra(x, y, z);
+      const ok = c.v <= .03 || c.lago > -.02 || c.rio < .065 || c.cid > .16 || c.v > .4 ? 0 : 1; G.push([ok * (1 - Paisagem.sst(.07, .15, Paisagem.inclinacao(x, y, z))) * (1 - Paisagem.sst(.7, .78, Math.abs(y))), c.u, Math.abs(y), c.v, 0]); }
+    for (let a = 0; a < L; a++) for (let b = 0; b < L; b++) {
+      const h1 = hsh(i * L + a, j * L + b, f, 1), h2 = hsh(i * L + a, j * L + b, f, 2), h3 = hsh(i * L + a, j * L + b, f, 3), n = (o + k) * 4; k++; P[n + 3] = 0;
+      const fa = (a + h1) / L, fb = (b + h2) / L; if (!ponto(f, (i + fa) * Q, (j + fb) * Q)) continue;
+      const ga = fa * 3, gb = fb * 3, ia = Math.min(2, ga | 0), ib = Math.min(2, gb | 0), ta = ga - ia, tb = gb - ib, A = G[ia * 4 + ib], B = G[ia * 4 + 4 + ib], D = G[ia * 4 + 1 + ib], E = G[ia * 4 + 5 + ib];
+      const g = q => (A[q] * (1 - ta) + B[q] * ta) * (1 - tb) + (D[q] * (1 - ta) + E[q] * ta) * tb, x = p[0] / R, y = p[1] / R, z = p[2] / R;
+      const seco = g(1), mancha = Utils.vn(x * 260 + 11, z * 260 + y * 190), dens = g(0) * (1 - Paisagem.sst(.55, .8, seco) * .8) * (.5 + mancha); if (h3 > dens) continue;
+      const h = R + Planetas.alturaMalha(x, y, z), e = (.75 + h1 * .7) * (.7 + mancha * .8), ch = Paisagem.corChao(g(2), seco), t = .86 + h2 * .3, flor = h3 < .02 && seco < .5;
+      P[n] = x * h; P[n + 1] = y * h; P[n + 2] = z * h; P[n + 3] = e; C[n] = flor ? .95 : ch[0] * t; C[n + 1] = flor ? .82 : ch[1] * t; C[n + 2] = flor ? (h2 > .5 ? .25 : .85) : ch[2] * t * .9; C[n + 3] = h2 * 6.283;
+    }
+    for (const a of [aP, aC]) { a.addUpdateRange(o * 4, POR * 4); a.needsUpdate = true; }
+  }
+  aP.onUpload(() => aP.clearUpdateRanges()); aC.onUpload(() => aC.clearUpdateRanges());
+  function atualizar(camPos, cen, raio) {
+    R = raio; malha.position.copy(cen); loc.copy(camPos).sub(cen); const d = loc.length(), perto = d - R < 260; malha.visible = perto; if (!perto) return;
+    loc.multiplyScalar(R / d);
+    if ((loc.x - ux) ** 2 + (loc.y - uy) ** 2 + (loc.z - uz) ** 2 > 64) { // andou 8 u: refaz a lista
+      ux = loc.x; uy = loc.y; uz = loc.z; const quer = new Map(), c = [ux, uy, uz];
+      for (let f = 0; f < 6; f++) { const [ia, ib, ic] = EIX[f >> 1], sg = f & 1 ? -1 : 1; if (sg * c[ia] < R / Math.sqrt(3) - RAIO) continue;
+        for (let i = Math.floor((c[ib] - RAIO) / Q); i <= (c[ib] + RAIO) / Q; i++) for (let j = Math.floor((c[ic] - RAIO) / Q); j <= (c[ic] + RAIO) / Q; j++) {
+          if (!ponto(f, (i + .5) * Q, (j + .5) * Q)) continue; const q = (p[0] - ux) ** 2 + (p[1] - uy) ** 2 + (p[2] - uz) ** 2; if (q < (RAIO + Q * .3) ** 2) quer.set(f + ',' + i + ',' + j, [q, f, i, j]); } }
+      for (const [k, v] of vagas) if (!quer.has(k)) { vagas.delete(k); livres.push(v); }
+      fila = [...quer].filter(([k]) => !vagas.has(k)).sort((a, b) => b[1][0] - a[1][0]); // o mais perto sai primeiro (fim da lista)
+    }
+    const t0 = performance.now(); while (fila.length && livres.length && performance.now() - t0 < PLACA) { const [k, [, f, i, j]] = fila.pop(), v = livres.pop(); vagas.set(k, v); encher(v, f, i, j); }
+  }
+  return { atualizar, info: () => vagas.size + '/' + fila.length };
+})();

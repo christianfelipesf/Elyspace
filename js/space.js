@@ -32,11 +32,13 @@ float vn(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(h
 void main(){vec3 N=normalize(vP),V=normalize(-vW);float t=uT*.00003;
 float n=vn(N*5.+t)*.5+vn(N*14.-t*1.3)*.3+vn(N*45.+t*2.)*.2+vn(N*220.+t*3.)*.15;float mu=max(dot(N,V),0.);
 vec3 c=mix(vec3(1.,.28,.02),vec3(1.,.82,.3),smoothstep(.25,.85,n));c=mix(c,vec3(1.,.97,.8),smoothstep(.85,1.1,n)*.7);
-c=mix(c,vec3(.45,.1,0.),(1.-smoothstep(.2,.34,vn(N*7.+3.+t*.4)))*.55);c*=.6+.55*pow(mu,.45);gl_FragColor=vec4(c,1.);}` }));
+c=mix(c,vec3(.45,.1,0.),(1.-smoothstep(.2,.34,vn(N*7.+3.+t*.4)))*.55);c*=.6+.55*pow(mu,.45);${Sol.ERUPCAO.replace('normalize(uAtiv)', 'V')}gl_FragColor=vec4(c,1.);}` }));
   Relat.shader(solMesh.material, 'sol');
   solMesh.frustumCulled = false; solMesh.position.copy(solPos); Planetas.relCam(solMesh, solMesh.material.uniforms.uRel); // sem tremida longe da origem
   const solGlow = new THREE.Sprite(Relat.pronto(new THREE.SpriteMaterial({ map: discoSol([[0, 'rgba(255,230,160,.9)'], [.15, 'rgba(255,205,120,.35)'], [.5, 'rgba(255,170,80,.08)'], [1, 'rgba(255,150,60,0)']]), fog: false, depthWrite: false, blending: THREE.AdditiveBlending })));
   
+
+  const solCoroa = Sol.criar(RSOL); if (solCoroa) scene.add(solCoroa);
 
   // Estrelas: camada densa que aparece à noite e domina no espaço
   const NE = Cena.ultra ? 2600 : 1200, posE = new Float32Array(NE * 3);
@@ -74,6 +76,7 @@ gl_FragColor=vec4(c,uA*(1.-smoothstep(-.03,-.3,x)));}` }));
   const nuvensQ = q => { imN.count = Math.max(200, Math.floor(nuvensMax * q)); }; // menos nuvens quando o FPS cai
   // Sem planetas falsos no céu: todos os planetas do jogo são reais,
   // orbitam de verdade e podem ser visitados com a dobra espacial.
+  if (Cena.ultra) { terra.renderOrder = -50; solGlow.renderOrder = -80; } // ordem: céu, clarão do Sol, Terra, nuvens volumétricas (-40), o resto
   scene.add(domo, solGlow, solMesh, estrelas, terra, brilho, nuvens);
 
   const raio = new THREE.Line(new THREE.BufferGeometry(),
@@ -104,7 +107,7 @@ gl_FragColor=vec4(c,uA*(1.-smoothstep(-.03,-.3,x)));}` }));
     if (proxClima <= 0) { climaT = climaT > 0 ? 0 : .4 + Math.random() * .6; proxClima = 40 + Math.random() * 60; }
     climaA += (climaT - climaA) * Math.min(1, .4 * dt);
     const sa = Math.sin(hora), cp = cam.position, sd = sdT.copy(S0).applyQuaternion(qDia);
-    solPrev.copy(solPos); solPos.copy(CEN).addScaledVector(sd, DSOL); if (dt > 0) solV.copy(solPos).sub(solPrev).multiplyScalar(1 / dt); solMesh.position.copy(solPos);
+    solPrev.copy(solPos); solPos.copy(CEN).addScaledVector(sd, DSOL); if (dt > 0) solV.copy(solPos).sub(solPrev).multiplyScalar(1 / dt); solMesh.position.copy(solPos); if (solCoroa) solCoroa.position.copy(solPos);
     const sdc = sdcT.copy(solPos).sub(cp).normalize(), dSol = cp.distanceTo(solPos); // direção do Sol vista de onde você está
     // Céu depende do corpo mais próximo: densidade do ar (rho) e posição do sol no local
     const atm = corpo ? Utils.clamp(corpo.rho * 1.5, 0, 1) : 0, espacial = 1 - atm, noTerra = corpo && corpo.terra ? 1 : 0;
@@ -141,7 +144,7 @@ gl_FragColor=vec4(c,uA*(1.-smoothstep(-.03,-.3,x)));}` }));
     Planetas.uSol.value.copy(sd); Planetas.uT.value = t;
     terra.position.set(0, Mundo_Gen.SEA * Mundo_Gen.B - R, 0);
     brilho.position.copy(terra.position); nuvens.position.copy(terra.position); nuvens.rotation.y += dt * .004;
-    nuvens.visible = cam.position.distanceTo(terra.position) < Config.terraR * 14; // longe da Terra as nuvens nem entram no desenho
+    nuvens.visible = !Nuvens.ativa && cam.position.distanceTo(terra.position) < Config.terraR * 14; // longe da Terra as nuvens nem entram no desenho
     nuvensMat.uniforms.uMaxD.value = scene.fog.far * 1.05;
     const alvoClima = climaA * noTerra * (1 - Utils.suave(250, 700, pyM));
     const fria = Utils.vn(cp.x * .003 + 300, cp.z * .003 + 300) - pyM / 900 < .3;

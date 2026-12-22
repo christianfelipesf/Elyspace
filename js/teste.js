@@ -39,6 +39,9 @@ const Teste = (() => {
     ['chovendo', '', () => { Espaco.forcarClima(1, false); return () => Espaco.forcarClima(null); }, 1800],
     ['tempestade sem as gotas', '', () => { Espaco.forcarClima(1, false); const v = some(o => o === Clima.chuva); return () => { v(); Espaco.forcarClima(null); }; }, 1800],
     ['nevando', '', () => { Espaco.forcarClima(1, true); return () => Espaco.forcarClima(null); }, 1800],
+    ['sem path tracing', '', () => Traco.pode ? Traco.testar(false) : null],
+    ['sem nuvens volumétricas', '', () => Nuvens.testar(false)],
+    ['sem grama, folhas e pássaros', '', () => some(o => o.material && o.material.uniforms && o.material.uniforms.uVN)],
     ['sem som', '', () => { seguro(() => AudioFX.pausar(true)); return () => seguro(() => AudioFX.pausar(false)); }],
   ];
   const quadro = () => new Promise(ok => requestAnimationFrame(ok));
@@ -71,7 +74,7 @@ const Teste = (() => {
       const k = (o.type) + ' ' + mats(o).map(m => m.type + (m.transparent ? '+transp' : '') + (m.blending === 2 ? '+soma' : '')).join() + (o.name ? ' ' + o.name : ''); const x = L[k] || (L[k] = { objetos: 0, instancias: 0, ktri: 0 }); x.objetos++; x.instancias += n; x.ktri += o.isMesh || o.isSprite ? v * n / 3000 : 0; });
     return Object.entries(L).map(([tipo, x]) => ({ tipo, ...x, ktri: r1(x.ktri) })).sort((a, b) => b.ktri - a.ktri);
   }
-  const guardado = () => { const o = {}; for (const k of ['elyGrafico', 'elyRes', 'elyAutoNivel', 'elyResInutil', 'elyBoot', 'elyDebug']) o[k] = seguro(() => localStorage.getItem(k), ''); return o; };
+  const guardado = () => { const o = {}; for (const k of ['elyGrafico', 'elyRes', 'elyRaios', 'elyAutoNivel', 'elyResInutil', 'elyBoot', 'elyDebug']) o[k] = seguro(() => localStorage.getItem(k), ''); return o; };
 
   function painel() {
     const el = document.createElement('div'); el.id = 'teste'; el.innerHTML = '<b></b><i><u></u></i><button class="tbtn">Cancelar</button>'; document.documentElement.appendChild(el);
@@ -104,7 +107,7 @@ const Teste = (() => {
       }
       P.passo('Medindo o tempo de cada módulo…', .95); Debug.ligar(true); st.textContent = '#dbg{display:none!important}'; const fim = await medir(3500);
       const base = Math.min(...R[0].map(x => x.fps)), resumo = PARTES.map((p, i) => ({ parte: p[0], fps: R[i].map(x => x.fps), medianaMs: R[i].map(x => x.medianaMs), jsMs: R[i].map(x => x.jsMs) }));
-      dados = { tipo: 'elyspace-teste', versao: 2, comoLer: 'resumo = cada parte desligada, medida 2 vezes em ordens opostas; compare o FPS com "tudo ligado". Se subir nas duas, aquela parte pesa. jsMs alto = processador; jsMs baixo com quadro longo = placa de vídeo ou navegador.', quando: new Date().toISOString(), completo: !parar, interrompidoEmSegundoPlano: fundo, grafico: { nivel: Cena.nivel, modo: Cena.modo, prMax: Cena.prMax, resolucaoFixa: Cena.resFixa, vigiaAliviou: Vigia.alivio }, aparelho: disp, guardado: guardado(), resumo, menorFpsTudoLigado: base, vooInicio: inicio, vooFimComModulos: fim, partes: PARTES.map((p, i) => ({ parte: p[0], medidas: R[i] })), travadasMs: (PerformanceObserver.supportedEntryTypes || []).includes('longtask') ? longas : 'este navegador não informa (veja piorMs)', camadasHUD: cam, cena: inv, memoria: { ...ren.info.memory, programas: ren.info.programs.length, heapMB: performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1048576) : null }, relatorioAntes: antes, relatorioDepois: seguro(() => JSON.parse(Debug.relatorio())) };
+      dados = { tipo: 'elyspace-teste', versao: 2, comoLer: 'resumo = cada parte desligada, medida 2 vezes em ordens opostas; compare o FPS com "tudo ligado". Se subir nas duas, aquela parte pesa. jsMs alto = processador; jsMs baixo com quadro longo = placa de vídeo ou navegador.', quando: new Date().toISOString(), completo: !parar, interrompidoEmSegundoPlano: fundo, grafico: { nivel: Cena.nivel, modo: Cena.modo, prMax: Cena.prMax, resolucaoFixa: Cena.resFixa, pathTracing: Traco.ligado, vigiaAliviou: Vigia.alivio }, aparelho: disp, guardado: guardado(), resumo, menorFpsTudoLigado: base, vooInicio: inicio, vooFimComModulos: fim, partes: PARTES.map((p, i) => ({ parte: p[0], medidas: R[i] })), travadasMs: (PerformanceObserver.supportedEntryTypes || []).includes('longtask') ? longas : 'este navegador não informa (veja piorMs)', camadasHUD: cam, cena: inv, memoria: { ...ren.info.memory, programas: ren.info.programs.length, heapMB: performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1048576) : null }, relatorioAntes: antes, relatorioDepois: seguro(() => JSON.parse(Debug.relatorio())) };
     } catch (e) { Debug.er('teste: ' + e.message); dados = { tipo: 'elyspace-teste', erro: e.message, pilha: String(e.stack).slice(0, 800), relatorio: seguro(() => Debug.relatorio()) }; }
     finally { if (desfaz) seguro(desfaz); st.remove(); ganchos(false); Debug.ligar(ligado); if (obs) obs.disconnect(); document.removeEventListener('visibilitychange', esc); if (ren.getPixelRatio() !== pr0) ren.setPixelRatio(pr0); Debug.controle.terminar(); Debug.testando = false; rodando = false; }
     if (parar && !fundo) P.el.remove(); else entregar(dados, P.el); // cancelado pelo botão: não baixa nada

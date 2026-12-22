@@ -111,6 +111,7 @@ vec3 c=col*k;float m=max(c.r,max(c.g,c.b));return c*min(pow(vRelD,3.),1./max(m,1
     mat.customProgramCacheKey = () => 'relat'; mat.needsUpdate = true; return mat;
   }
   function definir(beta, dir) { uB.value = beta; if (dir) uN.value.copy(dir); }
+  const beta = () => uB.value;
   function camara(cam) { uV.value.copy(uN.value).transformDirection(cam.matrixWorldInverse); } // chamar logo antes de desenhar
   // mesma aberração em JS (marcadores do HUD acompanham onde o objeto APARECE): p em mundo, muda no lugar
   const _d = new THREE.Vector3(), _t = new THREE.Vector3();
@@ -121,7 +122,7 @@ vec3 c=col*k;float m=max(c.r,max(c.g,c.b));return c*min(pow(vRelD,3.),1./max(m,1
     const c2 = (c + b) / (1 + b * c), s2 = Math.sqrt(Math.max(0, 1 - c2 * c2));
     return p.copy(camPos).addScaledVector(n, c2 * R).addScaledVector(_t, s2 * R);
   }
-  return { shader, pronto, definir, camara, aberrar, uB, uN };
+  return { beta, shader, pronto, definir, camara, aberrar, uB, uN };
 })();
 
 // Cintilação: dentro de uma atmosfera, a turbulência do ar faz cada estrela piscar de leve (no vácuo ficam paradas).
