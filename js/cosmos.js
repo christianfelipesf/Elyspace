@@ -165,7 +165,7 @@ const Cosmos = (() => {
     const pts = new THREE.Points(geo, new THREE.PointsMaterial({
       size: tamanho, sizeAttenuation: false, vertexColors: true,
       transparent: true, opacity: 0, fog: false, depthWrite: false }));
-    pts.frustumCulled = false; Relat.pronto(pts.material); Cintila.em(pts.material);
+    pts.frustumCulled = false; pts.renderOrder = -90; Relat.pronto(pts.material); Cintila.em(pts.material);
     ceuProfundo.add(pts); camadasEstrelas.push(pts);
   }
   const kE = Cena.ultra ? 1 : 0; // ultra: céu bem mais rico (estrelas fracas e Via Láctea mais densa)

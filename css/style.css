@@ -68,7 +68,7 @@ canvas{display:block}
 @media (max-width:640px){#hudL{width:auto;max-width:47vw}#hudR{width:auto;max-width:40vw}#tempo{top:calc(env(safe-area-inset-top,0px) + 10px)}}
 @media (max-height:480px){#tc{bottom:calc(env(safe-area-inset-bottom,0px) + 8px)}#b{width:60px;height:60px;bottom:calc(env(safe-area-inset-bottom,0px) + 10px)}#tempo{top:calc(env(safe-area-inset-top,0px) + 8px)}}
 #quick{position:fixed;right:14px;bottom:14px;display:flex;gap:8px;z-index:4}
-#quick .tbtn{border:1px solid #ffffff44;border-radius:999px;background:#071126b8;color:#fff;padding:9px 13px;font-size:13px;backdrop-filter:blur(8px)}
+#quick .tbtn{border:1px solid #ffffff44;border-radius:999px;background:#071126cc;color:#fff;padding:9px 13px;font-size:13px}
 #quick .tbtn.on,#tc .tbtn.on{border-color:#44ddff;background:#0b6a8888;box-shadow:0 0 14px #44ddff55}
 #quick span{margin-left:5px;font-size:11px;letter-spacing:.03em}
 body.clean #hud,body.clean #tempo,body.clean #boost,body.clean #ar,body.clean #feed,body.clean #rank,body.clean #target-marker{display:none!important}
@@ -170,17 +170,8 @@ body.cena > *:not(canvas):not(#cenaUI):not(#flash):not(script){opacity:0!importa
 
 /* efeito Doppler na dobra: azul no centro (à frente), vermelho nas bordas (atrás) */
 #dopp{position:fixed;inset:0;pointer-events:none;z-index:2;opacity:0;mix-blend-mode:screen;background:radial-gradient(ellipse at center,rgba(110,170,255,.35) 0%,rgba(110,170,255,.14) 22%,rgba(0,0,0,0) 52%,rgba(255,80,50,.12) 85%,rgba(255,70,40,.28) 100%)}
-
-/* ===== MODO RETRÔ: HUD em estilo pixel art ===== */
-body.retro,body.retro *{font-family:"Courier New",ui-monospace,Menlo,Consolas,monospace !important;-webkit-font-smoothing:none;font-smooth:never;text-rendering:optimizeSpeed;letter-spacing:0}
-body.retro *{border-radius:0 !important;backdrop-filter:none !important;-webkit-backdrop-filter:none !important;text-shadow:1px 1px 0 #000 !important}
-body.retro #hud>div,body.retro #rank,body.retro #boost,body.retro #alerta,body.retro #cfg,body.retro .fchip,body.retro .rmk b,body.retro #tempo,body.retro #pausa>*{background:#0a1024 !important;border:2px solid #cfe4ff !important;box-shadow:3px 3px 0 #000 !important}
-body.retro .rmk i{background:#0a1024 !important;border:2px solid var(--c) !important;box-shadow:2px 2px 0 #000 !important}
-body.retro .rmk b{border-color:var(--c) !important}
-body.retro .tbtn,body.retro button{border:2px solid #cfe4ff !important;background:#16264d !important;box-shadow:2px 2px 0 #000 !important;font-weight:700}
-body.retro .tbtn:active,body.retro button:active{box-shadow:none !important;transform:translate(2px,2px)}
-body.retro #alerta.n0{border-color:#51ff9a !important}
-body.retro #alerta.n1{border-color:#ffb040 !important}
-body.retro #alerta.n2{border-color:#ff5a4a !important;animation:alPisca .5s steps(2) infinite}
-body.retro #hud .n{font-weight:700}
-body.retro #radar,body.retro #hud{image-rendering:pixelated}
+@media (pointer:coarse){#dopp{mix-blend-mode:normal}} /* celular: a mistura 'screen' em tela cheia obriga o navegador a recompor tudo a cada quadro */
+#vigia{color:#fff;font:400 13px system-ui,sans-serif;position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;background:#000a;padding:16px}
+#vigia .vcx{max-width:340px;padding:18px;border-radius:16px;border:1px solid #44ddff66;background:#071126;text-align:center;display:flex;flex-direction:column;gap:10px}
+#vigia b{font-size:16px}#vigia p{margin:0;font-size:13px;opacity:.85}
+#vigia .tbtn{padding:12px;border-radius:12px;border:1px solid #ffffff44;background:#ffffff12;font-size:14px;cursor:pointer}#vigia .sim{background:#0b6a88;border-color:#44ddff;font-weight:700}

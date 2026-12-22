@@ -46,7 +46,9 @@ const Reflexo = (() => {
     camC.position.copy(p); camC.updateMatrixWorld(true);
     const vis = esconder ? esconder.map(o => { const v = o.visible; o.visible = false; return v; }) : null;
     const rt0 = ren.getRenderTarget();
-    ren.setRenderTarget(rtC, face); ren.render(scene, camC.children[face]); ren.setRenderTarget(rt0);
+    Planetas.recortar(Espaco.terra, camC.children[face]);
+    const au = scene.matrixWorldAutoUpdate; scene.matrixWorldAutoUpdate = false; // as posições do quadro anterior bastam para um reflexo borrado
+    ren.setRenderTarget(rtC, face); ren.render(scene, camC.children[face]); ren.setRenderTarget(rt0); scene.matrixWorldAutoUpdate = au;
     if (esconder) esconder.forEach((o, i) => { o.visible = vis[i]; });
     face = (face + 1) % 6; if (face === 0 && !cheio) { cheio = true; aplicar(rtC.texture); }
   }
