@@ -41,6 +41,7 @@ const Teste = (() => {
     ['nevando', '', () => { Espaco.forcarClima(1, true); return () => Espaco.forcarClima(null); }, 1800],
     ['sem path tracing', '', () => Traco.pode ? Traco.testar(false) : null],
     ['sem nuvens volumétricas', '', () => Nuvens.testar(false)],
+    ['sem luz emitida', '', () => Traco.pode ? Emissao.testar(false) : null],
     ['sem câmera realista', '', () => Brilho.cam ? Brilho.cam(false) : null],
     ['sem texturas fotográficas', '', () => Pbr.testar ? Pbr.testar() : null],
     ['sem grama, folhas e pássaros', '', () => some(o => o.material && o.material.uniforms && o.material.uniforms.uVN)],
