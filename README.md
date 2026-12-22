@@ -201,7 +201,7 @@ A intensidade segue o ar RELATIVO de cada mundo (some ao subir) e tudo desliga n
 
 ## Gráficos ULTRA (PC forte) — `js/scene.js`, `js/brilho.js`
 Liga sozinho em PC com 8+ núcleos, WebGL2 e placa de vídeo que não seja de software ou integrada básica. Para forçar, use `?q=ultra` no endereço; para desligar, `?q=normal`.
-- **Resolução**: até 2× (supersampling mesmo numa tela comum). A resolução adaptativa continua descendo se o quadro passar de 24 ms.
+- **Resolução**: até 2× (supersampling mesmo numa tela comum). A resolução adaptativa continua descendo se o quadro passar de 24 ms. No PC ela sobe em passos de 0,25 enquanto o jogo estiver na taxa da tela (60 Hz incluído) e volta atrás se o passo custar FPS.
 - **Filtro de textura** no máximo da placa (casco, anéis de Saturno, luas).
 - **Céu**: ~10 mil estrelas (antes ~3 mil) e Via Láctea mais densa.
 - **Paisagem**: árvores, rochas e prédios até 2.300 de distância (antes 1.500), com o dobro da quantidade.
