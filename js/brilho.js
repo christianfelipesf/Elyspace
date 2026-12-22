@@ -28,16 +28,32 @@ float ru(vec2 p){return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715)))
 void main(){vec2 d=(uS-vUv)*.92/20.,p=vUv+d*ru(gl_FragCoord.xy);vec3 s=vec3(0.);float w=1.;
 for(int i=0;i<20;i++){vec2 e=p-uS;e.x*=uAsp;s+=texture2D(t,p).rgb*w*smoothstep(.3,.02,length(e));p+=d;w*=.96;}
 gl_FragColor=vec4(s/20.,1.);}`, { t: { value: null }, uS: { value: new THREE.Vector2() }, uAsp: { value: 1 } });
-  const soma = mk('uniform sampler2D tC,tB,tE,tR;uniform vec2 uS;uniform float uR,uG,uK,uOnda,uT,uLr,uLk,uAsp;uniform vec2 uLc;varying vec2 vUv;void main(){vec2 uv=vUv+uOnda*.0035*vec2(sin(vUv.y*70.+uT*9.)+.5*sin(vUv.y*23.-uT*5.),cos(vUv.x*60.+uT*7.));'+
+  // CÂMERA REALISTA (botão na pausa): exposição que se adapta à luz, curva e cores de filme, rastro de movimento, grão e lente.
+  let camera = true; try { camera = localStorage.getItem('elyCam') !== '0'; } catch (_) {}
+  const rtX = [0, 1].map(() => new THREE.WebGLRenderTarget(1, 1, Object.assign({ depthBuffer: false }, opt))); let vx = 0, tAnt = 0, corpoAnt = null;
+  const mVA = new THREE.Matrix4(), mVN = new THREE.Matrix4();
+  // luz média da imagem (96 pontos, o centro pesa mais) num pixel só, que segue devagar a do quadro anterior
+  const medir = mk(`uniform sampler2D t,tX;uniform float uA;void main(){float s=0.,w=0.;for(int y=0;y<8;y++)for(int x=0;x<12;x++){vec2 u=(vec2(float(x),float(y))+.5)/vec2(12.,8.),q=u-.5;float k=1.2-dot(q,q)*1.6;
+float l=clamp(dot(texture2D(t,u).rgb,vec3(.2126,.7152,.0722)),.001,1.3);s+=log(l+.02)*k;w+=k;}float n=exp(s/w),a=texture2D(tX,vec2(.5)).r;gl_FragColor=vec4(a>0.&&a<9.?mix(a,n,uA):n,0.,0.,1.);}`, { t: { value: null }, tX: { value: null }, uA: { value: 1 } });
+  const FILME = `if(uCam>.5){float lm=texture2D(tX,vec2(.5)).r,ex=mix(1.,clamp(pow(.4/max(lm,.02),.36),.82,1.3),smoothstep(.04,.12,lm));
+float gv=max(0.,c.g-max(c.r,c.b));c+=vec3(.34,-.16,.1)*gv; // verdes de folha de verdade: menos néon, puxando para o oliva
+c=pow(max(c,vec3(0.)),vec3(2.2))*ex*ex*1.45;c=c*(2.51*c+.03)/(c*(2.43*c+.59)+.14)*1.02;c=pow(clamp(c,0.,1.),vec3(1./2.2)); // curva de filme: sombra com detalhe, branco que não estoura
+float l=dot(c,vec3(.2126,.7152,.0722));c=mix(vec3(l),c,1.06-.22*smoothstep(.75,1.,l));c*=mix(vec3(.965,1.,1.035),vec3(1.025,1.,.965),smoothstep(.1,.75,l)); // sombras frias, luzes quentes
+vec2 q=vUv-.5;q.x*=min(uAsp,1.8)*.75;float r2=dot(q,q);c*=1./(1.+r2*r2*.9+r2*.15);
+vec3 gp=fract(vec3(gl_FragCoord.xyx)*.1031+fract(uT*7.13));gp+=dot(gp,gp.yzx+33.33);c+=(fract((gp.x+gp.y)*gp.z)-.5)*.022*(1.-.6*l);}else{`;
+  const RASTRO = `if(uMv>0.){float d0=texture2D(tD,uv).r,z=min(uP.z/max(1.-d0*(1.-uP.z/uP.w),uP.z*1e-6),3e4);if(z>32.){vec3 pv=vec3((uv*2.-1.)*uP.xy*z,-z),pa=(uAnt*vec4(pv,1.)).xyz;if(pa.z<-1.){vec2 v=(pa.xy/(-pa.z*uP.xy)*.5+.5-uv)*uMv;float m=length(v);v*=min(1.,.022/max(m,1e-5));
+if(m>.0006){float ji=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))-.5,w=1.;for(int i=0;i<8;i++){vec2 u=uv+v*((float(i)+.5+ji)/8.-.5);float du=texture2D(tD,u).r;if(uP.z/max(1.-du*(1.-uP.z/uP.w),uP.z*1e-6)<32.)continue;c+=texture2D(tC,u).rgb;w+=1.;}c/=w;}}}}
+if(uCam>.5){vec2 q=uv-.5,k=q*dot(q,q)*.006;c.r+=texture2D(tC,uv+k).r-texture2D(tC,uv).r;c.b+=texture2D(tC,uv-k).b-texture2D(tC,uv).b;}`; // a nave (perto) fica nítida; as cores se separam um nada nos cantos
+  const soma = mk('precision highp float;uniform sampler2D tD,tX;uniform float uCam,uMv;uniform vec4 uP;uniform mat4 uAnt;uniform sampler2D tC,tB,tE,tR;uniform vec2 uS;uniform float uR,uG,uK,uOnda,uT,uLr,uLk,uAsp;uniform vec2 uLc;varying vec2 vUv;void main(){vec2 uv=vUv+uOnda*.0035*vec2(sin(vUv.y*70.+uT*9.)+.5*sin(vUv.y*23.-uT*5.),cos(vUv.x*60.+uT*7.));'+
     'if(uLk>0.){vec2 d=uv-uLc;d.x*=uAsp;float r=length(d)+1e-5,w=uLr*.22,g=exp(-(r-uLr)*(r-uLr)/(w*w));uv-=d/r*vec2(1./uAsp,1.)*g*w*.55*uLk;}'+
-    'vec3 c=texture2D(tC,uv).rgb,b=texture2D(tB,uv).rgb+texture2D(tE,uv).rgb*.22;c=max(c,vec3(0.));c=min(c,vec3(8.));c*=1.6/max(1.6,max(c.r,max(c.g,c.b)));float cl=clamp(dot(c,vec3(.2126,.7152,.0722)),0.,1.);c+=b*uK*(1.-cl*.7);if(uR>0.)c+=min(texture2D(tR,uv).rgb,vec3(.5))*vec3(1.,.9,.74)*uR*(1.-cl);'+
+    'vec3 c=texture2D(tC,uv).rgb;' + RASTRO + 'vec3 b=texture2D(tB,uv).rgb+texture2D(tE,uv).rgb*.22;c=max(c,vec3(0.));c=min(c,vec3(8.));c*=1.6/max(1.6,max(c.r,max(c.g,c.b)));float cl=clamp(dot(c,vec3(.2126,.7152,.0722)),0.,1.);c+=b*uK*(1.-cl*.7);if(uR>0.)c+=min(texture2D(tR,uv).rgb,vec3(.5))*vec3(1.,.9,.74)*uR*(1.-cl);'+
     'if(uG>0.){vec2 e=vUv-uS;e.x*=uAsp;float r=length(e),an=atan(e.y,e.x);' + // Sol visível: clarão, estrela de 6 pontas e dois reflexos de lente
     'float g=exp(-r*46.)*1.5+exp(-r*9.)*.26+pow(abs(cos(an*3.)),90.)*exp(-r*11.)*.42+exp(-abs(e.y)*210.)*exp(-abs(e.x)*3.6)*.3;' +
     'vec2 m=.5-uS,g1=vUv-(uS+m*1.45),g2=vUv-(uS+m*2.1);g1.x*=uAsp;g2.x*=uAsp;' +
     'vec3 lz=vec3(1.,.9,.72)*g+vec3(.25,.6,1.)*(1.-smoothstep(0.,.035,abs(length(g1)-.05)))*.035+vec3(1.,.55,.3)*(1.-smoothstep(0.,.09,length(g2)))*.05;c+=lz*uG*(1.-cl*.75);}' +
-    'vec3 x=max(c-.84,vec3(0.));c=min(c,vec3(.84))+.16*(1.-exp(-x*13.));c=mix(c,c*c*(3.-2.*c),.16);' + // brancos: chegam a 1 devagar, sem mancha chapada
-    'float l=dot(c,vec3(.2126,.7152,.0722));c=mix(vec3(l),c,1.12);vec2 q=vUv-.5;c*=1.-.16*smoothstep(.35,.85,length(q)*1.15);' +
-    'c+=(fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))-.5)/255.;gl_FragColor=vec4(c,1.);}', { tC: { value: null }, tB: { value: null }, tE: { value: null }, tR: { value: null }, uR: { value: 0 }, uG: { value: 0 }, uS: { value: new THREE.Vector2() }, uK: { value: .5 }, uOnda: { value: 0 }, uT: { value: 0 }, uLc: { value: new THREE.Vector2() }, uLr: { value: 0 }, uLk: { value: 0 }, uAsp: { value: 1 } }); // uL*: lente da bolha de dobra · uOnda: ar tremendo de calor perto do Sol
+    FILME + 'vec3 x=max(c-.84,vec3(0.));c=min(c,vec3(.84))+.16*(1.-exp(-x*13.));c=mix(c,c*c*(3.-2.*c),.16);' + // brancos: chegam a 1 devagar, sem mancha chapada
+    'float l=dot(c,vec3(.2126,.7152,.0722));c=mix(vec3(l),c,1.12);vec2 q=vUv-.5;c*=1.-.16*smoothstep(.35,.85,length(q)*1.15);}' +
+    'c+=(fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))-.5)/255.;gl_FragColor=vec4(c,1.);}', { tD: { value: null }, tX: { value: null }, uCam: { value: 0 }, uMv: { value: 0 }, uP: { value: new THREE.Vector4() }, uAnt: { value: new THREE.Matrix4() }, tC: { value: null }, tB: { value: null }, tE: { value: null }, tR: { value: null }, uR: { value: 0 }, uG: { value: 0 }, uS: { value: new THREE.Vector2() }, uK: { value: .5 }, uOnda: { value: 0 }, uT: { value: 0 }, uLc: { value: new THREE.Vector2() }, uLr: { value: 0 }, uLk: { value: 0 }, uAsp: { value: 1 } }); // uL*: lente da bolha de dobra · uOnda: ar tremendo de calor perto do Sol
   const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), claro); quad.frustumCulled = false;
   const cq = new THREE.Scene(); cq.add(quad); const camQ = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
   const passo = (m, alvo) => { quad.material = m; ren.setRenderTarget(alvo); ren.render(cq, camQ); };
@@ -61,6 +77,14 @@ gl_FragColor=vec4(s/20.,1.);}`, { t: { value: null }, uS: { value: new THREE.Vec
     }
     if (solK > .01 || !pronto) { pronto = true; /* 1º quadro: compila já, para não engasgar quando o Sol aparecer */ raios.uniforms.t.value = rtB.texture; raios.uniforms.uAsp.value = sz.x / sz.y; passo(raios, rtC); // desfoca um pouco: some o pontilhado das amostras
       borra.uniforms.t.value = rtC.texture; borra.uniforms.uD.value.set(1.5 / bw, 0); passo(borra, rtR); borra.uniforms.t.value = rtR.texture; borra.uniforms.uD.value.set(0, 1.5 / bh); passo(borra, rtC); }
+    const S = soma.uniforms, ag = performance.now(), dq = ag - tAnt; tAnt = ag; S.uCam.value = camera ? 1 : 0; S.uMv.value = 0;
+    if (camera) {
+      medir.uniforms.t.value = cor; medir.uniforms.tX.value = rtX[vx].texture; medir.uniforms.uA.value = 1 - Math.exp(-Math.min(dq, 200) * .0016); passo(medir, rtX[1 - vx]); vx = 1 - vx; S.tX.value = rtX[vx].texture;
+      if (Traco.pode) { // rastro: onde cada ponto estava no quadro anterior (preso ao planeta mais próximo); obturador de 1/120 s
+        const m = Traco.corpo(), e = cam.projectionMatrix.elements; mVN.copy(cam.matrixWorldInverse); if (m) mVN.multiply(m.matrixWorld);
+        S.uAnt.value.copy(mVN).invert().premultiply(mVA); mVA.copy(mVN); if (m !== undefined && m === corpoAnt && dq < 120) S.uMv.value = Math.min(.8, 8.3 / Math.max(dq, 1)); corpoAnt = m;
+        S.tD.value = rtA.depthTexture; S.uP.value.set(1 / e[0], 1 / e[5], cam.near, cam.far); }
+    }
     soma.uniforms.tE.value = rtE.texture; soma.uniforms.tR.value = rtC.texture; soma.uniforms.uR.value = solK > .01 ? solK * (.35 + forca * 1.1) : 0;
     soma.uniforms.tC.value = cor; soma.uniforms.tB.value = rtB.texture; soma.uniforms.uK.value = forca; soma.uniforms.uT.value = performance.now() * .001; soma.uniforms.uAsp.value = sz.x / sz.y; passo(soma, null); ren.info.autoReset = ar;
   }
@@ -72,7 +96,8 @@ gl_FragColor=vec4(s/20.,1.);}`, { t: { value: null }, uS: { value: new THREE.Vec
     // lente da bolha de dobra: centro (0..1 na tela), raio (fração da altura) e força; a parede entorta o que está atrás
     lente(x, y, r, k) { soma.uniforms.uLc.value.set(x, y); soma.uniforms.uLr.value = r; soma.uniforms.uLk.value = r > 0 ? k : 0; },
     sol(x, y, k) { solK = k; soma.uniforms.uS.value.set(x, y); soma.uniforms.uG.value = k * (.25 + 1.5 * Math.max(0, forca - .2)); raios.uniforms.uS.value.set(x, y); }, // Sol na tela (0..1) e força dos raios
-    get ligado() { return ligado; },
+    get ligado() { return ligado; }, get camera() { return camera && ligado; },
+    cam(v) { const a = camera; if (v === undefined) return camera; camera = v; return () => { camera = a; }; },
     // ms: tempo médio do quadro. Lento por 4 s seguidos (já na resolução mínima do ultra) → desliga o brilho de vez
     quadro(dt, ms) { if (!ligado) return; if (Traco.quadro(dt, ms)) { pesou = 6; lentoT = 0; Boosts.mostrar('path tracing desligado: estava pesando'); } if (Debug.testando) return; if ((pesou -= dt) > 0) return; lentoT = ms > 22 ? lentoT + dt : Math.max(0, lentoT - dt * 2); if (lentoT > 4) { lentoT = 0; pesou = 6; if (!Nuvens.desligar()) desligar(); } },
   };
