@@ -49,7 +49,7 @@ if(uK<.5){
    float dv=CRU==1?vn(Pw*.011)*.85+.075:vn(Pw*.011)*.55+vn(Pw*.043)*.3+(perto>0.?vn(Pw*.17)*.15*perto:0.);
    float seco=smoothstep(.45,.72,vQ.x),slope=1.-dot(Nm,N);
    vec3 trop=vec3(.12,.4,.14),temp=vec3(.3,.54,.2),tai=vec3(.15,.32,.2),tun=vec3(.5,.5,.4),sav=vec3(.64,.6,.3),des=vec3(.88,.73,.46);
-   vec3 verde=mix(trop,temp,smoothstep(.12,.42,lat));verde=mix(verde,tai,smoothstep(.5,.64,lat));verde=mix(verde,tun,smoothstep(.66,.78,lat));
+   vec3 verde=mix(trop,temp,smoothstep(.12,.42,lat));verde=mix(verde,tai,smoothstep(.5,.64,lat));verde=mix(verde,tun,smoothstep(.66,.78,lat));if(ULT==1)verde=mix(verde,dot(verde,vec3(.4))*vec3(1.15,1.12,.62),.3);
    vec3 arido=mix(des,sav,smoothstep(.32,.52,lat));arido=mix(arido,tun,smoothstep(.6,.74,lat));
    // DETALHE DE PERTO (textura procedural em 3D sobre a posição REAL do relevo, sem esticar nas encostas):
    // grama com manchas e grão, rocha com estratos, fendas, tons ocre e líquen; o relevo fino entra na luz.
@@ -116,10 +116,10 @@ c=mix(c,(uAtm*.55+vec3(.25,.3,.35))*(dif*.9+.05),fres*.55); // reflexo do céu n
 c+=spec*(pow(max(dot(reflect(-L,Nm),V),0.),60.)*.9+pow(max(dot(reflect(-L,Nm),V),0.),8.)*.08)*dif;c+=em*vec3(1.,.4,.1)*1.3;
 float lim=-.1+acende*.26;c+=lights*(1.-smoothstep(lim-.05,lim+.02,nl))*vec3(1.,.78,.4)*1.5;
 float ter=exp(-pow((dot(N,L)-.03)/.075,2.))*uAtmI;c+=vec3(.5,.16,.05)*ter*(.25+.75*min(dot(col,vec3(.4)),1.))*.55; // linha do crepúsculo: faixa avermelhada fina nos mundos com ar
-float hz=clamp(1.-exp(-dist*uHazeK),0.,1.);hz=max(hz,pow(1.-max(dot(N,V),0.),4.)*clamp(uHazeK*16000.,0.,1.)*.85); // névoa do ar; rente ao horizonte o chão se dissolve na bruma
+float hz=clamp(1.-exp(-dist*uHazeK),0.,1.);hz=max(hz,pow(1.-max(dot(N,V),0.),4.)*clamp(uHazeK*16000.,0.,1.)*.85*(ULT==1?smoothstep(60.,700.,dist):1.)); // névoa do ar; rente ao horizonte o chão se dissolve na bruma
 vec3 hzC=uHaze;if(ULT==1)hzC+=vec3(1.,.7,.38)*pow(max(dot(-V,L),0.),7.)*.32*smoothstep(-.15,.15,dot(N,L)); // ultra: a bruma acende na direção do Sol
 c=mix(c,hzC,hz);
-gl_FragColor=vec4(c,uVis);}`;
+gl_FragColor=vec4(c,ULT==1?uVis*(1.-.02*clamp(spec,0.,1.)):uVis);}`; // ultra: o alfa marca a água (2% abaixo de 1) para os reflexos de traco.js
   // Atmosfera: o brilho depende da distância entre o raio visual e o centro do planeta (b): máximo rente ao horizonte do planeta
   // e zero no topo da atmosfera. Assim a borda externa nunca aparece, por menos faces que a casca tenha (sem contorno poligonal).
   // Dentro da atmosfera (olhando para fora) vale o brilho de horizonte de antes.
@@ -345,6 +345,7 @@ gl_FragColor=vec4(c,a*.92);
       uF: { value: P.F || 10 }, uKb: { value: P.kb || 0 }, uVis: { value: 1 }, uT, uAtmI: { value: fis.rho0 > 0 ? (P.atmI || 1) : 0 },
       uA: { value: col(P.A, 0) }, uB: { value: col(P.B, .5) }, uC: { value: col(P.C, .5) }, uAtm: { value: new THREE.Color(atmoCor || 0x4aa8ff) }, uSol: solU, uHaze, uHazeK, uGeo: { value: nome === 'Terra' ? 1 : 0 }, uCr: { value: P.cr || (tipo === 'lua' ? .8 : 0) }, uMars: { value: P.mars || 0 }, uRel: { value: new THREE.Vector3() } } }), nome);
     const ehTerra = nome === 'Terra', seg = Cena.lite ? 72 : 96; // esfera lisa: o contorno do planeta não pode mostrar facetas
+    if (Cena.ultra) { mat.blending = THREE.CustomBlending; mat.blendSrcAlpha = THREE.OneFactor; mat.blendDstAlpha = THREE.ZeroFactor; } // o alfa gravado é o da superfície (marca da água para traco.js)
     const mesh = new THREE.Mesh(nome === 'Terra' ? geoTerra(R) : new THREE.SphereGeometry(R, seg, Math.round(seg * .67)), ehTerra ? [mat] : mat);
     const cm = Relat.shader(new THREE.ShaderMaterial({ vertexShader: VSA, fragmentShader: FSA, transparent: true, side: THREE.BackSide, blending: THREE.AdditiveBlending, depthWrite: false,
       uniforms: { uR: { value: R }, uTop: { value: fis.atmoR }, uCor: { value: new THREE.Color(atmoCor || 0x4aa8ff) }, uSol: solU, uInt: { value: fis.rho0 > 0 ? Math.min(1.4, .6 + fis.rho0 * .5) : 0 }, uVis: { value: 1 }, uRel: { value: new THREE.Vector3() } } }), nome + ' atm');

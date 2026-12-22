@@ -6,12 +6,13 @@
    ============================================================ */
 const Brilho = (() => {
   const { ren } = Cena;
-  let ligado = !!Cena.ultra && ren.capabilities.isWebGL2, forca = .5, lentoT = 0, solK = 0, pronto = false;
+  let ligado = !!Cena.ultra && ren.capabilities.isWebGL2, forca = .5, lentoT = 0, pesou = 0, solK = 0, pronto = false;
   if (!ligado) return { desligar() {}, religar() {}, render: (s, c) => ren.render(s, c), set forca(v) {}, set onda(v) {}, get ligado() { return false; }, quadro() {}, lente() {}, sol() {} };
   const sz = new THREE.Vector2(), w0 = { x: 0, y: 0 };
   const opt = { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, format: THREE.RGBAFormat };
   const hdr = ren.extensions.has('EXT_color_buffer_float') || ren.extensions.has('EXT_color_buffer_half_float'); if (hdr) opt.type = THREE.HalfFloatType;
   const rtA = new THREE.WebGLRenderTarget(1, 1, Object.assign({ samples: 4 }, opt)); rtA.samples = 4;
+  if (Traco.pode) { rtA.depthTexture = new THREE.DepthTexture(1, 1, THREE.FloatType); rtA.depthTexture.minFilter = rtA.depthTexture.magFilter = THREE.NearestFilter; } // os raios (traco.js) andam por esta profundidade
   const rtB = new THREE.WebGLRenderTarget(1, 1, Object.assign({ depthBuffer: false }, opt)), rtC = rtB.clone(), rtE = rtB.clone(), rtF = rtB.clone(), rtR = rtB.clone(); // B/C: 1/4 · E/F: 1/16 (halo largo) · R: raios do Sol
   const VS = 'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}';
   const mk = (fs, u) => new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader: fs, uniforms: u, depthTest: false, depthWrite: false });
@@ -41,11 +42,13 @@ gl_FragColor=vec4(s/20.,1.);}`, { t: { value: null }, uS: { value: new THREE.Vec
   const cq = new THREE.Scene(); cq.add(quad); const camQ = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
   const passo = (m, alvo) => { quad.material = m; ren.setRenderTarget(alvo); ren.render(cq, camQ); };
   function render(scene, cam) {
+    Nuvens.preparar(cam);
     if (!ligado) { ren.render(scene, cam); return; }
     ren.getDrawingBufferSize(sz);
     if (sz.x !== w0.x || sz.y !== w0.y) { w0.x = sz.x; w0.y = sz.y; rtA.setSize(sz.x, sz.y); const bw = Math.max(1, sz.x >> 2), bh = Math.max(1, sz.y >> 2); rtB.setSize(bw, bh); rtC.setSize(bw, bh); rtR.setSize(bw, bh); const ew = Math.max(1, sz.x >> 4), eh = Math.max(1, sz.y >> 4); rtE.setSize(ew, eh); rtF.setSize(ew, eh); }
     ren.setRenderTarget(rtA); ren.render(scene, cam); const ar = ren.info.autoReset; ren.info.autoReset = false; // as etapas seguintes somam na contagem da cena, em vez de apagá-la (o diagnóstico mostrava só 1 objeto)
-    claro.uniforms.t.value = rtA.texture; passo(claro, rtB);
+    const cor = Traco.ligado ? Traco.passar(rtA, cam) : rtA.texture;
+    claro.uniforms.t.value = cor; passo(claro, rtB);
     const bw = rtB.width, bh = rtB.height;
     for (let k = 0; k < 2; k++) { // duas voltas: halo largo e macio
       borra.uniforms.t.value = rtB.texture; borra.uniforms.uD.value.set((1 + k) / bw, 0); passo(borra, rtC);
@@ -59,11 +62,11 @@ gl_FragColor=vec4(s/20.,1.);}`, { t: { value: null }, uS: { value: new THREE.Vec
     if (solK > .01 || !pronto) { pronto = true; /* 1º quadro: compila já, para não engasgar quando o Sol aparecer */ raios.uniforms.t.value = rtB.texture; raios.uniforms.uAsp.value = sz.x / sz.y; passo(raios, rtC); // desfoca um pouco: some o pontilhado das amostras
       borra.uniforms.t.value = rtC.texture; borra.uniforms.uD.value.set(1.5 / bw, 0); passo(borra, rtR); borra.uniforms.t.value = rtR.texture; borra.uniforms.uD.value.set(0, 1.5 / bh); passo(borra, rtC); }
     soma.uniforms.tE.value = rtE.texture; soma.uniforms.tR.value = rtC.texture; soma.uniforms.uR.value = solK > .01 ? solK * (.35 + forca * 1.1) : 0;
-    soma.uniforms.tC.value = rtA.texture; soma.uniforms.tB.value = rtB.texture; soma.uniforms.uK.value = forca; soma.uniforms.uT.value = performance.now() * .001; soma.uniforms.uAsp.value = sz.x / sz.y; passo(soma, null); ren.info.autoReset = ar;
+    soma.uniforms.tC.value = cor; soma.uniforms.tB.value = rtB.texture; soma.uniforms.uK.value = forca; soma.uniforms.uT.value = performance.now() * .001; soma.uniforms.uAsp.value = sz.x / sz.y; passo(soma, null); ren.info.autoReset = ar;
   }
-  const desligar = () => { if (!ligado) return; ligado = false; for (const r of [rtA, rtB, rtC, rtE, rtF, rtR]) r.dispose(); };
+  const desligar = () => { if (!ligado) return; ligado = false; for (const r of [rtA, rtB, rtC, rtE, rtF, rtR]) r.dispose(); Traco.soltar(); Nuvens.desligar(); };
   return {
-    render, desligar, religar() { if (!ligado) { ligado = true; lentoT = 0; w0.x = 0; } },
+    render, desligar, religar() { Nuvens.religar(); if (!ligado) { ligado = true; lentoT = 0; w0.x = 0; } },
     set forca(v) { forca = v; },
     set onda(v) { soma.uniforms.uOnda.value = v; },
     // lente da bolha de dobra: centro (0..1 na tela), raio (fração da altura) e força; a parede entorta o que está atrás
@@ -71,6 +74,6 @@ gl_FragColor=vec4(s/20.,1.);}`, { t: { value: null }, uS: { value: new THREE.Vec
     sol(x, y, k) { solK = k; soma.uniforms.uS.value.set(x, y); soma.uniforms.uG.value = k * (.25 + 1.5 * Math.max(0, forca - .2)); raios.uniforms.uS.value.set(x, y); }, // Sol na tela (0..1) e força dos raios
     get ligado() { return ligado; },
     // ms: tempo médio do quadro. Lento por 4 s seguidos (já na resolução mínima do ultra) → desliga o brilho de vez
-    quadro(dt, ms) { if (!ligado) return; lentoT = ms > 22 ? lentoT + dt : Math.max(0, lentoT - dt * 2); if (lentoT > 4) desligar(); },
+    quadro(dt, ms) { if (!ligado) return; if (Traco.quadro(dt, ms)) { pesou = 6; lentoT = 0; Boosts.mostrar('path tracing desligado: estava pesando'); } if (Debug.testando) return; if ((pesou -= dt) > 0) return; lentoT = ms > 22 ? lentoT + dt : Math.max(0, lentoT - dt * 2); if (lentoT > 4) { lentoT = 0; pesou = 6; if (!Nuvens.desligar()) desligar(); } },
   };
 })();
