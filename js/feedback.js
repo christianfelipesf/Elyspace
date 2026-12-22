@@ -14,9 +14,9 @@ const Feedback = (() => {
   raiz.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:2;overflow:hidden';
   const mk = (css, pai, tag) => { const d = document.createElement(tag || 'div'); d.style.cssText = css; (pai || raiz).appendChild(d); return d; };
   const toque = matchMedia('(pointer:coarse)').matches; // celular: sem brilhos borrados
-  const vig = mk('position:absolute;inset:0;opacity:0'); Utils.soVisivel(vig);
-  const bordaL = mk('position:absolute;left:0;top:15%;bottom:15%;width:15%;opacity:0;background:linear-gradient(90deg,#8fe9ffcc,transparent)');
-  const bordaR = mk('position:absolute;right:0;top:15%;bottom:15%;width:15%;opacity:0;background:linear-gradient(270deg,#8fe9ffcc,transparent)');
+  const vig = HudGL.on ? HudGL.camada('vig') : mk('position:absolute;inset:0;opacity:0'); if (!HudGL.on) Utils.soVisivel(vig);
+  const bordaL = HudGL.on ? HudGL.camada('bordaL') : mk('position:absolute;left:0;top:15%;bottom:15%;width:15%;opacity:0;background:linear-gradient(90deg,#8fe9ffcc,transparent)');
+  const bordaR = HudGL.on ? HudGL.camada('bordaR') : mk('position:absolute;right:0;top:15%;bottom:15%;width:15%;opacity:0;background:linear-gradient(270deg,#8fe9ffcc,transparent)');
   const seq = mk('position:absolute;left:50%;top:calc(env(safe-area-inset-top,0px) + 44px);transform:translateX(-50%);display:none;flex-direction:column;align-items:center;gap:5px');
   const pips = mk('display:flex;gap:6px', seq), barra = mk('width:120px;height:5px;border-radius:3px;background:#ffffff26;overflow:hidden', seq),
     barraF = mk('height:100%;width:0;background:linear-gradient(90deg,#44ddff,#ffd740,#ff3b3b);transition:width .15s', barra),
@@ -81,6 +81,7 @@ const Feedback = (() => {
   let gancho = null;
   function tremer(a) { amp = Math.max(amp, a); if (gancho) gancho(a); }
   function pulso(cor, escala = 2.4, dur = 520, largura = 3) {
+    if (HudGL.pulso(cor, escala, dur, largura)) return;
     const d = mk('position:absolute;left:50%;top:46%;width:130px;height:130px;margin:-65px 0 0 -65px;border-radius:50%;border:' + largura + 'px solid ' + cor + '' + (toque ? ';will-change:transform,opacity' : ';box-shadow:0 0 18px ' + cor + ',inset 0 0 18px ' + cor));
     const an = d.animate([{ transform: 'scale(.3)', opacity: .95 }, { transform: 'scale(' + escala + ')', opacity: 0 }], { duration: dur, easing: 'ease-out' });
     an.onfinish = () => d.remove();
@@ -119,7 +120,7 @@ const Feedback = (() => {
     },
     aplicar(dt, cam) { // chamada todo quadro depois da câmera: tremida + vinheta
       vA *= Math.exp(-5.5 * dt);
-      if (vA > .01) { vig.style.opacity = Math.min(1, vA); if (vC !== vCor) { vCor = vC; vig.style.background = 'radial-gradient(ellipse at center,transparent 50%,' + vC + ' 140%)'; } } else if (vig.style.opacity !== '0') vig.style.opacity = 0;
+      if (vA > .01) { vig.style.opacity = Math.min(1, vA); if (vC !== vCor) { vCor = vC; vig.style.background = HudGL.on ? vC : 'radial-gradient(ellipse at center,transparent 50%,' + vC + ' 140%)'; } } else if (vig.style.opacity !== '0') vig.style.opacity = 0;
       if (amp > .003) {
         tS += dt; const ox = (Math.sin(tS * 53) + .6 * Math.sin(tS * 31 + 1)) * amp, oy = (Math.sin(tS * 47 + 2) + .6 * Math.sin(tS * 29)) * amp;
         cam.position.add(vT.set(ox, oy, 0).applyQuaternion(cam.quaternion)); cam.rotateZ(Math.sin(tS * 41) * amp * .012);

@@ -180,7 +180,7 @@ body.cena > *:not(canvas):not(#cenaUI):not(#flash):not(script){opacity:0!importa
    numa camada só, do tamanho da tela, refeita a cada número que mudava. */
 html.leve body *{box-shadow:none!important;filter:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;mix-blend-mode:normal!important;text-shadow:0 1px 0 #000a!important}
 html.leve :is(#hud>div,#tempo,#ar,#alerta,.rmk){will-change:transform}
-html.leve #fogo{background:radial-gradient(ellipse at center,transparent 45%,rgba(255,90,20,.6) 120%)}
+html.leve #roda:not(.on),html.leve #rodaFundo:not(.on){visibility:hidden}
 
 /* teste do aparelho: faixa pequena embaixo, para quase não pesar na medição */
 #cfg #cTeste{padding:8px;border-radius:8px;border:1px solid #44ddff66;background:#44ddff18;font-size:13px}

@@ -237,8 +237,8 @@ const Jogo = (() => {
   // jogo também abre a pausa. Trocar o nível recarrega o jogo (estrelas, planetas e efeitos são montados no início).
   let pausadoMenu = false, sairLock = false, tPausa = 0, autoLento = 0, autoFolga = 0, autoFeito = false;
   const NOME_G = { auto: 'Auto', ultra: 'Ultra', medio: 'Médio', desempenho: 'Desempenho' };
-  const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (_) {} };
   const lsGet = k => { try { return localStorage.getItem(k); } catch (_) { return null; } };
+  const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (_) {} };
   const nivelAuto = () => { const a = lsGet('elyAutoNivel'), N = Cena.NIVEIS; return N.includes(a) && N.indexOf(a) <= N.indexOf(Cena.capaz) ? a : Cena.capaz; };
   function grafInfo(msg) {
     document.querySelectorAll('#pGraf button').forEach(b => b.classList.toggle('on', b.dataset.g === Cena.modo));
@@ -277,7 +277,7 @@ const Jogo = (() => {
     pausar() { if (started) { keys = {}; down = false; mouseR = 0; tb = 0; sairLock = true; } AudioFX.pausar(true); Brilho.render(scene, cam); }, // redesenha: baixar a resolução limpa a tela
     continuar() { if (!pausadoMenu) AudioFX.pausar(false); ultimoT = performance.now(); },
     salvar: () => started && !cena ? { t: Date.now(), count, timer: Math.max(timer, 15), combo } : null,
-    aliviar() { Brilho.desligar(); antesQ = { pr, ms: emaR, t: performance.now() }; teto = pr = Math.min(pr, .5); ren.setPixelRatio(pr); tUp = performance.now() + 20000; Espaco.nuvensQ(.35); },
+    aliviar() { Brilho.desligar(); Espaco.nuvensQ(.35); if (performance.now() < travaRes) return; antesQ = { pr, ms: emaR, t: performance.now() }; teto = pr = Math.min(pr, Cena.coarse ? .7 : .5); ren.setPixelRatio(pr); tUp = performance.now() + 20000; },
     recuperar() { teto = 9; tUp = 0; Espaco.nuvensQ(1); Brilho.religar(); }, // a resolução sobe aos poucos, como sempre
   });
   { const a = Vigia.aviso(); if (a) setTimeout(() => Boosts.mostrar(a), 1200); }
@@ -411,8 +411,8 @@ const Jogo = (() => {
   mira.id = 'target-marker';
   mira.style.cssText = 'position:fixed;left:0;top:0;pointer-events:none;color:#7fe;font:600 12px sans-serif;z-index:3;display:none;text-shadow:0 0 4px #000;white-space:nowrap';
   document.body.appendChild(mira);
-  const arEl = $('ar'), elZone = $('zone'), elFlash = $('flash'), elFogo = $('fogo'); Utils.soVisivel(elFlash); Utils.soVisivel(elFogo);
-  let hudN = 0; // celular: os números do HUD mudam ~10 vezes por segundo (cada troca de texto refaz a camada do HUD)
+  const arEl = $('ar'), elZone = $('zone'), elFlash = HudGL.camada('flash', $('flash')), elFogo = HudGL.camada('fogo', $('fogo')); if (!HudGL.on) { Utils.soVisivel(elFlash); Utils.soVisivel(elFogo); } else arEl.remove(); // celular: seta e efeitos de tela são desenhados no 3D
+  let hudN = 0, alT = 0, miraV = false, miraX = -1, miraY = -1; // celular: os números do HUD mudam ~4 vezes por segundo (cada troca de texto refaz a página por cima do jogo)
   function atualizarCamera(dt) {
     Terreno.eu.position.copy(pos);
     qB.setFromAxisAngle(Za, bank); Terreno.eu.quaternion.copy(q).multiply(qB);
@@ -913,7 +913,7 @@ const Jogo = (() => {
     else if (autoPilot && started && !hiper && autoApertado) { boost = false; speed += (45 - speed) * Math.min(1, 2.5 * dt); } // anel apertado: freia para fechar a curva
     else if (autoPilot && started && !hiper && Aneis.lista.length &&
       speed < (livre ? Config.velMaxEspaco : Config.velMax) * .9 &&
-      (pos.distanceTo(Aneis.lista[0].p) > 900 || speed < 90)) boost = true; // ar denso (Vênus...) segura a nave: não deixa cair abaixo de ~90
+      (pos.distanceTo(Aneis.lista[0].p) > 900 || speed < (wasBoost ? 115 : 88))) boost = true; // ar denso (Vênus...) segura a nave: não deixa cair abaixo de ~90
     else if (autoPilot && started && !hiper && !autoTravel && !zonaOn && alt > zonaDe(P) * .7) boost = true; // descendo até a zona: sem dobra (só viaja com autoTravel)
     {
       const solto = started && !hiper && livre && !boost && !autoPilot && !Intro.ativa();
@@ -1118,7 +1118,9 @@ const Jogo = (() => {
         if (nv !== alNivel || (nv && alRad > alTurb && perigoNome !== alNome)) { alNivel = nv; alNome = perigoNome; }
         const dom = alRad >= alTurb && alRad >= calor ? ['RADIAÇÃO', alRad, perigoNome] : calor > alTurb ? ['CALOR', calor, ''] : ['TURBULÊNCIA', alTurb, ''];
         const txt = nv ? (nv === 2 ? '⚠ PERIGO · ' : '▲ ATENÇÃO · ') + dom[0] + ' ' + Math.round(dom[1] * 100) + '%' : '● SISTEMAS NORMAIS';
-        if (txt !== alTxt) { alTxt = txt; elAlerta.textContent = txt; elAlerta.className = 'n' + nv; }
+        // sobe de nível na hora; desce ou troca o número com calma (antes piscava entre dois estados várias vezes por segundo)
+        const nvTela = alTxt ? +elAlerta._nv : -1, agA = performance.now();
+        if (txt !== alTxt && (nv > nvTela || agA - alT > (nv < nvTela ? 900 : 400))) { alT = agA; alTxt = txt; elAlerta.textContent = txt; if (elAlerta._nv !== nv) { elAlerta._nv = nv; elAlerta.className = 'n' + nv; } }
       }
       bumpT -= dt;
       if (started && turb > .12 && bumpT <= 0) {
@@ -1191,7 +1193,7 @@ const Jogo = (() => {
     Feedback.seq(count % Config.aneisParaBoost, Config.aneisParaBoost, combo); rV.set(1, 0, 0).applyQuaternion(cam.quaternion); Feedback.vento(Aneis.ventoF, vtmp.dot(rV));
     cam.fov += ((hiper ? (speed < Config.cLuz ? 78 : 100) : 70 + (speed - 24) * .22 + (cfg.fp ? 12 : 0) + Fenomenos.fx.esticar * 14) + (cena ? cena.fovAdd || 0 : 0) - cam.fov) * Math.min(1, 3 * dt); cam.updateProjectionMatrix();
     // HUD
-    const hudQ = !Cena.coarse || hudN++ % 6 === 0;
+    const agoraH = performance.now(), hudQ = !Cena.coarse || agoraH - hudN > 220; if (hudQ) hudN = agoraH;
     if (hudQ) { if (hiper) { // abaixo da luz: fração de c; acima: múltiplos da luz
       const C = Config.cLuz, b = speed / C;
       if (b < 1) { setT($('sp'), b.toFixed(b > .9 ? 3 : 2).replace('.', ',') + 'c'); setT($('un'), 'luz · bolha'); } // dentro da bolha não há dilatação (sem γ)
@@ -1207,9 +1209,9 @@ const Jogo = (() => {
       tmp.copy(al.pos).project(cam); let mx = tmp.x, my = tmp.y; const atras = tmp.z > 1; if (atras) { mx = -mx; my = -my; }
       const vis = !atras && Math.abs(mx) < .92 && Math.abs(my) < .88;
       if (!vis) { const k2 = 1 / Math.max(Math.abs(mx) / .92, Math.abs(my) / .88, 1e-4); mx *= k2; my *= k2; }
-      mira.style.display = 'block'; mira.textContent = (vis ? '◎ ' : '➤ ') + al.nome + ' · ' + (pos.distanceTo(al.pos) / 1000).toFixed(1) + 'k';
-      mira.style.transform = 'translate(' + ((mx * .5 + .5) * innerWidth - 8) + 'px,' + ((-my * .5 + .5) * innerHeight - 8) + 'px)';
-    } else mira.style.display = 'none';
+      if (mira.style.display !== 'block') mira.style.display = 'block'; if (hudQ || !vis !== miraV) { miraV = !vis; setT(mira, (vis ? '◎ ' : '➤ ') + al.nome + ' · ' + (pos.distanceTo(al.pos) / 1000).toFixed(1) + 'k'); }
+      const mX = Math.round((mx * .5 + .5) * innerWidth - 8), mY = Math.round((-my * .5 + .5) * innerHeight - 8); if (mX !== miraX || mY !== miraY) { miraX = mX; miraY = mY; mira.style.transform = 'translate(' + mX + 'px,' + mY + 'px)'; }
+    } else if (mira.style.display !== 'none') mira.style.display = 'none';
     if (atualizarRadar(P, alt, livre, al)) mira.style.display = 'none'; // no espaço o radar já marca o alvo
     if (cfg.fp) { // cockpit: instrumentos, HUD e vidro reagem ao estado do voo
       const emDobra = hiper, carregando = !hiper && cargaAtual > 0, cl = Clima.nivel();
@@ -1234,12 +1236,12 @@ const Jogo = (() => {
     const fop = parseFloat(elFlash.style.opacity || 0); if (fop > 0) elFlash.style.opacity = Math.max(0, fop - dt * 1.1);
     const rh = aneis[0] && !hiper ? aneis[0] : null;
     elZone.style.color = rh ? Aneis.CSS[rh.ci] : ''; elZone.style.opacity = rh ? 1 : '';
-    arEl.style.color = rh ? Aneis.CSS[rh.ci] : '';
+    if (!HudGL.on) arEl.style.color = rh ? Aneis.CSS[rh.ci] : '';
     let mt = ''; if (rh) { if (rh.pisca) mt = rh.aberto ? '✔ ABERTO' : '✖ FECHADO'; if (rh.rest !== null) mt += (mt ? ' · ' : '') + '⏳ ' + Math.max(0, rh.rest).toFixed(0) + 's'; if (Aneis.ventoF > .35) mt += (mt ? ' · ' : '') + '💨 vento'; }
     setT($('mec'), mt); $('mec').style.color = rh ? Aneis.CSS[rh.ci] : '';
     setT(elZone, ((aneis[0] && !hiper) ? Aneis.NOMES[aneis[0].tier] + ' · ' : '') + (hiper ? 'hipervelocidade' : sunHeat > .05 ? 'CALOR SOLAR · Sol' : calor > .45 ? 'REENTRADA · ' + P.nome : pousado ? P.nome + ' · solo'
       : rho > .02 ? P.nome + ' · atmosfera' : alt < P.R * 2.5 ? 'gravidade ' + P.nome : 'espaço'));
-    arEl.style.display = aneis[0] && !cfg.fp ? '' : 'none'; // sem anéis (espaço aberto), sem seta; em 1ª pessoa quem indica é o HUD da cabine
+    if (HudGL.on && !(aneis[0] && !cfg.fp)) HudGL.seta(false); else if (!HudGL.on) arEl.style.display = aneis[0] && !cfg.fp ? '' : 'none'; // sem anéis (espaço aberto), sem seta; em 1ª pessoa quem indica é o HUD da cabine
     if (aneis[0]) {
       if (hudQ) setT($('dist'), Math.round(pos.distanceTo(aneis[0].p)));
       if (!cfg.fp) {
@@ -1248,8 +1250,10 @@ const Jogo = (() => {
       if (atras) { sx = -sx; sy = -sy; }
       const visivel = !atras && Math.abs(sx) < .9 && Math.abs(sy) < .85;
       if (!visivel) { const s = 1 / Math.max(Math.abs(sx) / .9, Math.abs(sy) / .85, 1e-4); sx *= s; sy *= s; }
+      const angS = visivel ? 0 : Math.atan2(sx * innerWidth, sy * innerHeight) - Math.PI / 2; // a seta aponta para a direita quando o ângulo é 0
+      if (HudGL.on) HudGL.seta(true, (sx * .5 + .5) * innerWidth, (-sy * .5 + .5) * innerHeight, visivel, angS, rh ? Aneis.CSS[rh.ci] : '#fff'); else {
       const m = visivel ? 'o' : 'a'; if (m !== arMode) { arMode = m; arEl.textContent = visivel ? '○' : '›'; }
-      arEl.style.transform = 'translate(' + ((sx * .5 + .5) * innerWidth) + 'px,' + ((-sy * .5 + .5) * innerHeight) + 'px) rotate(' + (visivel ? 0 : Math.atan2(sx * innerWidth, sy * innerHeight)) + 'rad)';
+      arEl.style.transform = 'translate(' + ((sx * .5 + .5) * innerWidth) + 'px,' + ((-sy * .5 + .5) * innerHeight) + 'px) rotate(' + (visivel ? 0 : angS) + 'rad)'; }
       }
     }
   }
@@ -1264,7 +1268,7 @@ const Jogo = (() => {
     vSol.copy(Espaco.solPos).project(cam); const m = Math.max(Math.abs(vSol.x), Math.abs(vSol.y)); Brilho.sol(vSol.x * .5 + .5, vSol.y * .5 + .5, vis * Utils.clamp((1.35 - m) / .35, 0, 1));
   }
   let ultimoT = 0;
-  let nq = 0, emaR = 16, antesQ = null, travaRes = 0, semEfeito = 30000;
+  let nq = 0, emaR = 16, antesQ = null, semEfeito = 30000, travaRes = Cena.coarse && Cena.nivel === lsGet('elyResInutil') ? Infinity : 0; // celular em que baixar a resolução já se mostrou inútil: nem tenta (cada troca trava ~0,5 s)
   // AQUECIMENTO: desenha uma vez tudo o que existe (até o que está escondido) num cantinho da tela durante o título. A placa
   // só termina de preparar cada material no primeiro desenho: sem isto, a conta vinha toda ao entrar no jogo (~350 ms no celular).
   function aquecer() {
@@ -1308,11 +1312,11 @@ const Jogo = (() => {
       tAdj = t; let np = pr;
       // baixou a resolução e o FPS não melhorou? Então o peso não está no desenho 3D: devolve a nitidez e para de baixar por um tempo
       if (antesQ && t - antesQ.t > 2800) { const a = antesQ; antesQ = null;
-        if (ema > 24 && emaR > a.ms * .88) { semEfeito = Math.min(semEfeito * 2, 240000); travaRes = t + semEfeito; teto = 9; np = a.pr; Debug.ev('baixar a resolução não ajudou (' + a.ms.toFixed(0) + ' → ' + emaR.toFixed(0) + ' ms): nitidez de volta'); } }
+        if (ema > 24 && emaR > a.ms * .88) { semEfeito = Math.min(semEfeito * 2, 240000); travaRes = t + semEfeito; teto = 9; np = a.pr; if (Cena.coarse) { travaRes = Infinity; lsSet('elyResInutil', Cena.nivel); } Debug.ev('baixar a resolução não ajudou (' + a.ms.toFixed(0) + ' → ' + emaR.toFixed(0) + ' ms): nitidez de volta'); } }
       // desce rápido se pesar; só sobe depois de muito tempo folgado (cada troca recria o buffer e dá um tranco: subir e
       // descer sem parar travava o celular a cada ~10 s)
       if (np !== pr || (ema > 24 && (t < travaRes || antesQ))) { /* acabou de devolver a nitidez, ou ainda medindo o efeito da última troca */ }
-      else if (ema > 24) { np = Math.min(pr, Math.max(Cena.coarse ? .6 : .5, pr - .2)); if (np < pr) antesQ = { pr, ms: emaR, t }; tUp = t + 20000; if (t - tSubiu < 45000) teto = Math.min(teto, np); } else if (!Vigia.alivio && ema < 14.5 && pr < Math.min(Cena.prMax, teto) && t > tUp) { np = Math.min(Cena.prMax, teto, pr + .1); tUp = t + 6000; tSubiu = t; } // se subir e voltar a pesar logo (ex.: boost liga/desliga), trava o teto: nada de sobe-e-desce
+      else if (ema > 24) { np = Math.min(pr, Math.max(Cena.coarse ? .7 : .5, pr - .2)); if (np < pr) antesQ = { pr, ms: emaR, t }; tUp = t + 20000; if (t - tSubiu < 45000) teto = Math.min(teto, np); } else if (!Vigia.alivio && ema < 14.5 && pr < Math.min(Cena.prMax, teto) && t > tUp) { np = Math.min(Cena.prMax, teto, pr + .1); tUp = t + 6000; tSubiu = t; } // se subir e voltar a pesar logo (ex.: boost liga/desliga), trava o teto: nada de sobe-e-desce
       if (Math.abs(np - pr) > 1e-3) { Debug.ev('resolução ' + pr.toFixed(2) + ' → ' + np.toFixed(2) + ' (ema ' + ema.toFixed(1) + 'ms)'); pr = np; ren.setPixelRatio(pr); /* já refaz o buffer: chamar setSize junto recriava tudo duas vezes */ Espaco.nuvensQ(pr < .8 ? .5 : 1); }
     }
     Faiscas.atualizar(dt);
@@ -1323,6 +1327,7 @@ const Jogo = (() => {
     for (const o of scene.children) o.matrixWorldAutoUpdate = o.visible; // escondido não recalcula posição
     solNaTela(); Debug.m2(); Brilho.render(scene, cam);
     if (fotoPedida) { fotoPedida = false; tirarFoto(); }
+    HudGL.desenhar(t); // celular: seta e efeitos de tela
     if (cfg.fp && !Intro.ativa()) Cabine.desenhar();
     Vigia.quadro(performance.now(), !pausadoMenu && !Debug.testando);
     Debug.fim();

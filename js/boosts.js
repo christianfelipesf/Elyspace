@@ -4,7 +4,7 @@
    ============================================================ */
 const Boosts = (() => {
   const elBanner = document.getElementById('boost'), elFx = document.getElementById('fx'),
-    elProg = document.getElementById('prog'), elLvl = document.getElementById('lvl');
+    elProg = document.getElementById('prog'), elLvl = document.getElementById('lvl'); let ultP = '', ultL = -1;
   const PODERES = [
     { id: 'nitro', nome: 'NITRO DE VELOCIDADE', desc: '+velocidade por 8s', dur: 8 },
     { id: 'turbo', nome: 'TURBO INFINITO', desc: 'foguete solto por 6s', dur: 6 },
@@ -52,8 +52,9 @@ const Boosts = (() => {
   }
   function desenhar(aneis) {
     const faltam = aneis === 0 ? Config.aneisParaBoost : (Config.aneisParaBoost - aneis % Config.aneisParaBoost) % Config.aneisParaBoost;
-    elProg.textContent = faltam === 0 ? 'boost...' : '+' + faltam + ' para boost';
-    if (elLvl) elLvl.textContent = 1 + Math.floor(aneis / 10);
+    const tp = faltam === 0 ? 'boost...' : '+' + faltam + ' para boost', lv = 1 + Math.floor(aneis / 10); if (tp === ultP && lv === ultL) return; ultP = tp; ultL = lv; // só mexe no HTML quando muda
+    elProg.textContent = tp;
+    if (elLvl) elLvl.textContent = lv;
     elFx.textContent = ativos.map(a =>
       a.nome.toLowerCase() + (a.resto > 0 && a.id !== 'escudo' ? ' ' + Math.ceil(a.resto) + 's' : '')).join(' · ')
       + (contaX2 > 0 ? (ativos.length ? ' · ' : '') + 'x2 ×' + contaX2 : '');
