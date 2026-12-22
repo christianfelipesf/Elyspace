@@ -414,3 +414,4 @@ Sem lente gravitacional em tela (o espaço de efeito é da bolha de dobra): o an
 - **Celular** (`html.leve`): HUD sem brilhos borrados nem misturas; camadas de tela invisíveis saem da página (`Utils.soVisivel`). Se baixar a resolução não melhora o FPS, o jogo devolve a nitidez e para de baixar por um tempo.
 - **Testar aparelho** (`js/teste.js`, Pausa → Mais opções): voa ~1 min desligando uma parte de cada vez e baixa um JSON com o peso de cada uma no aparelho.
 - **Regra do HUD no celular:** nada de HTML pode mudar a cada quadro (medido num Galaxy A17: isso corta o FPS pela metade). Efeitos de tela, seta e pulso do anel são desenhados em `js/hudgl.js`; números mudam ~4 vezes por segundo.
+- **Chuva e neve** (`js/weather.js`): calculadas inteiras na placa, sem reenviar gotas a cada quadro, e caem para o chão em qualquer lugar do planeta. `Espaco.forcarClima(1, false)` força chuva, `(1, true)` neve e `(null)` devolve ao normal.
