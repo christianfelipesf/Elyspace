@@ -411,3 +411,5 @@ Sem lente gravitacional em tela (o espaço de efeito é da bolha de dobra): o an
 - **Terra em blocos** (`Planetas.recortar`): só vai para a placa o que está à frente da câmera e acima do horizonte; de longe entra uma malha com 1/16 dos triângulos. Chame antes de cada desenho da cena.
 - **Ultra** (`js/brilho.js`): luz HDR, halo em duas escalas, raios e clarão do Sol, curva suave nos brancos; mar com ondas e espuma, bruma que acende na direção do Sol.
 - **Vigia** (`js/vigia.js`): com FPS muito baixo, alivia o gráfico na hora; se não bastar, pausa e troca para um nível mais leve em 8 s (dá para manter), guardando anéis e tempo. Também cobre travamento ao abrir e queda da placa de vídeo.
+- **Celular** (`html.leve`): HUD sem brilhos borrados nem misturas; camadas de tela invisíveis saem da página (`Utils.soVisivel`). Se baixar a resolução não melhora o FPS, o jogo devolve a nitidez e para de baixar por um tempo.
+- **Testar aparelho** (`js/teste.js`, Pausa → Mais opções): voa ~1 min desligando uma parte de cada vez e baixa um JSON com o peso de cada uma no aparelho.

@@ -203,5 +203,5 @@ const Debug = (() => {
   function capturas(render, copiar_) { const r = []; const vis = grupoH ? grupoH.visible : false; esconderFormas(); render(); r.push(copiar_()); desenharFormas(); render(); r.push(copiar_()); if (hitOn) desenharFormas(); else esconderFormas(); render(); return r; }
   function ligar(v) { on = !!v; lsSet('elyDebug', on ? '1' : '0'); if (on) { if (!el) montar(); el.style.display = 'block'; nFr = 0; instrumentar(true); if (lsGet('elyDebugHit') === '1') hit(true); ev('debug ligado'); } else { instrumentar(false); esconderFormas(); if (el) el.style.display = 'none'; } }
   if (lsGet('elyDebug') === '1' || /[?&]debug=1/.test(location.search)) addEventListener('DOMContentLoaded', () => ligar(true)), document.readyState !== 'loading' && ligar(true);
-  return { ini, m1, m2, fim, ev, er, ligar, salvarPdf, montarPdf, capturas, hit, formasAtuais, relatorio, copiar, S, get on() { return on; }, estado: null };
+  return { testando: false, er, ini, m1, m2, fim, ev, ligar, salvarPdf, montarPdf, capturas, hit, formasAtuais, relatorio, copiar, S, get on() { return on; }, estado: null };
 })();

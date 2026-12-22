@@ -11,7 +11,10 @@ const Cena = (() => {
   const NIVEIS = ['desempenho', 'medio', 'ultra']; // do mais leve ao mais bonito
   let qp = new URLSearchParams(location.search).get('q'); if (qp === 'normal') qp = 'medio';
   const modo = NIVEIS.includes(qp) ? qp : (['auto', ...NIVEIS].includes(ls('elyGrafico')) ? ls('elyGrafico') : 'auto');
-  const ren = new THREE.WebGLRenderer({ antialias: !coarse && !(modo === 'desempenho' || (modo === 'auto' && ls('elyAutoNivel') === 'desempenho')), powerPreference: 'high-performance' });
+  // celular: canvas opaco (sem transparência), para o navegador não precisar misturar a tela inteira com o fundo
+  if (coarse) document.documentElement.classList.add('leve'); // HUD leve (style.css)
+  const opaco = (() => { if (!coarse) return {}; const canvas = document.createElement('canvas'), context = canvas.getContext('webgl2', { alpha: false, depth: true, stencil: false, antialias: false, premultipliedAlpha: true, preserveDrawingBuffer: false, powerPreference: 'high-performance' }); return context ? { canvas, context } : {}; })();
+  const ren = new THREE.WebGLRenderer({ ...opaco, antialias: !coarse && !(modo === 'desempenho' || (modo === 'auto' && ls('elyAutoNivel') === 'desempenho')), powerPreference: 'high-performance' });
   // capacidade: PC forte (8+ núcleos, WebGL2, placa que não é de software/integrada básica) aguenta o ULTRA
   const gpu = (() => { try { const gl = ren.getContext(), ext = gl.getExtension('WEBGL_debug_renderer_info'); return ext ? String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL)) : ''; } catch (_) { return ''; } })();
   const fraco = /swiftshader|llvmpipe|software|microsoft basic/i.test(gpu) || (navigator.hardwareConcurrency || 4) <= 2 || (navigator.deviceMemory || 4) <= 2; // sem placa de vídeo de verdade ou muito fraco
