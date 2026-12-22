@@ -107,7 +107,7 @@ gl_FragColor=vec4(c,uA*(1.-smoothstep(-.03,-.3,x)));}` }));
     if (proxClima <= 0) { climaT = climaT > 0 ? 0 : .4 + Math.random() * .6; proxClima = 40 + Math.random() * 60; }
     climaA += (climaT - climaA) * Math.min(1, .4 * dt);
     const sa = Math.sin(hora), cp = cam.position, sd = sdT.copy(S0).applyQuaternion(qDia);
-    solPrev.copy(solPos); solPos.copy(CEN).addScaledVector(sd, DSOL); if (dt > 0) solV.copy(solPos).sub(solPrev).multiplyScalar(1 / dt); solMesh.position.copy(solPos); if (solCoroa) solCoroa.position.copy(solPos);
+    solPrev.copy(solPos); solPos.copy(CEN).addScaledVector(sd, DSOL); if (dt > 0) solV.copy(solPos).sub(solPrev).multiplyScalar(1 / dt); solMesh.position.copy(solPos); if (solCoroa) { solCoroa.position.copy(solPos); if (!Cena.ultra) solCoroa.visible = cam.position.distanceTo(solPos) < RSOL * 45; } // fora do ultra: de longe o Sol é um pontinho, a coroa nem é desenhada
     const sdc = sdcT.copy(solPos).sub(cp).normalize(), dSol = cp.distanceTo(solPos); // direção do Sol vista de onde você está
     // Céu depende do corpo mais próximo: densidade do ar (rho) e posição do sol no local
     const atm = corpo ? Utils.clamp(corpo.rho * 1.5, 0, 1) : 0, espacial = 1 - atm, noTerra = corpo && corpo.terra ? 1 : 0;

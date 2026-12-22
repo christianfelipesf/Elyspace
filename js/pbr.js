@@ -26,11 +26,16 @@ float brilhoPbr(vec3 N,vec3 V,vec3 L,float r){vec3 H=normalize(L+V);float a=r*r,
     gl.texParameteri(T, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(T, gl.TEXTURE_MAG_FILTER, gl.LINEAR); gl.texParameteri(T, gl.TEXTURE_WRAP_S, gl.REPEAT); gl.texParameteri(T, gl.TEXTURE_WRAP_T, gl.REPEAT);
     const an = gl.getExtension('EXT_texture_filter_anisotropic'); if (an) gl.texParameterf(T, an.TEXTURE_MAX_ANISOTROPY_EXT, Math.min(8, ren.capabilities.getMaxAnisotropy()));
     const p = ren.properties.get(tex); p.__webglTexture = t; p.__webglInit = true; return { t, tex }; };
-  function abrir() { comecou = true; try {
+  // aviso do download: só aparece se demorar mais de 0,8 s (na 2ª visita vem do cache); muda no máximo 1 vez por textura
+  let chip = null, veio = 0, t0 = 0;
+  function aviso(txt, falhou) { if (!chip) { chip = document.createElement('button'); chip.id = 'pbrChip'; chip.onclick = () => { if (!erro) return; erro = ''; aviso('Texturas · ' + pct() + '%'); abrir(); }; document.body.appendChild(chip); }
+    chip.textContent = txt; chip.classList.toggle('falha', !!falhou); chip.style.setProperty('--p', pct() + '%'); }
+  const pct = () => Math.round(veio / NC * 100), falha = e => { erro = String(e); console.warn('texturas:', erro); aviso('Texturas não baixaram · tentar de novo', true); };
+  function abrir() { comecou = true; t0 = performance.now(); try {
     if (typeof OffscreenCanvas === 'undefined') throw Error('sem OffscreenCanvas');
-    const w = new Worker('js/pbr-worker.js?v=162'); w.onmessage = ({ data: d }) => { if (d.erro) { erro = d.erro; w.terminate(); } else if (d.fim) { w.terminate(); } else chegou.push(d); }; w.onerror = e => { erro = 'worker ' + (e.message || ''); };
-    w.postMessage({ n: NC, lado: L, base: new URL('img/pbr/', location.href).href });
-  } catch (e) { erro = String(e); } }
+    const w = new Worker('js/pbr-worker.js?v=163'); w.onmessage = ({ data: d }) => { if (d.erro) { w.terminate(); falha(d.erro); } else if (d.fim) { w.terminate(); if (chip) { aviso('Texturas prontas'); setTimeout(() => { chip.remove(); chip = null; }, 1800); } } else { chegou.push(d); veio++; if (chip || performance.now() - t0 > 800) aviso('Baixando texturas · ' + pct() + '%'); } }; w.onerror = e => falha('worker ' + (e.message || ''));
+    w.postMessage({ n: NC, de: veio, lado: L, base: new URL('img/pbr/', location.href).href });
+  } catch (e) { erro = String(e); } } // navegador sem suporte: fica o visual simples, sem aviso
   // uma camada por quadro para a placa; no fim, os níveis menores (mipmaps) e a entrada suave
   function passo(dt) {
     if (!comecou) abrir();

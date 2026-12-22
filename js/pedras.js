@@ -27,7 +27,7 @@ vL=f*k;vY=f.y;vC=aC.rgb;vU=mat3(modelMatrix)*up;vN=mat3(modelMatrix)*(M*n);vW=W0
     fragmentShader: `precision highp float;${Pbr.GLSL}uniform vec3 uSol,uHaze,uAtm;uniform float uHazeK,uAtmI,uLy,uGeo;varying vec3 vW,vN,vC,vL,vU;varying float vY;
 void main(){vec3 L=normalize(uSol),up=normalize(vU),V=normalize(-vW),N=normalize(vN),col=vC;float ru=.75;vec3 p=vL*.33,dx=dFdx(p),dy=dFdy(p);
 if(uPbr>0.){pz();vec3 w=pw(normalize(cross(dFdx(vL),dFdy(vL))+1e-6));pt(uLy,p,w,dx,dy,1.);vec3 g=gA/gW;col*=mix(vec3(1.),g*g*mix(1.,.85,uGeo),uPbr);N=normalize(N+(gN/gW-N*dot(gN/gW,N))*.9*uPbr);}
-col=mix(col,col*vec3(.78,.86,.55),uGeo*smoothstep(.55,.95,dot(N,up))*.4); // musgo em cima, na Terra
+col=mix(col,col*vec3(.78,.86,.55),uGeo*step(vC.b,.7)*smoothstep(.55,.95,dot(N,up))*.4);col=mix(col,vec3(.9,.94,1.),uGeo*step(.7,vC.b)*smoothstep(.1,.5,dot(N,up))); // musgo em cima, na Terra
 col*=mix(.42,1.,smoothstep(-.25,.3,vY)); // pé da pedra: sujo e na sombra
 float nlc=dot(up,L),night=1.-smoothstep(-.12,.2,nlc),dif=clamp((dot(N,L)+.08)/1.08,0.,1.)*smoothstep(-.15,.1,nlc);
 vec3 c=col*(dif*1.12+.035)+col*(vec3(.045,.055,.09)+uAtm*.2*uAtmI)*night+col*(.05+.15*uAtmI)*(1.-night)*(.5+.5*dot(N,up));c+=brilhoS(N,V,L,ru)*dif;
@@ -47,7 +47,7 @@ c=mix(c,uHaze+vec3(1.,.7,.38)*pow(max(dot(-V,L),0.),7.)*.32*smoothstep(-.15,.15,
       if (!ponto(f, (i + fa) * Q, (j + fb) * Q)) continue; const x = p[0] / R, y = p[1] / R, z = p[2] / R; let e = .22 + Math.pow(h3, 5) * 2.3, h = R; if (k === 0 && h4 < .3) e = 1.2 + h3 * 2.2;
       if (terra) { const c = Planetas.campoTerra(x, y, z); if (c.v <= .015 || c.lago > -.015 || c.rio < .058 || c.cid > .15) continue;
         const ro = Math.max(Paisagem.sst(.05, .15, Paisagem.inclinacao(x, y, z)), Paisagem.sst(.3, .5, c.v)); if (h4 * .999 > .22 + ro * .8 + Paisagem.sst(.5, .75, c.u) * .3) continue; h += Planetas.alturaMalha(x, y, z); e *= 1 + ro * .5;
-        const t = .5 + h2 * .22, ch = Paisagem.corChao(Math.abs(y), c.u); C[n] = t * 1.04 * .8 + ch[0] * .12; C[n + 1] = t * .8 + ch[1] * .12; C[n + 2] = t * .92 * .8 + ch[2] * .12; }
+        const t = .5 + h2 * .22, ch = Paisagem.corChao(Math.abs(y), c.u); C[n] = t * 1.04 * .8 + ch[0] * .12; C[n + 1] = t * .8 + ch[1] * .12; C[n + 2] = t * .92 * .8 + ch[2] * .12; if (Math.abs(y) + c.v * .1 > .83) { C[n] = .5; C[n + 1] = .6; C[n + 2] = .72; } } // na calota: bloco azulado com neve em cima
       else { tc.copy(cA).lerp(cB, .25 + h2 * .5).multiplyScalar(ma * (.8 + h1 * .3)); C[n] = tc.r; C[n + 1] = tc.g; C[n + 2] = tc.b; }
       P[n] = x * h; P[n + 1] = y * h; P[n + 2] = z * h; P[n + 3] = e; C[n + 3] = h2 * .97 + .01;
     }

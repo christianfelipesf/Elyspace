@@ -26,7 +26,8 @@ const Traco = (() => {
 uniform sampler2D tC,tD;uniform vec4 uP;uniform vec3 uSol,uCen;uniform vec2 uPx;uniform float uRaio,uAr,uT,uQ,uSo;uniform mat3 uInv;
 float zD(vec2 u){float d=texture2D(tD,u).r;return uP.z/max(1.-d*(1.-uP.z/uP.w),uP.z*1e-6);} // o céu (d = 1) vira 1 milhão, sem dividir por zero
 vec3 pos(vec2 u,float z){return vec3((u*2.-1.)*uP.xy*z,-z);}
-vec3 P(vec2 u){return pos(u,zD(u));}
+vec2 cx(vec2 u){vec2 s=vec2(textureSize(tD,0));return (floor(u*s)+.5)/s;} // centro do pixel: a profundidade vale ali; lida fora do centro, o chão visto de raspão virava degraus e fazia faixas de sombra
+vec3 P(vec2 u){u=cx(u);return pos(u,zD(u));}
 vec2 tela(vec3 p){return p.xy/(-p.z*uP.xy)*.5+.5;}
 bool fora(vec2 u){return u.x<0.||u.y<0.||u.x>1.||u.y>1.;}
 float ru(vec2 p){return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))));}
@@ -38,7 +39,7 @@ float dia(vec3 p){return uRaio>0.?mix(1.,smoothstep(-.02,.14,dot(normalize(p-uCe
   const mk = fs => new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader: BASE + fs, uniforms: U, depthTest: false, depthWrite: false });
   const LONGE = '1400.';
   const mSombra = mk(`void main(){float z=zD(vUv);if(z>${LONGE}){gl_FragColor=vec4(1.);return;}
-vec3 p=pos(vUv,z),n=normal(vUv,p);float nl=dot(n,uSol),k=smoothstep(.0,.12,nl)*dia(p)*(1.-smoothstep(700.,${LONGE},z));
+vec3 p=P(vUv),n=normal(vUv,p);z=-p.z;float nl=dot(n,uSol),k=smoothstep(.02,.22,nl)*dia(p)*(1.-smoothstep(700.,${LONGE},z));
 if(k<=0.){gl_FragColor=vec4(1.);return;}
 vec3 o=p+n*(.012+z*.0022);float alc=clamp(z*1.3,5.,260.),j=fract(ru(gl_FragCoord.xy)+uQ*.618034),j2=fract(ru(gl_FragCoord.yx+71.)+uQ*.7548777)*6.28318,luz=1.,ant=0.;
 vec3 sx=normalize(cross(uSol,vec3(.31,.9,.3))),S=normalize(uSol+(sx*cos(j2)+cross(uSol,sx)*sin(j2))*sqrt(fract(j*7.3))*.022); // o Sol tem tamanho: borda da sombra macia ao longe
@@ -50,12 +51,12 @@ vec2 b=smoothstep(vec2(0.),vec2(.04),min(vUv,1.-vUv));gl_FragColor=vec4(mix(1.,l
   // acerta é a luz que aquilo devolve; a cada rebate a luz perde o que a superfície absorve. a = quanto do céu o ponto enxerga.
   const mLuz = mk(`float sem;float al(){sem=fract(sem*1.618034+.7548777);return fract(sin(sem*913.7+dot(gl_FragCoord.xy,vec2(12.9898,78.233))*.017)*43758.5453);}
 void main(){float z=zD(vUv);if(z>${LONGE}){gl_FragColor=vec4(0.,0.,0.,1.);return;}
-sem=fract(ru(gl_FragCoord.xy)+uQ*.618034);vec3 p0=pos(vUv,z),n0=normal(vUv,p0),g=vec3(0.);float ceu=0.;
+sem=fract(ru(gl_FragCoord.xy)+uQ*.618034);vec3 p0=P(vUv),n0=normal(vUv,p0),g=vec3(0.);float ceu=0.;
 for(int c=0;c<2;c++){vec3 p=p0,n=n0,tr=vec3(1.);
  for(int r=0;r<3;r++){float an=6.28318*al(),x=al(),s=sqrt(x),R=clamp(-p.z*.2,1.,60.),j=al();
   vec3 a=normalize(abs(n.y)<.9?cross(n,vec3(0.,1.,0.)):cross(n,vec3(1.,0.,0.))),d=a*cos(an)*s+cross(n,a)*sin(an)*s+n*sqrt(1.-x),o=p+n*(.01-p.z*.002);bool bateu=false;
   for(int i=0;i<9;i++){float f=(float(i)+.3+.7*j)/9.,t=R*f*f;vec3 q=o+d*t;if(q.z>-.6)break;vec2 u=tela(q);if(fora(u))break;float zq=zD(u),dz=-q.z-zq;
-   if(dz>-q.z*.0012&&dz<R*.4&&acima(u,p,n)){vec3 k=min(max(texture2D(tC,u).rgb,vec3(0.)),vec3(4.));g+=tr*k;tr*=k/max(.3,max(k.r,max(k.g,k.b)))*.8;p=pos(u,zq);n=normal(u,p);bateu=true;break;}}
+   if(dz>-q.z*.0012&&dz<R*.4&&acima(u,p,n)){vec3 k=min(max(texture2D(tC,u).rgb,vec3(0.)),vec3(4.));g+=tr*k;tr*=k/max(.3,max(k.r,max(k.g,k.b)))*.8;p=P(u);n=normal(u,p);bateu=true;break;}}
   if(!bateu){if(r==0)ceu+=1.;break;}}}
 float fd=1.-smoothstep(600.,${LONGE},z);gl_FragColor=vec4(g*.5*fd,mix(1.,ceu*.5,fd));}`);
   // ACÚMULO: acha onde este ponto estava no quadro anterior (o planeta gira e a câmera anda) e mistura; se era outra coisa, recomeça
