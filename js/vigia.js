@@ -11,7 +11,7 @@ const Vigia = (() => {
   const NOME = { ultra: 'Ultra', medio: 'Médio', desempenho: 'Desempenho' }, JAN = 2500, RUIM = 18, PESSIMO = 6;
   const gl = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (_) {} return null; };
   const gs = (k, v) => { try { if (v === undefined) return sessionStorage.getItem(k); if (v === null) sessionStorage.removeItem(k); else sessionStorage.setItem(k, v); } catch (_) {} return null; };
-  let t0 = 0, n = 0, ini = 0, ruins = 0, alivio = false, aberto = false, bootOk = false, el = null, relogio = 0, cb = {};
+  let t0 = 0, n = 0, ini = 0, ruins = 0, boas = 0, voltou = false, alivio = false, aberto = false, bootOk = false, el = null, relogio = 0, cb = {};
   const zerar = () => { t0 = 0; n = 0; };
   document.addEventListener('visibilitychange', () => { zerar(); ruins = 0; });
   const abaixo = fps => { const N = Cena.NIVEIS, i = N.indexOf(Cena.nivel); return fps < PESSIMO ? N[0] : N[Math.max(0, i - 1)]; };
@@ -43,10 +43,13 @@ const Vigia = (() => {
     if (!t0) { t0 = t; n = 0; return; } n++;
     const d = t - t0; if (d < JAN) return;
     const fps = n * 1000 / d; zerar();
-    if (fps >= RUIM) { ruins = 0; return; }
+    if (fps >= RUIM) { ruins = 0; boas = fps >= 45 ? boas + 1 : 0; // recuperou por 10 s: era lentidão passageira (carregamento, outro programa). Só uma vez, para não ficar indo e voltando
+      if (alivio && boas >= 4 && !voltou) { voltou = true; alivio = false; if (cb.recuperar) cb.recuperar(); Debug.ev('vigia: recuperou (' + fps.toFixed(0) + ' FPS)'); } return; }
+    boas = 0;
     ruins++;
-    if (!alivio) { alivio = true; if (cb.aliviar) cb.aliviar(); Debug.ev('vigia: alívio (' + fps.toFixed(1) + ' FPS)'); if (fps >= PESSIMO) { ruins = 0; return; } } // dá uma janela para o alívio fazer efeito
-    if ((ruins >= 2 || fps < PESSIMO) && gs('elyManter') !== Cena.nivel) perguntar(fps);
+    if (!alivio) { if (ruins < 2 && fps >= PESSIMO) return; // uma janela ruim sozinha pode ser só um engasgo
+      alivio = true; if (cb.aliviar) cb.aliviar(); Debug.ev('vigia: alívio (' + fps.toFixed(1) + ' FPS)'); ruins = fps < PESSIMO ? 1 : 0; return; } // dá tempo para o alívio fazer efeito
+    if (ruins >= 2 && gs('elyManter') !== Cena.nivel) perguntar(fps);
   }
   Cena.ren.domElement.addEventListener('webglcontextlost', () => { if (!document.hidden && Cena.nivel !== Cena.NIVEIS[0]) trocar(abaixo(99), 'a placa de vídeo não aguentou: gráfico reduzido'); });
   let pend = '';

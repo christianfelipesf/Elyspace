@@ -7,7 +7,7 @@
 const Brilho = (() => {
   const { ren } = Cena;
   let ligado = !!Cena.ultra && ren.capabilities.isWebGL2, forca = .5, lentoT = 0, solK = 0, pronto = false;
-  if (!ligado) return { desligar() {}, render: (s, c) => ren.render(s, c), set forca(v) {}, set onda(v) {}, get ligado() { return false; }, quadro() {}, lente() {}, sol() {} };
+  if (!ligado) return { desligar() {}, religar() {}, render: (s, c) => ren.render(s, c), set forca(v) {}, set onda(v) {}, get ligado() { return false; }, quadro() {}, lente() {}, sol() {} };
   const sz = new THREE.Vector2(), w0 = { x: 0, y: 0 };
   const opt = { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, format: THREE.RGBAFormat };
   const hdr = ren.extensions.has('EXT_color_buffer_float') || ren.extensions.has('EXT_color_buffer_half_float'); if (hdr) opt.type = THREE.HalfFloatType;
@@ -63,7 +63,7 @@ gl_FragColor=vec4(s/20.,1.);}`, { t: { value: null }, uS: { value: new THREE.Vec
   }
   const desligar = () => { if (!ligado) return; ligado = false; for (const r of [rtA, rtB, rtC, rtE, rtF, rtR]) r.dispose(); };
   return {
-    render, desligar,
+    render, desligar, religar() { if (!ligado) { ligado = true; lentoT = 0; w0.x = 0; } },
     set forca(v) { forca = v; },
     set onda(v) { soma.uniforms.uOnda.value = v; },
     // lente da bolha de dobra: centro (0..1 na tela), raio (fração da altura) e força; a parede entorta o que está atrás

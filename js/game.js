@@ -278,6 +278,7 @@ const Jogo = (() => {
     continuar() { if (!pausadoMenu) AudioFX.pausar(false); ultimoT = performance.now(); },
     salvar: () => started && !cena ? { t: Date.now(), count, timer: Math.max(timer, 15), combo } : null,
     aliviar() { Brilho.desligar(); teto = pr = Cena.cru ? .3 : .5; ren.setPixelRatio(pr); tUp = performance.now() + 20000; Espaco.nuvensQ(.35); },
+    recuperar() { teto = 9; tUp = 0; Espaco.nuvensQ(1); Brilho.religar(); }, // a resolução sobe aos poucos, como sempre
   });
   { const a = Vigia.aviso(); if (a) setTimeout(() => Boosts.mostrar(a), 1200); }
   $('cFecha').onclick = () => opcoes(false);
