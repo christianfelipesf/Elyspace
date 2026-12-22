@@ -10,7 +10,9 @@ const Aneis = (() => {
   const CORES = [0x44ddff, 0xffd740, 0xff8a1f, 0xff3b3b, 0xc13bff];
   const CSS = CORES.map(c => '#' + c.toString(16).padStart(6, '0'));
   const NOMES = ['NORMAL', 'DIFÍCIL', 'MUITO DIFÍCIL', 'EXTREMO', 'IMPOSSÍVEL'], PTS = [1, 3, 3, 5, 8]; // em uso: NORMAL e DIFÍCIL (só o Sol)
-  const matsDe = c => [new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: .5, fog: false }), new THREE.MeshBasicMaterial({ color: c, fog: false })];
+  // ultra: o anel grava alfa negativo na imagem; é a marca para a água (traco.js) não refletir o marcador
+  const marca = m => { if (Cena.ultra && !Cena.coarse) { m.blending = THREE.CustomBlending; m.blendSrc = m.transparent ? THREE.SrcAlphaFactor : THREE.OneFactor; m.blendDst = m.transparent ? THREE.OneMinusSrcAlphaFactor : THREE.ZeroFactor; m.blendSrcAlpha = THREE.OneFactor; m.blendDstAlpha = THREE.ZeroFactor; m.blendEquationAlpha = THREE.ReverseSubtractEquation; } return m; };
+  const matsDe = c => [marca(new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: .5, fog: false })), marca(new THREE.MeshBasicMaterial({ color: c, fog: false }))];
   const mats = CORES.map(matsDe);
   const corNova = c => { CORES.push(c); CSS.push('#' + c.toString(16).padStart(6, '0')); mats.push(matsDe(c)); return CORES.length - 1; }; // cor de sistema distante (índice em CORES/CSS/mats)
   // FECHADO não escurece nem fica transparente (passava batido): fica igual ao anel-alvo, sólido. O HUD avisa ✖ FECHADO.

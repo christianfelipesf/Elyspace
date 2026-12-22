@@ -73,7 +73,7 @@ float hs(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y
 float vn(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);
 return mix(mix(mix(hs(i),hs(i+vec3(1,0,0)),f.x),mix(hs(i+vec3(0,1,0)),hs(i+vec3(1,1,0)),f.x),f.y),mix(mix(hs(i+vec3(0,0,1)),hs(i+vec3(1,0,1)),f.x),mix(hs(i+vec3(0,1,1)),hs(i+vec3(1,1,1)),f.x),f.y),f.z);}
 void main(){vec4 c0=texture2D(tC,vUv);vec3 c=max(c0.rgb,vec3(0.));float z=zD(vUv);if(z>9000.){gl_FragColor=vec4(c,1.);return;}
-vec3 p=pos(vUv,z);float agua=uRaio>0.?clamp((1.-c0.a)*50.,0.,1.):0.;
+vec3 p=pos(vUv,z);float agua=uRaio>0.&&c0.a>.5?clamp((1.-c0.a)*50.,0.,1.):0.;
 if(agua<.98){ // meia resolução -> cheia: 4 vizinhos, pesando só os da mesma superfície
  vec4 L=vec4(0.);float S=0.,w=0.;for(int i=0;i<4;i++){vec2 u=vUv+(vec2(float(i&1),float(i>>1))*2.-1.)*uPx;float q=1e-4+max(0.,1.-abs(zD(u)-z)/(z*.02+.05));L+=texture2D(tL,u)*q;S+=texture2D(tS,u).r*q;w+=q;}
  L/=w;S/=w;float br=1.-smoothstep(.9,1.6,max(c.r,max(c.g,c.b))),k=(1.-agua)*br; // chamas e luzes não escurecem
@@ -87,10 +87,10 @@ if(agua>.02){vec3 V=normalize(p),up=normalize(p-uCen),M=uInv*(p-uCen);float pe=1
  vec3 o=p+up*(.05+z*.002),cor=vec3(0.);float ok=0.,t=z*.004+.3,ant=0.,j=ru(gl_FragCoord.xy);t*=1.+j*.3;
  for(int i=0;i<56;i++){vec3 q=o+d*t;if(q.z>-1.)break;vec2 u=tela(q);if(fora(u))break;float dz=-q.z-zD(u);
   if(dz>0.){if(dz<(t-ant)*1.8+z*.01){float x=ant,y=t;for(int k=0;k<5;k++){float m=(x+y)*.5;vec3 e=o+d*m;if(-e.z-zD(tela(e))>0.)y=m;else x=m;}
-    u=tela(o+d*y);vec2 b=smoothstep(vec2(0.),vec2(.08),min(u,1.-u));cor=min(texture2D(tC,u).rgb,vec3(4.));ok=b.x*b.y;}
-   break;}
+    vec3 e=o+d*y;u=tela(e);if(abs(-e.z-zD(u))<.35+y*.012&&texture2D(tC,u).a>-.1){vec2 b=smoothstep(vec2(0.),vec2(.08),min(u,1.-u));cor=min(texture2D(tC,u).rgb,vec3(4.));ok=b.x*b.y;break;}} // tem de encostar: passar atrás de algo fino (anel, nave) não é reflexo dele
+   }
   ant=t;t*=1.13;}
- if(ok==0.&&d.z<-.05){vec2 u=tela(d*1e4);if(!fora(u)&&zD(u)>9000.){vec2 b=smoothstep(vec2(0.),vec2(.1),min(u,1.-u));cor=min(texture2D(tC,u).rgb,vec3(4.));ok=b.x*b.y;}} // nada no caminho: o céu daquela direção
+ if(ok==0.&&d.z<-.05){vec2 u=tela(d*1e4);for(int k=1;k<9&&texture2D(tC,u).a<-.1;k++)u.x+=(k%2==0?1.:-1.)*float(k)*.014;if(!fora(u)&&zD(u)>9000.){vec2 b=smoothstep(vec2(0.),vec2(.1),min(u,1.-u));cor=min(texture2D(tC,u).rgb,vec3(4.));ok=b.x*b.y;}} // nada no caminho: o céu daquela direção
  float fr=.06+.94*pow(1.-nv,3.5);c=mix(c,cor,ok*fr*agua*.85*exp(-z*.00035));}
 gl_FragColor=vec4(c,1.);}`;
   let mFim = null; // montado no primeiro uso: precisa do ruído das nuvens (nuvens.js vem depois)
@@ -125,7 +125,7 @@ gl_FragColor=vec4(c,1.);}`;
   const soltar = () => { for (const r of [rtL, rtL2, rtS, rtS2, rtF, ...hL, ...hS]) r.dispose(); w0.x = 0; };
   return {
     pode: true, mundoNormal: () => !mundo.parado, passar, amostrar(n) { amostras = n; if (n > 1) valido = false; }, // foto: várias amostras de uma vez, sem depender dos quadros anteriores
-    soltar, get ligado() { return ligado; },
+    soltar, get ligado() { return ligado; }, corpo: () => mundo.parado ? undefined : mundo.mesh,
     // mundo mais próximo (centro da água e direção do dia), ar 0..1, parado: dobra ou velocidade relativística
     onde(mesh, R, ar, parado) { mundo.mesh = mesh; mundo.R = R; mundo.ar = ar; mundo.parado = parado; },
     ligar(v) { ligado = v; lento = 0; escolha = v ? '1' : '0'; try { localStorage.setItem('elyRaios', escolha); } catch (_) {} if (!v) soltar(); },

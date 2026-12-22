@@ -251,7 +251,7 @@ const Jogo = (() => {
     if (!started || pausadoMenu || Intro.fase() !== 'pronto') return;
     pausadoMenu = true; tPausa = performance.now(); keys = {}; down = false; mouseR = 0; tb = 0;
     sairLock = true; try { document.exitPointerLock(); } catch (_) {}
-    AudioFX.pausar(true); $('pausa').style.display = 'flex'; grafInfo(); resInfo(); raiosInfo();
+    AudioFX.pausar(true); $('pausa').style.display = 'flex'; grafInfo(); resInfo(); raiosInfo(); camInfo();
   }
   function fecharPausa() {
     if (!pausadoMenu) return;
@@ -276,6 +276,8 @@ const Jogo = (() => {
   });
   const raiosInfo = () => { $('pRaios').style.display = Traco.pode ? '' : 'none'; $('pRaios').textContent = 'Path tracing: ' + (Traco.ligado ? 'ligado' : 'desligado'); $('pRaios').classList.toggle('on', Traco.ligado); };
   $('pRaios').onclick = () => { Traco.ligar(!Traco.ligado); ema = emaR = 16.7; raiosInfo(); };
+  const camInfo = () => { $('pCam').style.display = Cena.ultra ? '' : 'none'; const v = Brilho.cam && Brilho.cam(); $('pCam').textContent = 'Câmera realista: ' + (v ? 'ligada' : 'desligada'); $('pCam').classList.toggle('on', !!v); };
+  $('pCam').onclick = () => { const v = !Brilho.cam(); Brilho.cam(v); lsSet('elyCam', v ? '1' : '0'); camInfo(); };
   // RESOLUÇÃO: dinâmica (o jogo ajusta sozinho) ou fixa, em % da resolução real da tela. Vale na hora, sem recarregar.
   const DPR = window.devicePixelRatio || 1, RES = DPR >= 1.75 ? [.35, .5, .75, 1] : [.5, .75, 1, 1.5];
   $('pRes').innerHTML = RES.map(r => '<button class="tbtn" data-r="' + r + '">' + Math.round(r * 100) + '%</button>').join('');
@@ -1208,7 +1210,7 @@ const Jogo = (() => {
     { const ctxR = hiper || vacNave ? 'espaco' : P === terra ? 'terra' : (P.sol || P.refl.r > P.refl.b * 1.1) ? 'quente' : 'frio'; // o que o metal reflete aqui
       Reflexo.atualizar(ctxR, cfg.fp ? cam.position : pos, [Heroi.grupo], hiper || Intro.ativa() || Vigia.alivio); }
     Feedback.seq(count % Config.aneisParaBoost, Config.aneisParaBoost, combo); rV.set(1, 0, 0).applyQuaternion(cam.quaternion); Feedback.vento(Aneis.ventoF, vtmp.dot(rV));
-    cam.fov += ((hiper ? (speed < Config.cLuz ? 78 : 100) : 70 + (speed - 24) * .22 + (cfg.fp ? 12 : 0) + Fenomenos.fx.esticar * 14) + (cena ? cena.fovAdd || 0 : 0) - cam.fov) * Math.min(1, 3 * dt); cam.updateProjectionMatrix();
+    cam.fov += ((hiper ? (speed < Config.cLuz ? 78 : 100) : (Brilho.camera ? 60 : 70) + (speed - 24) * .22 + (cfg.fp ? 12 : 0) + Fenomenos.fx.esticar * 14) + (cena ? cena.fovAdd || 0 : 0) - cam.fov) * Math.min(1, 3 * dt); cam.updateProjectionMatrix();
     // HUD
     const agoraH = performance.now(), hudQ = !Cena.coarse || agoraH - hudN > 220; if (hudQ) hudN = agoraH;
     if (hudQ) { if (hiper) { // abaixo da luz: fração de c; acima: múltiplos da luz
