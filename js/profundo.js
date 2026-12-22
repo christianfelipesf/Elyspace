@@ -18,6 +18,7 @@ const Profundo = (() => {
   const tex = (w, h, fn) => { const c = document.createElement('canvas'); c.width = w; c.height = h; fn(c.getContext('2d'), w, h); return new THREE.CanvasTexture(c); };
   const rgba = (c, a) => 'rgba(' + c[0] + ',' + c[1] + ',' + c[2] + ',' + a + ')';
   const pronto = m => Relat.pronto(m);
+  const HDR = Cena.ultra && !Cena.coarse ? 2.1 : 1; // ultra: o gás quente do disco passa do branco comum e ofusca
   const fraco = Cena.cru ? .35 : Cena.lite ? .6 : 1; // desempenho: menos sprites
 
   // ---------- texturas ----------
@@ -134,7 +135,7 @@ float dop=.62+.58*cos(a-.7);float al=(.22+.78*band)*smoothstep(0.,.05,k)*smooths
 void main(){vec2 p=vU/uR;float r=length(p);float a=atan(p.y,p.x);float g=exp(-pow((r-1.)/.085,2.))+.35*exp(-pow((r-1.)/.4,2.));
 float arco=.55+.45*abs(sin(a-.35));float al=g*arco*(.75+.5*cos(a-.7));gl_FragColor=vec4(vec3(1.,.82,.55)*al*uA,1.);}`;
   function buracoNegro(nome, pos, Rh, desc) {
-    const g = new THREE.Group(), esfera = new THREE.Mesh(new THREE.SphereGeometry(Rh, 40, 28), new THREE.MeshBasicMaterial({ color: 0x000000, fog: false }));
+    const g = new THREE.Group(), esfera = new THREE.Mesh(new THREE.SphereGeometry(Rh, 40, 28), new THREE.MeshBasicMaterial({ color: 0x000000, fog: false, transparent: true })); // transparente só para ser pintado DEPOIS do halo: de longe a profundidade não separa os dois e o preto ficava pontilhado
     const disco = new THREE.Mesh(new THREE.RingGeometry(Rh * 1.7, Rh * 8, 140, 1), new THREE.ShaderMaterial({ vertexShader: VS_DISCO, fragmentShader: FS_DISCO, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
       uniforms: { uT: { value: 0 }, uA: { value: 1 }, uR0: { value: Rh * 1.7 }, uR1: { value: Rh * 8 }, uGR: { value: Rh * 3.1 }, uGW: { value: 3600 * 3.3 } } })); // vão no disco, aberto pela órbita de Miller
     disco.rotation.x = Math.PI / 2 - .3; // plano do disco, inclinado
@@ -143,7 +144,7 @@ float arco=.55+.45*abs(sin(a-.35));float al=g*arco*(.75+.5*cos(a-.7));gl_FragCol
     const halo = sprite(texBrilho([255, 150, 70]), 0xffffff, Rh * 26, .55);
     g.add(halo, esfera, disco, anel);
     const o = novo({ nome, pos, R: Rh, Rh, chegada: Rh * 22, cor: '#ffb070', icone: '◍', desc, g, disco, anel, halo, tipo: 'buraco' });
-    esfera.renderOrder = 1; disco.renderOrder = 2; anel.renderOrder = 3; return o;
+    halo.renderOrder = 0; esfera.renderOrder = 1; disco.renderOrder = 2; anel.renderOrder = 3; return o;
   }
 
   // ---------- quasar ----------
@@ -185,7 +186,7 @@ float jan=step(.72,h(i))*pn*step(.55,f.y)*(.6+.4*sin(uT*.7+h(i)*30.));vec3 c=m+v
 float h3(vec3 p){return fract(sin(dot(p,vec3(127.1,311.7,74.7)))*43758.5453);}
 float n3(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z);}
 void main(){vec3 n=normalize(vP);float f=n3(n*5.+uT*.02)*.6+n3(n*14.-uT*.03)*.4;float onda=smoothstep(.55,.8,f);vec3 c=mix(uC1,uC2,onda*.8+f*.2);
-float dif=max(dot(normalize(vW),uD),0.);float luz=.2+uG*pow(dif,.85);gl_FragColor=vec4(c*luz,1.);}`;
+float dif=max(dot(normalize(vW),uD),0.);gl_FragColor=vec4(c*(.2+uG*pow(dif,.85)*vec3(1.06,.86,.64)),1.);}`; // iluminado pelo disco: luz alaranjada
   function mundoBN(bn, nome, rRh, R, c1, c2, grau, w, desc) {
     const mat = new THREE.ShaderMaterial({ vertexShader: VS_PBN, fragmentShader: FS_PBN, fog: false, uniforms: { uC1: { value: new THREE.Color(c1) }, uC2: { value: new THREE.Color(c2) }, uD: { value: new THREE.Vector3(0, 1, 0) }, uT: { value: 0 }, uG: { value: 1.25 } } });
     const g = new THREE.Group(), esf = new THREE.Mesh(new THREE.SphereGeometry(R, 48, 32), mat); g.add(esf);
@@ -233,17 +234,17 @@ float dif=max(dot(normalize(vW),uD),0.);float luz=.2+uG*pow(dif,.85);gl_FragColo
         o.spin.rotation.y += dt * 3.4; // um giro a cada ~1,8 s
         _b.set(0, 1, 0).applyQuaternion(o.tilt.getWorldQuaternion(_c4)); // eixo do feixe, no mundo
         const e = _a.copy(cam).sub(o.pos); const dd = e.length() || 1; const al = Math.abs(_b.dot(e) / dd);
-        const pul = Math.pow(al, 18); o.nucleo.material.opacity = Math.min(1, (.55 + 1.6 * pul)) * vis; o.nucleo.scale.setScalar(o.R * (.1 + .35 * pul)); o.halo.material.opacity = (.35 + .5 * pul) * vis; o.fx.material.opacity = o.fy.material.opacity = (.35 + .65 * pul) * vis; o.mb.uniforms.uA.value = vis; o.mb.uniforms.uP.value = pul * 1.5;
+        const pul = Math.pow(al, 18); o.nucleo.material.opacity = Math.min(1, (.55 + 1.6 * pul)) * vis; o.nucleo.scale.setScalar(o.R * (.1 + .35 * pul)); o.halo.material.opacity = (.35 + .5 * pul) * vis; o.fx.material.opacity = o.fy.material.opacity = (.35 + .65 * pul) * vis; o.mb.uniforms.uA.value = vis * (Cena.ultra ? 1.5 : 1); o.mb.uniforms.uP.value = pul * 1.5;
         const along = Math.abs(_b.dot(e)), perp = Math.sqrt(Math.max(0, dd * dd - along * along));
         if (dd < o.LB && perp < along * .05 + 3000) { estado.feixe = true; }
       }
       if (o.tipo === 'buraco') {
-        o.disco.material.uniforms.uT.value = ts; o.disco.material.uniforms.uA.value = vis; o.anel.material.uniforms.uA.value = vis; o.halo.material.opacity = .55 * vis;
+        o.disco.material.uniforms.uT.value = ts; o.disco.material.uniforms.uA.value = vis * HDR; o.anel.material.uniforms.uA.value = vis * HDR; o.halo.material.opacity = .55 * vis;
         o.anel.lookAt(cam.x, cam.y, cam.z); // o plano do anel de fótons fica sempre de frente para a câmera
         o.disco.rotation.z += dt * .02;
       }
       if (o.tipo === 'mega') { o.malha.rotation.y += dt * .015; o.malha.material.uniforms.uT.value = ts; }
-      if (o.tipo === 'quasar') { o.nucleo.material.opacity = (.85 + .15 * Math.sin(ts * 3)) * vis; o.mj.uniforms.uA.value = vis * (.9 + .1 * Math.sin(ts * 2)); o.disco.material.opacity = vis; o.disco.rotation.z += dt * .3; }
+      if (o.tipo === 'quasar') { o.nucleo.material.opacity = (.85 + .15 * Math.sin(ts * 3)) * vis; o.mj.uniforms.uA.value = vis * (Cena.ultra ? 1.5 : 1) * (.9 + .1 * Math.sin(ts * 2)); o.disco.material.opacity = vis; o.disco.rotation.z += dt * .3; }
       if (d < o.R * 3 && (!estado.perto || d / o.R < estado.perto.d / estado.perto.R)) estado.perto = o;
     }
   }

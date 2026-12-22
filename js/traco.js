@@ -112,7 +112,7 @@ gl_FragColor=vec4(c,1.);}`;
     const w = rt.width, h = rt.height, hw = Math.max(1, w >> 1), hh = Math.max(1, h >> 1), e = cam.projectionMatrix.elements;
     if (w !== w0.x || h !== w0.y) { w0.x = w; w0.y = h; valido = false; for (const r of [rtL, rtL2, rtS, rtS2, ...hL, ...hS]) r.setSize(hw, hh); rtF.setSize(w, h); }
     U.tC.value = rt.texture; U.tD.value = rt.depthTexture; U.uP.value.set(1 / e[0], 1 / e[5], cam.near, cam.far); U.uPx.value.set(1 / w, 1 / h); U.uT.value = (performance.now() * .001) % 3600;
-    U.uSol.value.copy(Espaco.solPos).sub(cam.position).normalize().transformDirection(cam.matrixWorldInverse);
+    U.uSol.value.copy(Astros.atual.pos).sub(cam.position).normalize().transformDirection(cam.matrixWorldInverse);
     if (mundo.mesh) { U.uCen.value.copy(mundo.mesh.position).applyMatrix4(cam.matrixWorldInverse); U.uInv.value.setFromMatrix4(m4.multiplyMatrices(cam.matrixWorldInverse, mundo.mesh.matrixWorld)).transpose(); }
     U.uRaio.value = mundo.mesh ? mundo.R : 0; U.uAr.value = mundo.ar;
     // ponto na câmera de agora -> preso ao planeta -> câmera do quadro anterior
@@ -123,7 +123,7 @@ gl_FragColor=vec4(c,1.);}`;
       U.uQ.value = (U.uQ.value + 1) % 1024; passo(mSombra, rtS); passo(mLuz, rtL);
       acum(rtL, hL, valido ? (k ? 1 / (k + 1) : .09) : 1, 0); acum(rtS, hS, valido ? (k ? 1 / (k + 1) : .16) : 1, 1); vez = 1 - vez; valido = true; U.uPA.value.copy(U.uP.value); }
     borrar(hS[vez], rtS, rtS2, hw, hh); borrar(hL[vez], rtL, rtL2, hw, hh);
-    if (!mFim) montar(); U.uPot.value = Utils.clamp(Espaco.luzSol(cam.position), .72, 1.6); Emissao.juntar(cam, mundo.mesh, mundo.ar); U.uNuv.value = Nuvens.ativa ? 1 : 0; U.tL.value = rtL.texture; U.tS.value = rtS.texture; passo(mFim, rtF); return rtF.texture;
+    if (!mFim) montar(); U.uPot.value = Utils.clamp(Astros.atual.pot, .72, 1.6); Emissao.juntar(cam, mundo.mesh, mundo.ar); U.uNuv.value = Nuvens.ativa ? 1 : 0; U.tL.value = rtL.texture; U.tS.value = rtS.texture; passo(mFim, rtF); return rtF.texture;
   }
   const soltar = () => { for (const r of [rtL, rtL2, rtS, rtS2, rtF, ...hL, ...hS]) r.dispose(); w0.x = 0; };
   return {
