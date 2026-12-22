@@ -79,23 +79,7 @@ gl_FragColor=vec4(c,uA*(1.-smoothstep(-.03,-.3,x)));}` }));
   if (Cena.ultra) { terra.renderOrder = -50; solGlow.renderOrder = -80; } // ordem: céu, clarão do Sol, Terra, nuvens volumétricas (-40), o resto
   scene.add(domo, solGlow, solMesh, estrelas, terra, brilho, nuvens);
 
-  const raio = new THREE.Line(new THREE.BufferGeometry(),
-    new THREE.LineBasicMaterial({ color: 0xffffff, fog: false }));
-  const raioP = new Float32Array(36); raio.geometry.setAttribute('position', new THREE.BufferAttribute(raioP, 3)); // 12 pontos, sempre o mesmo buffer (antes cada raio deixava um buffer perdido na placa)
-  raio.visible = false; raio.frustumCulled = false; scene.add(raio);
-
-  function relâmpago(px, pz, yaw) {
-    const bx = px + (Math.random() - .5) * 500 - Math.sin(yaw) * 250,
-      bz = pz + (Math.random() - .5) * 500 - Math.cos(yaw) * 250, a = raioP; let k = 0;
-    let x = bx, z = bz;
-    for (let y = 330; y >= 0; y -= 30) { a[k++] = x; a[k++] = y; a[k++] = z; x += (Math.random() - .5) * 30; z += (Math.random() - .5) * 30; }
-    raio.geometry.attributes.position.needsUpdate = true;
-    raio.visible = true;
-    setTimeout(() => raio.visible = false, 140);
-    setTimeout(AudioFX.trovão, Math.hypot(bx - px, bz - pz) * 2);
-  }
-
-  let climaF = null, friaF = null; const forcarClima = (v, neva = null) => { climaF = v; friaF = neva; if (v === null) climaT = 0; };
+  const olhaV = new THREE.Vector3(); let climaF = null, friaF = null; const forcarClima = (v, neva = null) => { climaF = v; friaF = neva; if (v === null) climaT = 0; };
   const sdT = new THREE.Vector3(), sdcT = new THREE.Vector3();
   function atualizar(dt, px, pz, pyM, yaw, t, corpo) {
     // a Terra só "gira" (dia/noite) para quem está DENTRO do ar; saindo da atmosfera o céu para (antes ia até ~12 000 m de
@@ -116,11 +100,7 @@ gl_FragColor=vec4(c,uA*(1.-smoothstep(-.03,-.3,x)));}` }));
       .lerp(CREP, Math.max(0, 1 - Math.abs(udn) / .25) * .5 * atm)
       .lerp(TEMPESTADE, climaA * .75 * atm * noTerra)
       .lerp(VAZIO, espacial);
-    if (climaA > .5 && atm > .7 && noTerra) {
-      proxRaio -= dt;
-      if (proxRaio <= 0) { proxRaio = 4 + Math.random() * 9; clarão = 1; relâmpago(px, pz, yaw); }
-    }
-    clarão = Math.max(0, clarão - dt * 3);
+    clarão = Raios.atualizar(dt, atm > .5 && noTerra ? climaA : 0, cp, olhaV.set(0, 0, -1).applyQuaternion(cam.quaternion), AudioFX.trovão);
     ceu.multiplyScalar(1 + clarão * 1.2);
     scene.background.copy(ceu);
     if (corpo) { // céu do corpo atual: azul na Terra, tingido nos outros mundos

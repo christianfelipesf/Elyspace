@@ -15,8 +15,8 @@ const Feedback = (() => {
   const mk = (css, pai, tag) => { const d = document.createElement(tag || 'div'); d.style.cssText = css; (pai || raiz).appendChild(d); return d; };
   const toque = matchMedia('(pointer:coarse)').matches; // celular: sem brilhos borrados
   const vig = HudGL.on ? HudGL.camada('vig') : mk('position:absolute;inset:0;opacity:0'); if (!HudGL.on) Utils.soVisivel(vig);
-  const bordaL = HudGL.on ? HudGL.camada('bordaL') : mk('position:absolute;left:0;top:15%;bottom:15%;width:15%;opacity:0;background:linear-gradient(90deg,#8fe9ffcc,transparent)');
-  const bordaR = HudGL.on ? HudGL.camada('bordaR') : mk('position:absolute;right:0;top:15%;bottom:15%;width:15%;opacity:0;background:linear-gradient(270deg,#8fe9ffcc,transparent)');
+  const bordaL = HudGL.on ? HudGL.camada('bordaL') : mk('position:absolute;left:0;top:0;bottom:0;width:20%;opacity:0;background:radial-gradient(ellipse 100% 60% at 0% 50%,rgba(143,233,255,.5),rgba(143,233,255,.18) 45%,transparent 100%)');
+  const bordaR = HudGL.on ? HudGL.camada('bordaR') : mk('position:absolute;right:0;top:0;bottom:0;width:20%;opacity:0;background:radial-gradient(ellipse 100% 60% at 100% 50%,rgba(143,233,255,.5),rgba(143,233,255,.18) 45%,transparent 100%)');
   const seq = mk('position:absolute;left:50%;top:calc(env(safe-area-inset-top,0px) + 44px);transform:translateX(-50%);display:none;flex-direction:column;align-items:center;gap:5px');
   const pips = mk('display:flex;gap:6px', seq), barra = mk('width:120px;height:5px;border-radius:3px;background:#ffffff26;overflow:hidden', seq),
     barraF = mk('height:100%;width:0;background:linear-gradient(90deg,#44ddff,#ffd740,#ff3b3b);transition:width .15s', barra),

@@ -59,7 +59,7 @@ const Sensacoes = (() => {
   // ---------- camada de tela (névoa colorida, sombra dos anéis, calor do Sol) e HUD ----------
   let tela = document.createElement('div'); tela.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:1;opacity:0;transition:none'; if (HudGL.on) tela = HudGL.camada('tela'); else { Utils.soVisivel(tela); document.body.appendChild(tela); }
   const hud = document.getElementById('hud'), flash = HudGL.camada('flash', document.getElementById('flash'));
-  let telaSig = '', hudOp = '1', raioT = 4, radioT = 2, pedraT = 1, rajT = 5, raj = 0, rajDir = 1, sombraA = 0;
+  let telaSig = '', hudOp = '1', radioT = 2, pedraT = 1, rajT = 5, raj = 0, rajDir = 1, sombraA = 0;
   const fx = { empurra: V(), ctl: 1, turb: 1, turbAdd: 0, chuva: 0, gelo: 0, frio: 0, calorCasco: 0 };
   const vento = V(), leste = V(), tmp = V(), sd = V(), Y = new THREE.Vector3(0, 1, 0), n = V(), wq = new THREE.Quaternion();
   let anelSat = null;
@@ -112,8 +112,7 @@ const Sensacoes = (() => {
         r.dir.addScaledVector(leste, dt * 8 / P.R).normalize(); // anda com o vento
       } else { r.m.visible = false; r.vida = 0; }
     }
-    // relâmpagos (Vênus, Júpiter) e chiado de rádio (Júpiter, perto do Sol)
-    if (pf.raio && ar > .2) { raioT -= dt; if (raioT <= 0) { raioT = (5 + Math.random() * 10) / pf.raio; flash.style.opacity = (.18 + Math.random() * .22) * Math.min(1.5, pf.raio); } }
+    // (os relâmpagos agora são os de raios.js: saem da nuvem) · chiado de rádio (Júpiter, perto do Sol)
     radioT -= dt; if (radioT <= 0) { radioT = 1.5 + Math.random() * 3; if ((pf.radio && perto > .2) || s.sunHeat > .3) AudioFX.radioRuido(.6 + s.sunHeat); }
     // Saturno: a nave passa na sombra dos anéis (raio até o Sol cruza o disco)
     let sombra = 0;

@@ -43,7 +43,7 @@ vec3 dX=dFdx(vP),dY=dFdy(vP);
 #endif
 float dist=length(vW),px=max(.03,dist*.0025),ep=max(px/uR,.0003);
 vec3 q=N*2.2,Lt=normalize(L-N*dot(L,N)+1e-4),col=vec3(.5);
-float gel=0.,mar=0.,lat=abs(N.y),sh=1.,spec=0.,em=0.,h=0.,hL=0.,lights=0.,fres=0.,acende=.5;
+float gel=0.,mar=0.,lat=abs(N.y),sh=1.,spec=0.,em=0.,h=0.,hL=0.,lights=0.,fres=0.,acende=.5;vec3 carro=vec3(0.);float noiteC=1.-smoothstep(-.12,.0,dot(N,normalize(uSol)));
 if(uK<.5){
  if(uGeo>.5){Nm=normalize(vNm);h=vH;
   vec3 Pw=N*uR;float perto=CRU==1?0.:1.-smoothstep(500.,5000.,dist);
@@ -115,8 +115,14 @@ if(uK<.5){
     float m1=cb*(1.-parque);col=mix(col,cc,m1);
     if(uPbr>0.&&nearF>0.){vec3 q1=Pr/7.;pt(10.,q1,W,dX/7.,dY/7.,rua2*m1*re);pt(11.,Pr/5.2,W,dX/5.2,dY/5.2,(1.-rua2)*m1*re);re*=1.-m1;}
     // luz: postes a cada ~15 u nas calçadas (poças de luz quente); de longe, a malha das ruas acesa
-    vec2 pq=vec2(dd-4.9,(fract(s/15.33)-.5)*15.33);float poca=exp(-dot(pq,pq)*.05)*step(4.,oo);
+    vec2 pq=vec2(dd-4.9,(fract(s/15.33)-.5)*15.33);float poca=exp(-dot(pq,pq)*.05);poca=mix(exp(-(pow(dd-4.9,2.)+pow(oo-4.9,2.))*.045),poca,smoothstep(3.6,5.6,oo)); // no cruzamento, a luz vem dos postes das esquinas
+    
     lights=cb*(1.-agua)*mix(poca*.75+rua2*.05,rua2*.55+.12,smoothstep(1.,5.,aw))*(1.-smoothstep(5.,30.,aw)*.45);acende=vn(Pr*.004+3.);
+    // carros: faróis brancos num sentido, lanternas vermelhas no outro, cada um na sua faixa
+    if(rua2>0.&&aw<4.){float ladoR=e.x<e.y?sign(f.x):sign(f.y),rn=e.x<e.y?floor(g.x/46.+.5):floor(g.y/46.+.5),hr=fract(sin(rn*17.3+ladoR*5.1)*917.3),sv=ladoR*s-uT*.001*(9.+7.*hr)+hr*400.,cn=floor(sv/27.),q=(fract(sv/27.)-.5)*27.,ex=fract(sin(cn*12.9898+rn*78.2+ladoR)*43758.5);
+     if(ex>.4){q+=(ex-.7)*16.;float la=abs(abs(dd-2.1)-.62),sg2=.18+aw*.6,am2=.0324/(sg2*sg2)*(1.+aw*2.),fa=exp(-(la*la+(q-2.)*(q-2.))/(2.*sg2*sg2)),lt=exp(-(la*la+(q+2.)*(q+2.))/(2.*sg2*sg2)),pf=exp(-(q-8.)*(q-8.)/22.-(dd-2.1)*(dd-2.1)/1.6)*step(2.,q);
+      carro=(vec3(1.,.95,.85)*fa*5.+vec3(1.,.06,.03)*lt*4.)*am2+vec3(1.,.9,.72)*pf*.4;carro*=cb*(1.-agua)*smoothstep(4.,2.5,aw);
+      float cx=LI(2.1-abs(q))*LI(.85-abs(dd-2.1))*(1.-smoothstep(.3,1.5,aw));col=mix(col,vec3(.05)+.12*ex,cx*noiteC);}}
    }}
    // FOTOS (pbr.js): cada material entra com seu peso; as falhas da rocha e da terra saem da altura da própria foto
    if(fot>0.){vec3 q1=Pr/8.,a1=dX/8.,b1=dY/8.;float am=vn(Pr*.031+21.),av=vn(Pr*.09+5.),k;
@@ -215,7 +221,7 @@ if(uPbr>0.)c+=col*.05*(1.-night)*uPbr;
 if(gel>0.)c+=col*vec3(.3,.37,.46)*gel*(1.-night)*(1.-.45*dif)+col*vec3(.03,.05,.08)*gel*night; // o gelo espalha a luz do céu: claro mesmo com Sol baixo
 #endif
 
-float lim=-.1+acende*.26;c+=lights*(1.-smoothstep(lim-.05,lim+.02,nl))*vec3(1.,.78,.4)*1.5;
+float lim=-.1+acende*.26;c+=lights*(1.-smoothstep(lim-.05,lim+.02,nl))*vec3(1.,.78,.4)*1.5+carro*noiteC;
 float ter=exp(-pow((dot(N,L)-.03)/.075,2.))*uAtmI;c+=vec3(.5,.16,.05)*ter*(.25+.75*min(dot(col,vec3(.4)),1.))*.55; // linha do crepúsculo: faixa avermelhada fina nos mundos com ar
 float hz=clamp(1.-exp(-dist*uHazeK),0.,1.);hz=max(hz,pow(1.-max(dot(N,V),0.),4.)*clamp(uHazeK*16000.,0.,1.)*.85*(ULT==1?smoothstep(60.,700.,dist):1.)); // névoa do ar; rente ao horizonte o chão se dissolve na bruma
 vec3 hzC=uHaze;if(ULT==1)hzC+=vec3(1.,.7,.38)*pow(max(dot(-V,L),0.),7.)*.32*smoothstep(-.15,.15,dot(N,L)); // ultra: a bruma acende na direção do Sol

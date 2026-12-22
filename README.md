@@ -180,7 +180,7 @@ Tecla **V** alterna a visão. A cabine é desenhada numa cena própria por cima 
 Cada mundo tem a sua "assinatura", feita com números e poucas partículas (riscos numa caixa em volta da câmera; metade no celular):
 - **Sol**: tela alaranjada, HUD falhando, chiado no rádio. No ULTRA, o ar treme de calor (distorção na passada do brilho).
 - **Mercúrio**: sem ar e com virada brusca. No lado do Sol o casco esquenta; no lado da noite o vidro congela.
-- **Vênus**: névoa amarela grossa, nave pesada (o comando responde menos), chuva ácida amarelada e relâmpagos.
+- **Vênus**: névoa amarela grossa, nave pesada (o comando responde menos), chuva ácida amarelada e relâmpagos que saem das nuvens.
 - **Lua, Ceres, Mercúrio, Plutão e Éris** (sem ar): voando rente, a nave levanta poeira que sobe devagar e cai.
 - **Marte**: tempestade de poeira laranja de lado, redemoinhos de poeira andando no chão, névoa avermelhada, controle mais solto.
 - **Júpiter**: a nave "afunda" na gravidade pesada, turbulência maior, relâmpagos enormes e chiado de radiação no rádio.
@@ -209,6 +209,8 @@ Liga sozinho em PC com 8+ núcleos, WebGL2 e placa de vídeo que não seja de so
 - **Materiais fotográficos** (`js/pbr.js`, `img/pbr`): 16 materiais PBR feitos de fotos reais (cor, altura e relevo) no chão da Terra e dos mundos rochosos, nas pedras, ruas, prédios e troncos. Fotos de [Poly Haven](https://polyhaven.com), licença CC0. São 11 MB, baixados só no ultra, com o progresso na tela.
 - **Cidades** (`js/planetas.js` + `js/paisagem.js`): quarteirões com asfalto, faixas, meio-fio, calçada, praças e postes, na mesma grade dos prédios; vidros refletem o céu.
 - **Pedras 3D** (`js/pedras.js`) em volta da nave, na Terra e nos mundos rochosos.
+- **Tempestade** (`js/raios.js`): o raio nasce dentro da nuvem, desce em degraus com galhos, acende o canal inteiro e repica; ilumina a nuvem por dentro, o chão e a nave, e o trovão chega depois. Nuvem carregada tem base cor de chumbo. Vale em todos os níveis (o volume da nuvem só no ultra) e também em Vênus, Júpiter, Saturno, Netuno, mundos de gás e de lava.
+- **Noite acesa** (`js/paisagem.js`, `js/planetas.js`): postes, carros, néon e painéis nas torres, antenas e torres de TV com luz vermelha piscando, holofotes e faróis girando na costa.
 - **Nuvens volumétricas** (`js/nuvens.js`): ruído 3D atravessado por raios, com luz própria, sombra no chão e mais cobertura na chuva. Se pesar, voltam as nuvens simples.
 - **Terra viva**: grama em volta da nave (`js/grama.js`), floresta bem mais densa (`js/paisagem.js`), pássaros e folhas caindo (`js/vida.js`), tudo com o mesmo vento (`js/vento.js`), que varia de brisa a ventania.
 - **Sol** (`js/sol.js`): coroa, arcos de plasma, explosões na borda e erupções na superfície. Vale em todos os gráficos: o Médio, o celular e o Desempenho usam menos arcos e um desenho mais curto, e só perto do Sol.
