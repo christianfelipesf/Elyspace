@@ -47,7 +47,7 @@ if(g.x>0.&&g.x<1e8)t1=min(t1,g.x);
 vec4 cor=vec4(0.);float dm=0.,w=0.;t1=min(t1,t0+3600.);
 if(t1>t0&&t0<30000.){vec3 dl=uGi*d,ol=-(uGi*uCen),sl=uGi*uSolC;float n=mix(34.,64.,smoothstep(300.,1800.,t1-t0)),dt=(t1-t0)/n,j=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))+uQ*.618034),t=t0+dt*j,tr=1.;
  float mu=dot(d,uSolC),fase=.55+.45*mu*mu+1.5*pow(max(mu,0.),14.);vec3 up0=normalize(ol+dl*(t0+dt));float el=dot(up0,sl),dia=smoothstep(-.1,.18,el);
- vec3 solC=mix(vec3(1.1,.5,.24),vec3(1.12,1.05,.96),smoothstep(-.02,.3,el))*dia,amb=mix(vec3(.025,.035,.07),vec3(.5,.6,.76),dia);
+ vec3 solC=mix(vec3(1.1,.5,.24),vec3(1.12,1.05,.96),smoothstep(-.02,.3,el))*dia,amb=mix(max(vec3(.025,.035,.07),uHaze*.6),vec3(.5,.6,.76),dia);
  for(int k=0;k<64;k++){if(float(k)>=n||tr<.02)break;vec3 L=ol+dl*t;float x=dens(L,t<5000.);
   if(x>.002){float s=0.,q=9.;for(int m=0;m<5;m++){s+=dens(L+sl*q,false)*q*.75;q*=1.75;} // raio até o Sol
    float h=clamp((length(L)-${R0}.)/${R1 - R0}.,0.,1.),bs=exp(-s*.026)*.8+exp(-s*.005)*.36,po=1.-exp(-x*4.-.35); // luz direta + a que se espalha lá dentro

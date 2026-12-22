@@ -153,6 +153,5 @@ gl_FragColor=vec4(c,uA*(1.-smoothstep(-.03,-.3,x)));}` }));
   }
   const ceuNaCamara = p => estrelas.position.copy(p);
   return { terra, forcarClima, ceuNaCamara, atualizar, nuvensQ, solPos, solV, solMesh, RSOL, DSOL,
-    luzSol: p => Math.pow(DSOL / Math.max(RSOL, p.distanceTo(solPos)), .7), // luz do Sol em p (1 = Terra): cai com o quadrado da distância, comprimido como a câmera faz ao se ajustar (Mercúrio não estoura, Plutão não some)
     qDia, S0, EIXO, CEN };
 })();

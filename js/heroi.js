@@ -100,7 +100,7 @@ void main(){
  }else{ // bainha de plasma (elipsoide em volta do casco): s=1 na traseira, 0 no nariz
   float n=vn(vec3(ca*3.+s*6.,sa*3.,s*5.-uT*9.+uSeed));
   float front=pow(1.-s,3.),rim=pow(1.-nv,1.6);
-  a=min(1.,(rim*.9+front*.55)*(.5+.9*n)*uI); mc=clamp(s*1.1+(n-.5)*.4,0.,1.);
+  a=min(.5,(rim*rim*1.1*smoothstep(0.,.45,nv)+front*.16)*(.35+1.1*n)*uI)*(1.-s*.6); mc=clamp(s*1.1+(n-.5)*.4,0.,1.);
  }
  gl_FragColor=vec4(mix(uC1,uC2,mc)+dia,a);
 }`;
@@ -111,6 +111,13 @@ void main(){
   const matsFogo = [];
   const volume = (geo, mat, x, y, z, sx, sy, sz) => { const m = new THREE.Mesh(geo, mat); m.renderOrder = 6; m.position.set(x, y, z); m.scale.set(sx, sy, sz); m.frustumCulled = false; matsFogo.push(mat); return m; };
   const luzes = [], motores = [], asas = [], quentes = [casco, painel, escuro, matAsaT, matDer, matNac];
+  // calor da reentrada: esquenta onde o ar bate (nariz e bordo de ataque das asas); o resto do casco mal muda de cor
+  const uQn = { value: 0 }, uVN = { value: new THREE.Matrix4() }, mGi = new THREE.Matrix4();
+  for (const mt of quentes) { mt.onBeforeCompile = sh => { sh.uniforms.uQn = uQn; sh.uniforms.uVN = uVN;
+    sh.vertexShader = 'uniform mat4 uVN;varying vec3 vNv;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nvNv=(uVN*mvPosition).xyz;');
+    sh.fragmentShader = 'uniform float uQn;varying vec3 vNv;\n' + sh.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+if(uQn>.001){float ax=abs(vNv.x),bo=exp(-max(vNv.z+.8-ax*.32,0.)*4.5)*smoothstep(.3,.6,ax),na=smoothstep(-.1,-1.7,vNv.z)*(1.-smoothstep(.3,.6,ax)),q=uQn*(max(bo,na)+.07);totalEmissiveRadiance+=vec3(q*1.1,q*q*.5,q*q*q*.22);}`); };
+    mt.customProgramCacheKey = () => 'calor'; }
   for (const s of [1, -1]) {
     const lado = new THREE.Group(); lado.scale.x = s; lado.rotation.z = -s * .035; g.add(lado);
     // ASA: tudo dentro de "asa" (chapa, bordo de ataque, ailerons, luzes), que gira em torno da raiz traseira
@@ -173,13 +180,14 @@ void main(){
   function soltaGas(p, dir) { const u = puffs[puffI = (puffI + 1) % puffs.length]; u.sp.position.copy(p).addScaledVector(dir, .04); u.v.copy(dir).multiplyScalar(5 + Math.random() * 2); u.vida = .32; u.sp.visible = true; }
   // ---- plasma de reentrada: bainha justa em volta do casco (com a onda de choque um pouco à frente do nariz) + esteira curta
   const gSph = new THREE.SphereGeometry(1, 28, 18); gSph.rotateX(Math.PI / 2);
-  const bainha = volume(gSph, fogoMat(1, 0xfff2c0, 0xff4a10, 1.5, 0, 4.2), 0, 0, -.2, .8, .66, 2.9);
+  const bainha = volume(gSph, fogoMat(1, 0xffb468, 0xff3c0c, 1.5, 0, 4.2), 0, 0, -.2, .8, .66, 2.9);
   const esteira = volume(gChama, fogoMat(0, 0xffb050, 0x8a1604, 1.2, 0, 9.1), 0, 0, 1.5, .62, .62, 1);
   bainha.visible = esteira.visible = false; g.add(bainha, esteira);
   scene.add(g);
   // ---- duas luzes de apoio (chave quente + contraluz ciano), sempre na cena
   const chave = new THREE.DirectionalLight(0xffe2c4, 0), rim = new THREE.DirectionalLight(0x6fd0ff, 0);
   const refl = new THREE.DirectionalLight(0xffffff, 0); // luz que o PLANETA reflete de baixo para cima (azul na Terra, laranja em Marte)
+  g.traverse(o => { if (o.isMesh && quentes.includes(o.material)) o.onBeforeRender = (r, s, c) => { uVN.value.multiplyMatrices(mGi.copy(g.matrixWorld).invert(), c.matrixWorld); }; });
   scene.add(chave, chave.target, rim, rim.target, refl, refl.target);
   const v = new THREE.Vector3();
   let tAnt = 0, vac = 0, quente = 0, empS = 0, empAnt = 0, tosse = 0;
@@ -218,7 +226,7 @@ void main(){
       for (const mt of matsFogo) mt.uniforms.uT.value = t;
       // casco quente: depois da reentrada o metal fica vermelho-escuro e esfria devagar (~10 s), em vez de apagar com o plasma
       quente = Math.max(Math.min(1, (calor || 0) * 1.6), quente - dt / 10);
-      const qq = quente * quente * .55; for (const mt of quentes) mt.emissive.setRGB(qq, qq * .26, qq * .05);
+      uQn.value = quente;
       // motor "acordando": o empuxo sobe com um pequeno engasgo (~0,35 s) em vez de aparecer cheio de uma vez
       if (emp > empAnt + .45 && empS < .9) tosse = .35; empAnt = emp; tosse = Math.max(0, tosse - dt);
       empS += (emp - empS) * Math.min(1, (emp > empS ? 5 : 9) * dt);
@@ -257,7 +265,7 @@ void main(){
     emissores(por) {
       if (!g.visible) return; const tr = .9 + .1 * Math.sin(tAnt * 41) * Math.sin(tAnt * 17); // o fogo tremula, e a luz dele também
       if (empS > .04) for (const m of motores) por(v.set(0, 0, .2).applyMatrix4(m.carda.matrixWorld), vR.set(0, 0, .3 + m.fora.scale.z * .55).applyMatrix4(m.carda.matrixWorld), corE.copy(LUZ_AR).lerp(LUZ_VAC, vac), 75 * Math.min(1.6, empS) * tr);
-      if (bainha.visible) por(v.setFromMatrixPosition(bainha.matrixWorld), v, corE.setRGB(1, .45, .16), 160 * Math.min(1, bainha.material.uniforms.uI.value));
+      if (bainha.visible) por(v.setFromMatrixPosition(bainha.matrixWorld), v, corE.setRGB(1, .45, .16), 50 * Math.min(1, bainha.material.uniforms.uI.value));
       for (const l of luzes) { if (!l.m.visible) continue; const k = l.tipo === 'strobe' ? 14 : l.tipo === 'beacon' ? 2.5 * l.h.material.opacity : 1.2; por(v.setFromMatrixPosition(l.m.matrixWorld), v, l.m.material.color, k); }
     },
     ocultar() { g.visible = false; chave.intensity = 0; rim.intensity = 0; refl.intensity = 0; },
