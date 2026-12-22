@@ -49,7 +49,7 @@ c=mix(c,vec3(.45,.1,0.),(1.-smoothstep(.2,.34,vn(N*7.+3.+t*.4)))*.55);c*=.6+.55*
   const ZEN_ALTO = new THREE.Color(0x05123a);
   const estrelas = new THREE.Points(gEst, new THREE.PointsMaterial({
     size: 2.2, sizeAttenuation: false, transparent: true, fog: false, depthWrite: false }));
-  estrelas.frustumCulled = false; estrelas.renderOrder = -90; Cintila.em(estrelas.material); // antes dos mundos: a esfera de estrelas tem ~8 mil u e aparecia NA FRENTE da Terra vista de longe
+  estrelas.frustumCulled = false; estrelas.renderOrder = -90; Cintila.em(estrelas.material, true); // antes dos mundos: a esfera de estrelas tem ~8 mil u e aparecia NA FRENTE da Terra e do Sol vistos de longe
 
   // Domo do céu: gradiente zênite→horizonte, brilho do sol, crepúsculo; só aparece dentro de uma atmosfera
   const domo = new THREE.Mesh(new THREE.SphereGeometry(cam.far * .9, 24, 16), new THREE.ShaderMaterial({ side: THREE.BackSide, transparent: true, depthWrite: false, fog: false,

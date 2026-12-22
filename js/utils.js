@@ -128,15 +128,16 @@ vec3 c=col*k;float m=max(c.r,max(c.g,c.b));return c*min(pow(vRelD,3.),1./max(m,1
 // Embrulha o onBeforeCompile que já existir (Relat) e varia a cor de cada estrela por um "hash" da posição.
 const Cintila = (() => {
   const uK = { value: 0 }, uT = { value: 0 };
-  function em(mat) {
+  function em(mat, fundo) { // fundo: camada de estrelas do céu — profundidade no limite da cena, atrás de qualquer mundo ou estrela próxima
     const ant = mat.onBeforeCompile, chave = mat.customProgramCacheKey;
     mat.onBeforeCompile = (sh, r) => {
       if (ant) ant(sh, r);
       sh.uniforms.uCinK = uK; sh.uniforms.uCinT = uT;
       sh.vertexShader = 'uniform float uCinK,uCinT;varying float vCin;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nfloat cH=fract(sin(dot(position,vec3(12.9898,78.233,37.719)))*43758.5453);vCin=1.-uCinK*(.45+.45*sin(uCinT*(5.+cH*9.)+cH*40.))*(.35+.65*cH);');
+      if (fundo) sh.vertexShader = sh.vertexShader.replace('#include <logdepthbuf_vertex>', 'gl_Position.z=gl_Position.w*.9999995;\n#include <logdepthbuf_vertex>');
       sh.fragmentShader = 'varying float vCin;\n' + sh.fragmentShader.replace('#include <premultiplied_alpha_fragment>', 'gl_FragColor.rgb*=vCin;\n#include <premultiplied_alpha_fragment>');
     };
-    mat.customProgramCacheKey = () => (chave ? chave.call(mat) : '') + 'cin'; mat.needsUpdate = true; return mat;
+    mat.customProgramCacheKey = () => (chave ? chave.call(mat) : '') + (fundo ? 'cinF' : 'cin'); mat.needsUpdate = true; return mat;
   }
   return { em, definir(k, t) { uK.value = k; uT.value = t; } };
 })();
