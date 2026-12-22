@@ -282,7 +282,7 @@ const Jogo = (() => {
     $('pResInfo').textContent = (f ? 'Fixa em ' + Math.round(f * 100) + '% da tela' : 'O jogo ajusta sozinho para segurar o FPS') + ' · agora ' + c.width + '×' + c.height + (f && f * DPR > Cena.prMax + .3 ? ' · acima do recomendado, pode pesar' : '');
   }
   function definirRes(f) { // f: fração da tela, ou null para dinâmica
-    Cena.resFixa = f; lsSet('elyRes', f || 'auto'); antesQ = null; teto = 9; ema = emaR = 16.7; tUp = tAdj = performance.now() + 3000;
+    Cena.resFixa = f; lsSet('elyRes', f || 'auto'); antesQ = null; teto = 9; subiu = null; ema = emaR = 16.7; tUp = tAdj = performance.now() + 3000;
     const np = Cena.prFixa || Math.min(Cena.prMax, Cena.coarse ? 1.25 : 1.5); if (Math.abs(np - ren.getPixelRatio()) > 1e-3) { Debug.ev('resolução ' + pr.toFixed(2) + ' → ' + np.toFixed(2) + (f ? ' (fixa)' : ' (dinâmica)')); ren.setPixelRatio(np); } pr = np; resInfo();
   }
   $('pResDin').onclick = () => definirRes(Cena.resFixa ? null : RES.reduce((a, b) => Math.abs(b * DPR - pr) < Math.abs(a * DPR - pr) ? b : a)); // desligar: fica na opção mais próxima da atual
@@ -1282,6 +1282,8 @@ const Jogo = (() => {
     vSol.copy(Espaco.solPos).project(cam); const m = Math.max(Math.abs(vSol.x), Math.abs(vSol.y)); Brilho.sol(vSol.x * .5 + .5, vSol.y * .5 + .5, vis * Utils.clamp((1.35 - m) / .35, 0, 1));
   }
   let ultimoT = 0;
+  // PC no ultra: a 60 Hz o quadro nunca fica abaixo de 16,7 ms, então 'folga' é estar na taxa da tela; se subir custar FPS, volta e espera cada vez mais
+  const PC_ULTRA = Cena.ultra && !Cena.coarse, FOLGA = PC_ULTRA ? 17.4 : 14.5, PASSO_RES = PC_ULTRA ? .25 : .1; let subiu = null, esperaSubir = 30000;
   let nq = 0, emaR = 16, antesQ = null, semEfeito = 30000, travaRes = Cena.coarse && Cena.nivel === lsGet('elyResInutil') ? Infinity : 0; // celular em que baixar a resolução já se mostrou inútil: nem tenta (cada troca trava ~0,5 s)
   // AQUECIMENTO: desenha uma vez tudo o que existe (até o que está escondido) num cantinho da tela durante o título. A placa
   // só termina de preparar cada material no primeiro desenho: sem isto, a conta vinha toda ao entrar no jogo (~350 ms no celular).
@@ -1327,10 +1329,11 @@ const Jogo = (() => {
       // baixou a resolução e o FPS não melhorou? Então o peso não está no desenho 3D: devolve a nitidez e para de baixar por um tempo
       if (antesQ && t - antesQ.t > 2800) { const a = antesQ; antesQ = null;
         if (ema > 24 && emaR > a.ms * .88) { semEfeito = Math.min(semEfeito * 2, 240000); travaRes = t + semEfeito; teto = 9; np = a.pr; if (Cena.coarse) { travaRes = Infinity; lsSet('elyResInutil', Cena.nivel); } Debug.ev('baixar a resolução não ajudou (' + a.ms.toFixed(0) + ' → ' + emaR.toFixed(0) + ' ms): nitidez de volta'); } }
+      if (subiu && t - subiu.t > 3000) { const a = subiu; subiu = null; if (pr > a.pr && ema > a.ms * 1.1 && ema > 14.5) { np = a.pr; esperaSubir *= 2; tUp = t + esperaSubir; Debug.ev('subir a resolução custou FPS: volta'); } }
       // desce rápido se pesar; só sobe depois de muito tempo folgado (cada troca recria o buffer e dá um tranco: subir e
       // descer sem parar travava o celular a cada ~10 s)
       if (np !== pr || (ema > 24 && (t < travaRes || antesQ))) { /* acabou de devolver a nitidez, ou ainda medindo o efeito da última troca */ }
-      else if (ema > 24) { np = Math.min(pr, Math.max(Cena.coarse ? .7 : .5, pr - .2)); if (np < pr) antesQ = { pr, ms: emaR, t }; tUp = t + 20000; if (t - tSubiu < 45000) teto = Math.min(teto, np); } else if (!Vigia.alivio && ema < 14.5 && pr < Math.min(Cena.prMax, teto) && t > tUp) { np = Math.min(Cena.prMax, teto, pr + .1); tUp = t + 6000; tSubiu = t; } // se subir e voltar a pesar logo (ex.: boost liga/desliga), trava o teto: nada de sobe-e-desce
+      else if (ema > 24) { np = Math.min(pr, Math.max(Cena.coarse ? .7 : .5, pr - .2)); if (np < pr) antesQ = { pr, ms: emaR, t }; tUp = t + 20000; if (t - tSubiu < 45000) teto = Math.min(teto, np); } else if (!Vigia.alivio && ema < FOLGA && pr < Math.min(Cena.prMax, teto) && t > tUp) { np = Math.min(Cena.prMax, teto, pr + PASSO_RES); if (PC_ULTRA) subiu = { pr, ms: ema, t }; tUp = t + 6000; tSubiu = t; } // se subir e voltar a pesar logo (ex.: boost liga/desliga), trava o teto: nada de sobe-e-desce
       if (Math.abs(np - pr) > 1e-3) { Debug.ev('resolução ' + pr.toFixed(2) + ' → ' + np.toFixed(2) + ' (ema ' + ema.toFixed(1) + 'ms)'); pr = np; ren.setPixelRatio(pr); /* já refaz o buffer: chamar setSize junto recriava tudo duas vezes */ Espaco.nuvensQ(pr < .8 ? .5 : 1); }
     }
     Faiscas.atualizar(dt);

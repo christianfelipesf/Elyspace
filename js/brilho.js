@@ -44,7 +44,7 @@ gl_FragColor=vec4(s/20.,1.);}`, { t: { value: null }, uS: { value: new THREE.Vec
     if (!ligado) { ren.render(scene, cam); return; }
     ren.getDrawingBufferSize(sz);
     if (sz.x !== w0.x || sz.y !== w0.y) { w0.x = sz.x; w0.y = sz.y; rtA.setSize(sz.x, sz.y); const bw = Math.max(1, sz.x >> 2), bh = Math.max(1, sz.y >> 2); rtB.setSize(bw, bh); rtC.setSize(bw, bh); rtR.setSize(bw, bh); const ew = Math.max(1, sz.x >> 4), eh = Math.max(1, sz.y >> 4); rtE.setSize(ew, eh); rtF.setSize(ew, eh); }
-    ren.setRenderTarget(rtA); ren.render(scene, cam);
+    ren.setRenderTarget(rtA); ren.render(scene, cam); const ar = ren.info.autoReset; ren.info.autoReset = false; // as etapas seguintes somam na contagem da cena, em vez de apagá-la (o diagnóstico mostrava só 1 objeto)
     claro.uniforms.t.value = rtA.texture; passo(claro, rtB);
     const bw = rtB.width, bh = rtB.height;
     for (let k = 0; k < 2; k++) { // duas voltas: halo largo e macio
@@ -59,7 +59,7 @@ gl_FragColor=vec4(s/20.,1.);}`, { t: { value: null }, uS: { value: new THREE.Vec
     if (solK > .01 || !pronto) { pronto = true; /* 1º quadro: compila já, para não engasgar quando o Sol aparecer */ raios.uniforms.t.value = rtB.texture; raios.uniforms.uAsp.value = sz.x / sz.y; passo(raios, rtC); // desfoca um pouco: some o pontilhado das amostras
       borra.uniforms.t.value = rtC.texture; borra.uniforms.uD.value.set(1.5 / bw, 0); passo(borra, rtR); borra.uniforms.t.value = rtR.texture; borra.uniforms.uD.value.set(0, 1.5 / bh); passo(borra, rtC); }
     soma.uniforms.tE.value = rtE.texture; soma.uniforms.tR.value = rtC.texture; soma.uniforms.uR.value = solK > .01 ? solK * (.35 + forca * 1.1) : 0;
-    soma.uniforms.tC.value = rtA.texture; soma.uniforms.tB.value = rtB.texture; soma.uniforms.uK.value = forca; soma.uniforms.uT.value = performance.now() * .001; soma.uniforms.uAsp.value = sz.x / sz.y; passo(soma, null);
+    soma.uniforms.tC.value = rtA.texture; soma.uniforms.tB.value = rtB.texture; soma.uniforms.uK.value = forca; soma.uniforms.uT.value = performance.now() * .001; soma.uniforms.uAsp.value = sz.x / sz.y; passo(soma, null); ren.info.autoReset = ar;
   }
   const desligar = () => { if (!ligado) return; ligado = false; for (const r of [rtA, rtB, rtC, rtE, rtF, rtR]) r.dispose(); };
   return {
