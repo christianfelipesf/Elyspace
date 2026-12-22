@@ -35,11 +35,11 @@ const Fenomenos = (() => {
     if (cor && el._c !== cor) { el._c = cor; el.style.borderColor = cor; el.style.color = cor; }
   }
   const ov = (css, z) => { const d = document.createElement('div'); if (z !== 7) Utils.soVisivel(d); d.style.cssText = 'position:fixed;inset:0;pointer-events:none;opacity:0;z-index:' + z + ';' + css; document.body.appendChild(d); return d; };
-  const ovFlash = ov('background:#fff', 7), ovTint = ov('mix-blend-mode:soft-light', 1), ovVento = ov('', 2);
+  const ovFlash = ov('background:#fff', 7), ovTint = HudGL.on ? HudGL.camada('tinta') : ov('mix-blend-mode:soft-light', 1), ovVento = HudGL.on ? HudGL.camada('vento') : ov('', 2);
   ovVento.innerHTML = '<div style="position:absolute;inset:0;background:radial-gradient(ellipse at center,transparent 48%,rgba(255,140,40,.65) 150%)"></div>' +
     '<div style="position:absolute;left:0;top:10%;bottom:10%;width:16%;background:linear-gradient(90deg,#ffb050cc,transparent);opacity:0"></div>' +
     '<div style="position:absolute;right:0;top:10%;bottom:10%;width:16%;background:linear-gradient(270deg,#ffb050cc,transparent);opacity:0"></div>';
-  const ventoL = ovVento.children[1], ventoR = ovVento.children[2];
+  const ventoL = HudGL.on ? HudGL.camada('ventoL') : ovVento.children[1], ventoR = HudGL.on ? HudGL.camada('ventoR') : ovVento.children[2];
   const somefl = () => { if (!ovFlash.getAnimations().length) ovFlash.style.display = 'none'; }; ovFlash.style.display = 'none'; // invisível não fica por cima do jogo
   const piscaTela = (dur, pico = .95) => { try { ovFlash.style.display = ''; ovFlash.animate([{ opacity: 0 }, { opacity: pico, offset: .25 }, { opacity: 0 }], { duration: dur, easing: 'ease-out' }).onfinish = somefl; } catch (_) {} };
   const sobeTela = dur => { try { ovFlash.style.display = ''; ovFlash.getAnimations().forEach(a => a.cancel()); ovFlash.style.opacity = 0; ovFlash.animate([{ opacity: 0 }, { opacity: .95 }], { duration: dur, easing: 'ease-in', fill: 'forwards' }).onfinish = () => { }; } catch (_) { } };
@@ -135,7 +135,7 @@ const Fenomenos = (() => {
   function entraUniverso(def) {
     S.uni = def; S.uniT = coarse ? 60 : 75;
     fx.grav = def.grav; fx.arrasto = def.arrasto; fx.aneis = def.aneis;
-    ovTint.style.background = def.cor; ovTint.style.opacity = coarse ? .14 : .6; // celular: cor simples no lugar da mistura
+    ovTint.style.background = def.cor; ovTint.style.opacity = HudGL.on ? .14 : .6; // celular: cor simples no lugar da mistura
     Boosts.mostrar('UNIVERSO ' + def.nome + ' · ' + def.regra);
     try { if (AudioFX.radioInfo().on) AudioFX.radioProcurar(1); } catch (_) { } // outra sintonia do rádio neste bolsão
   }

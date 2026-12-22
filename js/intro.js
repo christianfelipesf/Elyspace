@@ -106,10 +106,10 @@ const Intro = (() => {
     // ---- decolagem
     tt += dt;
     if (!hudOk && tt > dur * .4) { hudOk = true; const b = document.body; b.classList.remove('titulo'); b.classList.add('entrando'); setTimeout(() => b.classList.remove('entrando'), 1700); } // HUD surge suavemente durante a vinheta, não de uma vez no fim
-    { const f = document.getElementById('flash'); if (f && flashOk) { const o = parseFloat(f.style.opacity || 0); if (o > 0) f.style.opacity = Math.max(0, o - dt * 1.1); } }
+    { const f = HudGL.camada('flash', document.getElementById('flash')); if (f && flashOk) { const o = parseFloat(f.style.opacity || 0); if (o > 0) f.style.opacity = Math.max(0, o - dt * 1.1); } }
     if (!somOk && tt > .3) { somOk = true; try { AudioFX.warpIn(); } catch (_) {} }
     const run = Math.min(1, Math.max(0, (tt - tw) / (dur - tw))), dist = frente * Math.pow(run, 2.2);
-    if (!flashOk && tt > tw + .35) { flashOk = true; const f = document.getElementById('flash'); if (f) f.style.opacity = .4; }
+    if (!flashOk && tt > tw + .35) { flashOk = true; const f = HudGL.camada('flash', document.getElementById('flash')); if (f) f.style.opacity = .4; }
     eu.position.copy(c.pos).addScaledVector(c.nose, dist);
     const emp = .3 + 1.7 * smooth(0, 1.3, tt);
     Heroi.atualizar(eu, emp, ts, c.q);
