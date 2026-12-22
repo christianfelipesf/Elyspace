@@ -18,6 +18,14 @@ float vn(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);
 return mix(mix(mix(hs(i),hs(i+vec3(1,0,0)),f.x),mix(hs(i+vec3(0,1,0)),hs(i+vec3(1,1,0)),f.x),f.y),mix(mix(hs(i+vec3(0,0,1)),hs(i+vec3(1,0,1)),f.x),mix(hs(i+vec3(0,1,1)),hs(i+vec3(1,1,1)),f.x),f.y),f.z);}
 float fbm(vec3 p,float px){float a=.5,s=0.,f=1.;for(int i=0;i<OCT;i++){float w=clamp(6.2832*uR/(2.2*f)/px*.4-.5,0.,1.);if(w<=0.){s+=a;break;}s+=a*(w*vn(p*f+uSeed)+(1.-w)*.5);f*=2.03;a*=.5;}return s;}`;
   const FS = NZ + (Pbr.GLSL ? '\n#define PBR 1' + Pbr.GLSL + 'uniform vec3 uPl;' : '') + `uniform float uK,uCap,uSea,uF,uKb,uVis,uT,uAtmI,uGeo,uCr,uMars;uniform vec3 uA,uB,uC,uAtm,uSol,uHaze;uniform float uHazeK;varying vec3 vP,vW,vNm,vQ;varying float vH,vCid;
+#ifdef PBR
+// placas de gelo (Voronoi 2D): x = distância até a borda da placa, y = sorteio da placa
+vec2 h22(vec2 p){vec3 q=fract(vec3(p.xyx)*vec3(.1031,.103,.0973));q+=dot(q,q.yzx+33.33);return fract((q.xx+q.yz)*q.zy);}
+vec2 placas(vec2 x){vec2 n=floor(x),f=fract(x),mg=vec2(0.),mr=vec2(0.);float md=8.,id=0.;
+ for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){vec2 g=vec2(i,j),r=g+h22(n+g)*.9+.05-f;float d=dot(r,r);if(d<md){md=d;mr=r;mg=g;id=h22(n+g+7.).x;}}
+ md=8.;for(int j=-2;j<=2;j++)for(int i=-2;i<=2;i++){vec2 g=mg+vec2(i,j),r=g+h22(n+g)*.9+.05-f,k=r-mr;if(dot(k,k)>1e-4)md=min(md,dot(.5*(mr+r),normalize(k)));}
+ return vec2(md,id);}
+#endif
 float lodW(float tam,float px){return clamp(tam/px*.25-.5,0.,1.);}
 // crateras: no máximo uma por célula (centro e raio sorteados, sempre dentro da célula): bacia funda + borda levantada
 float crat(vec3 p){vec3 i=floor(p),f=fract(p);if(hs(i+17.)<.4)return 0.;
@@ -35,12 +43,13 @@ vec3 dX=dFdx(vP),dY=dFdy(vP);
 #endif
 float dist=length(vW),px=max(.03,dist*.0025),ep=max(px/uR,.0003);
 vec3 q=N*2.2,Lt=normalize(L-N*dot(L,N)+1e-4),col=vec3(.5);
-float lat=abs(N.y),sh=1.,spec=0.,em=0.,h=0.,hL=0.,lights=0.,fres=0.,acende=.5;
+float gel=0.,mar=0.,lat=abs(N.y),sh=1.,spec=0.,em=0.,h=0.,hL=0.,lights=0.,fres=0.,acende=.5;
 if(uK<.5){
  if(uGeo>.5){Nm=normalize(vNm);h=vH;
   vec3 Pw=N*uR;float perto=CRU==1?0.:1.-smoothstep(500.,5000.,dist);
   float bw=CRU==1||!(abs(h)<.015||vQ.z>-.026||abs(vQ.y)<.065)?0.:(vn(Pw*.021)-.5)*.03+(vn(Pw*.09)-.5)*.012*perto; // margem irregular (não segue as arestas da malha)
   float agua=max(max(1.-smoothstep(-.004,.006,h+bw*.4),smoothstep(-.004,.004,vQ.z+bw)),1.-smoothstep(.037,.043,abs(vQ.y)+bw));
+  mar=agua;
   if(agua>.999){ // mar, lagos e rios
    float dep=clamp(-h*1.6,0.,1.),raso=1.-smoothstep(0.,.07,-h);
    col=(h<=0.)?mix(vec3(.1,.52,.62),vec3(.02,.13,.36),dep):vec3(.16,.55,.66);col=mix(col,vec3(.3,.78,.76),raso*.55*step(h,0.));
@@ -142,7 +151,31 @@ if(uK<.5){
   if(h<uSea){col=mix(vec3(.09,.5,.62),vec3(.02,.1,.32),clamp((uSea-h)*6.,0.,1.));spec=1.;}
   else{col=mix(uB,uC,smoothstep(.42,.62,m));col=mix(col,vec3(.4,.38,.36),smoothstep(.66,.8,h));}
  }
+#ifdef PBR
+ float ice=smoothstep(uCap-.03,uCap+.03,lat+max(h,0.)*.1);
+ if(uGeo>.5&&ice>.001){vec3 Pw=N*uR,Pr=vP,Nt=normalize(vNm);float rz=1./max(abs(dot(N,V)),.08),pf=1.-smoothstep(500.,2600.,dist);
+  // neve soprada pelo vento: dunas baixas (sastrugi) alongadas numa direção, com sombra azulada nos vales
+  vec3 du=vec3(Pr.x*.03+Pr.z*.01,Pr.y*.05,Pr.z*.14-Pr.x*.04);float s0=vn(du),s1=vn(du*3.1+5.),man=vn(Pw*.012+3.)*.6+vn(Pw*.047)*.4;
+  vec3 gs=(vec3(vn(du+vec3(.25,0.,0.)),0.,vn(du+vec3(0.,0.,.25)))-s0)*vec3(1.,0.,1.8)+(vec3(vn(du*3.1+vec3(5.3,5.,5.)),0.,vn(du*3.1+vec3(5.,5.,5.3)))-s1)*vec3(.35,0.,.6);gs.y=0.;gs-=N*dot(gs,N);
+  vec3 neveC=mix(vec3(.74,.83,.93),vec3(.96,.98,1.),smoothstep(.25,.7,s0*.65+s1*.35))*(.93+.1*man),Ns=normalize(Nt-gs*.42*pf);
+  if(uPbr>0.&&pf>0.){pz();vec3 W=pw(Nt),q1=Pr/13.,q2=vec3(Pr.x*.8-Pr.z*.6,Pr.y,Pr.x*.6+Pr.z*.8)/41.,d2x=vec3(dX.x*.8-dX.z*.6,dX.y,dX.x*.6+dX.z*.8)/41.,d2y=vec3(dY.x*.8-dY.z*.6,dY.y,dY.x*.6+dY.z*.8)/41.;pt(6.,q1,W,dX/13.,dY/13.,.55);pt(6.,q2,W,d2x,d2y,.45);
+   vec3 gn=gN/gW;gn-=N*dot(gn,N);Ns=normalize(Ns+gn*.3*uPbr*pf);neveC*=mix(1.,.8+.2*dot(gA/gW,vec3(.3333)),uPbr*pf);}
+  if(mar<.5){float pedra=smoothstep(.06,.13,1.-dot(Nt,N)+(s1-.5)*.05)*.85;float a=ice*(1.-pedra);col=mix(col,neveC,a);Nm=normalize(mix(Nm,Ns,a));brP=mix(brP,.3,a);rgP=mix(rgP,.45,a);lights*=1.-ice;gel=a;}
+  else{ // mar congelado: placas grandes separadas por canais de água, trincas finas, cristas de pressão e neve acumulada
+   vec2 g=Pw.xz/64.+(vec2(vn(Pw*.03),vn(Pw*.03+9.))-.5)*.7;vec2 v1=placas(g);float a1=px*rz/64.,larg=.012+.05*smoothstep(.55,.85,vn(Pw*.008+2.));
+   float placa=smoothstep(-.04,.04,ice-.12-v1.y*.8),canal=(1.-smoothstep(larg,larg+.012+a1,v1.x))*(1.-smoothstep(.15,.6,a1)*.6),cris=smoothstep(.13,.03,v1.x)*(1.-canal)*vn(Pw*.13+4.);
+   float fino=0.;if(dist<1200.){vec2 v2=placas(g*4.3+3.);float a2=px*rz/15.;fino=(1.-smoothstep(.012,.03+a2,v2.x))*step(.35,v2.y)*(1.-smoothstep(600.,1200.,dist))*(1.-smoothstep(.1,.5,a2));}
+   float nv=smoothstep(.4,.62,man*.55+s0*.3+s1*.15+cris*.3);
+   vec3 gelo=mix(vec3(.36,.6,.74),vec3(.62,.8,.89),smoothstep(.2,.8,vn(Pw*.06+7.)*.6+vn(Pw*.21)*.4)+(v1.y-.5)*.3); // gelo azul, liso
+   gelo+=.1*smoothstep(.55,.8,vn(Pw*.5)); // bolhas de ar presas
+   vec3 c2=mix(gelo,neveC,nv);c2=mix(c2,vec3(.97,.99,1.),cris*.55);c2=mix(c2,vec3(.2,.45,.6),fino*(.7-.35*nv));
+   float so=placa*(1.-canal);vec3 agF=vec3(.03,.13,.21);col=mix(mix(col,agF,smoothstep(.0,.25,ice)),c2,so);
+   vec3 Ng=normalize(mix(N,Ns,.25+.75*nv)+(vec3(vn(Pw*.3),vn(Pw*.3+5.),vn(Pw*.3+11.))-.5)*cris*.5*pf);Nm=normalize(mix(Nm,Ng,so));
+   spec*=1.-so;fres=mix(fres,fres*.45*(1.-nv),so);brP=mix(brP,.9-.6*nv,so);rgP=mix(rgP,.22+.25*nv,so);lights=0.;gel=so;}
+ }else if(uGeo<.5){col=mix(col,vec3(.93,.96,1.),ice);if(ice>.5){spec=0.;lights=0.;}}
+#else
  float ice=smoothstep(uCap-.03,uCap+.03,lat+h*.1);col=mix(col,vec3(.93,.96,1.),ice);if(ice>.5){spec=0.;lights=0.;}
+#endif
 }else if(uK<1.5){ // rocha: relevo, manchas de albedo, crateras com sombra e (Marte) vales e calotas
  h=hRocha(N,px);hL=hRocha(normalize(N+Lt*ep),px);sh=1.-clamp((hL-h)/ep*uKb*.6,-.65,.65);
  float m=fbm(N*3.1+11.,px*1.4),c=fbm(N*9.,px);
@@ -179,6 +212,7 @@ c+=spec*(pow(max(dot(reflect(-L,Nm),V),0.),60.)*.9+pow(max(dot(reflect(-L,Nm),V)
 #ifdef PBR
 if(brP>.01&&dif>.01)c+=brilhoPbr(Nm,V,L,rgP)*brP*dif;
 if(uPbr>0.)c+=col*.05*(1.-night)*uPbr;
+if(gel>0.)c+=col*vec3(.3,.37,.46)*gel*(1.-night)*(1.-.45*dif)+col*vec3(.03,.05,.08)*gel*night; // o gelo espalha a luz do céu: claro mesmo com Sol baixo
 #endif
 
 float lim=-.1+acende*.26;c+=lights*(1.-smoothstep(lim-.05,lim+.02,nl))*vec3(1.,.78,.4)*1.5;
