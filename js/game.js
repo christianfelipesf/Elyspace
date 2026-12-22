@@ -277,7 +277,7 @@ const Jogo = (() => {
     pausar() { if (started) { keys = {}; down = false; mouseR = 0; tb = 0; sairLock = true; } AudioFX.pausar(true); Brilho.render(scene, cam); }, // redesenha: baixar a resolução limpa a tela
     continuar() { if (!pausadoMenu) AudioFX.pausar(false); ultimoT = performance.now(); },
     salvar: () => started && !cena ? { t: Date.now(), count, timer: Math.max(timer, 15), combo } : null,
-    aliviar() { Brilho.desligar(); teto = pr = Cena.cru ? .3 : .5; ren.setPixelRatio(pr); tUp = performance.now() + 20000; Espaco.nuvensQ(.35); },
+    aliviar() { Brilho.desligar(); antesQ = { pr, ms: emaR, t: performance.now() }; teto = pr = Math.min(pr, .5); ren.setPixelRatio(pr); tUp = performance.now() + 20000; Espaco.nuvensQ(.35); },
     recuperar() { teto = 9; tUp = 0; Espaco.nuvensQ(1); Brilho.religar(); }, // a resolução sobe aos poucos, como sempre
   });
   { const a = Vigia.aviso(); if (a) setTimeout(() => Boosts.mostrar(a), 1200); }
@@ -286,6 +286,16 @@ const Jogo = (() => {
   $('cSom').onchange = e => { cfg.mudo = !e.target.checked; aplicarCfg(); };
   $('cVis').onchange = e => { cfg.visuais = e.target.checked; aplicarCfg(); };
   $('cDbg').onchange = e => Debug.ligar(e.target.checked);
+  // teste do aparelho (teste.js): o piloto voa sozinho perto da Terra e o tempo da partida fica parado
+  let tstTempo = 0, tstPiloto = false, tstPts = null;
+  $('cTeste').onclick = () => Teste.rodar();
+  Debug.controle = {
+    pronto: () => started && !cena && Intro.fase() === 'pronto',
+    comecar() { tstTempo = timer; tstPts = { count, best, combo, nivel: Aneis.nivel, fac: Aneis.fac }; fecharPausa(); $('cfg').style.display = 'none'; keys = {}; down = false; tb = 0; tstPiloto = autoPilot; if (!autoPilot) mudarPiloto(); },
+    manter() { timer = tstTempo; autoPegos = 0; autoZonaT = 0; autoTravel = false; },
+    terminar() { timer = Math.max(tstTempo, 10); if (autoPilot && !tstPiloto) desligarPiloto(); abrirPausa();
+      if (tstPts) { ({ count, best, combo } = tstPts); Aneis.nivel = tstPts.nivel; Aneis.fac = tstPts.fac; $('n').textContent = count; $('rec').textContent = best; try { localStorage.setItem('elytraBest', best); } catch (_) {} } }, // os anéis do piloto não contam ponto nem recorde
+  };
   $('cVib').onchange = e => { cfg.vibra = e.target.checked; aplicarCfg(); };
   aplicarCfg();
   // início: o toque dispara a vinheta de decolagem (Intro); ao terminar, o jogo começa de verdade
@@ -401,7 +411,8 @@ const Jogo = (() => {
   mira.id = 'target-marker';
   mira.style.cssText = 'position:fixed;left:0;top:0;pointer-events:none;color:#7fe;font:600 12px sans-serif;z-index:3;display:none;text-shadow:0 0 4px #000;white-space:nowrap';
   document.body.appendChild(mira);
-  const arEl = $('ar'), elZone = $('zone'), elFlash = $('flash'), elFogo = $('fogo');
+  const arEl = $('ar'), elZone = $('zone'), elFlash = $('flash'), elFogo = $('fogo'); Utils.soVisivel(elFlash); Utils.soVisivel(elFogo);
+  let hudN = 0; // celular: os números do HUD mudam ~10 vezes por segundo (cada troca de texto refaz a camada do HUD)
   function atualizarCamera(dt) {
     Terreno.eu.position.copy(pos);
     qB.setFromAxisAngle(Za, bank); Terreno.eu.quaternion.copy(q).multiply(qB);
@@ -986,7 +997,7 @@ const Jogo = (() => {
     travado = hiper; pousado = false;
     mirarAssistido(dt, P, alt, livre);
     if (started && !hiper && !cena && !(livre && !boost)) { // relógio: cada anel dá tempo; sem tempo, recomeça (no espaço sem o propulsor ele para)
-      timer -= dt * (1 + sunHeat * 1.6 * (1 - protK)) * Fenomenos.fx.dil * Profundo.tempoK(pos); impT -= dt; comboT = Math.max(0, comboT - dt * Fenomenos.fx.dil); if (!comboT) combo = 0;
+      if (!Debug.testando) timer -= dt * (1 + sunHeat * 1.6 * (1 - protK)) * Fenomenos.fx.dil * Profundo.tempoK(pos); impT -= dt; comboT = Math.max(0, comboT - dt * Fenomenos.fx.dil); if (!comboT) combo = 0;
       if (timer < 8 && timer > 0) { tickT -= dt; if (tickT <= 0) { tickT = timer < 4 ? .4 : .8; AudioFX.tick(); Feedback.tique(timer < 4); } }
       if (timer <= 0) fim();
     }
@@ -1180,13 +1191,14 @@ const Jogo = (() => {
     Feedback.seq(count % Config.aneisParaBoost, Config.aneisParaBoost, combo); rV.set(1, 0, 0).applyQuaternion(cam.quaternion); Feedback.vento(Aneis.ventoF, vtmp.dot(rV));
     cam.fov += ((hiper ? (speed < Config.cLuz ? 78 : 100) : 70 + (speed - 24) * .22 + (cfg.fp ? 12 : 0) + Fenomenos.fx.esticar * 14) + (cena ? cena.fovAdd || 0 : 0) - cam.fov) * Math.min(1, 3 * dt); cam.updateProjectionMatrix();
     // HUD
-    if (hiper) { // abaixo da luz: fração de c; acima: múltiplos da luz
+    const hudQ = !Cena.coarse || hudN++ % 6 === 0;
+    if (hudQ) { if (hiper) { // abaixo da luz: fração de c; acima: múltiplos da luz
       const C = Config.cLuz, b = speed / C;
       if (b < 1) { setT($('sp'), b.toFixed(b > .9 ? 3 : 2).replace('.', ',') + 'c'); setT($('un'), 'luz · bolha'); } // dentro da bolha não há dilatação (sem γ)
       else { setT($('sp'), (b >= 10 ? Math.round(b) : b.toFixed(1).replace('.', ',')) + '×'); setT($('un'), 'luz · dobra'); }
     }
     else { setT($('sp'), Math.round(speed * 3.6 / 1.5)); setT($('un'), 'km/h'); }
-    setT($('al'), Math.round(alt));
+    setT($('al'), Math.round(alt)); }
     const eT = $('tempo'); setT(eT, '⏱ ' + Math.max(0, timer).toFixed(0) + 's' + (combo > 1 ? '  ×' + combo : '')); eT.style.color = timer < 8 ? '#ff6a5a' : '#fff';
     let dtx = hiper ? (boost ? 'dobra · solte o foguete para frear' : 'freando…') : (livre ? (boost ? 'formando a bolha de dobra…' : 'segure o foguete 1 s: hipervelocidade · T trava um alvo') : '');
     setT($('dest'), dtx || '');
@@ -1229,7 +1241,7 @@ const Jogo = (() => {
       : rho > .02 ? P.nome + ' · atmosfera' : alt < P.R * 2.5 ? 'gravidade ' + P.nome : 'espaço'));
     arEl.style.display = aneis[0] && !cfg.fp ? '' : 'none'; // sem anéis (espaço aberto), sem seta; em 1ª pessoa quem indica é o HUD da cabine
     if (aneis[0]) {
-      setT($('dist'), Math.round(pos.distanceTo(aneis[0].p)));
+      if (hudQ) setT($('dist'), Math.round(pos.distanceTo(aneis[0].p)));
       if (!cfg.fp) {
       const v = aneis[0].p.clone().project(cam);
       let sx = v.x, sy = v.y; const atras = v.z > 1;
@@ -1252,12 +1264,23 @@ const Jogo = (() => {
     vSol.copy(Espaco.solPos).project(cam); const m = Math.max(Math.abs(vSol.x), Math.abs(vSol.y)); Brilho.sol(vSol.x * .5 + .5, vSol.y * .5 + .5, vis * Utils.clamp((1.35 - m) / .35, 0, 1));
   }
   let ultimoT = 0;
-  let nq = 0;
+  let nq = 0, emaR = 16, antesQ = null, travaRes = 0, semEfeito = 30000;
+  // AQUECIMENTO: desenha uma vez tudo o que existe (até o que está escondido) num cantinho da tela durante o título. A placa
+  // só termina de preparar cada material no primeiro desenho: sem isto, a conta vinha toda ao entrar no jogo (~350 ms no celular).
+  function aquecer() {
+    const m = [], ja = new Set(); // um objeto por tipo de material basta (e não carrega na memória as texturas dos mundos distantes)
+    scene.traverse(o => { if (o.isLight) return; m.push([o, o.visible, o.frustumCulled, o.layers.mask]); });
+    try {
+      for (const [o] of m) { let novo = false; for (const mt of [].concat(o.material || [])) { const pg = ren.properties.get(mt).currentProgram; if (pg && !ja.has(pg)) { ja.add(pg); novo = true; } } o.visible = true; o.frustumCulled = false; if (!novo) o.layers.mask = 0; }
+      ren.setScissorTest(true); ren.setScissor(0, 0, 4, 4); ren.render(scene, cam);
+    } catch (e) { Debug.er && Debug.er('aquecer: ' + e.message); }
+    ren.setScissorTest(false); for (const [o, v, f, l] of m) { o.visible = v; o.frustumCulled = f; o.layers.mask = l; }
+  }
   function frame(t) {
     requestAnimationFrame(frame);
     if (Vigia.aberto) { ultimoT = t; return; } // aviso na tela: para de desenhar, para os botões responderem na hora
     const dr = Math.min(1, (t - ultimoT) / 1000 || 0); // tempo real (o dt abaixo é limitado)
-    if (++nq === 4 || nq === 40) { try { ren.compile(scene, cam); } catch (_) {} } // pré-compila todos os shaders (chamas, plasma, anéis, bots) enquanto a tela de título está aberta
+    if (++nq === 4 || nq === 40) { try { ren.compile(scene, cam); } catch (_) {} if (nq === 40 && !started) aquecer(); } // pré-compila todos os shaders (chamas, plasma, anéis, bots) enquanto a tela de título está aberta
     Debug.ini(t);
     const dt = Math.min(.05, (t - ultimoT) / 1000 || 0); ultimoT = t;
     if (!pausadoMenu) update(started ? dt : 0, t);
@@ -1266,6 +1289,7 @@ const Jogo = (() => {
     if (Cena.coarse && (btPortalT -= dt) < 0) { btPortalT = .3; elPortal.classList.toggle('on', started && !cena && !hiper && !!alvoPortal()); } // celular: o botão do portal acende com um mundo na mira // câmera de cinema por cima da câmera do jogo
     Portal.atualizar(pausadoMenu ? 0 : dt, t * .001);
     Intro.camera(dt, t, { pos, q, nose, speed, hiper }); // título e vinheta de decolagem assumem a câmera até o jogo começar
+    emaR += (dr * 1000 - emaR) * .05;
     ema += (dt * 1000 - ema) * .05; // resolução adaptativa: segura o FPS em aparelhos fracos
     if (started && !pausadoMenu && Cena.modo === 'auto' && !Intro.ativa() && !autoFeito) { // AUTO: corrige o nível pelo FPS real
       const N = Cena.NIVEIS, i = N.indexOf(Cena.nivel);
@@ -1280,11 +1304,15 @@ const Jogo = (() => {
         Boosts.mostrar('gráfico automático → ' + NOME_G[novo] + ' no próximo início (sobra FPS)');
       }
     }
-    if (started && !pausadoMenu && t - tAdj > 1500) {
+    if (started && !pausadoMenu && !Debug.testando && t - tAdj > 1500) {
       tAdj = t; let np = pr;
+      // baixou a resolução e o FPS não melhorou? Então o peso não está no desenho 3D: devolve a nitidez e para de baixar por um tempo
+      if (antesQ && t - antesQ.t > 2800) { const a = antesQ; antesQ = null;
+        if (ema > 24 && emaR > a.ms * .88) { semEfeito = Math.min(semEfeito * 2, 240000); travaRes = t + semEfeito; teto = 9; np = a.pr; Debug.ev('baixar a resolução não ajudou (' + a.ms.toFixed(0) + ' → ' + emaR.toFixed(0) + ' ms): nitidez de volta'); } }
       // desce rápido se pesar; só sobe depois de muito tempo folgado (cada troca recria o buffer e dá um tranco: subir e
       // descer sem parar travava o celular a cada ~10 s)
-      if (ema > 24) { np = Math.max(Vigia.alivio && Cena.cru ? .3 : Cena.cru ? .4 : .5, pr - .2); tUp = t + 20000; if (t - tSubiu < 45000) teto = Math.min(teto, np); } else if (!Vigia.alivio && ema < 14.5 && pr < Math.min(Cena.prMax, teto) && t > tUp) { np = Math.min(Cena.prMax, teto, pr + .1); tUp = t + 6000; tSubiu = t; } // se subir e voltar a pesar logo (ex.: boost liga/desliga), trava o teto: nada de sobe-e-desce
+      if (np !== pr || (ema > 24 && (t < travaRes || antesQ))) { /* acabou de devolver a nitidez, ou ainda medindo o efeito da última troca */ }
+      else if (ema > 24) { np = Math.min(pr, Math.max(Cena.coarse ? .6 : .5, pr - .2)); if (np < pr) antesQ = { pr, ms: emaR, t }; tUp = t + 20000; if (t - tSubiu < 45000) teto = Math.min(teto, np); } else if (!Vigia.alivio && ema < 14.5 && pr < Math.min(Cena.prMax, teto) && t > tUp) { np = Math.min(Cena.prMax, teto, pr + .1); tUp = t + 6000; tSubiu = t; } // se subir e voltar a pesar logo (ex.: boost liga/desliga), trava o teto: nada de sobe-e-desce
       if (Math.abs(np - pr) > 1e-3) { Debug.ev('resolução ' + pr.toFixed(2) + ' → ' + np.toFixed(2) + ' (ema ' + ema.toFixed(1) + 'ms)'); pr = np; ren.setPixelRatio(pr); /* já refaz o buffer: chamar setSize junto recriava tudo duas vezes */ Espaco.nuvensQ(pr < .8 ? .5 : 1); }
     }
     Faiscas.atualizar(dt);
@@ -1296,7 +1324,7 @@ const Jogo = (() => {
     solNaTela(); Debug.m2(); Brilho.render(scene, cam);
     if (fotoPedida) { fotoPedida = false; tirarFoto(); }
     if (cfg.fp && !Intro.ativa()) Cabine.desenhar();
-    Vigia.quadro(performance.now(), !pausadoMenu);
+    Vigia.quadro(performance.now(), !pausadoMenu && !Debug.testando);
     Debug.fim();
   }
   Debug.estado = () => {

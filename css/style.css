@@ -175,3 +175,17 @@ body.cena > *:not(canvas):not(#cenaUI):not(#flash):not(script){opacity:0!importa
 #vigia .vcx{max-width:340px;padding:18px;border-radius:16px;border:1px solid #44ddff66;background:#071126;text-align:center;display:flex;flex-direction:column;gap:10px}
 #vigia b{font-size:16px}#vigia p{margin:0;font-size:13px;opacity:.85}
 #vigia .tbtn{padding:12px;border-radius:12px;border:1px solid #ffffff44;background:#ffffff12;font-size:14px;cursor:pointer}#vigia .sim{background:#0b6a88;border-color:#44ddff;font-weight:700}
+
+/* CELULAR: HUD leve. Sem brilhos borrados nem misturas, e cada peça que muda tem a própria camada pequena: antes tudo caía
+   numa camada só, do tamanho da tela, refeita a cada número que mudava. */
+html.leve body *{box-shadow:none!important;filter:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;mix-blend-mode:normal!important;text-shadow:0 1px 0 #000a!important}
+html.leve :is(#hud>div,#tempo,#ar,#alerta,.rmk){will-change:transform}
+html.leve #fogo{background:radial-gradient(ellipse at center,transparent 45%,rgba(255,90,20,.6) 120%)}
+
+/* teste do aparelho: faixa pequena embaixo, para quase não pesar na medição */
+#cfg #cTeste{padding:8px;border-radius:8px;border:1px solid #44ddff66;background:#44ddff18;font-size:13px}
+#teste{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 90px);transform:translateX(-50%);z-index:9998;width:min(86vw,320px);box-sizing:border-box;background:#0a1228;border:1px solid #44ddff66;border-radius:12px;padding:10px 12px;color:#fff;font:13px/1.35 system-ui,sans-serif;display:flex;flex-direction:column;gap:8px;text-align:center}
+#teste i{height:4px;border-radius:2px;background:#fff2;overflow:hidden}
+#teste u{display:block;height:100%;width:0;background:#44ddff}
+#teste small{opacity:.75;overflow-wrap:anywhere}
+#teste button{padding:8px;border-radius:8px;border:1px solid #ffffff44;background:#ffffff14;font-size:13px}

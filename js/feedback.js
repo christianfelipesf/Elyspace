@@ -13,7 +13,8 @@ const Feedback = (() => {
   const vT = new THREE.Vector3(), raiz = document.createElement('div');
   raiz.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:2;overflow:hidden';
   const mk = (css, pai, tag) => { const d = document.createElement(tag || 'div'); d.style.cssText = css; (pai || raiz).appendChild(d); return d; };
-  const vig = mk('position:absolute;inset:0;opacity:0');
+  const toque = matchMedia('(pointer:coarse)').matches; // celular: sem brilhos borrados
+  const vig = mk('position:absolute;inset:0;opacity:0'); Utils.soVisivel(vig);
   const bordaL = mk('position:absolute;left:0;top:15%;bottom:15%;width:15%;opacity:0;background:linear-gradient(90deg,#8fe9ffcc,transparent)');
   const bordaR = mk('position:absolute;right:0;top:15%;bottom:15%;width:15%;opacity:0;background:linear-gradient(270deg,#8fe9ffcc,transparent)');
   const seq = mk('position:absolute;left:50%;top:calc(env(safe-area-inset-top,0px) + 44px);transform:translateX(-50%);display:none;flex-direction:column;align-items:center;gap:5px');
@@ -80,7 +81,7 @@ const Feedback = (() => {
   let gancho = null;
   function tremer(a) { amp = Math.max(amp, a); if (gancho) gancho(a); }
   function pulso(cor, escala = 2.4, dur = 520, largura = 3) {
-    const d = mk('position:absolute;left:50%;top:46%;width:130px;height:130px;margin:-65px 0 0 -65px;border-radius:50%;border:' + largura + 'px solid ' + cor + ';box-shadow:0 0 18px ' + cor + ',inset 0 0 18px ' + cor);
+    const d = mk('position:absolute;left:50%;top:46%;width:130px;height:130px;margin:-65px 0 0 -65px;border-radius:50%;border:' + largura + 'px solid ' + cor + '' + (toque ? ';will-change:transform,opacity' : ';box-shadow:0 0 18px ' + cor + ',inset 0 0 18px ' + cor));
     const an = d.animate([{ transform: 'scale(.3)', opacity: .95 }, { transform: 'scale(' + escala + ')', opacity: 0 }], { duration: dur, easing: 'ease-out' });
     an.onfinish = () => d.remove();
   }

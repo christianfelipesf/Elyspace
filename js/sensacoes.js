@@ -57,7 +57,7 @@ const Sensacoes = (() => {
   const gR = new THREE.CylinderGeometry(9, 2.5, 70, 16, 1, true); gR.translate(0, 35, 0);
   const redem = Array.from({ length: 3 }, () => { const m = new THREE.Mesh(gR, new THREE.MeshBasicMaterial({ map: texR.clone(), color: 0xd27a48, transparent: true, depthWrite: false, side: THREE.DoubleSide, opacity: 0 })); m.material.map.wrapS = THREE.RepeatWrapping; m.visible = false; scene.add(m); return { m, dir: V(), vida: 0 }; });
   // ---------- camada de tela (névoa colorida, sombra dos anéis, calor do Sol) e HUD ----------
-  const tela = document.createElement('div'); tela.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:1;opacity:0;transition:none'; document.body.appendChild(tela);
+  const tela = document.createElement('div'); tela.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:1;opacity:0;transition:none'; Utils.soVisivel(tela); document.body.appendChild(tela);
   const hud = document.getElementById('hud'), flash = document.getElementById('flash');
   let telaSig = '', hudOp = '1', raioT = 4, radioT = 2, pedraT = 1, rajT = 5, raj = 0, rajDir = 1, sombraA = 0;
   const fx = { empurra: V(), ctl: 1, turb: 1, turbAdd: 0, chuva: 0, gelo: 0, frio: 0, calorCasco: 0 };
