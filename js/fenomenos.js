@@ -36,9 +36,9 @@ const Fenomenos = (() => {
   }
   const ov = (css, z) => { const d = document.createElement('div'); if (z !== 7) Utils.soVisivel(d); d.style.cssText = 'position:fixed;inset:0;pointer-events:none;opacity:0;z-index:' + z + ';' + css; document.body.appendChild(d); return d; };
   const ovFlash = ov('background:#fff', 7), ovTint = HudGL.on ? HudGL.camada('tinta') : ov('mix-blend-mode:soft-light', 1), ovVento = HudGL.on ? HudGL.camada('vento') : ov('', 2);
-  ovVento.innerHTML = '<div style="position:absolute;inset:0;background:radial-gradient(ellipse at center,transparent 48%,rgba(255,140,40,.65) 150%)"></div>' +
-    '<div style="position:absolute;left:0;top:10%;bottom:10%;width:16%;background:linear-gradient(90deg,#ffb050cc,transparent);opacity:0"></div>' +
-    '<div style="position:absolute;right:0;top:10%;bottom:10%;width:16%;background:linear-gradient(270deg,#ffb050cc,transparent);opacity:0"></div>';
+  ovVento.innerHTML = '<div style="position:absolute;inset:0;background:radial-gradient(ellipse at center,transparent 55%,rgba(255,140,40,.4) 160%)"></div>' +
+    '<div style="position:absolute;left:0;top:0;bottom:0;width:22%;background:radial-gradient(ellipse 100% 60% at 0% 50%,rgba(255,176,80,.42),rgba(255,160,70,.16) 45%,transparent 100%);opacity:0"></div>' +
+    '<div style="position:absolute;right:0;top:0;bottom:0;width:22%;background:radial-gradient(ellipse 100% 60% at 100% 50%,rgba(255,176,80,.42),rgba(255,160,70,.16) 45%,transparent 100%);opacity:0"></div>';
   const ventoL = HudGL.on ? HudGL.camada('ventoL') : ovVento.children[1], ventoR = HudGL.on ? HudGL.camada('ventoR') : ovVento.children[2];
   const somefl = () => { if (!ovFlash.getAnimations().length) ovFlash.style.display = 'none'; }; ovFlash.style.display = 'none'; // invisível não fica por cima do jogo
   const piscaTela = (dur, pico = .95) => { try { ovFlash.style.display = ''; ovFlash.animate([{ opacity: 0 }, { opacity: pico, offset: .25 }, { opacity: 0 }], { duration: dur, easing: 'ease-out' }).onfinish = somefl; } catch (_) {} };

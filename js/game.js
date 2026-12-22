@@ -1284,13 +1284,14 @@ const Jogo = (() => {
     if (A !== Astros.lista[0]) Cena.solReal.position.copy(A.pos).sub(cam.position).normalize().multiplyScalar(10000).add(cam.position); // em outro sistema a luz na nave vem da estrela de lá (o Sol já é posto por space.js)
     Cena.solReal.color.copy(A.cor);
     if (!Cena.ultra) return; vSol.copy(A.pos).sub(cam.position); const f = vSol.normalize().dot(vFr.set(0, 0, -1).applyQuaternion(cam.quaternion));
-    if (f < .2 || hiper) { Brilho.sol(0, 0, 0); return; }
+    if (f < .2) { Brilho.sol(0, 0, 0); return; } // na dobra também: o Sol não apaga porque a nave corre
     let vis = 1; // um mundo na frente apaga o clarão (bem na borda, aos poucos)
     for (const c of corpos) if (!c.sol && c.ativo !== false) { vFr.copy(c.mesh.position).sub(cam.position); const d = vFr.length(); if (d < c.R * 200 && d < A.d) vis = Math.min(vis, Utils.clamp((Math.acos(Utils.clamp(vFr.dot(vSol) / d, -1, 1)) - Math.asin(Math.min(1, c.R / d))) / .012 + .5, 0, 1)); }
-    vSol.copy(A.pos).project(cam); const m = Math.max(Math.abs(vSol.x), Math.abs(vSol.y)), k = vis * Utils.clamp((1.35 - m) / .35, 0, 1) * Math.min(1, A.pot * 3);
+    Relat.aberrar(vSol.copy(A.pos), cam.position).project(cam); const m = Math.max(Math.abs(vSol.x), Math.abs(vSol.y)), k = vis * Utils.clamp((1.35 - m) / .35, 0, 1) * Math.min(1, A.pot * 3);
     const escuro = A.veu < .5, lp = Utils.clamp((A.d / A.raio - 4) / 8, escuro ? 0 : .12, 1); // de muito perto a câmera fecha e deixa ver a superfície; o centro do buraco negro nunca brilha
     Brilho.sol(vSol.x * .5 + .5, vSol.y * .5 + .5, k * (escuro ? .5 * lp : 1), A.pot * A.veu * lp, Math.max(1, Math.min(9000, A.d * .6)), A.cor);
   }
+  const vRa = V(), qRa = new THREE.Quaternion();
   let ultimoT = 0;
   // PC no ultra: a 60 Hz o quadro nunca fica abaixo de 16,7 ms, então 'folga' é estar na taxa da tela; se subir custar FPS, volta e espera cada vez mais
   const PC_ULTRA = Cena.ultra && !Cena.coarse, FOLGA = PC_ULTRA ? 17.4 : 14.5, PASSO_RES = PC_ULTRA ? .25 : .1; let subiu = null, esperaSubir = 30000;
@@ -1353,7 +1354,7 @@ const Jogo = (() => {
     Brilho.forca = .5 * (1 - .6 * espDia); Brilho.quadro(dt, ema); // ultra: halo das luzes (mais fraco de dia: o céu claro já é brilhante)
     cam.updateMatrixWorld(); Relat.camara(cam); Planetas.recortar(Espaco.terra, cam);
     for (const o of scene.children) o.matrixWorldAutoUpdate = o.visible; // escondido não recalcula posição
-    if (Traco.pode || Pbr.GLSL) { let m = null, am = 1e9; for (const c0 of corpos) { const c = c0 === terra ? terraM : c0; if (c.sol || c.ativo === false || !c.mesh.matrixWorld) continue; const a = cam.position.distanceTo(c.mesh.position) - c.R; if (a < am) { am = a; m = c; } } if (Pbr.GLSL) { Pbr.passo(dt); Pedras.atualizar(cam.position, m && am < 500 ? m : null); } const perto = m && am < m.R; if (Traco.pode) Traco.onde(perto ? m.mesh : null, perto ? m.R : 0, perto && m.nome === 'Terra' ? Utils.clamp(1.4 - am / Config.atmoFim, 0, 1) : perto ? .5 : 0, hiper || Relat.beta() > .01); }
+    { let m = null, am = 1e9; for (const c0 of corpos) { const c = c0 === terra ? terraM : c0; if (c.sol || c.ativo === false || !c.mesh.matrixWorld) continue; const a = cam.position.distanceTo(c.mesh.position) - c.R; if (a < am) { am = a; m = c; } } { const comAr = m && (m.nome === 'Terra' || m.rho0 > .05) && !hiper; if (Nuvens.onde) Nuvens.onde(comAr && am < m.R * 14 ? m : null); Raios.mundo(comAr && am < 9000 ? m : null, d => m.nome === 'Terra' ? Planetas.alturaMalha(...vRa.copy(d).applyQuaternion(qRa.copy(m.mesh.quaternion).invert()).toArray()) : superf(m, d) - m.R); } if (Pbr.GLSL) { Pbr.passo(dt); Pedras.atualizar(cam.position, m && am < 500 ? m : null); } const perto = m && am < m.R; if (Traco.pode) Traco.onde(perto ? m.mesh : null, perto ? m.R : 0, perto && m.nome === 'Terra' ? Utils.clamp(1.4 - am / Config.atmoFim, 0, 1) : perto ? .5 : 0, hiper || Relat.beta() > .01); }
     solNaTela(); Debug.m2(); Brilho.render(scene, cam);
     if (fotoPedida) { fotoPedida = false; tirarFoto(); }
     HudGL.desenhar(t); // celular: seta e efeitos de tela

@@ -6,7 +6,7 @@
    eram refeitas no processador e reenviadas inteiras a cada quadro, o que faz a placa do celular esperar.
    ============================================================ */
 const Clima = (() => {
-  const { scene } = Cena, WB = Config.caixaClima, NCH = Config.chuvaQtd, NNV = Config.neveQtd, Y = new THREE.Vector3(0, 1, 0);
+  const { scene } = Cena, WB = Config.caixaClima, NCH = Config.chuvaQtd * (Cena.ultra ? 3 : 1), NNV = Config.neveQtd, Y = new THREE.Vector3(0, 1, 0);
   // uDes: quanto a caixa andou (já dentro de 0..WB, para não perder precisão) · uBx/uBy/uBz: eixos locais, com uBy = "para cima" do planeta
   const comum = { uDes: { value: new THREE.Vector3() }, uBx: { value: new THREE.Vector3(1, 0, 0) }, uBy: { value: new THREE.Vector3(0, 1, 0) }, uBz: { value: new THREE.Vector3(0, 0, 1) } };
   const cab = 'uniform vec3 uDes,uBx,uBy,uBz;const float WB=' + WB.toFixed(1) + ';vec3 caixa(vec3 p){return mod(p-uDes,WB)-WB*.5;}vec4 olho(vec3 r){return vec4(mat3(viewMatrix)*(uBx*r.x+uBy*r.y+uBz*r.z),1.);}';

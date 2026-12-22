@@ -64,12 +64,12 @@ vec3 c=col*(dif*1.12+.035)+col*vec3(.1,.19,.29)*night;${U ? 'c+=col*.07*dia*(.5+
   const BRUMA = `float dist=length(cameraPosition-vW),hz=clamp(1.-exp(-dist*uHazeK),0.,1.);
 hz=max(hz,pow(1.-max(dot(up,V),0.),4.)*clamp(uHazeK*16000.,0.,1.)*.85${U ? '*smoothstep(60.,700.,dist)' : ''});c=mix(c,uHaze${U ? '+vec3(1.,.7,.38)*pow(max(dot(-V,L),0.),7.)*.32*smoothstep(-.15,.15,nlc)' : ''},hz);`;
   const uni = () => ({ uSol: Planetas.uSol, uHaze: Planetas.uHaze, uHazeK: Planetas.uHazeK, uCen: { value: V() } });
-  const VS = `${U ? Vento.GLSL + 'uniform vec3 uCen;uniform float uArv;attribute vec2 aUv;varying vec2 vF;' : ''}attribute float aParte;attribute vec3 aCor;varying vec3 vN,vW,vC,vL,vNo;varying float vP,vS;
+  const VS = `${U ? Vento.GLSL + 'uniform vec3 uCen;uniform float uArv;attribute vec2 aUv;varying vec2 vF;' : ''}attribute float aParte;attribute vec3 aCor;varying vec3 vN,vW,vC,vL,vNo;varying float vP,vH;flat varying float vS;
 void main(){vec4 w=modelMatrix*instanceMatrix*vec4(position,1.);vW=w.xyz;vN=normalize(mat3(modelMatrix*instanceMatrix)*normal);vC=aCor;vP=aParte;
-vL=position*vec3(length(instanceMatrix[0].xyz),length(instanceMatrix[1].xyz),length(instanceMatrix[2].xyz));vNo=normal;${U ? 'vF=aUv;if(uArv>.5&&(aParte<1.5||aParte>2.5)&&vL.y>1.){vec3 o=(modelMatrix*vec4(instanceMatrix[3].xyz,1.)).xyz-uCen,up=normalize(o);float k=vL.y*vL.y*.0105;vec3 v=vento(o,up);vW+=v*k+min(aParte,1.6)*k*.35*uVF*vec3(sin(uVT*7.+vL.x*2.+o.x),sin(uVT*6.3+vL.z*2.+o.y),sin(uVT*7.7+vL.y+o.z))*.5;w.xyz=vW;}' : ''}vS=fract(instanceMatrix[3].x*.137+instanceMatrix[3].z*.071);
+vL=position*vec3(length(instanceMatrix[0].xyz),length(instanceMatrix[1].xyz),length(instanceMatrix[2].xyz));vNo=normal;${U ? 'vF=aUv;if(uArv>.5&&(aParte<1.5||aParte>2.5)&&vL.y>1.){vec3 o=(modelMatrix*vec4(instanceMatrix[3].xyz,1.)).xyz-uCen,up=normalize(o);float k=vL.y*vL.y*.0105;vec3 v=vento(o,up);vW+=v*k+min(aParte,1.6)*k*.35*uVF*vec3(sin(uVT*7.+vL.x*2.+o.x),sin(uVT*6.3+vL.z*2.+o.y),sin(uVT*7.7+vL.y+o.z))*.5;w.xyz=vW;}' : ''}vH=length(instanceMatrix[1].xyz);vS=fract(instanceMatrix[3].x*.137+instanceMatrix[3].z*.071);
 gl_Position=projectionMatrix*viewMatrix*w;}`;
   const mat = new THREE.ShaderMaterial({ uniforms: Object.assign(uni(), { ...Pbr.u, uFol: { value: texFol }, uTr: { value: new THREE.Color(.24, .17, .11) }, uArv: { value: 1 }, ...(U ? Vento.u : {}) }), vertexShader: VS,
-    fragmentShader: `precision highp float;${Pbr.GLSL}${U ? 'uniform sampler2D uFol;varying vec2 vF;' : ''}uniform vec3 uSol,uHaze,uCen,uTr;uniform float uHazeK;varying vec3 vN,vW,vC,vL,vNo;varying float vP,vS;
+    fragmentShader: `precision highp float;${Pbr.GLSL}${U ? 'uniform sampler2D uFol;varying vec2 vF;' : ''}uniform vec3 uSol,uHaze,uCen,uTr;uniform float uHazeK;varying vec3 vN,vW,vC,vL,vNo;varying float vP;flat varying float vS;
 ${U ? 'float hf(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}float nf(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(hf(i),hf(i+vec3(1,0,0)),f.x),mix(hf(i+vec3(0,1,0)),hf(i+vec3(1,1,0)),f.x),f.y),mix(mix(hf(i+vec3(0,0,1)),hf(i+vec3(1,0,1)),f.x),mix(hf(i+vec3(0,1,1)),hf(i+vec3(1,1,1)),f.x),f.y),f.z);}' : ''}
 void main(){vec3 N=normalize(vN),col=mix(uTr,vC,step(.5,vP));${U ? `float pd=1.-smoothstep(120.,420.,length(cameraPosition-vW));if(vP>2.5){vec4 t=texture2D(uFol,vF);if(t.a<.42)discard;col*=(.75+2.1*t.r)*(.8+.4*nf(vL*.9+vS*9.))*vec3(1.08,1.,.85);pd=0.;}else if(vP>.5&&vP<1.5)col*=mix(1.,.72,pd);if(pd>0.){float a=nf(vL*2.6),b=nf(vL*6.5+3.);col*=mix(1.25,.85+a*.75+b*.55,pd);N=normalize(N+(vec3(a,b,nf(vL*4.+9.))-.5)*.9*pd);
 if(vP>.5&&vP<1.5){float bo=abs(dot(normalize(vN),normalize(cameraPosition-vW)));if(nf(vL*4.3+vS*7.)*.6+nf(vL*9.+3.)*.4<mix(.6,.12,smoothstep(.0,.62,bo))*pd)discard;}}` : ''}
@@ -81,8 +81,8 @@ ${BRUMA}gl_FragColor=vec4(c,1.);}` });
   if (U) mat.side = THREE.DoubleSide; // folhas vistas dos dois lados
   // Prédios: fachada com andares e janelas (coordenadas locais em u). De dia, vidro escuro que reflete o céu;
   // à noite, cerca de metade das janelas acende (amarelo quente / branco frio), sorteadas por janela e por prédio.
-  const matP = new THREE.ShaderMaterial({ uniforms: Object.assign(uni(), { uArv: { value: 0 } }, U ? { ...Vento.u, ...Pbr.u } : {}), vertexShader: VS,
-    fragmentShader: `precision highp float;${Pbr.GLSL}uniform vec3 uSol,uHaze,uCen;uniform float uHazeK;varying vec3 vN,vW,vC,vL,vNo;varying float vP,vS;
+  const matP = new THREE.ShaderMaterial({ uniforms: Object.assign(uni(), { uArv: { value: 0 }, uT: Planetas.uT }, U ? { ...Vento.u, ...Pbr.u } : {}), vertexShader: VS,
+    fragmentShader: `precision highp float;${Pbr.GLSL}uniform vec3 uSol,uHaze,uCen;uniform float uHazeK,uT;varying vec3 vN,vW,vC,vL,vNo;varying float vP,vH;flat varying float vS;
 float hs(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);} // hash estável (o de seno chuviscava nas janelas)
 void main(){vec3 N=normalize(vN),col=vC;vec3 nF=floor(vNo+.5);float sd=fract(vS*.6180339)*97.;
 vec2 f=abs(vNo.x)>.5?vL.zy:vL.xy;float lado=1.-step(.5,abs(vNo.y));
@@ -104,6 +104,10 @@ vec3 ceu=mix(uHaze*1.05,vec3(.2,.42,.75),smoothstep(0.,.6,ry));ceu=mix(uHaze*.45
 vec3 den=mix(vec3(.05,.06,.075),vec3(.2,.18,.15),hs(id*1.7+sd)*.6)*(dia*.8+.1);vec3 vd=mix(den,ceu,clamp(fr2+(torre?.32:.12),0.,1.));vd+=vec3(1.,.93,.8)*pow(max(dot(rf,L),0.),220.)*2.*dia;c=mix(c,vd,jan);}` : `c=mix(c,mix(vec3(.12,.16,.22),vec3(.35,.45,.55)*(dif+.15),.5*dia),jan*.85); // vidro`}
 float aceso=step(.5,hs(id+vec2(sd,abs(nF.z)*7.+nF.x*3.+sd*.37)))*jan;
 c+=aceso*mix(vec3(1.,.78,.42),vec3(.8,.9,1.),step(.75,hs(id.yx+sd*1.3+5.)))*1.25*smoothstep(.15,.85,night);
+${U ? `{float nz=smoothstep(.2,.8,night),n1=hs(vec2(sd,3.1)),tt=uT*.001,alt=f.y,meia=abs(f.x);vec3 cn=.5+.5*cos(6.2832*(n1*3.7+vec3(0.,.33,.67)));cn=mix(cn,vec3(1.,.82,.55),.25);
+if(torre&&vH>24.){float fx=smoothstep(.55,.2,abs(alt-vH+1.1))*lado;if(n1>.45)c+=cn*fx*2.6*nz;else if(n1>.25){float sb=lado*smoothstep(.5,.15,abs(fract(alt/11.)-.5)*11.)*step(vH*.55,alt);c+=cn*sb*1.5*nz;}} // friso e anéis de néon no alto das torres
+if(n1<.3&&vH>17.&&nF.x+nF.z>.5){vec2 o=vec2(meia/3.2,(alt-vH*.62)/(vH*.2));float in1=smoothstep(1.,.96,abs(o.x))*smoothstep(1.,.96,abs(o.y));if(in1>0.){float cena=floor(tt*.25+n1*40.);vec3 a1=.5+.5*cos(6.2832*(hs(vec2(cena,sd))+vec3(0.,.35,.62))),a2=.5+.5*cos(6.2832*(hs(vec2(cena+9.,sd))+vec3(.1,.4,.7)));
+float ds=smoothstep(.1,.0,abs(length(o*vec2(1.,.8)-vec2(sin(tt*.7+sd)*.3,0.))-.42))+step(.72,fract(o.y*2.5+tt*.2))*.5;vec3 pn=mix(a1*(.35+.4*(o.y*.5+.5)),a2,clamp(ds,0.,1.));c=mix(c,pn*mix(.55,1.9,nz),in1);}}} // painel luminoso que troca de anúncio` : ''}
 ${BRUMA}gl_FragColor=vec4(c,1.);}` });
   function malha(geo, n, m0) {
     const m = new THREE.InstancedMesh(geo, m0 || mat, n);
@@ -115,7 +119,31 @@ ${BRUMA}gl_FragColor=vec4(c,1.);}` });
   // ultra: árvores detalhadas até ~1150 u; além disso, a versão simples (mesma cor e tamanho, ~1/8 dos triângulos)
   const simples = (r, h, y, c) => junta(c ? [[tronco(.42, 4.6), 0], [bola(3.3, 6.5, 1, .95), 1]] : [[tronco(.32, 3), 0], [(() => { const g = new THREE.ConeGeometry(r, h, 6, 1, true); g.translate(0, y + h / 2, 0); return g; })(), 1]]);
   const pinhosL = U ? malha(simples(2.5, 10, 1.7, false), MAXI) : pinhos, copasL = U ? malha(simples(0, 0, 0, true), MAXI) : copas;
-  const todas = U ? [pinhos, copas, pedras, predios, pinhosL, copasL] : [pinhos, copas, pedras, predios];
+  // ---------- ultra: luzes da noite — postes, torres de TV, faróis na costa, antenas e holofotes ----------
+  const tubo = (r0, r1, h, x, y, z, n = 5) => { const g = new THREE.CylinderGeometry(r1, r0, h, n, 1, true); g.translate(x, y + h / 2, z); return g; }, cubo = (x, y, z, a, b, c) => { const g = new THREE.BoxGeometry(a, b, c); g.translate(x, y, z); return g; };
+  const esf = (r, y) => { const g = new THREE.IcosahedronGeometry(r, 1); g.translate(0, y, 0); return g; };
+  // partes: 0 metal · 1 luz vermelha que pisca · 2 lâmpada quente · 4 faixa branca · 5 clarão branco curto
+  const barra = (a, b, r) => { const d = b.clone().sub(a), g = new THREE.CylinderGeometry(r, r, d.length(), 4, 1, true); g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), d.clone().normalize())); g.translate((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2); return g; };
+  const gTorre = () => { const l = [], H = 74, c = (i, y) => { const w = 4.6 * Math.pow(1 - y / H, 1.5) + .45, a = i * Math.PI / 2 + .785; return V(Math.cos(a) * w, y, Math.sin(a) * w); }, ys = [-2, 9, 19, 28, 36, 44, 51, 58];
+    for (let k = 0; k < ys.length - 1; k++) for (let i = 0; i < 4; i++) { const y0 = Math.max(0, ys[k]), y1 = ys[k + 1]; l.push([barra(c(i, y0).setY(ys[k]), c(i, y1), .22), k % 2 ? 4 : 0], [barra(c(i, y1), c(i + 1, y1), .13), 0], [barra(c(i, y0), c(i + 1, y1), .1), k % 2 ? 4 : 0]); }
+    l.push([tubo(.45, .12, 18, 0, 57, 0), 4], [tubo(1.6, 1.6, 1.2, 0, 52, 0, 8), 0], [esf(.75, 75.4), 1], [esf(.5, 76.8), 5]); for (const y of [28, 51]) for (let i = 0; i < 4; i++) { const p = c(i, y), g = new THREE.IcosahedronGeometry(.5, 0); g.translate(p.x, p.y, p.z); l.push([g, 1]); } return junta(l); };
+  const matL = !U ? null : new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: Object.assign(uni(), { uT: Planetas.uT, uArv: { value: 0 }, ...Vento.u }), vertexShader: VS, fragmentShader: `precision highp float;uniform vec3 uSol,uHaze,uCen;uniform float uHazeK,uT;varying vec3 vN,vW,vC,vL,vNo;varying float vP,vH;flat varying float vS;
+void main(){vec3 N=normalize(vN),col=vP>3.5&&vP<4.5?vec3(.82):vC;${LUZ}
+float nz=smoothstep(.1,.7,night),f=fract(uT*.00055+vS*7.);if(vP>.5&&vP<1.5)c=vec3(1.,.09,.05)*(.25+3.4*mix(.25,1.,nz)*smoothstep(0.,.08,f)*smoothstep(.55,.3,f));else if(vP>1.5&&vP<2.5)c=mix(vec3(.75,.74,.7)*(.3+dia),vec3(1.,.74,.4)*3.2,nz);else if(vP>4.5)c=vec3(1.)*(.2+5.*step(fract(uT*.0008+vS*3.),.05));
+else c+=col*vec3(1.,.72,.4)*.1*nz;${BRUMA}gl_FragColor=vec4(c,1.);}` });
+  const postes = U && malha(junta([[tubo(.09, .06, 5.6, 0, -.6, 0, 4), 0], [cubo(0, 5, .75, .08, .08, 1.5), 0], [cubo(0, 4.93, 1.45, .3, .1, .62), 2]]), 7000, matL);
+  const torresTV = U && malha(gTorre(), 60, matL), antenas = U && malha(junta([[tubo(.22, .06, 11, 0, 0, 0, 4), 4], [tubo(.8, .8, .5, 0, 5, 0, 6), 0], [esf(.36, 11.2), 1]]), 700, matL);
+  const farois = U && malha(junta([[tubo(2.5, 1.7, 7, 0, -1.5, 0, 12), 4], [tubo(1.95, 1.75, 5, 0, 5.5, 0, 12), 6], [tubo(1.75, 1.55, 5, 0, 10.5, 0, 12), 4], [tubo(1.55, 1.35, 5, 0, 15.5, 0, 12), 6], [tubo(2.1, 2.1, .4, 0, 20.5, 0, 12), 0], [tubo(1.05, 1.05, 2.1, 0, 20.9, 0, 8), 2], [(() => { const g = new THREE.ConeGeometry(1.4, 1.3, 10); g.translate(0, 23.6, 0); return g; })(), 6]]), 60, matL);
+  // feixes de luz no ar: cone macio somado à cena; 1 = farol (dois lados, girando), 2 = holofote (balança devagar)
+  const cone2 = (tipo, L, r) => { const g = new THREE.LatheGeometry(tipo === 1 ? [[r, -L], [.7, -1], [.7, 1], [r, L]].map(p => new THREE.Vector2(...p)) : [[.6, 0], [r, L]].map(p => new THREE.Vector2(...p)), 24); if (tipo === 1) g.rotateX(Math.PI / 2); g.setAttribute('aParte', new THREE.Float32BufferAttribute(new Float32Array(g.attributes.position.count).fill(tipo), 1)); return g; };
+  const matF = !U ? null : new THREE.ShaderMaterial({ side: THREE.DoubleSide, transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor, uniforms: { uT: Planetas.uT, uSol: Planetas.uSol, uCen: { value: V() } },
+    vertexShader: `attribute float aParte;attribute vec3 aCor;uniform float uT;varying vec3 vN,vW,vC;varying float vA;void main(){vec3 p=position,n=normal;float f=instanceMatrix[3].x*.7+instanceMatrix[3].z;vA=length(p)/(aParte<1.5?420.:380.);vC=aCor;
+float a=aParte<1.5?uT*.0006+f:sin(uT*.00023+f)*.42,b=aParte<1.5?0.:sin(uT*.00031+f*2.)*.42;mat3 R1=aParte<1.5?mat3(cos(a),0.,-sin(a),0.,1.,0.,sin(a),0.,cos(a)):mat3(cos(a),sin(a),0.,-sin(a),cos(a),0.,0.,0.,1.)*mat3(1.,0.,0.,0.,cos(b),sin(b),0.,-sin(b),cos(b));p=R1*p;n=R1*n;if(aParte<1.5)p.y+=21.9;
+vec4 w=modelMatrix*instanceMatrix*vec4(p,1.);vW=w.xyz;vN=mat3(modelMatrix*instanceMatrix)*n;gl_Position=projectionMatrix*viewMatrix*w;}`,
+    fragmentShader: `precision highp float;uniform vec3 uSol,uCen;varying vec3 vN,vW,vC;varying float vA;void main(){vec3 V=normalize(cameraPosition-vW);float nz=1.-smoothstep(-.12,.06,dot(normalize(vW-uCen),normalize(uSol)));float d=pow(abs(dot(normalize(vN),V)),2.2);
+gl_FragColor=vec4(vC*d*pow(1.-min(vA,1.),1.7)*nz*.34*smoothstep(2.,30.,length(cameraPosition-vW)),0.);}` });
+  const feixes = U && malha(cone2(1, 420, 17), 60, matF), holofotes = U && malha(cone2(2, 380, 13), 60, matF); if (U) feixes.m.renderOrder = holofotes.m.renderOrder = 4;
+  const todas = U ? [pinhos, copas, pedras, predios, pinhosL, copasL, postes, torresTV, antenas, farois, feixes, holofotes] : [pinhos, copas, pedras, predios];
   if (U) for (const g of todas) g.m.layers.set(1); // o reflexo da nave (câmera cúbica) não precisa redesenhar a floresta
 
   // sorteio determinístico por célula
@@ -171,6 +199,9 @@ ${BRUMA}gl_FragColor=vec4(c,1.);}` });
     const c0 = Planetas.campoTerra(tmp.x, tmp.y, tmp.z), cid = c0.cid; if (cid < .27) return;
     const arv = (ox, oz, k, e) => { if (!noPlano(ia, ib, ic, sg, cb + ox, cc + oz)) return; const ch = corChao(Math.abs(tmp.y), c0.u), t = .6 + h(k) * .2; poe(copas, tmp.x, tmp.y, tmp.z, e, e * (.9 + h(k + 1) * .3), e, h(k + 2) * 6.28, ch[0] * t * .85, ch[1] * t, ch[2] * t * .8, .4); };
     for (let k = 0; k < 8; k++) if (h(10 + k) < .6) { const l = (k & 1 ? 7.7 : -7.7), s = 17.2 * (k & 2 ? 1 : -1); arv(k & 4 ? s : l, k & 4 ? l : s, 200 + k * 3, .5 + h(30 + k) * .18); } // calçada
+    if ((cb - cLocal.getComponent(ib)) ** 2 + (cc - cLocal.getComponent(ic)) ** 2 < 1e6) for (let l = 0; l < 4; l++) for (let k = -1; k < 2; k++) { // um poste em cada poça de luz que o chão já pinta
+      const o = l < 2 ? [(l ? 18.1 : -18.1), k * 15.33] : [k * 15.33, (l === 2 ? 18.1 : -18.1)]; if (!noPlano(ia, ib, ic, sg, cb + o[0], cc + o[1])) continue;
+      b1z.set(0, 0, 0).setComponent(l < 2 ? ib : ic, Math.sign(l < 2 ? o[0] : o[1])); b1z.addScaledVector(tmp, -tmp.dot(b1z)).normalize(); b1x.crossVectors(tmp, b1z); poe(postes, tmp.x, tmp.y, tmp.z, 1, 1, 1, null, .3, .31, .33, 0); }
     if (((bi * 3 + bj * 5) % 11 + 11) % 11 === 0) { for (let k = 0; k < 11; k++) arv((h(40 + k) - .5) * 27, (h(60 + k) - .5) * 27, 240 + k * 3, .75 + h(80 + k) * .5); return; } // praça
     const tp = h(1), n = tp < .22 + cid * .15 ? 1 : tp < .68 ? 2 : 3, passo = n === 2 ? 15.6 : 10.6;
     for (let a = 0; a < n; a++) for (let b = 0; b < n; b++) {
@@ -180,6 +211,8 @@ ${BRUMA}gl_FragColor=vec4(c,1.);}` });
       const alto = (n === 1 ? 26 + h(k + 3) * (20 + cid * 85) : 6 + Math.pow(h(k + 3), 1.8) * (8 + cid * (n === 2 ? 50 : 22))) + 3, cp = CORES_P[(h(k + 4) * CORES_P.length) | 0];
       b1x.set(0, 0, 0).setComponent(ib, 1).addScaledVector(tmp, -tmp.getComponent(ib)).normalize(); b1z.crossVectors(b1x, tmp); // eixos das ruas no plano do chão
       poe(predios, tmp.x, tmp.y, tmp.z, w, alto, d, null, cp[0] * 1.15, cp[1] * 1.15, cp[2] * 1.15, 3);
+      if (alto > 38 && h(k + 5) < .6) poe(antenas, tmp.x, tmp.y, tmp.z, 1, .7 + h(k + 5), 1, 0, .4, .4, .42, 3 - alto);
+      if (alto > 55 && h(k + 5) > .82) { const cl = h(k + 2); poe(holofotes, tmp.x, tmp.y, tmp.z, 1, 1, 1, 0, .8 + cl * .2, .85, 1.1 - cl * .3, 3 - alto); }
     }
   }
   function* gerar(cx, cy, cz) { // (cx,cy,cz): ponto da superfície (relativo ao centro da Terra) sob a câmera
@@ -199,6 +232,9 @@ ${BRUMA}gl_FragColor=vec4(c,1.);}` });
         const dx = p[0] - cx, dy = p[1] - cy, dz = p[2] - cz; if (dx * dx + dy * dy + dz * dz > RAIO * RAIO) continue; const pertoD = dx * dx + dy * dy + dz * dz < DET * DET;
         const nx = p[0] / R, ny = p[1] / R, nz = p[2] / R, cp = Planetas.campoTerra(nx, ny, nz);
         if (U && cp.cid > .12) { const bi = i >> 1, bj = j >> 1, kq = s0 + ',' + bi + ',' + bj; if (!feitos.has(kq)) { feitos.add(kq); quarteirao(ia, ib, ic, sg, bi, bj, s0); } if (cp.cid > .16) continue; }
+        if (U && s0 >= 0) { const hr = hsh(i, j, s0, 77); // sozinhos na paisagem: farol na beira do mar, torre de TV nos morros
+          if (cp.v > .035 && cp.v < .085 && cp.lago < -.06 && cp.rio > .09 && hr < .012 && cp.cid < .1) { poe(farois, nx, ny, nz, 1.25, 1.25, 1.25, hr * 900, .75, .12, .1, 0); poe(feixes, nx, ny, nz, 1.25, 1.25, 1.25, 0, 1, .93, .75, 0); continue; }
+          if (cp.v > .16 && cp.v < .5 && hr > .9985 && cp.lago < -.05 && cp.rio > .1) { const e = .8 + hsh(i, j, s0, 78) * .5; poe(torresTV, nx, ny, nz, e, e, e, hr * 9000, .7, .13, .1, 0); continue; } }
         if (cp.v <= .09 || cp.lago > -.03 || cp.rio < .07) continue; // mar, praia, lago, rio (com margem)
         if (!U && cp.cid > .3) { cidade(i, j, s0, nx, ny, nz, cp.cid); continue; } // cidade: prédios, nada de floresta
         const hN = cp.v, lat = Math.abs(ny), seco = cp.u, sorte = hsh(i, j, s0, 3), yaw = hsh(i, j, s0, 4) * 6.283;
@@ -225,7 +261,7 @@ ${BRUMA}gl_FragColor=vec4(c,1.);}` });
   let ativo = false;
   // camPos: posição da câmera; cen: centro da Terra; raio: raio da Terra
   function atualizar(camPos, cen, raio) {
-    R = raio; CEN = cen; mat.uniforms.uCen.value.copy(cen); matP.uniforms.uCen.value.copy(cen);
+    R = raio; CEN = cen; mat.uniforms.uCen.value.copy(cen); matP.uniforms.uCen.value.copy(cen); if (U) { matL.uniforms.uCen.value.copy(cen); matF.uniforms.uCen.value.copy(cen); }
     cLocal.copy(camPos).sub(cen); const d = cLocal.length(), alt = d - R;
     const on = alt < 2600;
     if (on !== ativo) { ativo = on; for (const g of todas) g.m.visible = on; if (!on) { centro.set(1e9, 0, 0); tarefa = null; } }

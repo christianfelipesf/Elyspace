@@ -24,7 +24,7 @@ const HudGL = (() => {
     void main(){ vec2 q=(vU-.5)*2.; float r=length(q)*.7071; vec4 c=vec4(0.);
     #define S(cor,a) { float k=clamp(a,0.,1.); c=vec4((cor)*k,k)+c*(1.-k); }
     S(uTela.rgb,uTela.a) S(uTinta.rgb,uTinta.a) S(uVig.rgb,uVig.a*clamp((r-.5)/.9,0.,1.))
-    float faixa=step(.12,vU.y)*step(vU.y,.88), e=clamp(1.-vU.x/.16,0.,1.), d=clamp(1.-(1.-vU.x)/.16,0.,1.);
+    float faixa=.6, vy=(vU.y-.5)*1.7, e=max(0.,1.-length(vec2(vU.x/.2,vy))), d=max(0.,1.-length(vec2((1.-vU.x)/.2,vy))); /* luz macia, sem ponta cortada */
     S(vec3(1.,.55,.16),uVento.x*.65*clamp((r-.48)/1.02,0.,1.))
     S(vec3(1.,.69,.31),(uVento.y*e+uVento.z*d)*.8*faixa) S(vec3(.56,.91,1.),(max(uVento.w,0.)*e+max(-uVento.w,0.)*d)*.8*faixa)
     S(vec3(1.,.35,.08),uFogo*.6*clamp((r-.45)/.75,0.,1.)) S(vec3(1.),uFlash)

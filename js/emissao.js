@@ -11,7 +11,7 @@ const Emissao = (() => {
   const a = new THREE.Vector3(), b = new THREE.Vector3(), up = new THREE.Vector3(), sol = new THREE.Vector3(), c = new THREE.Color(), perto = [];
   let n = 0, ligado = true, inv = null, exp = 1;
   // pontos em coordenadas do mundo; forca em u² (vale 1 a √forca de distância)
-  const por = (A, B, cor, forca) => { if (n >= N || !(forca > .01)) return; u.uEa.value[n].set(...a.copy(A).applyMatrix4(inv).toArray(), forca * exp); u.uEb.value[n].copy(B).applyMatrix4(inv); u.uEc.value[n].set(cor.r, cor.g, cor.b); n++; };
+  const por = (A, B, cor, forca, sempre) => { if (n >= N || !(forca > .01)) return; u.uEa.value[n].set(...a.copy(A).applyMatrix4(inv).toArray(), forca * (sempre ? .4 + .6 * exp : exp)); u.uEb.value[n].copy(B).applyMatrix4(inv); u.uEc.value[n].set(cor.r, cor.g, cor.b); n++; };
   return {
     u,
     GLSL: `uniform vec4 uEa[${N}],uAp[${M}],uAn[${M}];uniform vec3 uEb[${N}],uEc[${N}],uAc[${M}];uniform float uEn,uEm;uniform vec3 uNa;
@@ -29,7 +29,7 @@ return s;}
       if (ligado) {
         let dia = .5; if (mesh) { up.copy(cam.position).sub(mesh.position).normalize(); sol.copy(Astros.atual.pos).sub(cam.position).normalize(); dia = Utils.clamp((up.dot(sol) + .05) / .35, 0, 1); }
         exp = 1 - .8 * dia * (.6 + .4 * ar);
-        u.uNa.value.copy(Heroi.grupo.position).applyMatrix4(inv); Heroi.emissores(por);
+        u.uNa.value.copy(Heroi.grupo.position).applyMatrix4(inv); Raios.emissores(por); Heroi.emissores(por);
         perto.length = 0; for (const o of Bots.bots) if (o.glow.visible && o.mesh.visible) { const d = o.pos.distanceTo(cam.position); if (d < 400) perto.push([d, o]); }
         perto.sort((x, y) => x[0] - y[0]); for (const [, o] of perto.slice(0, 2)) por(o.pos, o.pos, c.set(o.cor), 60);
         perto.length = 0; for (const r of Aneis.lista) if (r.m.visible && r.escAtual > .05) { const d = r.m.position.distanceTo(cam.position); if (d < 700) perto.push([d, r]); }
