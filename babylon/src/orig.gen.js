@@ -1130,3 +1130,1495 @@ void main(){
   const gChama = new THREE.LatheGeometry(pfl, 16); gChama.rotateX(Math.PI / 2); // bocal em z=0, ponta em +z (para trás da nave)
 return { fogoMat, gChama };
 }
+export function criaBolha(THREE, Cena, Utils, Brilho, AudioFX) {
+
+/* ============================================================
+   MÓDULO: Bolha — a bolha de dobra (estilo Alcubierre) e os EMISSORES que a formam
+   A hipervelocidade é justificada por um motor de dobra: a nave fica PARADA dentro de uma bolha de espaço plano;
+   o espaço encolhe na frente e estica atrás. Por isso não há força G, a chama apaga e o tempo não dilata.
+   - 4 emissores saem do casco (2 em cima, 2 embaixo) com jatinhos e cada um se divide em 3: as 12 peças formam um
+     anel girando em volta da nave e a casca NASCE desse anel (cresce para o nariz e a cauda). Só entra em dobra com todas no lugar.
+   - ANIMAÇÃO PROCEDURAL: a cada uso sorteia ordem, atrasos, impulso inicial (caminho), mola (rigidez/amortecimento:
+     uns chegam secos, outros balançam) e giro. As peças têm INÉRCIA: se a nave vira, elas ficam para trás e corrigem.
+   - saída: a bolha estoura, solta à frente a luz acumulada (onda de choque) e as peças voltam em outra ordem,
+     encaixando com faísca e "clunk".
+   - no ULTRA a parede funciona como LENTE (só a bolha do jogador): entorta as estrelas atrás dela.
+   Bolha.criar() faz outras instâncias (os bots usam para a cena de entrada/chegada na dobra).
+   Bolha.onda(...) e Bolha.risco(...) são efeitos soltos no mundo (anel de choque, risco de luz de quem passou).
+   ============================================================ */
+const Bolha = (() => {
+  const { scene } = Cena, V = () => new THREE.Vector3(), rnd = (a, b) => a + Math.random() * (b - a);
+  const RX = 8, RY = 5.2, RZ = 13; // semieixos (unidades do mundo): cobre a nave com folga, alongada no sentido da viagem
+  const VS = `varying vec3 vN,vV,vP;varying float vZ;uniform float uT,uTrem;
+void main(){vZ=position.z;vP=position;vec3 p=position;p*=1.+uTrem*.06*sin(uT*37.+position.z*9.+position.x*7.);
+vec4 mv=modelViewMatrix*vec4(p,1.);vN=normalize(normalMatrix*normal);vV=normalize(-mv.xyz);gl_Position=projectionMatrix*mv;}`;
+  // A CASCA NASCE DAS PEÇAS: só existe numa cinta em volta do anel de emissores e cresce para o nariz e a cauda
+  // (uForma 0→1), com uma frente de energia avançando, pontos quentes em cada peça (uNos) e filamentos de luz
+  // correndo das peças para os polos.
+  const FS = `varying vec3 vN,vV,vP;varying float vZ;uniform float uEs,uA,uT,uV,uForma,uNosA,uFase;uniform vec3 uNos[12];
+void main(){float f=1.-abs(dot(vN,vV));f=pow(f,3.4);
+float fr=smoothstep(.3,-.9,vZ); // z<0 é a frente (nariz): azulada; a traseira puxa para o violeta escuro
+vec3 c=mix(vec3(.55,.3,.75),vec3(.6,.82,1.),fr);c=mix(c,mix(vec3(.85,.3,.08),vec3(1.,.72,.32),fr),uEs);
+float onda=.5+.5*sin(vZ*9.-uT*(6.+uV*10.));
+float lim=uForma*1.3,az=abs(vP.z);
+float cinta=smoothstep(lim,lim-.25,az);
+float frente=exp(-pow((az-lim+.12)/.07,2.))*smoothstep(.0,.05,uForma)*(1.-smoothstep(.9,1.,uForma));
+float ang=atan(vP.y,vP.x);
+float fil=pow(max(0.,cos(ang*12.-uFase)),30.)*cinta*(.35+.65*pow(.5+.5*sin(az*18.-uT*14.),3.));
+float hot=0.;for(int i=0;i<12;i++){vec3 d=vP-uNos[i];hot+=exp(-dot(d,d)*90.);}
+float a=uA*(f*(.55+.45*onda)*.42*cinta+fil*.22);
+gl_FragColor=vec4(c*a+vec3(.72,.88,1.)*(hot*uNosA*.55+frente*uNosA*.35),1.);}`;
+  const gEsf = new THREE.SphereGeometry(1, 48, 24);
+  // textura de brilho redondo (jatos, faíscas) e de anel (onda de choque)
+  const tx = (fn) => { const cv = document.createElement('canvas'); cv.width = cv.height = 64; fn(cv.getContext('2d')); return new THREE.CanvasTexture(cv); };
+  const texBrilho = tx(c => { const g = c.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(.35, 'rgba(170,210,255,.55)'); g.addColorStop(1, 'rgba(120,170,255,0)'); c.fillStyle = g; c.fillRect(0, 0, 64, 64); });
+  const texAnel = tx(c => { const g = c.createRadialGradient(32, 32, 10, 32, 32, 32); g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(.6, 'rgba(160,200,255,.25)'); g.addColorStop(.82, 'rgba(235,245,255,1)'); g.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = g; c.fillRect(0, 0, 64, 64); });
+  const sprite = (tex, cor) => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, color: cor || 0xffffff, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false })); s.visible = false; s.frustumCulled = false; scene.add(s); return s; };
+  // emissor: cápsula curta de metal com miolo que acende
+  const gPeca = new THREE.CylinderGeometry(.16, .22, .85, 10); gPeca.rotateX(Math.PI / 2);
+  const gMiolo = new THREE.SphereGeometry(.13, 10, 8);
+  // chama do propulsor: cone com a base no bocal (z=0) e a ponta em +z (para trás da peça)
+  const gChamaP = new THREE.ConeGeometry(.14, 1, 8, 1, true); gChamaP.translate(0, .5, 0); gChamaP.rotateX(Math.PI / 2);
+  const matPeca = (typeof Reflexo !== 'undefined' ? Reflexo.usar : m => m)(new THREE.MeshStandardMaterial({ color: 0x8d97a8, metalness: .85, roughness: .3 }), .6);
+
+  // ---------- efeitos soltos no mundo ----------
+  const ondas = Array.from({ length: 4 }, () => ({ sp: sprite(texAnel), t: 0, p: V(), d: V(), tam: 1, dur: .9 }));
+  function onda(p, dir, tam = 1, dur = .9) { const o = ondas.find(x => x.t <= 0) || ondas[0]; o.t = 1; o.p.copy(p); o.d.copy(dir); o.tam = tam; o.dur = dur; }
+  // risco de luz: cilindro fino e aditivo que some do rabo para a ponta
+  const gRisco = new THREE.CylinderGeometry(1, 1, 1, 6, 1, true); gRisco.translate(0, .5, 0);
+  const riscos = Array.from({ length: 4 }, () => {
+    const m = new THREE.Mesh(gRisco, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, side: THREE.DoubleSide,
+      uniforms: { uA: { value: 0 }, uC: { value: new THREE.Color() } },
+      vertexShader: 'varying float vY;void main(){vY=position.y;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+      fragmentShader: 'uniform float uA;uniform vec3 uC;varying float vY;void main(){float a=uA*smoothstep(0.,1.,vY)*smoothstep(1.,.92,vY);gl_FragColor=vec4(mix(uC,vec3(1.),.45)*a,1.);}' }));
+    m.visible = false; m.frustumCulled = false; scene.add(m); return { m, t: 0, dur: 1 };
+  });
+  const Yup = new THREE.Vector3(0, 1, 0), tA = V();
+  function risco(a, b, cor, dur = .9, larg = 2.5) {
+    const r = riscos.find(x => x.t <= 0) || riscos[0]; tA.copy(b).sub(a); const L = tA.length(); if (L < 1) return;
+    r.m.position.copy(a); r.m.quaternion.setFromUnitVectors(Yup, tA.multiplyScalar(1 / L)); r.m.scale.set(larg, L, larg);
+    r.m.material.uniforms.uC.value.set(cor || 0xa9c8ff); r.t = 1; r.dur = dur;
+  }
+  function efeitos(dt, cam) {
+    for (const o of ondas) {
+      if (o.t <= 0) { o.sp.visible = false; continue; }
+      o.t = Math.max(0, o.t - dt / o.dur); const k = 1 - o.t;
+      o.sp.position.copy(o.p).addScaledVector(o.d, (40 + 260 * k) * o.tam); o.sp.scale.setScalar((20 + 520 * k) * o.tam);
+      o.sp.material.opacity = o.t * o.t; o.sp.visible = true;
+    }
+    for (const r of riscos) {
+      if (r.t <= 0) { r.m.visible = false; continue; }
+      r.t = Math.max(0, r.t - dt / r.dur); r.m.material.uniforms.uA.value = r.t * r.t * .9; r.m.visible = true;
+    }
+  }
+
+  // ---------- uma bolha com seus emissores ----------
+  // 4 emissores saem do casco; no meio do caminho cada um SE DIVIDE em 3 (12 peças), que se espalham num anel em
+  // volta da nave e ficam GIRANDO ao redor dela. A casca nasce desse anel. Na volta, as 3 partes se juntam de novo
+  // e o emissor inteiro encaixa no casco.
+  // o: { esc (tamanho), lente (só a do jogador), som(tipo, v) chamado ao encaixar }
+  function criar(o = {}) {
+    const esc = o.esc || 1, N = 12, RAD = Math.PI / 180;
+    const mat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, fog: false,
+      uniforms: { uEs: { value: 0 }, uA: { value: 0 }, uT: { value: 0 }, uV: { value: 0 }, uTrem: { value: 0 }, uForma: { value: 0 }, uNosA: { value: 0 }, uFase: { value: 0 }, uNos: { value: Array.from({ length: N }, () => V().set(9, 9, 9)) } },
+      vertexShader: VS, fragmentShader: FS });
+    if (o.ambar) mat.uniforms.uEs.value = 1;
+    const malha = new THREE.Mesh(gEsf, mat); malha.frustumCulled = false; malha.visible = false; malha.renderOrder = 5; scene.add(malha);
+    // vagas no casco (locais, nariz em -z), ponto onde cada emissor se divide, e ângulo de cada peça no anel
+    const SLOT = [V().set(-.5, .5, .9), V().set(.5, .5, .9), V().set(-.5, -.45, .9), V().set(.5, -.45, .9)];
+    const SPLIT = [V().set(-3.2, 2.2, .4), V().set(3.2, 2.2, .4), V().set(-3.2, -2.2, .4), V().set(3.2, -2.2, .4)];
+    const BASE = [135, 45, 225, 315];
+    const pecas = [];
+    for (let m = 0; m < 4; m++) for (let j = 0; j < 3; j++) {
+      const g = new THREE.Group(), corpo = new THREE.Mesh(gPeca, matPeca), mio = new THREE.Mesh(gMiolo, new THREE.MeshBasicMaterial({ color: 0x9fd0ff, transparent: true, fog: false }));
+      mio.position.z = -.42; g.add(corpo, mio); if (o.ambar) mio.material.color.set(0xffb455); g.visible = false; scene.add(g);
+      // propulsor de verdade: chama saindo do bocal traseiro + brilho no bocal (filhos da peça: viram junto com ela)
+      const chama = new THREE.Mesh(gChamaP, new THREE.MeshBasicMaterial({ color: 0x9cc8ff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, side: THREE.DoubleSide }));
+      chama.position.z = .43; chama.visible = false; g.add(chama);
+      const jato = new THREE.Sprite(new THREE.SpriteMaterial({ map: texBrilho, color: 0xbfe0ff, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
+      if (o.ambar) { chama.material.color.set(0xffa040); jato.material.color.set(0xffc070); }
+      jato.position.z = .45; jato.visible = false; g.add(jato);
+      pecas.push({ g, mio, jato, chama, ori: new THREE.Quaternion(), accL: V(), oriOk: false, m, j, ang0: (BASE[m] + (j - 1) * 30) * RAD, L: SLOT[m].clone(), VL: V(), fase: 'slot', tF: 0, tSep: 0, atraso: 0, k: 30, z: .6, k2: 30, z2: .6, ax: V(1, 0, 0), w: 0, rot: new THREE.Quaternion(), dentro: true, acc: 0 });
+    }
+    const ANEL = pecas.map((p, i) => i).sort((x, y) => ((pecas[x].ang0 + 6.2832) % 6.2832) - ((pecas[y].ang0 + 6.2832) % 6.2832));
+    // anel de energia ligando as peças vizinhas, seguindo a curva da bolha (não mais um quadrado)
+    const NS = 6;
+    const arcGeo = new THREE.BufferGeometry(); arcGeo.setAttribute('position', new THREE.BufferAttribute(new Float64Array(N * NS * 2 * 3), 3));
+    const arcMat = new THREE.LineBasicMaterial({ color: o.ambar ? 0xffb860 : 0xa9d4ff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, fog: false });
+    const arcos = new THREE.LineSegments(arcGeo, arcMat); arcos.frustumCulled = false; arcos.visible = false; scene.add(arcos);
+    const faisca = sprite(texBrilho, 0xffffff); let faiscaT = 0;
+    let a = 0, estouro = 0, modo = 'parado', tAbrir = 0, forma = 0, giro = 0, extra = 0, pronta = false, sumida = false;
+    const qPrev = new THREE.Quaternion(), qInv = new THREE.Quaternion(), T = V(), d = V(), pv = V(), pr = V(), mid = V(), ultP = V();
+    let iniQ = false; const posAnt = V(), velAnt = V(), velN = V(), aNave = V(); let iniP = false;
+    const qT = new THREE.Quaternion(), Zm = new THREE.Vector3(0, 0, -1), dirA = V();
+    const SG = o.giro || 1; // campo de proteção: gira ao contrário, num anel horizontal (em volta da nave, como um halo) e com as peças acesas
+    const destDe = (p, t, out) => { const an = p.ang0 + giro, r = .97 + .02 * Math.sin(t * 3 + p.ang0 * 3); return o.plano ? out.set(RX * r * Math.cos(an), .5 * Math.sin(t * 2 + p.ang0 * 2), RZ * r * Math.sin(an)) : out.set(RX * r * Math.cos(an), RY * r * Math.sin(an), .25 * Math.sin(t * 2 + p.ang0 * 2)); };
+    function abrir() {
+      modo = 'abrir'; tAbrir = 0; sumida = false;
+      const ordem = [0, 1, 2, 3].sort(() => Math.random() - .5);
+      ordem.forEach((m, n) => {
+        const atr = n * rnd(.04, .12) + rnd(0, .06), k = rnd(30, 55), z = rnd(.45, .8), tSep = rnd(.25, .45);
+        d.copy(SLOT[m]).setZ(0).normalize().multiplyScalar(rnd(5, 9)).add(T.set(rnd(-2.5, 2.5), rnd(-2, 2), rnd(-4, 3))); // impulso: cada vez um caminho
+        for (const p of pecas) if (p.m === m) {
+          p.fase = 'junta'; p.tF = 0; p.tSep = tSep; p.atraso = atr; p.k = k; p.z = z;
+          p.k2 = rnd(18, 42); p.z2 = rnd(.35, .8); // depois de dividir, cada parte tem sua própria mola: umas chegam secas, outras balançam
+          if (p.dentro) p.VL.copy(d).add(T.set(rnd(-.3, .3), rnd(-.3, .3), rnd(-.3, .3)));
+          p.ax.set(rnd(-1, 1), rnd(-1, 1), rnd(-1, 1)).normalize(); p.w = rnd(-7, 7);
+        }
+      });
+    }
+    function fechar(atrasoExtra) {
+      modo = 'fechar';
+      const ordem = [0, 1, 2, 3].sort(() => Math.random() - .5);
+      ordem.forEach((m, n) => {
+        const atr = atrasoExtra + n * rnd(.05, .16), k = rnd(16, 30), z = rnd(.8, 1), tSep = rnd(.4, .6);
+        for (const p of pecas) if (p.m === m && !p.dentro) { p.fase = 'volta'; p.tF = 0; p.tSep = tSep + rnd(0, .08); p.atraso = atr; p.k = k; p.z = z; p.k2 = rnd(24, 40); p.z2 = rnd(.7, .95); }
+      });
+    }
+    // s: { dt, t, pos, q, nose, carga (<0 sem carga), hiper, frac, fp, cam }
+    function atualizar(s) {
+      const dt = Math.min(.05, s.dt); if (dt <= 0) return;
+      mat.uniforms.uT.value = s.t;
+      const quer = s.hiper || s.carga > 0;
+      if (quer && (modo === 'parado' || modo === 'fechar')) abrir();
+      else if (!quer && (modo === 'abrir' || modo === 'aberto')) { fechar(extra); extra = 0; }
+      if (!iniQ) { qPrev.copy(s.q); iniQ = true; }
+      qInv.copy(s.q).invert();
+      // aceleração da nave (no referencial dela): fora da dobra as peças SENTEM o empurrão e ficam para trás;
+      // dentro da bolha não há força G (a bolha move o espaço), então nada empurra
+      if (!iniP) { posAnt.copy(s.pos); iniP = true; }
+      velN.copy(s.pos).sub(posAnt).multiplyScalar(1 / dt); posAnt.copy(s.pos);
+      aNave.copy(velN).sub(velAnt).multiplyScalar(1 / dt); velAnt.copy(velN);
+      if (s.hiper || aNave.lengthSq() > 1e8) aNave.set(0, 0, 0); else { aNave.applyQuaternion(qInv); if (aNave.length() > 30) aNave.setLength(30); }
+      tAbrir += dt; giro += SG * dt * (modo === 'aberto' ? .55 + .5 * (s.frac || 0) : modo === 'abrir' ? .3 : .15); // o anel de peças gira em volta da nave
+      let noLugar = 0, guardadas = 0; const nos = mat.uniforms.uNos.value;
+      for (let i = 0; i < N; i++) {
+        const p = pecas[i]; nos[i].set(9, 9, 9);
+        if (sumida || (p.dentro && p.fase === 'slot')) { p.g.visible = false; p.oriOk = false; if (!sumida) guardadas++; continue; }
+        p.atraso -= dt;
+        if (p.dentro && p.atraso > 0) { p.g.visible = false; continue; } // ainda na vaga, esperando a vez
+        p.dentro = false;
+        // INÉRCIA de rotação: a peça mantém a direção no mundo quando a nave vira (a mola puxa de volta)
+        p.L.applyQuaternion(qPrev).applyQuaternion(qInv); p.VL.applyQuaternion(qPrev).applyQuaternion(qInv);
+        if (p.atraso <= 0) p.tF += dt;
+        // alvo: saindo → ponto de divisão → seu lugar no anel · voltando → junta as 3 partes → vaga no casco
+        let k = p.k, z = p.z;
+        if (p.fase === 'junta' && p.tF >= p.tSep) p.fase = 'dest';
+        if (p.fase === 'volta' && p.tF >= p.tSep) p.fase = 'slot';
+        if (p.fase === 'junta' || p.fase === 'volta') T.copy(SPLIT[p.m]).add(d.set((p.j - 1) * .18, 0, 0));
+        else if (p.fase === 'dest') { destDe(p, s.t, T); k = p.k2; z = p.z2; }
+        else { T.copy(SLOT[p.m]); k = p.k2; z = p.z2; }
+        p.acc = 0;
+        p.VL.addScaledVector(aNave, -dt * .35); // inércia linear: a nave acelera, a peça fica para trás
+        if (p.atraso > 0) { p.VL.multiplyScalar(Math.exp(-3 * dt)); p.L.addScaledVector(p.VL, dt); }
+        else for (let n = 0; n < 2; n++) { // o PROPULSOR da peça faz a força da mola amortecida (2 subpassos)
+          const h = dt / 2, c = 2 * z * Math.sqrt(k);
+          d.copy(T).sub(p.L).multiplyScalar(k).addScaledVector(p.VL, -c); p.acc = Math.max(p.acc, d.length()); p.accL.copy(d);
+          p.VL.addScaledVector(d, h); p.L.addScaledVector(p.VL, h);
+        }
+        const dist = p.L.distanceTo(T), vel = p.VL.length();
+        if (p.fase === 'dest' && dist < 1.2) noLugar++;
+        if (p.fase === 'slot' && dist < .14 && vel < 2.5) { // ENCAIXOU
+          p.dentro = true; p.L.copy(SLOT[p.m]); p.VL.set(0, 0, 0); p.g.visible = false;
+          if (p.j === 1) { faisca.position.copy(SLOT[p.m]).multiplyScalar(esc).applyQuaternion(s.q).add(s.pos); faiscaT = 1; if (o.som) o.som('encaixe', 1); }
+          guardadas++; continue;
+        }
+        // mundo: posição, giro próprio (some ao chegar perto da vaga) e tamanho (sai/entra "de dentro" do casco)
+        const sc = Utils.clamp(p.L.distanceTo(SLOT[p.m]) / 1.1, .3, 1) * .62;
+        p.g.visible = true; p.g.position.copy(p.L).multiplyScalar(esc).applyQuaternion(s.q).add(s.pos); p.g.scale.setScalar(sc * esc);
+        // orientação: com empuxo forte a peça APONTA o nariz para onde acelera (o bocal fica do lado oposto);
+        // parada no anel, gira devagar sobre si mesma
+        const jt = Utils.clamp(p.acc / 70, 0, 1);
+        p.rot.setFromAxisAngle(p.ax, p.w * tAbrir * (p.fase === 'slot' ? Utils.clamp(dist / 2, 0, 1) : p.fase === 'dest' ? .35 : 1));
+        let jt2 = jt;
+        if (o.ativas && p.fase === 'dest') { // peça do campo de proteção: nariz na direção da órbita, propulsor aceso
+          const an = p.ang0 + giro; dirA.set(-RX * Math.sin(an), 0, RZ * Math.cos(an)).multiplyScalar(SG).normalize(); qT.setFromUnitVectors(Zm, dirA); jt2 = .62;
+        } else if (jt > .12) { dirA.copy(p.accL).normalize(); qT.setFromUnitVectors(Zm, dirA); } else qT.copy(p.rot);
+        if (!p.oriOk) { p.ori.copy(qT); p.oriOk = true; } else p.ori.slerp(qT, Math.min(1, (jt2 > .12 ? 10 : 3) * dt));
+        p.g.quaternion.copy(s.q).multiply(p.ori);
+        p.mio.material.opacity = .35 + .65 * forma;
+        // chama: comprimento e brilho seguem o empuxo, com tremulação
+        const fl = jt2 * (.75 + .25 * Math.sin(s.t * 60 + i * 2.3));
+        p.chama.visible = p.jato.visible = jt2 > .04;
+        if (p.chama.visible) { p.chama.scale.set(1, 1, .3 + 2.6 * fl); p.chama.material.opacity = .85 * fl; p.jato.scale.setScalar(.5 + .9 * fl); p.jato.material.opacity = fl; }
+        if (p.fase === 'dest') nos[i].set(p.L.x / RX, p.L.y / RY, p.L.z / RZ); // ponto quente na casca, onde a peça está
+      }
+      qPrev.copy(s.q);
+      if (modo === 'abrir' && !sumida && (noLugar === N || tAbrir > 2.2)) modo = 'aberto';
+      if (modo === 'fechar' && (guardadas === N || sumida)) modo = 'parado';
+      pronta = modo === 'aberto' || (modo === 'abrir' && noLugar === N);
+      // a casca cresce a partir das peças: avança conforme elas chegam ao anel
+      forma += ((sumida ? 0 : (modo === 'aberto' ? 1 : modo === 'abrir' ? noLugar / N : 0)) - forma) * Math.min(1, (modo === 'fechar' ? 3 : 2.2) * dt);
+      let alvo = 0, trem = 0;
+      if (s.hiper) { alvo = .55 + .35 * s.frac; trem = Math.max(0, 1 - a * 2) * .5; }
+      else if (s.carga > 0) { alvo = .6 * (.75 + .25 * Math.sin(s.t * 31) * Math.sin(s.t * 13)); trem = 1; } // formando: tremula
+      if (estouro > 0) { // saída: a casca se expande e some
+        estouro = Math.max(0, estouro - dt / .55); const k = 1 - estouro;
+        malha.scale.set(RX * (1 + 2.5 * k), RY * (1 + 2.5 * k), RZ * (1 + 1.5 * k)).multiplyScalar(esc); a = .9 * estouro;
+      } else {
+        a += (alvo - a) * Math.min(1, (alvo > a ? 4 : 8) * dt);
+        malha.scale.set(RX * esc, RY * esc, RZ * esc);
+      }
+      if (sumida) a = 0;
+      const nosA = sumida ? 0 : Math.max(forma, modo === 'abrir' ? noLugar / N : 0) * (estouro > 0 ? estouro : 1);
+      malha.visible = a > .01 || nosA > .02;
+      if (malha.visible || estouro > 0) { malha.position.copy(s.pos); /* centrada na nave */ malha.quaternion.copy(s.q); }
+      const un = mat.uniforms;
+      un.uA.value = a * (s.fp ? .45 : 1); un.uV.value = s.frac || 0; un.uTrem.value = trem;
+      un.uForma.value = estouro > 0 ? 1 : forma; un.uNosA.value = nosA * (s.fp ? .5 : 1); un.uFase.value = 12 * (giro + 15 * RAD);
+      // anel de energia: liga peças vizinhas pela curva da bolha, com tremor elétrico
+      const fa = (sumida ? 0 : forma) * (estouro > 0 ? estouro : 1);
+      arcos.visible = fa > .03 && !s.fp;
+      if (arcos.visible) {
+        const P = arcGeo.attributes.position; let n = 0;
+        for (let q = 0; q < N; q++) {
+          const A = pecas[ANEL[q]].L, B = pecas[ANEL[(q + 1) % N]].L;
+          for (let k = 0; k <= NS; k++) {
+            mid.copy(A).lerp(B, k / NS); const e = Math.hypot(mid.x / RX, mid.y / RY);
+            if (e > .2 && !o.plano) { mid.x *= .97 / e; mid.y *= .97 / e; } // puxa para a curva da bolha
+            if (k > 0 && k < NS) mid.add(d.set(rnd(-.12, .12), rnd(-.12, .12), rnd(-.12, .12)));
+            mid.multiplyScalar(esc).applyQuaternion(s.q).add(s.pos);
+            if (k > 0) { P.setXYZ(n++, ultP.x, ultP.y, ultP.z); P.setXYZ(n++, mid.x, mid.y, mid.z); }
+            ultP.copy(mid);
+          }
+        }
+        P.needsUpdate = true; arcMat.opacity = .45 * fa * (.7 + .3 * Math.random());
+      }
+      if (faiscaT > 0) { faiscaT = Math.max(0, faiscaT - dt / .25); faisca.visible = true; faisca.scale.setScalar((.4 + 1.2 * (1 - faiscaT)) * esc); faisca.material.opacity = faiscaT; } else faisca.visible = false;
+      // lente (só tem efeito com o Brilho ligado): centro e raio da bolha na tela
+      if (o.lente && Brilho.ligado && s.cam) {
+        const forca = s.hiper && !s.fp ? a : 0;
+        if (forca > .02) {
+          pv.copy(malha.position).project(s.cam);
+          pr.set(RX * esc, 0, 0).applyQuaternion(s.cam.quaternion).add(malha.position).project(s.cam);
+          const raio = Math.hypot((pr.x - pv.x) * s.cam.aspect, pr.y - pv.y) * .5;
+          Brilho.lente(pv.x * .5 + .5, pv.y * .5 + .5, pv.z < 1 ? raio : 0, forca);
+        } else Brilho.lente(0, 0, 0, 0);
+      }
+    }
+    return {
+      atualizar,
+      // saída da dobra: estoura a bolha, solta a onda de choque à frente e as peças voltam (um pouco depois)
+      estourar(nose, pos) { estouro = 1; extra = .3; if (pos) onda(pos, nose, esc); },
+      // chegada vista de fora: aparece já aberta e estoura em seguida
+      chegar(nose, pos) { sumida = false; for (const p of pecas) { destDe(p, 0, p.L); p.VL.set(0, 0, 0); p.fase = 'dest'; p.tF = 0; p.dentro = false; p.atraso = 0; p.k2 = 30; p.z2 = .6; p.ax.set(rnd(-1, 1), rnd(-1, 1), rnd(-1, 1)).normalize(); p.w = rnd(-4, 4); } modo = 'aberto'; forma = 1; a = .8; this.estourar(nose, pos); },
+      // partida vista de fora: a nave (com as peças) sai de cena num risco
+      sumir() { sumida = true; a = 0; for (const p of pecas) { p.dentro = true; p.fase = 'slot'; p.L.copy(SLOT[p.m]); p.VL.set(0, 0, 0); } modo = 'parado'; forma = 0; arcos.visible = false; malha.visible = false; },
+      escudo(k) { mat.uniforms.uEs.value += (k - mat.uniforms.uEs.value) * .15; },
+      get alfa() { return a; }, get pronta() { return pronta; }, get forma() { return forma; },
+      get ocioso() { return modo === 'parado' && a < .01 && estouro <= 0 && faiscaT <= 0; },
+      get modo() { return modo; },
+      esconder() { malha.visible = arcos.visible = faisca.visible = false; for (const p of pecas) p.g.visible = false; },
+    };
+  }
+  const Za = new THREE.Vector3(0, 0, 1);
+
+  // a bolha do jogador
+  const eu = criar({ lente: true, som: (tipo, v) => AudioFX.encaixe && AudioFX.encaixe(v, true) });
+  return {
+    criar, onda, risco,
+    atualizar(s) { efeitos(s.dt, s.cam); eu.atualizar(s); },
+    estourar(nose, pos) { eu.estourar(nose, pos); },
+    escudo(k) { eu.escudo(k); },
+    get alfa() { return eu.alfa; }, get pronta() { return eu.pronta; }, get forma() { return eu.forma; }, get modo() { return eu.modo; },
+  };
+})();
+
+return Bolha;
+}
+export function criaFenomenos(THREE, Cena, Utils, Cosmos, Espaco, AudioFX, Boosts, Feedback, Faiscas) {
+
+/* ============================================================
+   MÓDULO: Fenômenos — buraco de minhoca, bolsões de universo, estilingue gravitacional,
+   vento solar, cinturões de radiação, cometas, campo de asteroides, dilatação do tempo e
+   eventos cósmicos curtos.
+   Tudo é escalar/barato (sem n-corpos): distâncias aos centros, esferas de colisão e poucos
+   objetos reaproveitados. Os eventos têm duração fixa + tempo de espera para poupar o celular.
+   O jogo chama Fenomenos.atualizar() uma vez por quadro e lê o objeto de efeitos devolvido.
+   ============================================================ */
+const Fenomenos = (() => {
+  const { scene, cam } = Cena, coarse = Cena.lite; // lite: celular ou gráfico Desempenho
+  const V = () => new THREE.Vector3();
+  const rnd = (a, b) => a + Math.random() * (b - a), pick = a => a[Math.floor(Math.random() * a.length)];
+  const { clamp, suave } = Utils;
+  const CE = Cosmos.CENTRO, solPos = Espaco.solPos, RSOL = Espaco.RSOL, D2R = Math.PI / 180;
+  const grupo = new THREE.Group(); scene.add(grupo);
+  const qInv = new THREE.Quaternion(), tA = V(), tB = V(), tC = V(), tD = V(), ax = V(), qT = new THREE.Quaternion(), qU = new THREE.Quaternion();
+
+  // ---------------- efeitos devolvidos ao jogo ----------------
+  // grav/arrasto/aneis/dil persistem (valem até mudarem); o resto é zerado todo quadro.
+  const fx = {
+    grav: 1, arrasto: 1, aneis: 1, dil: 1, esticar: 0,
+    speedAdd: 0, speedMul: 1, push: V(), giro: null, salto: false, dano: 0, perdeCombo: false, drena: false, bonus: null,
+    _giro: new THREE.Quaternion(),
+  };
+  const somaGiro = q => { if (fx.giro) fx.giro.premultiply(q); else fx.giro = fx._giro.copy(q); };
+
+  // ---------------- HUD e sobreposições ----------------
+  const hud = document.createElement('div'); hud.id = 'fen'; document.body.appendChild(hud);
+  const chip = cls => { const d = document.createElement('div'); d.className = 'fchip ' + cls; hud.appendChild(d); return d; };
+  const chUni = chip('uni'), chEvt = chip('evt'), chCin = chip('cin'), chDil = chip('dil');
+  function setChip(el, txt, cor) {
+    if (!txt) { if (el._t) { el._t = ''; el.style.display = 'none'; } return; }
+    if (el._t !== txt) { el._t = txt; el.textContent = txt; el.style.display = 'block'; }
+    if (cor && el._c !== cor) { el._c = cor; el.style.borderColor = cor; el.style.color = cor; }
+  }
+  const ov = (css, z) => { const d = document.createElement('div'); d.style.cssText = 'position:fixed;inset:0;pointer-events:none;opacity:0;z-index:' + z + ';' + css; document.body.appendChild(d); return d; };
+  const ovFlash = ov('background:#fff', 7), ovTint = ov('mix-blend-mode:soft-light', 1), ovVento = ov('', 2);
+  ovVento.innerHTML = '<div style="position:absolute;inset:0;background:radial-gradient(ellipse at center,transparent 48%,rgba(255,140,40,.65) 150%)"></div>' +
+    '<div style="position:absolute;left:0;top:10%;bottom:10%;width:16%;background:linear-gradient(90deg,#ffb050cc,transparent);opacity:0"></div>' +
+    '<div style="position:absolute;right:0;top:10%;bottom:10%;width:16%;background:linear-gradient(270deg,#ffb050cc,transparent);opacity:0"></div>';
+  const ventoL = ovVento.children[1], ventoR = ovVento.children[2];
+  const piscaTela = (dur, pico = .95) => { try { ovFlash.animate([{ opacity: 0 }, { opacity: pico, offset: .25 }, { opacity: 0 }], { duration: dur, easing: 'ease-out' }); } catch (_) {} };
+  const sobeTela = dur => { try { ovFlash.getAnimations().forEach(a => a.cancel()); ovFlash.style.opacity = 0; ovFlash.animate([{ opacity: 0 }, { opacity: .95 }], { duration: dur, easing: 'ease-in', fill: 'forwards' }).onfinish = () => { }; } catch (_) { } };
+  const desceTela = dur => { try { ovFlash.getAnimations().forEach(a => a.cancel()); ovFlash.animate([{ opacity: .95 }, { opacity: 0 }], { duration: dur, easing: 'ease-out' }); } catch (_) { } };
+
+  function glowTex(cor) {
+    const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), r = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+    r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(.25, cor); r.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64);
+    return new THREE.CanvasTexture(c);
+  }
+  const texPonto = glowTex('rgba(255,255,255,.55)');
+
+  // ---------------- estado ----------------
+  const S = {
+    uni: null, uniT: 0,
+    wh: null, whCd: rnd(12, 22), trans: 0, transTipo: '',
+    storm: 0, evt: '', evtT: 0, evtCd: rnd(30, 55),
+    sl: { on: false, ganho: 0, fora: 0, nome: '', ouviu: false },
+    dil: 1, venA: 0, venSin: 0,
+    cinHit: 0, cinRuido: 0, cinNome: '',
+    colCd: 0, cometaCd: 0,
+    tVivo: 0,
+  };
+
+  // ============ BURACO DE MINHOCA ============
+  const whMat = new THREE.ShaderMaterial({
+    uniforms: { uT: { value: 0 }, uA: { value: 1 } }, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, fog: false,
+    vertexShader: 'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',
+    fragmentShader: 'varying vec2 vUv;uniform float uT,uA;void main(){vec2 p=vUv*2.0-1.0;float r=length(p);if(r>1.0)discard;float a=atan(p.y,p.x);' +
+      'float tw=uT*1.6+(1.0-r)*7.0;vec2 q=vec2(cos(a+tw),sin(a+tw))*pow(r,.55);' + // distorção simples do "fundo": torção que cresce para o centro
+      'float s=fract(sin(dot(floor(q*9.0),vec2(12.9898,78.233)))*43758.5453);float star=smoothstep(.92,1.0,s);' +
+      'float band=.5+.5*sin(a*3.0+tw*1.7+r*14.0);float core=smoothstep(.0,.55,r);' +
+      'float rim=smoothstep(.62,.9,r)*(1.0-smoothstep(.94,1.0,r));' +
+      'vec3 c=mix(vec3(.45,.2,1.0),vec3(.2,.9,1.0),band)*(rim*1.6+(1.0-core)*.3+.12);c+=vec3(star)*(1.0-core)*.9;' +
+      'float al=(rim*.85+(1.0-core)*.6+.15*band*core)*(1.0-smoothstep(.96,1.0,r))*uA;gl_FragColor=vec4(c,al);}',
+  });
+  const whDisco = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), whMat), whHalo = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex('rgba(140,90,255,.8)'), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
+  const whGrp = new THREE.Group(); whGrp.add(whHalo, whDisco); whGrp.visible = false; grupo.add(whGrp);
+  const NWP = coarse ? 28 : 44, wpPos = new Float64Array(NWP * 3), wpCor = new Float64Array(NWP * 3), wpSeed = [];
+  for (let i = 0; i < NWP; i++) wpSeed.push({ a: Math.random() * 6.283, f: Math.random(), v: rnd(.35, .8), o: rnd(-.12, .12) });
+  const wpG = new THREE.BufferGeometry(); wpG.setAttribute('position', new THREE.BufferAttribute(wpPos, 3)); wpG.setAttribute('color', new THREE.BufferAttribute(wpCor, 3));
+  const wpPts = new THREE.Points(wpG, new THREE.PointsMaterial({ size: coarse ? 3.4 : 3, map: texPonto, vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
+  wpPts.frustumCulled = false; wpPts.visible = false; grupo.add(wpPts);
+  const dirU = V(), dirV = V();
+
+  function criaWormhole(centro, R, dirNormal, vida) {
+    S.wh = { p: centro.clone(), R, n: dirNormal.clone().normalize(), vida, t: 0, abre: 0 };
+    whGrp.position.copy(S.wh.p);
+    whGrp.quaternion.setFromUnitVectors(tA.set(0, 0, 1), S.wh.n);
+    whGrp.visible = wpPts.visible = true;
+    AudioFX.wormhole && AudioFX.wormhole('surge');
+    Boosts.mostrar('buraco de minhoca à frente');
+  }
+  function fechaWormhole() { S.wh = null; whGrp.visible = wpPts.visible = false; }
+
+  function atualizaWormhole(dt, t, s) {
+    const w = S.wh; if (!w) return;
+    w.t += dt; w.abre = Math.min(1, w.abre + dt / .9);
+    const resto = w.vida - w.t, fecha = clamp(resto / 1.6, 0, 1), esc = w.R * w.abre * fecha * (1 + .035 * Math.sin(t * .006));
+    whGrp.scale.setScalar(Math.max(esc, 1e-3)); whHalo.scale.set(3.4, 3.4, 1); whMat.uniforms.uT.value = t * .001;
+    // poucas partículas direcionais: espiralam para dentro do disco
+    dirU.set(1, 0, 0).applyQuaternion(whGrp.quaternion); dirV.set(0, 1, 0).applyQuaternion(whGrp.quaternion);
+    for (let i = 0; i < NWP; i++) {
+      const o = wpSeed[i]; o.f -= dt * o.v; if (o.f <= 0) { o.f += 1; o.a = Math.random() * 6.283; }
+      const rho = (.15 + o.f * 1.6) * esc, a = o.a + (1 - o.f) * 2.4, k = i * 3;
+      wpPos[k] = w.p.x + (dirU.x * Math.cos(a) + dirV.x * Math.sin(a)) * rho + w.n.x * o.o * esc;
+      wpPos[k + 1] = w.p.y + (dirU.y * Math.cos(a) + dirV.y * Math.sin(a)) * rho + w.n.y * o.o * esc;
+      wpPos[k + 2] = w.p.z + (dirU.z * Math.cos(a) + dirV.z * Math.sin(a)) * rho + w.n.z * o.o * esc;
+      const br = (1 - o.f) * .9 * fecha; wpCor[k] = .55 * br + .2; wpCor[k + 1] = .45 * br + .1; wpCor[k + 2] = br + .2;
+    }
+    wpG.attributes.position.needsUpdate = wpG.attributes.color.needsUpdate = true;
+    whMat.uniforms.uA.value = (.2 + .8 * (1 - s.dia)) ;
+    const d = s.pos.distanceTo(w.p);
+    if (resto <= 0 || d > Math.max(60000, w.dist0 * 3 || 0)) fechaWormhole();
+  }
+
+  // distância do ponto c ao segmento a→b
+  function distSeg(a, b, c) {
+    tA.copy(b).sub(a); const L2 = tA.lengthSq(), u = L2 > 1e-6 ? clamp(tB.copy(c).sub(a).dot(tA) / L2, 0, 1) : 0;
+    return tB.copy(a).addScaledVector(tA, u).distanceTo(c);
+  }
+  // há planeta/estrela ocupando o ponto p? (folga extra para não cair dentro de um mundo)
+  function livreDeCorpos(p, corpos) {
+    for (const c of corpos) if (p.distanceTo(c.mesh.position) < c.R * 1.9 + 700) return false;
+    return true;
+  }
+  const BOLSOES = [
+    { nome: 'ESPELHO', regra: 'gravidade invertida: mundos empurram', grav: -1, arrasto: 1, aneis: 1, cor: '#c13bff' },
+    { nome: 'PLUMA', regra: 'gravidade ¼ e quase sem arrasto', grav: .25, arrasto: .35, aneis: 1, cor: '#44ddff' },
+    { nome: 'OURO', regra: 'anéis ×3, gravidade ×1,6', grav: 1.6, arrasto: 1, aneis: 3, cor: '#ffd740' },
+    { nome: 'MELAÇO', regra: 'arrasto ×2,6, anéis ×2', grav: 1, arrasto: 2.6, aneis: 2, cor: '#ff8a1f' },
+  ];
+  function entraUniverso(def) {
+    S.uni = def; S.uniT = coarse ? 60 : 75;
+    fx.grav = def.grav; fx.arrasto = def.arrasto; fx.aneis = def.aneis;
+    ovTint.style.background = def.cor; ovTint.style.opacity = .6;
+    Boosts.mostrar('UNIVERSO ' + def.nome + ' · ' + def.regra);
+    try { if (AudioFX.radioInfo().on) AudioFX.radioProcurar(1); } catch (_) { } // outra sintonia do rádio neste bolsão
+  }
+  function saiUniverso(msg) {
+    if (!S.uni) return;
+    S.uni = null; S.uniT = 0; fx.grav = fx.arrasto = fx.aneis = 1; ovTint.style.opacity = 0;
+    if (msg) Boosts.mostrar(msg);
+    try { if (AudioFX.radioInfo().on) AudioFX.radioProcurar(-1); } catch (_) { }
+  }
+
+  // Resolve o que a travessia faz: saída com vetor alterado, bolsão de universo, outro sistema estelar ou dano leve.
+  function executaSalto(s) {
+    const r = Math.random(), remotos = Cosmos.sistemas.filter(x => x.estrela);
+    const tipo = r < .46 ? 'vetor' : r < .70 ? 'universo' : r < .84 && remotos.length ? 'sistema' : 'dano';
+    const mult = s.hiper ? 1.7 : 1, nose = s.nose;
+    let dest = null, dir = null;
+    if (tipo === 'sistema') {
+      const sys = pick(remotos);
+      for (let k = 0; k < 10 && !dest; k++) {
+        const a = Math.random() * 6.283, p = tC.set(sys.pos.x + Math.cos(a) * (sys.rEst * 2.2 + 8000), sys.pos.y + rnd(-500, 500), sys.pos.z + Math.sin(a) * (sys.rEst * 2.2 + 8000));
+        if (livreDeCorpos(p, s.corpos)) dest = p.clone();
+      }
+      if (dest) {
+        dir = tD.copy(sys.pos).sub(dest).normalize().clone(); sys.descoberto = true;
+        fx.bonus = { txt: 'SISTEMA ' + sys.nome + ' · +3', n: 3 };
+      }
+    }
+    if (!dest) { // vetor alterado: gira a proa (±25..80° de rumo, ±20° de arfagem) e salta em linha reta
+      const J = (tipo === 'universo' ? rnd(4000, 10000) : tipo === 'dano' ? rnd(2500, 6000) : rnd(6000, 26000)) * mult;
+      for (let k = 0; k < 10 && !dest; k++) {
+        const yaw = (Math.random() < .5 ? -1 : 1) * rnd(25, 80) * D2R, pit = rnd(-20, 20) * D2R;
+        const d = tD.copy(nose).applyAxisAngle(tA.set(0, 1, 0), yaw);
+        ax.crossVectors(d, tA.set(0, 1, 0)); if (ax.lengthSq() > 1e-6) { ax.normalize(); d.applyAxisAngle(ax, pit); }
+        d.normalize();
+        const p = tC.copy(s.pos).addScaledVector(d, J * (1 - k * .08));
+        if (livreDeCorpos(p, s.corpos)) { dest = p.clone(); dir = d.clone(); }
+      }
+      if (!dest) { dest = s.pos.clone().addScaledVector(nose, 1800); dir = nose.clone(); }
+    }
+    s.pos.copy(dest); fx.salto = true;
+    somaGiro(qT.setFromUnitVectors(nose, dir));
+    if (tipo === 'universo') entraUniverso(pick(BOLSOES));
+    else if (tipo === 'sistema') Boosts.mostrar('saída em outro sistema estelar');
+    else if (tipo === 'dano') { fx.dano = 2; Boosts.mostrar('travessia turbulenta'); Feedback.flash('#ff3b3b', .5); }
+    else Boosts.mostrar('saída com vetor alterado');
+    Feedback.tremer(1.5); Faiscas.estouro(s.pos, 30, .75, 32);
+    AudioFX.wormhole && AudioFX.wormhole('sai');
+    descendo = true; desceTela(700);
+  }
+  let descendo = false;
+
+  function spawnWormhole(s) {
+    if (s.hiper && s.speed > 1500) { // na rota de hipervelocidade: perto da linha de voo, dá para desviar ou entrar
+      const dist = clamp(s.speed * 2.6, 5000, 80000), R = clamp(dist * .025, 320, 2200);
+      tA.set(Math.random() - .5, Math.random() - .5, Math.random() - .5).addScaledVector(s.nose, -tA.dot(s.nose)).normalize();
+      tC.copy(s.pos).addScaledVector(s.nose, dist).addScaledVector(tA, rnd(0, R * 3));
+      criaWormhole(tC, R, tD.copy(s.pos).sub(tC), 40); S.wh.dist0 = dist; return true;
+    }
+    if (!s.hiper && s.P && s.P.nome !== 'Terra' && s.alt > s.P.R * .6 && s.alt < s.P.R * 3) { // perto de um corpo massivo
+      tA.set(Math.random() - .5, Math.random() - .5, Math.random() - .5).addScaledVector(s.nose, -tA.dot(s.nose)).normalize();
+      const dist = rnd(2400, 4200); tC.copy(s.pos).addScaledVector(s.nose, dist).addScaledVector(tA, rnd(-1200, 1200));
+      criaWormhole(tC, rnd(260, 420), tD.copy(s.pos).sub(tC), 50); S.wh.dist0 = dist; return true;
+    }
+    return false;
+  }
+
+  // ============ ESTILINGUE (assistência gravitacional) ============
+  function estilingue(dt, s) {
+    let melhor = null, mw = 0;
+    if (!s.hiper && s.speed > 110) for (const c of s.corpos) {
+      if (c.sol || c.nome === 'Terra' || !c.g) continue;
+      const d = s.pos.distanceTo(c.mesh.position), x = (d - c.R) / c.R; // x: altura em raios do corpo
+      if (x < .12 || x > 1.6) continue;
+      tA.copy(s.pos).sub(c.mesh.position).multiplyScalar(1 / d);
+      const tang = 1 - Math.abs(tA.dot(s.nose)); // 1 = voando rente, 0 = mergulhando/saindo
+      if (tang < .55) continue;
+      const w = suave(.12, .3, x) * (1 - suave(.9, 1.6, x)) * tang * tang;
+      if (w > mw) { mw = w; melhor = c; }
+    }
+    const sl = S.sl;
+    if (melhor && mw > .12) {
+      if (!sl.on) { sl.on = true; sl.ganho = 0; sl.nome = melhor.nome; AudioFX.estilingue && AudioFX.estilingue(); Boosts.mostrar('estilingue gravitacional · ' + melhor.nome); }
+      const a = (16 + melhor.g * 1.6) * mw * dt; // impulso tangencial (ao longo da proa) proporcional à gravidade e à proximidade
+      fx.speedAdd += a; sl.ganho += a; sl.fora = 0;
+    } else if (sl.on) {
+      sl.fora += dt;
+      if (sl.fora > .35) { sl.on = false; if (sl.ganho > 6) Boosts.mostrar('ESTILINGUE +' + Math.round(sl.ganho * 3.6 / 1.5) + ' km/h'); }
+    }
+    const alvoE = sl.on && sl.fora < .2 ? clamp(.25 + sl.ganho / 90, 0, 1) : 0; // rastro esticado e campo de visão abrindo
+    fx.esticar += (alvoE - fx.esticar) * Math.min(1, 4 * dt);
+  }
+
+  // ============ VENTO SOLAR + pressão de radiação ============
+  const NV = coarse ? 24 : 40, vpos = new Float64Array(NV * 3), vcor = new Float64Array(NV * 3), vG = new THREE.BufferGeometry();
+  for (let i = 0; i < NV; i++) vpos[i * 3 + 1] = -1e7;
+  vG.setAttribute('position', new THREE.BufferAttribute(vpos, 3)); vG.setAttribute('color', new THREE.BufferAttribute(vcor, 3));
+  const vPts = new THREE.Points(vG, new THREE.PointsMaterial({ size: coarse ? 3.2 : 2.6, map: texPonto, vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
+  vPts.frustumCulled = false; vPts.visible = false; grupo.add(vPts);
+  let vSpawnado = false;
+  const BOX = 900;
+  function ventoSolar(dt, s) {
+    // estrela mais forte: o Sol ou a estrela do sistema onde você está
+    let I = 0, star = solPos, d0 = RSOL * 7; // forte só na vizinhança do Sol
+    { const d = s.pos.distanceTo(solPos); I = Math.pow(d0 / Math.max(d, RSOL * 1.1), 2); }
+    for (const sys of Cosmos.sistemas) if (sys.estrela) { const d = s.pos.distanceTo(sys.pos), i2 = Math.pow(sys.rEst * 3.5 / Math.max(d, sys.rEst * 1.1), 2); if (i2 > I) { I = i2; star = sys.pos; } }
+    I = clamp(I, 0, 1.5);
+    const esp = 1 - suave(.005, .06, s.rho), st = S.storm; // só no vácuo; tempestades multiplicam
+    const forca = I * esp * (s.hiper ? .35 : 1) * (1 + 2.2 * st);
+    tA.copy(s.pos).sub(star).normalize(); // direção "para longe da estrela" (o vento sopra por aqui)
+    const cauda = clamp(tA.dot(s.nose), -1, 1); // proa de costas para a estrela: vento de cauda; de frente: quase não empurra
+    const mag = 16 * forca * (.45 + .55 * cauda);
+    fx.push.copy(tA).multiplyScalar(mag);
+    // feedback: vinheta/borda quente + lado de onde o vento empurra, e partículas recicladas
+    const alvo = clamp((forca - .1) * .85, 0, .85);
+    S.venA += (alvo - S.venA) * Math.min(1, 3 * dt);
+    tB.copy(tA).applyQuaternion(qInv.copy(cam.quaternion).invert()); // vento visto da câmera
+    S.venSin += ((tB.x > 0 ? 1 : -1) - S.venSin) * Math.min(1, 3 * dt);
+    const o = S.venA > .03 ? S.venA : 0;
+    if (ovVento._o !== o) { ovVento._o = o; ovVento.style.opacity = o; }
+    const lat = S.venA > .25 ? Math.min(1, (S.venA - .25) * 1.6) : 0;
+    ventoR.style.opacity = S.venSin > 0 ? lat : 0; ventoL.style.opacity = S.venSin > 0 ? 0 : lat;
+    const on = S.venA > .06;
+    vPts.visible = on;
+    if (on) {
+      const sp = 380 + 520 * forca, cp = cam.position;
+      for (let i = 0; i < NV; i++) {
+        const k = i * 3; let dx = vpos[k] - cp.x, dy = vpos[k + 1] - cp.y, dz = vpos[k + 2] - cp.z;
+        if (!vSpawnado || dx * dx + dy * dy + dz * dz > BOX * BOX * 1.2 || vpos[k + 1] < -1e6) { // reciclada: nasce no lado de onde o vento vem
+          tB.set(rnd(-1, 1), rnd(-1, 1), rnd(-1, 1)).multiplyScalar(BOX).addScaledVector(tA, -BOX * .9);
+          vpos[k] = cp.x + tB.x; vpos[k + 1] = cp.y + tB.y; vpos[k + 2] = cp.z + tB.z;
+        } else { vpos[k] += tA.x * sp * dt; vpos[k + 1] += tA.y * sp * dt; vpos[k + 2] += tA.z * sp * dt; }
+        const br = clamp(S.venA * 1.3, 0, 1); vcor[k] = br; vcor[k + 1] = br * .62; vcor[k + 2] = br * .25;
+      }
+      vSpawnado = true; vG.attributes.position.needsUpdate = vG.attributes.color.needsUpdate = true;
+    }
+  }
+
+  // ============ CINTURÕES DE RADIAÇÃO ============
+  const CINT_DEF = [
+    { nome: 'Terra', rin: 1.9, rout: 3.0, f: 0, cor: 0x6fb0ff }, // só ruído no rádio (não pune a subida inicial)
+    { nome: 'Júpiter', rin: 1.5, rout: 3.4, f: 1, cor: 0xff7a3a },
+    { nome: 'Saturno', rin: 1.7, rout: 3.0, f: .8, cor: 0xffd070 },
+    { nome: 'Urano', rin: 1.6, rout: 2.8, f: .6, cor: 0x7fe6ff },
+  ];
+  let cintos = null;
+  function criaCintos(corpos) {
+    cintos = [];
+    const geo = new THREE.SphereGeometry(1, coarse ? 16 : 22, coarse ? 10 : 14);
+    for (const d of CINT_DEF) {
+      const c = corpos.find(x => x.nome === d.nome); if (!c) continue;
+      const mat = new THREE.ShaderMaterial({
+        uniforms: { uC: { value: new THREE.Color(d.cor) }, uA: { value: .12 } }, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, fog: false,
+        vertexShader: 'varying vec3 vN,vV;void main(){vec4 mv=modelViewMatrix*vec4(position,1.0);vN=normalize(normalMatrix*normal);vV=-mv.xyz;gl_Position=projectionMatrix*mv;}',
+        fragmentShader: 'uniform vec3 uC;uniform float uA;varying vec3 vN,vV;void main(){float f=abs(dot(normalize(vN),normalize(vV)));gl_FragColor=vec4(uC,uA*(.22+.78*pow(1.0-f,1.5)));}',
+      });
+      const m = new THREE.Mesh(geo, mat); m.scale.setScalar(c.R * d.rout); m.visible = false; grupo.add(m);
+      cintos.push({ d, c, m, mat });
+    }
+  }
+  function cinturoes(dt, s) {
+    if (!cintos) criaCintos(s.corpos);
+    let dentro = null, wMax = 0;
+    for (const b of cintos) {
+      const dist = s.pos.distanceTo(b.c.mesh.position), rel = dist / b.c.R;
+      b.m.visible = false; // sem casca visível: a esfera gigante parecia um segundo planeta (o efeito continua no HUD e no rádio)
+      if (s.hiper || rel < b.d.rin || rel > b.d.rout) continue;
+      const w = 1 - Math.abs(2 * (rel - b.d.rin) / (b.d.rout - b.d.rin) - 1); // 1 no meio da faixa
+      if (w > wMax) { wMax = w; dentro = b; }
+    }
+    if (dentro && wMax > .15) {
+      S.cinNome = dentro.d.nome; S.cinRuido -= dt; S.cinHit -= dt;
+      if (S.cinRuido <= 0) { S.cinRuido = rnd(.7, 1.3); AudioFX.radioRuido && AudioFX.radioRuido(.4 + wMax * .9); }
+      if (dentro.d.f > 0 && S.cinHit <= 0) { S.cinHit = 3.2 / dentro.d.f; fx.drena = true; Feedback.flash('#ff8a30', .16 + .1 * wMax); Feedback.tremer(.12); }
+      return dentro.d.f > 0 ? 'RADIAÇÃO · ' + dentro.d.nome : 'RUÍDO NO RÁDIO · ' + dentro.d.nome;
+    }
+    S.cinHit = Math.min(S.cinHit, 1.5);
+    return '';
+  }
+
+  // ============ COMETAS DE GELO (núcleo de gelo sujo, coma e DUAS caudas: íons azul reta e poeira curva) ============
+  // Cruzam o sistema interno em linha reta (devagar o bastante para serem vistos e encontrados). A cauda de íons aponta
+  // SEMPRE para longe do Sol; a de poeira se curva para trás da trajetória. Quanto mais perto do Sol, mais longas.
+  const NT = coarse ? 26 : 44, NCOM = coarse ? 3 : 4;
+  const cometas = [];
+  const geoNucleo = (() => { // batata de gelo irregular (mesma malha para todos, cada um com outra escala/rotação)
+    const g = new THREE.IcosahedronGeometry(1, 2), pa = g.attributes.position, v = V();
+    for (let i = 0; i < pa.count; i++) { v.fromBufferAttribute(pa, i); const k = .72 + .5 * Utils.vn(v.x * 2.1 + 5, v.y * 2.1 + v.z * 1.7); v.multiplyScalar(k); v.x *= 1.35; pa.setXYZ(i, v.x, v.y, v.z); }
+    g.computeVertexNormals(); return g;
+  })();
+  const matNucleo = new THREE.MeshLambertMaterial({ color: 0xe4f3ff, emissive: 0x1a2a3a, fog: false, transparent: true });
+  const texIon = glowTex('rgba(110,190,255,.7)'), texPoeira = glowTex('rgba(255,245,225,.6)');
+  function caudaPts(tex, tam) {
+    const pos = new Float64Array(NT * 3), cor = new Float64Array(NT * 3), g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(cor, 3));
+    const p = new THREE.Points(g, new THREE.PointsMaterial({ size: tam, map: tex, vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, sizeAttenuation: true }));
+    p.frustumCulled = false; grupo.add(p); return { p, pos, cor, g };
+  }
+  function novoCometa() {
+    const head = new THREE.Mesh(geoNucleo, matNucleo);
+    const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex('rgba(150,220,255,.75)'), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
+    const ion = caudaPts(texIon, coarse ? 260 : 220), poeira = caudaPts(texPoeira, coarse ? 340 : 300);
+    grupo.add(head, glow);
+    const seeds = []; for (let i = 0; i < NT; i++) seeds.push({ a: Math.random() * 6.283, r: Math.random(), f: i / NT });
+    const c = { head, glow, ion, poeira, seeds, p: V(), v: V(), R: 60, L: 9000, lim: 1, avisou: false };
+    reiniciaCometa(c, true); return c;
+  }
+  function reiniciaCometa(c, inicio) {
+    tA.set(rnd(-1, 1), rnd(-.2, .2), rnd(-1, 1)).normalize();
+    const r0 = rnd(50000, 330000);
+    c.p.copy(CE).addScaledVector(tA, r0); c.p.y += rnd(-8000, 8000);
+    tB.set(rnd(-1, 1), rnd(-.15, .15), rnd(-1, 1)).multiplyScalar(r0 * .45).add(CE).sub(c.p).normalize(); // passa pelo meio do sistema interno
+    c.v.copy(tB).multiplyScalar(rnd(500, 1300)); c.R = rnd(45, 95); c.lim = r0 * 1.25; c.avisou = false;
+    if (inicio) c.p.addScaledVector(c.v, rnd(0, r0 / c.v.length())); // no começo do jogo já estão no meio do caminho
+    c.head.rotation.set(rnd(0, 6), rnd(0, 6), 0);
+  }
+  function cometasAtualiza(dt, s, vis) {
+    for (const c of cometas) {
+      c.p.addScaledVector(c.v, dt);
+      if (c.p.distanceTo(CE) > c.lim) reiniciaCometa(c);
+      c.head.position.copy(c.p); c.head.scale.setScalar(c.R); c.head.rotation.y += dt * .15;
+      c.glow.position.copy(c.p); c.glow.scale.setScalar(c.R * 22);
+      const vis2 = vis > .02; c.head.visible = c.glow.visible = c.ion.p.visible = c.poeira.p.visible = vis2;
+      if (!vis2) continue;
+      matNucleo.opacity = vis; c.glow.material.opacity = .85 * vis;
+      if (s.pos && !c.avisou && s.started && s.pos.distanceTo(c.p) < 4000) { c.avisou = true; Boosts.mostrar('COMETA DE GELO · cuidado com o núcleo'); }
+      const dSol = c.p.distanceTo(solPos);
+      c.L = clamp(9000 * Espaco.DSOL / dSol, 5000, 26000);
+      c.ion.p.material.size = c.L * .06; c.poeira.p.material.size = c.L * .085; // partículas crescem com a cauda: rastro contínuo de longe
+      tA.copy(c.p).sub(solPos).normalize(); // a cauda de íons aponta SEMPRE para longe do Sol
+      tB.set(0, 1, 0).cross(tA); if (tB.lengthSq() < 1e-4) tB.set(1, 0, 0); tB.normalize(); tC.crossVectors(tA, tB);
+      tD.copy(c.v).normalize();
+      const ion = c.ion, po = c.poeira;
+      for (let i = 0; i < NT; i++) {
+        const o = c.seeds[i]; o.f = (o.f + dt * .1) % 1; const u = o.f, k = i * 3;
+        const jit = c.R * (1.5 + u * 8) * (o.r - .5) * 2, ca = Math.cos(o.a) * jit, sa = Math.sin(o.a) * jit;
+        ion.pos[k] = c.p.x + tA.x * u * c.L + tB.x * ca + tC.x * sa; // reta e fina
+        ion.pos[k + 1] = c.p.y + tA.y * u * c.L + tB.y * ca + tC.y * sa;
+        ion.pos[k + 2] = c.p.z + tA.z * u * c.L + tB.z * ca + tC.z * sa;
+        const Lp = c.L * .7, cv = u * u * Lp * .55, j2 = jit * 2.2; // poeira: mais larga, curva para trás do movimento
+        po.pos[k] = c.p.x + tA.x * u * Lp - tD.x * cv + tB.x * ca * 2.2 + tC.x * sa * 2.2;
+        po.pos[k + 1] = c.p.y + tA.y * u * Lp - tD.y * cv + tB.y * j2 * .3;
+        po.pos[k + 2] = c.p.z + tA.z * u * Lp - tD.z * cv + tB.z * ca * 2.2 + tC.z * sa * 2.2;
+        const br = (1 - u) * (1 - u) * vis;
+        ion.cor[k] = .45 * br; ion.cor[k + 1] = .75 * br; ion.cor[k + 2] = 1 * br;
+        po.cor[k] = .8 * br; po.cor[k + 1] = .76 * br; po.cor[k + 2] = .66 * br;
+      }
+      ion.g.attributes.position.needsUpdate = ion.g.attributes.color.needsUpdate = true;
+      po.g.attributes.position.needsUpdate = po.g.attributes.color.needsUpdate = true;
+    }
+  }
+  function desviar(s, dirFora, fracao) { // gira a proa para longe do obstáculo (dirFora = do obstáculo para a nave)
+    const ang = Math.acos(clamp(s.nose.dot(dirFora), -1, 1));
+    ax.crossVectors(s.nose, dirFora); if (ax.lengthSq() < 1e-6) ax.set(0, 1, 0).cross(s.nose); ax.normalize();
+    somaGiro(qU.setFromAxisAngle(ax, Math.min(ang * fracao, .9)));
+  }
+  function bateu(s, centro, raio, tipo) {
+    tD.copy(s.pos).sub(centro); const d = Math.max(tD.length(), 1e-3); tD.multiplyScalar(1 / d);
+    s.pos.copy(centro).addScaledVector(tD, raio + 14); // empurra para fora da esfera
+    desviar(s, tD, .55); fx.perdeCombo = true; fx.speedMul *= .72; S.colCd = 1.3;
+    Feedback.impacto(.55); Faiscas.estouro(s.pos, 18, tipo === 'cometa' ? .55 : .08, 18); AudioFX.pancada && AudioFX.pancada(.9);
+    Boosts.mostrar(tipo === 'cometa' ? 'COMETA · desvio, combo perdido' : 'ASTEROIDE · desvio, combo perdido');
+  }
+  function colisoes(dt, s) {
+    S.colCd -= dt; if (S.colCd > 0 || s.hiper) return;
+    for (const c of cometas) if (s.pos.distanceTo(c.p) < c.R * 2) { bateu(s, c.p, c.R * 2, 'cometa'); return; }
+    for (const cb of Cosmos.campos || []) { // cinturões: rochas geradas em volta da nave (coordenadas do plano do Sol)
+      if (!cb.n) continue;
+      const l = cb.paraLocal(s.pos, tA);
+      for (let k = 0; k < cb.n; k++) {
+        const R = cb.r[k] * 1.05 + 6, dx = l.x - cb.x[k], dy = l.y - cb.y[k], dz = l.z - cb.z[k];
+        if (dx * dx + dy * dy + dz * dz < R * R) { bateu(s, cb.paraMundo(tB.set(cb.x[k], cb.y[k], cb.z[k]), tC), R, 'asteroide'); return; }
+      }
+    }
+  }
+
+  // ============ EVENTOS CÓSMICOS CURTOS ============
+  const NM = coarse ? 10 : 18, mpos = new Float64Array(NM * 6), mcor = new Float64Array(NM * 6), mG = new THREE.BufferGeometry(), met = [];
+  mG.setAttribute('position', new THREE.BufferAttribute(mpos, 3)); mG.setAttribute('color', new THREE.BufferAttribute(mcor, 3));
+  const mLin = new THREE.LineSegments(mG, new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
+  mLin.frustumCulled = false; mLin.visible = false; grupo.add(mLin);
+  for (let i = 0; i < NM; i++) { met.push({ p: V(), v: V(), life: 0, max: 1, len: 100 }); mpos[i * 6 + 1] = mpos[i * 6 + 4] = -1e7; }
+  const radiante = V();
+  const flashSp = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex('rgba(200,225,255,.9)'), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, opacity: 0 }));
+  flashSp.visible = false; grupo.add(flashSp); let flashT = 0;
+
+  function iniciaEvento(s) {
+    const r = Math.random();
+    S.evt = r < .42 ? 'tempestade' : (r < .82 && !s.hiper) ? 'meteoros' : 'flash';
+    S.evtT = S.evt === 'tempestade' ? 14 : S.evt === 'meteoros' ? 10 : 3.2;
+    if (S.evt === 'tempestade') { Boosts.mostrar('TEMPESTADE SOLAR · vento forte e rádio chiando'); AudioFX.cosmico && AudioFX.cosmico('tempestade'); }
+    else if (S.evt === 'meteoros') { radiante.set(rnd(-1, 1), rnd(-.5, .5), rnd(-1, 1)).normalize(); mLin.visible = true; Boosts.mostrar('CHUVA DE METEOROS'); }
+    else {
+      tA.set(rnd(-1, 1), rnd(-.3, .8), rnd(-1, 1)).normalize(); flashSp.position.copy(cam.position).addScaledVector(tA, 150000); flashSp.scale.set(36000, 36000, 1);
+      flashSp.visible = true; flashT = 0; Boosts.mostrar('flash cósmico distante'); AudioFX.cosmico && AudioFX.cosmico('flash');
+    }
+  }
+  function eventos(dt, t, s) {
+    const ativo = S.evt !== '';
+    if (ativo) {
+      S.evtT -= dt;
+      if (S.evt === 'tempestade') {
+        S.storm = Math.min(1, S.storm + dt * .5);
+        if ((S.cinRuido -= dt) <= 0) { S.cinRuido = rnd(.6, 1.2); AudioFX.radioRuido && AudioFX.radioRuido(.9); if (Math.random() < .5) Feedback.tremer(.14); }
+      } else if (S.evt === 'meteoros') {
+        const cp = cam.position;
+        for (let i = 0; i < NM; i++) {
+          const m = met[i], k = i * 6;
+          if (m.life <= 0) {
+            if (S.evtT > 1.2 && Math.random() < dt * 2.4) {
+              tA.set(rnd(-1, 1), rnd(-1, 1), rnd(-1, 1)).normalize(); m.p.copy(cp).addScaledVector(tA, rnd(500, 2200));
+              m.v.copy(radiante).multiplyScalar(rnd(1000, 2000)).addScaledVector(tA, rnd(-80, 80)); m.max = m.life = rnd(.7, 1.5); m.len = rnd(90, 240);
+              if (Math.random() < .08) AudioFX.cosmico && AudioFX.cosmico('meteoro');
+            } else { mpos[k + 1] = mpos[k + 4] = -1e7; continue; }
+          }
+          m.life -= dt; m.p.addScaledVector(m.v, dt);
+          tB.copy(m.v).normalize();
+          mpos[k] = m.p.x; mpos[k + 1] = m.p.y; mpos[k + 2] = m.p.z;
+          mpos[k + 3] = m.p.x - tB.x * m.len; mpos[k + 4] = m.p.y - tB.y * m.len; mpos[k + 5] = m.p.z - tB.z * m.len;
+          const br = clamp(Math.min(m.life, m.max - m.life) * 4, 0, 1) * (1 - s.dia);
+          mcor[k] = .9 * br; mcor[k + 1] = .95 * br; mcor[k + 2] = br; mcor[k + 3] = mcor[k + 4] = mcor[k + 5] = 0;
+        }
+        mG.attributes.position.needsUpdate = mG.attributes.color.needsUpdate = true;
+      } else if (S.evt === 'flash') {
+        flashT += dt; const f = flashT < .25 ? flashT / .25 : Math.max(0, 1 - (flashT - .25) / 1.6);
+        flashSp.material.opacity = f * (1 - s.dia * .6);
+        if (flashT > .2 && flashT < .3) Feedback.flash('#dfeaff', .2);
+      }
+      if (S.evtT <= 0) { // fim do evento: espera (cooldown) antes do próximo, mais longa no celular
+        if (S.evt === 'meteoros') { mLin.visible = false; for (let i = 0; i < NM; i++) { met[i].life = 0; mpos[i * 6 + 1] = mpos[i * 6 + 4] = -1e7; } }
+        if (S.evt === 'flash') flashSp.visible = false;
+        S.evt = ''; S.evtCd = coarse ? rnd(60, 115) : rnd(45, 90);
+      }
+    } else {
+      S.storm = Math.max(0, S.storm - dt * .35);
+      if (s.started && (s.alt > 600 || s.hiper)) { S.evtCd -= dt; if (S.evtCd <= 0) { if (s.ema > 24) S.evtCd = 8; else iniciaEvento(s); } }
+    }
+    if (S.evt === 'tempestade') return 'TEMPESTADE SOLAR · ' + Math.ceil(S.evtT) + 's';
+    if (S.evt === 'meteoros') return 'CHUVA DE METEOROS · ' + Math.ceil(S.evtT) + 's';
+    if (S.evt === 'flash') return 'FLASH CÓSMICO';
+    return '';
+  }
+
+  // ============ DILATAÇÃO DO TEMPO (só no HUD / relógio, não mexe no cockpit) ============
+  // Velocidade: a hipervelocidade é um MOTOR DE DOBRA — a nave fica parada numa bolha de espaço plano, então
+  // não há dilatação por velocidade em nenhuma faixa (nem abaixo nem acima da luz): o relógio de bordo bate com o do Sistema Solar.
+  // Gravidade (perto de mundos pesados) continua um efeito de jogo, exagerado de propósito.
+  let lorentz = 1;
+  function dilatacao(dt, s) {
+    const b = 0; // dentro da bolha não há γ
+    lorentz = Math.sqrt(Math.max(0, 1 - b * b));
+    const P = s.P, prox = P && P.nome !== 'Terra' && s.alt >= 0 ? suave(.45, .04, s.alt / P.R) * (P.sol ? 1 : clamp((P.g || 1) / 10, .3, 1)) : 0;
+    const alvo = Math.min(lorentz, 1 - .22 * prox);
+    S.dil = s.hiper ? alvo : S.dil + (alvo - S.dil) * Math.min(1, 1.5 * dt); fx.dil = S.dil; // Lorentz é instantâneo
+  }
+
+  // ---------------- laço principal ----------------
+  function atualizar(dt, t, s) {
+    fx.speedAdd = 0; fx.speedMul = 1; fx.giro = null; fx.salto = false; fx.dano = 0; fx.perdeCombo = false; fx.drena = false; fx.bonus = null; fx.push.set(0, 0, 0);
+    if (!cometas.length) { for (let i = 0; i < NCOM; i++) cometas.push(novoCometa()); }
+    const vis = 1 - s.dia;
+    cometasAtualiza(dt, s, vis);
+    if (!s.started || dt <= 0) { return fx; }
+    S.tVivo += dt;
+    // universo alternativo: cronômetro e retorno
+    if (S.uni) { S.uniT -= dt; if (S.uniT <= 0) { saiUniverso('de volta ao universo de origem'); piscaTela(500, .5); } }
+    // buraco de minhoca: aparece em rota de hipervelocidade ou perto de mundos massivos, sempre com tempo de espera
+    if (!S.wh && !S.trans) {
+      S.whCd -= dt;
+      if (S.whCd <= 0) S.whCd = spawnWormhole(s) ? (coarse ? rnd(45, 90) : rnd(35, 70)) : 3;
+    }
+    if (S.wh) {
+      atualizaWormhole(dt, t, s);
+      if (S.wh && !S.trans && distSeg(s.prev, s.pos, S.wh.p) < S.wh.R * .85 * S.wh.abre) { // cruzou
+        S.trans = .5; S.transTipo = 'whi'; sobeTela(450); Feedback.tremer(1.2); AudioFX.wormhole && AudioFX.wormhole('entra');
+      }
+    }
+    if (S.trans > 0) {
+      S.trans -= dt;
+      if (S.wh) { tA.copy(S.wh.p).sub(s.pos).normalize(); s.pos.addScaledVector(tA, 60 * dt * Math.min(1, s.speed / 100)); } // leve puxão para o centro
+      if (S.trans <= 0) { S.trans = 0; fechaWormhole(); executaSalto(s); S.whCd = coarse ? rnd(45, 90) : rnd(35, 70); }
+    }
+    estilingue(dt, s);
+    ventoSolar(dt, s);
+    const cin = cinturoes(dt, s);
+    colisoes(dt, s);
+    const evt = eventos(dt, t, s);
+    dilatacao(dt, s);
+    // HUD
+    setChip(chUni, S.uni ? 'UNIVERSO ' + S.uni.nome + ' · ' + S.uni.regra + ' · ' + Math.ceil(S.uniT) + 's' : '', S.uni ? S.uni.cor : '');
+    setChip(chEvt, evt, '#ffb050');
+    setChip(chCin, cin, '#ff7a3a');
+    setChip(chDil, S.dil < .97 ? 'tempo ×' + S.dil.toFixed(S.dil < .1 ? 3 : 2).replace('.', ',') + (lorentz < .97 ? ' · Lorentz γ ' + (1 / Math.max(lorentz, 1e-3)).toFixed(1).replace('.', ',') : '') : '', '#9ad0ff');
+    return fx;
+  }
+
+  function reiniciar() { // respawn / fim de corrida: encerra bolsão, buraco e eventos em curso
+    saiUniverso(); fechaWormhole(); S.trans = 0; S.sl.on = false; fx.esticar = 0; S.storm = 0;
+    if (S.evt === 'meteoros') { mLin.visible = false; } if (S.evt === 'flash') flashSp.visible = false;
+    S.evt = ''; S.evtCd = Math.max(S.evtCd, 25); S.whCd = Math.max(S.whCd, 12);
+  }
+  return { atualizar, reiniciar, fx, estado: S, cometas };
+})();
+
+return Fenomenos;
+}
+export function criaFaiscas(THREE, Cena) {
+
+/* ============================================================
+   MÓDULO: Faíscas — partículas de anel/boost (não é clima)
+   ============================================================ */
+const Faiscas = (() => {
+  const { scene } = Cena;
+  const NP = 300, pp = new Float64Array(NP * 3), pc = new Float64Array(NP * 3),
+    pb = new Float64Array(NP * 3), pv = new Float64Array(NP * 3), pl = new Float64Array(NP);
+  for (let i = 0; i < NP; i++) pp[i * 3 + 1] = -1e4;
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(pp, 3));
+  g.setAttribute('color', new THREE.BufferAttribute(pc, 3));
+  const cv = document.createElement('canvas'); cv.width = cv.height = 32;
+  const cx = cv.getContext('2d'), gr = cx.createRadialGradient(16, 16, 0, 16, 16, 16);
+  gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(.4, 'rgba(255,255,255,.55)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+  cx.fillStyle = gr; cx.fillRect(0, 0, 32, 32);
+  const pts = new THREE.Points(g, new THREE.PointsMaterial({
+    size: 2.4, map: new THREE.CanvasTexture(cv), vertexColors: true, transparent: true,
+    blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
+  pts.frustumCulled = false; scene.add(pts);
+  let pi = 0, ate = 0;
+  const tc = new THREE.Color();
+  function faisca(x, y, z, vx, vy, vz, c, life) {
+    const i = pi++ % NP, k = i * 3;
+    pp[k] = x; pp[k + 1] = y; pp[k + 2] = z;
+    pv[k] = vx; pv[k + 1] = vy; pv[k + 2] = vz;
+    pb[k] = c.r; pb[k + 1] = c.g; pb[k + 2] = c.b; pl[i] = life; if (life > ate) ate = life;
+  }
+  function estouro(p, n, hue, sp0 = 15) {
+    tc.setHSL(hue, 1, .6);
+    for (let i = 0; i < n; i++) {
+      const u = Math.random() * 2 - 1, a = Math.random() * 6.283, s = Math.sqrt(1 - u * u), sp = sp0 + Math.random() * sp0 * 1.6;
+      faisca(p.x, p.y, p.z, s * Math.cos(a) * sp, u * sp, s * Math.sin(a) * sp, tc, 1.3 + Math.random());
+    }
+  }
+  function atualizar(dt) {
+    if (ate <= 0) return; ate -= dt;
+    const cp = Cena.cam.position;
+    for (let i = 0; i < NP; i++) {
+      if (pl[i] <= 0) continue;
+      const k = i * 3;
+      pl[i] -= dt;
+      if (pl[i] <= 0) { pp[k + 1] = -1e4; pc[k] = pc[k + 1] = pc[k + 2] = 0; continue; }
+      pv[k + 1] -= 14 * dt;
+      const d = 1 - 1.2 * dt;
+      pv[k] *= d; pv[k + 1] *= d; pv[k + 2] *= d;
+      pp[k] += pv[k] * dt; pp[k + 1] += pv[k + 1] * dt; pp[k + 2] += pv[k + 2] * dt;
+      const dx = pp[k] - cp.x, dy = pp[k + 1] - cp.y, dz = pp[k + 2] - cp.z, d2 = dx * dx + dy * dy + dz * dz;
+      const f = Math.min(1, pl[i]) * (d2 < 400 ? Math.sqrt(d2) / 20 : 1); // some perto da câmera
+      pc[k] = pb[k] * f; pc[k + 1] = pb[k + 1] * f; pc[k + 2] = pb[k + 2] * f;
+    }
+    g.attributes.position.needsUpdate = g.attributes.color.needsUpdate = true;
+  }
+  return { faisca, estouro, atualizar, cor: tc };
+})();
+
+return Faiscas;
+}
+export function criaAudioFX() {
+
+/* ============================================================
+   MÓDULO: Áudio v2 — tudo sintetizado em tempo real (Web Audio), sem arquivos.
+   Dois ambientes de escuta:
+     · 3ª pessoa: o som "de fora" — vento que muda de direção quando a nave gira, motor, chuva, trovão,
+       sopros de manobra (RCS) no vácuo e o som ambiente de cada mundo (emissões de rádio reais, transpostas para o audível).
+     · 1ª pessoa: o som "de dentro" — o de fora abafado pelo casco + ventilação, zumbido elétrico, turbina, assobio da
+       canopy, estrutura rangendo nas curvas, peças chacoalhando na turbulência, estalos de calor e gelo, alarmes.
+       E um RÁDIO de cabine (F liga/desliga, Q/E sintoniza, Z volta ao automático) que capta emissões reais:
+       coro do amanhecer e assobios da Terra, aurora (AKR), rajadas de Júpiter, SKR de Saturno, pulsar, linha do hidrogênio…
+   Tudo é dirigido por AudioFX.atualizar(dt, estado) uma vez por quadro (sem setTimeout), o que também permite renderizar
+   offline para testes. As emissões são RECRIAÇÕES procedurais inspiradas nas gravações reais (missões Voyager, Cassini,
+   Juno, Van Allen Probes, Apollo, rádio-astronomia); não são os arquivos originais.
+   ============================================================ */
+const AudioFX = (() => {
+  const clamp = (v, a, b) => v < a ? a : v > b ? b : v, rnd = (a, b) => a + Math.random() * (b - a), lerp = (a, b, t) => a + (b - a) * t;
+  const sgn = v => v < 0 ? -1 : 1, suave = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+  const PEN = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24];
+  let ctx = null, pausado = false, mudo = false, pronto = false, fp = false, acc = 0, tAnt = 0;
+  let mg, comp, revIn, busExt, extLP, extG, busCab, cabG, busFx, busRadio, radioG;
+  const B = {}; // buffers de ruído
+  const N = {}; // nós das camadas contínuas
+
+  // ---------- utilidades de grafo ----------
+  const G = v => { const g = ctx.createGain(); g.gain.value = v; return g; };
+  const bq = (tipo, f, Q = .7) => { const b = ctx.createBiquadFilter(); b.type = tipo; b.frequency.value = f; b.Q.value = Q; return b; };
+  const ligar = (...nos) => { for (let i = 0; i < nos.length - 1; i++) nos[i].connect(nos[i + 1]); return nos[nos.length - 1]; };
+  const laco = (buf, destino) => { const s = ctx.createBufferSource(); s.buffer = buf; s.loop = true; s.start(0, Math.random() * buf.duration); if (destino) s.connect(destino); return s; };
+  const osc = (tipo, f, destino) => { const o = ctx.createOscillator(); o.type = tipo; o.frequency.value = f; o.start(); if (destino) o.connect(destino); return o; };
+  const pan = v => { const p = ctx.createStereoPanner(); p.pan.value = v; return p; };
+
+  // Ruído estéreo (canais independentes), com emenda cruzada para o laço não "estalar".
+  function mkBuf(tipo, seg) {
+    const sr = ctx.sampleRate, n = Math.floor(sr * seg), X = Math.floor(sr * .25), tot = n + X, b = ctx.createBuffer(2, n, sr);
+    for (let c = 0; c < 2; c++) {
+      const d = new Float32Array(tot); let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0, last = 0;
+      if (tipo === 'chuva') { // gotas esparsas (baque seco) sobre um chiado fraco
+        for (let i = 0; i < tot; i++) d[i] = (Math.random() * 2 - 1) * .05;
+        const q = Math.floor(seg * 260);
+        for (let k = 0; k < q; k++) { const p = Math.floor(Math.random() * (tot - 900)), a = .25 + Math.random() * Math.random() * .9, len = 80 + Math.floor(Math.random() * 500); for (let i = 0; i < len; i++) d[p + i] += (Math.random() * 2 - 1) * a * Math.exp(-i / (len * .22)); }
+      } else if (tipo === 'estalo') { // estalos agudos e esparsos (crepitar)
+        const q = Math.floor(seg * 55);
+        for (let k = 0; k < q; k++) { const p = Math.floor(Math.random() * (tot - 400)), a = Math.pow(Math.random(), 2.2) * .95 + .05, len = 12 + Math.floor(Math.random() * 90); for (let i = 0; i < len; i++) d[p + i] += (Math.random() * 2 - 1) * a * Math.exp(-i / (len * .3)); }
+      } else {
+        for (let i = 0; i < tot; i++) {
+          const w = Math.random() * 2 - 1;
+          if (tipo === 'branco') d[i] = w;
+          else if (tipo === 'rosa') { b0 = .99886 * b0 + w * .0555179; b1 = .99332 * b1 + w * .0750759; b2 = .969 * b2 + w * .153852; b3 = .8665 * b3 + w * .3104856; b4 = .55 * b4 + w * .5329522; b5 = -.7616 * b5 - w * .016898; d[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + w * .5362) * .11; b6 = w * .115926; }
+          else { last = (last + .02 * w) / 1.02; d[i] = last * 3.5; } // marrom
+        }
+      }
+      let pk = 0; for (let i = 0; i < tot; i++) pk = Math.max(pk, Math.abs(d[i]));
+      const k = (tipo === 'chuva' || tipo === 'estalo') ? 1 / Math.max(1, pk) * .95 : .9 / (pk || 1), o = b.getChannelData(c);
+      for (let i = 0; i < n; i++) {
+        if (i < X) { const w = i / X, a = Math.sin(w * Math.PI / 2), z = Math.cos(w * Math.PI / 2); o[i] = (d[i] * a + d[n + i] * z) * k; } else o[i] = d[i] * k;
+      }
+    }
+    return b;
+  }
+  function mkIR(seg) { // reverberação: ruído que decai e vai perdendo agudos (ar absorve)
+    const sr = ctx.sampleRate, n = Math.floor(sr * seg), b = ctx.createBuffer(2, n, sr);
+    for (let c = 0; c < 2; c++) { const d = b.getChannelData(c); let y = 0; for (let i = 0; i < n; i++) { const t = i / n, a = lerp(.7, .06, Math.pow(t, .5)); y += ((Math.random() * 2 - 1) - y) * a; d[i] = y * Math.pow(1 - t, 2.4) * (i < 600 ? i / 600 : 1); } }
+    return b;
+  }
+
+  // ---------- primitivas de evento (agendadas no relógio do áudio) ----------
+  function pip(dest, t, f0, f1, dur, vol, tipo = 'sine', att = .008) {
+    const o = ctx.createOscillator(), g = ctx.createGain(); o.type = tipo;
+    o.frequency.setValueAtTime(f0, t); if (f1 !== f0) o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur);
+    g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(vol, t + att); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+    o.connect(g); g.connect(dest); o.start(t); o.stop(t + dur + .03);
+  }
+  function sopro(dest, t, buf, dur, f0, f1, Q, vol, tipo = 'bandpass', att = .01, pn = 0) {
+    const s = ctx.createBufferSource(), f = bq(tipo, f0, Q), g = ctx.createGain(); s.buffer = buf;
+    f.frequency.setValueAtTime(f0, t); if (f1 && f1 !== f0) f.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur);
+    g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(vol, t + att); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+    let u = s; s.connect(f); u = f; u.connect(g); u = g;
+    if (pn) { const p = pan(pn); u.connect(p); u = p; }
+    u.connect(dest); s.start(t, Math.random() * Math.max(0, buf.duration - dur - .3)); s.stop(t + dur + .03);
+  }
+  const casco = (fn) => { fn(busExt); }; // sons físicos de fora (ganham filtro de casco na cabine)
+
+  // ---------- perfis sonoros por mundo ----------
+  // wf: timbre do vento · hiss: chiado · wg: volume do vento · howl: [fmin,fmax] e ganho do uivo · rum: rumor grave · pad: acordes graves · padG
+  const PERFIL = {
+    terra:    { wf: 1,   hiss: 1,   wg: 1,   howl: null,        howlG: 0,   rum: .35, pad: [55, 82.4, 123.5],   padG: .25, est: 'terra_vlf' },
+    lua:      { wf: 1,   hiss: 0,   wg: 0,   howl: null,        howlG: 0,   rum: 0,   pad: [43.7, 65.4],        padG: .35, est: 'lua' },
+    mercurio: { wf: 1,   hiss: 0,   wg: 0,   howl: null,        howlG: 0,   rum: 0,   pad: [98, 147, 196],      padG: .3,  est: 'mercurio' },
+    venus:    { wf: .5,  hiss: .35, wg: 1.1, howl: [85, 140],   howlG: .30, rum: 2.2, pad: [41.2, 61.8],        padG: .5,  est: 'venus' },
+    marte:    { wf: .8,  hiss: 1.15,wg: .85, howl: [330, 540],  howlG: .34, rum: .3,  pad: [73.4, 110],         padG: .3,  est: 'marte' },
+    jupiter:  { wf: .42, hiss: .5,  wg: 1.2, howl: [60, 100],   howlG: .30, rum: 3,   pad: [36.7, 54.5, 73.4],  padG: .6,  est: 'jupiter' },
+    saturno:  { wf: .6,  hiss: .6,  wg: 1,   howl: [140, 230],  howlG: .16, rum: 1.4, pad: [55, 82.5, 110.3, 165], padG: .6, est: 'saturno' },
+    urano:    { wf: 1.5, hiss: 1.3, wg: 1,   howl: [900, 1500], howlG: .30, rum: .5,  pad: [82.4, 123.5],       padG: .35, est: 'urano' },
+    netuno:   { wf: 1.7, hiss: 1.5, wg: 1.1, howl: [600, 1300], howlG: .42, rum: 1.5, pad: [61.7, 92.5],        padG: .4,  est: 'netuno' },
+    sol:      { wf: .4,  hiss: .6,  wg: 1,   howl: null,        howlG: 0,   rum: 3.5, pad: [65.4, 98, 130.8, 196], padG: .7, est: 'sol' },
+    vazio:    { wf: 1,   hiss: 0,   wg: 0,   howl: null,        howlG: 0,   rum: 0,   pad: [41.2, 61.8, 82.4],  padG: .35, est: 'hidrogenio' },
+  };
+  const POR_NOME = { Terra: 'terra', Lua: 'lua', 'Mercúrio': 'mercurio', 'Vênus': 'venus', Marte: 'marte', 'Júpiter': 'jupiter', Saturno: 'saturno', Urano: 'urano', Netuno: 'netuno', Sol: 'sol' };
+  const POR_TIPO = { oceano: 'terra', lua: 'lua', deserto: 'marte', gas: 'jupiter', gelo: 'urano', lava: 'venus' };
+  const perfilDe = c => !c ? 'vazio' : (POR_NOME[c.nome] || (c.sol ? 'sol' : POR_TIPO[c.tipo]) || 'vazio');
+
+  // ---------- ESTAÇÕES DE RÁDIO (emissões reais recriadas) ----------
+  // Cada gerador recebe o "S" da estação (S.out = saída, S.src/S.osc = fontes que se encerram junto, S.cada = eventos aleatórios).
+  const apito = (dest, t, vol, D) => { // "whistler": relâmpago dispersado na magnetosfera → tom que despenca (f = (D/t)²)
+    const t0 = .2, fim = D / Math.sqrt(260), o = ctx.createOscillator(), g = ctx.createGain(); o.type = 'sine';
+    o.frequency.setValueAtTime(Math.min(9000, (D / t0) ** 2), t);
+    for (let k = 1; k <= 14; k++) { const tt = lerp(t0, fim, k / 14); o.frequency.linearRampToValueAtTime(Math.max(240, (D / tt) ** 2), t + (tt - t0)); }
+    g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(vol, t + .05); g.gain.exponentialRampToValueAtTime(.0001, t + (fim - t0) + .1);
+    o.connect(g); g.connect(dest); o.start(t); o.stop(t + (fim - t0) + .15);
+    sopro(dest, t - .005, B.branco, .03, 4200, 4200, .5, vol * 1.4, 'highpass', .002); // estalo do raio que o originou
+  };
+  const coro = (dest, t, vol, rapido) => { // "dawn chorus": trilados ascendentes em grupos
+    let tt = t; const n = rapido ? 10 + Math.floor(Math.random() * 14) : 5 + Math.floor(Math.random() * 9);
+    for (let k = 0; k < n; k++) { const f0 = rnd(rapido ? 1800 : 900, rapido ? 3200 : 1900); pip(dest, tt, f0, f0 * rnd(1.3, 2.1), rapido ? rnd(.06, .16) : rnd(.14, .42), vol * rnd(.4, 1), 'sine', .02); tt += rapido ? rnd(.04, .12) : rnd(.08, .3); }
+  };
+  const estalos = (dest, t, vol, n) => { for (let k = 0; k < n; k++) sopro(dest, t + k * rnd(.004, .05), B.branco, rnd(.004, .02), rnd(2500, 7000), 0, .6, vol * rnd(.3, 1), 'highpass', .001); };
+  function cantar(S, o) { // sons "cantados": tons que sobem e descem devagar (AKR da Terra, SKR de Saturno, Urano)
+    const partes = [];
+    for (let k = 0; k < o.n; k++) {
+      const g = ctx.createGain(); g.gain.value = 0; const f = bq('lowpass', o.lp || 3200, .5), os = S.osc(o.tipo || 'triangle', rnd(o.fmin, o.fmax));
+      const vib = S.osc('sine', rnd(3.5, 6.5)), vg = G(o.vib || 6); vib.connect(vg); vg.connect(os.frequency);
+      ligar(os, g, f, S.out); partes.push({ os, g });
+    }
+    const mover = () => { const dur = rnd(o.seg[0], o.seg[1]), t = ctx.currentTime;
+      partes.forEach((p, i) => { p.os.frequency.setTargetAtTime(rnd(o.fmin, o.fmax) * (1 + i * (o.harm || 0)), t, dur / 3.2); p.g.gain.setTargetAtTime(Math.random() < (o.vazio || .25) ? 0 : rnd(.18, .55) * (o.vol || 1) / (1 + i * .5), t, dur / 4); }); };
+    mover(); S.cada(o.seg[0], o.seg[1], mover);
+  }
+  const GER = {
+    voyager(S) { // Voyager 1: o "zumbido" do plasma interestelar — um tom fino que oscila e desliza
+      const o = S.osc('sine', 420), v = S.osc('sine', .18), vg = G(14), g = G(.5); v.connect(vg); vg.connect(o.frequency);
+      const o2 = S.osc('sine', 840), g2 = G(.05), r = S.src(B.rosa); const rf = bq('bandpass', 420, 8), rg = G(.25);
+      ligar(o, g, S.out); ligar(o2, g2, S.out); ligar(r, rf, rg, S.out);
+      S.cada(3, 7, () => { const t = ctx.currentTime, f = rnd(380, 520); o.frequency.setTargetAtTime(f, t, 2.5); o2.frequency.setTargetAtTime(f * 2.003, t, 2.5); rf.frequency.setTargetAtTime(f, t, 2.5); });
+    },
+    terra_vlf(S) { // Terra, VLF: whistlers, coro do amanhecer, chiado de tempestades e a ressonância Schumann (7,83 Hz) 3 oitavas acima
+      const h = [62.6, 109.4, 156.6].map((f, i) => { const o = S.osc('sine', f), g = G(.045 / (1 + i)), lf = S.osc('sine', .08 + i * .05), lg = G(.018 / (1 + i)); lf.connect(lg); lg.connect(g.gain); ligar(o, g, S.out); return o; });
+      const r = S.src(B.rosa), lp = bq('lowpass', 2600, .4); ligar(r, lp, G(.07), S.out);
+      S.cada(170, 190, () => apito(S.out, ctx.currentTime + .02, rnd(.07, .15), rnd(10, 16)), 60);
+      S.cada(80, 160, () => coro(S.out, ctx.currentTime + .05, .05, false), 25);
+      S.cada(7, 25, () => estalos(S.out, ctx.currentTime, .05, 1 + Math.floor(Math.random() * 2)));
+    },
+    terra_akr(S) { cantar(S, { n: 3, fmin: 240, fmax: 1100, seg: [1.4, 3.2], tipo: 'triangle', vib: 7, harm: .5, vol: 1 }); const r = S.src(B.rosa); ligar(r, bq('bandpass', 1400, .5), G(.035), S.out); },
+    lua(S) { // Apollo: tons Quindar (2525 Hz abre, 2475 Hz fecha) entre silêncio e estalos
+      const r = S.src(B.rosa); ligar(r, bq('highpass', 600), bq('lowpass', 4000), G(.03), S.out);
+      S.cada(11, 35, () => estalos(S.out, ctx.currentTime, .06, 1));
+      S.cada(90, 170, () => { const t = ctx.currentTime + .05, f = 2525; pip(S.out, t, f, f, .25, .17, 'sine', .004); const m = rnd(1.4, 3.4); sopro(S.out, t + .4, B.rosa, m, 1400, 900, .7, .09, 'bandpass', .3); pip(S.out, t + .3 + m + .3, 2475, 2475, .25, .17, 'sine', .004); }, 40);
+    },
+    mercurio(S) { // magnetosfera: coro rápido de trilados + zumbido do vento solar
+      const r = S.src(B.rosa), f = bq('bandpass', 1800, 1.6), am = S.osc('sine', 38), amg = G(.4), g = G(.5); am.connect(amg); amg.connect(g.gain); ligar(r, f, g, S.out); S.out.gain.value = 0;
+      S.cada(6, 22, () => coro(S.out, ctx.currentTime, .05, true), 4); S.cada(2, 5, () => f.frequency.setTargetAtTime(rnd(900, 3200), ctx.currentTime, 1.2));
+    },
+    venus(S) { // Vênus: raios (cachos de estalos) e whistlers fracos sobre um chiado denso e grave
+      const r = S.src(B.marrom); ligar(r, bq('lowpass', 420, .5), G(.35), S.out); const r2 = S.src(B.rosa); ligar(r2, bq('bandpass', 900, .6), G(.03), S.out);
+      S.cada(5, 20, () => estalos(S.out, ctx.currentTime, .1, 4 + Math.floor(Math.random() * 12)));
+      S.cada(170, 190, () => apito(S.out, ctx.currentTime, .05, rnd(10, 15)), 90);
+    },
+    marte(S) { // Marte: telemetria UHF — surtos de tons digitais (FSK) e portadora
+      const c = S.osc('sine', 1100), cg = G(.002); ligar(c, cg, S.out); const r = S.src(B.rosa); ligar(r, bq('bandpass', 2200, .5), G(.025), S.out);
+      S.cada(25, 60, () => { const n = Math.floor(rnd(20, 70)), o = ctx.createOscillator(), g = ctx.createGain(); o.type = 'sine'; let t = ctx.currentTime + .02; const t0 = t;
+        g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(.05, t + .03);
+        for (let k = 0; k < n; k++) { o.frequency.setValueAtTime([1200, 1800, 2400, 3000][Math.floor(Math.random() * 4)], t); t += rnd(.018, .04); }
+        g.gain.setValueAtTime(.05, t); g.gain.exponentialRampToValueAtTime(.0001, t + .08); o.connect(g); g.connect(S.out); o.start(t0); o.stop(t + .1); });
+      S.cada(70, 140, () => pip(S.out, ctx.currentTime, 700, 2600, .35, .04, 'sine', .03));
+    },
+    jupiter(S) { // Júpiter, decamétrico (20,1 MHz): "ondas quebrando" + estouros S em chuva de pips
+      const r = S.src(B.rosa), f = bq('bandpass', 620, .8), g = G(0); ligar(r, f, g, S.out);
+      const m = S.src(B.marrom); ligar(m, bq('lowpass', 160), G(.3), S.out);
+      const onda = () => { const t = ctx.currentTime, a = rnd(.9, 1.8), d = rnd(1.8, 3.6); g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(g.gain.value, t); g.gain.linearRampToValueAtTime(rnd(.35, .7), t + a); g.gain.linearRampToValueAtTime(.03, t + a + d); f.frequency.setTargetAtTime(rnd(450, 1100), t, a); };
+      onda(); S.cada(3, 6, onda);
+      let ativo = 0; S.cada(40, 90, () => { ativo = rnd(1.2, 3.5); });
+      S.cada(.045, .12, () => { if (ativo <= 0) return; ativo -= .08; const f0 = rnd(1500, 2600); pip(S.out, ctx.currentTime, f0, f0 * .35, rnd(.03, .07), rnd(.03, .07), 'sine', .003); });
+    },
+    saturno(S) { cantar(S, { n: 3, fmin: 300, fmax: 1500, seg: [3, 6.5], tipo: 'sine', vib: 3, harm: .25, vol: 1.1, lp: 2400, vazio: .15 }); const r = S.src(B.marrom); ligar(r, bq('lowpass', 200), G(.22), S.out); },
+    urano(S) { // Urano (Voyager 2): "chiados" suaves e trilados curtos de plasma
+      cantar(S, { n: 2, fmin: 700, fmax: 2200, seg: [.9, 2], tipo: 'sine', vib: 10, harm: .5, vol: .8, vazio: .4 });
+      S.cada(2, 5, () => sopro(S.out, ctx.currentTime, B.rosa, rnd(.7, 1.4), 600, rnd(2500, 4200), 1.4, .16, 'bandpass', .35));
+    },
+    netuno(S) { // Netuno: o feixe gira com o planeta → pulsos lentos "wub" + varredura grave
+      const r = S.src(B.rosa), f = bq('bandpass', 900, 1.1), g = G(0), lfo = S.osc('sine', .32), lg = G(.3); lfo.connect(lg); lg.connect(g.gain); g.gain.value = .3; ligar(r, f, g, S.out);
+      const o = S.osc('sine', 62), og = G(.18), lo = S.osc('sine', .32), lgg = G(.12); lo.connect(lgg); lgg.connect(og.gain); ligar(o, og, S.out);
+      S.cada(2, 5, () => { f.frequency.setTargetAtTime(rnd(500, 1800), ctx.currentTime, 1); o.frequency.setTargetAtTime(rnd(50, 80), ctx.currentTime, 1.4); });
+    },
+    sol(S) { // Sol: oscilações (modos-p ~3 mHz acelerados) em zumbido grave que "bate" + rajadas tipo III (varredura de cima para baixo)
+      [66, 99.2, 132.1, 165.4, 198].forEach((fr, i) => { const o = S.osc('sine', fr), o2 = S.osc('sine', fr + .35 + i * .1), g = G(.16 / (1 + i * .5)); ligar(o, g, S.out); ligar(o2, g, S.out); });
+      const r = S.src(B.estalo); ligar(r, bq('highpass', 2000), G(.1), S.out);
+      S.cada(2.5, 8, () => sopro(S.out, ctx.currentTime, B.rosa, rnd(.5, 1.1), rnd(3500, 6000), rnd(250, 500), 1.6, .2, 'bandpass', .04));
+    },
+    pulsar(S) { // PSR B0329+54: pulso a cada 0,7145 s com cauda dispersada
+      const per = .7145, r = S.src(B.rosa); ligar(r, bq('lowpass', 900), G(.02), S.out); let prox = ctx.currentTime + .1;
+      S.pre = () => { const t = ctx.currentTime; while (prox < t + .25) { sopro(S.out, prox, B.branco, .07, 1900, 260, .8, .16, 'bandpass', .002); pip(S.out, prox, 900, 140, .09, .07, 'sine', .002); prox += per; } };
+    },
+    hidrogenio(S) { // linha de 21 cm: respiração lenta do gás da galáxia
+      const r = S.src(B.rosa), f = bq('bandpass', 700, .5), g = G(.18), lfo = S.osc('sine', .07), lg = G(.1); lfo.connect(lg); lg.connect(g.gain); ligar(r, f, g, S.out);
+      const m = S.src(B.marrom); ligar(m, bq('lowpass', 260), G(.12), S.out);
+      S.cada(8, 16, () => { f.frequency.setTargetAtTime(rnd(450, 1100), ctx.currentTime, 4); });
+    },
+  };
+  // freq em kHz (mostrada no mostrador), nome, mundo dono do sinal (força depende da distância a ele), nível de normalização
+  const ESTACOES = [
+    { id: 'voyager',    kHz: 2.6,       nome: 'Voyager 1 · plasma interestelar',        corpo: null,      niv: 0.12 },
+    { id: 'terra_vlf',  kHz: 4.0,       nome: 'Terra · assobios e coro do amanhecer',   corpo: 'Terra',   niv: 0.9 },
+    { id: 'mercurio',   kHz: 25,        nome: 'Mercúrio · coro da magnetosfera',        corpo: 'Mercúrio',niv: 0.8 },
+    { id: 'urano',      kHz: 31,        nome: 'Urano · plasma (Voyager 2)',             corpo: 'Urano',   niv: 0.14 },
+    { id: 'venus',      kHz: 128,       nome: 'Vênus · raios e assobios',               corpo: 'Vênus',   niv: 0.8 },
+    { id: 'saturno',    kHz: 200,       nome: 'Saturno · rádio quilométrico (SKR)',     corpo: 'Saturno', niv: 0.13 },
+    { id: 'terra_akr',  kHz: 300,       nome: 'Terra · aurora (AKR)',                   corpo: 'Terra',   niv: 0.17 },
+    { id: 'netuno',     kHz: 800,       nome: 'Netuno · pulsos do feixe',               corpo: 'Netuno',  niv: 0.85 },
+    { id: 'jupiter',    kHz: 20100,     nome: 'Júpiter · ondas decamétricas',           corpo: 'Júpiter', niv: 1.1 },
+    { id: 'sol',        kHz: 80000,     nome: 'Sol · oscilações e rajadas tipo III',    corpo: 'Sol',     niv: 0.3 },
+    { id: 'lua',        kHz: 296800,    nome: 'Lua · eco de Apollo (tons Quindar)',     corpo: 'Lua',     niv: 1.6 },
+    { id: 'marte',      kHz: 401600,    nome: 'Marte · retransmissão UHF',              corpo: 'Marte',   niv: 0.42 },
+    { id: 'pulsar',     kHz: 408000,    nome: 'Pulsar B0329+54',                        corpo: null,      niv: 1.1 },
+    { id: 'hidrogenio', kHz: 1420400,   nome: 'Linha do hidrogênio · 21 cm',            corpo: null,      niv: 1 },
+  ];
+  const POR_ID = {}; ESTACOES.forEach(e => { e.lf = Math.log(e.kHz); POR_ID[e.id] = e; });
+  const LF_MIN = Math.log(1), LF_MAX = Math.log(1.5e6), SIG = .013;
+  const fmtF = k => k < 10 ? k.toFixed(2) + ' kHz' : k < 1000 ? k.toFixed(1) + ' kHz' : k < 1e5 ? (k / 1000).toFixed(2) + ' MHz' : k < 1e6 ? (k / 1000).toFixed(1) + ' MHz' : (k / 1e6).toFixed(4) + ' GHz';
+  const idDoPerfil = p => PERFIL[p].est;
+  const estacaoDoCorpo = c => { const p = perfilDe(c); return p === 'vazio' ? 'hidrogenio' : idDoPerfil(p); };
+
+  function criaEstacao(id, destino) {
+    const out = G(0), fontes = [], timers = []; out.connect(destino);
+    const S = { out, src: (buf, d) => { const s = laco(buf, d); fontes.push(s); return s; }, osc: (t, f, d) => { const o = osc(t, f, d); fontes.push(o); return o; },
+      cada: (a, b, fn, primeiro) => timers.push({ t: primeiro !== undefined ? primeiro : rnd(a, b), a, b, fn }) };
+    GER[id](S);
+    return { id, out, S, tick(dt) { for (const tm of timers) { tm.t -= dt; if (tm.t <= 0) { tm.fn(); tm.t = rnd(tm.a, tm.b); } } if (S.pre) S.pre(); },
+      parar() { const t = ctx.currentTime; out.gain.cancelScheduledValues(t); out.gain.setTargetAtTime(0, t, .08); fontes.forEach(f => { try { f.stop(t + .5); } catch (_) {} }); setTimeout(() => { try { out.disconnect(); } catch (_) {} }, 900); } };
+  }
+
+  // ---------- RÁDIO ----------
+  const R = { on: true, modo: 'auto', lf: Math.log(4), alvo: null, dir: 0, seg: 0, inst: {}, trava: 0, travaId: null, ultLock: null, sinal: 0, info: 0, volume: 1, tAnt: 0, aoTravar: null, mostrarT: 0 };
+  try { const sv = JSON.parse(localStorage.getItem('elytraRadio') || '{}'); if (typeof sv.on === 'boolean') R.on = sv.on; } catch (_) {}
+  const salvaRadio = () => { try { localStorage.setItem('elytraRadio', JSON.stringify({ on: R.on })); } catch (_) {} };
+  const ordenadas = () => ESTACOES.slice().sort((a, b) => a.lf - b.lf);
+  function vizinha(dir) { const o = ordenadas(); let a = null; if (dir > 0) { for (const e of o) if (e.lf > R.lf + SIG * .6) { a = e; break; } return a || o[0]; } for (let i = o.length - 1; i >= 0; i--) if (o[i].lf < R.lf - SIG * .6) { a = o[i]; break; } return a || o[o.length - 1]; }
+  function pulsoEstatico(rapido) { if (!ctx || !pronto) return; const t = ctx.currentTime; sopro(busRadio, t, B.rosa, rapido ? .12 : .22, 2600, 1100, .5, .13, 'bandpass', .004); }
+  const api = {};
+
+  // ---------- grafo contínuo ----------
+  function iniciar() {
+    B.branco = mkBuf('branco', 3); B.rosa = mkBuf('rosa', 4); B.marrom = mkBuf('marrom', 4); B.chuva = mkBuf('chuva', 4); B.estalo = mkBuf('estalo', 4);
+    mg = G(mudo ? 0 : .85); comp = ctx.createDynamicsCompressor(); comp.threshold.value = -16; comp.knee.value = 14; comp.ratio.value = 4; comp.attack.value = .004; comp.release.value = .22; ligar(mg, comp, ctx.destination);
+    revIn = G(1); const conv = ctx.createConvolver(); conv.buffer = mkIR(2.4); ligar(revIn, conv, G(.5), mg);
+    busExt = G(1); extLP = bq('lowpass', 20000, .6); extG = G(1); ligar(busExt, extLP, extG, mg);
+    busCab = G(1); cabG = G(0); ligar(busCab, cabG, mg);
+    busFx = G(1); ligar(busFx, mg); busFx.connect(revIn);
+    busRadio = G(1);
+    // ----- RÁDIO: caixa de som da cabine (voz estreita, leve saturação)
+    radioG = G(0); const hp = bq('highpass', 170, .7), pk = bq('peaking', 1300, 1.0), lp = bq('lowpass', 5200, .7), sh = ctx.createWaveShaper(), cv = new Float32Array(257); for (let i = 0; i < 257; i++) { const x = i / 128 - 1; cv[i] = Math.tanh(1.8 * x) / Math.tanh(1.8); } sh.curve = cv; pk.gain.value = 3.5;
+    ligar(busRadio, hp, pk, sh, lp, radioG, mg);
+    N.estB = bq('bandpass', 1800, .35); N.estG = G(0); ligar(laco(B.rosa), N.estB, N.estG, busRadio);               // estática (leve, "ar" do rádio)
+    N.hetO = osc('sine', 900); N.hetG = G(0); ligar(N.hetO, N.hetG, busRadio);                                   // apito de batimento ao sintonizar
+    // ----- VENTO (fora)
+    const vs = laco(B.rosa), hpV = bq('highpass', 50, .5); vs.connect(hpV);
+    N.wB = bq('bandpass', 400, .6); N.wBg = G(0); N.wH = bq('highpass', 2600, .5); N.wH2 = bq('lowpass', 9000, .4); N.wHg = G(0);
+    hpV.connect(N.wB); N.wB.connect(N.wBg); hpV.connect(N.wH); N.wH.connect(N.wH2); N.wH2.connect(N.wHg);
+    N.gust = G(.8); N.panV = pan(0); N.wBg.connect(N.gust); N.wHg.connect(N.gust); ligar(N.gust, N.panV, busExt);
+    for (const f of [.21, .37]) { const l = osc('sine', f), lg = G(0); l.connect(lg); lg.connect(N.gust.gain); (N.lfo = N.lfo || []).push(lg); }
+    // ----- GIRO (fora): o vento muda de direção quando a nave vira
+    N.whB = bq('bandpass', 500, 1.2); N.whG = G(0); N.panW = pan(0); ligar(laco(B.rosa), N.whB, N.whG, N.panW, busExt);
+    // ----- MOTOR (fora; na cabine chega pelo casco)
+    N.eLP = bq('lowpass', 300, .6); N.eG1 = G(0); ligar(laco(B.marrom), N.eLP, N.eG1, busExt);
+    N.eG2 = G(0); ligar(laco(B.estalo), bq('bandpass', 1800, .7), N.eG2, busExt);
+    N.eO1 = osc('sawtooth', 52); N.eO2 = osc('sawtooth', 55.2); N.eG3 = G(0); const eLP2 = bq('lowpass', 240, .7); ligar(N.eO1, eLP2, N.eG3, busExt); N.eO2.connect(eLP2);
+    N.eG4 = G(0); ligar(laco(B.rosa), bq('bandpass', 900, .5), N.eG4, busExt);
+    // ----- CHUVA / CALOR / URAIVO / PAD
+    N.rG = G(0); ligar(laco(B.chuva), bq('bandpass', 4300, .5), N.rG, busExt);
+    N.hG = G(0); N.hG2 = G(0); ligar(laco(B.rosa), bq('bandpass', 700, .6), N.hG, busExt); ligar(laco(B.estalo), bq('bandpass', 3200, .5), N.hG2, busExt);
+    N.howB = bq('bandpass', 400, 13); N.howG = G(0); ligar(laco(B.rosa), N.howB, N.howG, busExt);
+    const hl = osc('sine', .13), hlg = G(120); hl.connect(hlg); hlg.connect(N.howB.frequency); N.howLg = hlg;
+    N.pad = [0, 1, 2, 3].map(i => { const o = osc(i % 2 ? 'triangle' : 'sine', 55 * (1 + i * .5)); const g = G(0); const f = bq('lowpass', 700, .4); const l = osc('sine', .05 + i * .037), lg = G(0); l.connect(lg); lg.connect(g.gain); ligar(o, g, f, busExt); return { o, g, lg }; });
+    N.padG = G(0); // ganho geral do pad (aplicado nos g via valor base)
+    // ----- CARGA DA DOBRA
+    N.cO = osc('sawtooth', 80); N.cF = bq('lowpass', 300, .8); N.cG = G(0); N.cS = osc('sine', 50); N.cSg = G(0); ligar(N.cO, N.cF, N.cG, busExt); ligar(N.cS, N.cSg, busExt); N.cGc = G(0); N.cF.connect(N.cGc); N.cGc.connect(busCab);
+    // ----- CABINE
+    N.humG = G(.012); ligar(laco(B.marrom), bq('lowpass', 170, .5), N.humG, busCab);
+    [[50, .5], [100.3, .38], [150.2, .1], [400, .018]].forEach(([f, v]) => { const g = G(v * .014); ligar(osc('sine', f), g, busCab); });
+    ligar(laco(B.rosa), bq('bandpass', 650, .45), G(.006), busCab);                                            // ventilação
+    N.whiB = bq('bandpass', 420, 8); N.whiG = G(0); ligar(laco(B.rosa), N.whiB, N.whiG, busCab);                  // turbina
+    N.canB = bq('bandpass', 1500, 22); N.canG = G(0); ligar(laco(B.rosa), N.canB, N.canG, busCab);               // assobio da canopy
+    N.rmG = G(0); ligar(laco(B.marrom), bq('lowpass', 105, .7), N.rmG, busCab);                                 // rumor da estrutura
+    N.rcG = G(0); ligar(laco(B.chuva), bq('bandpass', 2600, .6), N.rcG, busCab);                                // chuva na canopy
+    pronto = true;
+  }
+  function pronta() {
+    if (!ctx) {
+      try { ctx = window.__criarAudioCtx ? window.__criarAudioCtx() : new (window.AudioContext || window.webkitAudioContext)(); iniciar(); } catch (e) { ctx = null; pronto = false; try { console.warn('áudio indisponível', e); } catch (_) {} }
+    }
+    if (ctx && !pausado && ctx.state === 'suspended' && ctx.resume && !ctx.startRendering) { try { const p = ctx.resume(); if (p && p.catch) p.catch(() => {}); } catch (_) {} }
+    return ctx;
+  }
+
+  // ---------- eventos "físicos" ----------
+  function rangido(inten) { // estrutura rangendo: fricção "pega e solta" (stick-slip) com ressonâncias de metal
+    if (!pronto) return; const t = ctx.currentTime + .005, dur = rnd(.22, .5) + .5 * inten * Math.random(), pico = (.05 + .09 * clamp(inten, 0, 1.4));
+    const o = ctx.createOscillator(), f1 = bq('bandpass', rnd(380, 900), 7), f2 = bq('bandpass', rnd(1100, 2300), 9), g = ctx.createGain(), g2 = G(.45); o.type = 'sawtooth';
+    let tt = 0, f = rnd(52, 150); o.frequency.setValueAtTime(f, t);
+    g.gain.setValueAtTime(0, t);
+    while (tt < dur) { const passo = rnd(.012, .042); tt += passo; f = clamp(f * (1 + (Math.random() - .5) * .3 + (Math.random() < .5 ? .07 : -.1)), 38, 440); o.frequency.linearRampToValueAtTime(f, t + tt);
+      const env = Math.sin(Math.PI * clamp(tt / dur, 0, 1)); g.gain.linearRampToValueAtTime(pico * env * (Math.random() < .25 ? .15 : rnd(.45, 1)), t + tt); }
+    g.gain.linearRampToValueAtTime(0, t + dur + .03);
+    o.connect(f1); o.connect(f2); f1.connect(g); f2.connect(g2); g2.connect(g); g.connect(busCab); g.connect(revIn); o.start(t); o.stop(t + dur + .06);
+  }
+  function chacoalhar(inten) { // peças soltas batendo: salvas curtas de estalos de plástico/metal
+    if (!pronto) return; const t = ctx.currentTime + .004, n = 2 + Math.floor(Math.random() * 3 + inten * 3);
+    for (let k = 0; k < n; k++) { const tk = t + k * rnd(.025, .075); sopro(busCab, tk, B.branco, rnd(.02, .05), rnd(1100, 3400), 0, 2.4, .05 + .06 * clamp(inten, 0, 1.2), 'bandpass', .002); if (Math.random() < .45) pip(busCab, tk, rnd(160, 260), rnd(70, 110), .07, .05 * clamp(inten, 0, 1), 'sine', .002); }
+  }
+  function pancada(a = .5) { // solavanco (turbulência, bolsão de ar, batida)
+    if (!pronto) return; const t = ctx.currentTime + .003, v = clamp(a, 0, 1.4);
+    pip(busCab, t, 110, 38, .3, .2 * v, 'sine', .004); sopro(busExt, t, B.marrom, .35, 380, 90, .5, .28 * v, 'lowpass', .006);
+    if (fp) { chacoalhar(v); if (Math.random() < .7) setTimeout(() => rangido(v), rnd(40, 160)); } else sopro(busExt, t, B.rosa, .3, 900, 300, .8, .08 * v, 'bandpass', .02);
+  }
+  function tink(q) { // metal se dilatando: tique seco com toque de ressonância
+    if (!pronto) return; const t = ctx.currentTime + .002, f = rnd(1300, 3200);
+    pip(busCab, t, f, f * .96, rnd(.05, .15), .03 + .05 * q, 'sine', .001); sopro(busCab, t, B.branco, .012, 4500, 0, .6, .04 + .05 * q, 'highpass', .001);
+  }
+  function gelo(q) { // cristais de gelo e geada nas bordas: estalinhos agudos e secos
+    if (!pronto) return; const t = ctx.currentTime + .002, n = 1 + Math.floor(Math.random() * 3);
+    for (let k = 0; k < n; k++) sopro(busCab, t + k * rnd(.01, .06), B.branco, rnd(.006, .02), rnd(5200, 9000), 0, .7, .035 + .04 * q, 'highpass', .001, rnd(-.6, .6));
+  }
+  function rcs(lado, v) { // sopro de manobra no vácuo: o gás sibila e o casco "bate"
+    if (!pronto) return; const t = ctx.currentTime + .002, dur = rnd(.12, .3) * (.6 + v * .6), vol = .08 + .14 * clamp(v, 0, 1);
+    sopro(busExt, t, B.branco, dur, rnd(3400, 4800), rnd(2000, 2800), 1.1, vol, 'bandpass', .004, clamp(lado * .7, -.85, .85)); pip(busCab, t, 82, 60, .12, .07 * v, 'sine', .003); pip(busExt, t, 120, 60, .1, .05 * v, 'sine', .003);
+  }
+  function bip(f, dur, vol, dest, quando = 0, tipo = 'sine') { if (!pronto) return; const t = ctx.currentTime + quando; pip(dest || busCab, t, f, f, dur, vol, tipo, .004); }
+  function alarme(tipo) {
+    if (!pronto) return;
+    if (tipo === 'rad') { bip(1100, .1, .04, busCab, 0, 'square'); bip(780, .1, .04, busCab, .14, 'square'); } else if (tipo === 'solo') { bip(620, .2, .035, busCab, 0, 'sine'); } else { bip(900, .12, .03, busCab, 0, 'sine'); }
+  }
+  function trovao() {
+    if (!pronto && !pronta()) return; const t = ctx.currentTime + .01, d = rnd(.8, 1.6);
+    sopro(busExt, t, B.branco, .05, 2200, 600, .6, .5, 'highpass', .002);                                        // estalo
+    sopro(busExt, t + .03, B.marrom, 2.6, 520, 70, .4, .9, 'lowpass', .05);                                      // rolagem grave
+    sopro(busExt, t + d, B.marrom, 2.2, 360, 60, .4, .55, 'lowpass', .2); sopro(busExt, t + d * 1.7, B.marrom, 1.8, 280, 50, .4, .3, 'lowpass', .3);
+    if (fp) pip(busCab, t + .02, 90, 36, .6, .18, 'sine', .01);
+  }
+
+  // ---------- ATUALIZAÇÃO POR QUADRO ----------
+  let rateS = 0, rateP = 0, creakT = 0, rattleT = 0, tinkT = 0, geloT = 0, alarmeT = 0, geigerT = 0, respT = 0, pingT = 6, blipT = 14, rcsCool = 0, onsetCool = 0, wasB = 0, cargaV = -1, ambInst = null, ambId = null, perfAtual = '', trovT = 0;
+  function atualizar(dt, s) {
+    if (!ctx || !pronto) return;
+    acc += dt; if (acc < .028) return; const d = acc; acc = 0;
+    const t = ctx.currentTime, set = (p, v, tc = .12) => p.setTargetAtTime(v, t, tc);
+    fp = !!s.fp;
+    const rho = clamp(s.rho || 0, 0, 2), rhoE = Math.min(1, rho * 1.4), sp = clamp((s.speed || 0) / 180, 0, 1.35), hiper = !!s.hiper, Bo = s.boost ? 1 : 0, turb = s.turb || 0, calor = s.calor || 0, sunH = s.sunHeat || 0;
+    const pn = perfilDe(s.corpo), pf = PERFIL[(s.altR !== undefined && s.altR > 14) ? 'vazio' : pn], near = 1 / (1 + (s.altR === undefined ? 0 : s.altR) / 2.5);
+    // --- mistura 1ª / 3ª pessoa
+    set(cabG.gain, fp ? 1 : 0, .15); set(extG.gain, (fp ? .62 : 1) * (.3 + .7 * rhoE), .15); // vácuo: o som de fora quase some (só sobra o que vibra pela estrutura) set(extLP.frequency, fp ? 520 + 1500 * rhoE * clamp(sp * 1.2, 0, 1) : 20000, .15);
+    // --- vento
+    const wL = hiper ? 0 : rhoE * Math.pow(sp, 1.3), wg = pf.wg === 0 ? 0 : (pf.wg || 1) * (pn === 'vazio' ? 0 : 1);
+    set(N.wB.frequency, (170 + sp * 640) * (pf.wf || 1), .15); set(N.wBg.gain, .85 * wL * Math.max(wg, 0), .12); set(N.wHg.gain, .3 * Math.pow(wL, 1.7) * (pf.hiss || 0), .12);
+    const gd = clamp(.1 + turb * .36 + (s.vento || 0) * .3, 0, .46); set(N.gust.gain, 1 - gd, .3); N.lfo.forEach((lg, i) => set(lg.gain, gd * (i ? .45 : .6), .3));
+    set(N.panV.pan, clamp((s.ventoLado || 0) * .7, -.9, .9), .2);
+    // --- giro: o fluxo de ar muda de lado / sopros de manobra no vácuo
+    const cy = s.ctlYaw || 0, cp = s.ctlPitch || 0, rate = Math.hypot(cy, cp * .8); rateS += (rate - rateS) * (1 - Math.exp(-7 * d)); const dR = (rateS - rateP) / d; rateP = rateS;
+    const wh = clamp(rateS / 2.2, 0, 1) * clamp(.15 + rhoE, 0, 1) * clamp(.35 + sp, 0, 1.2) * (hiper ? .4 : 1);
+    set(N.whG.gain, .3 * wh, .07); set(N.whB.frequency, (300 + rateS * 330 + sp * 280 + clamp(dR, -8, 8) * 45) * (pf.wf > 1 ? 1.2 : 1), .08); set(N.panW.pan, clamp(cy * .4, -.85, .85), .1);
+    rcsCool -= d; if (rhoE < .15 && !hiper && rcsCool <= 0 && Math.abs(dR) > 2.2) { rcs(sgn(cy), clamp(Math.abs(dR) / 7, .2, 1)); rcsCool = rnd(.07, .2); }
+    // --- motor e carga
+    const Bs = hiper ? .12 : Bo, ab = .3 + .7 * rhoE; // no vácuo o motor não tem ar para soar: chega abafado, pela estrutura (grave, sem o rugido)
+    set(N.eLP.frequency, (190 + Bs * 520 + sp * 220) * (.45 + .55 * rhoE), .25); set(N.eG1.gain, .22 * Bs * (hiper ? .6 : 1) * (.6 + .4 * rhoE), .2); set(N.eG2.gain, .07 * Bs * ab, .2); set(N.eG3.gain, .06 * Bs * ab, .25);
+    set(N.eO1.frequency, 50 + sp * 22, .2); set(N.eO2.frequency, 53 + sp * 22.5, .2); set(N.eG4.gain, .08 * Bs * (.35 + .65 * rhoE), .12);
+    if (Bo && !wasB && fp) { chacoalhar(.5); pip(busCab, t, 70, 40, .35, .1, 'sine', .02); } wasB = Bo;
+    if (cargaV >= 0) { set(N.cG.gain, .1, .05); set(N.cGc.gain, .5, .05); set(N.cO.frequency, 80 + cargaV * 640, .05); set(N.cF.frequency, 300 + cargaV * 3200, .05); set(N.cSg.gain, .05 + .08 * cargaV, .08); set(N.cS.frequency, 42 + cargaV * 90, .08); }
+    else if (hiper) { const zz = .5 + .5 * Math.sin(t * 1.7); set(N.cG.gain, .035, .4); set(N.cGc.gain, .25, .4); set(N.cO.frequency, 55 + zz * 4, .3); set(N.cF.frequency, 380, .4); set(N.cSg.gain, .11, .4); set(N.cS.frequency, 33, .4); } // dobra: zumbido grave e estável da bolha
+    else { set(N.cG.gain, 0, .08); set(N.cGc.gain, 0, .08); set(N.cSg.gain, 0, .1); }
+    // --- cabine: turbina, canopy, rumor, chuva
+    set(N.whiG.gain, (.008 + .03 * Bs) * (hiper ? 1.4 : 1) * (.5 + .5 * sp), .2); set(N.whiB.frequency, 330 + sp * 650 + Bs * 140, .2);
+    set(N.canG.gain, .028 * Math.pow(wL, 1.4), .15); set(N.canB.frequency, 1100 + sp * 1800, .15);
+    set(N.rmG.gain, .2 * (turb * 1.0 + .55 * Bs + sp * rhoE * .25 + (hiper ? .22 : 0) + calor * .4), .15);
+    const chuva = s.chuva || 0; set(N.rG.gain, .24 * chuva * rhoE, .3); set(N.rcG.gain, .2 * chuva * rhoE, .3);
+    // --- calor (reentrada, Sol) e "uivo" do mundo, pad, chuva
+    const q = Math.max(calor, sunH * .9); set(N.hG.gain, .26 * q, .15); set(N.hG2.gain, .22 * q * q, .12);
+    if (pf.howl) { set(N.howG.gain, pf.howlG * wL * (.6 + turb), .25); set(N.howB.frequency, (pf.howl[0] + pf.howl[1]) / 2, 1.5); set(N.howLg.gain, (pf.howl[1] - pf.howl[0]) / 2, 1.5); } else set(N.howG.gain, 0, .3);
+    if (perfAtual !== (pn + (pf === PERFIL.vazio ? 'v' : ''))) { perfAtual = pn + (pf === PERFIL.vazio ? 'v' : ''); N.pad.forEach((p, i) => { const f = pf.pad[i % pf.pad.length] * (i >= pf.pad.length ? 2 : 1); p.o.frequency.setTargetAtTime(f, t, 1.8); }); }
+    const vac = 1 - rhoE, padBase = fp ? (rhoE > .1 ? .05 * rhoE * (pf.padG || 0) : 0) : (pf.padG || .3) * (.04 + .035 * vac) * (.35 + .65 * near);
+    N.pad.forEach((p, i) => { const pb = padBase / (1 + i * .35); set(p.g.gain, pb * .75, 1.2); set(p.lg.gain, pb * .25, 1.2); });
+    // --- estresse estrutural: rangidos, chacoalhos, estalos térmicos
+    const estr = clamp(Math.abs(cy) * .42 + Math.abs(cp) * .5 + ((s.g || 1) - 1) * .35 + turb * .75 + calor * .5 + (Bo && !hiper ? .1 : 0), 0, 1.6);
+    creakT -= d; rattleT -= d; tinkT -= d; geloT -= d; alarmeT -= d; geigerT -= d; respT -= d; onsetCool -= d; pingT -= d; blipT -= d;
+    if (fp) {
+      if (estr > .28 && creakT <= 0) { rangido(estr); creakT = rnd(.45, 1.5) / (.4 + estr); }
+      if (dR > 3.4 && onsetCool <= 0 && rateS > .35) { rangido(clamp(.6 + rateS * .3, 0, 1.4)); onsetCool = .7; }                     // início da curva: a estrutura "pega"
+      else if (dR < -3.4 && onsetCool <= 0 && rateP > .2) { pip(busCab, t, 130, 70, .1, .06, 'sine', .003); sopro(busCab, t, B.branco, .03, 1600, 900, 2, .05, 'bandpass', .002); onsetCool = .5; } // fim: "clunk" leve
+      if (turb > .14 && rattleT <= 0) { chacoalhar(turb * .6); rattleT = rnd(.8, 3.5) / (.3 + turb * 2.2); }
+      if (q > .12 && tinkT <= 0) { tink(q * .6); tinkT = rnd(.3, 1.6) / (.3 + q * 3); }
+      const fr = s.frio || 0; if (fr > .1 && geloT <= 0) { gelo(fr * .6); geloT = rnd(.8, 4) / (.3 + fr * 3); }
+      if (rhoE < .05 && q < .1 && pingT <= 0) { tink(.12); pingT = rnd(70, 190); }                                   // contração térmica no vácuo (raro)
+      if (blipT <= 0) { const f = rnd(1500, 2400); bip(f, .03, .004, busCab, 0, 'sine'); blipT = rnd(300, 900); } // avionics
+      if ((s.alNivel || 0) > 0 && respT <= 0) { const tr = ctx.currentTime + .01, a = s.alNivel > 1 ? 1 : .6; sopro(busCab, tr, B.branco, .55, 700, 420, .9, .012 * a, 'bandpass', .22); respT = s.alNivel > 1 ? rnd(1.4, 1.9) : rnd(2.8, 3.8); } // respiração do piloto sob tensão
+      if ((s.alRad || 0) > .1 && geigerT <= 0) { bip(rnd(2500, 4200), .012, .008 + .02 * s.alRad, busCab, 0, 'square'); geigerT = rnd(.03, .5) * (1.15 - s.alRad); } // contador Geiger: estala mais rápido com mais radiação
+      if (s.alNivel === 2 && (s.alRad || 0) > .5 && alarmeT <= 0) { alarme('rad'); alarmeT = .9; }
+      else if ((s.solo || q > .55) && alarmeT <= 0) { alarme(s.solo ? 'solo' : 'calor'); alarmeT = s.solo ? 1.8 : 2.4; }
+    }
+    // --- trovão eventual perto de tempestades (Júpiter/Vênus)
+    trovT -= d; if ((pn === 'jupiter' || pn === 'venus') && rhoE > .3 && trovT <= 0) { trovao(); trovT = rnd(9, 24); } else if (trovT <= 0) trovT = 6;
+    // --- ambiente do mundo na 3ª pessoa (emissão real transposta) e rádio na cabine
+    atualizaAmbiente(d, s, pn, near, fp);
+    atualizaRadio(d, s, fp);
+  }
+
+  function atualizaAmbiente(d, s, pn, near, fp3) {
+    const querId = (fp3 || window.__semAmb) ? null : ((s.altR !== undefined && s.altR > 14) ? 'hidrogenio' : estacaoDoCorpo(s.corpo));
+    if (querId !== ambId) { if (ambInst) ambInst.parar(); ambInst = querId ? criaEstacao(querId, busExt) : null; ambId = querId; }
+    if (ambInst) { ambInst.tick(d); const alvo = (.55 + .45 * near) * .45 * (ESTACOES.find(e => e.id === ambId) || { niv: 1 }).niv; ambInst.out.gain.setTargetAtTime(alvo, ctx.currentTime, .6); }
+  }
+
+  function atualizaRadio(d, s, fp3) {
+    const t = ctx.currentTime, tocando = R.on && fp3;
+    set0(busRadio, 1); radioG.gain.setTargetAtTime(tocando ? .85 * R.volume : 0, t, .08);
+    // --- movimento do dial
+    const desejado = (s.altR !== undefined && s.altR > 14) ? POR_ID.hidrogenio : POR_ID[estacaoDoCorpo(s.corpo)];
+    if (R.modo === 'auto' && desejado && Math.abs(R.lf - desejado.lf) > .002 && R.dir === 0 && R.alvo === null) R.alvo = desejado.lf;
+    let mov = 0;
+    if (R.dir !== 0) { // sintonia manual contínua com ímã nas estações
+      let v = 1.1 * R.dir, near = 9; for (const e of ESTACOES) near = Math.min(near, Math.abs(R.lf - e.lf));
+      const mag = near < SIG * 2.2 ? .25 + .75 * near / (SIG * 2.2) : 1; mov = v * mag * d; R.lf = clamp(R.lf + mov, LF_MIN, LF_MAX); R.seg += d;
+    } else if (R.alvo !== null) {
+      const dif = R.alvo - R.lf, passo = Math.min(Math.abs(dif), (.9 + Math.abs(dif) * 2.2) * d); mov = Math.sign(dif) * passo; R.lf += mov; if (Math.abs(R.alvo - R.lf) < .0015) { R.lf = R.alvo; R.alvo = null; }
+    }
+    const vel = Math.abs(mov) / Math.max(d, .001);
+    // --- estações audíveis
+    let lock = 0, lockE = null, nearAbs = 9, nearE = null;
+    for (const e of ESTACOES) {
+      const dl = R.lf - e.lf, a = Math.abs(dl); if (a < nearAbs) { nearAbs = a; nearE = e; }
+      const g = Math.exp(-(dl / SIG) * (dl / SIG)); if (g > lock) { lock = g; lockE = e; }
+      const ativa = R.inst[e.id];
+      if (tocando && a < SIG * 5) {
+        if (!ativa) R.inst[e.id] = criaEstacao(e.id, busRadio);
+        const inst = R.inst[e.id], dist = e.corpo && s.altRDe ? s.altRDe(e.corpo) : null, forca = dist === null || dist === undefined ? .85 : .5 + .5 / (1 + dist / 2.5);
+        inst.tick(d); inst.out.gain.setTargetAtTime(g * forca * e.niv * (1 + (s.fadeR || 0)), t, .04);
+      } else if (ativa && (!tocando || a > SIG * 7)) { ativa.parar(); delete R.inst[e.id]; }
+    }
+    R.trava += (lock - R.trava) * (1 - Math.exp(-8 * d)); R.travaId = lock > .5 ? lockE.id : null; R.sinal = lock;
+    if (R.travaId !== R.ultLock) { if (R.travaId && R.aoTravar) { try { R.aoTravar(lockE, fmtF(lockE.kHz)); } catch (_) {} } R.ultLock = R.travaId; R.mostrarT = 4; }
+    R.mostrarT = Math.max(0, R.mostrarT - d);
+    // --- estática, apito de batimento e "peneira" ao girar o dial
+    const forcaTr = lock * (lockE && lockE.corpo && s.altRDe ? (.5 + .5 / (1 + (s.altRDe(lockE.corpo) || 0) / 2.5)) : .85);
+    const est = tocando ? (.018 + .03 * (1 - forcaTr) + .05 * clamp(vel / 3, 0, 1)) : 0;
+    N.estG.gain.setTargetAtTime(est, t, .06); N.estB.frequency.setTargetAtTime(900 + (R.lf / LF_MAX) * 2600 + clamp(vel, 0, 4) * 500, t, .06);
+    const het = tocando && nearAbs < SIG * 4 && nearAbs > SIG * .35 && (vel > .05 || R.dir !== 0);
+    N.hetG.gain.setTargetAtTime(het ? .003 * (1 - nearAbs / (SIG * 4)) : 0, t, .04); N.hetO.frequency.setTargetAtTime(120 + Math.min(nearAbs / SIG, 4) * 780, t, .03);
+    if (tocando && Math.random() < d * .1) estalos(busRadio, t, .02, 1);                           // estalinhos de atmosfera, bem leves
+  }
+  const set0 = (p, v) => { p.gain.setTargetAtTime(v, ctx.currentTime, .05); };
+
+  // ---------- API ----------
+  Object.assign(api, {
+    destravar() { pronta(); },
+    pausar(v) { pausado = !!v; if (!ctx || ctx.startRendering) return; try { const p = v ? ctx.suspend() : ctx.resume(); if (p && p.catch) p.catch(() => {}); } catch (_) {} }, // aba em segundo plano: silêncio total
+    mutar(v) { mudo = !!v; if (mg) mg.gain.setTargetAtTime(mudo ? 0 : .85, ctx.currentTime, .03); },
+    get mudo() { return mudo; },
+    atualizar, pancada,
+    carga(f) { cargaV = f; },                              // f<0 desligado; 0..1 sobe até a dobra (aplicado em atualizar)
+    // compatibilidade com chamadas antigas (o jogo agora usa atualizar)
+    motor() {}, vento() {},
+    // eventos de jogo
+    anel(combo = 1) { if (!pronta()) return; const f = 523 * Math.pow(2, PEN[Math.min(Math.max(combo, 1) - 1, PEN.length - 1)] / 12), t = ctx.currentTime;
+      [[1, .22, .9], [2.76, .09, .45], [5.4, .05, .25], [8.93, .03, .16]].forEach(([r, v, dur]) => pip(busFx, t, f * r, f * r * 1.002, dur, v, 'sine', .003));
+      pip(busFx, t + .015, f * 2, f * 2, .22, .07, 'triangle', .004); if (combo >= 5) { pip(busFx, t + .05, f * 3, f * 3.01, .35, .05, 'sine', .004); pip(busFx, t + .09, f * 4, f * 4, .3, .03, 'sine', .004); } },
+    boost() { if (!pronta()) return; const t = ctx.currentTime; [392, 523, 659, 784].forEach((f, i) => pip(busFx, t + i * .07, f, f, .16, .09, 'triangle', .005)); pip(busFx, t + .3, 784, 1568, .3, .06, 'triangle', .01); sopro(busFx, t, B.rosa, .5, 600, 3000, 1, .05, 'bandpass', .05); },
+    nivel() { if (!pronta()) return; const t = ctx.currentTime; [523, 659, 784, 1046].forEach((f, i) => { pip(busFx, t + i * .09, f, f, .5, .12, 'sine', .004); pip(busFx, t + i * .09, f * 2.76, f * 2.76, .25, .035, 'sine', .004); }); },
+    warpIn() { if (!pronta()) return; const t = ctx.currentTime; sopro(busExt, t, B.rosa, 1, 300, 5200, 1.2, .35, 'bandpass', .5); pip(busExt, t, 60, 220, .9, .22, 'sawtooth', .3); pip(busExt, t + .75, 70, 28, 1.2, .5, 'sine', .01); sopro(busExt, t + .75, B.marrom, 1, 600, 80, .5, .5, 'lowpass', .01); pip(busCab, t + .75, 60, 26, 1.3, .3, 'sine', .01); },
+    // emissor da bolha encaixando no casco: "clunk" metálico curto (cab: ouvido de dentro da nave)
+    encaixe(v = 1, cab) { if (!pronta()) return; const t = ctx.currentTime, bus = cab ? busCab : busExt; pip(bus, t, 190, 85, .09, .1 * v, 'square', .002); pip(bus, t, 1300, 900, .04, .035 * v, 'sine', .001); sopro(bus, t, B.branco, .05, 2600, 1800, 3, .04 * v, 'bandpass', .002); },
+    // outra nave entrando/saindo da dobra ao longe: estrondo grave (o som chega depois da luz)
+    dobraLonge(dist, chegada) { if (!pronta()) return; const t = ctx.currentTime, v = clamp(1 - dist / 7000, .06, 1); pip(busExt, t, chegada ? 90 : 70, 28, 1.3, .3 * v, 'sine', .01); sopro(busExt, t, B.marrom, 1.1, 600, 70, .6, .4 * v, 'lowpass', .01); sopro(busExt, t, B.rosa, .8, chegada ? 4000 : 700, chegada ? 300 : 3500, 1.4, .12 * v, 'bandpass', .03); },
+    // nave em dobra passando perto: zumbido rápido que sobe e desce (efeito "carro passando")
+    passagem(k) { if (!pronta()) return; const t = ctx.currentTime, v = clamp(k, .05, 1); sopro(busExt, t, B.rosa, .35, 500, 2600, 1.6, .18 * v, 'bandpass', .25); sopro(busExt, t + .3, B.rosa, .5, 2600, 300, 1.6, .18 * v, 'bandpass', .01); pip(busExt, t + .25, 120, 45, .5, .12 * v, 'sawtooth', .02); },
+    warpOut() { if (!pronta()) return; const t = ctx.currentTime; sopro(busExt, t, B.rosa, 1.1, 5200, 260, 1.2, .3, 'bandpass', .02); pip(busExt, t, 220, 55, 1, .2, 'sawtooth', .02); pip(busExt, t + .05, 50, 26, 1.1, .35, 'sine', .01); pip(busCab, t + .05, 50, 24, 1.2, .26, 'sine', .01); },
+    // ---- viagem de portal (cena cinematográfica): subida de energia na aproximação, abertura, travessia, saída e fecho
+    portalSobe(dur) { if (!pronta()) return; const t = ctx.currentTime; sopro(busExt, t, B.rosa, dur, 160, 3400, 1.3, .22, 'bandpass', dur * .7); pip(busExt, t, 48, 170, dur, .16, 'sawtooth', dur * .8); pip(busCab, t, 60, 220, dur, .1, 'sine', dur * .8); },
+    portalAbre(e = 0) { if (!pronta()) return; const t = ctx.currentTime, f = [392, 330, 440, 294][e % 4]; sopro(busExt, t, B.rosa, .9, 400, 5200, 1.6, .28, 'bandpass', .05); pip(busExt, t, f * .5, f * 2, .7, .2, 'sine', .02);
+      for (let k = 0; k < 4; k++) pip(busExt, t + .08 * k + .05, f * Math.pow(2, k / 3), f * Math.pow(2, k / 3) * 1.01, .5, .1, 'triangle', .01); pip(busExt, t, 55, 30, .8, .3, 'sine', .01); },
+    portalCruza() { if (!pronta()) return; const t = ctx.currentTime; sopro(busExt, t, B.rosa, 1.3, 7000, 140, 1.1, .38, 'bandpass', .02); pip(busExt, t, 180, 40, 1.2, .3, 'sawtooth', .01); pip(busExt, t + .02, 42, 24, 1.6, .5, 'sine', .005); pip(busCab, t, 60, 26, 1.4, .3, 'sine', .005);
+      [523, 659, 784].forEach((f, k) => pip(busExt, t + .12 + k * .05, f, f * 1.5, .9, .07, 'sine', .02)); },
+    portalSai(e = 0) { if (!pronta()) return; const t = ctx.currentTime; sopro(busExt, t, B.branco, .5, 6000, 900, 1.2, .32, 'bandpass', .003); sopro(busExt, t + .05, B.rosa, 1.2, 600, 4200, 1.3, .26, 'bandpass', .3);
+      pip(busExt, t, 90, 30, .8, .4, 'sine', .004); pip(busExt, t + .1, 330 + e * 40, 1320 + e * 80, .9, .12, 'triangle', .02); for (let k = 0; k < 5; k++) pip(busExt, t + .15 + k * .06, rnd(1400, 3200), rnd(900, 2000), .25, .05, 'sine', .004); },
+    portalFecha() { if (!pronta()) return; const t = ctx.currentTime; pip(busExt, t, 700, 80, .45, .16, 'sine', .005); sopro(busExt, t, B.rosa, .4, 3200, 300, 1.2, .14, 'bandpass', .01); },
+    tick() { if (!pronta()) return; bip(700, .05, .03, busFx, 0, 'sine'); },
+    pedra(v = .5) { if (!pronta()) return; const t = ctx.currentTime; tink(v * .8); pip(busExt, t, rnd(900, 1600), rnd(400, 700), .05, .05 * v, 'sine', .001); sopro(busExt, t, B.branco, .02, 3000, 0, 1.2, .06 * v, 'bandpass', .001); }, // pedrinha batendo no casco (cinturões)
+    bate() { if (!pronta()) return; const t = ctx.currentTime; pip(busExt, t, 150, 34, .35, .3, 'sine', .003); pip(busCab, t, 120, 30, .4, .3, 'sine', .003); sopro(busExt, t, B.branco, .12, 2200, 700, 1.1, .22, 'bandpass', .002); sopro(busExt, t, B.marrom, .4, 500, 90, .5, .35, 'lowpass', .004);
+      if (fp) { chacoalhar(1); setTimeout(() => rangido(1), 70); setTimeout(() => rangido(.7), 330); } },
+    falha() { if (!pronta()) return; const t = ctx.currentTime; pip(busFx, t, 440, 55, 1, .14, 'sawtooth', .01); pip(busFx, t + .15, 330, 40, 1.1, .1, 'sawtooth', .01); pip(busExt, t, 80, 26, 1.4, .35, 'sine', .01); [0, .3, .6].forEach(k => bip(880, .14, .06, busFx, k, 'triangle')); },
+    trovão: trovao,
+    // ---- fenômenos espaciais (procedurais)
+    wormhole(fase) { if (!pronta()) return; const t = ctx.currentTime;
+      if (fase === 'surge') { sopro(busExt, t, B.rosa, 1.6, 260, 620, 6, .05, 'bandpass', .4); pip(busFx, t, 180, 360, 1.2, .05, 'triangle', .5); }
+      else if (fase === 'entra') { // varredura de filtro subindo e estalo no corte
+        sopro(busExt, t, B.rosa, .5, 180, 7200, 3.2, .34, 'bandpass', .3); pip(busExt, t, 55, 640, .5, .2, 'sawtooth', .3);
+        sopro(busFx, t + .5, B.branco, .09, 5200, 900, 1.1, .3, 'bandpass', .001); pip(busExt, t + .5, 120, 30, .35, .3, 'sine', .002); }
+      else { sopro(busExt, t, B.rosa, .9, 7000, 220, 2.4, .26, 'bandpass', .01); pip(busExt, t, 900, 70, .8, .14, 'sawtooth', .01); } },
+    estilingue() { if (!pronta()) return; const t = ctx.currentTime; sopro(busExt, t, B.rosa, .9, 400, 3200, 1.6, .2, 'bandpass', .12); pip(busExt, t, 90, 240, .7, .1, 'sawtooth', .2); },
+    radioRuido(f = 1) { if (!pronta() || !R.on) return; sopro(busRadio, ctx.currentTime, B.rosa, .3 + .25 * f, 3400, 700, .6, .1 * Math.min(1.4, f), 'bandpass', .004); },
+    cosmico(tipo) { if (!pronta()) return; const t = ctx.currentTime;
+      if (tipo === 'tempestade') { sopro(busExt, t, B.marrom, 2.2, 140, 50, .8, .3, 'lowpass', .6); pip(busExt, t, 70, 40, 2, .16, 'sine', .5); }
+      else if (tipo === 'flash') { pip(busExt, t, 300, 38, .6, .22, 'sine', .005); sopro(busFx, t, B.branco, .15, 3000, 400, 1, .12, 'bandpass', .004); }
+      else sopro(busFx, t, B.branco, .35, 6000, 1800, 2, .07, 'bandpass', .02, (Math.random() * 2 - 1) * .8); },
+    // ---- rádio
+    radioLigar(v) { R.on = v === undefined ? !R.on : !!v; salvaRadio(); R.mostrarT = 4; if (pronta()) { pulsoEstatico(true); } return R.on; },
+    radioProcurar(dir) { const e = vizinha(dir); R.modo = 'manual'; R.alvo = e.lf; R.mostrarT = 4; if (pronta()) pulsoEstatico(false); return e; },
+    radioSintonia(dir) { R.dir = dir; if (dir) { R.modo = 'manual'; R.alvo = null; R.seg = 0; R.mostrarT = 4; if (pronta()) pulsoEstatico(true); } else { let n = null, dm = 9; for (const e of ESTACOES) { const a = Math.abs(R.lf - e.lf); if (a < dm) { dm = a; n = e; } } if (n && dm < SIG * 3) R.alvo = n.lf; } },
+    radioAuto() { R.modo = 'auto'; R.alvo = null; R.dir = 0; R.mostrarT = 4; if (pronta()) pulsoEstatico(false); },
+    radioIr(id) { const e = POR_ID[id]; if (!e) return; R.modo = 'manual'; R.alvo = null; R.dir = 0; R.lf = e.lf; R.mostrarT = 4; },
+    aoSintonizar(fn) { R.aoTravar = fn; },
+    radioInfo() { const e = R.travaId ? POR_ID[R.travaId] : null; return { on: R.on, auto: R.modo === 'auto', kHz: Math.exp(R.lf), txt: fmtF(Math.exp(R.lf)), lf: R.lf, lfMin: LF_MIN, lfMax: LF_MAX, nome: e ? e.nome : '', trava: R.trava, estacoes: ESTACOES, mostrar: R.mostrarT > 0 }; },
+    micro() { if (!pronto) return; const t = ctx.currentTime + .002; tink(1); pip(busCab, t, 150, 60, .14, .09, 'sine', .002); sopro(busCab, t, B.branco, .05, 3000, 0, .8, .06, 'highpass', .001); }, // micrometeoroide no casco
+    sintonia() { return true; },
+    perfilDe,
+  });
+  return api;
+})();
+
+return AudioFX;
+}
+export function criaRiscos(THREE, Cena, Utils, CENTRO) {
+const scene = Cena.scene;
+const NMET = Cena.lite ? 10 : 18, metPos = new Float64Array(NMET * 6), metCor = new Float64Array(NMET * 6), mets = [];
+  const gMet = new THREE.BufferGeometry();
+  gMet.setAttribute('position', new THREE.BufferAttribute(metPos, 3)); gMet.setAttribute('color', new THREE.BufferAttribute(metCor, 3));
+  const meteoros = new THREE.LineSegments(gMet, new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
+  meteoros.frustumCulled = false; scene.add(meteoros);
+  for (let i = 0; i < NMET; i++) mets.push({ p: new THREE.Vector3(), v: new THREE.Vector3(), vida: 0, dur: 1, L: 1, r: 1, g: 1, b: 1 });
+  const metSt = { prox: 2 };
+  const _mUp = new THREE.Vector3(), _mA = new THREE.Vector3(), _mB = new THREE.Vector3();
+  function lancarMeteoro(m, cp, naTerra) {
+    if (naTerra) { // alto no céu, quase na horizontal, caindo de leve
+      _mUp.copy(cp).sub(CENTRO).normalize();
+      _mA.set(Math.random() - .5, Math.random() - .5, Math.random() - .5).addScaledVector(_mUp, -_mA.dot(_mUp)).normalize();
+      _mB.crossVectors(_mUp, _mA);
+      m.p.copy(cp).addScaledVector(_mUp, 1500 + Math.random() * 2500).addScaledVector(_mA, (Math.random() - .5) * 5000).addScaledVector(_mB, (Math.random() - .5) * 5000);
+      m.v.copy(_mA).multiplyScalar(-1).addScaledVector(_mB, (Math.random() - .5) * .6).addScaledVector(_mUp, -.35).normalize().multiplyScalar(2500 + Math.random() * 2500);
+      m.r = 1; m.g = .9; m.b = .75;
+    } else { // no espaço: passa pela vizinhança da nave
+      _mA.set(Math.random() - .5, Math.random() - .5, Math.random() - .5).normalize();
+      m.p.copy(cp).addScaledVector(_mA, 700 + Math.random() * 2600);
+      _mB.set(Math.random() - .5, Math.random() - .5, Math.random() - .5).multiplyScalar(1200).add(cp).sub(m.p).normalize();
+      m.v.copy(_mB).multiplyScalar(900 + Math.random() * 1600);
+      const quente = Math.random() < .4; m.r = 1; m.g = quente ? .7 : .92; m.b = quente ? .45 : 1;
+    }
+    m.dur = m.vida = .8 + Math.random() * 1.4; m.L = .07 + Math.random() * .05;
+  }
+  function atualizarMeteoros(dt, cp, vis) {
+    const naTerra = cp.distanceTo(CENTRO) < Config.terraR * 2.2;
+    metSt.prox -= dt;
+    if (metSt.prox <= 0 && vis > .05) {
+      const m = mets.find(x => x.vida <= 0); if (m) lancarMeteoro(m, cp, naTerra);
+      metSt.prox = 1.2 + Math.random() * 2.8;
+    }
+    let algum = false;
+    for (let i = 0; i < NMET; i++) {
+      const m = mets[i], j = i * 6;
+      if (m.vida > 0) {
+        m.vida -= dt; m.p.addScaledVector(m.v, dt);
+        const f = Math.sin(Math.PI * Utils.clamp(1 - m.vida / m.dur, 0, 1)) * vis; // acende, brilha e some
+        metPos[j] = m.p.x; metPos[j + 1] = m.p.y; metPos[j + 2] = m.p.z;
+        metPos[j + 3] = m.p.x - m.v.x * m.L; metPos[j + 4] = m.p.y - m.v.y * m.L; metPos[j + 5] = m.p.z - m.v.z * m.L;
+        metCor[j] = m.r * f; metCor[j + 1] = m.g * f; metCor[j + 2] = m.b * f; metCor[j + 3] = metCor[j + 4] = metCor[j + 5] = 0;
+        algum = true;
+      } else { metCor[j] = metCor[j + 1] = metCor[j + 2] = 0; metPos[j] = metPos[j + 3] = cp.x; metPos[j + 1] = metPos[j + 4] = cp.y; metPos[j + 2] = metPos[j + 5] = cp.z; }
+    }
+    meteoros.visible = algum;
+    if (algum) gMet.attributes.position.needsUpdate = gMet.attributes.color.needsUpdate = true;
+  }
+const NST = 260, sPos = new Float64Array(NST * 6), sOx = new Float64Array(NST), sOy = new Float64Array(NST), sD = new Float64Array(NST);
+  for (let i = 0; i < NST; i++) {
+    const a = Math.random() * 6.283, r = 120 + Math.random() * 260;
+    sOx[i] = Math.cos(a) * r; sOy[i] = Math.sin(a) * r; sD[i] = 100 + Math.random() * 1400;
+  }
+  const gStreak = new THREE.BufferGeometry();
+  gStreak.setAttribute('position', new THREE.BufferAttribute(sPos, 3));
+  const streaks = new THREE.LineSegments(gStreak, new THREE.LineBasicMaterial({ color: 0xd6e9ff, transparent: true, opacity: .5, fog: false }));
+  streaks.frustumCulled = false; streaks.visible = false; scene.add(streaks);
+  const _u = new THREE.Vector3(), _v = new THREE.Vector3(), _up = new THREE.Vector3(0, 1, 0), _p = new THREE.Vector3();
+  function atualizarStreaks(cp, dir, dt, frac) {
+    _u.crossVectors(dir, _up);
+    if (_u.lengthSq() < 1e-4) _u.set(1, 0, 0); else _u.normalize();
+    _v.crossVectors(dir, _u);
+    const len = 40 + 220 * frac; // quanto mais rápido, mais dilatado
+    for (let i = 0; i < NST; i++) {
+      sD[i] -= 48000 * dt * (.6 + .8 * frac); // riscos na velocidade visual (a dobra real é muito mais rápida)
+      if (sD[i] < 60) { sD[i] = 1500; const a = Math.random() * 6.283, r = 120 + Math.random() * 260; sOx[i] = Math.cos(a) * r; sOy[i] = Math.sin(a) * r; }
+      _p.copy(cp).addScaledVector(dir, sD[i]).addScaledVector(_u, sOx[i]).addScaledVector(_v, sOy[i]);
+      const j = i * 6;
+      sPos[j] = _p.x; sPos[j + 1] = _p.y; sPos[j + 2] = _p.z;
+      sPos[j + 3] = _p.x - dir.x * len; sPos[j + 4] = _p.y - dir.y * len; sPos[j + 5] = _p.z - dir.z * len;
+    }
+    gStreak.attributes.position.needsUpdate = true;
+  }
+
+return { streaks, atualizarStreaks, atualizarMeteoros };
+}
+export const REL_VS = "\nuniform float uRelB;uniform vec3 uRelV;varying float vRelD;\nvec3 relV(vec3 mv){vRelD=1.;float b=uRelB;if(b<1e-4)return mv;vec3 n=uRelV;float R=length(mv);if(R<1e-6)return mv;\nvec3 d=mv/R;float c=dot(d,n);vec3 t=d-n*c;float lt=length(t);t=lt>1e-6?t/lt:vec3(0.);float c2=(c+b)/(1.+b*c);\nvRelD=(1.+b*c)*inversesqrt(1.-b*b);return (n*c2+t*sqrt(max(0.,1.-c2*c2)))*R;}\n", REL_FS = "\nuniform float uRelB;varying float vRelD;\nvec3 relCor(vec3 col){if(uRelB<1e-4)return col;float l=log2(max(vRelD,1e-3));\nvec3 az=vec3(.4,.62,1.),vi=vec3(.68,.42,1.),vm=vec3(1.,.36,.14);\nvec3 k=l>0.?mix(mix(vec3(1.),az,clamp(l*1.3,0.,1.)),vi,clamp(l-1.,0.,1.)):mix(vec3(1.),vm,clamp(-l*1.3,0.,1.));\nvec3 c=col*k;float m=max(c.r,max(c.g,c.b));return c*min(pow(vRelD,3.),1./max(m,1e-3));}\n";

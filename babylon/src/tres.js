@@ -1,12 +1,12 @@
 // Adaptador Three → Babylon. O código original monta geometrias e materiais com o Three (só matemática/geometria, na CPU);
 // aqui elas viram malhas e ShaderMaterials do Babylon. O GLSL é o mesmo: só os nomes das matrizes e as declarações mudam.
 import { Vector3, Vector2, Color, Quaternion, Matrix4, Euler, Object3D, Group, Mesh, InstancedMesh, BufferGeometry, BufferAttribute, Float32BufferAttribute, InstancedBufferAttribute,
-  SphereGeometry, PlaneGeometry, CylinderGeometry, ConeGeometry, BoxGeometry, IcosahedronGeometry, DodecahedronGeometry, ShaderMaterial, UniformsUtils, BackSide, FrontSide, DoubleSide, AdditiveBlending, NormalBlending, DynamicDrawUsage, TorusGeometry, LatheGeometry, MeshBasicMaterial, LineBasicMaterial, PointsMaterial, LineSegments, Points, ColorManagement } from 'three';
-import { Mesh as BMesh, VertexData, ShaderMaterial as BShader, Effect, Constants, Material } from '@babylonjs/core';
+  SphereGeometry, PlaneGeometry, CylinderGeometry, ConeGeometry, BoxGeometry, IcosahedronGeometry, DodecahedronGeometry, ShaderMaterial, UniformsUtils, BackSide, FrontSide, DoubleSide, AdditiveBlending, NormalBlending, DynamicDrawUsage, TorusGeometry, LatheGeometry, MeshBasicMaterial, LineBasicMaterial, PointsMaterial, LineSegments, Points, Sprite, SpriteMaterial, CanvasTexture, MeshStandardMaterial, MeshLambertMaterial, ColorManagement } from 'three';
+import { Mesh as BMesh, VertexData, ShaderMaterial as BShader, Effect, Constants, Material, DynamicTexture } from '@babylonjs/core';
 
 ColorManagement.enabled = false; // igual ao original: cores sem conversão sRGB
 export const THREE = { Vector3, Vector2, Color, Quaternion, Matrix4, Euler, Object3D, Group, Mesh, InstancedMesh, BufferGeometry, BufferAttribute, Float32BufferAttribute, InstancedBufferAttribute, SphereGeometry, PlaneGeometry,
-  CylinderGeometry, ConeGeometry, BoxGeometry, IcosahedronGeometry, DodecahedronGeometry, ShaderMaterial, UniformsUtils, BackSide, FrontSide, DoubleSide, AdditiveBlending, NormalBlending, DynamicDrawUsage, TorusGeometry, LatheGeometry, MeshBasicMaterial, LineBasicMaterial, PointsMaterial, LineSegments, Points,
+  CylinderGeometry, ConeGeometry, BoxGeometry, IcosahedronGeometry, DodecahedronGeometry, ShaderMaterial, UniformsUtils, BackSide, FrontSide, DoubleSide, AdditiveBlending, NormalBlending, DynamicDrawUsage, TorusGeometry, LatheGeometry, MeshBasicMaterial, LineBasicMaterial, PointsMaterial, LineSegments, Points, Sprite, SpriteMaterial, CanvasTexture, MeshStandardMaterial, MeshLambertMaterial,
   UniformsLib: { fog: { fogNear: { value: 1 }, fogFar: { value: 2000 }, fogColor: { value: new Color(1, 1, 1) } } } };
 
 // uma declaração por linha (o Babylon processa linha a linha, no WebGL2 e no WebGPU) e sem comentários
@@ -16,7 +16,8 @@ const incl = s => { for (const k in NEVOA) s = s.split(k).join(NEVOA[k]); return
 const TROCAS = [[/\bmodelViewMatrix\b/g, '(view*world)'], [/\bmodelMatrix\b/g, 'world'], [/\bviewMatrix\b/g, 'view'], [/\bprojectionMatrix\b/g, 'projection'], [/\bnormalMatrix\b/g, 'mat3(view*world)'], [/\bcameraPosition\b/g, 'uCamP'], [/\binstanceMatrix\b/g, 'mat4(world0,world1,world2,world3)']];
 const troca = s => TROCAS.reduce((x, [a, b]) => x.replace(a, b), s);
 
-const TAM = { float: 1, vec2: 2, vec3: 3, vec4: 4 };
+const texs = new Map(); // textura de canvas do Three → Babylon
+const textura = (scene, t) => { let b = texs.get(t); if (!b) { b = new DynamicTexture('tx', t.image, scene, false); b.hasAlpha = true; b.update(false); texs.set(t, b); } return b; };
 let n = 0;
 // mat: ShaderMaterial do Three. ajuste(vs, fs) permite pequenas trocas no texto. Os uniforms são lidos do objeto original a cada desenho.
 export function converteMaterial(scene, mat, { inst = false, ajuste, extras = {}, extrasDecl = '' } = {}) {
@@ -28,14 +29,15 @@ export function converteMaterial(scene, mat, { inst = false, ajuste, extras = {}
   if (inst) for (let i = 0; i < 4; i++) decl += `attribute vec4 world${i};\n`;
   Effect.ShadersStore[nome + 'VertexShader'] = 'precision highp float;\n' + decl + base(vs) + normaliza(extrasDecl) + vs;
   Effect.ShadersStore[nome + 'FragmentShader'] = 'precision highp float;\n' + base(fs) + fs;
-  const U = Object.assign({}, mat.uniforms, extras), add = mat.blending === AdditiveBlending;
+  const U = Object.assign({}, mat.uniforms, extras), sam = Object.keys(U).filter(k => U[k].value && U[k].value.isTexture), add = mat.blending === AdditiveBlending;
   const alfa = add || (mat.transparent && !mat.userData.opaco);
-  const m = new BShader(nome, scene, nome, { attributes: at, uniforms: ['world', 'view', 'projection', 'uCamP', ...Object.keys(U)], needAlphaBlending: alfa });
+  const m = new BShader(nome, scene, nome, { attributes: at, uniforms: ['world', 'view', 'projection', 'uCamP', ...Object.keys(U).filter(k => !sam.includes(k))], samplers: sam, needAlphaBlending: alfa });
+  for (const k of sam) { m.setTexture(k, textura(scene, U[k].value)); delete U[k]; }
   if (add) m.alphaMode = Constants.ALPHA_ADD; if (!mat.depthWrite) m.disableDepthWrite = true;
   if (mat.side === DoubleSide) m.backFaceCulling = false; else { m.backFaceCulling = true; m.cullBackFaces = mat.side !== BackSide; }
   m.onBindObservable.add(() => {
     const e = m.getEffect(); if (!e) return; const c = scene.activeCamera.globalPosition; e.setFloat3('uCamP', c.x, c.y, c.z);
-    for (const k in U) { const v = U[k].value; if (typeof v === 'number') e.setFloat(k, v); else if (v.isColor) e.setFloat3(k, v.r, v.g, v.b); else if (v.isVector3 || v.z !== undefined) e.setFloat3(k, v.x, v.y, v.z); }
+    for (const k in U) { const v = U[k].value; if (typeof v === 'number') e.setFloat(k, v); else if (v.isColor) e.setFloat3(k, v.r, v.g, v.b); else if (Array.isArray(v)) { const f = v._f || (v._f = new Float32Array(v.length * 3)); v.forEach((p, i) => { f[i * 3] = p.x; f[i * 3 + 1] = p.y; f[i * 3 + 2] = p.z; }); e.setArray3(k, f); } else if (v.isVector3 || v.z !== undefined) e.setFloat3(k, v.x, v.y, v.z); }
   });
   m.U = U; return m;
 }
@@ -61,4 +63,3 @@ export function converteLinhas(scene, ls, nome) {
   m.material = converteMaterial(scene, mat); m.material.fillMode = Material.LineListDrawMode; m.renderingGroupId = 1; m.isPickable = false; m.alwaysSelectAsActiveMesh = true; m.alphaIndex = 30;
   m.sincronizar = () => { m.setEnabled(ls.visible); if (ls.visible) { m.updateVerticesData('position', pos); const r = geo.drawRange; m.subMeshes[0].indexCount = Math.min(pos.length / 3, r.count === Infinity ? 1e9 : r.count); } }; return m;
 }
-void TAM;

@@ -2,7 +2,7 @@
 // Kuiper (com colisão), estação espacial e satélites. Poeira e clima usam o código original; cinturões usam as mesmas regras de sorteio.
 import { Mesh, MeshBuilder, VertexData, StandardMaterial, Color3, Vector3, TransformNode, Quaternion } from '@babylonjs/core';
 import { THREE, converteMaterial, converteInstancias, converteLinhas } from './tres.js';
-import { Utils, Config, criaPoeira, criaClima } from './orig.gen.js';
+import { Utils, Config, criaPoeira, criaClima, REL_VS, REL_FS } from './orig.gen.js';
 import { C } from './config.js';
 const { clamp, suave, lerp } = Utils, UA = C.UA;
 
@@ -14,13 +14,13 @@ export function criarEntorno(scene, NIVEL, alvos, SOL, terra) {
     const n = P.length / 3, pos = new Float32Array(n * 12), cor = new Float32Array(n * 12), can = new Float32Array(n * 8), ix = new Uint32Array(n * 6), Q = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
     for (let i = 0; i < n; i++) { for (let k = 0; k < 4; k++) { const j = i * 4 + k; for (let a = 0; a < 3; a++) { pos[j * 3 + a] = P[i * 3 + a]; cor[j * 3 + a] = cores ? cores[i * 3 + a] : 1; } can[j * 2] = Q[k][0]; can[j * 2 + 1] = Q[k][1]; } ix.set([i * 4, i * 4 + 1, i * 4 + 2, i * 4, i * 4 + 2, i * 4 + 3], i * 6); }
     const m = marca(new Mesh('pontos', scene)), vd = new VertexData(); vd.positions = pos; vd.indices = ix; vd.applyToMesh(m, true); m.setVerticesData('aC', cor, false, 3); m.setVerticesData('aQ', can, false, 2);
-    const u = { uPx: { value: 1 }, uAsp: { value: 1 }, uO: { value: 1 }, uCin: { value: 0 }, uT: { value: 0 } };
-    m.material = converteMaterial(scene, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: u, vertexShader: `uniform float uPx,uAsp,uCin,uT;attribute vec3 aC;attribute vec2 aQ;varying vec3 vC;
-void main(){vec4 p=projectionMatrix*modelViewMatrix*vec4(position,1.);p.xy+=aQ*vec2(uPx/uAsp,uPx)*${atenua ? '1.' : 'p.w'};float h=fract(sin(dot(position,vec3(12.9898,78.233,37.719)))*43758.5453);vC=aC*(1.-uCin*.45*(.5+.5*sin(uT*(5.+h*9.)+h*60.)));gl_Position=p;}`,
-      fragmentShader: 'uniform float uO;varying vec3 vC;void main(){gl_FragColor=vec4(vC,uO);}' }));
+    const u = { uPx: { value: 1 }, uAsp: { value: 1 }, uO: { value: 1 }, uCin: { value: 0 }, uT: { value: 0 }, uRelB: atenua ? { value: 0 } : REL.b, uRelV: REL.v };
+    m.material = converteMaterial(scene, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: u, vertexShader: REL_VS + `uniform float uPx,uAsp,uCin,uT;attribute vec3 aC;attribute vec2 aQ;varying vec3 vC;
+void main(){vec4 mv=modelViewMatrix*vec4(position,1.);mv.xyz=relV(mv.xyz);vec4 p=projectionMatrix*mv;p.xy+=aQ*vec2(uPx/uAsp,uPx)*${atenua ? '1.' : 'p.w'};float h=fract(sin(dot(position,vec3(12.9898,78.233,37.719)))*43758.5453);vC=aC*(1.-uCin*.45*(.5+.5*sin(uT*(5.+h*9.)+h*60.)));gl_Position=p;}`,
+      fragmentShader: REL_FS + 'uniform float uO;varying vec3 vC;void main(){gl_FragColor=vec4(relCor(vC),uO);}' }));
     return { m, u, pos, P, n, quadro(op, cin, t) { const h = motor.getRenderHeight(), cssH = motor.getRenderingCanvas().clientHeight || h; u.uPx.value = atenua ? tam : tam / cssH; u.uAsp.value = motor.getRenderWidth() / h; u.uO.value = op; u.uCin.value = cin; u.uT.value = t; m.setEnabled(op > .01); } };
   }
-  const camadas = [];
+  const camadas = [], REL = { b: { value: 0 }, v: { value: new THREE.Vector3(0, 0, 1) } };
   function estrelas(qtd, tam, b0, b1, faixa) {
     const pos = new Float32Array(qtd * 3), cor = new Float32Array(qtd * 3), nl = Math.hypot(.32, 1, .28), nx = .32 / nl, ny = 1 / nl, nz = .28 / nl;
     for (let i = 0; i < qtd; i++) {
@@ -81,9 +81,9 @@ void main(){vec4 p=projectionMatrix*modelViewMatrix*vec4(position,1.);p.xy+=aQ*v
   const orb = (e, x) => { const n = new Vector3(...e).normalize(), a = Vector3.Cross(n, new Vector3(1, 0, 0)).normalize(), b = Vector3.Cross(n, a); return { a, b, ...x, p: (ang, r) => ({ x: (a.x * Math.cos(ang) + b.x * Math.sin(ang)) * r, y: (a.y * Math.cos(ang) + b.y * Math.sin(ang)) * r, z: (a.z * Math.cos(ang) + b.z * Math.sin(ang)) * r }) }; };
   const oEst = orb([.35, 1, .1], { r: 3480, ang: 2.1, vel: .038 }), aEst = { nome: 'Estação espacial', deep: true, tipo: -3, area: true, perto: 6e5, R: 60, Rv: 1, mesh: est, p: { x: 0, y: 0, z: 0 }, cor: '#e8f4ff' }; alvos.push(aEst);
   const sats = Array.from({ length: cru ? 8 : 22 }, (_, k) => { const no = new TransformNode('sat', scene), alto = k % 3 === 2; junta(caixa(1.6, 1.6, 2.6), mt[4], 0, 0, 0, 0, 0, no); for (const s of [1, -1]) junta(caixa(3.4, .08, 1.5), mt[5], 2.6 * s, 0, 0, 0, 0, no); return orb([Math.random() - .5, 3, Math.random() - .5], { no, r: alto ? 7200 + Math.random() * 1800 : 3500 + Math.random() * 600, ang: Math.random() * 6.283, vel: alto ? .012 : .035 + Math.random() * .015 }); });
-  const st = { chuva: 0, neve: 0, clima: 0, clarao: 0, batida: false };
+  const st = { chuva: 0, neve: 0, clima: 0, clarao: 0 };
   return {
-    st, campos, set tempo(v) { climaT = v; prox = 1e9; },
+    st, campos, REL, set tempo(v) { climaT = v; prox = 1e9; },
     // antes de posicionar os corpos: órbitas da estação e os pontos dos cinturões
     orbitas(dt, pos) { oEst.ang += oEst.vel * dt; const p = oEst.p(oEst.ang, oEst.r); aEst.p.x = terra.p.x + p.x; aEst.p.y = terra.p.y + p.y; aEst.p.z = terra.p.z + p.z; est.lookAt(est.position.add(new Vector3(-p.x, -p.y, -p.z)), 0, Math.PI / 2); void pos; },
     atualizar(dt, t, pos, ceu, terraPerto, alt, hiper, up) {
@@ -100,8 +100,8 @@ void main(){vec4 p=projectionMatrix*modelViewMatrix*vec4(position,1.);p.xy+=aQ*v
       if (st.clima > .5) { proxRaio -= dt; if (proxRaio <= 0) { proxRaio = 4 + Math.random() * 9; clarao = 1; raioT = .14; const f = scene.activeCamera.getForwardRay().direction, b = f.subtract(upB.scale(Vector3.Dot(f, upB))).normalize().scale(300 + Math.random() * 300), s = Vector3.Cross(upB, b).normalize(), p = b.add(s.scale((Math.random() - .5) * 400)), pts = []; for (let i = 0; i < 12; i++) { pts.push(p.add(upB.scale(260 - i * 34))); p.addInPlace(s.scale((Math.random() - .5) * 34)); } MeshBuilder.CreateLines('raio', { points: pts, instance: raio }); } }
       raioT -= dt; raio.setEnabled(raioT > 0); clarao = Math.max(0, clarao - dt * 3); st.clarao = clarao;
       // cinturões e satélites
-      const sx = SOL.p.x - pos.x, sy = SOL.p.y - pos.y, sz = SOL.p.z - pos.z, sl = Math.hypot(sx, sy, sz); solU.value.set(sx / sl, sy / sl, sz / sl); st.batida = false;
-      for (const c of campos) { campoQuadro(c, pos, Math.max(1 - ceu.dia, ceu.espacial) * (sl < 9 * UA ? 1 : 0)); if (!hiper) for (let i = 0; i < c.n; i++) { const dx = pos.x - SOL.p.x - c.x[i], dy = pos.y - SOL.p.y - c.y[i], dz = pos.z - SOL.p.z - c.z[i], R = c.r[i] * 1.05 + 6, d = Math.hypot(dx, dy, dz); if (d < R) { const s = (R + 14) / (d || 1); pos.x += dx * (s - 1); pos.y += dy * (s - 1); pos.z += dz * (s - 1); st.batida = true; break; } } }
+      const sx = SOL.p.x - pos.x, sy = SOL.p.y - pos.y, sz = SOL.p.z - pos.z, sl = Math.hypot(sx, sy, sz); solU.value.set(sx / sl, sy / sl, sz / sl);
+      for (const c of campos) { campoQuadro(c, pos, Math.max(1 - ceu.dia, ceu.espacial) * (sl < 9 * UA ? 1 : 0)); }
       const tx = terra.p.x - pos.x, ty = terra.p.y - pos.y, tz = terra.p.z - pos.z, on = Math.hypot(tx, ty, tz) < 6e4;
       for (const s of sats) { s.no.setEnabled(on); if (!on) continue; s.ang += s.vel * dt; const p = s.p(s.ang, s.r); s.no.position.set(tx + p.x, ty + p.y, tz + p.z); }
     },

@@ -1,78 +1,32 @@
 <!DOCTYPE html>
-<html lang="pt-BR"><head><meta charset="utf-8">
-<meta http-equiv="Cache-Control" content="no-cache, must-revalidate"><meta http-equiv="Pragma" content="no-cache">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="theme-color" content="#060a1c">
-<meta name="description" content="Elytra Infinito — voe entre planetas e até o Sol, atravesse anéis de dificuldades diferentes e dispute com pilotos IA.">
-<meta property="og:title" content="Elytra Infinito"><meta property="og:description" content="Voe entre planetas, atravesse anéis e dispute com pilotos IA."><meta property="og:image" content="icons/icon-512.png">
-<link rel="icon" type="image/svg+xml" href="icons/icon.svg"><link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
-<link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><link rel="manifest" href="manifest.webmanifest">
-<title>Elytra Infinito</title>
-<link rel="stylesheet" href="css/style.css?v=145">
-</head><body>
-<div id="hud"><div id="hudL"><span class="n" id="n">0</span><span class="dim"> anéis</span><br><span class="dim">rec </span><span id="rec">0</span><br><span class="dim" id="prog"></span><br><span class="dim" id="zone">terra</span><span class="dim" id="sys"></span><br><span class="dim" id="mec"></span><div id="fx"></div></div><div id="hudR"><span class="n" id="sp">0</span> <span class="dim" id="un">m/s</span><br><span id="al">0</span><span class="dim"> m</span><br><span class="dim" id="dest"></span></div></div>
-<div id="tempo"></div>
-<div id="boost"></div>
-<div id="flash"></div>
-<div id="fogo"></div>
-<div id="ar"></div>
-<button id="b" class="tbtn" aria-label="foguete">▲</button>
-<div id="tc"><button id="bt" class="tbtn" aria-label="mirar alvo">⌖</button><button id="bportal" class="tbtn" aria-label="ações: portal">◎</button><button id="bp" class="tbtn" aria-label="piloto automático" title="Piloto automático (P)">✦</button><button id="bfoto" class="tbtn" aria-label="tirar foto" title="Foto em alta resolução (C)">📷</button><button id="bo" class="tbtn" aria-label="menu e opções">⚙</button></div>
-<div id="radioBtns"><button id="rOn" class="tbtn" aria-label="rádio liga/desliga">📻</button><button id="rPrev" class="tbtn" aria-label="estação anterior">◀</button><button id="rNext" class="tbtn" aria-label="próxima estação">▶</button><button id="rAuto" class="tbtn" aria-label="rádio automático">A</button></div>
-<div id="quick"><button id="bcDesk" class="tbtn" aria-label="alternar layout clean" title="Layout clean (H)">◉ <span>Clean</span></button><button id="bpDesk" class="tbtn" aria-label="piloto automático" title="Piloto automático (P)">✦ <span>Piloto auto</span></button><button id="bfotoDesk" class="tbtn" aria-label="tirar foto" title="Foto em alta resolução, sem HUD (C)">📷 <span>Foto</span></button></div>
-<div id="cfg" class="tbtn" style="display:none"><b>Opções</b>
-<label><input type="checkbox" id="cFp"> Primeira pessoa <small>(V)</small></label>
-<label><input type="checkbox" id="cSom" checked> Som ligado <small>(M)</small></label>
-<label><input type="checkbox" id="cVis" checked> Indicadores visuais <small>(sempre ligados)</small></label>
-<label class="so-cel"><input type="checkbox" id="cVib" checked> Vibração</label>
-<label><input type="checkbox" id="cDbg"> Depuração <small>(painel de diagnóstico: faça um print e envie)</small></label>
-<button id="cFecha" class="tbtn">fechar</button></div>
-<div id="pausa" style="display:none"><div class="pcx">
-<b class="pt">PAUSADO</b>
-<button id="pCont" class="tbtn pbig">▶ Continuar</button>
-<div class="psec">Gráficos</div>
-<div id="pGraf" class="pseg"><button class="tbtn" data-g="auto">Auto</button><button class="tbtn" data-g="ultra">Ultra</button><button class="tbtn" data-g="medio">Médio</button><button class="tbtn" data-g="desempenho">Desempenho</button><button class="tbtn" data-g="retro">Retrô</button></div>
-<small id="pGrafInfo" class="pinfo"></small>
-<div class="psec">Atalhos</div>
-<div id="pAtalhos" class="pseg"><button id="br" class="tbtn" aria-label="reiniciar">↺ <span>Reiniciar</span></button><button id="bv" class="tbtn" aria-label="primeira pessoa">👁 <span>1ª pessoa</span></button><button id="bs" class="tbtn" aria-label="som">🔊 <span>Som</span></button><button id="bf" class="tbtn" aria-label="tela cheia">⛶ <span>Tela cheia</span></button><button id="bc" class="tbtn" aria-label="alternar layout clean" title="Layout clean (H)">◉ <span>Clean</span></button></div>
-<button id="pOpc" class="tbtn pbtn">Mais opções</button>
-<small class="dim pc" style="text-align:center">Esc ou Enter continua</small>
-</div></div>
-<div id="splash"><img src="img/splash.webp" alt="Absocorp"></div>
-<div id="ov" role="button" aria-label="Toque para voar"></div>
-<script src="vendor/three.global.min.js?v=164"></script>
-<script src="js/config.js?v=145"></script>
-<script src="js/utils.js?v=145"></script>
-<script src="js/audio.js?v=145"></script>
-<script src="js/scene.js?v=145"></script>
-<script src="js/reflexo.js?v=145"></script>
-<script src="js/terrain.js?v=145"></script>
-<script src="js/particles.js?v=145"></script>
-<script src="js/weather.js?v=145"></script>
-<script src="js/planetas.js?v=145"></script>
-<script src="js/space.js?v=145"></script>
-<script src="js/paisagem.js?v=146"></script>
-<script src="js/cabine.js?v=145"></script>
-<script src="js/rings.js?v=145"></script>
-<script src="js/boosts.js?v=145"></script>
-<script src="js/cosmos.js?v=145"></script>
-<script src="js/bots.js?v=145"></script>
-<script src="js/alienigenas.js?v=145"></script>
-<script src="js/feedback.js?v=145"></script>
-<script src="js/fenomenos.js?v=145"></script>
-<script src="js/heroi.js?v=145"></script>
-<script src="js/intro.js?v=145"></script>
-<script src="js/poeira.js?v=145"></script>
-<script src="js/brilho.js?v=145"></script>
-<script src="js/bolha.js?v=145"></script>
-<script src="js/portal.js?v=145"></script>
-<script src="js/roda.js?v=145"></script>
-<script src="js/sensacoes.js?v=145"></script>
-<script src="js/detalhes.js?v=145"></script>
-<script src="js/profundo.js?v=145"></script>
-<script src="js/cristais.js?v=145"></script>
-<script src="js/debug.js?v=8"></script>
-<script src="js/game.js?v=151"></script>
-<script>(function(){var s=document.getElementById("splash");if(!s)return;var f=function(){if(s.parentNode)s.remove()};requestAnimationFrame(function(){requestAnimationFrame(function(){s.classList.add("go");setTimeout(function(){s.classList.add("sai");setTimeout(f,500)},1850)})});setTimeout(f,7000)})()</script>
-</body></html>
+<!-- GERADO por babylon/ferramentas/extrair.mjs a partir de babylon/index.html · a versão Three.js está em three.html -->
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Elyspace · Babylon.js </title>
+<meta name="theme-color" content="#000000"><meta name="mobile-web-app-capable" content="yes"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="babylon/dist/orig.css">
+<style>
+  html,body{margin:0;height:100%;background:#000;overflow:hidden;color:#fff;font:600 13px system-ui,sans-serif}
+  #c{position:fixed;inset:0;width:100%;height:100%;touch-action:none;outline:none}
+  #tc{z-index:4}#atalhos{display:none;gap:8px;justify-content:center;flex-wrap:wrap;margin:14px 0 0}#menu #atalhos button{font:600 13px system-ui;padding:8px 14px;background:#0b6a8855;color:#fff;border:1px solid #44ddff88}@media (pointer:coarse){#atalhos{display:flex}.tec{display:none}#tut{bottom:112px!important;white-space:normal!important;width:max-content;max-width:62vw;text-align:center}}#menu .tq{display:none}@media (pointer:coarse){#menu .tq{display:block}}@media (max-height:420px){#menu h1{font-size:24px}#menu .niv{margin:8px 0}}
+  #tut{position:fixed;bottom:84px;left:50%;transform:translateX(-50%);display:none;background:rgba(6,40,60,.8);border:1px solid #44ddff;border-radius:16px;padding:7px 14px;font-size:13px;pointer-events:none;z-index:4;white-space:nowrap}
+  #borda{position:fixed;inset:0;pointer-events:none;box-shadow:inset 0 0 90px 20px #f22;opacity:0}
+  #menu{position:fixed;inset:0;background:rgba(2,4,12,.82);display:none;align-items:center;justify-content:center;text-align:center;z-index:9}#menu h1{letter-spacing:8px;margin:0 0 4px;font-size:34px}
+  #menu .niv{margin:18px 0;display:flex;gap:8px;justify-content:center;align-items:center;flex-wrap:wrap}#menu .niv a{padding:6px 12px;border:1px solid #fff4;border-radius:14px;cursor:pointer}#menu .niv a.on{background:#44ddff33;border-color:#44ddff}
+  #menu button{font:700 18px system-ui;padding:10px 38px;border-radius:24px;border:0;background:#44ddff;color:#021;cursor:pointer}#menu p{max-width:420px;margin:10px auto}
+  #rank{position:fixed;right:calc(env(safe-area-inset-right,0px) + 10px);top:118px;font:600 12px/1.35 sans-serif;text-align:right;text-shadow:0 0 4px #000;pointer-events:none;background:rgba(6,12,28,.55);border:1px solid rgba(255,255,255,.12);border-radius:10px;padding:6px 8px;z-index:3}
+  .botl{position:fixed;left:0;top:0;font:700 11px sans-serif;text-shadow:0 0 4px #000;pointer-events:none;white-space:nowrap;z-index:2}
+  #quick{z-index:5}#quick button{cursor:pointer}#ar{width:auto;white-space:nowrap}#ar b{display:inline-block}
+  #feed{position:fixed;left:12px;font:600 11px/1.5 sans-serif;pointer-events:none;text-shadow:0 0 4px #000;z-index:3}
+  body[data-q=retro]{font-family:"Courier New",monospace}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="hud"><div id="hudL"><span class="n" id="n">0</span><span class="dim"> anéis</span><br><span class="dim">rec </span><span id="rec">0</span><br><span class="dim" id="prog"></span><br><span class="dim" id="zone"></span><br><span class="dim" id="mec"></span><div id="fx"></div></div><div id="hudR"><span class="n" id="v">0</span> <span class="dim" id="un">km/h</span><br><span id="a">0</span><span class="dim" id="au"> m</span><br><span class="dim" id="dest"></span></div></div><div id="tempo"></div><div id="boost"></div><div id="flash"></div><div id="fogo"></div><div id="ar"><b></b><span></span></div>
+<div id="quick"><button id="bcDesk" class="tbtn" title="Layout clean (H)">◉ <span>Clean</span></button><button id="bpDesk" class="tbtn" title="Piloto automático (G)">✦ <span>Piloto auto</span></button><button id="bfotoDesk" class="tbtn" title="Foto sem HUD (C)">📷 <span>Foto</span></button></div><button id="b" class="tbtn" aria-label="foguete">▲</button><div id="tc"><button id="bt" class="tbtn" aria-label="trocar alvo">⌖</button><button id="bp" class="tbtn" aria-label="piloto automático">✦</button><button id="bfoto" class="tbtn" aria-label="tirar foto">📷</button><button id="bo" class="tbtn" aria-label="pausa e opções">⚙</button></div><div id="borda"></div><div id="alerta" class="n0"></div><div id="menu"><div class="cx"><h1>ELYSPACE</h1><p class="dim" id="q">Babylon.js · WebGPU/WebGL2</p><div class="niv"><span>Gráficos:</span><a data-q="retro">Retrô</a><a data-q="desempenho">Desempenho</a><a data-q="medio">Médio</a><a data-q="ultra">Ultra</a></div><div class="niv" style="margin:0 0 16px"><span>Motor:</span><a data-api="">WebGPU</a><a data-api="webgl">WebGL2</a></div><button id="jogar">JOGAR</button><p id="melhor" class="dim"></p><div id="atalhos"><button id="bv">👁 1ª pessoa</button><button id="bs">🔊 Som</button><button id="bc">◉ Clean</button><button id="bf">⛶ Tela cheia</button></div><p class="dim tq">Arraste o dedo para guiar · segure ▲ para o foguete (no espaço, 1 s abre a dobra) · ⌖ troca o alvo · ✦ pilota sozinho</p><p class="dim tec">mouse guia · A/D/W/S · ESPAÇO foguete (segure no vácuo: dobra) · X sai da dobra · V cabine · Tab alvo · G piloto · K relativístico · M som · H limpa a tela · C foto · P pausa</p></div></div><div id="radar"></div><div id="rank"></div><div id="feed"></div>
+<script src="babylon/dist/game.js"></script>
+</body>
+</html>

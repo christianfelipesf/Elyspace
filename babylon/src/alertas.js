@@ -6,7 +6,7 @@ export function criarAlertas() {
   const el = document.getElementById('alerta'), borda = document.getElementById('borda');
   let sm = 0, smT = 0, nivelAnt = 0;
   return {
-    estado: { calor: 0, rad: 0, turb: 0, nivel: 0 },
+    estado: { bruto: 0, calor: 0, rad: 0, turb: 0, nivel: 0 },
     // alvos: lista de corpos · pos: nave (dupla) · vel · nearest/nearAlt: corpo mais próximo
     atualizar(dt, alvos, pos, vel, nearest, nearAlt, onNivel, x) { // x: { rho, mergulho, chuva, vento, boost, hiper, sunHeat }
       let rad = 0;
@@ -17,6 +17,7 @@ export function criarAlertas() {
       // turbulência e calor de reentrada: mesmas contas do original
       const ar = Math.min(1, x.rho * 1.3) * clamp(vel / 110, .15, 1.3), rho0 = nearest.fis ? nearest.fis.rho0 : 0, calor = x.hiper ? 0 : clamp(x.rho * 1.8 * clamp((vel - 70) / 70, 0, 1) * (x.mergulho ? 1.5 : .5), 0, 1);
       let turb = ar * ((STORM[nearest.nome] ?? (rho0 > 0 ? .3 : 0)) * .9 + .1) + x.chuva * .35 * ar + x.vento * .45 * ar; if (nearest.centro && nearAlt < 160) turb += clamp(1 - nearAlt / 160, 0, 1) * .22 * Math.min(1, vel / 60); turb += calor * .65 + x.sunHeat * .5 + (x.boost ? .08 : 0); turb = x.hiper ? .1 : clamp(turb, 0, 1); if (x.hiper) rad = 0; this.estado.calor = calor;
+      this.estado.bruto = rad; rad *= 1 - .6 * (x.prot || 0); // o campo de proteção segura parte da radiação
       sm += (rad - sm) * Math.min(1, 3 * dt); smT += (turb - smT) * Math.min(1, 2.2 * dt);
       const nivel = sm > .5 || smT > .7 || calor > .6 ? 2 : sm > .12 || smT > .35 || calor > .25 ? 1 : 0;
       if (nivel !== nivelAnt) { if (nivel > nivelAnt && onNivel) onNivel(nivel); nivelAnt = nivel; }

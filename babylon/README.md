@@ -1,7 +1,15 @@
 # Elyspace · port para Babylon.js
 
 Fatia vertical do jogo em **Babylon.js 7**: usa **WebGPU** quando o navegador entrega um dispositivo real e cai para **WebGL2** quando não.
-Abra `babylon/index.html` por um servidor estático (ex.: `python3 -m http.server`) → `/babylon/index.html`.
+**Nesta branch o Babylon é a página principal** (`/index.html`, gerada pelo build a partir de `babylon/index.html`; edite sempre a de `babylon/`). A versão Three.js fica em `/three.html`.
+
+**Vercel**: importe o repositório, use a branch `babylon-port` (em Settings → Environments → Production, *Branch Tracking*) e a raiz como *Root Directory*. O `vercel.json` já desliga instalação e build: o `dist/` vai pronto no git.
+
+**Motor**: WebGPU por padrão; sem suporte ou se quebrar, volta sozinho ao WebGL2. `?api=webgl` força o WebGL2. Os conversores de shader ficam em `dist/gpu/`, sem CDN.
+
+**Ao trazer a `main`**: se o merge conflitar em `index.html`, a versão da `main` vai para `three.html` e a da raiz é refeita com `npm run build`.
+
+Local: `python3 -m http.server` na raiz.
 
 Parâmetros: `?q=retro|desempenho|medio|ultra` · `?api=webgl` força o WebGL2.
 
@@ -95,3 +103,10 @@ git commit -m "merge main + restaura babylon"
 ```
 Para rodar: `cd babylon && npm install && npm run build`, depois servir a raiz e abrir `/babylon/index.html`.
 Pendências conhecidas: nebulosa escura não confirmada visualmente; WebGPU, FPS, toque, pointer lock e som nunca testados; pacote de 5,3 MB (importações pontuais reduziriam).
+
+## Sétima rodada: bolha de dobra, eventos do espaço, WebGPU e celular
+
+- **Bolha e eventos** usam o código original (`src/fenomenos.js`): bolha com emissores e anel de energia, compressão das estrelas, buraco de minhoca, estilingue, vento solar, cinturões, cometas, tempestade solar, chuva de meteoros e flash. `src/espelho.js` copia a cena Three (só CPU) para malhas Babylon a cada quadro.
+- **WebGPU** testado com adaptador por software nos quatro níveis (Terra, espaço, dobra). `uOff` era `vec2` enviado como array: o WebGL aceitava, o WebGPU quebrava.
+- **Celular**: botões de toque do original (▲ ⌖ ✦ 📷 ⚙), um dedo guia enquanto outro acelera, níveis em `desempenho` por padrão.
+- Falta: rotação diária da Terra, IA original dos bots, detalhes de cabine/RCS, sistema de debug e cinemática original do portal. A lista "Ainda difere ou falta" acima é da rodada anterior.

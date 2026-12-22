@@ -24,27 +24,12 @@ export function criarPortais(scene, mundo, alvos, aviso) {
     alvos.push(o); lista.push(o); return o;
   };
   PARES.forEach(([a, b, c1, c2]) => { const A = mk(mundo.corpos.find(c => c.nome === a), c1, c2), B = mk(mundo.corpos.find(c => c.nome === b), c1, c2); A.par = B; B.par = A; });
-  // buraco de minhoca espontâneo: abre à frente da nave no espaço, dura 45 s e leva a um objeto do espaço profundo
-  let proxW = 60 + Math.random() * 60, worm = null; const profundos = alvos.filter(a => a.deep && a.tipo === -2);
-  function abrirWorm(pos, fwd) {
-    const raiz = new TransformNode('Buraco de minhoca', scene); raiz.rotationQuaternion = new Quaternion(); tn.copyFromFloats(fwd.x, fwd.y, fwd.z); Quaternion.FromUnitVectorsToRef(Z, tn, raiz.rotationQuaternion);
-    const disco = MeshBuilder.CreateDisc('wd', { radius: 1, tessellation: 40 }, scene); disco.parent = raiz; const sm = new ShaderMaterial('wd', scene, 'portal', { attributes: ['position'], uniforms: ['worldViewProjection', 'uT', 'uC1', 'uC2'], needAlphaBlending: true });
-    sm.setVector3('uC1', new Vector3(.2, 1, .7)); sm.setVector3('uC2', new Vector3(.3, .4, 1)); sm.setFloat('uT', 0); sm.alphaMode = Constants.ALPHA_ADD; sm.backFaceCulling = false; sm.disableDepthWrite = true; disco.material = sm; disco.renderingGroupId = 1; disco.isPickable = false; disco.alwaysSelectAsActiveMesh = true;
-    const dest = profundos[Math.floor(Math.random() * profundos.length)];
-    worm = { raiz, sm, p: { x: pos.x + fwd.x * 2500, y: pos.y + fwd.y * 2500, z: pos.z + fwd.z * 2500 }, n: { x: fwd.x, y: fwd.y, z: fwd.z }, R: 120, vida: 45, s0: null, dest };
-    aviso('🕳 buraco de minhoca aberto à frente → ' + dest.nome);
-  }
   let cool = 0;
   return {
     lista,
     // devolve true se a nave atravessou um portal (pos é alterado)
     atualizar(dt, t, pos, fwd, livre) {
       cool -= dt; let salto = false;
-      proxW -= dt; if (proxW <= 0 && livre && !worm && fwd) { proxW = 150 + Math.random() * 120; abrirWorm(pos, fwd); }
-      if (worm) { worm.vida -= dt; worm.sm.setFloat('uT', t); worm.raiz.position.copyFromFloats(worm.p.x - pos.x, worm.p.y - pos.y, worm.p.z - pos.z); worm.raiz.scaling.setAll(worm.R * Math.min(1, worm.vida / 3));
-        const d = sub(pos, worm.p), s = dot(d, worm.n), rad = Math.sqrt(Math.max(0, dot(d, d) - s * s));
-        if (cool <= 0 && worm.s0 !== null && worm.s0 * s <= 0 && rad < worm.R) { const o = worm.dest, ux = o.p.x, uy = o.p.y, uz = o.p.z, L = Math.hypot(ux, uy, uz) || 1, off = (o.Rv ? 4e8 : 4e8); pos.x = ux - ux / L * off; pos.y = uy - uy / L * off; pos.z = uz - uz / L * off; cool = 3; salto = true; aviso('✦ Saída do buraco de minhoca: ' + o.nome); worm.vida = 0; }
-        worm.s0 = s; if (worm.vida <= 0) { worm.raiz.getChildMeshes().forEach(m => m.dispose()); worm.raiz.dispose(); worm = null; } }
       for (const o of lista) {
         o.sm.setFloat('uT', t);
         const d = sub(pos, o.p), s = dot(d, o.n), rad = Math.sqrt(Math.max(0, dot(d, d) - s * s));

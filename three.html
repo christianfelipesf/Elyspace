@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<meta http-equiv="Cache-Control" content="no-cache, must-revalidate"><meta http-equiv="Pragma" content="no-cache">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="theme-color" content="#060a1c">
+<meta name="description" content="Elytra Infinito — voe entre planetas e até o Sol, atravesse anéis de dificuldades diferentes e dispute com pilotos IA.">
+<meta property="og:title" content="Elytra Infinito"><meta property="og:description" content="Voe entre planetas, atravesse anéis e dispute com pilotos IA."><meta property="og:image" content="icons/icon-512.png">
+<link rel="icon" type="image/svg+xml" href="icons/icon.svg"><link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><link rel="manifest" href="manifest.webmanifest">
+<title>Elytra Infinito</title>
+<link rel="stylesheet" href="css/style.css?v=145">
+</head><body>
+<div id="hud"><div id="hudL"><span class="n" id="n">0</span><span class="dim"> anéis</span><br><span class="dim">rec </span><span id="rec">0</span><br><span class="dim" id="prog"></span><br><span class="dim" id="zone">terra</span><span class="dim" id="sys"></span><br><span class="dim" id="mec"></span><div id="fx"></div></div><div id="hudR"><span class="n" id="sp">0</span> <span class="dim" id="un">m/s</span><br><span id="al">0</span><span class="dim"> m</span><br><span class="dim" id="dest"></span></div></div>
+<div id="tempo"></div>
+<div id="boost"></div>
+<div id="flash"></div>
+<div id="fogo"></div>
+<div id="ar"></div>
+<button id="b" class="tbtn" aria-label="foguete">▲</button>
+<div id="tc"><button id="bt" class="tbtn" aria-label="mirar alvo">⌖</button><button id="bportal" class="tbtn" aria-label="ações: portal">◎</button><button id="bp" class="tbtn" aria-label="piloto automático" title="Piloto automático (P)">✦</button><button id="bfoto" class="tbtn" aria-label="tirar foto" title="Foto em alta resolução (C)">📷</button><button id="bo" class="tbtn" aria-label="menu e opções">⚙</button></div>
+<div id="radioBtns"><button id="rOn" class="tbtn" aria-label="rádio liga/desliga">📻</button><button id="rPrev" class="tbtn" aria-label="estação anterior">◀</button><button id="rNext" class="tbtn" aria-label="próxima estação">▶</button><button id="rAuto" class="tbtn" aria-label="rádio automático">A</button></div>
+<div id="quick"><button id="bcDesk" class="tbtn" aria-label="alternar layout clean" title="Layout clean (H)">◉ <span>Clean</span></button><button id="bpDesk" class="tbtn" aria-label="piloto automático" title="Piloto automático (P)">✦ <span>Piloto auto</span></button><button id="bfotoDesk" class="tbtn" aria-label="tirar foto" title="Foto em alta resolução, sem HUD (C)">📷 <span>Foto</span></button></div>
+<div id="cfg" class="tbtn" style="display:none"><b>Opções</b>
+<label><input type="checkbox" id="cFp"> Primeira pessoa <small>(V)</small></label>
+<label><input type="checkbox" id="cSom" checked> Som ligado <small>(M)</small></label>
+<label><input type="checkbox" id="cVis" checked> Indicadores visuais <small>(sempre ligados)</small></label>
+<label class="so-cel"><input type="checkbox" id="cVib" checked> Vibração</label>
+<label><input type="checkbox" id="cDbg"> Depuração <small>(painel de diagnóstico: faça um print e envie)</small></label>
+<button id="cFecha" class="tbtn">fechar</button></div>
+<div id="pausa" style="display:none"><div class="pcx">
+<b class="pt">PAUSADO</b>
+<button id="pCont" class="tbtn pbig">▶ Continuar</button>
+<div class="psec">Gráficos</div>
+<div id="pGraf" class="pseg"><button class="tbtn" data-g="auto">Auto</button><button class="tbtn" data-g="ultra">Ultra</button><button class="tbtn" data-g="medio">Médio</button><button class="tbtn" data-g="desempenho">Desempenho</button><button class="tbtn" data-g="retro">Retrô</button></div>
+<small id="pGrafInfo" class="pinfo"></small>
+<div class="psec">Atalhos</div>
+<div id="pAtalhos" class="pseg"><button id="br" class="tbtn" aria-label="reiniciar">↺ <span>Reiniciar</span></button><button id="bv" class="tbtn" aria-label="primeira pessoa">👁 <span>1ª pessoa</span></button><button id="bs" class="tbtn" aria-label="som">🔊 <span>Som</span></button><button id="bf" class="tbtn" aria-label="tela cheia">⛶ <span>Tela cheia</span></button><button id="bc" class="tbtn" aria-label="alternar layout clean" title="Layout clean (H)">◉ <span>Clean</span></button></div>
+<button id="pOpc" class="tbtn pbtn">Mais opções</button>
+<small class="dim pc" style="text-align:center">Esc ou Enter continua</small>
+</div></div>
+<div id="splash"><img src="img/splash.webp" alt="Absocorp"></div>
+<div id="ov" role="button" aria-label="Toque para voar"></div>
+<script src="vendor/three.global.min.js?v=164"></script>
+<script src="js/config.js?v=145"></script>
+<script src="js/utils.js?v=145"></script>
+<script src="js/audio.js?v=145"></script>
+<script src="js/scene.js?v=145"></script>
+<script src="js/reflexo.js?v=145"></script>
+<script src="js/terrain.js?v=145"></script>
+<script src="js/particles.js?v=145"></script>
+<script src="js/weather.js?v=145"></script>
+<script src="js/planetas.js?v=145"></script>
+<script src="js/space.js?v=145"></script>
+<script src="js/paisagem.js?v=146"></script>
+<script src="js/cabine.js?v=145"></script>
+<script src="js/rings.js?v=145"></script>
+<script src="js/boosts.js?v=145"></script>
+<script src="js/cosmos.js?v=145"></script>
+<script src="js/bots.js?v=145"></script>
+<script src="js/alienigenas.js?v=145"></script>
+<script src="js/feedback.js?v=145"></script>
+<script src="js/fenomenos.js?v=145"></script>
+<script src="js/heroi.js?v=145"></script>
+<script src="js/intro.js?v=145"></script>
+<script src="js/poeira.js?v=145"></script>
+<script src="js/brilho.js?v=145"></script>
+<script src="js/bolha.js?v=145"></script>
+<script src="js/portal.js?v=145"></script>
+<script src="js/roda.js?v=145"></script>
+<script src="js/sensacoes.js?v=145"></script>
+<script src="js/detalhes.js?v=145"></script>
+<script src="js/profundo.js?v=145"></script>
+<script src="js/cristais.js?v=145"></script>
+<script src="js/debug.js?v=8"></script>
+<script src="js/game.js?v=151"></script>
+<script>(function(){var s=document.getElementById("splash");if(!s)return;var f=function(){if(s.parentNode)s.remove()};requestAnimationFrame(function(){requestAnimationFrame(function(){s.classList.add("go");setTimeout(function(){s.classList.add("sai");setTimeout(f,500)},1850)})});setTimeout(f,7000)})()</script>
+</body></html>

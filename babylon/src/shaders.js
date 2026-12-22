@@ -197,6 +197,15 @@ void main(){ float r=length(vXY); if(r>1.||r<uIn) discard; float t=(r-uIn)/(1.-u
   float a=(1.-t)*(.45+.9*sw)*doppler*smoothstep(0.,.06,t); gl_FragColor=vec4(c*a*1.6,a); }`;
 
 // ---------- aberração relativística + Doppler + bolha de dobra (pós-processamento) ----------
+// lente da bolha de dobra + ar tremendo de calor (js/brilho.js)
+S['lenteFragmentShader'] = `
+precision highp float;
+varying vec2 vUV; uniform sampler2D textureSampler; uniform vec2 uLc; uniform float uLr; uniform float uLk; uniform float uAsp; uniform float uOnda; uniform float uT;
+void main(){
+  vec2 uv=vUV+uOnda*.0035*vec2(sin(vUV.y*70.+uT*9.)+.5*sin(vUV.y*23.-uT*5.),cos(vUV.x*60.+uT*7.));
+  if(uLk>0.){vec2 d=uv-uLc;d.x*=uAsp;float r=length(d)+1e-5;float w=uLr*.22;float g=exp(-(r-uLr)*(r-uLr)/(w*w));uv-=d/r*vec2(1./uAsp,1.)*g*w*.55*uLk;}
+  gl_FragColor=texture2D(textureSampler,uv);
+}`;
 S['relatFragmentShader'] = `
 precision highp float;
 varying vec2 vUV; uniform sampler2D textureSampler; uniform float uBeta; uniform float uW; uniform float uAsp; uniform float uTH; uniform float uT;

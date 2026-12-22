@@ -19,14 +19,14 @@ const BOTS = [['NOVA', .5, '#ff6ad5'], ['KAIRO', .62, '#7dff6a'], ['ZEPH', .72, 
 export function criarJogo(scene, mundo, alvos, SOL, ev = () => {}) {
   const el = id => document.getElementById(id);
   const elRank = el('rank'), elFeed = el('feed'), elAr = el('ar'), setT = (e, t) => { if (e.textContent !== t) e.textContent = t; };
-  const S = { pontos: 0, combo: 0, tempo: 30, recorde: +(localStorage.getItem('elyBabylonBest') || 0), visitados: new Set(['Terra']), vento: { x: 0, y: 0, z: 0 }, mult: 1, leve: false, turbo: false, zona: false, morreu: false, impulso: 0 };
+  const S = { fAneis: 1, dil: 1, pontos: 0, combo: 0, tempo: 30, recorde: +(localStorage.getItem('elyBabylonBest') || 0), visitados: new Set(['Terra']), vento: { x: 0, y: 0, z: 0 }, mult: 1, leve: false, turbo: false, zona: false, morreu: false, impulso: 0 };
   const feed = [], aviso = t => Boosts.mostrar(t), noFeed = (t, cor) => { feed.unshift({ t, cor, vida: 6 }); if (feed.length > 3) feed.pop(); };
   const Boosts = criaBoosts({ boost: () => ev('poder') }, Config), Feedback = criaFeedback(THREE); Feedback.modo && Feedback.modo(true);
 
   // ---------- anéis (rings.js original; aqui só o desenho) ----------
   const cenaAneis = new Set(), Aneis = criaAneis(THREE, { scene: { add: m => cenaAneis.add(m), remove: m => cenaAneis.delete(m) } }, Utils, Config);
   Aneis.solo = (c, d) => c.R + (c.nome === 'Terra' ? S.alturaMalha(d.x, d.y, d.z) : 0);
-  const corpos = alvos.filter(b => !b.deep).map(b => ({ nome: b.nome, R: b.R, sol: b === SOL, sistema: b.estr ? b.estr.SISTEMA.nome : b.SISTEMA ? b.SISTEMA.nome : undefined, mesh: { position: new THREE.Vector3(b.p.x, b.p.y, b.p.z) }, b })); Aneis.corpos = corpos;
+  const corpos = alvos.filter(b => !b.deep).map(b => ({ nome: b.nome, R: b.R, sol: b === SOL, get g() { return b.fis ? b.fis.g : 0; }, sistema: b.estr ? b.estr.SISTEMA.nome : b.SISTEMA ? b.SISTEMA.nome : undefined, mesh: { position: new THREE.Vector3(b.p.x, b.p.y, b.p.z) }, b })); Aneis.corpos = corpos;
   const deB = b => corpos.find(c => c.b === b), pool = [], mats = new Map();
   const matDe = m => { let x = mats.get(m); if (!x) { x = new StandardMaterial('anel', scene); x.emissiveColor = new Color3(m.color.r, m.color.g, m.color.b); x.disableLighting = true; x.alpha = m.opacity; mats.set(m, x); } return x; };
   const v1 = new THREE.Vector3(), v2 = new THREE.Vector3(), v3 = new THREE.Vector3(), v4 = new THREE.Vector3(), P0 = new THREE.Vector3(), prev = new THREE.Vector3(), nose = new THREE.Vector3(), vento = new THREE.Vector3(), radial = new THREE.Vector3(); let temPrev = false, atrasT = 0, comboT = 0, ventoK = 0;
@@ -34,7 +34,7 @@ export function criarJogo(scene, mundo, alvos, SOL, ev = () => {}) {
   const gravaRec = () => { if (S.pontos > S.recorde) { S.recorde = S.pontos; try { localStorage.setItem('elyBabylonBest', S.recorde); } catch (_) {} } };
   function bonus(txt, n) { S.pontos += n; gravaRec(); Boosts.mostrar(txt); ev('mundo'); }
   function atravessar(r, frac) {
-    const antes = S.pontos, tr = r.tier, pts = Math.round(Aneis.PTS[tr] * Boosts.usarX2()), perfeito = frac < .12; S.combo = comboT > 0 ? S.combo + 1 : 1; comboT = 5;
+    const antes = S.pontos, tr = r.tier, pts = Math.round(Aneis.PTS[tr] * Boosts.usarX2() * S.fAneis), perfeito = frac < .12; S.combo = comboT > 0 ? S.combo + 1 : 1; comboT = 5;
     S.tempo = Math.min(40, S.tempo + Math.max(2.5, 6 - Math.floor(S.pontos / 10) * .35) * (1 + .3 * tr) + (perfeito ? 1.5 : 0)); S.pontos += pts + (S.combo % 5 === 0 ? 1 : 0) + (perfeito ? 1 : 0);
     Feedback.acerto(Aneis.CSS[r.ci], pts + (perfeito ? 1 : 0), perfeito, S.combo); if (perfeito) Boosts.mostrar('PERFEITO · +' + (pts + 1)); else if (S.combo % 10 === 0) Boosts.mostrar('combo ×' + S.combo);
     Aneis.nivel = Math.floor(S.pontos / 10); Aneis.fac = Math.max(.5, 1 - Aneis.nivel * .06); S.impulso = 14; ev('anel');
@@ -99,7 +99,7 @@ export function criarJogo(scene, mundo, alvos, SOL, ev = () => {}) {
 
   const elN = el('n'), elRec = el('rec'), elTempo = el('tempo'), elZone = el('zone'), elMec = el('mec'); let quadro = 0;
   return {
-    S, Aneis, Boosts, Feedback, aviso, bots, noFeed,
+    S, Aneis, Boosts, Feedback, aviso, bots, noFeed, bonus, corpos, deB, perdeCombo() { S.combo = 0; comboT = 0; },
     iniciar(alturaMalha) { S.alturaMalha = alturaMalha; },
     recomecar(pos, fwd, vel) { nose.set(fwd.x, fwd.y, fwd.z); P0.set(pos.x, pos.y, pos.z); prev.copy(P0); temPrev = true; Aneis.reiniciar(P0, velV(vel)); },
     // st: { pausa, hiper, livre, olharLivre, rho, calor, piloto }
@@ -111,8 +111,8 @@ export function criarJogo(scene, mundo, alvos, SOL, ev = () => {}) {
         aneisAtualizar(dt, t, pos, vel, corpo, alt, hiper, st.livre);
         // vento lateral dos mundos ventosos
         radial.set(pos.x - nearest.p.x, pos.y - nearest.p.y, pos.z - nearest.p.z).normalize(); Aneis.vento(corpo, t * 1000, nose, radial, vento); ventoK = 1 - Utils.suave(corpo.R * .8, corpo.R * 2.5, alt); if (hiper) ventoK = 0; Aneis.ventoF *= ventoK; S.vento.x = vento.x * ventoK; S.vento.y = vento.y * ventoK; S.vento.z = vento.z * ventoK;
-        comboT = Math.max(0, comboT - dt); if (!comboT) S.combo = 0;
-        if (!hiper && !st.olharLivre && !st.semRelogio) { S.tempo -= dt * (1 + st.calor * 1.6); if (S.tempo <= 0) { Feedback.impacto(1); Boosts.mostrar('tempo esgotado · ' + S.pontos + ' anéis'); S.final = S.pontos; S.pontos = 0; S.tempo = 30; S.combo = 0; Aneis.nivel = 0; Aneis.fac = 1; S.morreu = true; } }
+        comboT = Math.max(0, comboT - dt * S.dil); if (!comboT) S.combo = 0;
+        if (!hiper && !st.olharLivre && !st.semRelogio) { S.tempo -= dt * (1 + st.calor * 1.6) * S.dil; if (S.tempo <= 0) { Feedback.impacto(1); Boosts.mostrar('tempo esgotado · ' + S.pontos + ' anéis'); S.final = S.pontos; S.pontos = 0; S.tempo = 30; S.combo = 0; Aneis.nivel = 0; Aneis.fac = 1; S.morreu = true; } }
         Boosts.atualizar(dt, S.pontos); botsAtualizar(dt);
       }
       for (const b of bots) {

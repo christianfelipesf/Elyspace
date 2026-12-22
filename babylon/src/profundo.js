@@ -1,3 +1,4 @@
+import { Vector2 } from '@babylonjs/core/Maths/math.vector';
 // Espaço profundo (porte reduzido de js/profundo.js + comet de fenomenos.js): nebulosas, pulsar, planetária, aglomerado globular,
 // buraco negro, galáxias e um cometa. Tudo é "impostor" (mesma direção, mais perto) e vira alvo do radar/dobra/piloto automático.
 import { mundoAvulso } from './globo.js';
@@ -15,7 +16,7 @@ export function criarProfundo(scene, alvos, SOL) {
     const m = MeshBuilder.CreatePlane('nv', { size: 2 }, scene); m.parent = pai; m.renderingGroupId = 1; m.isPickable = false; m.alwaysSelectAsActiveMesh = true;
     const s = new ShaderMaterial('nv', scene, 'nuvem', { attributes: ['position', 'uv'], uniforms: ['world', 'view', 'projection', 'uRot', 'uOff', 'uModo', 'uSeed', 'uK', 'uT', 'uC1', 'uC2', 'uTilt'], needAlphaBlending: true });
     s.setFloat('uModo', modo); s.setFloat('uSeed', o.seed || 0); s.setFloat('uK', o.k || 1); fades.push([s, o.k || 1]); s.setFloat('uT', 0); s.setFloat('uRot', o.rot || 0); s.setFloat('uTilt', o.tilt || 1);
-    s.setVector3('uC1', col(o.c1 || '#ffffff')); s.setVector3('uC2', col(o.c2 || o.c1 || '#ffffff')); s.setArray2('uOff', [(o.ox || 0), (o.oy || 0)]);
+    s.setVector3('uC1', col(o.c1 || '#ffffff')); s.setVector3('uC2', col(o.c2 || o.c1 || '#ffffff')); s.setVector2('uOff', new Vector2(o.ox || 0, o.oy || 0));
     s.alphaMode = modo === 5 ? Constants.ALPHA_COMBINE : Constants.ALPHA_ADD; s.backFaceCulling = false; s.disableDepthWrite = true; m.material = s; m.scaling.setAll(o.esc || 1); m.position.setAll(0);
     m.onBeforeRenderObservable.add(() => 0); return { m, s };
   };
@@ -75,26 +76,10 @@ export function criarProfundo(scene, alvos, SOL) {
     const o = { nome, tipo: 1, R, seed: 40 + i, A: A.map(x => x / 255), B: B.map(x => x / 255), C: [1, 1, 1], sunV: new Vector3(0, 0, 1), cor: '#ffb070', p: { x: bn.p.x, y: bn.p.y, z: bn.p.z }, orbR: Rh * orbR, ang: i * 2.4, w: .02 / (i + 1), luzPropria: true };
     mundoAvulso(o); alvos.push(o); return o;
   });
-  // --- cometa (órbita elíptica em dupla precisão, cauda sempre oposta ao Sol) ---
-  const cometa = novo({ nome: 'Cometa Vagante', az: 0, el: 0, d: 1, R: 900, cor: '#bfe8ff' });
-  { const m = cometa.mesh, nuc = MeshBuilder.CreateSphere('nuc', { diameter: 1800, segments: 12 }, scene); nuc.parent = m; const sn = new StandardMaterial('nuc', scene); sn.diffuseColor = new Color3(.35, .33, .3); sn.specularColor = Color3.Black(); nuc.material = sn; nuc.renderingGroupId = 1; nuc.isPickable = false; nuc.alwaysSelectAsActiveMesh = true;
-    quad(m, 3, { k: .8, esc: 9000, c1: '#9ad8ff' });
-    cometa.cauda = MeshBuilder.CreateCylinder('cauda', { diameterTop: 14000, diameterBottom: 600, height: 120000, tessellation: 16, cap: Mesh.NO_CAP }, scene); cometa.cauda.parent = m; cometa.cauda.material = feixeMat('#8fd6ff', 1.3); cometa.cauda.renderingGroupId = 1; cometa.cauda.isPickable = false; cometa.cauda.alwaysSelectAsActiveMesh = true; upd.push(t => cometa.cauda.material.setFloat('uT', t));
-    cometa.cauda2 = MeshBuilder.CreateCylinder('cauda2', { diameterTop: 24000, diameterBottom: 900, height: 90000, tessellation: 16, cap: Mesh.NO_CAP }, scene); cometa.cauda2.parent = m; cometa.cauda2.material = feixeMat('#ffe8c0', .7); cometa.cauda2.renderingGroupId = 1; cometa.cauda2.isPickable = false; cometa.cauda2.alwaysSelectAsActiveMesh = true; }
-  const Y = new Vector3(0, 1, 0), tn = new Vector3();
-  function cometaOrbita(t) {
-    const a = 2.4 * C.UA, e = .82, per = a * (1 - e), inc = .4, M = t * .0004, Ea = M + e * Math.sin(M); // órbita acelerada para dar para ver
-    const x = a * (Math.cos(Ea) - e), z = a * Math.sqrt(1 - e * e) * Math.sin(Ea);
-    cometa.p = { x: SOL.p.x + x * Math.cos(inc) - 0, y: SOL.p.y + x * Math.sin(inc) * .4, z: SOL.p.z + z };
-    const s = sub(cometa.p, SOL.p), d = len(s), n = { x: s.x / d, y: s.y / d, z: s.z / d };
-    const k = Math.min(3, Math.max(.25, 1.4 * C.UA / d)); tn.copyFromFloats(n.x, n.y, n.z);
-    for (const [c, f] of [[cometa.cauda, 1], [cometa.cauda2, .75]]) { if (!c.rotationQuaternion) c.rotationQuaternion = new Quaternion(); Quaternion.FromUnitVectorsToRef(Y, tn, c.rotationQuaternion); c.scaling.set(1, k * f, 1); c.position.copyFromFloats(n.x * 60000 * k * f, n.y * 60000 * k * f, n.z * 60000 * k * f); }
-    return per;
-  }
   return {
     lista, bn,
     visao(v) { if (Math.abs(v - visA) < .01) return; visA = v; for (const [m, k] of fades) m.setFloat('uK', k * v); for (const o of lista) o.mesh.setEnabled(v > .03); },
-    atualizar(t) { cometaOrbita(t); for (const f of upd) f(t); for (const o of mundosBN) { const a = o.ang + t * o.w; o.p = { x: bn.p.x + Math.cos(a) * o.orbR, y: bn.p.y, z: bn.p.z + Math.sin(a) * o.orbR }; const d = Math.hypot(bn.p.x - o.p.x, bn.p.z - o.p.z) || 1; o.sunV.copyFromFloats((bn.p.x - o.p.x) / d, 0, (bn.p.z - o.p.z) / d); } },
+    atualizar(t) { for (const f of upd) f(t); for (const o of mundosBN) { const a = o.ang + t * o.w; o.p = { x: bn.p.x + Math.cos(a) * o.orbR, y: bn.p.y, z: bn.p.z + Math.sin(a) * o.orbR }; const d = Math.hypot(bn.p.x - o.p.x, bn.p.z - o.p.z) || 1; o.sunV.copyFromFloats((bn.p.x - o.p.x) / d, 0, (bn.p.z - o.p.z) / d); } },
     // gravidade do buraco negro: puxa a nave (deslocamento em u/s) e engole ao cruzar o horizonte (tratado no main)
     forca(pos) { const b = bn, r = sub(b.p, pos), d = len(r); if (d > b.grav) return null; const g = 900 * Math.pow(b.grav / d, 2) * (b.R / d) * 6; const k = Math.min(g, 40000) / d; return { x: r.x * k, y: r.y * k, z: r.z * k }; },
   };
