@@ -9,8 +9,8 @@
    Os efeitos ficam sempre ligados, com ou sem som.
    ============================================================ */
 const Feedback = (() => {
-  let on = true, vA = 0, vC = '#ff3b3b', amp = 0, tS = 0, ultSeq = ''; // efeitos sempre ligados, com ou sem som
-  const raiz = document.createElement('div');
+  let on = true, vA = 0, vC = '#ff3b3b', vCor = '', amp = 0, tS = 0, ultSeq = ''; // efeitos sempre ligados, com ou sem som
+  const vT = new THREE.Vector3(), raiz = document.createElement('div');
   raiz.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:2;overflow:hidden';
   const mk = (css, pai, tag) => { const d = document.createElement(tag || 'div'); d.style.cssText = css; (pai || raiz).appendChild(d); return d; };
   const vig = mk('position:absolute;inset:0;opacity:0');
@@ -37,26 +37,31 @@ const Feedback = (() => {
   // riscos de luz nas bordas (túnel de dobra) — só CSS, quase sem custo
   // listras de velocidade da dobra: desenhadas em canvas, cada raio vai do anel interno até além do canto da tela,
   // então a cobertura é igual dos dois lados (o gradiente cônico girando num retângulo deixava falhas num lado)
-  const tunel = mk('position:absolute;inset:0;width:100%;height:100%;opacity:0', null, 'canvas'), tx = tunel.getContext('2d');
+  // As listras são pintadas UMA vez num quadrado que cobre a tela em qualquer ângulo; girar e pulsar é só transform (o
+  // navegador faz na placa). Antes eram 64 degradês por quadro num canvas de tela cheia.
+  const tunel = mk('position:absolute;left:50%;top:50%;opacity:0;display:none;will-change:transform', null, 'canvas'), tx = tunel.getContext('2d');
   const NR = 64, raios = Array.from({ length: NR }, (_, i) => ({ a: (i + Math.random() * .6) / NR * Math.PI * 2, w: Math.random(), l: Math.random(), f: Math.random() }));
-  let corT = '214,240,255';
-  function desenharTunel(rot, pulso) {
-    const W = innerWidth, H = innerHeight, q = Math.min(1, devicePixelRatio || 1), cw = Math.round(W * q), ch = Math.round(H * q);
-    if (tunel.width !== cw || tunel.height !== ch) { tunel.width = cw; tunel.height = ch; }
-    tx.setTransform(q, 0, 0, q, 0, 0); tx.clearRect(0, 0, W, H);
-    const cx = W / 2, cy = H / 2, R = Math.hypot(cx, cy) + 30, r0 = Math.min(cx, cy) * .62 * pulso;
+  let corT = '214,240,255', tunSig = '';
+  function pintarTunel() {
+    const cx0 = innerWidth / 2, cy0 = innerHeight / 2, R = Math.ceil(Math.hypot(cx0, cy0) * 1.05) + 4, L = Math.min(1024, R * 2), q = L / (R * 2), r0 = Math.min(cx0, cy0) * .62;
+    tunel.width = tunel.height = L; tunel.style.width = tunel.style.height = R * 2 + 'px'; tunel.style.margin = -R + 'px 0 0 ' + -R + 'px';
+    tx.setTransform(q, 0, 0, q, L / 2, L / 2);
     for (const s of raios) {
-      const a = s.a + rot, i0 = r0 * (1 + .7 * s.l), hw = .0035 + .006 * s.w, c = Math.cos(a), si = Math.sin(a);
-      const g = tx.createLinearGradient(cx + c * i0, cy + si * i0, cx + c * R, cy + si * R);
+      const i0 = r0 * (1 + .7 * s.l), hw = .0035 + .006 * s.w, P = (a, r) => [Math.cos(a) * r, Math.sin(a) * r];
+      const g = tx.createLinearGradient(...P(s.a, i0), ...P(s.a, R));
       g.addColorStop(0, 'rgba(' + corT + ',0)'); g.addColorStop(.45, 'rgba(' + corT + ',' + (.18 + .3 * s.f).toFixed(2) + ')'); g.addColorStop(1, 'rgba(' + corT + ',' + (.35 + .4 * s.f).toFixed(2) + ')');
-      tx.fillStyle = g; tx.beginPath(); tx.moveTo(cx + c * i0, cy + si * i0);
-      tx.lineTo(cx + Math.cos(a - hw) * R, cy + Math.sin(a - hw) * R); tx.lineTo(cx + Math.cos(a + hw) * R, cy + Math.sin(a + hw) * R); tx.fill();
+      tx.fillStyle = g; tx.beginPath(); tx.moveTo(...P(s.a, i0)); tx.lineTo(...P(s.a - hw, R)); tx.lineTo(...P(s.a + hw, R)); tx.fill();
     }
+  }
+  function desenharTunel(rot, pulso) {
+    const sig = innerWidth + 'x' + innerHeight + corT; if (sig !== tunSig) { tunSig = sig; pintarTunel(); }
+    if (tunel.style.display) tunel.style.display = '';
+    tunel.style.transform = 'rotate(' + rot.toFixed(4) + 'rad) scale(' + pulso.toFixed(3) + ')';
   }
   raiz.insertBefore(tunel, raiz.firstChild); // atrás de tudo
   let dobAng = 0, dobOn = false, ultTxt = '', ultMeio = '';
   function dobra(st) { // st: { modo: 'off'|'carga'|'dobra', f (0..1), meio (texto), rotulo, cor, k (0..1 intensidade do túnel), dt, t }
-    if (!st || st.modo === 'off') { if (dobOn) { dobOn = false; dob.style.opacity = 0; tunel.style.opacity = 0; } return; }
+    if (!st || st.modo === 'off') { if (dobOn) { dobOn = false; dob.style.opacity = 0; tunel.style.opacity = 0; tunel.style.display = 'none'; } return; }
     dobOn = true; dob.style.opacity = 1;
     const f = Math.max(0, Math.min(1, st.f));
     arco.setAttribute('stroke-dashoffset', (CIRC * (1 - f)).toFixed(1)); arco.setAttribute('stroke', st.cor || '#5fd8ff');
@@ -113,10 +118,10 @@ const Feedback = (() => {
     },
     aplicar(dt, cam) { // chamada todo quadro depois da câmera: tremida + vinheta
       vA *= Math.exp(-5.5 * dt);
-      if (vA > .01) { vig.style.opacity = Math.min(1, vA); vig.style.background = 'radial-gradient(ellipse at center,transparent 50%,' + vC + ' 140%)'; } else if (vig.style.opacity !== '0') vig.style.opacity = 0;
+      if (vA > .01) { vig.style.opacity = Math.min(1, vA); if (vC !== vCor) { vCor = vC; vig.style.background = 'radial-gradient(ellipse at center,transparent 50%,' + vC + ' 140%)'; } } else if (vig.style.opacity !== '0') vig.style.opacity = 0;
       if (amp > .003) {
         tS += dt; const ox = (Math.sin(tS * 53) + .6 * Math.sin(tS * 31 + 1)) * amp, oy = (Math.sin(tS * 47 + 2) + .6 * Math.sin(tS * 29)) * amp;
-        cam.position.add(new THREE.Vector3(ox, oy, 0).applyQuaternion(cam.quaternion)); cam.rotateZ(Math.sin(tS * 41) * amp * .012);
+        cam.position.add(vT.set(ox, oy, 0).applyQuaternion(cam.quaternion)); cam.rotateZ(Math.sin(tS * 41) * amp * .012);
         amp *= Math.exp(-8 * dt);
       } else amp = 0;
     },

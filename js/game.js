@@ -236,7 +236,7 @@ const Jogo = (() => {
   // Com o mouse preso (pointer lock) o navegador usa o Esc para soltá-lo e não manda a tecla: perder a trava no meio do
   // jogo também abre a pausa. Trocar o nível recarrega o jogo (estrelas, planetas e efeitos são montados no início).
   let pausadoMenu = false, sairLock = false, tPausa = 0, autoLento = 0, autoFolga = 0, autoFeito = false;
-  const NOME_G = { auto: 'Auto', ultra: 'Ultra', medio: 'Médio', desempenho: 'Desempenho', retro: 'Retrô' };
+  const NOME_G = { auto: 'Auto', ultra: 'Ultra', medio: 'Médio', desempenho: 'Desempenho' };
   const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (_) {} };
   const lsGet = k => { try { return localStorage.getItem(k); } catch (_) { return null; } };
   const nivelAuto = () => { const a = lsGet('elyAutoNivel'), N = Cena.NIVEIS; return N.includes(a) && N.indexOf(a) <= N.indexOf(Cena.capaz) ? a : Cena.capaz; };
@@ -267,12 +267,19 @@ const Jogo = (() => {
   $('pOpc').onclick = () => opcoes(true);
   $('pausa').addEventListener('mousedown', e => e.stopPropagation());
   document.querySelectorAll('#pGraf button').forEach(b => b.onclick = () => {
-    const g = b.dataset.g; lsSet('elyGrafico', g);
+    const g = b.dataset.g, av = Vigia.confirmar(g); if (av) { grafInfo(av); return; } lsSet('elyGrafico', g);
     const alvo = g === 'auto' ? nivelAuto() : g;
     if (alvo === Cena.nivel) { Cena.modo = g; grafInfo(); return; }
     Cena.modo = g; grafInfo('Aplicando ' + NOME_G[alvo] + '… o jogo vai recarregar.');
-    setTimeout(() => location.reload(), 350);
+    setTimeout(() => { const u = new URL(location.href); if (u.searchParams.has('q')) { u.searchParams.delete('q'); location.replace(u.href); } else location.reload(); }, 350); // ?q= na URL mandaria no lugar da escolha
   });
+  Vigia.ligar({
+    pausar() { if (started) { keys = {}; down = false; mouseR = 0; tb = 0; sairLock = true; } AudioFX.pausar(true); Brilho.render(scene, cam); }, // redesenha: baixar a resolução limpa a tela
+    continuar() { if (!pausadoMenu) AudioFX.pausar(false); ultimoT = performance.now(); },
+    salvar: () => started && !cena ? { t: Date.now(), count, timer: Math.max(timer, 15), combo } : null,
+    aliviar() { Brilho.desligar(); teto = pr = Cena.cru ? .3 : .5; ren.setPixelRatio(pr); tUp = performance.now() + 20000; Espaco.nuvensQ(.35); },
+  });
+  { const a = Vigia.aviso(); if (a) setTimeout(() => Boosts.mostrar(a), 1200); }
   $('cFecha').onclick = () => opcoes(false);
   $('cFp').onchange = e => { cfg.fp = e.target.checked; aplicarCfg(); };
   $('cSom').onchange = e => { cfg.mudo = !e.target.checked; aplicarCfg(); };
@@ -295,6 +302,7 @@ const Jogo = (() => {
       }
       pos.addScaledVector(nose, frente); speed = 60; vel.copy(nose).multiplyScalar(speed); prev.copy(pos); Pprev = null; trilhaReset();
       camQ.copy(q); fpInit = false; started = true;
+      const vt = Vigia.volta(); if (vt && Date.now() - vt.t < 600000) { count = vt.count | 0; timer = +vt.timer || 30; combo = vt.combo | 0; $('n').textContent = count; Aneis.nivel = Math.floor(count / 10); Aneis.fac = Math.max(.5, 1 - Aneis.nivel * .06); } // o gráfico mudou no meio da partida: continua com os mesmos anéis
       assumir();
       let visto = false; try { visto = !!localStorage.getItem('ely_dica'); localStorage.setItem('ely_dica', '1'); } catch (_) {}
       if (!visto) { Boosts.mostrar(Cena.coarse ? 'arraste para guiar · ▲ foguete' : 'mouse guia · ESPAÇO foguete'); setTimeout(() => Boosts.mostrar('atravesse os anéis para ganhar tempo'), 3200); }
@@ -560,7 +568,7 @@ const Jogo = (() => {
     nose.set(0, 0, -1).applyQuaternion(q).normalize();
   }
   // ---- RADAR: ícone + nome + distância de todos os mundos e lugares exploráveis (no espaço tudo é longe e pequeno)
-  let dopK = 0, dopOp = -1, microT = 60 + Math.random() * 60;
+  let rankH = ''; let dopK = 0, dopOp = -1, microT = 60 + Math.random() * 60;
   const elDopp = document.createElement('div'); elDopp.id = 'dopp'; document.body.appendChild(elDopp);
   let alRad = 0, alTurb = 0, alNivel = 0, alNome = '', alTxt = '';
   const elAlerta = document.createElement('div'); elAlerta.id = 'alerta'; elAlerta.className = 'n0'; document.body.appendChild(elAlerta);
@@ -619,7 +627,8 @@ const Jogo = (() => {
       if (it.campo && !Cosmos.sistemas[0].ativo) mostra = false; // cinturões do Sistema Solar não aparecem de outro sistema
       if (it.campo && it.d === 0) mostra = false; // dentro do cinturão o aviso é o próprio cinturão
       if (!mostra) { if (it.on) { it.el.style.display = 'none'; it.on = false; } continue; }
-      Relat.aberrar(tmp.copy(it.p), cam.position); rF.copy(tmp).sub(cam.position); const atras = rF.dot(tmpFw.set(0, 0, -1).applyQuaternion(cam.quaternion)) < 0; tmp.project(cam); let mx = tmp.x, my = tmp.y; // 'atrás' pelo produto escalar: objetos além do alcance da câmera (z > 1) continuam na frente if (atras) { mx = -mx; my = -my; } // posição aparente (aberração abaixo da luz)
+      Relat.aberrar(tmp.copy(it.p), cam.position); rF.copy(tmp).sub(cam.position); const atras = rF.dot(tmpFw.set(0, 0, -1).applyQuaternion(cam.quaternion)) < 0; tmp.project(cam); let mx = tmp.x, my = tmp.y; // 'atrás' pelo produto escalar: objetos além do alcance da câmera (z > 1) continuam na frente; posição aparente (aberração abaixo da luz)
+      if (atras) { mx = -mx; my = -my; }
       const mirado = it.corpo && it.corpo === miraC, alvo = alvoFixo && it.corpo && alvoFixo.pl === it.corpo;
       const vis = !atras && Math.abs(mx) < .96 && Math.abs(my) < .94;
       if (!vis && !mirado && !alvo && nBorda >= (peq ? 3 : 5)) { if (it.on) { it.el.style.display = 'none'; it.on = false; } continue; } // na borda só os mais próximos
@@ -633,8 +642,8 @@ const Jogo = (() => {
       if (livreTxt || mirado || alvo) ocupados.push([sx, sy]);
       const cls = 'rmk ' + (it.cls || '') + (vis ? '' : ' borda') + (mirado ? ' mirado' : '') + (alvo ? ' alvo' : '') + (livreTxt || mirado || alvo ? '' : ' mudo') + (esq ? ' esq' : '');
       if (cls !== it.clsA) { it.el.className = cls; it.clsA = cls; }
-      const txt = (mirado ? 'MIRADO · ' : '') + fmtKm(it.d) + (mirado || alvo ? ' · luz/rádio ' + fmtLuz(it.d) : '') + (it.desc && (mirado || alvo) ? ' · ' + it.desc : '');
-      if (txt !== it.txt && ((radarQ & 3) === 0 || mirado !== it.mirA)) { it.ds.textContent = txt; it.txt = txt; }
+      if (it.txt === '' || (radarQ & 7) === 0 || mirado !== it.mirA) { const txt = (mirado ? 'MIRADO · ' : '') + fmtKm(it.d) + (mirado || alvo ? ' · luz/rádio ' + fmtLuz(it.d) : '') + (it.desc && (mirado || alvo) ? ' · ' + it.desc : '');
+      if (txt !== it.txt) { it.ds.textContent = txt; it.txt = txt; } }
       it.mirA = mirado;
       it.el.style.transform = 'translate(' + sx.toFixed(1) + 'px,' + sy.toFixed(1) + 'px)' + (esq ? ' translateX(calc(-100% + 18px))' : '');
       it.ic.style.transform = vis ? '' : 'rotate(' + ang.toFixed(3) + 'rad)';
@@ -940,7 +949,7 @@ const Jogo = (() => {
     { // VÁCUO: sem ar não há luz difusa — sombras bem pretas e o Sol mais duro
       const vac = Utils.clamp(esp.espacial || 0, 0, 1); Cena.amb.intensity = .36 * (1 - .72 * vac); Cena.solReal.intensity = 1.15 * (1 + .3 * vac);
       // DOPPLER na dobra: estrelas à frente azuladas no centro, atrás avermelhadas nas bordas
-      const dk = hiper ? Utils.clamp(speed / (Config.cLuz * 2), .25, 1) : 0; dopK += (dk - dopK) * Math.min(1, 2 * dt); if (Math.abs(dopK - dopOp) > .01) { dopOp = dopK; elDopp.style.opacity = dopK.toFixed(2); }
+      const dk = hiper ? Utils.clamp(speed / (Config.cLuz * 2), .25, 1) : 0; dopK += (dk - dopK) * Math.min(1, 2 * dt); if (Math.abs(dopK - dopOp) > .01) { dopOp = dopK; elDopp.style.opacity = dopK.toFixed(2); elDopp.style.display = dopK < .01 ? 'none' : ''; }
       // micrometeoroide: raríssimo, só no vácuo — um estalo seco no casco
       if (started && !hiper && vac > .9 && !Intro.ativa()) { microT -= dt; if (microT <= 0) { microT = 80 + Math.random() * 140; AudioFX.micro(); vibra(18); Boosts.mostrar('micrometeoroide no casco'); } }
     }
@@ -1146,7 +1155,7 @@ const Jogo = (() => {
     }
     Boosts.atualizar(dt, count);
     Alienigenas.atualizar(dt, t, { pos, nose, alt, hiper, started });
-    Bots.atualizar(dt, t, pos); if ((++rk & 15) === 0) { const peq = innerHeight < 480 || innerWidth < 640; rankEl.style.fontSize = peq ? '10px' : '12px'; rankEl.style.top = 'calc(env(safe-area-inset-top,0px) + ' + (peq ? 88 : 118) + 'px)'; rankEl.innerHTML = Bots.placar(count, peq ? 4 : 6); }
+    Bots.atualizar(dt, t, pos); if ((++rk & 15) === 0) { const peq = innerHeight < 480 || innerWidth < 640; rankEl.style.fontSize = peq ? '10px' : '12px'; rankEl.style.top = 'calc(env(safe-area-inset-top,0px) + ' + (peq ? 88 : 118) + 'px)'; const h = Bots.placar(count, peq ? 4 : 6); if (h !== rankH) { rankH = h; rankEl.innerHTML = h; } }
     bank += (Utils.clamp(dt > 0 ? yawAcc / dt * .22 : 0, -.7, .7) - bank) * Math.min(1, 5 * dt);
     if (dt > 0) { ctlYaw += (Utils.clamp(yawAcc / dt, -3, 3) - ctlYaw) * Math.min(1, 10 * dt); ctlPitch += (Utils.clamp(pitchAcc / dt, -3, 3) - ctlPitch) * Math.min(1, 10 * dt); gCarga += (1 + Utils.clamp(Math.abs(ctlPitch) * speed / 70, 0, 6) - gCarga) * Math.min(1, 4 * dt); }
     if (cena && dt > 0) cenaTrilho(); // a nave segue o trilho da cena antes de ser desenhada
@@ -1166,7 +1175,7 @@ const Jogo = (() => {
     }
     Detalhes.atualizar(dt, { pos, P, centro: P.mesh.position, superf, alt, solPos: Espaco.solPos, nose, ativo: started && !hiper && !Intro.ativa(), gravar: started && !hiper && !Intro.ativa(), mostrar: started && !hiper && alt < P.R * 1.5 && !Intro.ativa() });
     { const ctxR = hiper || vacNave ? 'espaco' : P === terra ? 'terra' : (P.sol || P.refl.r > P.refl.b * 1.1) ? 'quente' : 'frio'; // o que o metal reflete aqui
-      Reflexo.atualizar(ctxR, cfg.fp ? cam.position : pos, [Heroi.grupo], hiper || Intro.ativa()); }
+      Reflexo.atualizar(ctxR, cfg.fp ? cam.position : pos, [Heroi.grupo], hiper || Intro.ativa() || Vigia.alivio); }
     Feedback.seq(count % Config.aneisParaBoost, Config.aneisParaBoost, combo); rV.set(1, 0, 0).applyQuaternion(cam.quaternion); Feedback.vento(Aneis.ventoF, vtmp.dot(rV));
     cam.fov += ((hiper ? (speed < Config.cLuz ? 78 : 100) : 70 + (speed - 24) * .22 + (cfg.fp ? 12 : 0) + Fenomenos.fx.esticar * 14) + (cena ? cena.fovAdd || 0 : 0) - cam.fov) * Math.min(1, 3 * dt); cam.updateProjectionMatrix();
     // HUD
@@ -1233,10 +1242,20 @@ const Jogo = (() => {
   }
   const cabSt = {}, cabNenhum = [], tmpP = V(), corposSol = corpos.filter(c => !c.sol);
   Feedback.aoTremer(a => Cabine.tremer(a));
+  const vSol = V(), vFr = V();
+  function solNaTela() { // ultra: onde o Sol está na tela (raios de luz); 0 quando está atrás ou fora
+    if (!Cena.ultra) return; vSol.copy(Espaco.solPos).sub(cam.position); const f = vSol.normalize().dot(vFr.set(0, 0, -1).applyQuaternion(cam.quaternion));
+    if (f < .2 || hiper) { Brilho.sol(0, 0, 0); return; }
+    let vis = 1; // um mundo na frente do Sol apaga o clarão (bem na borda, aos poucos)
+    for (const c of corpos) if (!c.sol && c.ativo !== false) { vFr.copy(c.mesh.position).sub(cam.position); const d = vFr.length(); if (d < c.R * 200) vis = Math.min(vis, Utils.clamp((Math.acos(Utils.clamp(vFr.dot(vSol) / d, -1, 1)) - Math.asin(Math.min(1, c.R / d))) / .012 + .5, 0, 1)); }
+    vSol.copy(Espaco.solPos).project(cam); const m = Math.max(Math.abs(vSol.x), Math.abs(vSol.y)); Brilho.sol(vSol.x * .5 + .5, vSol.y * .5 + .5, vis * Utils.clamp((1.35 - m) / .35, 0, 1));
+  }
   let ultimoT = 0;
   let nq = 0;
   function frame(t) {
     requestAnimationFrame(frame);
+    if (Vigia.aberto) { ultimoT = t; return; } // aviso na tela: para de desenhar, para os botões responderem na hora
+    const dr = Math.min(1, (t - ultimoT) / 1000 || 0); // tempo real (o dt abaixo é limitado)
     if (++nq === 4 || nq === 40) { try { ren.compile(scene, cam); } catch (_) {} } // pré-compila todos os shaders (chamas, plasma, anéis, bots) enquanto a tela de título está aberta
     Debug.ini(t);
     const dt = Math.min(.05, (t - ultimoT) / 1000 || 0); ultimoT = t;
@@ -1249,9 +1268,9 @@ const Jogo = (() => {
     ema += (dt * 1000 - ema) * .05; // resolução adaptativa: segura o FPS em aparelhos fracos
     if (started && !pausadoMenu && Cena.modo === 'auto' && !Intro.ativa() && !autoFeito) { // AUTO: corrige o nível pelo FPS real
       const N = Cena.NIVEIS, i = N.indexOf(Cena.nivel);
-      autoLento = ema > 26 && pr <= .76 ? autoLento + dt : Math.max(0, autoLento - dt * .5); // pesado mesmo com a resolução já baixa
+      autoLento = ema > 26 && pr <= .76 ? autoLento + dr : Math.max(0, autoLento - dr * .5); // pesado mesmo com a resolução já baixa
       autoFolga = ema < 13 && pr >= Cena.prMax - .01 ? autoFolga + dt : 0;                  // sobrando muito, na resolução máxima
-      if (autoLento > 8 && i > N.indexOf('desempenho')) { // o auto nunca desce sozinho para o Retrô (esse é escolha do jogador)
+      if (autoLento > 8 && i > N.indexOf('desempenho')) {
         const novo = N[i - 1]; lsSet('elyAutoNivel', novo); autoFeito = true;
         Cena.prMax = novo === 'desempenho' ? Math.min(window.devicePixelRatio || 1, 1) : Math.min(window.devicePixelRatio || 1, 1.5); // já alivia agora
         Boosts.mostrar('gráfico automático → ' + NOME_G[novo] + ' (FPS baixo) · completo ao recomeçar');
@@ -1260,20 +1279,23 @@ const Jogo = (() => {
         Boosts.mostrar('gráfico automático → ' + NOME_G[novo] + ' no próximo início (sobra FPS)');
       }
     }
-    if (started && !pausadoMenu && !Cena.retro && t - tAdj > 1500) {
+    if (started && !pausadoMenu && t - tAdj > 1500) {
       tAdj = t; let np = pr;
       // desce rápido se pesar; só sobe depois de muito tempo folgado (cada troca recria o buffer e dá um tranco: subir e
       // descer sem parar travava o celular a cada ~10 s)
-      if (ema > 24) { np = Math.max(Cena.cru ? .4 : .5, pr - .2); tUp = t + 20000; if (t - tSubiu < 45000) teto = Math.min(teto, np); } else if (ema < 14.5 && pr < Math.min(Cena.prMax, teto) && t > tUp) { np = Math.min(Cena.prMax, teto, pr + .1); tUp = t + 6000; tSubiu = t; } // se subir e voltar a pesar logo (ex.: boost liga/desliga), trava o teto: nada de sobe-e-desce
-      if (Math.abs(np - pr) > 1e-3) { Debug.ev('resolução ' + pr.toFixed(2) + ' → ' + np.toFixed(2) + ' (ema ' + ema.toFixed(1) + 'ms)'); pr = np; ren.setPixelRatio(pr); ren.setSize(innerWidth, innerHeight); Espaco.nuvensQ(pr < .8 ? .5 : 1); }
+      if (ema > 24) { np = Math.max(Vigia.alivio && Cena.cru ? .3 : Cena.cru ? .4 : .5, pr - .2); tUp = t + 20000; if (t - tSubiu < 45000) teto = Math.min(teto, np); } else if (!Vigia.alivio && ema < 14.5 && pr < Math.min(Cena.prMax, teto) && t > tUp) { np = Math.min(Cena.prMax, teto, pr + .1); tUp = t + 6000; tSubiu = t; } // se subir e voltar a pesar logo (ex.: boost liga/desliga), trava o teto: nada de sobe-e-desce
+      if (Math.abs(np - pr) > 1e-3) { Debug.ev('resolução ' + pr.toFixed(2) + ' → ' + np.toFixed(2) + ' (ema ' + ema.toFixed(1) + 'ms)'); pr = np; ren.setPixelRatio(pr); /* já refaz o buffer: chamar setSize junto recriava tudo duas vezes */ Espaco.nuvensQ(pr < .8 ? .5 : 1); }
     }
     Faiscas.atualizar(dt);
     Paisagem.atualizar(cam.position, terra.mesh.position, terra.R); // árvores e rochas perto da câmera
     Cosmos.ceuNaCamara(cam.position); Espaco.ceuNaCamara(cam.position); // estrelas centradas onde a câmera está AGORA (em dobra ela anda ~200 mil u por quadro)
     Brilho.forca = .5 * (1 - .6 * espDia); Brilho.quadro(dt, ema); // ultra: halo das luzes (mais fraco de dia: o céu claro já é brilhante)
-    cam.updateMatrixWorld(); Relat.camara(cam); Debug.m2(); Brilho.render(scene, cam);
+    cam.updateMatrixWorld(); Relat.camara(cam); Planetas.recortar(Espaco.terra, cam);
+    for (const o of scene.children) o.matrixWorldAutoUpdate = o.visible; // escondido não recalcula posição
+    solNaTela(); Debug.m2(); Brilho.render(scene, cam);
     if (fotoPedida) { fotoPedida = false; tirarFoto(); }
     if (cfg.fp && !Intro.ativa()) Cabine.desenhar();
+    Vigia.quadro(performance.now(), !pausadoMenu);
     Debug.fim();
   }
   Debug.estado = () => {

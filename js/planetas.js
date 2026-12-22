@@ -10,6 +10,7 @@ const Planetas = (() => {
   const NZ = `precision highp float;
 #define OCT ${Cena.cru ? 4 : Cena.lite ? 5 : 8}
 #define CRU ${Cena.cru ? 1 : 0}
+#define ULT ${Cena.ultra ? 1 : 0}
 #define DETF ${Cena.lite ? '.5' : 'vn(Pr*.85+1.)'}
 uniform float uR,uSeed;
 float hs(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
@@ -34,15 +35,18 @@ float lat=abs(N.y),sh=1.,spec=0.,em=0.,h=0.,hL=0.,lights=0.,fres=0.,acende=.5;
 if(uK<.5){
  if(uGeo>.5){Nm=normalize(vNm);h=vH;
   vec3 Pw=N*uR;float perto=CRU==1?0.:1.-smoothstep(500.,5000.,dist);
-  float dv=CRU==1?vn(Pw*.011)*.85+.075:vn(Pw*.011)*.55+vn(Pw*.043)*.3+vn(Pw*.17)*.15*perto;
-  float bw=CRU==1?0.:(vn(Pw*.021)-.5)*.03+(vn(Pw*.09)-.5)*.012*perto; // margem irregular (não segue as arestas da malha)
+  float bw=CRU==1||!(abs(h)<.015||vQ.z>-.026||abs(vQ.y)<.065)?0.:(vn(Pw*.021)-.5)*.03+(vn(Pw*.09)-.5)*.012*perto; // margem irregular (não segue as arestas da malha)
   float agua=max(max(1.-smoothstep(-.004,.006,h+bw*.4),smoothstep(-.004,.004,vQ.z+bw)),1.-smoothstep(.037,.043,abs(vQ.y)+bw));
   if(agua>.999){ // mar, lagos e rios
    float dep=clamp(-h*1.6,0.,1.),raso=1.-smoothstep(0.,.07,-h);
    col=(h<=0.)?mix(vec3(.1,.52,.62),vec3(.02,.13,.36),dep):vec3(.16,.55,.66);col=mix(col,vec3(.3,.78,.76),raso*.55*step(h,0.));
    spec=1.;fres=pow(1.-max(dot(N,V),0.),5.);
-   if(CRU==0){vec3 wv=N*360.+uT*.0003;Nm=normalize(N+.07*(vec3(vn(wv),vn(wv+9.),vn(wv+19.))-.5)*(1.-smoothstep(300.,3000.,dist)));}}
+   if(CRU==0){vec3 wv=N*360.+uT*.0003;Nm=normalize(N+.07*(vec3(vn(wv),vn(wv+9.),vn(wv+19.))-.5)*(1.-smoothstep(300.,3000.,dist)));}
+   if(ULT==1){float pe=1.-smoothstep(200.,1400.,dist),tw=uT*.001;vec3 a1=Pw*.11+vec3(tw*.5,tw*.3,-tw*.4),a2=Pw*.31+vec3(-tw*.7,tw*.6,tw*.5);
+    if(pe>0.){vec3 rp=(vec3(vn(a1),vn(a1+17.),vn(a1+31.))-.5)*.16+(vec3(vn(a2),vn(a2+13.),vn(a2+29.))-.5)*.1;Nm=normalize(Nm+rp*pe);}
+    float esp=smoothstep(-.03,-.002,h)*(1.-smoothstep(-.002,.004,h))*pe;if(esp>0.)col=mix(col,vec3(.93,.97,1.),esp*smoothstep(.42,.68,vn(Pw*.16+vec3(0.,tw*.25,0.))*.6+vn(Pw*.5-tw*.3)*.4));}}
   else{
+   float dv=CRU==1?vn(Pw*.011)*.85+.075:vn(Pw*.011)*.55+vn(Pw*.043)*.3+(perto>0.?vn(Pw*.17)*.15*perto:0.);
    float seco=smoothstep(.45,.72,vQ.x),slope=1.-dot(Nm,N);
    vec3 trop=vec3(.12,.4,.14),temp=vec3(.3,.54,.2),tai=vec3(.15,.32,.2),tun=vec3(.5,.5,.4),sav=vec3(.64,.6,.3),des=vec3(.88,.73,.46);
    vec3 verde=mix(trop,temp,smoothstep(.12,.42,lat));verde=mix(verde,tai,smoothstep(.5,.64,lat));verde=mix(verde,tun,smoothstep(.66,.78,lat));
@@ -59,13 +63,14 @@ if(uK<.5){
    col*=1.+(fine-.5)*.35*nearF; // grão
    col=mix(vec3(.9,.84,.6),col,smoothstep(.02,.08,h+dv*.02)); // praia
    float rocha=max(smoothstep(.07,.17,slope+dv*.03+(fine-.5)*.06+(g1-.5)*.04),smoothstep(.36,.56,h+(g1-.5)*.08));
+   if(rocha>0.){ // ruído de rocha só onde há rocha
    float est=CRU==1?.5:sin(hr*.55+vn(Pr*.02)*5.)*.5+.5; // estratos: camadas que seguem a altura REAL (não as arestas da malha)
    float rid=CRU==1?.6:1.-abs(2.*vn(Pr*.09+5.)-1.); // fendas
    vec3 rc=mix(vec3(.33,.31,.29),vec3(.6,.56,.5),clamp(est*.45+dv*.3+fine*.35-.05,0.,1.));
    if(CRU==0)rc=mix(rc,vec3(.52,.42,.32),smoothstep(.5,.78,vn(Pr*.03+11.))*.55); // veios ocre
    rc*=.86+.2*rid; // blocos de rocha (claro nas cristas, escuro nos sulcos), sem linhas desenhadas
    rc=mix(rc,vec3(.36,.42,.26),smoothstep(.62,.8,g2)*.35*nearF*(1.-smoothstep(.3,.6,h))); // líquen
-   col=mix(col,mix(col*.75+vec3(.12,.1,.08),rc,smoothstep(.35,.7,rocha)),smoothstep(0.,.35,rocha)); // borda: cascalho/terra
+   col=mix(col,mix(col*.75+vec3(.12,.1,.08),rc,smoothstep(.35,.7,rocha)),smoothstep(0.,.35,rocha));} // borda: cascalho/terra
    float neve=smoothstep(.6,.72,h+dv*.1-slope*.9+(g1-.5)*.06);col=mix(col,vec3(.95,.97,1.)*(.92+.08*fine),neve);
    if(perto>0.){vec3 dp=Pr*.05;float d0=vn(dp);vec3 g=vec3(vn(dp+vec3(.3,0,0)),vn(dp+vec3(0,.3,0)),vn(dp+vec3(0,0,.3)))-d0;g-=N*dot(g,N);
     float kb=(.4+.35*rocha)*(1.-smoothstep(250.,1800.,dist));
@@ -73,12 +78,12 @@ if(uK<.5){
     Nm=normalize(Nm-g*kb);} // relevo fino só bem de perto (de longe parecia papel amassado)
    // cidade: manchas cinza com quarteirões; de longe, um brilho difuso; de perto, ruas e bairros (os prédios são da Paisagem)
    // pxA: tamanho do pixel no chão, esticado quando se olha rasante (as ruas finas viravam listras/moiré)
-   float pxA=px/max(abs(dot(normalize(vNm),V)),.06),cm=smoothstep(.05,.5,vCid),w1=1.-smoothstep(.35,1.4,pxA),w2=1.-smoothstep(1.5,5.,pxA);
+   float pxA=px/max(abs(dot(normalize(vNm),V)),.06),cm=smoothstep(.05,.5,vCid);if(cm>0.){float w1=1.-smoothstep(.35,1.4,pxA),w2=1.-smoothstep(1.5,5.,pxA);
    vec2 qd=abs(fract(vec2(dot(Pr,vec3(1.,0.,.6)),dot(Pr,vec3(-.6,.2,1.)))*.06)-.5);float rua=smoothstep(.43,.47,max(qd.x,qd.y))*w1;
    col=mix(col,mix(vec3(.5,.49,.5),vec3(.36,.35,.37),dv),cm*.75);col=mix(col,vec3(.22,.22,.24),rua*cm);
    float bai=CRU==1?.35:.2+.35*smoothstep(.3,.8,vn(Pr*.025)); // bairros: manchas largas que não serrilham
    float dots=CRU==1?.45:smoothstep(.5,.8,vn(Pr*.35))*.8*w1+mix(bai,smoothstep(.55,.85,vn(Pr*.08))*.5+bai*.4,w2)*(1.-w1*.5);
-   lights=cm*(dots+rua*1.2)*(1.-agua);acende=CRU==1?.5:vn(Pr*.004+3.); // cada bairro acende num momento do crepúsculo
+   lights=cm*(dots+rua*1.2)*(1.-agua);acende=CRU==1?.5:vn(Pr*.004+3.);} // cada bairro acende num momento do crepúsculo
    col=mix(col,vec3(.16,.55,.66),agua);if(agua>.5){spec=agua;fres=pow(1.-max(dot(N,V),0.),5.)*agua;}}
  }else{float m=fbm(N*3.3+7.,px*1.5);h=fbm(q,px);hL=fbm(q+Lt*ep*2.2,px);sh=1.-clamp((hL-h)/ep*uKb*.6,-.5,.5);
   if(h<uSea){col=mix(vec3(.09,.5,.62),vec3(.02,.1,.32),clamp((uSea-h)*6.,0.,1.));spec=1.;}
@@ -112,7 +117,8 @@ c+=spec*(pow(max(dot(reflect(-L,Nm),V),0.),60.)*.9+pow(max(dot(reflect(-L,Nm),V)
 float lim=-.1+acende*.26;c+=lights*(1.-smoothstep(lim-.05,lim+.02,nl))*vec3(1.,.78,.4)*1.5;
 float ter=exp(-pow((dot(N,L)-.03)/.075,2.))*uAtmI;c+=vec3(.5,.16,.05)*ter*(.25+.75*min(dot(col,vec3(.4)),1.))*.55; // linha do crepúsculo: faixa avermelhada fina nos mundos com ar
 float hz=clamp(1.-exp(-dist*uHazeK),0.,1.);hz=max(hz,pow(1.-max(dot(N,V),0.),4.)*clamp(uHazeK*16000.,0.,1.)*.85); // névoa do ar; rente ao horizonte o chão se dissolve na bruma
-c=mix(c,uHaze,hz);
+vec3 hzC=uHaze;if(ULT==1)hzC+=vec3(1.,.7,.38)*pow(max(dot(-V,L),0.),7.)*.32*smoothstep(-.15,.15,dot(N,L)); // ultra: a bruma acende na direção do Sol
+c=mix(c,hzC,hz);
 gl_FragColor=vec4(c,uVis);}`;
   // Atmosfera: o brilho depende da distância entre o raio visual e o centro do planeta (b): máximo rente ao horizonte do planeta
   // e zero no topo da atmosfera. Assim a borda externa nunca aparece, por menos faces que a casca tenha (sem contorno poligonal).
@@ -207,7 +213,40 @@ gl_FragColor=vec4(c,a*uVis);}`;
   // Malha da Terra: esfera indexada com normais SUAVES (relevo liso, sem facetas), mais fina no PC que no celular.
   // A altura de cada vértice fica guardada numa grade: a colisão usa exatamente a superfície desenhada (alturaMalha).
   const GW = (typeof Cena !== 'undefined' && Cena.lite) ? 360 : 560, GH = GW / 2;
-  let grade = null, Rg = 1;
+  let grade = null, Rg = 1, blocos = null;
+  // A malha é cortada em blocos de 20×20 quadrados: só vão para a placa os que estão na frente da câmera e acima do horizonte
+  // (rente ao chão, ~95% da Terra está escondida atrás dela mesma). De longe entra uma versão com 1/16 dos triângulos.
+  const BL = 20, PASSO = 4;
+  function fatiar(g, P) {
+    const W1 = GW + 1, idx = [], bs = [], v = new THREE.Vector3();
+    const quads = (x0, y0, p) => { for (let y = y0; y < y0 + BL; y += p) for (let x = x0; x < x0 + BL; x += p) {
+      const a = y * W1 + x + p, b = y * W1 + x, c = (y + p) * W1 + x, d = (y + p) * W1 + x + p; if (y > 0) idx.push(a, b, d); if (y + p < GH) idx.push(b, c, d); } };
+    for (let y = 0; y < GH; y += BL) for (let x = 0; x < GW; x += BL) {
+      const b = { ini: idx.length, n: 0, c: new THREE.Vector3(), raio: 0, dir: new THREE.Vector3(), ang: 0, topo: 0 }; quads(x, y, 1); b.n = idx.length - b.ini;
+      const cada = f => { for (let j = y; j <= y + BL; j++) for (let i = x; i <= x + BL; i++) f(v.fromBufferAttribute(P, j * W1 + i)); };
+      cada(p => { b.c.add(p); b.topo = Math.max(b.topo, p.length()); }); b.c.multiplyScalar(1 / ((BL + 1) * (BL + 1))); b.dir.copy(b.c).normalize();
+      cada(p => { b.raio = Math.max(b.raio, p.distanceTo(b.c)); b.ang = Math.max(b.ang, p.angleTo(b.dir)); }); bs.push(b);
+    }
+    const longe = { start: idx.length, count: 0, materialIndex: 0 }; for (let y = 0; y < GH; y += BL) for (let x = 0; x < GW; x += BL) quads(x, y, PASSO); longe.count = idx.length - longe.start;
+    g.setIndex(new THREE.BufferAttribute(new Uint32Array(idx), 1)); g.groups = [longe];
+    return { bs, longe, pool: [] };
+  }
+  const fr = new THREE.Frustum(), mPV = new THREE.Matrix4(), cL = new THREE.Vector3(), esf = new THREE.Sphere(), qI = new THREE.Quaternion();
+  // escolhe o que desenhar da Terra para ESTA câmera (chamar antes de cada desenho da cena)
+  function recortar(mesh, cam) {
+    const gr = mesh.geometry.groups, d = cL.setFromMatrixPosition(cam.matrixWorld).sub(mesh.position).length(); gr.length = 0;
+    if (d > Rg * 12) { gr.push(blocos.longe); return; }
+    cL.applyQuaternion(qI.copy(mesh.quaternion).invert()).normalize();
+    const aberra = mesh.material[0].uniforms.uRelB.value > 1e-4; // perto da luz a imagem se comprime: o que está fora do quadro entra nele
+    if (!aberra) fr.setFromProjectionMatrix(mPV.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
+    const hor = Math.acos(Math.min(1, Rg / d)); let u = null, k = 0;
+    for (const b of blocos.bs) {
+      if (cL.angleTo(b.dir) - b.ang > hor + Math.acos(Math.min(1, Rg / b.topo)) + .01) continue;
+      if (!aberra) { esf.center.copy(b.c).applyQuaternion(mesh.quaternion).add(mesh.position); esf.radius = b.raio; if (!fr.intersectsSphere(esf)) continue; }
+      if (u && u.start + u.count === b.ini) u.count += b.n; // blocos vizinhos viram uma chamada só
+      else { u = blocos.pool[k] || (blocos.pool[k] = { start: 0, count: 0, materialIndex: 0 }); k++; u.start = b.ini; u.count = b.n; gr.push(u); }
+    }
+  }
   function geoTerra(R) {
     const g = new THREE.SphereGeometry(R, GW, GH);
     const P = g.attributes.position, n = P.count, aH = new Float32Array(n), aQ = new Float32Array(n * 3), aC = new Float32Array(n);
@@ -224,7 +263,7 @@ gl_FragColor=vec4(c,a*uVis);}`;
     const N = g.attributes.normal, mapa = new Map();
     for (let i = 0; i < n; i++) { const k = Math.round(P.getX(i) * 10) + ',' + Math.round(P.getY(i) * 10) + ',' + Math.round(P.getZ(i) * 10); const v = mapa.get(k); if (v) v.push(i); else mapa.set(k, [i]); }
     for (const l of mapa.values()) { if (l.length < 2) continue; let x = 0, y = 0, z = 0; for (const i of l) { x += N.getX(i); y += N.getY(i); z += N.getZ(i); } const m = Math.hypot(x, y, z) || 1; for (const i of l) N.setXYZ(i, x / m, y / m, z / m); }
-    return g;
+    blocos = fatiar(g, P); return g;
   }
   // altura da superfície DESENHADA na direção (nx,ny,nz) (unitária): interpolação na grade da malha
   function alturaMalha(nx, ny, nz) {
@@ -305,8 +344,8 @@ gl_FragColor=vec4(c,a*.92);
       uR: { value: R }, uSeed: { value: seed * 1.37 }, uK: { value: P.k }, uCap: { value: P.cap }, uSea: { value: P.sea || .5 },
       uF: { value: P.F || 10 }, uKb: { value: P.kb || 0 }, uVis: { value: 1 }, uT, uAtmI: { value: fis.rho0 > 0 ? (P.atmI || 1) : 0 },
       uA: { value: col(P.A, 0) }, uB: { value: col(P.B, .5) }, uC: { value: col(P.C, .5) }, uAtm: { value: new THREE.Color(atmoCor || 0x4aa8ff) }, uSol: solU, uHaze, uHazeK, uGeo: { value: nome === 'Terra' ? 1 : 0 }, uCr: { value: P.cr || (tipo === 'lua' ? .8 : 0) }, uMars: { value: P.mars || 0 }, uRel: { value: new THREE.Vector3() } } }), nome);
-    const seg = Cena.lite ? 72 : 96; // esfera lisa: o contorno do planeta não pode mostrar facetas
-    const mesh = new THREE.Mesh(nome === 'Terra' ? geoTerra(R) : new THREE.SphereGeometry(R, seg, Math.round(seg * .67)), mat);
+    const ehTerra = nome === 'Terra', seg = Cena.lite ? 72 : 96; // esfera lisa: o contorno do planeta não pode mostrar facetas
+    const mesh = new THREE.Mesh(nome === 'Terra' ? geoTerra(R) : new THREE.SphereGeometry(R, seg, Math.round(seg * .67)), ehTerra ? [mat] : mat);
     const cm = Relat.shader(new THREE.ShaderMaterial({ vertexShader: VSA, fragmentShader: FSA, transparent: true, side: THREE.BackSide, blending: THREE.AdditiveBlending, depthWrite: false,
       uniforms: { uR: { value: R }, uTop: { value: fis.atmoR }, uCor: { value: new THREE.Color(atmoCor || 0x4aa8ff) }, uSol: solU, uInt: { value: fis.rho0 > 0 ? Math.min(1.4, .6 + fis.rho0 * .5) : 0 }, uVis: { value: 1 }, uRel: { value: new THREE.Vector3() } } }), nome + ' atm');
     const casca = new THREE.Mesh(new THREE.SphereGeometry(fis.atmoR * 1.08, Cena.lite ? 64 : 96, Cena.lite ? 40 : 64), cm) // 8% maior que o topo visível: o contorno da malha cai onde o brilho já é zero;
@@ -315,5 +354,5 @@ gl_FragColor=vec4(c,a*.92);
     const nuvens = nome === 'Terra' ? nuvens3D(R, Cena.lite) : null;
     return { mesh, casca, fis, nuvens, solU };
   }
-  return { relCam, uSol, uT, uHaze, uHazeK, params, fisica, criar, alturaTerra, alturaMalha, campoTerra, AMP };
+  return { relCam, uSol, uT, uHaze, uHazeK, params, fisica, criar, alturaTerra, alturaMalha, campoTerra, recortar, AMP };
 })();

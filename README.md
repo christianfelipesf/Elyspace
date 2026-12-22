@@ -404,3 +404,10 @@ eventos; gravidade a = 900·(Rh/d)², relógio mais lento perto dele, a dobra me
 **Lyra** (sistema binário: duas estrelas) e o **Errante** (planeta sem estrela). Objetos além do alcance da câmera (200 M) são
 desenhados como impostores (mesma direção, escala reduzida), por isso também as estrelas dos sistemas distantes se veem de longe.
 Sem lente gravitacional em tela (o espaço de efeito é da bolha de dobra): o anel de fótons é desenhado, não calculado.
+
+## Gráficos e desempenho
+
+- **Níveis:** Auto, Ultra, Médio e Desempenho. O modo Retrô saiu do jogo e está registrado em `arquivo/modo-retro.md`.
+- **Terra em blocos** (`Planetas.recortar`): só vai para a placa o que está à frente da câmera e acima do horizonte; de longe entra uma malha com 1/16 dos triângulos. Chame antes de cada desenho da cena.
+- **Ultra** (`js/brilho.js`): luz HDR, halo em duas escalas, raios e clarão do Sol, curva suave nos brancos; mar com ondas e espuma, bruma que acende na direção do Sol.
+- **Vigia** (`js/vigia.js`): com FPS muito baixo, alivia o gráfico na hora; se não bastar, pausa e troca para um nível mais leve em 8 s (dá para manter), guardando anéis e tempo. Também cobre travamento ao abrir e queda da placa de vídeo.
