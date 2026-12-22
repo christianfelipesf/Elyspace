@@ -1,7 +1,7 @@
 'use strict';
 /* ============================================================
    MÓDULO: Teste do aparelho (Pausa → Mais opções → "Testar aparelho")
-   Joga sozinho por ~1 min (piloto automático, tempo congelado) e desliga UMA parte de cada vez, para medir o que pesa NESTE
+   Joga sozinho por ~1 min e meio (piloto automático, tempo congelado) e desliga UMA parte de cada vez, para medir o que pesa NESTE
    aparelho. Cada parte é medida duas vezes, em ordens opostas, porque o aparelho esquenta e o FPS oscila. No fim baixa um JSON
    com tudo: aparelho, bateria, cada quadro medido, tempo por módulo, camadas do HUD e inventário da cena.
    ============================================================ */
@@ -36,6 +36,9 @@ const Teste = (() => {
     ['sem nada transparente', '', () => some(transp)],
     ['material simples em tudo', '', () => { const m = new THREE.MeshBasicMaterial({ color: 0x6688aa }); scene.overrideMaterial = m; return () => { scene.overrideMaterial = null; m.dispose(); }; }],
     ['anéis sendo coletados', '', () => { let i = 0; const f = () => Feedback.acerto('#44ddff', 1, i++ % 3 === 0, i), t = setInterval(f, 450); f(); return () => clearInterval(t); }],
+    ['chovendo', '', () => { Espaco.forcarClima(1, false); return () => Espaco.forcarClima(null); }, 1800],
+    ['tempestade sem as gotas', '', () => { Espaco.forcarClima(1, false); const v = some(o => o === Clima.chuva); return () => { v(); Espaco.forcarClima(null); }; }, 1800],
+    ['nevando', '', () => { Espaco.forcarClima(1, true); return () => Espaco.forcarClima(null); }, 1800],
     ['sem som', '', () => { seguro(() => AudioFX.pausar(true)); return () => seguro(() => AudioFX.pausar(false)); }],
   ];
   const quadro = () => new Promise(ok => requestAnimationFrame(ok));
@@ -96,7 +99,7 @@ const Teste = (() => {
       P.passo('Medindo o voo normal…', 0); await espera(1500); const inicio = await medir(5000), cam = camadas(), inv = inventario(), ordem = PARTES.map((_, i) => i), total = PARTES.length * 2; let n = 0;
       for (const lista of [ordem, [...ordem].reverse()]) for (const i of lista) {
         if (parar) break; P.passo('Testando ' + (++n) + ' de ' + total + ': ' + PARTES[i][0], n / (total + 3));
-        st.textContent = PARTES[i][1]; desfaz = PARTES[i][2] ? PARTES[i][2]() : null; await espera(T_ASSENTA); R[i].push({ emS: r1((performance.now() - t0) / 1000), ...await medir(T_MEDE) });
+        st.textContent = PARTES[i][1]; desfaz = PARTES[i][2] ? PARTES[i][2]() : null; await espera(PARTES[i][3] || T_ASSENTA); R[i].push({ emS: r1((performance.now() - t0) / 1000), ...await medir(T_MEDE) });
         if (desfaz) desfaz(); desfaz = null; st.textContent = '';
       }
       P.passo('Medindo o tempo de cada módulo…', .95); Debug.ligar(true); st.textContent = '#dbg{display:none!important}'; const fim = await medir(3500);

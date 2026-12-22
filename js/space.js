@@ -92,12 +92,14 @@ gl_FragColor=vec4(c,uA*(1.-smoothstep(-.03,-.3,x)));}` }));
     setTimeout(AudioFX.trovão, Math.hypot(bx - px, bz - pz) * 2);
   }
 
+  let climaF = null, friaF = null; const forcarClima = (v, neva = null) => { climaF = v; friaF = neva; if (v === null) climaT = 0; };
   const sdT = new THREE.Vector3(), sdcT = new THREE.Vector3();
   function atualizar(dt, px, pz, pyM, yaw, t, corpo) {
     // a Terra só "gira" (dia/noite) para quem está DENTRO do ar; saindo da atmosfera o céu para (antes ia até ~12 000 m de
     // altitude e todos os planetas escorregavam juntos no HUD, mesmo estando a milhões de km)
     const fDia = 1 - Utils.suave(Config.terraR + 500, Config.terraR + 1300, cam.position.distanceTo(CEN));
     hora += dt * 6.283 / 1500 * fDia; qDia.setFromAxisAngle(EIXO, hora);
+    if (climaF !== null) { climaT = climaA = climaF; proxClima = 30; } // clima forçado pelo teste do aparelho
     proxClima -= dt;
     if (proxClima <= 0) { climaT = climaT > 0 ? 0 : .4 + Math.random() * .6; proxClima = 40 + Math.random() * 60; }
     climaA += (climaT - climaA) * Math.min(1, .4 * dt);
@@ -143,9 +145,9 @@ gl_FragColor=vec4(c,uA*(1.-smoothstep(-.03,-.3,x)));}` }));
     nuvensMat.uniforms.uMaxD.value = scene.fog.far * 1.05;
     const alvoClima = climaA * noTerra * (1 - Utils.suave(250, 700, pyM));
     const fria = Utils.vn(cp.x * .003 + 300, cp.z * .003 + 300) - pyM / 900 < .3;
-    Clima.atualizar(dt, alvoClima, fria && alvoClima > .02, cp, t);
+    Clima.atualizar(dt, alvoClima, (friaF === null ? fria : friaF) && alvoClima > .02, cp, t, corpo && corpo.up);
     return { espacial, dia, clarão };
   }
   const ceuNaCamara = p => estrelas.position.copy(p);
-  return { terra, ceuNaCamara, atualizar, nuvensQ, solPos, solV, solMesh, RSOL, DSOL, qDia, S0, EIXO, CEN };
+  return { terra, forcarClima, ceuNaCamara, atualizar, nuvensQ, solPos, solV, solMesh, RSOL, DSOL, qDia, S0, EIXO, CEN };
 })();
