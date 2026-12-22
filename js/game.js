@@ -11,6 +11,7 @@ const Jogo = (() => {
     camQ = new THREE.Quaternion(), qB = new THREE.Quaternion(), qAP = new THREE.Quaternion(), qDA = new THREE.Quaternion(), m4 = new THREE.Matrix4();
   const CE = Cosmos.CENTRO;
   const terra = Object.assign({ nome: 'Terra', mesh: { position: CE }, R: Config.terraR, v: V() }, Planetas.fisica('Terra', 'oceano', Config.terraR));
+  const terraM = { nome: 'Terra', mesh: Espaco.terra, R: Config.terraR }; // terra.mesh só tem a posição; sombras e pedras precisam da malha
   const corpos = [terra];
   const fG = new THREE.Vector3(), vG = new THREE.Vector3(); let feixeT = 0; // gravidade de buraco negro (aceleração e velocidade acumulada) e recarga do feixe do pulsar
   for (const s of Cosmos.sistemas) for (const pl of s.planetas) corpos.push(pl);
@@ -1345,7 +1346,7 @@ const Jogo = (() => {
     Brilho.forca = .5 * (1 - .6 * espDia); Brilho.quadro(dt, ema); // ultra: halo das luzes (mais fraco de dia: o céu claro já é brilhante)
     cam.updateMatrixWorld(); Relat.camara(cam); Planetas.recortar(Espaco.terra, cam);
     for (const o of scene.children) o.matrixWorldAutoUpdate = o.visible; // escondido não recalcula posição
-    if (Traco.pode) { let m = null, am = 1e9; for (const c of corpos) if (!c.sol && c.ativo !== false && c.mesh.matrixWorld) { const a = cam.position.distanceTo(c.mesh.position) - c.R; if (a < am) { am = a; m = c; } } const perto = m && am < m.R; Traco.onde(perto ? m.mesh : null, perto ? m.R : 0, perto && m.nome === 'Terra' ? Utils.clamp(1.4 - am / Config.atmoFim, 0, 1) : perto ? .5 : 0, hiper || Relat.beta() > .01); }
+    if (Traco.pode || Pbr.GLSL) { let m = null, am = 1e9; for (const c0 of corpos) { const c = c0 === terra ? terraM : c0; if (c.sol || c.ativo === false || !c.mesh.matrixWorld) continue; const a = cam.position.distanceTo(c.mesh.position) - c.R; if (a < am) { am = a; m = c; } } if (Pbr.GLSL) { Pbr.passo(dt); Pedras.atualizar(cam.position, m && am < 500 ? m : null); } const perto = m && am < m.R; if (Traco.pode) Traco.onde(perto ? m.mesh : null, perto ? m.R : 0, perto && m.nome === 'Terra' ? Utils.clamp(1.4 - am / Config.atmoFim, 0, 1) : perto ? .5 : 0, hiper || Relat.beta() > .01); }
     solNaTela(); Debug.m2(); Brilho.render(scene, cam);
     if (fotoPedida) { fotoPedida = false; tirarFoto(); }
     HudGL.desenhar(t); // celular: seta e efeitos de tela

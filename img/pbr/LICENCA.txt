@@ -1,0 +1,5 @@
+Texturas de Poly Haven (https://polyhaven.com), licença CC0 (domínio público).
+Reprocessadas: cor dividida pela média, altura e relevo em tons de cinza.
+00 leafy_grass, 01 dry_ground_rocks, 02 rock_boulder_dry, 03 rock_ground, 04 coast_sand_01, 05 aerial_sand,
+06 snow_02, 07 rock_face_03, 08 red_laterite_soil_stones, 09 burned_ground_01, 10 asphalt_02, 11 concrete_pavement,
+12 concrete_wall_008, 13 pine_bark, 14 brown_mud_leaves_01, 15 aerial_ground_rock
