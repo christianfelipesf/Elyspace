@@ -6,7 +6,7 @@
    com tudo: aparelho, bateria, cada quadro medido, tempo por módulo, camadas do HUD e inventário da cena.
    ============================================================ */
 const Teste = (() => {
-  const { ren, scene } = Cena, T_ASSENTA = 350, T_MEDE = 1100;
+  const { ren, scene } = Cena, T_ASSENTA = 300, T_MEDE = 900;
   let rodando = false, parar = false;
   const r1 = x => Math.round(x * 10) / 10, seguro = (f, d = null) => { try { return f(); } catch (e) { return d === null ? 'erro: ' + e.message : d; } };
   const H = s => s + '{visibility:hidden!important}' + s.split(',').map(x => x + ' *').join(',') + '{visibility:hidden!important}';
