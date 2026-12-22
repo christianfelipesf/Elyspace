@@ -1,0 +1,46 @@
+'use strict';
+/* ============================================================
+   MÓDULO: Emissão — coisas que brilham iluminam o que está em volta (só no ULTRA, dentro do path tracing)
+   Junta as luzes do quadro: jato dos motores, plasma da reentrada, luzes de navegação, pilotos perto e os 3 anéis mais próximos.
+   Cada uma é um segmento (A→B) ou um círculo, na forma real; a luz cai com o quadrado da distância e pega a cor da superfície.
+   De dia a câmera está regulada para o Sol: elas quase somem. À noite, na sombra e dentro da cidade, aparecem.
+   ============================================================ */
+const Emissao = (() => {
+  const N = 10, M = 3, v4 = n => Array.from({ length: n }, () => new THREE.Vector4()), v3 = n => Array.from({ length: n }, () => new THREE.Vector3());
+  const u = { uEa: { value: v4(N) }, uEb: { value: v3(N) }, uEc: { value: v3(N) }, uAp: { value: v4(M) }, uAn: { value: v4(M) }, uAc: { value: v3(M) }, uEn: { value: 0 }, uEm: { value: 0 } }; // Ea.w: força (u²) · Ap.w: raio · An.w: força
+  const a = new THREE.Vector3(), b = new THREE.Vector3(), up = new THREE.Vector3(), sol = new THREE.Vector3(), c = new THREE.Color(), perto = [];
+  let n = 0, ligado = true, inv = null, exp = 1;
+  // pontos em coordenadas do mundo; forca em u² (vale 1 a √forca de distância)
+  const por = (A, B, cor, forca) => { if (n >= N || !(forca > .01)) return; u.uEa.value[n].set(...a.copy(A).applyMatrix4(inv).toArray(), forca * exp); u.uEb.value[n].copy(B).applyMatrix4(inv); u.uEc.value[n].set(cor.r, cor.g, cor.b); n++; };
+  return {
+    u,
+    GLSL: `uniform vec4 uEa[${N}],uAp[${M}],uAn[${M}];uniform vec3 uEb[${N}],uEc[${N}],uAc[${M}];uniform float uEn,uEm;
+float cai(vec3 L,vec3 n,float k){float d2=dot(L,L);return k/(d2+k)*smoothstep(.0015,.006,k/(d2+k))*max(0.,(dot(n,L)*inversesqrt(d2+1e-6)+.15)/1.15);}
+vec3 emite(vec3 p,vec3 n,float agua,vec3 on){vec3 s=vec3(0.),V=normalize(p);
+for(int i=0;i<${N};i++){if(float(i)>=uEn)break;vec3 A=uEa[i].xyz,e=uEb[i]-A,L=A+e*clamp(dot(p-A,e)/max(dot(e,e),1e-5),0.,1.)-p;float k=uEa[i].w,f=cai(L,n,k);
+ if(agua>.02)f=mix(f,f*.15+k/(dot(L,L)+k)*pow(max(dot(normalize(normalize(L)-V),on),0.),28.)*1.5,agua);s+=uEc[i]*f;} // na água: o brilho espelhado, partido pelas ondas
+for(int i=0;i<${M};i++){if(float(i)>=uEm)break;vec3 w=p-uAp[i].xyz,h=w-uAn[i].xyz*dot(w,uAn[i].xyz);s+=uAc[i]*cai(h*(uAp[i].w/max(length(h),1e-3))-w,n,uAn[i].w)*(1.-agua*.8);}
+return s;}
+`,
+    testar(v) { const k = ligado; ligado = v; return () => { ligado = k; }; },
+    // chamado depois de desenhar a cena: as posições já são as deste quadro
+    juntar(cam, mesh, ar) {
+      n = 0; u.uEm.value = 0; inv = cam.matrixWorldInverse;
+      if (ligado) {
+        let dia = .5; if (mesh) { up.copy(cam.position).sub(mesh.position).normalize(); sol.copy(Espaco.solPos).sub(cam.position).normalize(); dia = Utils.clamp((up.dot(sol) + .05) / .35, 0, 1); }
+        exp = 1 - .8 * dia * (.6 + .4 * ar);
+        Heroi.emissores(por);
+        perto.length = 0; for (const o of Bots.bots) if (o.glow.visible && o.mesh.visible) { const d = o.pos.distanceTo(cam.position); if (d < 400) perto.push([d, o]); }
+        perto.sort((x, y) => x[0] - y[0]); for (const [, o] of perto.slice(0, 2)) por(o.pos, o.pos, c.set(o.cor), 60);
+        perto.length = 0; for (const r of Aneis.lista) if (r.m.visible && r.escAtual > .05) { const d = r.m.position.distanceTo(cam.position); if (d < 700) perto.push([d, r]); }
+        perto.sort((x, y) => x[0] - y[0]); let m = 0;
+        for (const [, r] of perto.slice(0, M)) {
+          a.copy(r.m.position).applyMatrix4(inv); b.set(0, 0, 1).transformDirection(r.m.matrixWorld).transformDirection(inv);
+          u.uAp.value[m].set(a.x, a.y, a.z, r.m.scale.x * (Config.anelRaio - 2)); u.uAn.value[m].set(b.x, b.y, b.z, 620 * exp * (r.m.material.transparent ? .5 : 1)); c.copy(r.m.material.color); u.uAc.value[m].set(c.r, c.g, c.b); m++;
+        }
+        u.uEm.value = m;
+      }
+      u.uEn.value = n; return n + u.uEm.value;
+    },
+  };
+})();

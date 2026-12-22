@@ -187,6 +187,7 @@ void main(){
   const C = h => new THREE.Color(h);
   const COR_AR = [[C(0xe8f6ff), C(0x7fc8ff)], [C(0xfff0b0), C(0xff5a12)], [C(0xff8a30), C(0x7a1405)]];
   const COR_VAC = [[C(0xeef4ff), C(0x9fc0ff)], [C(0xb9d4ff), C(0x5b62ff)], [C(0x7c8cff), C(0x2c1770)]];
+  const LUZ_AR = C(0xff8a3c), LUZ_VAC = C(0x8fa8ff), corE = C(0);
   const BR_AR = C(0xffc890), BR_VAC = C(0xa9c2ff);
   return {
     // eu: a nave leve do jogo (posição/rotação a copiar) · emp: empuxo 0..2 · t: segundos
@@ -252,6 +253,13 @@ void main(){
       if (st && st.corP) { refl.color.copy(st.corP); refl.intensity += ((jogo ? st.kP : 0) - refl.intensity) * .1; refl.position.copy(eu.position).addScaledVector(st.upP, -10); refl.target.position.copy(eu.position); } else refl.intensity = 0;
     },
     grupo: g,
+    // luzes que a nave emite neste quadro: por(A, B, cor, força) — usado pela Emissão (ultra)
+    emissores(por) {
+      if (!g.visible) return; const tr = .9 + .1 * Math.sin(tAnt * 41) * Math.sin(tAnt * 17); // o fogo tremula, e a luz dele também
+      if (empS > .04) for (const m of motores) por(v.set(0, 0, .2).applyMatrix4(m.carda.matrixWorld), vR.set(0, 0, .3 + m.fora.scale.z * .55).applyMatrix4(m.carda.matrixWorld), corE.copy(LUZ_AR).lerp(LUZ_VAC, vac), 75 * Math.min(1.6, empS) * tr);
+      if (bainha.visible) por(v.setFromMatrixPosition(bainha.matrixWorld), v, corE.setRGB(1, .45, .16), 160 * Math.min(1, bainha.material.uniforms.uI.value));
+      for (const l of luzes) { if (!l.m.visible) continue; const k = l.tipo === 'strobe' ? 14 : l.tipo === 'beacon' ? 2.5 * l.h.material.opacity : 1.2; por(v.setFromMatrixPosition(l.m.matrixWorld), v, l.m.material.color, k); }
+    },
     ocultar() { g.visible = false; chave.intensity = 0; rim.intensity = 0; refl.intensity = 0; },
   };
 })();

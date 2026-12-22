@@ -1284,7 +1284,7 @@ const Jogo = (() => {
     if (f < .2 || hiper) { Brilho.sol(0, 0, 0); return; }
     let vis = 1; // um mundo na frente do Sol apaga o clarão (bem na borda, aos poucos)
     for (const c of corpos) if (!c.sol && c.ativo !== false) { vFr.copy(c.mesh.position).sub(cam.position); const d = vFr.length(); if (d < c.R * 200) vis = Math.min(vis, Utils.clamp((Math.acos(Utils.clamp(vFr.dot(vSol) / d, -1, 1)) - Math.asin(Math.min(1, c.R / d))) / .012 + .5, 0, 1)); }
-    vSol.copy(Espaco.solPos).project(cam); const m = Math.max(Math.abs(vSol.x), Math.abs(vSol.y)); Brilho.sol(vSol.x * .5 + .5, vSol.y * .5 + .5, vis * Utils.clamp((1.35 - m) / .35, 0, 1));
+    vSol.copy(Espaco.solPos).project(cam); const m = Math.max(Math.abs(vSol.x), Math.abs(vSol.y)); Brilho.sol(vSol.x * .5 + .5, vSol.y * .5 + .5, vis * Utils.clamp((1.35 - m) / .35, 0, 1), Espaco.luzSol(cam.position) * Utils.clamp((cam.position.distanceTo(Espaco.solPos) / Espaco.RSOL - 4) / 8, .12, 1) /* de muito perto a câmera fecha e deixa ver a superfície */, Math.max(1, Math.min(9000, cam.position.distanceTo(Espaco.solPos) * .6)));
   }
   let ultimoT = 0;
   // PC no ultra: a 60 Hz o quadro nunca fica abaixo de 16,7 ms, então 'folga' é estar na taxa da tela; se subir custar FPS, volta e espera cada vez mais

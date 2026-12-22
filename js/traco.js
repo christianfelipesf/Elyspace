@@ -68,22 +68,23 @@ gl_FragColor=ok>.5?vec4(mix(texture2D(tH,u),n,uA).rgb,mix(texture2D(tH,u).a,n.a,
   // desfoque que não atravessa bordas (compara a profundidade)
   const mBorra = mk(`uniform sampler2D t;uniform vec2 uD;void main(){float z=zD(vUv);vec4 s=texture2D(t,vUv);float w=1.;
 for(int i=1;i<4;i++){for(int k=-1;k<2;k+=2){vec2 u=vUv+uD*float(i*k);float q=exp(-float(i*i)*.12)*max(0.,1.-abs(zD(u)-z)/(z*.02+.05));s+=texture2D(t,u)*q;w+=q;}}gl_FragColor=s/w;}`);
-  const mFimFS = `uniform sampler2D tL,tS;uniform mat3 uGi;uniform float uNuv;__DENS__
+  const mFimFS = `uniform sampler2D tL,tS;uniform mat3 uGi;uniform float uNuv,uPot;__DENS__
+__EMITE__
 float hs(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
 float vn(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);
 return mix(mix(mix(hs(i),hs(i+vec3(1,0,0)),f.x),mix(hs(i+vec3(0,1,0)),hs(i+vec3(1,1,0)),f.x),f.y),mix(mix(hs(i+vec3(0,0,1)),hs(i+vec3(1,0,1)),f.x),mix(hs(i+vec3(0,1,1)),hs(i+vec3(1,1,1)),f.x),f.y),f.z);}
 void main(){vec4 c0=texture2D(tC,vUv);vec3 c=max(c0.rgb,vec3(0.));float z=zD(vUv);if(z>9000.){gl_FragColor=vec4(c,1.);return;}
-vec3 p=pos(vUv,z);float agua=uRaio>0.&&c0.a>.5?clamp((1.-c0.a)*50.,0.,1.):0.;
+vec3 p=pos(vUv,z),on0=vec3(0.,1.,0.);vec3 base=c;float agua=uRaio>0.&&c0.a>.5?clamp((1.-c0.a)*50.,0.,1.):0.;
 if(agua<.98){ // meia resolução -> cheia: 4 vizinhos, pesando só os da mesma superfície
  vec4 L=vec4(0.);float S=0.,w=0.;for(int i=0;i<4;i++){vec2 u=vUv+(vec2(float(i&1),float(i>>1))*2.-1.)*uPx;float q=1e-4+max(0.,1.-abs(zD(u)-z)/(z*.02+.05));L+=texture2D(tL,u)*q;S+=texture2D(tS,u).r*q;w+=q;}
  L/=w;S/=w;float br=1.-smoothstep(.9,1.6,max(c.r,max(c.g,c.b))),k=(1.-agua)*br; // chamas e luzes não escurecem
  if(uNuv>.5){vec3 q=p-uCen;float r=length(q),m=dot(q/r,uSol);if(m>.05&&r<2760.){float t=(2800.-r)/max(m,.25);float s=dens(uGi*(q+uSol*t),false)*.8+dens(uGi*(q+uSol*(t+70./max(m,.25))),false)*.6;c*=mix(vec3(1.),vec3(.52,.57,.68),min(s,1.)*smoothstep(.05,.2,m)*k*exp(-z*.0004));}} // sombra das nuvens no chão
  vec3 alb=c/max(.25,max(c.r,max(c.g,c.b)));
  vec3 esc=mix(vec3(.16,.17,.2),vec3(.4,.45,.58),uAr); // com ar, a sombra ainda recebe a luz azul do céu; no vácuo é quase preta
- c*=mix(vec3(1.),esc,(1.-S)*k);c*=mix(1.,L.a,.75*k);c+=L.rgb*alb*.55*k;}
+ c*=mix(vec3(1.),esc,(1.-S)*k);c*=mix(1.,L.a,.75*k)*mix(1.,uPot,S*k);c+=L.rgb*alb*.55*k;}
 if(agua>.02){vec3 V=normalize(p),up=normalize(p-uCen),M=uInv*(p-uCen);float pe=1.-smoothstep(150.,1600.,z),tw=uT*.9;
  vec3 on=(vec3(vn(M*.13+tw*.5),vn(M*.13+17.-tw*.4),vn(M*.13+31.+tw*.3))-.5)*.05+(vec3(vn(M*.6+tw),vn(M*.6+13.-tw),vn(M*.6+29.+tw))-.5)*.035*(1.-smoothstep(40.,500.,z));
- vec3 n=normalize(up+on*pe*uInv);float nv=max(dot(-V,n),0.);vec3 d=reflect(V,n);if(dot(d,up)<.015)d=normalize(d+up*(.015-dot(d,up)));
+ vec3 n=normalize(up+on*pe*uInv);on0=n;float nv=max(dot(-V,n),0.);vec3 d=reflect(V,n);if(dot(d,up)<.015)d=normalize(d+up*(.015-dot(d,up)));
  vec3 o=p+up*(.05+z*.002),cor=vec3(0.);float ok=0.,t=z*.004+.3,ant=0.,j=ru(gl_FragCoord.xy);t*=1.+j*.3;
  for(int i=0;i<56;i++){vec3 q=o+d*t;if(q.z>-1.)break;vec2 u=tela(q);if(fora(u))break;float dz=-q.z-zD(u);
   if(dz>0.){if(dz<(t-ant)*1.8+z*.01){float x=ant,y=t;for(int k=0;k<5;k++){float m=(x+y)*.5;vec3 e=o+d*m;if(-e.z-zD(tela(e))>0.)y=m;else x=m;}
@@ -92,9 +93,11 @@ if(agua>.02){vec3 V=normalize(p),up=normalize(p-uCen),M=uInv*(p-uCen);float pe=1
   ant=t;t*=1.13;}
  if(ok==0.&&d.z<-.05){vec2 u=tela(d*1e4);for(int k=1;k<9&&texture2D(tC,u).a<-.1;k++)u.x+=(k%2==0?1.:-1.)*float(k)*.014;if(!fora(u)&&zD(u)>9000.){vec2 b=smoothstep(vec2(0.),vec2(.1),min(u,1.-u));cor=min(texture2D(tC,u).rgb,vec3(4.));ok=b.x*b.y;}} // nada no caminho: o céu daquela direção
  float fr=.06+.94*pow(1.-nv,3.5);c=mix(c,cor,ok*fr*agua*.85*exp(-z*.00035));}
+if(uEn+uEm>0.&&z<1400.&&c0.a>-.1){float m=max(base.r,max(base.g,base.b));vec3 e=emite(p,agua>.5?normalize(p-uCen):normal(vUv,P(vUv)),agua,on0);
+ c+=e*mix(mix(vec3(.3),base/max(m,.02),.65)*clamp(m*2.5+.25,.25,.9),vec3(1.),agua)*(1.-smoothstep(.9,1.6,m));}
 gl_FragColor=vec4(c,1.);}`;
   let mFim = null; // montado no primeiro uso: precisa do ruído das nuvens (nuvens.js vem depois)
-  const montar = () => { Object.assign(U, { tN: Nuvens.u.tN, uCob: Nuvens.u.uCob, uVen: Nuvens.u.uVen, uGi: Nuvens.u.uGi, uNuv: { value: 0 } }); mFim = mk(mFimFS.replace('__DENS__', Nuvens.DENS)); };
+  const montar = () => { Object.assign(U, Emissao.u, { tN: Nuvens.u.tN, uCob: Nuvens.u.uCob, uVen: Nuvens.u.uVen, uGi: Nuvens.u.uGi, uNuv: { value: 0 }, uPot: { value: 1 } }); mFim = mk(mFimFS.replace('__DENS__', Nuvens.DENS).replace('__EMITE__', Emissao.GLSL)); };
   const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mSombra); quad.frustumCulled = false;
   const cq = new THREE.Scene(); cq.add(quad); const camQ = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), m4 = new THREE.Matrix4();
   const passo = (m, a) => { quad.material = m; ren.setRenderTarget(a); ren.render(cq, camQ); };
@@ -120,7 +123,7 @@ gl_FragColor=vec4(c,1.);}`;
       U.uQ.value = (U.uQ.value + 1) % 1024; passo(mSombra, rtS); passo(mLuz, rtL);
       acum(rtL, hL, valido ? (k ? 1 / (k + 1) : .09) : 1, 0); acum(rtS, hS, valido ? (k ? 1 / (k + 1) : .16) : 1, 1); vez = 1 - vez; valido = true; U.uPA.value.copy(U.uP.value); }
     borrar(hS[vez], rtS, rtS2, hw, hh); borrar(hL[vez], rtL, rtL2, hw, hh);
-    if (!mFim) montar(); U.uNuv.value = Nuvens.ativa ? 1 : 0; U.tL.value = rtL.texture; U.tS.value = rtS.texture; passo(mFim, rtF); return rtF.texture;
+    if (!mFim) montar(); U.uPot.value = Utils.clamp(Espaco.luzSol(cam.position), .72, 1.6); Emissao.juntar(cam, mundo.mesh, mundo.ar); U.uNuv.value = Nuvens.ativa ? 1 : 0; U.tL.value = rtL.texture; U.tS.value = rtS.texture; passo(mFim, rtF); return rtF.texture;
   }
   const soltar = () => { for (const r of [rtL, rtL2, rtS, rtS2, rtF, ...hL, ...hS]) r.dispose(); w0.x = 0; };
   return {
