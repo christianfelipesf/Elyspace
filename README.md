@@ -203,6 +203,9 @@ A intensidade segue o ar RELATIVO de cada mundo (some ao subir) e tudo desliga n
 Liga sozinho em PC com 8+ núcleos, WebGL2 e placa de vídeo que não seja de software ou integrada básica. Para forçar, use `?q=ultra` no endereço; para desligar, `?q=normal`.
 - **Resolução**: até 2× (supersampling mesmo numa tela comum). A resolução adaptativa continua descendo se o quadro passar de 24 ms. No PC ela sobe em passos de 0,25 enquanto o jogo estiver na taxa da tela (60 Hz incluído) e volta atrás se o passo custar FPS.
 - **Path tracing** (`js/traco.js`): raios que andam pela profundidade da imagem. Sombra do Sol, luz indireta com até 3 rebates (acumulada entre quadros) e reflexo na água. Só enxerga o que está na tela; o navegador não dá acesso ao RTX. Botão na pausa; em automático, desliga se o quadro passar de 21 ms por 2,5 s.
+- **Materiais fotográficos** (`js/pbr.js`, `img/pbr`): 16 materiais PBR feitos de fotos reais (cor, altura e relevo) no chão da Terra e dos mundos rochosos, nas pedras, ruas, prédios e troncos. Fotos de [Poly Haven](https://polyhaven.com), licença CC0. São 11 MB, baixados só no ultra e depois que o jogo abre.
+- **Cidades** (`js/planetas.js` + `js/paisagem.js`): quarteirões com asfalto, faixas, meio-fio, calçada, praças e postes, na mesma grade dos prédios; vidros refletem o céu.
+- **Pedras 3D** (`js/pedras.js`) em volta da nave, na Terra e nos mundos rochosos.
 - **Nuvens volumétricas** (`js/nuvens.js`): ruído 3D atravessado por raios, com luz própria, sombra no chão e mais cobertura na chuva. Se pesar, voltam as nuvens simples.
 - **Terra viva**: grama em volta da nave (`js/grama.js`), floresta bem mais densa (`js/paisagem.js`), pássaros e folhas caindo (`js/vida.js`), tudo com o mesmo vento (`js/vento.js`), que varia de brisa a ventania.
 - **Sol** (`js/sol.js`): coroa, arcos de plasma, explosões na borda e erupções na superfície.

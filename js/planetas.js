@@ -17,7 +17,7 @@ float hs(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y
 float vn(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);
 return mix(mix(mix(hs(i),hs(i+vec3(1,0,0)),f.x),mix(hs(i+vec3(0,1,0)),hs(i+vec3(1,1,0)),f.x),f.y),mix(mix(hs(i+vec3(0,0,1)),hs(i+vec3(1,0,1)),f.x),mix(hs(i+vec3(0,1,1)),hs(i+vec3(1,1,1)),f.x),f.y),f.z);}
 float fbm(vec3 p,float px){float a=.5,s=0.,f=1.;for(int i=0;i<OCT;i++){float w=clamp(6.2832*uR/(2.2*f)/px*.4-.5,0.,1.);if(w<=0.){s+=a;break;}s+=a*(w*vn(p*f+uSeed)+(1.-w)*.5);f*=2.03;a*=.5;}return s;}`;
-  const FS = NZ + `uniform float uK,uCap,uSea,uF,uKb,uVis,uT,uAtmI,uGeo,uCr,uMars;uniform vec3 uA,uB,uC,uAtm,uSol,uHaze;uniform float uHazeK;varying vec3 vP,vW,vNm,vQ;varying float vH,vCid;
+  const FS = NZ + (Pbr.GLSL ? '\n#define PBR 1' + Pbr.GLSL + 'uniform vec3 uPl;' : '') + `uniform float uK,uCap,uSea,uF,uKb,uVis,uT,uAtmI,uGeo,uCr,uMars;uniform vec3 uA,uB,uC,uAtm,uSol,uHaze;uniform float uHazeK;varying vec3 vP,vW,vNm,vQ;varying float vH,vCid;
 float lodW(float tam,float px){return clamp(tam/px*.25-.5,0.,1.);}
 // crateras: no máximo uma por célula (centro e raio sorteados, sempre dentro da célula): bacia funda + borda levantada
 float crat(vec3 p){vec3 i=floor(p),f=fract(p);if(hs(i+17.)<.4)return 0.;
@@ -29,6 +29,10 @@ float hRocha(vec3 N,float px){float h=fbm(N*2.2,px);
  return h;}
 void main(){
 vec3 N=normalize(vP),V=normalize(-vW),L=normalize(uSol),Nm=N; // vW: posição relativa à câmera
+float brP=0.,rgP=.8;
+#ifdef PBR
+vec3 dX=dFdx(vP),dY=dFdy(vP);
+#endif
 float dist=length(vW),px=max(.03,dist*.0025),ep=max(px/uR,.0003);
 vec3 q=N*2.2,Lt=normalize(L-N*dot(L,N)+1e-4),col=vec3(.5);
 float lat=abs(N.y),sh=1.,spec=0.,em=0.,h=0.,hL=0.,lights=0.,fres=0.,acende=.5;
@@ -55,12 +59,18 @@ if(uK<.5){
    // grama com manchas e grão, rocha com estratos, fendas, tons ocre e líquen; o relevo fino entra na luz.
    vec3 Pr=vP;float hr=length(vP)-uR,nearF=CRU==1?0.:1.-smoothstep(120.,1500.,dist); // desempenho: sem o detalhe fino de perto
    float g1=vn(Pr*.045+3.),g2=0.,g3=0.;
+   
+#ifdef PBR
+   vec3 W=pw(normalize(vNm));float re=1.,fot=uPbr*(1.-smoothstep(900.,1800.,dist)),liso=1.-uPbr*.85;pz();
+#else
+   float liso=1.;
+#endif
    if(nearF>0.){g2=vn(Pr*.21+7.);g3=DETF;}
    float fine=mix(.5,g2*.6+g3*.4,nearF);
    col=mix(verde,arido,seco)*(.84+.32*dv);
    col*=mix(1.,.8+.4*g1,.6+.4*nearF); // manchas de pasto claro/escuro
    if(CRU==0)col=mix(col,col*vec3(1.12,1.04,.7),smoothstep(.62,.8,vn(Pr*.012+9.))*.55); // capim seco amarelado
-   col*=1.+(fine-.5)*.35*nearF; // grão
+   col*=1.+(fine-.5)*.35*nearF*liso; // grão
    col=mix(vec3(.9,.84,.6),col,smoothstep(.02,.08,h+dv*.02)); // praia
    float rocha=max(smoothstep(.07,.17,slope+dv*.03+(fine-.5)*.06+(g1-.5)*.04),smoothstep(.36,.56,h+(g1-.5)*.08));
    if(rocha>0.){ // ruído de rocha só onde há rocha
@@ -74,8 +84,50 @@ if(uK<.5){
    float neve=smoothstep(.6,.72,h+dv*.1-slope*.9+(g1-.5)*.06);col=mix(col,vec3(.95,.97,1.)*(.92+.08*fine),neve);
    if(perto>0.){vec3 dp=Pr*.05;float d0=vn(dp);vec3 g=vec3(vn(dp+vec3(.3,0,0)),vn(dp+vec3(0,.3,0)),vn(dp+vec3(0,0,.3)))-d0;g-=N*dot(g,N);
     float kb=(.4+.35*rocha)*(1.-smoothstep(250.,1800.,dist));
-    if(nearF>0.){vec3 dq=Pr*.23;float e0=vn(dq);vec3 g2v=vec3(vn(dq+vec3(.25,0,0)),vn(dq+vec3(0,.25,0)),vn(dq+vec3(0,0,.25)))-e0;g2v-=N*dot(g2v,N);g+=g2v*(.25+.55*rocha)*nearF;}
+    if(nearF>0.){vec3 dq=Pr*.23;float e0=vn(dq);vec3 g2v=vec3(vn(dq+vec3(.25,0,0)),vn(dq+vec3(0,.25,0)),vn(dq+vec3(0,0,.25)))-e0;g2v-=N*dot(g2v,N);g+=g2v*(.25+.55*rocha)*nearF*liso;}
     Nm=normalize(Nm-g*kb);} // relevo fino só bem de perto (de longe parecia papel amassado)
+#ifdef PBR
+
+   if(ULT==1){float cb=smoothstep(.2,.27,vCid+(g1-.5)*.05);if(cb>0.){
+    // cidade: a MESMA grade dos prédios (paisagem.js): quarteirões de 46 u com rua de 8 u, meio-fio e calçada de 3 u
+    vec3 Pg=N*uR,an=abs(N);vec2 g=an.x>=an.y&&an.x>=an.z?Pg.yz:(an.y>=an.z?Pg.zx:Pg.xy),ci=floor(g/46.),f=g-(ci+.5)*46.,e=23.-abs(f);
+    float aw=max(px/max(abs(dot(normalize(vNm),V)),.12),.03),dd=min(e.x,e.y),oo=max(e.x,e.y),s=e.x<e.y?g.y:g.x;
+#define LI(x) clamp((x)/aw+.5,0.,1.)
+#define FX(x,w) (LI((w)-abs(x))*min(1.,2.*(w)/aw))
+    float rua2=LI(4.-dd),calc=LI(7.-dd)-rua2,parque=step(mod(ci.x*3.+ci.y*5.,11.),.5)*(1.-LI(7.-dd));
+    float pm=vn(Pr*.11),pd=1.-smoothstep(1.,6.,aw);
+    vec3 as=vec3(.27,.272,.28)*(.86+.3*pm),ca=vec3(.62,.6,.565)*(.9+.2*pm),lo=mix(vec3(.52,.5,.47),vec3(.42,.4,.36),step(.5,fract(ci.x*.37+ci.y*.61)))*(.8+.4*pm);
+    as*=1.-.22*smoothstep(1.1,.2,abs(abs(dd-2.1)-.75))*pd; // trilho dos pneus
+    float longe2=step(7.6,oo),cen=FX(dd,.11)*step(fract(s/7.),.55)*longe2,bor=FX(dd-3.5,.07)*longe2,fxp=step(4.7,oo)*step(oo,6.9)*step(dd,3.4)*smoothstep(.0,.1,.25-abs(fract(dd/1.15)-.5))*pd;
+    float gasto=.55+.45*smoothstep(.3,.6,vn(Pr*1.7));
+    as=mix(as,vec3(.86,.68,.2),cen*.85*gasto);as=mix(as,vec3(.82),max(bor*.75,fxp*.85)*gasto);
+    vec3 cc=as*rua2+ca*calc+lo*(1.-rua2-calc);cc=mix(cc,col,parque);
+    cc*=1.-.45*FX(dd-3.95,.12)*pd;cc=mix(cc,vec3(.66,.65,.62),FX(dd-4.2,.16)*.8); // sarjeta e meio-fio
+    float m1=cb*(1.-parque);col=mix(col,cc,m1);
+    if(uPbr>0.&&nearF>0.){vec3 q1=Pr/7.;pt(10.,q1,W,dX/7.,dY/7.,rua2*m1*re);pt(11.,Pr/5.2,W,dX/5.2,dY/5.2,(1.-rua2)*m1*re);re*=1.-m1;}
+    // luz: postes a cada ~15 u nas calçadas (poças de luz quente); de longe, a malha das ruas acesa
+    vec2 pq=vec2(dd-4.9,(fract(s/15.33)-.5)*15.33);float poca=exp(-dot(pq,pq)*.05)*step(4.,oo);
+    lights=cb*(1.-agua)*mix(poca*.75+rua2*.05,rua2*.55+.12,smoothstep(1.,5.,aw))*(1.-smoothstep(5.,30.,aw)*.45);acende=vn(Pr*.004+3.);
+   }}
+   // FOTOS (pbr.js): cada material entra com seu peso; as falhas da rocha e da terra saem da altura da própria foto
+   if(fot>0.){vec3 q1=Pr/8.,a1=dX/8.,b1=dY/8.;float am=vn(Pr*.031+21.),av=vn(Pr*.09+5.),k;
+    float kn=neve,kr=smoothstep(.4,.75,rocha),kc=smoothstep(.12,.4,rocha)*.9+smoothstep(.66,.8,am)*smoothstep(.35,.6,av)*.8,kp=1.-smoothstep(.02,.07,h+dv*.02),ks=seco,kb=smoothstep(.56,.72,av*.6+am*.4)*.85;
+    vec3 ch=vec3(.42,.39,.35),br=vec3(.36,.27,.18);
+    k=kn*re;if(k>.03)pt(6.,q1,W,a1,b1,k);re-=k;brP=k*.35;
+    k=kr*re;if(k>.03)pt(2.,q1*.7,W,a1*.7,b1*.7,k);re-=k;brP+=k*.5;
+    k=clamp(kc,0.,1.)*re;if(k>.03){pt(3.,q1*1.2,W,a1*1.2,b1*1.2,k);col=mix(col,ch*(.8+.4*dv),k*.6*fot);}re-=k;brP+=k*.3;
+    k=kp*re;if(k>.03)pt(4.,q1*1.3,W,a1*1.3,b1*1.3,k);re-=k;
+    k=ks*re;if(k>.03){float du=smoothstep(.45,.6,am);if(du<.98)pt(1.,q1,W,a1,b1,k*(1.-du));if(du>.02)pt(5.,q1*.6,W,a1*.6,b1*.6,k*du);}re-=k;
+    k=kb*re;if(k>.03){pt(14.,q1,W,a1,b1,k);col=mix(col,br*(.8+.4*dv),k*.55*fot);}re-=k;
+    if(re>.03)pt(0.,q1*1.4,W,a1*1.4,b1*1.4,re);
+    vec3 ra=gA/max(gW,.01);vec3 gn=gN/max(gW,.01);
+    // segunda escala (52 u): quebra a repetição e dá textura à meia distância
+    vec4 mc=vec4(0.);vec3 qg=Pr/52.+.37,ag=dX/52.,bg=dY/52.;float lg=kr>.5?2.:3.;
+    if(W.x>.04)mc+=W.x*textureGrad(uPa,vec3(qg.yz,lg),ag.yz,bg.yz);if(W.y>.04)mc+=W.y*textureGrad(uPa,vec3(qg.zx,lg),ag.zx,bg.zx);if(W.z>.04)mc+=W.z*textureGrad(uPa,vec3(qg.yx,lg),ag.yx,bg.yx);
+    float cbM=smoothstep(.2,.27,vCid);
+    col*=mix(vec3(1.),ra,fot*(1.-.15*re))*mix(1.,.55+.9*dot(mc.rgb,vec3(.3333)),fot*.75*(1.-cbM));
+    gn-=N*dot(gn,N);Nm=normalize(Nm+gn*(.8-.25*re)*fot);rgP=mix(.8,.6,cbM);brP=max(brP,cbM*.6)*fot;}
+#else
    // cidade: manchas cinza com quarteirões; de longe, um brilho difuso; de perto, ruas e bairros (os prédios são da Paisagem)
    // pxA: tamanho do pixel no chão, esticado quando se olha rasante (as ruas finas viravam listras/moiré)
    float pxA=px/max(abs(dot(normalize(vNm),V)),.06),cm=smoothstep(.05,.5,vCid);if(cm>0.){float w1=1.-smoothstep(.35,1.4,pxA),w2=1.-smoothstep(1.5,5.,pxA);
@@ -84,7 +136,8 @@ if(uK<.5){
    float bai=CRU==1?.35:.2+.35*smoothstep(.3,.8,vn(Pr*.025)); // bairros: manchas largas que não serrilham
    float dots=CRU==1?.45:smoothstep(.5,.8,vn(Pr*.35))*.8*w1+mix(bai,smoothstep(.55,.85,vn(Pr*.08))*.5+bai*.4,w2)*(1.-w1*.5);
    lights=cm*(dots+rua*1.2)*(1.-agua);acende=CRU==1?.5:vn(Pr*.004+3.);} // cada bairro acende num momento do crepúsculo
-   col=mix(col,vec3(.16,.55,.66),agua);if(agua>.5){spec=agua;fres=pow(1.-max(dot(N,V),0.),5.)*agua;}}
+#endif
+   col=mix(col,vec3(.16,.55,.66),agua);brP*=1.-agua;if(agua>.5){spec=agua;fres=pow(1.-max(dot(N,V),0.),5.)*agua;}}
  }else{float m=fbm(N*3.3+7.,px*1.5);h=fbm(q,px);hL=fbm(q+Lt*ep*2.2,px);sh=1.-clamp((hL-h)/ep*uKb*.6,-.5,.5);
   if(h<uSea){col=mix(vec3(.09,.5,.62),vec3(.02,.1,.32),clamp((uSea-h)*6.,0.,1.));spec=1.;}
   else{col=mix(uB,uC,smoothstep(.42,.62,m));col=mix(col,vec3(.4,.38,.36),smoothstep(.66,.8,h));}
@@ -108,12 +161,26 @@ if(uK<.5){
  float c=1.-abs(2.*fbm(N*4.,px)-1.);float line=smoothstep(.9,.985,c);
  col=mix(uA*(.5+c*.4),vec3(1.,.45,.08),line);em=line;
 }
+#ifdef PBR
+// mundos rochosos: solo + rocha fotográficos em 3 escalas (9, 70 e 520 u), tingidos pela cor do mundo
+if(uPl.x>=0.&&uPbr>0.&&spec<.5){float lo2=1.-smoothstep(2500.,9000.,dist);if(lo2>0.){vec3 W=pw(N),mu=vec3(1.),gt=vec3(0.);float ma=smoothstep(.42,.6,vn(vP*.013+4.)*.6+vn(vP*.05)*.4);
+ for(int i=0;i<3;i++){float T=i==0?9.:i==1?70.:520.,li=i==0?700.:i==1?5000.:1e9;if(dist>li)continue;pz();float o=float(i)*.31;
+  if(ma<.97)pt(uPl.x,vP/T+o,W,dX/T,dY/T,1.-ma);if(ma>.03)pt(uPl.y,vP/T+o,W,dX/T,dY/T,ma);
+  float fd=1.-smoothstep(li*.6,li,dist);vec3 r=gA/gW;r=mix(vec3(dot(r,vec3(.3333))),r,uPl.z);mu*=mix(vec3(1.),r,fd*(i==0?.9:.5));gt+=gN/gW*fd*(i==0?.8:.55);
+  if(uK>2.5&&i==0)em*=mix(1.,smoothstep(.75,.3,gH/gW)*1.5,fd*uPbr);}
+ col*=mix(vec3(1.),clamp(mu,0.,2.4),uPbr*lo2);gt-=N*dot(gt,N);Nm=normalize(Nm+gt*uPbr*lo2);brP=.35*uPbr*lo2;}}
+#endif
 float nl=dot(Nm,L),dif=clamp((nl+.08)/1.08,0.,1.);dif=mix(dif,smoothstep(0.,1.,dif),.35)*sh; // luz suave (sem faixas)
 float rim=pow(1.-max(dot(N,V),0.),3.)*smoothstep(.04*uR,.4*uR,dist); // brilho da borda: só visto de longe (rente ao chão lavava o terreno de azul)
 float night=1.-smoothstep(-.12,.2,dot(N,L)); // 0 dia .. 1 noite (pela posição no globo: a encosta na sombra não vira "noite azul")
 vec3 c=col*(dif*1.12+.035)+col*(vec3(.045,.055,.09)+uAtm*.2*uAtmI)*night+uAtm*rim*(dif+night*.35)*uAtmI*.7;
 c=mix(c,(uAtm*.55+vec3(.25,.3,.35))*(dif*.9+.05),fres*.55); // reflexo do céu na água
 c+=spec*(pow(max(dot(reflect(-L,Nm),V),0.),60.)*.9+pow(max(dot(reflect(-L,Nm),V),0.),8.)*.08)*dif;c+=em*vec3(1.,.4,.1)*1.3;
+#ifdef PBR
+if(brP>.01&&dif>.01)c+=brilhoPbr(Nm,V,L,rgP)*brP*dif;
+if(uPbr>0.)c+=col*.05*(1.-night)*uPbr;
+#endif
+
 float lim=-.1+acende*.26;c+=lights*(1.-smoothstep(lim-.05,lim+.02,nl))*vec3(1.,.78,.4)*1.5;
 float ter=exp(-pow((dot(N,L)-.03)/.075,2.))*uAtmI;c+=vec3(.5,.16,.05)*ter*(.25+.75*min(dot(col,vec3(.4)),1.))*.55; // linha do crepúsculo: faixa avermelhada fina nos mundos com ar
 float hz=clamp(1.-exp(-dist*uHazeK),0.,1.);hz=max(hz,pow(1.-max(dot(N,V),0.),4.)*clamp(uHazeK*16000.,0.,1.)*.85*(ULT==1?smoothstep(60.,700.,dist):1.)); // névoa do ar; rente ao horizonte o chão se dissolve na bruma
@@ -337,13 +404,20 @@ gl_FragColor=vec4(c,a*.92);
     im.count = n; im.frustumCulled = false;
     const g = new THREE.Group(); g.add(im); return g;
   }
+  // fotos de cada mundo (pbr.js): solo, rocha e quanto da cor da foto entra (0 = só o claro/escuro); x<0: sem chão sólido
+  function camadas(nome, tipo, P) {
+    const C = Pbr.C, v = (a, b, s) => new THREE.Vector3(a, b, s); if (!Pbr.GLSL || P.k === 2 || nome === 'Terra') return v(-1, C.ROCHA || 0, .5);
+    if (P.k === 3) return v(C.QUEIMADO, C.ROCHA2, .5); if (P.k === 0) return v(C.GRAMA, C.CASCALHO, .7);
+    if (nome === 'Marte') return v(C.MARTE, C.ROCHA2, .8); if (nome === 'Plutão' || nome === 'Éris') return v(C.NEVE, C.ROCHA, .3);
+    return tipo === 'deserto' && nome !== 'Mercúrio' ? v(C.ONDAS, C.SECO, .6) : v(C.SOLO, C.CASCALHO, .15);
+  }
   function criar(nome, tipo, seed, R, atmoCor) {
     const P = params(nome, tipo, seed), fis = fisica(nome, tipo, R), solU = nome === 'Terra' ? uSol : { value: new THREE.Vector3(0, 1, 0) };
     const col = (v, d) => v instanceof THREE.Color ? v : (v ? C(v[0], v[1], v[2]) : C(d, d, d));
     const mat = Relat.shader(new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader: FS, transparent: true, uniforms: {
       uR: { value: R }, uSeed: { value: seed * 1.37 }, uK: { value: P.k }, uCap: { value: P.cap }, uSea: { value: P.sea || .5 },
       uF: { value: P.F || 10 }, uKb: { value: P.kb || 0 }, uVis: { value: 1 }, uT, uAtmI: { value: fis.rho0 > 0 ? (P.atmI || 1) : 0 },
-      uA: { value: col(P.A, 0) }, uB: { value: col(P.B, .5) }, uC: { value: col(P.C, .5) }, uAtm: { value: new THREE.Color(atmoCor || 0x4aa8ff) }, uSol: solU, uHaze, uHazeK, uGeo: { value: nome === 'Terra' ? 1 : 0 }, uCr: { value: P.cr || (tipo === 'lua' ? .8 : 0) }, uMars: { value: P.mars || 0 }, uRel: { value: new THREE.Vector3() } } }), nome);
+      uA: { value: col(P.A, 0) }, uB: { value: col(P.B, .5) }, uC: { value: col(P.C, .5) }, uAtm: { value: new THREE.Color(atmoCor || 0x4aa8ff) }, uSol: solU, uHaze, uHazeK, uGeo: { value: nome === 'Terra' ? 1 : 0 }, uCr: { value: P.cr || (tipo === 'lua' ? .8 : 0) }, uMars: { value: P.mars || 0 }, ...Pbr.u, uPl: { value: camadas(nome, tipo, P) }, uRel: { value: new THREE.Vector3() } } }), nome);
     const ehTerra = nome === 'Terra', seg = Cena.lite ? 72 : 96; // esfera lisa: o contorno do planeta não pode mostrar facetas
     if (Cena.ultra) { mat.blending = THREE.CustomBlending; mat.blendSrcAlpha = THREE.OneFactor; mat.blendDstAlpha = THREE.ZeroFactor; } // o alfa gravado é o da superfície (marca da água para traco.js)
     const mesh = new THREE.Mesh(nome === 'Terra' ? geoTerra(R) : new THREE.SphereGeometry(R, seg, Math.round(seg * .67)), ehTerra ? [mat] : mat);
