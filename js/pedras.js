@@ -45,7 +45,7 @@ c=mix(c,uHaze+vec3(1.,.7,.38)*pow(max(dot(-V,L),0.),7.)*.32*smoothstep(-.15,.15,
       const n = (o + k) * 4, h1 = hsh(i, j, f, k * 5 + 1), h2 = hsh(i, j, f, k * 5 + 2), h3 = hsh(i, j, f, k * 5 + 3), h4 = hsh(i, j, f, k * 5 + 4); P[n + 3] = 0;
       const junto = k > 0 && h4 < .5, fa = junto ? gx + (h1 - .5) * .28 : h1, fb = junto ? gy + (h2 - .5) * .28 : h2; // metade em montinhos em volta de uma maior
       if (!ponto(f, (i + fa) * Q, (j + fb) * Q)) continue; const x = p[0] / R, y = p[1] / R, z = p[2] / R; let e = .22 + Math.pow(h3, 5) * 2.3, h = R; if (k === 0 && h4 < .3) e = 1.2 + h3 * 2.2;
-      if (terra) { const c = Planetas.campoTerra(x, y, z); if (c.v <= .015 || c.lago > -.015 || c.rio < .058 || c.cid > .15) continue;
+      if (terra) { const c = Planetas.campoTerra(x, y, z); if (c.v <= .015 || c.lago > -.015 || c.rio < .058 || c.cid > .15 || c.pista > .4) continue;
         const ro = Math.max(Paisagem.sst(.05, .15, Paisagem.inclinacao(x, y, z)), Paisagem.sst(.3, .5, c.v)); if (h4 * .999 > .22 + ro * .8 + Paisagem.sst(.5, .75, c.u) * .3) continue; h += Planetas.alturaMalha(x, y, z); e *= 1 + ro * .5;
         const t = .5 + h2 * .22, ch = Paisagem.corChao(Math.abs(y), c.u); C[n] = t * 1.04 * .8 + ch[0] * .12; C[n + 1] = t * .8 + ch[1] * .12; C[n + 2] = t * .92 * .8 + ch[2] * .12; if (Math.abs(y) + c.v * .1 > .83) { C[n] = .5; C[n + 1] = .6; C[n + 2] = .72; } } // na calota: bloco azulado com neve em cima
       else { tc.copy(cA).lerp(cB, .25 + h2 * .5).multiplyScalar(ma * (.8 + h1 * .3)); C[n] = tc.r; C[n + 1] = tc.g; C[n + 2] = tc.b; }

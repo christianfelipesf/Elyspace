@@ -196,7 +196,7 @@ gl_FragColor=vec4(vC*d*pow(1.-min(vA,1.),1.7)*nz*.34*smoothstep(2.,30.,length(ca
   function noPlano(ia, ib, ic, sg, b, c) { const r2 = R * R - b * b - c * c; if (r2 <= 0) return false; const a = Math.sqrt(r2); if (a < Math.abs(b) || a < Math.abs(c)) return false; tmp.setComponent(ia, sg * a); tmp.setComponent(ib, b); tmp.setComponent(ic, c); tmp.multiplyScalar(1 / R); return true; }
   function quarteirao(ia, ib, ic, sg, bi, bj, s0) {
     const cb = (bi + .5) * QD, cc = (bj + .5) * QD, h = k => hsh(bi, bj, s0, 100 + k); if (!noPlano(ia, ib, ic, sg, cb, cc)) return;
-    const c0 = Planetas.campoTerra(tmp.x, tmp.y, tmp.z), cid = c0.cid; if (cid < .27) return;
+    const c0 = Planetas.campoTerra(tmp.x, tmp.y, tmp.z), cid = c0.cid; if (cid < .27 || c0.pista > .02) return;
     const arv = (ox, oz, k, e) => { if (!noPlano(ia, ib, ic, sg, cb + ox, cc + oz)) return; const ch = corChao(Math.abs(tmp.y), c0.u), t = .6 + h(k) * .2; poe(copas, tmp.x, tmp.y, tmp.z, e, e * (.9 + h(k + 1) * .3), e, h(k + 2) * 6.28, ch[0] * t * .85, ch[1] * t, ch[2] * t * .8, .4); };
     for (let k = 0; k < 8; k++) if (h(10 + k) < .6) { const l = (k & 1 ? 7.7 : -7.7), s = 17.2 * (k & 2 ? 1 : -1); arv(k & 4 ? s : l, k & 4 ? l : s, 200 + k * 3, .5 + h(30 + k) * .18); } // calçada
     if ((cb - cLocal.getComponent(ib)) ** 2 + (cc - cLocal.getComponent(ic)) ** 2 < 1e6) for (let l = 0; l < 4; l++) for (let k = -1; k < 2; k++) { // um poste em cada poça de luz que o chão já pinta
@@ -230,7 +230,7 @@ gl_FragColor=vec4(vC*d*pow(1.-min(vA,1.),1.7)*nz*.34*smoothstep(2.,30.,length(ca
         if (Math.abs(pa) < Math.abs(pb) || Math.abs(pa) < Math.abs(pc)) continue; // o ponto pertence a outra face
         const p = [0, 0, 0]; p[ia] = pa; p[ib] = pb; p[ic] = pc;
         const dx = p[0] - cx, dy = p[1] - cy, dz = p[2] - cz; if (dx * dx + dy * dy + dz * dz > RAIO * RAIO) continue; const pertoD = dx * dx + dy * dy + dz * dz < DET * DET;
-        const nx = p[0] / R, ny = p[1] / R, nz = p[2] / R, cp = Planetas.campoTerra(nx, ny, nz);
+        const nx = p[0] / R, ny = p[1] / R, nz = p[2] / R, cp = Planetas.campoTerra(nx, ny, nz); if (cp.pista > .5) continue; // aeroporto: campo aberto
         if (U && cp.cid > .12) { const bi = i >> 1, bj = j >> 1, kq = s0 + ',' + bi + ',' + bj; if (!feitos.has(kq)) { feitos.add(kq); quarteirao(ia, ib, ic, sg, bi, bj, s0); } if (cp.cid > .16) continue; }
         if (U && s0 >= 0) { const hr = hsh(i, j, s0, 77); // sozinhos na paisagem: farol na beira do mar, torre de TV nos morros
           if (cp.v > .035 && cp.v < .085 && cp.lago < -.06 && cp.rio > .09 && hr < .012 && cp.cid < .1) { poe(farois, nx, ny, nz, 1.25, 1.25, 1.25, hr * 900, .75, .12, .1, 0); poe(feixes, nx, ny, nz, 1.25, 1.25, 1.25, 0, 1, .93, .75, 0); continue; }
@@ -272,5 +272,9 @@ gl_FragColor=vec4(vC*d*pow(1.-min(vA,1.),1.7)*nz*.34*smoothstep(2.,30.,length(ca
   }
   // folhosas a menos de r da câmera (o: relativo ao centro da Terra), para as folhas soltas (vida.js)
   function copasPerto(o, r) { const A = copas.m.instanceMatrix.array, C = copas.cor.array, l = []; for (let i = 0; i < copas.m.count && l.length < 160; i++) { const j = i * 16, x = A[j + 12] - CEN.x, y = A[j + 13] - CEN.y, z = A[j + 14] - CEN.z; if ((x - o.x) ** 2 + (y - o.y) ** 2 + (z - o.z) ** 2 < r * r) l.push({ x, y, z, e: Math.hypot(A[j], A[j + 1], A[j + 2]), r: C[i * 3], g: C[i * 3 + 1], b: C[i * 3 + 2] }); } return l; }
-  return { atualizar, copasPerto, sst, corChao, inclinacao, info: () => todas.map(g => g.k) };
+  // há árvore, prédio ou torre a menos de r do ponto (direção unitária u, no chão)? Usado pelo pouso
+  function obstaculo(u, r, Rt) {
+    const ax = u.x * Rt, ay = u.y * Rt, az = u.z * Rt; for (const g of todas) { if (g === pedras) continue; const A = g.m.instanceMatrix.array, caixa = g === predios; for (let i = 0; i < g.m.count; i++) { const j = i * 16, x = A[j + 12] - CEN.x, y = A[j + 13] - CEN.y, z = A[j + 14] - CEN.z, l = Rt / (Math.hypot(x, y, z) || 1), rr = r + (caixa ? Math.hypot(A[j], A[j + 1], A[j + 2]) * .7 : 0);
+      if ((x * l - ax) ** 2 + (y * l - ay) ** 2 + (z * l - az) ** 2 < rr * rr) return true; } } return false; }
+  return { atualizar, obstaculo, copasPerto, sst, corChao, inclinacao, info: () => todas.map(g => g.k) };
 })();

@@ -80,7 +80,8 @@ if(uK<.5){
    col*=mix(1.,.8+.4*g1,.6+.4*nearF); // manchas de pasto claro/escuro
    if(CRU==0)col=mix(col,col*vec3(1.12,1.04,.7),smoothstep(.62,.8,vn(Pr*.012+9.))*.55); // capim seco amarelado
    col*=1.+(fine-.5)*.35*nearF*liso; // grão
-   col=mix(vec3(.9,.84,.6),col,smoothstep(.02,.08,h+dv*.02)); // praia
+   col=mix(vec3(.9,.84,.6),col,smoothstep(.028,.092,h+dv*.024)); // praia
+   if(CRU==0){float mo=1.-smoothstep(.004,.018,h+dv*.008);col=mix(col,col*vec3(.66,.62,.56),mo*(1.-smoothstep(.02,.05,h)));} // areia molhada na beira
    float rocha=max(smoothstep(.07,.17,slope+dv*.03+(fine-.5)*.06+(g1-.5)*.04),smoothstep(.36,.56,h+(g1-.5)*.08));
    if(rocha>0.){ // ruído de rocha só onde há rocha
    float est=CRU==1?.5:sin(hr*.55+vn(Pr*.02)*5.)*.5+.5; // estratos: camadas que seguem a altura REAL (não as arestas da malha)
@@ -295,7 +296,7 @@ gl_FragColor=vec4(c,a*uVis);}`;
   let _hh = 0, _hv = 0, _hu = 0, _hr = 1, _hl = -1, _hc = 0; // altura(u), sinal/forma, umidade, campo do rio, campo do lago, cidade
   // Todos os campos são CONTÍNUOS (sem saltos de valor): a placa de vídeo interpola entre vértices, e um salto (rio "liga"
   // de repente na borda da montanha) virava linhas retas e quadrados de água. O rio só some subindo o valor aos poucos.
-  function campo(nx, ny, nz) {
+  function campoNat(nx, ny, nz) {
     const h = bruto(nx, ny, nz), v = (h - MAR) / .3;
     const rio = Math.abs(vn3(nx * 4 + 40, ny * 4 + 7, nz * 4 + 1) - .5), l0 = vn3(nx * 5 + 20, ny * 5 + 3, nz * 5 + 9) - .74;
     _hu = vn3(nx * 3 + 1, ny * 3 + 8, nz * 3 + 4);
@@ -316,6 +317,24 @@ gl_FragColor=vec4(c,a*uVis);}`;
     _hc = sst(.6, .74, cz) * sst(.02, .06, k) * (1 - sst(.18, .32, k)) * (1 - sst(.68, .8, Math.abs(ny))) * (1 - sst(.62, .8, _hu) * .8)
       * sst(-.05, -.15, _hl) * sst(.03, .07, _hr);
   }
+  // AEROPORTOS: 12 lugares [direção, rumo da pista] escolhidos uma vez no relevo (terra baixa, perto da costa; sempre há um de dia).
+  // O terreno é aplainado ali na MESMA função que gera a malha, a cor, a floresta e a colisão. Quem desenha a pista é pista.js.
+  const P_L = 290, P_W = 105, P_B = 130, R_P = Config.terraR, P_COS = Math.cos((P_L + P_B + 60) / R_P);
+  const PISTAS = [[0.0733, 0.6009, 0.7959, -0.9927, 0.121, 0], [0.3094, 0.0004, 0.9509, 0.9509, 0.0013, -0.3094], [-0.7185, -0.2448, -0.6511, 0.3225, -0.9466, 0], [0.0389, 0.2372, -0.9707, 0.9332, 0.3387, 0.1202], [0.9096, -0.3153, 0.2704, 0.0575, -0.5491, -0.8338], [-0.8272, 0.0573, 0.559, 0.0691, 0.9976, 0], [-0.0799, -0.4538, 0.8875, -0.9298, -0.2869, -0.2304], [-0.4065, 0.4764, -0.7796, 0.7607, 0.6491, 0], [0.8716, 0.4577, -0.1754, 0.098, -0.5133, -0.8526], [0.6111, 0.5447, 0.5744, 0.7906, -0.4554, -0.4093], [-0.3979, 0.0567, 0.9157, -0.8556, -0.3832, -0.3481], [0.5588, -0.6128, 0.5588, -0.0434, -0.6945, -0.7182]].map(a => { const n = Math.hypot(a[0], a[1], a[2]); for (let i = 0; i < 3; i++) a[i] /= n; const e = a[0] * a[3] + a[1] * a[4] + a[2] * a[5]; for (let i = 0; i < 3; i++) a[i + 3] -= a[i] * e; const m = Math.hypot(a[3], a[4], a[5]); for (let i = 3; i < 6; i++) a[i] /= m; campoNat(a[0], a[1], a[2]); return { d: a.slice(0, 3), h: a.slice(3), s: [a[4] * a[2] - a[5] * a[1], a[5] * a[0] - a[3] * a[2], a[3] * a[1] - a[4] * a[0]], alt: Math.max(3, _hh), v: Math.max(.05, Math.min(.2, _hv)), u: Math.min(.42, _hu) }; });
+  let _hp = 0; const naPista = (p, x, y, z) => [(x * p.h[0] + y * p.h[1] + z * p.h[2]) * R_P, (x * p.s[0] + y * p.s[1] + z * p.s[2]) * R_P]; // u ao longo do rumo e u para a direita
+  function campo(nx, ny, nz) {
+    campoNat(nx, ny, nz); _hp = 0;
+    for (const p of PISTAS) {
+      if (nx * p.d[0] + ny * p.d[1] + nz * p.d[2] < P_COS) continue;
+      const [a, b] = naPista(p, nx, ny, nz), k = 1 - sst(0, P_B, Math.hypot(Math.max(0, Math.abs(a) - P_L), Math.max(0, Math.abs(b) - P_W))); if (k <= 0) continue;
+      _hh += (p.alt - _hh) * k; _hv += (p.v - _hv) * k; _hu += (p.u - _hu) * k; _hr += .2 * k; _hl += (Math.min(_hl, -.2) - _hl) * k; _hc *= 1 - k; _hp = k;
+    }
+  }
+  // chão pavimentado (pista, táxi e pátio): sem grama
+  function pavimento(nx, ny, nz) { for (const p of PISTAS) { if (nx * p.d[0] + ny * p.d[1] + nz * p.d[2] < P_COS) continue; const [a, b] = naPista(p, nx, ny, nz); if (Math.abs(a) < 214 && Math.abs(b) < 15 || b > 12 && b < 48 && Math.abs(a) < 192 && (b > 32 || Math.abs(a) > 170) || b >= 44 && b < 99 && Math.abs(a) < 73) return true; } return false; }
+  // água de verdade (mar, lago ou rio) neste ponto; mar congelado conta como chão
+  function agua(nx, ny, nz) { campo(nx, ny, nz); return (_hv < .001 || _hl > 0 || _hr < .039) && Math.abs(ny) < .83; }
+  const cidade = (nx, ny, nz) => { campo(nx, ny, nz); return _hc; };
   const alturaTerra = (nx, ny, nz) => { campo(nx, ny, nz); return _hh; };
   // Malha da Terra: esfera indexada com normais SUAVES (relevo liso, sem facetas), mais fina no PC que no celular.
   // A altura de cada vértice fica guardada numa grade: a colisão usa exatamente a superfície desenhada (alturaMalha).
@@ -382,7 +401,7 @@ gl_FragColor=vec4(c,a*uVis);}`;
     // mesma divisão em triângulos da SphereGeometry: diagonal de a (ix,iy) a d (ix+1,iy+1)
     return tx >= ty ? a + (b - a) * tx + (d - b) * ty : a + (c - a) * ty + (d - c) * tx;
   }
-  function campoTerra(nx, ny, nz) { campo(nx, ny, nz); return { h: _hh, v: _hv, u: _hu, rio: _hr, lago: _hl, cid: _hc }; }
+  function campoTerra(nx, ny, nz) { campo(nx, ny, nz); return { h: _hh, v: _hv, u: _hu, rio: _hr, lago: _hl, cid: _hc, pista: _hp }; }
   // Nuvens volumétricas: cada nuvem é um aglomerado de "puffs" (esferas macias desenhadas como billboards).
   // O shader reconstrói a normal de uma esfera em cada puff e ilumina pelo Sol real: topo claro, base azulada,
   // crepúsculo alaranjado e noite escura. Puffs somem suavemente perto da câmera (dá para atravessar a nuvem).
@@ -469,5 +488,5 @@ gl_FragColor=vec4(c,a*.92);
     const nuvens = nome === 'Terra' ? nuvens3D(R, Cena.lite) : null;
     return { mesh, casca, fis, nuvens, solU };
   }
-  return { relCam, uSol, uT, uHaze, uHazeK, params, fisica, criar, alturaTerra, alturaMalha, campoTerra, recortar, AMP };
+  return { relCam, uSol, uT, uHaze, uHazeK, params, fisica, criar, alturaTerra, alturaMalha, campoTerra, recortar, AMP, PISTAS, pavimento, agua, cidade };
 })();

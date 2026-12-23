@@ -1,0 +1,108 @@
+'use strict';
+/* ============================================================
+   MÓDULO: Pouso — tudo o que acontece com a nave no chão e na água
+   modo 'voo'      → quem manda é a física normal (game.js); trem recolhido
+        'descendo' → Ctrl/G: nivela, freia, procura um lugar livre, baixa o trem certo e toca o chão sozinha
+        'solo'     → rodas ou flutuadores: acelera, vira, freia, acompanha o relevo ou as ondas; parada = câmera 360
+        'subindo'  → saiu do chão: sobe em rampa e recolhe o trem; depois devolve para 'voo'
+   Trem anfíbio: rodas em terra, flutuadores na água. O sensor olha um pouco à frente; na margem os dois ficam baixados.
+   ============================================================ */
+const Pouso = (() => {
+  const { scene } = Cena, V = () => new THREE.Vector3(), VDEC = 62, H_RODA = 1.68, H_BOIA = 1.22;
+  const e = { modo: 'voo', auto: false, frear: false, trem: 0, boia: 0, agua: false, giro: 0, dir: 0, comp: 0, vs: 0, tM: 0, rampa: 1, parada: false, procura: 0 };
+  const d = V(), f = V(), n = V(), nA = V(), a = V(), b = V(), c = V(), u = V(), lado = V(), m = new THREE.Matrix4(), qd = new THREE.Quaternion(), Z0 = V();
+  let compV = 0, nOk = false, obst = 0, obstT = 0, tempo = 0, aviso = 0;
+  const ehAgua = (P, p) => P.nome === 'Terra' ? Planetas.agua(p.x, p.y, p.z) : P.tipo === 'gas' && P.nome !== 'Vênus'; // nos gigantes gasosos ela boia nas nuvens
+  // ---------- respingos e poeira (posições relativas a uma âncora: longe da origem o float32 não treme)
+  const NP = Cena.coarse ? 60 : 140, pp = new Float32Array(NP * 3).fill(-1e5), pc = new Float32Array(NP * 3), pv = Array.from({ length: NP }, () => V()), vida = new Float32Array(NP), G = new THREE.BufferGeometry();
+  G.setAttribute('position', new THREE.BufferAttribute(pp, 3)); G.setAttribute('color', new THREE.BufferAttribute(pc, 3));
+  const tx = document.createElement('canvas'); tx.width = tx.height = 32; { const x = tx.getContext('2d'), g = x.createRadialGradient(16, 16, 0, 16, 16, 16); g.addColorStop(0, 'rgba(255,255,255,.55)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 32, 32); }
+  const nuvem = new THREE.Points(G, new THREE.PointsMaterial({ size: 1.9, map: new THREE.CanvasTexture(tx), vertexColors: true, transparent: true, depthWrite: false, fog: true })); nuvem.frustumCulled = false; nuvem.visible = false; scene.add(nuvem);
+  let iP = 0, vivas = 0, dia = 1;
+  function solta(p, vel, cor, forca, t) { if (!vivas) { nuvem.position.copy(p); vivas = 1; } const i = iP = (iP + 1) % NP; pp[i * 3] = p.x - nuvem.position.x; pp[i * 3 + 1] = p.y - nuvem.position.y; pp[i * 3 + 2] = p.z - nuvem.position.z; pv[i].copy(vel).add(a.set(Math.random() - .5, Math.random() - .5, Math.random() - .5).multiplyScalar(forca)); vida[i] = t; const k = .15 + .85 * dia; pc[i * 3] = cor[0] * k; pc[i * 3 + 1] = cor[1] * k; pc[i * 3 + 2] = cor[2] * k; }
+  function particulas(dt) { if (!vivas) { nuvem.visible = false; return; } vivas = 0; for (let i = 0; i < NP; i++) { if (vida[i] <= 0) continue; vida[i] -= dt; if (vida[i] <= 0) { pp[i * 3] = -1e5; continue; } vivas++; pv[i].addScaledVector(u, -7 * dt); pp[i * 3] += pv[i].x * dt; pp[i * 3 + 1] += pv[i].y * dt; pp[i * 3 + 2] += pv[i].z * dt; } nuvem.visible = vivas > 0; G.attributes.position.needsUpdate = G.attributes.color.needsUpdate = true; }
+  const AGUA = [.86, .94, 1], POEIRA = [.62, .53, .4], FUMO = [.75, .75, .78];
+  function rastro(S, qt, cor, forca) { for (let i = 0; i < qt; i++) { b.copy(S.pos).addScaledVector(lado, (i & 1 ? 1 : -1) * (e.agua ? 2 : 1.08)).addScaledVector(u, -1.4).addScaledVector(f, -1.2 - Math.random()); c.copy(f).multiplyScalar(S.speed * .35).addScaledVector(lado, (i & 1 ? 1 : -1) * forca * .5).addScaledVector(u, forca * (.4 + Math.random() * .5)); solta(b, c, cor, forca * .6, .5 + Math.random() * .5); } }
+  // ---------- utilidades
+  const mostrar = t => Boosts.mostrar(t), centro = S => S.P.mesh.position;
+  const nivela = (S, cima, inc, k) => { a.copy(f).multiplyScalar(Math.cos(inc)).addScaledVector(cima, Math.sin(inc)); m.lookAt(Z0, a, cima); qd.setFromRotationMatrix(m); S.q.slerp(qd, k); S.nose.set(0, 0, -1).applyQuaternion(S.q); };
+  const deslocado = (S, fr, la, out) => out.copy(S.pos).addScaledVector(f, fr).addScaledVector(lado, la).sub(centro(S)).normalize();
+  function mudar(mo) { e.modo = mo; e.tM = 0; e.parada = false; }
+  function trens(S, dt) { // o que deve estar baixado agora
+    const agora = e.agua, ali = ehAgua(S.P, deslocado(S, 6 + S.speed * .7, 0, c)), chao = e.modo === 'solo' || (e.modo === 'descendo' && S.altS < 130) || (e.modo === 'subindo' && S.altS < 6);
+    const r = chao && !(agora && ali) ? 1 : 0, w = chao && (agora || ali) ? 1 : 0, antes = e.boia + e.trem;
+    if (e.modo === 'solo' && S.speed > 1 && agora !== e._ag) { mostrar(agora ? 'terra → água · flutuadores' : 'água → terra · rodas'); rastro(S, 24, agora ? AGUA : POEIRA, 7); } e._ag = agora;
+    e.trem += Utils.clamp(r - e.trem, -dt / .9, dt / .7); e.boia += Utils.clamp(w - e.boia, -dt / .9, dt / .7);
+    if (r + w && antes < .02 && e.trem + e.boia > .02) AudioFX.encaixe(1, true);
+  }
+  function solo(S) {
+    const { dt, P } = S, cen = centro(S); if (!nOk) { n.copy(u); nOk = true; }
+    const gas = S.boost || e.auto;
+    if (gas) { e.frear = false; if (S.speed < 78) S.speed += (e.agua ? 9.5 : 11.5) * dt; } else S.speed = Math.max(0, S.speed - (S.freio || e.frear ? (e.agua ? 13 : 20) : e.agua ? 2.5 + S.speed * .12 : 3.5) * dt);
+    if (S.speed < .12 && !gas) { S.speed = 0; e.frear = false; }
+    // rumo: para onde o nariz aponta, no plano do chão
+    f.copy(S.nose).addScaledVector(n, -S.nose.dot(n)).normalize(); lado.crossVectors(f, n);
+    S.pos.addScaledVector(f, S.speed * dt).addScaledVector(P.v, dt); d.copy(S.pos).sub(cen).normalize();
+    e.agua = ehAgua(P, d);
+    // inclinação: três pontos de apoio (ou ondas)
+    if (e.agua) { const k = .018 + Math.min(.02, S.speed * .0004); nA.copy(d).addScaledVector(f, Math.sin(tempo * 1.1) * k).addScaledVector(lado, Math.sin(tempo * .83 + 1) * k * 1.4).normalize(); }
+    else { const p = (fr, la, out) => { deslocado(S, fr, la, out); return out.multiplyScalar(S.superf(P, out)); }; p(1.6, 0, a); p(-1.1, -1.1, b); p(-1.1, 1.1, c); b.sub(a); c.sub(a); nA.crossVectors(b, c).normalize(); if (nA.dot(d) < 0) nA.negate(); if (nA.dot(d) < .8) nA.lerp(d, .5).normalize(); }
+    n.lerp(nA, Math.min(1, 7 * dt)).normalize();
+    // amortecedor: mola com o peso; o tranco do toque desce e volta
+    compV += (-e.comp * 160 - compV * 13) * dt; e.comp = Utils.clamp(e.comp + compV * dt, -.1, .28);
+    const alvo = S.superf(P, d) + (e.agua ? H_BOIA + Math.sin(tempo * 1.3) * .07 : H_RODA) - e.comp, r = S.pos.distanceTo(cen); S.pos.copy(cen).addScaledVector(d, Math.max(alvo, r + (alvo - r) * Math.min(1, 16 * dt)));
+    if (!e.agua && S.speed > 6 && !P.sol) compV += (Math.random() - .5) * Math.min(1, S.speed / 50) * (Planetas.pavimento(d.x, d.y, d.z) && P.nome === 'Terra' ? .12 : .5); // o chão irregular vibra
+    const fl = Utils.suave(VDEC * .72, VDEC, S.speed) * .05 + (e.agua ? Math.min(.05, S.speed * .0015) : 0) - e.comp * .1;
+    nivela(S, n, fl, Math.min(1, 14 * dt));
+    if (S.speed > 9 && Math.random() < dt * 60) { const pv = P.nome === 'Terra' && Planetas.pavimento(d.x, d.y, d.z); if (e.agua) rastro(S, 2, AGUA, 2 + S.speed * .07); else if (!pv && S.speed > 14) rastro(S, 1, POEIRA, 2 + S.speed * .03); }
+    if (gas && S.speed >= VDEC) { mudar('subindo'); e.vs = 0; AudioFX.sobePouso && AudioFX.sobePouso(); if (e.agua) rastro(S, 16, AGUA, 6); mostrar('decolou'); return; }
+    const pa = S.speed === 0 && !gas; if (pa && !e.parada) { mostrar(S.fp ? 'parada · foguete decola' : Cena.coarse ? 'parada · arraste para ver em volta · ▲ decola' : 'parada · mouse gira a câmera · ESPAÇO decola'); } e.parada = pa;
+  }
+  function descer(S) {
+    const { dt, P } = S, cen = centro(S); f.copy(S.nose).addScaledVector(u, -S.nose.dot(u)); if (f.lengthSq() < 1e-4) f.set(0, 1, 0).applyQuaternion(S.q).addScaledVector(u, -a.set(0, 1, 0).applyQuaternion(S.q).dot(u)); f.normalize(); lado.crossVectors(f, u);
+    if (S.boost && e.tM > .4) { mudar('subindo'); mostrar('pouso cancelado'); return; }
+    // lugar ocupado (árvore, prédio, cidade): segura a altura e segue até achar um livre
+    if ((obstT -= dt) < 0) { obstT = .12; const p = P.nome === 'Terra' && S.altS < 140 && !ehAgua(P, d) ? Math.max(Planetas.cidade(d.x, d.y, d.z) > .1 ? 130 : 0, Paisagem.obstaculo(deslocado(S, 5 + S.altS * .5, 0, c), 9 + S.altS * .06, P.R) ? 24 : 0) : 0; obst = p; }
+    const segura = obst && S.altS < obst + 15 && e.procura < 25; e.procura = segura ? e.procura + dt : Math.max(0, e.procura - dt * .2); if (segura && tempo - aviso > 6 && obst > 30) { aviso = tempo; mostrar('procurando um lugar livre'); }
+    const vA = segura ? 36 : Utils.clamp(7 + S.altS * .5, 7, 95); S.speed += Utils.clamp(vA - S.speed, -42 * dt, 20 * dt);
+    const vs = segura ? Utils.clamp((S.altS - obst) * .8, -22, 12) : Utils.clamp(S.altS * .5, 1.1, 130); e.vs += (vs - e.vs) * Math.min(1, 2.6 * dt);
+    S.pos.addScaledVector(f, S.speed * dt).addScaledVector(u, -e.vs * dt).addScaledVector(P.v, dt);
+    nivela(S, u, segura ? .03 : S.altS < 20 ? .07 : -.05, Math.min(1, 2.4 * dt));
+    d.copy(S.pos).sub(cen); const r = d.length(); d.multiplyScalar(1 / r); e.agua = ehAgua(P, d); const h = r - S.superf(P, d) - (e.agua ? H_BOIA : H_RODA);
+    if (h <= 0) { S.pos.addScaledVector(d, -h); mudar('solo'); nOk = false; compV = Math.min(3.2, 1 + e.vs * .5); e.frear = true; e.auto = false; AudioFX.encaixe(1, true); if (e.vs > 2.5) AudioFX.pancada(.7); S.vibra(30); rastro(S, 20, e.agua ? AGUA : P.nome === 'Terra' && Planetas.pavimento(d.x, d.y, d.z) ? FUMO : POEIRA, 4); mostrar(e.agua ? (P.nome !== 'Terra' ? 'flutuando nas nuvens' : 'pousou na água') : 'pousou · ' + P.nome); }
+  }
+  function subir(S) {
+    const { dt, P } = S, cen = centro(S); f.copy(S.nose).addScaledVector(u, -S.nose.dot(u)).normalize(); lado.crossVectors(f, u);
+    S.speed += Utils.clamp(80 - S.speed, -10 * dt, 14 * dt); const inc = .06 + .2 * Utils.suave(0, 1.6, e.tM);
+    nivela(S, u, inc, Math.min(1, 5 * dt)); S.pos.addScaledVector(S.nose, S.speed * dt).addScaledVector(P.v, dt);
+    d.copy(S.pos).sub(cen); const r = d.length(); d.multiplyScalar(1 / r); e.agua = ehAgua(P, d); const mi = S.superf(P, d) + 1.2; if (r < mi) S.pos.copy(cen).addScaledVector(d, mi);
+    if (S.altS > 45 || e.tM > 7) { mudar('voo'); e.auto = false; e.rampa = 0; S.saiu(); }
+  }
+  return {
+    e, get noChao() { return e.modo !== 'voo'; }, get solo() { return e.modo === 'solo'; }, get parada() { return e.parada; }, get descendo() { return e.modo === 'descendo'; },
+    // resposta do leme no chão: parada não gira; devagar vira muito, rápido vira pouco
+    leme: v => e.modo === 'solo' ? .55 * Math.min(1, v / 10) / (1 + Math.max(0, v - 25) * .03) : .5,
+    // na cabeceira da pista, pronta para correr sozinha
+    alinhar() { mudar('solo'); e.auto = true; e.frear = false; e.trem = 1; e.boia = 0; e.agua = false; e._ag = false; e.comp = 0; compV = 0; nOk = false; },
+    // restaurar uma partida salva com a nave pousada
+    assentar(agua) { mudar('solo'); e.auto = false; e.frear = true; e.agua = e._ag = !!agua; e.trem = agua ? 0 : 1; e.boia = agua ? 1 : 0; nOk = false; },
+    sair() { mudar('voo'); e.auto = false; e.rampa = 1; },
+    // Ctrl/G: no ar pousa; descendo, desiste; no chão, freia
+    pedir(S) {
+      if (e.modo === 'solo') { e.auto = false; e.frear = true; return; }
+      if (e.modo === 'descendo') { mudar('subindo'); mostrar('pouso cancelado'); return; }
+      if (e.modo === 'subindo' && S.altS < 8) return;
+      if (S.P.sol) { mostrar('não dá para pousar no Sol'); return; } if (S.hiper) { mostrar('saia da dobra para pousar'); return; }
+      if (S.alt > Math.max(1500, S.P.R * 1.2)) { mostrar('chegue mais perto de um mundo para pousar'); return; }
+      mudar('descendo'); e.auto = false; e.procura = 0; e.vs = Utils.clamp(-S.speed * S.nose.dot(S.radial), -40, 130); mostrar('pousando · ' + (Cena.coarse ? '▲ cancela' : 'ESPAÇO cancela'));
+    },
+    passo(S) { // S: pos, q, nose, speed, P, superf, boost, freio, dt... devolve a nova velocidade
+      tempo += S.dt; e.tM += S.dt; u.copy(S.pos).sub(centro(S)); const r = u.length(); u.multiplyScalar(1 / r); d.copy(u); dia = Utils.clamp(u.dot(S.sol) * 3 + .4, 0, 1); S.altS = r - S.superf(S.P, u) - H_RODA;
+      (e.modo === 'solo' ? solo : e.modo === 'descendo' ? descer : subir)(S); trens(S, S.dt); return S.speed;
+    },
+    quadro(dt, speed) { // todo quadro, mesmo em voo
+      e.giro += (e.modo === 'solo' && !e.agua ? speed : e.giroV || 0) * dt / (.17 * 1.5); e.giroV = e.modo === 'solo' && !e.agua ? speed : (e.giroV || 0) * Math.exp(-dt);
+      if (e.modo === 'voo') { e.trem = Math.max(0, e.trem - dt / .9); e.boia = Math.max(0, e.boia - dt / .9); e.rampa = Math.min(1, e.rampa + dt / 3.5); } particulas(dt);
+    },
+  };
+})();

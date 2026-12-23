@@ -24,8 +24,11 @@ Abrir o `index.html` direto (`file://`) também funciona, mas ícones e manifest
 |---|---|---|
 | Apontar a nave | Mouse (trava o cursor) ou WASD | Arrastar um dedo na tela |
 | Foguete / hipervelocidade | `Espaço` (segure 1 s no espaço) | Segurar **▲** |
+| Pousar em qualquer lugar; no chão, frear | `Ctrl` ou `G` | **⤓** |
+| Decolar | `Espaço` | **▲** |
+| Com a nave parada: ver em volta (360°) | mouse | arrastar |
 | Mirar alvo da dobra | `T` | **⌖** |
-| Reiniciar | `R` | **↺** |
+| Voltar para a pista | `R` | **↺** |
 | Primeira pessoa (cabine) | `V` | **👁** |
 | Na cabine: olhar em volta | mouse (`B` = para a frente) | arrastar no lado direito |
 | Na cabine: pilotar | WASD/setas ou clique esquerdo segurado + mouse | manche no lado esquerdo |
@@ -421,6 +424,18 @@ No **Sistema Solar** todos os planetas têm o padrão **ciano** (NORMAL, relaxad
 distante** tem cor e jeito de pegar anéis **exclusivos**, iguais para todos os seus planetas: Trappist violeta (abrem e fecham) ·
 Cygnus verde (circulam e inclinam). Já definidos para futuros sistemas: Kepler magenta/pisca · Lyra âmbar/vento · Vega
 branco/balança e inclina · Órion coral/redemoinho · Hélios lima/balança e pulsa · Éridanus turquesa/vento e balanço.
+
+## Aeroportos, pouso e decolagem (js/pista.js, js/pouso.js)
+A nave começa na cabeceira de um dos 12 aeroportos da Terra (sempre um que esteja de dia), acelera sozinha, sai do chão a 62 m/s e
+recolhe o trem. Os lugares ficam em `PISTAS` (js/planetas.js): o terreno é aplainado ali na mesma função que gera a malha e a colisão.
+`Ctrl`/`G` pousa em qualquer mundo sólido, na água ou nas nuvens dos gigantes gasosos (no Sol, não); perto de árvores e cidades ela segue até achar espaço.
+O trem é anfíbio: rodas em terra, flutuadores na água, e troca sozinho ao passar de um para o outro. No chão o relógio não corre.
+
+## Mar e praia (js/mar.js)
+Navios, veleiros, pesqueiros e lanchas que desviam da terra; praias com palmeiras, guarda-sóis, píeres e faróis (acesos à noite); golfinhos e baleias.
+
+## Menu principal (js/menu.js)
+Versão nova: acrescente uma entrada no começo de `NOTAS`. Fotos do slider: `FOTOS`. A partida fica salva em `localStorage` (`elyPartida`) para o **Continuar**.
 
 ## Espaço profundo (js/profundo.js)
 

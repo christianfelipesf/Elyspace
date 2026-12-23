@@ -163,6 +163,23 @@ if(uQn>.001){float ax=abs(vNv.x),bo=exp(-max(vNv.z+.8-ax*.32,0.)*4.5)*smoothstep
   // farol anticolisão vermelho no dorso (pisca lento) e luz branca de cauda fixa
   const beacon = new THREE.Mesh(new THREE.SphereGeometry(.045, 10, 8), bas(0xff3020)); beacon.scale.set(1, .6, 1); beacon.position.set(0, .48, .5); g.add(beacon); luzes.push({ m: beacon, tipo: 'beacon' });
   const cauda = new THREE.Mesh(new THREE.SphereGeometry(.035, 10, 8), bas(0xfff4e0)); cauda.position.set(0, .82, 1.42); g.add(cauda); luzes.push({ m: cauda, tipo: 'nav' });
+  // ---- TREM DE POUSO anfíbio: três pernas com roda (dobram para dentro) e dois flutuadores (descem de baixo das asas)
+  const pneu = new THREE.MeshLambertMaterial({ color: 0x17191c, fog: false }), gRoda = new THREE.TorusGeometry(.115, .055, 8, 20).rotateY(Math.PI / 2), gCubo = new THREE.CylinderGeometry(.075, .075, .09, 12).rotateZ(Math.PI / 2), pernas = [], boias = [];
+  const perna = (x, y, z, eixo, sinal) => { const p = new THREE.Group(), L = 1.12 - .17 + y; p.position.set(x, y, z); // L: do pivô ao cubo da roda, para as três tocarem o mesmo plano
+    const cil = new THREE.Mesh(new THREE.CylinderGeometry(.045, .055, L * .62, 10), metal), has = new THREE.Mesh(new THREE.CylinderGeometry(.028, .028, L * .6, 8), Reflexo.material('metal', 0xdfe6ee)), pe = new THREE.Group(); cil.position.y = -L * .31; has.position.y = L * .22; pe.position.y = -L; pe.add(has);
+    const rds = (x ? [0] : [-.09, .09]).map(o => { const r = new THREE.Group(); r.position.x = o; r.add(new THREE.Mesh(gRoda, pneu), new THREE.Mesh(gCubo, metal)); pe.add(r); return r; });
+    const bra = new THREE.Mesh(new THREE.CylinderGeometry(.02, .02, L * .75, 6), escuro); bra.position.set(0, -L * .3, .16); bra.rotation.x = -.45; const porta = new THREE.Mesh(new THREE.BoxGeometry(.02, .34, .5), matDer); porta.position.set(x ? Math.sign(x) * .12 : .16, -.17, 0);
+    p.add(cil, pe, bra, porta); p.visible = false; g.add(p); pernas.push({ p, pe, rds, eixo, sinal, L, nariz: !x }); };
+  perna(0, -.26, -1.05, 'x', -1); perna(.72, -.1, .72, 'z', -1); perna(-.72, -.1, .72, 'z', 1);
+  { const pf = [[0, -1.9], [.07, -1.72], [.15, -1.3], [.2, -.7], [.21, 0], [.19, .7], [.13, 1.3], [.08, 1.6], [0, 1.62]].map(a => new THREE.Vector2(a[0], a[1])), gB = new THREE.LatheGeometry(pf, 18); gB.rotateX(Math.PI / 2); gB.scale(1, .95, 1);
+    const pint = Reflexo.material('pintura', 0xe9edf2), azul = Reflexo.material('pintura', 0x24407a);
+    for (const s of [1, -1]) { const b = new THREE.Group(), faixa = new THREE.Mesh(new THREE.TorusGeometry(.2, .018, 6, 20), azul); faixa.position.z = -.75; b.add(new THREE.Mesh(gB, pint), faixa); b.visible = false; g.add(b);
+      const hs = [-.35, .75].map(z => { const h = new THREE.Mesh(new THREE.CylinderGeometry(.035, .045, 1, 8), metal); h.position.set(1.35 * s, 0, z); h.visible = false; g.add(h); return h; }); boias.push({ b, hs, s }); } }
+  function trem(st) {
+    const k = st ? st.trem || 0 : 0, w = st ? st.boia || 0 : 0, ks = k * k * (3 - 2 * k), ws = w * w * (3 - 2 * w), cmp = st ? st.comp || 0 : 0;
+    for (const r of pernas) { r.p.visible = k > .01; if (!r.p.visible) continue; r.p.rotation[r.eixo] = (1 - ks) * 1.5 * r.sinal; r.p.scale.setScalar(.75 + .25 * ks); r.pe.position.y = -r.L + cmp; r.pe.rotation.y = r.nariz ? Utils.clamp((st.leme || 0) * .35, -.5, .5) : 0; for (const o of r.rds) o.rotation.x = -(st.giro || 0); }
+    for (const { b, hs, s } of boias) { b.visible = w > .01; const y = -.14 - .58 * ws; b.position.set(s * (.95 + .4 * ws), y, .2); b.scale.set(.35 + .65 * ws, .35 + .65 * ws, .5 + .5 * ws); for (const h of hs) { h.visible = b.visible; h.position.x = b.position.x; h.position.y = (y - .02) / 2; h.scale.y = Math.max(.01, -y); } }
+  }
   // brilho suave compartilhado (sprites dos motores e das luzes)
   const bc = document.createElement('canvas'); bc.width = bc.height = 64; const bx = bc.getContext('2d'), bg = bx.createRadialGradient(32, 32, 0, 32, 32, 32);
   bg.addColorStop(0, 'rgba(255,255,255,1)'); bg.addColorStop(.3, 'rgba(255,255,255,.4)'); bg.addColorStop(1, 'rgba(255,255,255,0)'); bx.fillStyle = bg; bx.fillRect(0, 0, 64, 64);
@@ -203,6 +220,7 @@ if(uQn>.001){float ax=abs(vNv.x),bo=exp(-max(vNv.z+.8-ax*.32,0.)*4.5)*smoothstep
       g.visible = true; cup.visible = aro.visible = !(st && st.dentro); g.position.copy(eu.position); g.quaternion.copy(eu.quaternion);
       const dt = Math.min(.1, Math.max(0, t - tAnt)); tAnt = t;
       // vac: 0 no ar, 1 no vácuo (com margem no jogo). As asas dobram/abrem em ~1,5 s com início e fim suaves.
+      trem(st);
       const vAlvo = st ? st.vac : 0; vac += Utils.clamp(vAlvo - vac, -dt / 1.5, dt / 1.5);
       const vs = vac * vac * (3 - 2 * vac), ar = 1 - vs;
       const yaw = st ? st.yaw : 0, pit = st ? st.pitch : 0, inc = st ? st.bank : 0;
