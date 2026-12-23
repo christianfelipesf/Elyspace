@@ -329,7 +329,7 @@ if(uQn>.001){float ax=abs(vNv.x),bo=exp(-max(vNv.z+.8-ax*.32,0.)*4.5)*smoothstep
       if (st && st.corP) { refl.color.copy(st.corP); refl.intensity += ((jogo ? st.kP : 0) - refl.intensity) * .1; refl.position.copy(eu.position).addScaledVector(st.upP, -10); refl.target.position.copy(eu.position); } else refl.intensity = 0;
     },
     grupo: g, CORES, pintar, get cor() { return corAtual; }, armar(on) { armaOn = on; },
-    estudio(on) { chave.intensity = on ? 1.6 : 0; }, // luz de apoio para escolher a cor mesmo sem Sol
+    estudio(on) { chave.intensity = on ? Cena.cru ? .7 : 1.6 : 0; }, // luz de apoio para escolher a cor mesmo sem Sol
     boca(k, out) { const b = canhoes[k].boca; b.updateWorldMatrix(true, false); return out.setFromMatrixPosition(b.matrixWorld); }, // de onde sai o laser
     // luzes que a nave emite neste quadro: por(A, B, cor, força) — usado pela Emissão (ultra)
     emissores(por) {

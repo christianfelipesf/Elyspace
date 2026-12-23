@@ -399,11 +399,23 @@ A hipervelocidade agora é justificada por um **motor de dobra** (bolha de Alcub
 Perto de um planeta, lua ou estrela, **3** abre a roda de armas (no celular, o botão ✺; no controle, ARMAS na roda de ações). Código em `js/armas.js`.
 
 - **Laser**: dois feixes saem dos canhões embaixo das asas e se juntam no corpo, que racha e explode: clarão, bola de fogo volumétrica, onda de choque (empurra a nave) e pedaços quentes que esfriam e ficam flutuando.
-- **Esfera**: voa piscando cada vez mais rápido e afunda no corpo, que cai para dentro de si em ~15 s (a curva é a da queda livre) até sumir num ponto negro.
+- **Esfera**: voa piscando cada vez mais rápido e afunda no corpo, que cai para dentro de si em ~15 s (a curva é a da queda livre) até sumir. No lugar fica um **buraco negro** permanente com 1/10 do raio: disco girando, estrelas curvadas em volta, puxa a nave e aciona a proteção; quem cruza a sombra é engolido.
+- **Semente**: cria um mundo (oceano, deserto, gelo, lava ou gás; no máximo 6 vivos). Com destroços por perto, junta os pedaços deles; sem, usa a poeira do espaço à frente da nave. O mundo novo entra no radar, no portal, na gravidade e no save (`mundos`). Ele nunca nasce dentro, colado ou na rota de outro corpo (luas, estação, sede, buracos negros) e acompanha o planeta vizinho na órbita, para nenhum atravessar o outro.
+- Os canhões ficam **escondidos nas asas**: as escotilhas abrem só para o tiro.
 - **Supernova**: estrela explodida com o laser solta uma onda de choque que varre o sistema a 70% da velocidade da luz (Terra em ~3 min, Netuno em ~8). Mundos rochosos e luas são destruídos, os cinturões somem e os gigantes sobrevivem queimados e sem anéis: é o que a conta da energia dá na vida real. (O Sol de verdade não tem massa para virar supernova.) Quando uma onda está a ~7 s da nave, a **proteção** (a bolha âmbar) fecha sozinha em volta dela, voando ou pousada em qualquer mundo, segura o tranco e abre uns 10 s depois; bipes aceleram até o impacto. Tempestade solar também a aciona. Com a esfera não há onda: os mundos ficam, no escuro.
 - **Consequências**: sem a estrela, a luz acaba à velocidade da luz (na escala do jogo a Terra ainda vê o Sol por ~2 min), os planetas dela saem em linha reta e a Terra congela em ~5 min. Sem o planeta, as luas se soltam. Explodir a Terra leva junto a estação e os satélites.
 - Fica tudo na partida salva (`armas`); *Novo jogo* traz tudo de volta. Sem a Terra, o recomeço é perto de outro mundo; sem mundo nenhum, ao lado da ABSOCORP.
 - Buracos negros, pulsar, quasar, nebulosas e cinturões não são alvos.
+
+## Mar e túnel (`js/fundo.js`)
+
+- **Mar**: aponte o nariz para água funda (Terra, Kepler b, Trappist d e mundos oceânicos criados) e a nave mergulha; para sair, suba. O leito, as plantas e os cardumes existem só em volta da câmera e o relógio dos anéis para. Lagos, rios e praias rasas não contam. Miller continua só para voo rente.
+- **Túnel de gelo**: atravessa Plutão de um lado a outro; de perto, o radar mostra a boca.
+
+## Modo foto e pintura (`js/estudio.js`)
+
+- **Modo foto** (menu de pausa): câmera livre em volta da nave com o jogo parado; arraste gira, roda do mouse ou pinça aproxima, *Salvar foto* baixa um PNG. Sem filtros.
+- **Pintura**: só ao lado da sede da ABSOCORP. Tecla **E**, o botão que aparece na tela ou PINTURA na roda de ações; a cor aparece na própria nave antes de aplicar.
 
 ## Roda de ações e portal cinematográfico (tecla 1)
 
