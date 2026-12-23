@@ -880,6 +880,7 @@ const Jogo = (() => {
       const c = n.pl; c.sky = new THREE.Color(c.atmoCor).lerp(new THREE.Color(0xffffff), .25); c.refl = new THREE.Color(c.atmoCor); corpos.splice(1, 0, c); corposSol.push(c); alvosPortal.unshift(c); Cosmos.destinos.push({ nome: c.nome, sys: n.sys, pl: c, pos: c.mesh.position, chegada: c.tamanho * 1.5 + 800 });
       const it = novoItem({ corpo: c, nome: c.nome, icone: '●', cor: css(c.atmoCor), cls: 'mundo', desc: Armas.CLIMA[c.tipo] }); it.oculto = false;
       if (quieto) return; const d = tmp.copy(pos).sub(c.mesh.position).length(); if (d < c.R + 260) { pos.copy(c.mesh.position).addScaledVector(tmp.multiplyScalar(1 / Math.max(d, 1)), c.R + 260); prev.copy(pos); } // quem estava no meio sai por cima
+      if (Aneis.lista.some(a => a.p.distanceTo(c.mesh.position) < c.R * 1.6)) Aneis.reiniciar(pos, vel); // anel que ficaria dentro do mundo novo
       elFlash.style.opacity = .3; Feedback.impacto(.35); vibra([40, 30, 120]); Boosts.mostrar('nasceu ' + c.nome + ' · ' + Armas.CLIMA[c.tipo]); guardarPartida();
     },
     atingido(r) { if (r.tipo === 'terra') terra.morre = true; else if (r.corpo) r.corpo.morre = true; }, // a frente da supernova chegou lá
