@@ -255,3 +255,4 @@ body.estudio > *:not(canvas):not(#estudio):not(#flash):not(script){opacity:0!imp
 #estudio .cores{display:flex;gap:9px;flex-wrap:wrap;justify-content:center;width:100%}
 #estudio .cor{width:38px;height:38px;border-radius:50%;border:2px solid #ffffff66;padding:0}#estudio .cor.on{border-color:#fff;box-shadow:0 0 0 3px #44ddff}
 #chipSede{display:none;position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 84px);z-index:6;padding:9px 16px;border-radius:999px;border:1px solid #b98cff88;background:#071126cc;font-size:13px;cursor:pointer}#chipSede.on{display:block}
+@media (pointer:coarse){#chipSede{left:auto;transform:none;right:calc(env(safe-area-inset-right,0px) + 100px);bottom:calc(env(safe-area-inset-bottom,0px) + 34px)}}

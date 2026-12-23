@@ -87,7 +87,7 @@ gl_FragColor=vec4(c,uA*(1.-smoothstep(-.03,-.3,x)));}` }));
   function atualizar(dt, px, pz, pyM, yaw, t, corpo) {
     // a Terra só "gira" (dia/noite) para quem está DENTRO do ar; saindo da atmosfera o céu para (antes ia até ~12 000 m de
     // altitude e todos os planetas escorregavam juntos no HUD, mesmo estando a milhões de km)
-    const fDia = 1 - Utils.suave(Config.terraR + 500, Config.terraR + 1300, cam.position.distanceTo(CEN)) * (luz.terra ? 1 : 0);
+    const fDia = luz.terra ? 1 - Utils.suave(Config.terraR + 500, Config.terraR + 1300, cam.position.distanceTo(CEN)) : 0; // sem a Terra não há dia: o céu fica parado
     hora += dt * 6.283 / 1500 * fDia; qDia.setFromAxisAngle(EIXO, hora);
     if (climaF !== null) { climaT = climaA = climaF; proxClima = 30; } // clima forçado pelo teste do aparelho
     proxClima -= dt;
