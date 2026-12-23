@@ -459,7 +459,7 @@ float ris=sin(az*2.6+el*5.2+.6),fx=smoothstep(.93,1.,ris)*.05+smoothstep(.975,1.
     const pos = (o) => { const ang = Math.acos(U.clamp(o.f, -1, 1)), m = Math.hypot(o.x, o.y) || 1, r = ang / Math.PI * R; return [rx2 + o.x / m * r, ry2 - o.y / m * r]; };
     if (st.semSinal) { // mundo não mapeado: só chiado no radar
       c.save(); c.beginPath(); c.arc(rx2, ry2, R - 1, 0, 7); c.clip(); for (let i = 0; i < 90; i++) { c.fillStyle = 'rgba(170,130,255,' + (.08 + Math.random() * .4).toFixed(2) + ')'; c.fillRect(rx2 - R + Math.random() * 2 * R, ry2 - R + Math.random() * 2 * R, 3 + Math.random() * 22, 2); } c.restore();
-      c.font = fnt(15, 800); c.fillStyle = '#d9c8ff'; c.fillText('SEM SINAL', rx2, ry2 + 30); c.font = fnt(20, 800, true); c.fillText(st.mapaPct + '%', rx2, ry2 - 22); }
+      c.font = fnt(15, 800); c.fillStyle = '#d9c8ff'; c.fillText('SEM SINAL', rx2, ry2 + 30); c.font = fnt(20, 800, true); if (st.mapaPct >= 0) c.fillText(st.mapaPct + '%', rx2, ry2 - 22); }
     else for (let i = radar.n - 1; i >= 0; i--) { // do último para o primeiro: o próximo anel fica por cima
       const o = radar.r[i], p = pos(o), cr = o.cor, prim = i === 0, rad = prim ? 8 : 5;
       c.strokeStyle = c.fillStyle = cr; c.lineWidth = prim ? 3 : 2;
