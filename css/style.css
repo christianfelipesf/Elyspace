@@ -243,3 +243,5 @@ body.pad :is(#menu,#pausa,#cfg) :is(button,input):focus{outline:3px solid #5cc8f
 @media (orientation:portrait) and (max-width:760px){#menu{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr);align-items:start;gap:20px}#menu figure{height:20vh}}
 #pausa.opc{background:#0b1220e6}#pausa.opc #br,#pausa.opc #pMenu,#pausa.opc .dim.pc,#pausa.opc #bv,#pausa.opc #bc{display:none}
 @media (max-height:480px),(max-width:480px){#mLegenda{display:none}}
+#tc #barmas{display:none}
+#tc #barmas.on{display:flex;align-items:center;justify-content:center;border-color:#ff8a4a;color:#ffb48a}

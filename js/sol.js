@@ -12,9 +12,9 @@ float vn(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(h
   const ERUPCAO = `for(int i=0;i<${Q.E};i++){float fi=float(i),T=uT*.001/(9.+fi*2.7)+fi*.37,k=floor(T),f=T-k;vec3 q=vec3(hs(vec3(k,fi,1.7)),hs(vec3(fi,k,4.1)),hs(vec3(k,2.3,fi)))*2.-1.;q=normalize(q+normalize(uAtiv)*.7);
 float d=length(N-q)/(.1+.12*hs(vec3(fi,k,9.))),e=smoothstep(0.,.08,f)*pow(1.-f,2.2);if(d<2.)c+=(vec3(3.2,2.1,1.1)*exp(-d*d*2.5)*smoothstep(.45,.75,${Q.fino ? 'vn(N*26.+k)*.6+vn(N*70.-uT*.0012)*.4' : 'vn(N*30.+k)'})+vec3(1.,.4,.08)*exp(-d*d*1.4)*.7)*e;}`;
   function criar(RSOL) {
-    const m = Relat.shader(new THREE.ShaderMaterial({ uniforms: { uT: Planetas.uT }, transparent: true, depthWrite: false, fog: false, blending: THREE.AdditiveBlending,
-      vertexShader: `varying vec2 vQ;void main(){vQ=position.xy*${S.toFixed(1)};vec4 mv=modelViewMatrix*vec4(0.,0.,0.,1.);float D=length(mv.xyz),k=${RSOL.toFixed(1)}/D;vec3 zc=-mv.xyz/D,cy=normalize(mat3(viewMatrix)*vec3(0.,1.,0.)),xc=normalize(cross(cy,zc)),yc=cross(zc,xc);
-vec4 mv2=mv;mv2.xyz+=(xc*vQ.x+yc*vQ.y)*${RSOL.toFixed(1)}/sqrt(max(.05,1.-k*k));mv2.xyz=relV(mv2.xyz);gl_Position=projectionMatrix*mv2;if(gl_VertexID<0)gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`, // (a última atribuição só satisfaz Relat.shader)
+    const m = Relat.shader(new THREE.ShaderMaterial({ uniforms: { uT: Planetas.uT, uEsc: { value: 1 } }, transparent: true, depthWrite: false, fog: false, blending: THREE.AdditiveBlending,
+      vertexShader: `uniform float uEsc;varying vec2 vQ;void main(){vQ=position.xy*${S.toFixed(1)};vec4 mv=modelViewMatrix*vec4(0.,0.,0.,1.);float D=length(mv.xyz),k=${RSOL.toFixed(1)}*uEsc/D;vec3 zc=-mv.xyz/D,cy=normalize(mat3(viewMatrix)*vec3(0.,1.,0.)),xc=normalize(cross(cy,zc)),yc=cross(zc,xc);
+vec4 mv2=mv;mv2.xyz+=(xc*vQ.x+yc*vQ.y)*${RSOL.toFixed(1)}*uEsc/sqrt(max(.05,1.-k*k));mv2.xyz=relV(mv2.xyz);gl_Position=projectionMatrix*mv2;if(gl_VertexID<0)gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`, // (a última atribuição só satisfaz Relat.shader)
       fragmentShader: `precision highp float;uniform float uT;varying vec2 vQ;
 ${RUIDO}
 void main(){float r=length(vQ);if(r<.9||r>${S.toFixed(1)})discard;float s=uT*.001;vec2 d=vQ/r;vec3 c=vec3(0.);

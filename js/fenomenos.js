@@ -239,8 +239,8 @@ const Fenomenos = (() => {
   function ventoSolar(dt, s) {
     // estrela mais forte: o Sol ou a estrela do sistema onde você está
     let I = 0, star = solPos, d0 = RSOL * 7; // forte só na vizinhança do Sol
-    { const d = s.pos.distanceTo(solPos); I = Math.pow(d0 / Math.max(d, RSOL * 1.1), 2); }
-    for (const sys of Cosmos.sistemas) if (sys.estrela) { const d = s.pos.distanceTo(sys.pos), i2 = Math.pow(sys.rEst * 3.5 / Math.max(d, sys.rEst * 1.1), 2); if (i2 > I) { I = i2; star = sys.pos; } }
+    { const d = s.pos.distanceTo(solPos); I = Math.pow(d0 / Math.max(d, RSOL * 1.1), 2) * Espaco.luz.k; }
+    for (const sys of Cosmos.sistemas) if (sys.estrela && !sys.reg.fim) { const d = s.pos.distanceTo(sys.pos), i2 = Math.pow(sys.rEst * 3.5 / Math.max(d, sys.rEst * 1.1), 2); if (i2 > I) { I = i2; star = sys.pos; } }
     I = clamp(I, 0, 1.5);
     const esp = 1 - suave(.005, .06, s.rho), st = S.storm; // só no vácuo; tempestades multiplicam
     const forca = I * esp * (s.hiper ? .35 : 1) * (1 + 2.2 * st);
