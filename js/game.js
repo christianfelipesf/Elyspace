@@ -20,38 +20,20 @@ const Jogo = (() => {
   for (const c of corpos) c.refl = new THREE.Color(c === terra ? 0x5c9be0 : c.atmoCor && c.rho0 > 0 ? c.atmoCor : 0x9a9a9a); // cor que o mundo reflete na nave por baixo
   Aneis.corpos = corpos; Aneis.solo = (c, d) => superf(c, d);
   const superf = (c, d) => c === terra ? c.R + Planetas.alturaMalha(d.x, d.y, d.z) : c.R; // d = direção unitária
-  // PONTO DE PARTIDA bonito: em vez de um lugar fixo (caía numa encosta cinza ao lado do deserto), procura no globo terra
-  // baixa e verde perto da costa, com montanhas à vista e luz de manhã/tarde (Sol de lado, não de frente). O rumo aponta
-  // para a costa/montanhas. Recalculado a cada recomeço, com o Sol daquela hora.
+  // chão EXATO para as rodas: os outros mundos são esferas de facetas grandes, e no meio de cada uma o desenho fica até ~1 u abaixo do raio
+  const chaoFino = (() => {
+    const l = V(), qi = new THREE.Quaternion(), A = V(), B = V(), D = V(), n = V(), pt = (i, j, w, h, o) => { const ph = i / w * Math.PI * 2, th = j / h * Math.PI; return o.set(-Math.cos(ph) * Math.sin(th), Math.cos(th), Math.sin(ph) * Math.sin(th)); };
+    return (c, d) => {
+      const g = c !== terra && c.mesh.geometry, p = g && g.type === 'SphereGeometry' && g.parameters; if (!p) return superf(c, d);
+      l.copy(d).applyQuaternion(qi.copy(c.mesh.quaternion).invert()); let u = Math.atan2(l.z, -l.x) / 6.283185307179586; if (u < 0) u += 1;
+      const w = p.widthSegments, h = p.heightSegments, fx = u * w, fy = Math.acos(Utils.clamp(l.y, -1, 1)) / Math.PI * h, i = Math.min(w - 1, fx | 0), j = Math.min(h - 1, fy | 0), cima = fx - i >= fy - j;
+      pt(i, j, w, h, A); pt(i + 1, j + 1, w, h, D); if (cima) pt(i + 1, j, w, h, B); else pt(i, j + 1, w, h, B);
+      n.crossVectors(B.sub(A), D.sub(A)); const k = n.dot(l); return Math.abs(k) < 1e-9 ? c.R : c.R * Utils.clamp(n.dot(A) / k, .97, 1);
+    };
+  })();
+  // PONTO DE PARTIDA: a cabeceira do aeroporto com a melhor luz agora (Sol alto e de lado), com o rumo da pista
   const spawnDir = V(1, 0, 0), spawnRumo = V(0, 0, -1);
-  function escolherSpawn() {
-    const sol = V().copy(Espaco.solPos).sub(CE).normalize(), d = V(), t1 = V(), t2 = V(), h = V(), pnt = V();
-    const ok = c => c.v > .07 && c.v < .24 && c.u < .45 && c.cid < .05 && c.lago < -.06 && c.rio > .08;
-    let melhor = -1e9; const N = 2600;
-    for (let i = 0; i < N; i++) { // pontos espalhados por igual (espiral de Fibonacci)
-      const y = 1 - 2 * (i + .5) / N, r = Math.sqrt(1 - y * y), a = i * 2.399963;
-      d.set(r * Math.cos(a), y, r * Math.sin(a));
-      const sd = d.dot(sol); if (sd < .5 || sd > .88 || Math.abs(y) > .55) continue; // dia claro (Sol de lado, sem crepúsculo), fora dos polos
-      const c = Planetas.campoTerra(d.x, d.y, d.z); if (!ok(c)) continue;
-      t1.set(d.y, -d.x, 0); if (t1.lengthSq() < 1e-6) t1.set(0, d.z, -d.y); t1.normalize(); t2.crossVectors(d, t1);
-      for (let k = 0; k < 8; k++) { // rumos possíveis
-        const ang = k * Math.PI / 4; h.copy(t1).multiplyScalar(Math.cos(ang)).addScaledVector(t2, Math.sin(ang));
-        let mar = 0, mont = 0, verde = 0, cid = 0;
-        for (let j = 1; j <= 5; j++) {
-          const dist = j * 170 / Config.terraR;
-          for (const lado of [-.5, 0, .5]) {
-            pnt.copy(d).addScaledVector(h, dist).addScaledVector(t1.clone().cross(h).normalize(), lado * dist).normalize();
-            const cc = Planetas.campoTerra(pnt.x, pnt.y, pnt.z);
-            if (cc.v <= 0) mar++; else if (cc.v > .42) mont++; else if (cc.u < .45) verde++;
-            if (cc.cid > .4) cid++;
-          }
-        }
-        const solFrente = h.dot(sol); // de frente para o Sol ofusca; de lado fica bonito
-        const sc = Math.min(mar, 5) * 1.2 + Math.min(mont, 4) * 1.5 + verde * .5 + Math.min(cid, 2) * .8 - Math.max(0, solFrente - .2) * 6 - (mar > 11 ? 6 : 0);
-        if (sc > melhor) { melhor = sc; spawnDir.copy(d); spawnRumo.copy(h); }
-      }
-    }
-  }
+  function escolherSpawn() { const p = Pista.escolher(tmp.copy(Espaco.solPos).sub(CE).normalize()); Pista.ponto(p, -186, spawnDir); spawnRumo.fromArray(p.h); }
   escolherSpawn();
   Bots.iniciar({ corpos: corpos.filter(c => c === terra || c.sol || Cosmos.sistemas[0].planetas.includes(c)), terra, superf, spawnDir }); // bots só no Sistema Solar
 
@@ -78,16 +60,20 @@ const Jogo = (() => {
   // OLHAR LIVRE no espaço: sem o propulsor, mouse/dedo/WASD giram a CÂMERA em volta da nave (o bico fica onde está).
   // Ao apertar o propulsor, a nave faz uma curva suave (acelera o giro, inclina as asas, freia no fim) até onde você olhava.
   let cena = null; // cena do portal em curso (tecla 1)
+  let paradaK = 0; const stP = { pos, q, nose, superf: chaoFino, vibra: ms => vibra(ms), saiu() { vel.copy(nose).multiplyScalar(speed); Aneis.reiniciar(pos, vel); } };
   let vLimAtual = 1e9, olharLivre = false, curvaOn = false, curvaT = 0, curvaAng = 0, avisoLivreT = -1e9;
   const lookQ = new THREE.Quaternion(), qLv = new THREE.Quaternion(), qCv = new THREE.Quaternion(), fpQS = new THREE.Quaternion(), curvaDir = new THREE.Vector3(), curvaUp = new THREE.Vector3();
   function girarVista(ay, ap) { // gira só a vista (eixos da própria câmera); durante a curva, move também o destino dela
+    if (Pouso.parada) { // pousada: gira em volta da vertical do lugar (horizonte sempre reto) e para antes do zênite
+      lookQ.premultiply(qLv.setFromAxisAngle(radial, ay)); qCv.copy(lookQ).multiply(qLv.setFromAxisAngle(Xa, ap)); if (Math.abs(tmp3.set(0, 0, -1).applyQuaternion(qCv).dot(radial)) < .97) lookQ.copy(qCv); lookQ.normalize(); return; }
     lookQ.multiply(qLv.setFromAxisAngle(Ya, ay)).multiply(qLv.setFromAxisAngle(Xa, ap)).normalize();
     if (curvaOn) { curvaDir.set(0, 0, -1).applyQuaternion(lookQ); curvaUp.set(0, 1, 0).applyQuaternion(lookQ); }
   }
   const giro = (ax, a) => { qd.setFromAxisAngle(ax, a); q.multiply(qd).normalize(); };
   let ctlK = 1; // resposta do comando no mundo atual (Vênus pesada, Marte solta)
-  const yaw = a => { a *= ctlK; giro(Ya, a); yawAcc += a; };
+  const yaw = a => { a *= ctlK; if (Pouso.noChao) { a *= Pouso.leme(speed); Pouso.e.dir = a > 0 ? .4 : a < 0 ? -.4 : 0; } giro(Ya, a); yawAcc += a; };
   function pitch(a) { // inclina, mas não passa da vertical perto de um mundo (o controle nunca inverte)
+    if (Pouso.noChao) return; // no chão, no pouso e na saída a altura do nariz é automática
     a *= ctlK; const s0 = Math.abs(nose.dot(radial)); qs.copy(q); giro(Xa, a);
     nose.set(0, 0, -1).applyQuaternion(q);
     const s1 = Math.abs(nose.dot(radial));
@@ -111,16 +97,15 @@ const Jogo = (() => {
     m4.lookAt(Z0, d, u); return out.setFromRotationMatrix(m4);
   }
   let freio = null; // { c, fora }: parada automática da dobra antes de abrir um portal
-  function respawn() { freio = null; // voando baixo sobre a Terra, já contornando o globo
+  function respawn() { freio = null; // na cabeceira de um aeroporto que esteja de dia, pronta para decolar
     if (cena) { Portal.A.fechar(); Portal.B.fechar(); fimCena(); } // recomeço no meio da cena do portal: encerra a cena
     Fenomenos.reiniciar(); Alienigenas.reiniciar(); Detalhes.novaCorrida();
-    escolherSpawn(); dirC.copy(spawnDir); pos.copy(CE).addScaledVector(dirC, terra.R + Planetas.alturaMalha(dirC.x, dirC.y, dirC.z) + 110);
-    olhar(tmp.copy(spawnRumo), dirC, q); camQ.copy(q); fpInit = false; olharLivre = false; curvaOn = false; speed = 40; Pprev = null; calor = 0; trilhaReset(); hiper = false;
+    escolherSpawn(); dirC.copy(spawnDir); pos.copy(CE).addScaledVector(dirC, superf(terra, dirC) + 1.68); Pouso.alinhar();
+    radial.copy(dirC); olhar(tmp.copy(spawnRumo).addScaledVector(dirC, -spawnRumo.dot(dirC)).normalize(), dirC, q); camQ.copy(q); fpInit = false; olharLivre = false; curvaOn = false; speed = 0; Pprev = null; calor = 0; trilhaReset(); hiper = false;
     nose.set(0, 0, -1).applyQuaternion(q); vel.copy(nose).multiplyScalar(speed);
-    Aneis.reiniciar(pos, vel);
+    Aneis.reiniciar(tmp.copy(pos).addScaledVector(nose, 500), nose); // ficam escondidos até a nave sair do chão
   }
   respawn();
-  Aneis.reiniciar(tmp.copy(pos).addScaledVector(nose, 90), vel); // a abertura já mostra os anéis à frente, nos lugares finais: nada nasce quando a vinheta termina
 
   const soToque = matchMedia('(pointer:coarse)').matches, travarMouse = () => { if (!soToque) try { const r = ren.domElement.requestPointerLock(); if (r && r.catch) r.catch(() => {}); } catch (_) {} }; // no celular não há cursor para travar (e o Chrome mostrava um aviso por cima do jogo)
   addEventListener('mousedown', e => { if (e.button === 1 && cfg.fp && started) { e.preventDefault(); cabecaFrente(); return; } if (Roda.aberta) { if (e.button === 2) Roda.fechar(); else if (document.pointerLockElement && !Cena.coarse) Roda.confirmar(); return; } if (!started || pausadoMenu || cena || (e.target.closest && e.target.closest('.tbtn'))) return; if (e.button === 2) mouseR = 1; else { if (!cfg.fp) desligarPiloto(); down = true; travarMouse(); } });
@@ -129,6 +114,7 @@ const Jogo = (() => {
   addEventListener('contextmenu', e => e.preventDefault());
   addEventListener('keydown', e => {
     if (e.code === 'Escape' && Roda.aberta) { Roda.fechar(); return; }
+    if (e.code === 'Escape' && !started) { if ($('cfg').style.display !== 'none') opcoes(false); else fecharPausa(); return; }
     if (e.code === 'Escape') { if (pausadoMenu) { if (performance.now() - tPausa > 350) fecharPausa(); } else if ($('cfg').style.display !== 'none') opcoes(false); else abrirPausa(); return; }
     if (pausadoMenu && !e.repeat && (e.code === 'Enter' || e.code === 'NumpadEnter') && $('cfg').style.display === 'none') { fecharPausa(); return; } // Enter continua
     if (pausadoMenu || cena) return; // pausado ou na cena do portal: só o Esc conta
@@ -139,6 +125,8 @@ const Jogo = (() => {
       if (e.code === 'KeyQ') { Roda.fechar(); return; }
     }
     if (!e.repeat && (e.code === 'Digit1' || e.code === 'Numpad1')) { abrirRoda(); return; }
+    if (e.code === 'ControlLeft' || e.code === 'ControlRight' || e.code === 'KeyG') { if (!e.repeat && started) { if (e.code !== 'KeyG') guardarAba(); pedirPouso(); } return; }
+    if (e.ctrlKey && started) e.preventDefault(); // Ctrl+S, Ctrl+D... não podem abrir nada do navegador no meio do voo
     keys[e.code] = 1; if (e.code === 'Space') e.preventDefault();
     if (!e.repeat && e.code === 'KeyH') mudarClean();
     if (!e.repeat && e.code === 'KeyP' && started) mudarPiloto();
@@ -188,6 +176,14 @@ const Jogo = (() => {
     for (const id of ['bc', 'bcDesk']) { const b = $(id); b.classList.toggle('on', cleanMode); b.setAttribute('aria-pressed', String(cleanMode)); }
     for (const id of ['bp', 'bpDesk']) { const b = $(id); b.classList.toggle('on', autoPilot); b.setAttribute('aria-pressed', String(autoPilot)); }
   }
+  // Ctrl com o W apertado é o atalho de fechar a aba, e o navegador não deixa bloquear: por 2 s ele pede confirmação antes
+  let tAba = 0; const segurarAba = e => { e.preventDefault(); e.returnValue = ''; };
+  function guardarAba() { addEventListener('beforeunload', segurarAba); clearTimeout(tAba); tAba = setTimeout(() => removeEventListener('beforeunload', segurarAba), 2000); }
+  function pedirPouso() {
+    if (!started || cena || freio || pausadoMenu || Intro.ativa()) return;
+    if (!Pouso.noChao) { if (hiper) { Boosts.mostrar('saia da dobra para pousar'); return; } desligarPiloto(); olharLivre = curvaOn = false; autoBrakeT = 0; }
+    stP.P = Pprev || terra; stP.speed = speed; stP.alt = alt; stP.hiper = hiper; stP.radial = radial; Pouso.pedir(stP);
+  }
   function mudarClean() { cleanMode = !cleanMode; atualizarBotoesModo(); }
   function desligarPiloto() {
     if (!autoPilot) return;
@@ -236,6 +232,7 @@ const Jogo = (() => {
   $('bp').onclick = $('bpDesk').onclick = () => { if (started) mudarPiloto(); };
   $('bt').onclick = () => { if (started) alvoT(); };
   $('br').onclick = () => { if (started) { if (pausadoMenu) fecharPausa(); respawn(); } };
+  $('bpouso').onclick = e => { e.currentTarget.blur(); pedirPouso(); };
   $('bportal').onclick = e => { e.currentTarget.blur(); if (started) abrirRoda(); }; // celular: abre a roda de ações (toque na fatia confirma)
   $('bf').onclick = () => { // tela cheia + paisagem (onde o aparelho permite)
     try { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen({ navigationUI: 'hide' }).then(() => screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape').catch(() => {})).catch(() => {}); } catch (_) {}
@@ -268,15 +265,19 @@ const Jogo = (() => {
     const fps = Math.round(1000 / Math.max(1, ema));
     $('pGrafInfo').textContent = msg || ((Cena.modo === 'auto' ? 'Auto: usando ' + NOME_G[Cena.nivel] + ' — verifica o FPS e escolhe o melhor para este aparelho.' : 'Fixo em ' + NOME_G[Cena.nivel] + '.') + ' Agora: ~' + fps + ' FPS.');
   }
+  function painel(menu) { // o mesmo painel serve à pausa e às Opções do menu principal
+    $('pausa').classList.toggle('opc', menu); document.querySelector('#pausa .pt').textContent = menu ? 'OPÇÕES' : 'PAUSADO'; $('pCont').textContent = menu ? '← Voltar' : '▶ Continuar';
+    $('pausa').style.display = 'flex'; grafInfo(); resInfo(); raiosInfo(); camInfo(); if (!Cena.coarse) $('pCont').focus({ preventScroll: true });
+  }
   function abrirPausa() {
     Roda.fechar();
     if (!started || pausadoMenu || Intro.fase() !== 'pronto') return;
     pausadoMenu = true; tPausa = performance.now(); keys = {}; down = false; mouseR = 0; tb = 0;
     sairLock = true; try { document.exitPointerLock(); } catch (_) {}
-    AudioFX.pausar(true); $('pausa').style.display = 'flex'; grafInfo(); resInfo(); raiosInfo(); camInfo();
+    AudioFX.pausar(true); painel(false); guardarPartida();
   }
   function fecharPausa() {
-    if (!pausadoMenu) return;
+    if (!pausadoMenu) { if (!started) { $('pausa').style.display = 'none'; $('cfg').style.display = 'none'; if (!Cena.coarse) $('mOpcoes').focus({ preventScroll: true }); } return; }
     pausadoMenu = false; $('pausa').style.display = 'none'; $('cfg').style.display = 'none'; keys = {};
     AudioFX.pausar(false); travarMouse();
   }
@@ -287,6 +288,7 @@ const Jogo = (() => {
     if (started && !pausadoMenu && Intro.fase() === 'pronto' && $('cfg').style.display === 'none') abrirPausa();
   });
   $('pCont').onclick = fecharPausa;
+  $('pMenu').onclick = () => { guardarPartida(); location.reload(); }; // volta ao menu principal; Continuar retoma daqui
   $('pOpc').onclick = () => opcoes(true);
   $('pausa').addEventListener('mousedown', e => e.stopPropagation());
   document.querySelectorAll('#pGraf button').forEach(b => b.onclick = () => {
@@ -340,35 +342,44 @@ const Jogo = (() => {
   $('cVib').onchange = e => { cfg.vibra = e.target.checked; aplicarCfg(); };
   aplicarCfg();
   // início: o toque dispara a vinheta de decolagem (Intro); ao terminar, o jogo começa de verdade
-  const iniciar = () => {
+  // PARTIDA SALVA: posição relativa ao mundo mais próximo (os planetas andam), anéis, tempo e se estava pousada
+  function guardarPartida() {
+    if (!started || cena || Debug.testando) return; const P = Pprev || terra, c = P.mesh.position;
+    Menu.salvar({ corpo: P.nome, r: [pos.x - c.x, pos.y - c.y, pos.z - c.z], q: q.toArray(), speed: Math.min(speed, Config.velMax), count, timer: Math.max(15, timer), combo, chao: Pouso.solo, agua: Pouso.e.agua, vis: [...visitados] });
+  }
+  setInterval(() => { if (!pausadoMenu && !document.hidden) guardarPartida(); }, 6000); addEventListener('pagehide', guardarPartida);
+  function carregarPartida(p) {
+    const P = corpos.find(c => c.nome === p.corpo && c.ativo !== false); if (!P) return false;
+    pos.fromArray(p.r).add(P.mesh.position); q.fromArray(p.q).normalize(); nose.set(0, 0, -1).applyQuaternion(q); radial.copy(pos).sub(P.mesh.position).normalize();
+    count = p.count | 0; timer = +p.timer || 30; combo = p.combo | 0; $('n').textContent = count; Aneis.nivel = Math.floor(count / 10); Aneis.fac = Math.max(.5, 1 - Aneis.nivel * .06); for (const n of p.vis || []) visitados.add(n);
+    const mi = superf(P, radial); if (p.chao) { speed = 0; Pouso.assentar(p.agua); } else { Pouso.sair(); Pouso.e.trem = Pouso.e.boia = 0; speed = Math.max(40, +p.speed || 40); if (pos.distanceTo(P.mesh.position) < mi + 50) pos.copy(P.mesh.position).addScaledVector(radial, mi + 50); }
+    vel.copy(nose).multiplyScalar(speed); prev.copy(pos); Pprev = null; camQ.copy(q); fpInit = false; trilhaReset(); Aneis.reiniciar(pos, nose); return true;
+  }
+  const iniciar = salva => {
     if (started || pausadoMenu || Intro.fase() !== 'titulo') return;
+    if (!(salva && carregarPartida(salva))) respawn();
     AudioFX.destravar(); manterTela(); travarMouse();
-    $('ov').style.display = 'none';
-    Intro.iniciar((frente, modo) => {
+    Menu.fechar(); $('pausa').style.display = 'none'; $('cfg').style.display = 'none';
+    Intro.iniciar(() => {
       const assumir = () => { // assume a nave e a resolução no MESMO quadro em que a intro termina: nada some, nada é recriado
         pr = ren.getPixelRatio(); ema = 16.7; tAdj = ultimoT + 3000; tUp = ultimoT + 10000; Terreno.eu.visible = !cfg.fp; Terreno.corpoLeve.visible = false;
-        if (!cfg.fp) Heroi.atualizar(Terreno.eu, hiper ? 1.8 : .3 + Utils.clamp(speed / 160, 0, .45), ultimoT * .001, Terreno.eu.quaternion, true, 0); else Heroi.ocultar();
+        if (!cfg.fp) Heroi.atualizar(Terreno.eu, hiper ? 1.8 : .3 + Utils.clamp(speed / 160, 0, .45), ultimoT * .001, Terreno.eu.quaternion, true, 0, heroiSt); else Heroi.ocultar();
       };
-      if (modo === 'retomar') { // volta da pausa: tudo continua exatamente de onde parou
-        prev.copy(pos); Pprev = null; camQ.copy(q); fpInit = false; started = true; assumir(); return;
-      }
-      pos.addScaledVector(nose, frente); speed = 60; vel.copy(nose).multiplyScalar(speed); prev.copy(pos); Pprev = null; trilhaReset();
+      prev.copy(pos); Pprev = null; trilhaReset();
       camQ.copy(q); fpInit = false; started = true;
       const vt = Vigia.volta(); if (vt && Date.now() - vt.t < 600000) { count = vt.count | 0; timer = +vt.timer || 30; combo = vt.combo | 0; $('n').textContent = count; Aneis.nivel = Math.floor(count / 10); Aneis.fac = Math.max(.5, 1 - Aneis.nivel * .06); } // o gráfico mudou no meio da partida: continua com os mesmos anéis
       assumir();
       let visto = false; try { visto = !!localStorage.getItem('ely_dica'); localStorage.setItem('ely_dica', '1'); } catch (_) {}
-      if (!visto) { Boosts.mostrar(Cena.coarse ? 'arraste para guiar · ▲ foguete' : 'mouse guia · ESPAÇO foguete'); setTimeout(() => Boosts.mostrar('atravesse os anéis para ganhar tempo'), 3200); }
+      if (!visto) { Boosts.mostrar(Cena.coarse ? 'arraste para guiar · ▲ foguete · ⤓ pousa' : 'mouse guia · ESPAÇO foguete · CTRL pousa'); setTimeout(() => Boosts.mostrar('atravesse os anéis para ganhar tempo'), 3200); }
     });
   };
-  $('ov').onclick = iniciar;
-  // aba em segundo plano / app minimizado: congela e, ao voltar, mostra a abertura no ponto onde a nave parou
+  Menu.ligar({ comecar: iniciar, opcoes: () => painel(true), tela: () => $('bf').onclick() });
+  // aba em segundo plano / app minimizado: abre a pausa
   const pausar = () => {
     if (!started || pausadoMenu || Intro.fase() !== 'pronto') return; // já no menu de pausa: continua nele (sem a tela de abertura por baixo)
-    started = false; down = false; mouseR = 0; tb = 0; keys = {}; soltarMan(); hid = null; try { document.exitPointerLock(); } catch (_) {}
-    $('ov').style.display = ''; Intro.pausar();
+    soltarMan(); hid = null; abrirPausa();
   };
   document.addEventListener('visibilitychange', () => { if (document.hidden) pausar(); });
-  addEventListener('keydown', e => { if (!started && (e.code === 'Space' || e.code === 'Enter')) iniciar(); });
 
   // chamas 3D (propulsor e reentrada) presas à nave
   const mkCone = (r, l, cor) => { const geo = new THREE.ConeGeometry(r, l, 8, 1, true); geo.rotateX(Math.PI / 2); geo.translate(0, 0, l / 2 + .5);
@@ -492,14 +503,16 @@ const Jogo = (() => {
       fpInit = false;
       if (olharLivre || curvaOn) camQ.slerp(lookQ, Math.min(1, 18 * dt)); // a câmera fica na mira; na curva, a nave vira e se alinha com ela
       else camQ.slerp(q, Math.min(1, 10 * dt));
-      tmp.set(0, 3.5, 13 + Math.min(speed * .05, 8)).applyQuaternion(camQ);
+      paradaK += ((Pouso.parada && olharLivre ? 1 : 0) - paradaK) * Math.min(1, 3 * dt);
+      tmp.set(0, 3.5 - 2.9 * paradaK, 13 + Math.min(speed * .05, 8) - 2 * paradaK).applyQuaternion(camQ);
       cam.quaternion.copy(camQ); cam.position.copy(pos).add(tmp);
     }
     if (trocaT > 0) { trocaT = cena ? 0 : Math.max(0, trocaT - dt); const k = Utils.suave(0, 1, 1 - trocaT / TROCA); trocaA.copy(trocaP).applyQuaternion(q).add(pos).lerp(cam.position, k).addScaledVector(upV, Math.sin(k * Math.PI) * 1.1); cam.position.copy(trocaA); cam.quaternion.copy(qLv.copy(q).multiply(trocaQ).slerp(cam.quaternion, k)); }
     cam.near = cfg.fp || trocaT > 0 ? .5 : 1; // de dentro, o nariz da nave passa a menos de 1 u do olho
     for (const c of corpos) { // câmera nunca entra no terreno nem nos mundos
       const d = cam.position.distanceTo(c.mesh.position);
-      if (d < c.R + 200) { dirC.copy(cam.position).sub(c.mesh.position).multiplyScalar(1 / d); const rs = superf(c, dirC) + (cfg.fp ? .5 : 4); /* na cabine a câmera não sai do lugar do piloto */ if (d < rs) cam.position.copy(c.mesh.position).addScaledVector(dirC, rs); }
+      if (d < c.R + 200) { dirC.copy(cam.position).sub(c.mesh.position).multiplyScalar(1 / d); const rs = superf(c, dirC) + (cfg.fp ? .5 : 4 - 3.2 * paradaK); /* na cabine a câmera não sai do lugar do piloto */ if (d < rs) { cam.position.copy(c.mesh.position).addScaledVector(dirC, rs);
+        if (paradaK > .3) { m4.lookAt(cam.position, pos, tmp3.set(0, 1, 0).applyQuaternion(camQ)); cam.quaternion.slerp(qLv.setFromRotationMatrix(m4), paradaK); } } } // pousada, de baixo: a câmera corre rente ao chão sem perder a nave
     }
     for (const o of Profundo.objetos) if (o.tipo === 'mundoBN') { const d = cam.position.distanceTo(o.pos); if (d < o.R + 25 && !cfg.fp) { dC.copy(cam.position).sub(o.pos).multiplyScalar(1 / (d || 1)); cam.position.copy(o.pos).addScaledVector(dC, o.R + 25); } }
     Feedback.aplicar(dt, cam, cfg.fp); // tremida de câmera + vinheta de alerta
@@ -787,7 +800,7 @@ const Jogo = (() => {
       saida: V(), dir2: V(), up2: V(), side2: V() });
     AudioFX.portalSobe && AudioFX.portalSobe(T);
     if (cfg.fp) { cfg.fp = false; aplicarCfg(); }
-    keys = {}; down = false; mouseR = 0; tb = 0; olharLivre = false; curvaOn = false;
+    keys = {}; down = false; mouseR = 0; tb = 0; olharLivre = false; curvaOn = false; Pouso.sair();
     Portal.cinema(true, 'PORTAL  →  ' + (c.nome || 'destino').toUpperCase());
   }
   function cenaPasso(dt) {
@@ -890,7 +903,7 @@ const Jogo = (() => {
     prev.copy(pos); yawAcc = 0; pitchAcc = 0; const qAntes = qAP.copy(q);
     const kf = (travado ? .45 : 1) * (miraT > 0 ? .35 : 1) * (hiper && speed > Config.cLuz ? .6 : 1); // acima da luz a nave mal "conversa" com a parede da bolha: só curvas suaves // em hipervelocidade a mira fica mais mansa; ao travar num planeta, mais ainda
     nose.set(0, 0, -1).applyQuaternion(q);
-    if (autoPilot && started) {
+    if (autoPilot && started && !Pouso.noChao) {
       const Pa = Pprev || terra;
       if (!autoTravel && !hiper) {
         if (zonaOn && Aneis.lista.length) { autoTravelT += dt; autoZonaT = 0; } else autoZonaT += dt;
@@ -951,6 +964,7 @@ const Jogo = (() => {
     }
     const boostManual = !!(keys.Space || keys.ShiftLeft || keys.ShiftRight || mouseR || tb), turbo = Boosts.tem('turbo');
     let boost = boostManual || turbo;
+    if (Pouso.noChao) autoBrakeT = 0;
     if (autoBrakeT > 0) {
       if (!autoPilot && !boostManual && !turbo && !hiper) speed += (Config.velBase - speed) * Math.min(1, 4 * dt);
       autoBrakeT = Math.max(0, autoBrakeT - dt);
@@ -977,17 +991,18 @@ const Jogo = (() => {
       speed < (livre ? Config.velMaxEspaco : Config.velMax) * .9 &&
       (pos.distanceTo(Aneis.lista[0].p) > 900 || speed < (wasBoost ? 115 : 88))) boost = true; // ar denso (Vênus...) segura a nave: não deixa cair abaixo de ~90
     else if (autoPilot && started && !hiper && !autoTravel && !zonaOn && alt > zonaDe(P) * .7) boost = true; // descendo até a zona: sem dobra (só viaja com autoTravel)
+    if (Pouso.noChao) boost = boostManual || (autoPilot && !Pouso.descendo);
     if (freio) boost = false; // parando para abrir o portal: nem turbo nem piloto automático empurram
     {
-      const solto = started && !hiper && livre && !boost && !autoPilot && !Intro.ativa() && !cfg.fp;
+      const solto = started && !hiper && (livre || Pouso.parada) && !boost && !autoPilot && !Intro.ativa() && !cfg.fp;
       if (solto && !olharLivre) { // entrou no olhar livre: a vista parte de onde a câmera já está
         olharLivre = true; curvaOn = false;
         if (cfg.fp) lookQ.copy(fpInit ? fpQ : q); else lookQ.copy(camQ);
-        if (t - avisoLivreT > 25000) { avisoLivreT = t; Boosts.mostrar('olhar livre · relógio parado · segure o foguete para ir aonde olha'); }
+        if (livre && t - avisoLivreT > 25000) { avisoLivreT = t; Boosts.mostrar('olhar livre · relógio parado · segure o foguete para ir aonde olha'); }
       } else if (!solto && olharLivre) { // saiu: com o propulsor, curva até onde olhava
         olharLivre = false;
         curvaDir.set(0, 0, -1).applyQuaternion(lookQ); curvaUp.set(0, 1, 0).applyQuaternion(lookQ);
-        curvaOn = boost && !autoPilot && curvaDir.dot(nose) < .9995; curvaT = 0;
+        curvaOn = !Pouso.noChao && boost && !autoPilot && curvaDir.dot(nose) < .9995; curvaT = 0;
         camQ.copy(lookQ); if (cfg.fp) { fpQ.copy(lookQ); fpW.set(0, 0, 0); fpInit = true; }
       }
     }
@@ -1059,7 +1074,7 @@ const Jogo = (() => {
     }
     travado = hiper; pousado = false;
     mirarAssistido(dt, P, alt, livre);
-    if (started && !hiper && !cena && !(livre && !boost)) { // relógio: cada anel dá tempo; sem tempo, recomeça (no espaço sem o propulsor ele para)
+    if (started && !hiper && !cena && !Pouso.noChao && !(livre && !boost)) { // relógio (parado no chão): cada anel dá tempo; sem tempo, recomeça (no espaço sem o propulsor ele para)
       if (!Debug.testando) timer -= dt * (1 + sunHeat * 1.6 * (1 - protK)) * Fenomenos.fx.dil * Profundo.tempoK(pos); impT -= dt; comboT = Math.max(0, comboT - dt * Fenomenos.fx.dil); if (!comboT) combo = 0;
       if (timer < 8 && timer > 0) { tickT -= dt; if (tickT <= 0) { tickT = timer < 4 ? .4 : .8; AudioFX.tick(); Feedback.tique(timer < 4); } }
       if (timer <= 0) fim();
@@ -1102,6 +1117,10 @@ const Jogo = (() => {
         vel.copy(nose).multiplyScalar(speed); Aneis.reiniciar(pos, vel); Pprev = null;
         autoCancelWarp = false;
       }
+    } else if (Pouso.noChao && !cena) { // pista, pouso, água e saída do chão: pouso.js
+      stP.dt = dt; stP.speed = speed; stP.P = P; stP.alt = alt; stP.boost = boost; stP.freio = keys.KeyS || keys.ArrowDown; stP.fp = cfg.fp; stP.radial = radial; stP.hiper = false; stP.sol = Planetas.uSol.value; if (P !== terra) stP.sol = tmpP.copy(Espaco.solPos).sub(pos).normalize();
+      if (dt > 0) { if (autoPilot && Pouso.solo) Pouso.e.auto = true; const v = Pouso.passo(stP); speed = v; }
+      pousado = true; Aneis.ventoF = 0; yawAcc *= .3; Pouso.e.dir *= Math.exp(-6 * dt);
     } else {
       // física arcade leve: subir cansa, mergulhar acelera; o ar puxa para o cruzeiro; o propulsor é forte
       const d = pd, grav = (6 + P.g * .6) * (P.R / d) * (P.R / d) * (1 - Utils.suave(P.R * 2, P.R * 5, alt));
@@ -1115,7 +1134,7 @@ const Jogo = (() => {
         tmp.copy(pos).addScaledVector(nose, Math.max(90, speed * 1.4)).sub(CE); const dl = tmp.length(); tmp.multiplyScalar(1 / dl);
         const altA = dl - superf(terra, tmp);
         dirC.copy(pos).sub(CE).multiplyScalar(1 / pd); const clear = Math.min(altA, pd - superf(terra, dirC));
-        if (clear < 90) giro(Xa, Math.min(1, (90 - clear) / 90) * 2.2 * dt);
+        if (clear < 90) giro(Xa, Math.min(1, (90 - clear) / 90) * 2.2 * dt * Pouso.e.rampa);
       }
       pos.addScaledVector(nose, speed * dt);
       pos.addScaledVector(P.v, dt * (1 - Utils.suave(P.R, P.R * 2.5, alt))); // acompanha o mundo em órbita
@@ -1139,7 +1158,8 @@ const Jogo = (() => {
       }
     }
     { // fenômenos: buraco de minhoca, estilingue, vento solar, cinturões, cometas/asteroides, eventos cósmicos
-      const fen = Fenomenos.atualizar(dt, t, { pos, prev, nose, speed, hiper, P, alt, rho, corpos, started, dia: espDia, ema, boost });
+      const noSolo = Pouso.noChao, fen = Fenomenos.atualizar(dt, t, { pos, prev, nose, speed, hiper, P, alt, rho, corpos, started, dia: espDia, ema, boost });
+      if (noSolo) { fen.speedAdd = 0; fen.speedMul = 1; fen.push.set(0, 0, 0); fen.giro = null; }
       if (fen.speedAdd) speed = Math.min(speed + fen.speedAdd, Config.velMaxEspaco * 1.35);
       if (fen.speedMul !== 1) speed *= fen.speedMul;
       pos.addScaledVector(fen.push, dt);
@@ -1175,7 +1195,7 @@ const Jogo = (() => {
       const ar = Math.min(1, rho * 1.3) * Utils.clamp(speed / 110, .15, 1.3), cl = Clima.nivel();
       let tg = ar * ((STORM[P.nome] !== undefined ? STORM[P.nome] : (P.rho0 > 0 ? .3 : 0)) * .9 + .1) + (cl.chuva + cl.neve) * .35 * ar + Aneis.ventoF * .45 * ar;
       if (P === terra && alt < 160) tg += Utils.clamp(1 - alt / 160, 0, 1) * .22 * Math.min(1, speed / 60);
-      tg = tg * Sensacoes.fx.turb + Sensacoes.fx.turbAdd; tg += calor * .65 + sunHeat * .5 + perigoK * .45 * (1 - .6 * protK) + (boost ? .08 : 0); if (hiper) tg = .1;
+      tg = tg * Sensacoes.fx.turb + Sensacoes.fx.turbAdd; tg += calor * .65 + sunHeat * .5 + perigoK * .45 * (1 - .6 * protK) + (boost ? .08 : 0); if (hiper) tg = .1; if (Pouso.solo) tg = Math.min(.18, speed * .003);
       turb += (Utils.clamp(tg, 0, 1) - turb) * Math.min(1, 2.2 * dt);
       { // PAINEL DE ALERTAS: um nível só (0 normal · 1 atenção · 2 perigo) a partir de radiação, turbulência, calor e solo
         alRad = hiper ? 0 : perigoK * (1 - .6 * protK); alTurb = turb;
@@ -1208,12 +1228,13 @@ const Jogo = (() => {
     wasBoost = boost;
     // anéis
     const aneis = Aneis.lista;
-    Aneis.marcar(); Aneis.atualizar(t);
+    Aneis.marcar(); Aneis.atualizar(t); if (Pouso.noChao) for (const o of aneis) o.m.visible = false; // no chão não há anéis: a cadeia nasce à frente quando ela sai
     // zona de anéis: só existem perto de um mundo. No espaço aberto e na hiperviagem eles somem (em sequência) e
     // voltam ao entrar na zona de outro mundo, então explorar não gera anéis em lugar nenhum.
     const Z = Utils.clamp(P.R * 1.2, 1800, 6000);
-    if (hiper) zonaOn = false; else if (!zonaOn && alt < Z) zonaOn = true; else if (zonaOn && alt > Z * 1.25) zonaOn = false;
-    if (!zonaOn) { if (aneis.length) Aneis.apagarTudo(); atrasT = 0; }
+    if (hiper || Pouso.noChao) zonaOn = false; else if (!zonaOn && alt < Z) zonaOn = true; else if (zonaOn && alt > Z * 1.25) zonaOn = false;
+    if (Pouso.noChao) atrasT = 0;
+    else if (!zonaOn) { if (aneis.length) Aneis.apagarTudo(); atrasT = 0; }
     else if (!aneis.length && !Aneis.apagando()) Aneis.recuperar(pos, nose, vel, speed);
     const r = aneis[0];
     if (r && zonaOn) {
@@ -1238,6 +1259,7 @@ const Jogo = (() => {
     bank += (Utils.clamp(dt > 0 ? yawAcc / dt * .22 : 0, -.7, .7) - bank) * Math.min(1, 5 * dt);
     if (dt > 0) { ctlYaw += (Utils.clamp(yawAcc / dt, -3, 3) - ctlYaw) * Math.min(1, 10 * dt); ctlPitch += (Utils.clamp(pitchAcc / dt, -3, 3) - ctlPitch) * Math.min(1, 10 * dt); gCarga += (1 + Utils.clamp(Math.abs(ctlPitch) * speed / 70, 0, 6) - gCarga) * Math.min(1, 4 * dt); }
     if (cena && dt > 0) cenaTrilho(); // a nave segue o trilho da cena antes de ser desenhada
+    Pouso.quadro(dt, speed); { const e = Pouso.e; heroiSt.trem = e.trem; heroiSt.boia = e.boia; heroiSt.giro = e.giro; heroiSt.comp = e.comp; heroiSt.leme = Pouso.solo ? e.dir : 0; }
     atualizarCamera(dt); trilha(dt, boost || Fenomenos.fx.esticar > .3, hiper, rho);
     const cargaAtual = hiper ? 1 : (boost && livre ? Utils.clamp(boostSeg / Config.warpCarga, 0, 1) : 0);
     // passagem de bastão entre as duas bolhas: nunca abrem juntas. A dobra só começa a formar depois que a proteção recolheu todas as peças,
@@ -1251,7 +1273,7 @@ const Jogo = (() => {
       heroiSt.vac = vacNave; heroiSt.yaw = ctlYaw; heroiSt.pitch = ctlPitch; heroiSt.bank = bank; heroiSt.lento = !livre && speed < 40 && alt < 80;
       tmp3.copy(Espaco.solPos).sub(pos).normalize(); heroiSt.corP = P.refl; heroiSt.upP = radial; heroiSt.kP = P.sol || hiper ? 0 : .55 * Utils.clamp(1 - alt / (P.R * .8), 0, 1) * Utils.clamp(radial.dot(tmp3) * 1.6 + .25, 0, 1);
       heroiSt.dentro = cfg.fp ? trocaT < TROCA * .25 : trocaT > TROCA * .75; Terreno.eu.visible = !cfg.fp || trocaT > TROCA * .15;
-      Heroi.atualizar(cfg.fp && trocaT <= 0 ? poseCab : Terreno.eu, hiper ? .12 : boost ? 1.3 : .3 + Utils.clamp(speed / 160, 0, .45), t * .001, Terreno.eu.quaternion, true, Math.max(calor, Sensacoes.fx.calorCasco), heroiSt);
+      Heroi.atualizar(cfg.fp && trocaT <= 0 ? poseCab : Terreno.eu, hiper ? .12 : Pouso.parada ? .03 : boost || Pouso.e.auto ? 1.3 : .3 + Utils.clamp(speed / 160, 0, .45), t * .001, Terreno.eu.quaternion, true, Math.max(calor, Sensacoes.fx.calorCasco), heroiSt);
     }
     Detalhes.atualizar(dt, { pos, P, centro: P.mesh.position, superf, alt, solPos: Espaco.solPos, nose, ativo: started && !hiper && !Intro.ativa(), gravar: started && !hiper && !Intro.ativa(), mostrar: started && !hiper && alt < P.R * 1.5 && !Intro.ativa() });
     { const ctxR = hiper || vacNave ? 'espaco' : P === terra ? 'terra' : (P.sol || P.refl.r > P.refl.b * 1.1) ? 'quente' : 'frio'; // o que o metal reflete aqui
@@ -1339,7 +1361,7 @@ const Jogo = (() => {
     Brilho.sol(vSol.x * .5 + .5, vSol.y * .5 + .5, k * (escuro ? .5 * lp : 1), A.pot * A.veu * lp, Math.max(1, Math.min(9000, A.d * .6)), A.cor);
   }
   const vRa = V(), qRa = new THREE.Quaternion();
-  let ultimoT = 0, olhaLado = false;
+  let ultimoT = 0, olhaLado = false, pulaMenu = 0;
   // PC no ultra: a 60 Hz o quadro nunca fica abaixo de 16,7 ms, então 'folga' é estar na taxa da tela; se subir custar FPS, volta e espera cada vez mais
   const PC_ULTRA = Cena.ultra && !Cena.coarse, FOLGA = PC_ULTRA ? 17.4 : 14.5, PASSO_RES = PC_ULTRA ? .25 : .1; let subiu = null, esperaSubir = 30000;
   let nq = 0, emaR = 16, antesQ = null, semEfeito = 30000, travaRes = Cena.coarse && Cena.nivel === lsGet('elyResInutil') ? Infinity : 0; // celular em que baixar a resolução já se mostrou inútil: nem tenta (cada troca trava ~0,5 s)
@@ -1356,6 +1378,7 @@ const Jogo = (() => {
   }
   function frame(t) {
     requestAnimationFrame(frame);
+    if (Menu.aberto && nq > 60 && ++pulaMenu % 15) return; // menu parado na frente: depois de aquecer, quase não desenha (poupa bateria)
     if (Vigia.aberto) { ultimoT = t; return; } // aviso na tela: para de desenhar, para os botões responderem na hora
     const dr = Math.min(1, (t - ultimoT) / 1000 || 0); // tempo real (o dt abaixo é limitado)
     if (++nq === 4 || nq === 40) { try { ren.compile(scene, cam); } catch (_) {} if (nq === 40 && !started) aquecer(); } // pré-compila todos os shaders (chamas, plasma, anéis, bots) enquanto a tela de título está aberta
@@ -1366,7 +1389,7 @@ const Jogo = (() => {
     if (cena && !pausadoMenu) cenaCamera(dt);
     if (Cena.coarse && (btPortalT -= dt) < 0) { btPortalT = .3; elPortal.classList.toggle('on', started && !cena && !freio && (hiper || !!alvoPortal())); } // celular: o botão do portal acende com um mundo na mira // câmera de cinema por cima da câmera do jogo
     Portal.atualizar(pausadoMenu ? 0 : dt, t * .001);
-    Intro.camera(dt, t, { pos, q, nose, speed, hiper }); // título e vinheta de decolagem assumem a câmera até o jogo começar
+    Pista.atualizar(t * .001, cam.position, CE, Planetas.uSol.value); Intro.camera(dt, t, { pos, q, nose, speed, st: heroiSt }); // título e vinheta de decolagem assumem a câmera até o jogo começar
     emaR += (dr * 1000 - emaR) * .05;
     ema += (dt * 1000 - ema) * .05; // resolução adaptativa: segura o FPS em aparelhos fracos
     if (started && !pausadoMenu && Cena.modo === 'auto' && !Intro.ativa() && !autoFeito) { // AUTO: corrige o nível pelo FPS real
@@ -1396,6 +1419,7 @@ const Jogo = (() => {
     }
     Faiscas.atualizar(dt);
     if (Cena.ultra) { const cT = terra.mesh.position; Vento.atualizar(pausadoMenu ? 0 : dt, Clima.nivel().chuva, tmpP.copy(pos).sub(cT), .35 + Math.min(1, speed / 120) * .8); Grama.atualizar(cam.position, cT, terra.R); Vida.atualizar(pausadoMenu ? 0 : dt, cam.position, cT, terra.R, pos, Planetas.uSol.value); }
+    Mar.atualizar(pausadoMenu ? 0 : dt, t * .001, cam.position, terra.mesh.position, Planetas.uSol.value);
     Paisagem.atualizar(cam.position, terra.mesh.position, terra.R); // árvores e rochas perto da câmera
     Cosmos.ceuNaCamara(cam.position); Espaco.ceuNaCamara(cam.position); // estrelas centradas onde a câmera está AGORA (em dobra ela anda ~200 mil u por quadro)
     Brilho.forca = .5 * (1 - .6 * espDia); Brilho.quadro(dt, ema); // ultra: halo das luzes (mais fraco de dia: o céu claro já é brilhante)

@@ -1,0 +1,44 @@
+'use strict';
+/* ============================================================
+   MÓDULO: Menu — menu principal: botões à esquerda; à direita uma foto do jogo, a versão e as notas de atualização
+   Para lançar uma versão nova: uma entrada no começo de NOTAS (a primeira é a versão atual).
+   Setas/Tab escolhem, Enter confirma. A partida salva (Continuar) fica em localStorage 'elyPartida'.
+   ============================================================ */
+const Menu = (() => {
+  const NOTAS = [
+    { v: '1.5', titulo: 'Pista de pouso', itens: ['12 aeroportos na Terra: a nave começa na pista, acelera e decola', 'Ctrl (ou G) pousa em qualquer lugar', 'Trem anfíbio: rodas em terra, flutuadores na água', 'Parada, dá para ver a nave em 360°', 'Praias, navios, veleiros, faróis, golfinhos e baleias', 'Menu principal novo, com partida salva'] },
+    { v: '1.4', titulo: 'Dobra e nuvens', itens: ['Portal no meio da dobra (tecla 1)', 'Nuvens volumétricas estáveis e tempestades', 'Materiais mais realistas'] },
+    { v: '1.3', titulo: 'Cabine 3D', itens: ['Primeira pessoa com cabine completa', 'Controles da cabine no celular'] },
+  ];
+  // fotos do slider: [arquivo em img/, legenda]. A primeira carrega com o menu; as outras, logo depois
+  const FOTOS = [['menu.webp', 'Costa com farol e píer'], ['menu-pista.webp', 'Decolagem'], ['menu-navios.webp', 'Navios em alto-mar'], ['menu-lua.webp', 'Pouso na Lua'], ['menu-cabine.webp', 'Dentro da cabine'], ['menu-praia.webp', 'Praia perto da cidade']];
+  const el = document.getElementById('menu'), $ = id => document.getElementById(id), CH = 'elyPartida';
+  const ler = () => { try { const p = JSON.parse(localStorage.getItem(CH)); return p && p.v === 1 && Array.isArray(p.r) && p.r.concat(p.q).every(Number.isFinite) ? p : null; } catch (_) { return null; } };
+  $('mVersao').textContent = 'Versão ' + NOTAS[0].v;
+  $('mNotas').innerHTML = NOTAS.map((n, i) => `<section><h3>${n.titulo}<span>${i ? 'v' + n.v : 'novo · v' + n.v}</span></h3><ul>${n.itens.map(t => `<li>${t}</li>`).join('')}</ul></section>`).join('');
+  let ac = {}, aberto = true;
+  // ---------- slider: troca sozinho a cada 6 s; para com o mouse em cima, fora da aba ou se o sistema pede menos movimento
+  const slides = FOTOS.map(([f, t], i) => { const m = new Image(); m.alt = t; m.draggable = false; if (!i) m.src = 'img/' + f; $('mSlides').append(m); return m; });
+  const pontos = FOTOS.map(([, t], i) => { const b = document.createElement('button'); b.setAttribute('aria-label', 'foto ' + (i + 1) + ': ' + t); b.onclick = () => ir(i); $('mPontos').append(b); return b; });
+  const carregar = i => { if (!slides[i].src) slides[i].src = 'img/' + FOTOS[i][0]; };
+  let foto = 0, tFoto = 0; const calmo = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const agendar = () => { clearTimeout(tFoto); if (aberto && !calmo) tFoto = setTimeout(() => ir(foto + 1), 6000); };
+  function ir(i) { foto = (i + FOTOS.length) % FOTOS.length; carregar(foto); slides.forEach((m, k) => m.classList.toggle('on', k === foto)); pontos.forEach((b, k) => { b.classList.toggle('on', k === foto); b.setAttribute('aria-current', k === foto); }); $('mLegenda').textContent = FOTOS[foto][1]; if (el.classList.contains('pronto')) carregar((foto + 1) % FOTOS.length); agendar(); }
+  ir(0); addEventListener('load', () => { el.classList.add('pronto'); carregar(1); });
+  $('mAnt').onclick = () => ir(foto - 1); $('mProx').onclick = () => ir(foto + 1);
+  { const F = $('mFotos'); let x0 = null; F.onpointerenter = e => { if (e.pointerType === 'mouse') clearTimeout(tFoto); }; F.onpointerleave = () => { x0 = null; agendar(); };
+    F.onpointerdown = e => { x0 = e.clientX; }; F.onpointerup = e => { if (x0 !== null && Math.abs(e.clientX - x0) > 40) ir(foto + (e.clientX < x0 ? 1 : -1)); x0 = null; };
+    F.onkeydown = e => { if (e.code === 'ArrowLeft') ir(foto - 1); else if (e.code === 'ArrowRight') ir(foto + 1); }; }
+  const botoes = () => [...el.querySelectorAll('nav button')].filter(b => !b.hidden);
+  function mostrar() {
+    const p = ler(), rec = +(localStorage.getItem('elytraBest') || 0); $('mContinuar').hidden = !p; if (p) $('mContinuar').querySelector('small').textContent = p.corpo + ' · ' + p.count + (p.count === 1 ? ' anel' : ' anéis');
+    $('mComecar').querySelector('b').textContent = p ? 'Novo jogo' : 'Começar'; $('mRecorde').textContent = rec ? 'Recorde: ' + rec + ' anéis' : '';
+    if (!Cena.coarse) botoes()[0].focus({ preventScroll: true });
+  }
+  $('mContinuar').onclick = () => { const p = ler(); if (p) ac.comecar(p); }; $('mComecar').onclick = () => ac.comecar(null);
+  $('mOpcoes').onclick = () => ac.opcoes(); $('mTela').onclick = () => ac.tela();
+  $('mControles').onclick = () => { const c = $('mAjuda'), v = c.hidden; c.hidden = !v; $('mNovidades').hidden = v; $('mControles').classList.toggle('on', v); };
+  addEventListener('keydown', e => { if (!aberto || !['ArrowDown', 'ArrowUp'].includes(e.code) || $('pausa').style.display !== 'none') return; const l = botoes(), i = l.indexOf(document.activeElement); l[(i + (e.code === 'ArrowDown' ? 1 : l.length - 1)) % l.length].focus(); e.preventDefault(); });
+  return { NOTAS, ligar(a) { ac = a; mostrar(); }, fechar() { aberto = false; clearTimeout(tFoto); el.classList.add('sai'); setTimeout(() => { el.style.display = 'none'; }, 450); }, get aberto() { return aberto; },
+    salvar(p) { try { localStorage.setItem(CH, JSON.stringify(Object.assign({ v: 1 }, p))); } catch (_) {} } };
+})();

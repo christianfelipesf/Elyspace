@@ -48,7 +48,7 @@ float hz=clamp(1.-exp(-length(vW)*uHazeK),0.,1.);hz=max(hz,pow(1.-max(dot(up,V),
       const fa = (a + h1) / L, fb = (b + h2) / L; if (!ponto(f, (i + fa) * Q, (j + fb) * Q)) continue;
       const ga = fa * 3, gb = fb * 3, ia = Math.min(2, ga | 0), ib = Math.min(2, gb | 0), ta = ga - ia, tb = gb - ib, A = G[ia * 4 + ib], B = G[ia * 4 + 4 + ib], D = G[ia * 4 + 1 + ib], E = G[ia * 4 + 5 + ib];
       const g = q => (A[q] * (1 - ta) + B[q] * ta) * (1 - tb) + (D[q] * (1 - ta) + E[q] * ta) * tb, x = p[0] / R, y = p[1] / R, z = p[2] / R;
-      const seco = g(1), mancha = Utils.vn(x * 260 + 11, z * 260 + y * 190), dens = g(0) * (1 - Paisagem.sst(.55, .8, seco) * .8) * (.5 + mancha); if (h3 > dens) continue;
+      const seco = g(1), mancha = Utils.vn(x * 260 + 11, z * 260 + y * 190), dens = g(0) * (1 - Paisagem.sst(.55, .8, seco) * .8) * (.5 + mancha); if (h3 > dens || Planetas.pavimento(x, y, z)) continue;
       const h = R + Planetas.alturaMalha(x, y, z), e = (.75 + h1 * .7) * (.7 + mancha * .8), ch = Paisagem.corChao(g(2), seco), t = .86 + h2 * .3, flor = h3 < .02 && seco < .5;
       P[n] = x * h; P[n + 1] = y * h; P[n + 2] = z * h; P[n + 3] = e; C[n] = flor ? .95 : ch[0] * t; C[n + 1] = flor ? .82 : ch[1] * t; C[n + 2] = flor ? (h2 > .5 ? .25 : .85) : ch[2] * t * .9; C[n + 3] = h2 * 6.283;
     }
