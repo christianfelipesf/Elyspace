@@ -200,7 +200,7 @@ if(uQn>.001){float ax=abs(vNv.x),bo=exp(-max(vNv.z+.8-ax*.32,0.)*4.5)*smoothstep
   return {
     // eu: a nave leve do jogo (posição/rotação a copiar) · emp: empuxo 0..2 · t: segundos
     atualizar(eu, emp, t, q, jogo, calor, st) {
-      g.visible = true; g.position.copy(eu.position); g.quaternion.copy(eu.quaternion);
+      g.visible = true; cup.visible = aro.visible = !(st && st.dentro); g.position.copy(eu.position); g.quaternion.copy(eu.quaternion);
       const dt = Math.min(.1, Math.max(0, t - tAnt)); tAnt = t;
       // vac: 0 no ar, 1 no vácuo (com margem no jogo). As asas dobram/abrem em ~1,5 s com início e fim suaves.
       const vAlvo = st ? st.vac : 0; vac += Utils.clamp(vAlvo - vac, -dt / 1.5, dt / 1.5);
@@ -247,7 +247,7 @@ if(uQn>.001){float ax=abs(vNv.x),bo=exp(-max(vNv.z+.8-ax*.32,0.)*4.5)*smoothstep
         m.brilho.scale.setScalar(.2 + emp * .55); m.brilho.material.opacity = Math.min(.4, emp * .35); // só o calor do jato, sem bola de luz parada
         m.miolo.material.color.setRGB(Math.min(1, .08 + ik * .9), Math.min(1, .03 + ik * .45), ik * .12); // câmara aquece com o empuxo
       }
-      const on2 = (calor || 0) > .03; bainha.visible = esteira.visible = on2;
+      const on2 = (calor || 0) > .03; esteira.visible = on2; bainha.visible = on2 && !(st && st.dentro); // de dentro, quem mostra o plasma é o vidro da cabine
       if (on2) { bainha.material.uniforms.uI.value = Math.min(1.2, calor * 1.5); esteira.material.uniforms.uI.value = calor * 1.3; esteira.scale.set(.62, .62, (1.2 + 3.8 * calor) * (1 + .06 * Math.sin(t * 29))); }
       // navegação: fixas · estroboscópio: dois clarões de 60 ms a cada 1,2 s · farol: um pulso vermelho por segundo
       const ct = t % 1.2, flash = ct < .06 || (ct > .16 && ct < .22), bt = t % 1, bk = bt < .12 ? 1 : Math.max(0, 1 - (bt - .12) * 6);

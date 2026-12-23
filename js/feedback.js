@@ -18,7 +18,7 @@ const Feedback = (() => {
   const bordaL = HudGL.on ? HudGL.camada('bordaL') : mk('position:absolute;left:0;top:0;bottom:0;width:20%;opacity:0;background:radial-gradient(ellipse 100% 60% at 0% 50%,rgba(143,233,255,.5),rgba(143,233,255,.18) 45%,transparent 100%)');
   const bordaR = HudGL.on ? HudGL.camada('bordaR') : mk('position:absolute;right:0;top:0;bottom:0;width:20%;opacity:0;background:radial-gradient(ellipse 100% 60% at 100% 50%,rgba(143,233,255,.5),rgba(143,233,255,.18) 45%,transparent 100%)');
   const seq = mk('position:absolute;left:50%;top:calc(env(safe-area-inset-top,0px) + 44px);transform:translateX(-50%);display:none;flex-direction:column;align-items:center;gap:5px');
-  const pips = mk('display:flex;gap:6px', seq), barra = mk('width:120px;height:5px;border-radius:3px;background:#ffffff26;overflow:hidden', seq),
+  seq.id = 'pips'; const pips = mk('display:flex;gap:6px', seq), barra = mk('width:120px;height:5px;border-radius:3px;background:#ffffff26;overflow:hidden', seq),
     barraF = mk('height:100%;width:0;background:linear-gradient(90deg,#44ddff,#ffd740,#ff3b3b);transition:width .15s', barra),
     comboT = mk('font:700 11px sans-serif;color:#fff;text-shadow:0 0 4px #000;min-height:13px', seq);
   // INDICADOR DA DOBRA (visível sem som): círculo de carregamento embaixo do centro da tela + rótulo.
@@ -33,7 +33,7 @@ const Feedback = (() => {
   const arco = circ(5, '#5fd8ff', 1); arco.setAttribute('stroke-linecap', 'round'); arco.setAttribute('transform', 'rotate(-90 31 31)'); arco.setAttribute('stroke-dasharray', CIRC.toFixed(1)); arco.setAttribute('stroke-dashoffset', CIRC.toFixed(1));
   const giroA = circ(2, '#bfefff', .9); giroA.setAttribute('stroke-dasharray', '6 10'); giroA.setAttribute('r', R0 + 6);
   const meio = document.createElementNS(NS, 'text'); meio.setAttribute('x', 31); meio.setAttribute('y', 35); meio.setAttribute('text-anchor', 'middle'); meio.setAttribute('fill', '#fff'); meio.setAttribute('font-size', 12); meio.setAttribute('font-weight', 700); meio.setAttribute('font-family', 'system-ui,sans-serif'); svg.appendChild(meio);
-  svg.style.filter = 'drop-shadow(0 0 4px #000)'; dob.appendChild(svg);
+  dob.id = 'dobraMostr'; svg.style.filter = 'drop-shadow(0 0 4px #000)'; dob.appendChild(svg);
   const rot = mk('font:700 10px system-ui,sans-serif;letter-spacing:2px;color:#cfefff;text-shadow:0 0 4px #000,0 0 2px #000;white-space:nowrap', dob);
   // riscos de luz nas bordas (túnel de dobra) — só CSS, quase sem custo
   // listras de velocidade da dobra: desenhadas em canvas, cada raio vai do anel interno até além do canto da tela,

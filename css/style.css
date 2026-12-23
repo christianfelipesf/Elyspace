@@ -75,12 +75,14 @@ body.clean #hud,body.clean #tempo,body.clean #boost,body.clean #ar,body.clean #f
 @media (pointer:coarse){#quick{display:none}#tc{max-width:min(250px,62vw);flex-wrap:nowrap}}
 
 /* cockpit em primeira pessoa: o HUD do vidro some no modo clean; o painel de velocidade do HTML cede lugar aos instrumentos */
-body.clean #cabHud{display:none!important}
 body.fp #hudR{display:none}
+/* 3ª pessoa = arcade (placar, ranking); 1ª pessoa = simulação: quem informa é o painel e o HUD do para-brisa; os textos soltos na tela somem (o relógio volta quando a cabeça vira) */
+body.fp #dobraMostr,body.fp #hudL,body.fp #pips,body.fp #rank,body.fp #alerta.n0{display:none!important}
+body.fp:not(.olha) #tempo{display:none!important}
 
-/* Rádio da cabine (celular): coluna acima do botão do foguete, só em primeira pessoa */
-#radioBtns{position:fixed;right:calc(env(safe-area-inset-right,0px) + 30px);bottom:calc(env(safe-area-inset-bottom,0px) + 112px);display:none;flex-direction:column;gap:8px;z-index:4}
-#radioBtns .tbtn{width:38px;height:38px;border-radius:50%;border:1px solid #ffffff44;background:#ffffff12;font-size:15px;padding:0}
+/* Rádio da cabine (celular): fileira no alto à esquerda, longe do painel e dos dedos; só em primeira pessoa */
+#radioBtns{position:fixed;left:calc(env(safe-area-inset-left,0px) + 10px);top:calc(env(safe-area-inset-top,0px) + 8px);display:none;gap:6px;z-index:4}
+#radioBtns .tbtn{width:36px;height:36px;border-radius:50%;border:1px solid #ffffff3a;background:#07112655;font-size:14px;padding:0}
 @media (pointer:coarse){body.fp #radioBtns{display:flex}}
 
 /* Fenômenos: avisos de universo, evento, radiação e dilatação do tempo */

@@ -1,241 +1,209 @@
 'use strict';
 /* ============================================================
-   MÓDULO: Cabine — cockpit de jato em primeira pessoa
-   - quadro da canopy + painel pintados em textura (uma vez por tamanho de tela)
-   - telas (NAV e VOO), luzes de alerta, manche e manete em 3D, animados pelos comandos
-   - HUD de verdade (escada de arfagem, horizonte, retículo, velocidade e altitude)
-   - VIDRO reativo: gotas de chuva que escorrem com o vento relativo, flocos de neve,
-     gelo nas bordas, plasma da reentrada, calor do Sol, reflexo do Sol, relâmpago e dobra
-   Tudo é desenhado numa cena separada, por cima do mundo, com profundidade própria.
+   MÓDULO: Cabine — cockpit 3D em primeira pessoa
+   - a cabine é um lugar: painel, consoles, manche, manete, assento e arcos da canopy; lá fora aparece a própria nave do jogo, na mesma escala
+   - o mouse/dedo mexe a CABEÇA do piloto; a cabine fica presa à nave (ver game.js: cabY/cabP e fpBase)
+   - telas (NAV, VOO, SIS), luzes de alerta, holograma do mundo mais próximo, manche e manete animados pelos comandos
+   - HUD holográfico preso ao rumo da nave (não à cabeça): escada de arfagem, horizonte, retículo, velocidade e altitude
+   - VIDRO reativo em volta do piloto: gotas, neve, gelo, plasma da reentrada, reflexo do Sol, relâmpago e dobra
+   Cena separada, por cima do mundo, com profundidade própria e o mesmo campo de visão da câmera do jogo.
+   Medidas em metros; o olho do piloto é a origem; -z é o nariz.
    ============================================================ */
 const Cabine = (() => {
-  const { ren } = Cena, U = Utils, coarse = Cena.coarse;
-  const FOV = 50, D = 1, MG = 1.12, TV = Math.tan(FOV * Math.PI / 360);
+  const { ren } = Cena, U = Utils, coarse = Cena.coarse, leve = coarse || Cena.nivel === 'desempenho';
   const CIANO = '#44ddff', AMBAR = '#ffb040', VERDE = '#7dffd2', VERM = '#ff5a4a';
   const fnt = (px, peso = 600, mono = false) => peso + ' ' + Math.round(px) + 'px ' + (mono ? 'ui-monospace,Menlo,Consolas,monospace' : 'system-ui,-apple-system,"Segoe UI",Roboto,sans-serif');
   const mk2d = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
-
-  // ---------- cena 3D da cabine
-  const cena = new THREE.Scene();
-  const cam = new THREE.PerspectiveCamera(FOV, 1, .05, 20);
-  const raiz = new THREE.Group(); cena.add(raiz);
-  const cAmbDia = new THREE.Color(0xfff4e6), cAmbNoite = new THREE.Color(0x5a78b8), cAmbPoente = new THREE.Color(0xffa860), cAmbAlA = new THREE.Color(0xffb040), cAmbAlV = new THREE.Color(0xff4a3a);
-  const luzAmb = new THREE.AmbientLight(0xffffff, .55), luzSol = new THREE.DirectionalLight(0xfff0dc, .9), luzFogo = new THREE.PointLight(0xff7a2a, 0, 3);
-  luzFogo.position.set(0, -.2, -.5); cena.add(luzAmb, luzSol); if (!coarse) cena.add(luzFogo);
-
-  // ---------- telas 2D por cima do WebGL
-  const mkCv = (z, id) => { const c = document.createElement('canvas'); c.id = id; c.style.cssText = 'position:fixed;left:0;top:0;width:100%;height:100%;pointer-events:none;display:none;z-index:' + z; document.body.appendChild(c); return c; };
-  const cvVidro = mkCv(1, 'cabVidro'), cvHud = mkCv(2, 'cabHud');
-  const gv = cvVidro.getContext('2d'), gh = cvHud.getContext('2d');
-
-  // nível de leveza: 0 = PC, 1 = celular, 2 = celular fraco (sobe sozinho se o jogo ficar lento com a cabine ligada)
-  let nivel = coarse ? 1 : 0, perfDt = .016, perfT = 0, frameN = 0, accV = 0;
-  let W = 1, H = 1, asp = 1, L = null, AB = [], ativo = false, boot = 0, tempo = 0, gs = coarse ? .3 : .5, hdpr = 1, GW = 1, GH = 1;
-
-  // ---------- layout (tudo em coordenadas NDC: u,v em [-1,1])
-  const du = px => px / (W / 2), dv = px => px / (H / 2);
-  function layout() {
-    const portrait = asp < .95;
-    const dashPx = U.clamp(H * (portrait ? .2 : .27), 84, 280);
-    const dashTop = -1 + 2 * dashPx / H;
-    const mfdH = dashPx * .58, mfdW = Math.min(mfdH * 1.38, W * .3), gap = mfdW * .1, centerW = Math.max(mfdW * (portrait ? .55 : .8), 54);
-    const cx = centerW / 2 + gap + mfdW / 2;
-    L = {
-      portrait, dashPx, dashTop, bulge: dv(dashPx * .12), rise: dv(dashPx * (portrait ? .12 : .55)), riseU: portrait ? .86 : .72,
-      mfdW, mfdH, centerW, cx, mirH: U.clamp(Math.min(W, H) * .09, 28, 78),
-    };
-    const rect = (uc, wPx, hPx, vTopOffPx) => { const vTop = dashV(uc) - dv(vTopOffPx); return { u: uc, v: vTop - dv(hPx / 2), w: du(wPx), h: dv(hPx) }; };
-    L.mfdL = rect(du(-cx), mfdW, mfdH, dashPx * .27); L.mfdR = rect(du(cx), mfdW, mfdH, dashPx * .27);
-    const lh = Math.max(16, dashPx * .15);
-    L.lampL = rect(du(-cx), mfdW, lh, dashPx * .035); L.lampR = rect(du(cx), mfdW, lh, dashPx * .035);
-    L.stickU = du(centerW * .34); L.stickV = dashV(L.stickU) - dv(dashPx * .5); L.stickH = dv(dashPx * 1.0);
-    L.thrU = -.87; L.thrV = dashV(L.thrU) - dv(dashPx * .2); L.thrH = dv(dashPx * .8);
-    buildOpening();
-  }
-  const dashV = u => {
-    if (!L) return -.6;
-    const a = Math.min(1.1, Math.abs(u)), c = Math.cos(Math.min(1, a) * Math.PI / 2);
-    return L.dashTop + L.bulge * c * c + L.rise * U.suave(L.riseU, 1.05, a);
-  };
-  function chaikin(p, n) {
-    for (let k = 0; k < n; k++) {
-      const o = [];
-      for (let i = 0; i < p.length; i++) { const a = p[i], b = p[(i + 1) % p.length]; o.push([a[0] * .75 + b[0] * .25, a[1] * .75 + b[1] * .25], [a[0] * .25 + b[0] * .75, a[1] * .25 + b[1] * .75]); }
-      p = o;
-    }
-    return p;
-  }
-  function buildOpening() { // abertura do para-brisa: pilares inclinados, arco superior e entalhe do espelho
-    const sx = L.portrait ? .975 : .945, top = L.portrait ? .968 : .956, mh = du(L.mirH), nh = dv(L.mirH * .62);
-    const bl = dashV(-sx) + .004, ln = (a, b, t) => a + (b - a) * t;
-    const inset = L.portrait ? .5 : 1;
-    const esq = [[-sx, bl], [-sx + .008 * inset, ln(bl, top, .3)], [-sx + .04 * inset, ln(bl, top, .62)], [-sx + .12 * inset, top - .075],
-      [-sx + .27 * inset, top - .016], [-mh - .07, top], [-mh, top], [-mh, top - nh]];
-    const dir = esq.slice().reverse().map(p => [-p[0], p[1]]);
-    const baixo = []; for (let u = sx - .1; u > -sx + .05; u -= .1) baixo.push([u, dashV(u) + .004]);
-    AB = chaikin(esq.concat(dir, baixo), 2);
-  }
-
-  // ---------- QUADRO (pintado) ----------
-  const fc = mk2d(8, 8), fx = fc.getContext('2d');
-  const frameTex = new THREE.CanvasTexture(fc); frameTex.minFilter = THREE.LinearFilter; frameTex.generateMipmaps = false;
-  const frameMat = new THREE.MeshBasicMaterial({ map: frameTex, transparent: true, fog: false, depthWrite: true });
-  const frame = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), frameMat); frame.position.z = -D; raiz.add(frame);
   const rr = (c, x, y, w, h, r) => { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); };
-  let hachura = null;
-  function paintFrame() {
-    const cw = Math.round(U.clamp(W * MG, 640, coarse ? 1100 : 1700)), ch = Math.round(cw * H / W), k = cw / (W * MG);
-    fc.width = cw; fc.height = ch; const c = fx;
-    const SX = cw / (2 * MG), SY = ch / (2 * MG), X = u => (u + MG) * SX, Y = v => (MG - v) * SY;
-    const poly = pts => { pts.forEach((p, i) => i ? c.lineTo(X(p[0]), Y(p[1])) : c.moveTo(X(p[0]), Y(p[1]))); c.closePath(); };
-    // 1) quadro: tudo fora da abertura
-    let g = c.createLinearGradient(0, 0, 0, ch); g.addColorStop(0, '#04060c'); g.addColorStop(.45, '#0c142a'); g.addColorStop(1, '#060a16');
-    c.fillStyle = g; c.beginPath(); c.rect(0, 0, cw, ch); poly(AB); c.fill('evenodd');
-    // 2) volume do aro: faixas luminosas que se afastam da borda da abertura
-    c.save(); c.beginPath(); c.rect(0, 0, cw, ch); poly(AB); c.clip('evenodd');
-    g = c.createLinearGradient(0, Y(1), 0, Y(L.dashTop)); g.addColorStop(0, '#b4d2ff'); g.addColorStop(.55, '#6b92d6'); g.addColorStop(1, '#2d4678');
-    c.strokeStyle = g; c.lineJoin = 'round';
-    for (const [w, a] of [[120, .03], [84, .045], [58, .065], [38, .09], [24, .13], [13, .2], [6, .34], [2.4, .8]]) { c.lineWidth = w * k * 2; c.globalAlpha = a; c.beginPath(); poly(AB); c.stroke(); }
-    c.globalAlpha = 1;
-    // emendas concêntricas (painéis) e rebites
-    const ccx = X(0), ccy = Y(.12);
-    for (const s of [1.075, 1.16, 1.27]) {
-      c.save(); c.translate(ccx, ccy); c.scale(s, s); c.translate(-ccx, -ccy);
-      c.lineWidth = 2.2 * k / s; c.strokeStyle = 'rgba(1,3,8,.85)'; c.beginPath(); poly(AB); c.stroke();
-      c.translate(0, 2.2 * k / s); c.lineWidth = 1 * k / s; c.strokeStyle = 'rgba(95,130,200,.28)'; c.beginPath(); poly(AB); c.stroke();
-      c.restore();
-    }
-    for (let i = 0; i < AB.length; i += 3) {
-      const p = AB[i]; if (p[1] < L.dashTop + dv(L.dashPx * .9)) continue;
-      const dx = X(p[0]) - ccx, dy = Y(p[1]) - ccy, d = Math.hypot(dx, dy) || 1, px = X(p[0]) + dx / d * 17 * k, py = Y(p[1]) + dy / d * 17 * k;
-      c.fillStyle = '#04070f'; c.beginPath(); c.arc(px, py, 2.6 * k, 0, 7); c.fill();
-      c.fillStyle = 'rgba(150,180,235,.55)'; c.beginPath(); c.arc(px - .7 * k, py - .8 * k, 1 * k, 0, 7); c.fill();
-    }
-    g = c.createRadialGradient(cw / 2, ch * .45, ch * .35, cw / 2, ch * .5, ch * .95); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,.55)');
-    c.fillStyle = g; c.fillRect(0, 0, cw, ch);
-    c.restore();
-    // 3) espelho retrovisor no entalhe do topo
-    { const mw = du(L.mirH) * SX * 2 * .86, mh = L.mirH * k * .5, mx = X(0) - mw / 2, my = Y(.956) + 3 * k;
-      c.fillStyle = '#0a1020'; c.fillRect(X(0) - 3 * k, 0, 6 * k, my + 2);
-      rr(c, mx - 4 * k, my - 3 * k, mw + 8 * k, mh + 8 * k, 6 * k); c.fillStyle = '#10182e'; c.fill(); c.strokeStyle = '#3b507f'; c.lineWidth = 1.6 * k; c.stroke();
-      rr(c, mx, my, mw, mh, 4 * k); g = c.createLinearGradient(mx, my, mx + mw, my + mh); g.addColorStop(0, '#27406b'); g.addColorStop(.5, '#10213d'); g.addColorStop(1, '#0a1428'); c.fillStyle = g; c.fill();
-      c.save(); rr(c, mx, my, mw, mh, 4 * k); c.clip(); c.fillStyle = 'rgba(190,225,255,.16)'; c.beginPath(); c.moveTo(mx + mw * .12, my); c.lineTo(mx + mw * .32, my); c.lineTo(mx + mw * .12 + mh * .6, my + mh); c.lineTo(mx - mw * .08 + mh * .6, my + mh); c.fill(); c.restore(); }
-    // 4) painel de instrumentos
-    const curva = []; for (let u = -MG - .05; u <= MG + .05; u += .02) curva.push([u, dashV(u)]);
-    const dashPoly = () => { c.beginPath(); curva.forEach((p, i) => i ? c.lineTo(X(p[0]), Y(p[1])) : c.moveTo(X(p[0]), Y(p[1]))); c.lineTo(X(MG + .1), Y(-MG - .1)); c.lineTo(X(-MG - .1), Y(-MG - .1)); c.closePath(); };
-    c.save(); dashPoly(); g = c.createLinearGradient(0, Y(L.dashTop + L.bulge), 0, ch); g.addColorStop(0, '#26396a'); g.addColorStop(.05, '#17234a'); g.addColorStop(.22, '#0d1632'); g.addColorStop(1, '#050813'); c.fillStyle = g; c.fill(); c.clip();
-    const sh = L.dashPx * .2 * k; // quebra-sol: faixa anti-reflexo com textura diagonal
-    if (!hachura) { hachura = mk2d(8, 8); const h = hachura.getContext('2d'); h.strokeStyle = 'rgba(160,190,255,.12)'; h.lineWidth = 1; h.beginPath(); h.moveTo(0, 8); h.lineTo(8, 0); h.stroke(); }
-    c.beginPath(); curva.forEach((p, i) => i ? c.lineTo(X(p[0]), Y(p[1])) : c.moveTo(X(p[0]), Y(p[1]))); for (let i = curva.length - 1; i >= 0; i--) c.lineTo(X(curva[i][0]), Y(curva[i][1]) + sh); c.closePath();
-    c.fillStyle = c.createPattern(hachura, 'repeat'); c.fill();
-    g = c.createLinearGradient(0, Y(L.dashTop + L.bulge), 0, Y(L.dashTop + L.bulge) + sh * 1.4); g.addColorStop(0, 'rgba(120,160,235,.18)'); g.addColorStop(1, 'rgba(0,0,0,.35)'); c.fillStyle = g; c.fill();
-    c.lineWidth = 2 * k; c.strokeStyle = 'rgba(2,4,10,.9)'; c.beginPath(); curva.forEach((p, i) => i ? c.lineTo(X(p[0]), Y(p[1]) + sh) : c.moveTo(X(p[0]), Y(p[1]) + sh)); c.stroke();
-    c.lineWidth = 1 * k; c.strokeStyle = 'rgba(110,150,225,.35)'; c.beginPath(); curva.forEach((p, i) => i ? c.lineTo(X(p[0]), Y(p[1]) + sh + 2 * k) : c.moveTo(X(p[0]), Y(p[1]) + sh + 2 * k)); c.stroke();
-    for (const [w, a, col] of [[14, .1, '#9cc0ff'], [6, .25, '#9cc0ff'], [2.4, .95, '#b4d0ff']]) { c.lineWidth = w * k; c.globalAlpha = a; c.strokeStyle = col; c.beginPath(); curva.forEach((p, i) => i ? c.lineTo(X(p[0]), Y(p[1])) : c.moveTo(X(p[0]), Y(p[1]))); c.stroke(); }
-    c.globalAlpha = 1; c.restore();
-    // molduras das telas + teclas
-    for (const R of [L.mfdL, L.mfdR]) {
-      const w = R.w * SX, h = R.h * SY, x = X(R.u) - w / 2, y = Y(R.v) - h / 2, pd = 9 * k;
-      rr(c, x - pd, y - pd, w + pd * 2, h + pd * 2 + 9 * k, 10 * k); c.fillStyle = '#03050c'; c.fill(); c.lineWidth = 2 * k; c.strokeStyle = '#3a5085'; c.stroke();
-      rr(c, x - 3 * k, y - 3 * k, w + 6 * k, h + 6 * k, 6 * k); c.lineWidth = 3 * k; c.strokeStyle = '#000'; c.stroke();
-      for (const [sx2, sy2] of [[x - pd * .55, y - pd * .55], [x + w + pd * .55, y - pd * .55], [x - pd * .55, y + h + pd * .55], [x + w + pd * .55, y + h + pd * .55]]) { c.fillStyle = '#5d70a0'; c.beginPath(); c.arc(sx2, sy2, 2.2 * k, 0, 7); c.fill(); c.fillStyle = '#10172c'; c.fillRect(sx2 - 1.6 * k, sy2 - .4 * k, 3.2 * k, .8 * k); }
-      const nk = 6, kw = w / (nk * 1.5);
-      for (let i = 0; i < nk; i++) { const kx = x + (i + .25) * (w / nk) + kw * .15, ky = y + h + 3 * k; rr(c, kx, ky, kw, 5 * k, 1.5 * k); c.fillStyle = '#101a36'; c.fill(); c.lineWidth = 1 * k; c.strokeStyle = '#34487c'; c.stroke(); if (i % 2 === 0) { c.fillStyle = i % 4 ? 'rgba(255,176,64,.85)' : 'rgba(68,221,255,.85)'; c.fillRect(kx + kw * .3, ky + 1.5 * k, kw * .4, 1.2 * k); } }
-    }
-    // placa central e projetor do HUD
-    { const cw2 = L.centerW * k * .92, cx0 = X(0) - cw2 / 2, cy0 = Y(dashV(0)) + L.dashPx * k * .36, chh = L.dashPx * k * .5;
-      rr(c, cx0, cy0, cw2, chh, 7 * k); g = c.createLinearGradient(0, cy0, 0, cy0 + chh); g.addColorStop(0, '#141f3f'); g.addColorStop(1, '#080d1e'); c.fillStyle = g; c.fill(); c.lineWidth = 1.6 * k; c.strokeStyle = '#2f4378'; c.stroke();
-      c.textAlign = 'center'; c.fillStyle = '#9fc0ee'; c.font = fnt(11 * k, 700); c.fillText('E L Y T R A', X(0), cy0 + chh * .38);
-      c.fillStyle = AMBAR; c.font = fnt(8 * k, 700); c.fillText('M K · I I', X(0), cy0 + chh * .62);
-      for (let i = 0; i < 3; i++) { c.fillStyle = ['#44ddff', '#ffb040', '#51ff9a'][i]; c.globalAlpha = .85; c.beginPath(); c.arc(X(0) + (i - 1) * 11 * k, cy0 + chh * .84, 2 * k, 0, 7); c.fill(); }
-      c.globalAlpha = 1;
-      const hw = L.centerW * k * .24, hh = L.dashPx * k * .2, by = Y(dashV(0)) + 2 * k;
-      c.beginPath(); c.moveTo(X(0) - hw, by); c.lineTo(X(0) - hw * .74, by - hh); c.lineTo(X(0) + hw * .74, by - hh); c.lineTo(X(0) + hw, by); c.closePath();
-      g = c.createLinearGradient(0, by - hh, 0, by); g.addColorStop(0, '#2a3b6c'); g.addColorStop(1, '#0a1124'); c.fillStyle = g; c.fill(); c.lineWidth = 1.4 * k; c.strokeStyle = '#4a64a0'; c.stroke();
-      rr(c, X(0) - hw * .6, by - hh * .8, hw * 1.2, hh * .32, 2 * k); g = c.createLinearGradient(X(0) - hw * .6, 0, X(0) + hw * .6, 0); g.addColorStop(0, '#04101c'); g.addColorStop(.35, '#0b2a44'); g.addColorStop(1, '#03080f'); c.fillStyle = g; c.fill(); }
-    // consoles laterais (só em tela larga): manete à esquerda, chaves à direita
-    if (!L.portrait) {
-      { const x0 = X(-.97), y0 = Y(dashV(-.87)) + 5 * k, w0 = SX * .21; rr(c, x0, y0, w0, L.dashPx * k * .62, 8 * k); c.fillStyle = '#0a1228'; c.fill(); c.lineWidth = 1.6 * k; c.strokeStyle = '#2f4378'; c.stroke();
-        rr(c, X(-.87) - 5 * k, y0 + 8 * k, 10 * k, L.dashPx * k * .44, 5 * k); c.fillStyle = '#02040a'; c.fill();
-        c.fillStyle = '#7e93c0'; c.font = fnt(8 * k, 700); c.textAlign = 'center'; c.fillText('PROP', X(-.87), y0 + L.dashPx * k * .55);
-        c.strokeStyle = 'rgba(150,180,235,.5)'; c.lineWidth = 1 * k; for (let i = 0; i <= 5; i++) { const yy = y0 + 10 * k + i * L.dashPx * k * .08; c.beginPath(); c.moveTo(X(-.87) + 8 * k, yy); c.lineTo(X(-.87) + 13 * k, yy); c.stroke(); } }
-      { const x0 = X(.76), y0 = Y(dashV(.87)) + 5 * k, w0 = SX * .21; rr(c, x0, y0, w0, L.dashPx * k * .62, 8 * k); c.fillStyle = '#0a1228'; c.fill(); c.lineWidth = 1.6 * k; c.strokeStyle = '#2f4378'; c.stroke();
-        for (let i = 0; i < 4; i++) { const sx2 = x0 + w0 * (.2 + i * .2), sy2 = y0 + L.dashPx * k * .24; c.fillStyle = '#02040a'; c.beginPath(); c.arc(sx2, sy2, 4.5 * k, 0, 7); c.fill(); c.strokeStyle = '#6679a8'; c.lineWidth = 1 * k; c.stroke();
-          c.strokeStyle = '#c5d3f0'; c.lineWidth = 2.2 * k; c.lineCap = 'round'; c.beginPath(); c.moveTo(sx2, sy2); c.lineTo(sx2 + (i % 2 ? 2 : -2) * k, sy2 - 8 * k); c.stroke();
-          c.fillStyle = i % 2 ? 'rgba(81,255,154,.85)' : 'rgba(255,176,64,.85)'; c.beginPath(); c.arc(sx2, sy2 + 12 * k, 1.8 * k, 0, 7); c.fill();
-          c.fillStyle = '#7e93c0'; c.font = fnt(7 * k, 700); c.textAlign = 'center'; c.fillText(['NAV', 'LUZ', 'DOBRA', 'SIS'][i], sx2, sy2 + 24 * k); } }
-    }
-    // 5) vidro: sombra nas bordas, reflexo e brilho dos instrumentos refletido na base
-    c.save(); c.beginPath(); poly(AB); c.clip();
-    c.strokeStyle = '#8fd8ff'; for (const [w, a] of [[44, .045], [20, .06], [7, .1]]) { c.lineWidth = w * k * 2; c.globalAlpha = a; c.beginPath(); poly(AB); c.stroke(); }
-    c.globalAlpha = 1; c.rotate(-.5); g = c.createLinearGradient(0, 0, cw, 0); g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(.42, 'rgba(210,235,255,.05)'); g.addColorStop(.5, 'rgba(255,255,255,.075)'); g.addColorStop(.58, 'rgba(210,235,255,.04)'); g.addColorStop(1, 'rgba(255,255,255,0)');
-    c.fillStyle = g; c.fillRect(-cw * .2, ch * .25, cw * 1.4, ch * .22); c.setTransform(1, 0, 0, 1, 0, 0);
-    g = c.createLinearGradient(0, Y(dashV(0)), 0, Y(dashV(0)) - ch * .14); g.addColorStop(0, 'rgba(70,200,255,.09)'); g.addColorStop(1, 'rgba(70,200,255,0)'); c.fillStyle = g; c.fillRect(0, Y(dashV(0)) - ch * .14, cw, ch * .15);
-    c.restore();
-    frameTex.needsUpdate = true;
+  const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
+
+  // ---------- cena
+  const cena = new THREE.Scene(), cam = new THREE.PerspectiveCamera(72, 1, .02, 30), raiz = new THREE.Group(); cena.add(raiz);
+  const cAmbDia = new THREE.Color(0xfff4e6), cAmbNoite = new THREE.Color(0x5a78b8), cAmbPoente = new THREE.Color(0xffa860), cAmbAlA = new THREE.Color(0xffb040), cAmbAlV = new THREE.Color(0xff4a3a);
+  const luzCeu = new THREE.HemisphereLight(0xffffff, 0x1a2238, .6), luzSol = new THREE.DirectionalLight(0xfff0dc, .9), luzFogo = new THREE.PointLight(0xff7a2a, 0, 3), luzTela = new THREE.PointLight(0x4fd0ff, 0, 1.6);
+  luzFogo.position.set(0, .1, -1); luzTela.position.set(0, -.26, -.42); cena.add(luzCeu, luzSol, luzSol.target); if (!leve) raiz.add(luzFogo, luzTela);
+  if (!leve) { // o Sol entra pela canopy e a sombra dos arcos passeia pela cabine quando a nave vira
+    ren.shadowMap.enabled = true; ren.shadowMap.type = THREE.PCFSoftShadowMap; luzSol.castShadow = true; luzSol.shadow.mapSize.set(1024, 1024); luzSol.shadow.bias = -.0015; luzSol.shadow.normalBias = .006; luzSol.shadow.radius = 3;
+    Object.assign(luzSol.shadow.camera, { left: -1.25, right: 1.25, top: 1.25, bottom: -1.25, near: .5, far: 7 });
   }
 
-  // ---------- telas dinâmicas (canvas -> textura)
-  const mkTela = (w, h) => { const cv = mk2d(w, h), t = new THREE.CanvasTexture(cv); t.minFilter = THREE.LinearFilter; t.generateMipmaps = false;
-    const m = new THREE.MeshBasicMaterial({ map: t, fog: false }); const mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), m); raiz.add(mesh); return { cv, ctx: cv.getContext('2d'), tex: t, mat: m, mesh, w, h }; };
-  const TW = coarse ? 256 : 384, TH = Math.round(TW * .75), LH = Math.round(TW * 80 / 384);
-  const telaNav = mkTela(TW, TH), telaVoo = mkTela(TW, TH), lampE = mkTela(TW, LH), lampD = mkTela(TW, LH);
-  const posNDC = (obj, R, d) => { obj.position.set(R.u * d * TV * asp, R.v * d * TV, -d); obj.scale.set(R.w * d * TV * asp, R.h * d * TV, 1); };
+  // ---------- texturas do HUD e do vidro (canvas -> textura)
+  const mkTex = cv => { const t = new THREE.CanvasTexture(cv); t.minFilter = THREE.LinearFilter; t.generateMipmaps = false; return t; };
+  const HF = 60, HA = 1.6, TH_ = Math.tan(HF * Math.PI / 360); // campo de visão coberto pelo HUD (graus, na vertical) e proporção
+  const cvVidro = mk2d(8, 8), cvHud = mk2d(coarse ? 720 : 1200, coarse ? 450 : 750), gv = cvVidro.getContext('2d'), gh = cvHud.getContext('2d');
+  const GW = cvVidro.width = coarse ? 384 : 960, GH = cvVidro.height = Math.round(GW / 1.6);
+  const texV = mkTex(cvVidro), texH = mkTex(cvHud); texV.wrapS = THREE.MirroredRepeatWrapping; texV.premultiplyAlpha = texH.premultiplyAlpha = true;
+  const hdpr = cvHud.width / 1100, L = { dashTop: -.64, bulge: 0 };
+  // nível de leveza: 0 = PC, 1 = celular, 2 = celular fraco (sobe sozinho se o jogo ficar lento com a cabine ligada)
+  let nivel = coarse ? 1 : 0, perfDt = .016, perfT = 0, frameN = 0, accV = 0, ativo = false, boot = 0, tempo = 0;
 
-  // manche e manete em 3D (iluminados pelo Sol, pelo fogo da reentrada e pela cabine)
-  const mPh = (c, extra) => { if (coarse) return new THREE.MeshLambertMaterial({ color: c }); const sh = (extra && extra.shininess) || 40; // PBR: quanto mais "brilhante" a peça, mais lisa e metálica
-    return Reflexo.usar(new THREE.MeshStandardMaterial({ color: c, metalness: U.clamp(sh / 110, .1, .85), roughness: U.clamp(1 - sh / 120, .18, .9) }), .45); };
-  const manche = new THREE.Group(), pivMan = new THREE.Group(); manche.add(pivMan);
-  { const boot_ = new THREE.Mesh(new THREE.CylinderGeometry(.045, .095, .26, coarse ? 8 : 14), mPh(0x0b0f1c, { shininess: 8 })); boot_.position.y = .13; pivMan.add(boot_);
-    const haste = new THREE.Mesh(new THREE.CylinderGeometry(.032, .04, .66, 12), mPh(0x586a8f, { shininess: 90 })); haste.position.y = .55; pivMan.add(haste);
-    const punho = new THREE.Mesh(new THREE.CylinderGeometry(.062, .052, .34, 14), mPh(0x141c33, { shininess: 25 })); punho.position.set(0, .98, -.02); punho.rotation.x = -.16; pivMan.add(punho);
-    const topo = new THREE.Mesh(new THREE.SphereGeometry(.062, 14, 10), mPh(0x141c33)); topo.position.set(0, 1.15, -.05); topo.scale.y = .8; pivMan.add(topo);
-    const gat = new THREE.Mesh(new THREE.SphereGeometry(.018, 8, 8), new THREE.MeshBasicMaterial({ color: 0xff5a4a })); gat.position.set(.0, 1.08, -.1); pivMan.add(gat);
-    const b2 = new THREE.Mesh(new THREE.SphereGeometry(.016, 8, 8), new THREE.MeshBasicMaterial({ color: 0x44ddff })); b2.position.set(.035, 1.17, -.08); pivMan.add(b2);
-    const b3 = new THREE.Mesh(new THREE.BoxGeometry(.03, .014, .03), new THREE.MeshBasicMaterial({ color: 0xffb040 })); b3.position.set(-.035, 1.16, -.07); pivMan.add(b3); }
-  raiz.add(manche);
-  const manete = new THREE.Group(), pivMan2 = new THREE.Group(); manete.add(pivMan2);
-  { const braco = new THREE.Mesh(new THREE.CylinderGeometry(.028, .034, .5, 10), mPh(0x586a8f, { shininess: 90 })); braco.position.y = .25; pivMan2.add(braco);
-    const cab = new THREE.Mesh(new THREE.BoxGeometry(.1, .17, .075), mPh(0x141c33)); cab.position.y = .56; pivMan2.add(cab);
-    const bt = new THREE.Mesh(new THREE.SphereGeometry(.016, 8, 8), new THREE.MeshBasicMaterial({ color: 0x51ff9a })); bt.position.set(.0, .6, -.045); pivMan2.add(bt); }
-  raiz.add(manete);
-  // pingente pendurado no espelho: pêndulo que balança com curvas, solavancos e turbulência
-  const charm = new THREE.Group(), pivCh = new THREE.Group(); charm.add(pivCh);
-  { const cord = new THREE.Mesh(new THREE.CylinderGeometry(.007, .007, .5, 6), new THREE.MeshBasicMaterial({ color: 0x9aa8c8 })); cord.position.y = -.25; pivCh.add(cord);
-    const tag = new THREE.Mesh(new THREE.BoxGeometry(.17, .26, .018), mPh(0xaab6d0, { shininess: 90 })); tag.position.y = -.64; pivCh.add(tag);
-    const furo = new THREE.Mesh(new THREE.SphereGeometry(.035, 8, 8), new THREE.MeshBasicMaterial({ color: 0xffb040 })); furo.position.set(0, -.86, 0); pivCh.add(furo); }
-  raiz.add(charm);
-
-  // ---------- redimensionar
-  function viewport() { return { w: Math.round(window.visualViewport?.width || innerWidth), h: Math.round(window.visualViewport?.height || innerHeight) }; }
-  function redimensionar() {
-    const v = viewport(); W = Math.max(2, v.w); H = Math.max(2, v.h); asp = W / H; ultW = W; ultH = H;
-    cam.aspect = asp; cam.updateProjectionMatrix();
-    layout(); paintFrame();
-    frame.scale.set(2 * MG * D * TV * asp, 2 * MG * D * TV, 1);
-    posNDC(telaNav.mesh, L.mfdL, D - .02); posNDC(telaVoo.mesh, L.mfdR, D - .02);
-    posNDC(lampE.mesh, L.lampL, D - .02); posNDC(lampD.mesh, L.lampR, D - .02);
-    for (const T of [telaNav, telaVoo, lampE, lampD]) T.mesh.userData.b = T.mesh.position.clone();
-    { const dC = D - .035, vA2 = .956 - dv(L.mirH * .5) - dv(8), sC = dC * TV * .15; charm.position.set(.05 * dC * TV * asp, vA2 * dC * TV, -dC); charm.scale.setScalar(sC); }
-    const ds = D + .1, hs = L.stickH * ds * TV * 1.13 / 1.13;
-    manche.position.set(L.stickU * ds * TV * asp, L.stickV * ds * TV, -ds); manche.scale.setScalar(hs);
-    const dt2 = D - .035, ht = L.thrH * dt2 * TV;
-    manete.position.set(L.thrU * dt2 * TV * asp, L.thrV * dt2 * TV, -dt2); manete.scale.setScalar(ht); manete.visible = !L.portrait;
-    hdpr = coarse ? 1 : Math.min(window.devicePixelRatio || 1, 2);
-    cvHud.width = Math.round(W * hdpr); cvHud.height = Math.round(H * hdpr);
-    GW = Math.round(W * gs); GH = Math.round(H * gs); cvVidro.width = GW; cvVidro.height = GH;
-    vidroLimpo = false;
+  // ---------- oficina: junta tudo que é fixo em poucas malhas (uma por material)
+  const PBR = (r, m, k, extra) => leve ? new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, ...(extra && extra.map ? { map: extra.map } : {}) })
+    : Reflexo.usar(new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: r, metalness: m, ...extra }), k);
+  const grao = (() => { // couro/plástico granulado: só relevo
+    const n = 256, c = mk2d(n, n), g = c.getContext('2d'), d = g.createImageData(n, n), a = new Float32Array(n * n); for (let i = 0; i < n * n; i++) a[i] = Math.random();
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { let s = 0; for (let j = -1; j < 2; j++) for (let i = -1; i < 2; i++) s += a[((y + j + n) % n) * n + (x + i + n) % n]; const v = 90 + s / 9 * 150, o = (y * n + x) * 4; d.data[o] = d.data[o + 1] = d.data[o + 2] = v; d.data[o + 3] = 255; }
+    g.putImageData(d, 0, 0); const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; })();
+  const mats = { metal: PBR(.34, .75, .7), fosco: PBR(.72, .15, .28), couro: PBR(.86, 0, .16, leve ? null : { bumpMap: grao, bumpScale: 1.2 }), luz: new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide }) };
+  const montes = {}, M4 = new THREE.Matrix4(), E = new THREE.Euler(), Q = new THREE.Quaternion(), cT = new THREE.Color();
+  function poe(b, g, cor, p, r, s, onde) { // b: material · g: geometria · onde: grupo (padrão: a cabine)
+    g = g.index ? g.toNonIndexed() : g; M4.compose(p ? V3(...p) : V3(), Q.setFromEuler(E.set(...(r || [0, 0, 0]))), typeof s === 'object' ? V3(...s) : V3(s || 1, s || 1, s || 1)); g.applyMatrix4(M4);
+    onde = onde || raiz; const ch = onde.uuid + b; (montes[ch] = montes[ch] || { b, onde, l: [] }).l.push([g, cT.set(cor).toArray()]);
   }
-  let vidroLimpo = false, ultW = 0, ultH = 0, rzT = 0;
-  const pedirResize = () => { clearTimeout(rzT); rzT = setTimeout(() => { const v = viewport(); if (v.w !== ultW || v.h !== ultH) redimensionar(); }, 220); };
-  addEventListener('resize', pedirResize);
-  addEventListener('orientationchange', pedirResize);
-  if (window.visualViewport) visualViewport.addEventListener('resize', pedirResize);
-  redimensionar();
+  function fechar() {
+    for (const { b, onde, l } of Object.values(montes)) {
+      let n = 0; for (const [g] of l) n += g.attributes.position.count; const P = new Float32Array(n * 3), N = new Float32Array(n * 3), C = new Float32Array(n * 3), T = new Float32Array(n * 2); let o = 0;
+      for (const [g, c] of l) { const k = g.attributes.position.count; P.set(g.attributes.position.array, o * 3); N.set(g.attributes.normal.array, o * 3); if (g.attributes.uv) T.set(g.attributes.uv.array, o * 2); for (let i = 0; i < k; i++) C.set(c, (o + i) * 3); o += k; g.dispose(); }
+      const G = new THREE.BufferGeometry(); for (const [k, a, d] of [['position', P, 3], ['normal', N, 3], ['color', C, 3], ['uv', T, 2]]) G.setAttribute(k, new THREE.BufferAttribute(a, d));
+      const m = new THREE.Mesh(G, mats[b]); m.castShadow = m.receiveShadow = !leve && b !== 'luz'; m.receiveShadow = !leve && b !== 'luz'; onde.add(m);
+    }
+  }
+  function loft(f, nu, nv) { // superfície a partir de uma função (u,v) -> [x,y,z]
+    const p = [], t = [], ix = []; for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) { p.push(...f(i / nu, j / nv)); t.push(i / nu, 1 - j / nv); if (i < nu && j < nv) { const a = j * (nu + 1) + i; ix.push(a, a + nu + 1, a + 1, a + 1, a + nu + 1, a + nu + 2); } }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(t, 2)); g.setIndex(ix); g.computeVertexNormals(); return g;
+  }
+  const forma = (w, h, r, S = new THREE.Shape()) => { const x = -w / 2, y = -h / 2; S.moveTo(x + r, y); S.lineTo(x + w - r, y); S.quadraticCurveTo(x + w, y, x + w, y + r); S.lineTo(x + w, y + h - r); S.quadraticCurveTo(x + w, y + h, x + w - r, y + h); S.lineTo(x + r, y + h); S.quadraticCurveTo(x, y + h, x, y + h - r); S.lineTo(x, y + r); S.quadraticCurveTo(x, y, x + r, y); return S; };
+  const bloco = (w, h, d, r = .006, bev = .003) => { const g = new THREE.ExtrudeGeometry(forma(w - bev * 2, h - bev * 2, Math.min(r, w / 2 - bev, h / 2 - bev)), { depth: Math.max(.0005, d - bev * 2), bevelEnabled: true, bevelSize: bev, bevelThickness: bev, bevelSegments: 2, curveSegments: 4 }); g.translate(0, 0, -d / 2 + bev); return g; };
+  const moldura = (w, h, e, d) => { const S = forma(w + e * 2, h + e * 2, .012); S.holes.push(forma(w, h, .005, new THREE.Path())); const g = new THREE.ExtrudeGeometry(S, { depth: d, bevelEnabled: true, bevelSize: .003, bevelThickness: .003, bevelSegments: 2, curveSegments: 5 }); return g; };
+  const cil = (r0, r1, h, n = 18) => new THREE.CylinderGeometry(r0, r1, h, n), esfera = (r, n = 14) => new THREE.SphereGeometry(r, n, n * .7 | 0);
+  const cano = (pts, r, n = 36, m = 10) => new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(p => V3(...p))), n, r, m);
+  const MARINHO = 0x1d3563, ESCURO = 0x0c1326, GRAFITE = 0x24303f, CASCO = 0x2a4a88, /* azul do casco: por dentro é a mesma nave da 3ª pessoa */ ACO = 0x8793ad, COURO = 0x1b1e28, LEDC = 0x35c8ee, LEDA = 0xf09a30;
+
+  // ---------- painel e capa anti-reflexo
+  const env = u => .17 * Math.pow(Math.abs(u), 2.2), topo = u => -.208 - .1 * Math.pow(Math.abs(u), 2.8), XP = .76;
+  { const perfil = [[-.052, .012], [-.044, .034], [-.018, .043], [0, .034], [.01, .0], [.008, -.09], [-.06, -.26], [-.21, -.62]];
+    poe('couro', loft((a, v) => { const u = a * 2 - 1, i = Math.min(perfil.length - 2, v * (perfil.length - 1) | 0), f = v * (perfil.length - 1) - i, y = perfil[i][0] + (perfil[i + 1][0] - perfil[i][0]) * f, z = perfil[i][1] + (perfil[i + 1][1] - perfil[i][1]) * f; return [u * XP * (1 - .12 * U.clamp(-z, 0, 1)), topo(u) + y, -.63 + env(u) * (1 - U.clamp(-z * 1.4, 0, 1)) + z]; }, 64, 28), COURO);
+    for (const dz of [-.022, -.03]) { const pts = []; for (let i = 0; i <= 20; i++) { const u = i / 10 - 1; pts.push([u * XP * .985, topo(u) + .0115, -.63 + env(u) + dz]); } poe('luz', cano(pts, .0011, 80, 4), 0x6b4a1c); } // costura
+    { const pts = []; for (let i = 0; i <= 20; i++) { const u = (i / 10 - 1) * .97; pts.push([u * XP, topo(u) - .05, -.626 + env(u)]); } poe('luz', cano(pts, .0017, 80, 5), LEDC); } } // filete de luz sob a capa
+  const pyp = v => -.215 - v * .4, pzp = (u, v) => -.655 + env(u) + v * .085;
+  const texP = (() => { // pintura do painel: chapas, parafusos e inscrições
+    const w = coarse ? 1024 : 2048, k = w / 2048, c = mk2d(w, w * 540 / 2048), g = c.getContext('2d'); g.scale(k, k);
+    const b = g.createLinearGradient(0, 0, 0, 540); b.addColorStop(0, '#39435e'); b.addColorStop(.25, '#4d5876'); b.addColorStop(1, '#2a3248'); g.fillStyle = b; g.fillRect(0, 0, 2048, 540);
+    for (let i = 0; i < 2600; i++) { g.fillStyle = Math.random() < .5 ? 'rgba(255,255,255,.018)' : 'rgba(0,0,0,.05)'; g.fillRect(Math.random() * 2048, Math.random() * 540, 20 + Math.random() * 120, 1); }
+    const chapa = (x, y, W, H2) => { rr(g, x, y, W, H2, 16); g.lineWidth = 5; g.strokeStyle = 'rgba(4,7,16,.85)'; g.stroke(); rr(g, x + 3, y + 4, W, H2, 16); g.lineWidth = 1.5; g.strokeStyle = 'rgba(170,195,240,.28)'; g.stroke();
+      for (const [a, d] of [[18, 18], [W - 18, 18], [18, H2 - 18], [W - 18, H2 - 18]]) { g.fillStyle = '#10151f'; g.beginPath(); g.arc(x + a, y + d, 8, 0, 7); g.fill(); g.fillStyle = '#8b97b4'; g.beginPath(); g.arc(x + a, y + d, 6, 0, 7); g.fill(); g.strokeStyle = '#1a2030'; g.lineWidth = 2; g.beginPath(); g.moveTo(x + a - 4, y + d - 3); g.lineTo(x + a + 4, y + d + 3); g.stroke(); } };
+    chapa(24, 24, 380, 490); chapa(424, 14, 420, 512); chapa(864, 14, 320, 512); chapa(1204, 14, 420, 512); chapa(1644, 24, 380, 490);
+    g.textAlign = 'center'; g.fillStyle = '#cfdcf5'; g.font = fnt(21, 700); g.fillText('E L Y T R A   M K · I I', 1024, 496); g.font = fnt(17, 700); g.fillStyle = '#9fb2d8';
+    for (const [x, y, s] of [[214, 66, 'MOTORES'], [1834, 66, 'SISTEMAS'], [214, 318, 'COMBUSTÍVEL'], [1834, 318, 'DOBRA']]) g.fillText(s, x, y);
+    const t = new THREE.CanvasTexture(c); t.anisotropy = 4; return t; })();
+  { const m = PBR(.5, .45, .45, { map: texP }), g = loft((a, v) => { const u = a * 2 - 1; return [u * XP * .985, pyp(v) - (topo(0) - topo(u)) * (1 - v), pzp(u, v)]; }, 48, 6), n = g.attributes.position.count; g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(n * 3).fill(1), 3)); if (leve) m.color.setHex(0x8a94ac); const p = new THREE.Mesh(g, m); p.receiveShadow = !leve; raiz.add(p); }
+  const noPainel = (x, y, ergue = .012) => { const u = x / (XP * .985), v = (-.215 - y) / .4; return V3(x, y, pzp(u, v) + ergue); };
+
+  // ---------- telas: cada uma num grupo virado para os olhos do piloto
+  const telas = [];
+  function mkTela(tw, th, w, h, x, y, opt = {}) {
+    const cv = mk2d(tw, th), tex = mkTex(cv); if (!leve) { tex.generateMipmaps = true; tex.minFilter = THREE.LinearMipmapLinearFilter; } const mat = new THREE.MeshBasicMaterial({ map: tex }), g = new THREE.Group(), tela = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat); if (!coarse) tex.anisotropy = 4;
+    g.position.copy(noPainel(x, y, opt.ergue || .016)); g.lookAt(x * .35, y * .15, .1); raiz.add(g); g.add(tela); tela.position.z = .004;
+    poe('metal', moldura(w, h, opt.e || .016, .012), GRAFITE, [0, 0, 0], null, 1, g); poe('fosco', bloco(w + .03, h + .03, .03, .01), ESCURO, [0, 0, -.017], null, 1, g);
+    if (opt.teclas) for (const l of [-1, 1]) { for (let i = 0; i < 5; i++) { const yy = (i - 2) * h * .19; poe('fosco', bloco(.0095, .015, .007, .002, .0012), 0x303a52, [l * (w / 2 + .0085), yy, .018], null, 1, g); poe('luz', bloco(.0012, .006, .001, .0004, .0002), i === 2 ? LEDA : LEDC, [l * (w / 2 + .0085), yy, .0222], null, 1, g); }
+      for (let i = 0; i < 6; i++) poe('fosco', bloco(.016, .0085, .007, .002, .0012), 0x303a52, [(i - 2.5) * w * .155, l * (h / 2 + .0085), .018], null, 1, g); }
+    if (!leve) { // o vidro da tela pega um fio de reflexo
+      const v = new THREE.Mesh(new THREE.PlaneGeometry(w, h), Reflexo.usar(new THREE.MeshStandardMaterial({ color: 0x000000, roughness: .42, metalness: 0, transparent: true, opacity: .07, blending: THREE.AdditiveBlending, depthWrite: false }), 1.2)); v.position.z = .0055; g.add(v); }
+    const T = { cv, ctx: cv.getContext('2d'), tex, mat, mesh: g, w: tw, h: th, b: g.position.clone() }; telas.push(T); return T;
+  }
+  const TW = coarse ? 256 : 512, TH = Math.round(TW * .75), LH = Math.round(TW * 80 / 384);
+  const telaNav = mkTela(TW, TH, .232, .174, -.268, -.36, { teclas: 1, ergue: .042 }), telaVoo = mkTela(TW, TH, .232, .174, .268, -.36, { teclas: 1, ergue: .042 });
+  const lampE = mkTela(TW, LH, .2, .0417, -.268, -.2445, { e: .005, ergue: .036 }), lampD = mkTela(TW, LH, .2, .0417, .268, -.2445, { e: .005, ergue: .036 });
+  const telaSis = mkTela(TW, TW * .375 | 0, .19, .0713, 0, -.495, { ergue: .03 });
+
+  // rádio da cabine: dois botões de verdade ao lado da tela (sintonia e volume); o da esquerda gira com a frequência
+  const giros = [];
+  for (const l of [-1, 1]) { const G = new THREE.Group(), g = new THREE.Group(); G.position.copy(noPainel(l * .136, -.5, .02)); G.lookAt(l * .04, -.07, .1); raiz.add(G); G.add(g); giros.push(g);
+    poe('metal', cil(.0185, .0195, .004, 32), ACO, null, [Math.PI / 2, 0, 0], 1, G); poe('metal', cil(.0125, .0145, .018, 24), GRAFITE, [0, 0, .01], [Math.PI / 2, 0, 0], 1, g); poe('luz', new THREE.BoxGeometry(.0018, .009, .001), l < 0 ? LEDA : LEDC, [0, .0065, .0194], null, 1, g);
+    for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; poe('metal', new THREE.BoxGeometry(.0018, .0018, .014), 0x39435a, [Math.cos(a) * .0138, Math.sin(a) * .0138, .01], null, 1, g); } }
+
+  // ---------- holograma: o mundo mais próximo girando sobre o projetor, com a nave no lugar certo
+  const holo = new THREE.Group(); holo.position.copy(noPainel(0, -.34, .055)); raiz.add(holo);
+  const hU = { uT: { value: 0 }, uC: { value: new THREE.Color(CIANO) }, uA: { value: 1 } };
+  const holoMat = frag => new THREE.ShaderMaterial({ uniforms: hU, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, vertexShader: 'varying vec3 vN,vP,vV;void main(){vP=position;vN=normalize(normalMatrix*normal);vec4 p=modelViewMatrix*vec4(position,1.);vV=normalize(-p.xyz);gl_Position=projectionMatrix*p;}', fragmentShader: 'uniform float uT,uA;uniform vec3 uC;varying vec3 vN,vP,vV;' + frag });
+  const globo = new THREE.Mesh(new THREE.SphereGeometry(.056, 48, 32), holoMat(`float h(vec3 p){return fract(sin(dot(p,vec3(12.9,78.2,37.7)))*43758.5);}float n(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(h(i),h(i+vec3(1,0,0)),f.x),mix(h(i+vec3(0,1,0)),h(i+vec3(1,1,0)),f.x),f.y),mix(mix(h(i+vec3(0,0,1)),h(i+vec3(1,0,1)),f.x),mix(h(i+vec3(0,1,1)),h(i+vec3(1,1,1)),f.x),f.y),f.z);}
+void main(){vec3 d=normalize(vP);float a=atan(d.z,d.x)*3.8197,b=asin(d.y)*3.8197,fr=pow(1.-abs(dot(vN,vV)),2.2);vec2 g=abs(fract(vec2(a,b)+.5)-.5)/fwidth(vec2(a,b));float l=1.-min(min(g.x,g.y),1.);
+float t=smoothstep(.5,.56,n(d*2.6)*.65+n(d*6.)*.35),v=.82+.18*sin(gl_FragCoord.y*1.6+uT*9.);float k=gl_FrontFacing?1.:.28;gl_FragColor=vec4(uC*(l*.34+t*.3+fr*.95)*k*v*uA,1.);}`));
+  const giraG = new THREE.Group(); giraG.add(globo); holo.add(giraG);
+  const aroH = new THREE.Mesh(new THREE.TorusGeometry(.073, .0007, 6, 72), holoMat('void main(){gl_FragColor=vec4(uC*.8*uA,1.);}')); aroH.rotation.x = Math.PI / 2; holo.add(aroH);
+  const feixeH = new THREE.Mesh(new THREE.CylinderGeometry(.064, .022, .062, 32, 1, true), holoMat('void main(){float y=(vP.y+.031)/.062;gl_FragColor=vec4(uC*.13*(1.-y)*(.85+.15*sin(uT*7.))*uA,1.);}')); feixeH.position.y = -.05; holo.add(feixeH);
+  const naveH = new THREE.Group(); { const m = new THREE.MeshBasicMaterial({ color: 0xffd070 }), c = new THREE.Mesh(new THREE.ConeGeometry(.0036, .014, 3), m), a = new THREE.Mesh(new THREE.BoxGeometry(.013, .0008, .004), m); c.rotation.x = -Math.PI / 2; a.position.z = .003; naveH.add(c, a); } holo.add(naveH);
+  poe('metal', cil(.034, .046, .016, 28), GRAFITE, [holo.position.x, holo.position.y - .088, holo.position.z - .004]); poe('luz', new THREE.TorusGeometry(.027, .0016, 6, 40), LEDC, [holo.position.x, holo.position.y - .08, holo.position.z - .004], [Math.PI / 2, 0, 0]);
+
+  // ---------- mostradores laterais do painel: relógios com ponteiro, botões e chaves
+  const ponteiros = [];
+  for (const [x, y, r, id] of [[-.6, -.3, .036, 0], [-.6, -.425, .036, 1], [.6, -.3, .036, 2], [.6, -.425, .036, 3]]) {
+    const c = mk2d(160, 160), g = c.getContext('2d'); g.fillStyle = '#060a14'; g.beginPath(); g.arc(80, 80, 80, 0, 7); g.fill();
+    for (let i = 0; i <= 20; i++) { const a = Math.PI * (.75 + 1.5 * i / 20), l = i % 5 ? 8 : 16; g.strokeStyle = i > 16 ? VERM : '#dcebff'; g.lineWidth = i % 5 ? 2 : 4; g.beginPath(); g.moveTo(80 + Math.cos(a) * 70, 80 + Math.sin(a) * 70); g.lineTo(80 + Math.cos(a) * (70 - l), 80 + Math.sin(a) * (70 - l)); g.stroke(); }
+    g.fillStyle = '#8fb6e6'; g.font = fnt(17, 700); g.textAlign = 'center'; g.fillText(['RPM', 'COMB', 'PRESSÃO', 'DOBRA'][id], 80, 122);
+    const G = new THREE.Group(); G.position.copy(noPainel(x, y, .01)); G.lookAt(x * .5, y * .1, .1); raiz.add(G);
+    const f = new THREE.Mesh(new THREE.CircleGeometry(r, 36), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c) })); f.position.z = .004; G.add(f);
+    poe('metal', new THREE.TorusGeometry(r + .002, .0042, 10, 44), ACO, [0, 0, .005], null, 1, G); const p = new THREE.Mesh(new THREE.PlaneGeometry(.0022, r * .8), new THREE.MeshBasicMaterial({ color: 0xff8a30 })); p.geometry.translate(0, r * .34, 0); const pv = new THREE.Group(); pv.position.z = .0065; pv.add(p); G.add(pv); poe('fosco', cil(.004, .004, .004), ESCURO, [0, 0, .007], [Math.PI / 2, 0, 0], 1, G); ponteiros.push({ pv, v: 0, f }); }
+  const chave = (x, y, z, inc, on, onde) => { poe('metal', cil(.0055, .0065, .005, 6), ACO, [x, y, z], null, 1, onde); poe('metal', cil(.0024, .0017, .02, 8), 0xc9d2e4, [x, y + .009, z + (on ? -.005 : .005)], [on ? -.5 : .5, 0, 0], 1, onde); poe('luz', esfera(.0021, 8), on ? 0x51ff9a : LEDA, [x, y + .0015, z - .014], null, 1, onde); };
+  const botao = (x, y, z, r, onde, cor = GRAFITE) => { poe('metal', cil(r * .86, r, .014, 20), cor, [x, y + .007, z], null, 1, onde); poe('luz', new THREE.BoxGeometry(.0014, .001, r * .8), 0xdfe9ff, [x, y + .0146, z - r * .45], null, 1, onde); };
+
+  // ---------- consoles laterais: manete à esquerda, manche à direita
+  const consoles = [];
+  for (const l of [-1, 1]) {
+    const G = new THREE.Group(); G.position.set(l * .47, -.5, -.18); G.rotation.set(.1, 0, l * .1); raiz.add(G); consoles.push(G);
+    poe('fosco', bloco(.24, .72, .09, .03, .008), MARINHO, [0, -.05, 0], [Math.PI / 2, 0, 0], 1, G); poe('metal', bloco(.205, .66, .012, .02, .003), 0x2c3650, [0, -.004, 0], [Math.PI / 2, 0, 0], 1, G);
+    for (const s of [-1, 1]) poe('luz', new THREE.BoxGeometry(.0016, .0016, .6), l < 0 ? LEDC : LEDA, [s * .1, .0035, 0], null, 1, G);
+    for (let i = 0; i < 4; i++) for (let j = 0; j < 2; j++) chave((i - 1.5) * .042, .004, .1 + j * .055, 0, (i * 3 + j + l) % 3 > 0, G);
+    for (let i = 0; i < 3; i++) botao((i - 1) * .055, .003, .235, .014 - i % 2 * .003, G);
+    poe('couro', bloco(.2, .16, .045, .02, .01), COURO, [0, .012, .31], [Math.PI / 2, 0, 0], 1, G); // apoio do braço
+    for (let i = 0; i < 6; i++) poe('fosco', bloco(.022, .022, .008, .003, .0015), i % 4 ? 0x39435e : l < 0 ? 0x8a2a22 : 0x7a5a20, [(i % 3 - 1) * .034, .006, .02 + (i / 3 | 0) * .034], [Math.PI / 2, 0, 0], 1, G);
+  }
+  const manche = new THREE.Group(), pivMan = new THREE.Group(); manche.add(pivMan); manche.position.set(0, .002, -.18); consoles[1].add(manche);
+  poe('couro', new THREE.LatheGeometry([[.052, 0], [.05, .008], [.042, .014], [.044, .021], [.034, .028], [.036, .035], [.024, .043], [.02, .05]].map(p => new THREE.Vector2(...p)), 24), 0x10131b, null, null, 1, pivMan);
+  poe('fosco', new THREE.LatheGeometry([[.013, .045], [.018, .055], [.0205, .075], [.0185, .09], [.0215, .108], [.0195, .124], [.023, .142], [.027, .158], [.024, .17], [0, .174]].map(p => new THREE.Vector2(...p)), 24), 0x161b28, [0, 0, 0], [-.14, 0, 0], [1, 1, 1.25], pivMan);
+  poe('metal', bloco(.009, .03, .012, .004, .002), 0xb23428, [0, .128, -.05], [.2, 0, 0], 1, pivMan); poe('luz', esfera(.0046, 10), 0xff5a4a, [.011, .173, -.02], null, 1, pivMan); poe('metal', cil(.006, .007, .008, 12), ACO, [-.009, .176, -.026], null, 1, pivMan); poe('luz', esfera(.0032, 8), LEDC, [0, .166, .002], null, 1, pivMan);
+  const manete = new THREE.Group(), pivMan2 = new THREE.Group(); manete.add(pivMan2); manete.position.set(0, -.03, -.17); consoles[0].add(manete);
+  poe('fosco', bloco(.075, .2, .02, .02, .004), 0x0a0d16, [0, .003, -.17], [Math.PI / 2, 0, 0], 1, consoles[0]);
+  for (const s of [-1, 1]) { poe('metal', bloco(.007, .13, .02, .003, .0015), ACO, [s * .02, .07, 0], null, 1, pivMan2); poe('fosco', bloco(.036, .04, .05, .012, .006), 0x1a2030, [s * .02, .145, -.004], null, 1, pivMan2); poe('luz', new THREE.BoxGeometry(.03, .0022, .0022), s < 0 ? LEDC : LEDA, [s * .02, .1665, -.004], null, 1, pivMan2); }
+
+  // ---------- estrutura: paredes, chão, assento, arcos da canopy
+  const XS = .74, YS = -.31; // borda da cabine
+  for (const l of [-1, 1]) {
+    poe('fosco', loft((a, v) => [l * (XS - .15 * v * v), YS - v * .95, -.62 + a * 1.55], 20, 10), MARINHO);
+    poe('metal', cano([[l * XS * .9, YS - .02, -1.2], [l * XS, YS, -.62], [l * (XS + .012), YS, 0], [l * XS, YS, .55], [l * XS * .94, YS, .95]], .028, 48, 12), CASCO);
+    poe('luz', cano([[l * (XS - .03), YS - .02, -.45], [l * (XS - .027), YS - .018, 0], [l * (XS - .03), YS - .02, .5]], .0018, 30, 5), LEDC);
+    for (let i = 0; i < 4; i++) poe('fosco', bloco(.25, .2, .012, .02, .004), 0x222d4c, [l * (XS - .028), YS - .17, -.35 + i * .29], [0, l * Math.PI / 2, 0]);
+    // coluna do para-brisa e arco principal (meio), arco de trás
+    poe('metal', cano([[l * .62, YS - .02, -1.16], [l * .56, .06, -.96], [l * .43, .34, -.7], [l * .27, .53, -.46]], .021, 40, 12), CASCO);
+    poe('fosco', cano([[l * .6, YS - .02, -1.145], [l * .54, .06, -.945], [l * .415, .335, -.685], [l * .26, .52, -.45]], .0125, 40, 8), ESCURO);
+    poe('couro', loft((a, v) => [l * (.17 + .085 * Math.sin(a * Math.PI)), -.72 - v * .3 + .02 * Math.sin(a * 3), -.5 + a * .55], 8, 4), 0x14171f); // laterais do túnel das pernas
+    poe('metal', bloco(.11, .15, .015, .01), 0x39435a, [l * .14, -.92, -.6], [-.9, 0, 0]); // pedais
+  }
+  const arco = (z0, zt, yt, larg, r) => { const p = []; for (let i = 0; i <= 18; i++) { const a = Math.PI * i / 18, s = Math.sin(a); p.push([Math.cos(a) * larg, YS + (yt - YS) * Math.pow(s, .82), z0 + (zt - z0) * s]); } return cano(p, r, 72, 12); };
+  poe('metal', arco(-.36, -.44, .56, XS, .026), CASCO); poe('fosco', arco(-.345, -.425, .543, XS - .02, .016), ESCURO); poe('luz', arco(-.328, -.408, .528, XS - .034, .0014), 0x2b7f9c);
+  poe('metal', arco(.62, .56, .5, XS, .032), CASCO);
+  poe('metal', cano([[0, .56, -.44], [0, .6, 0], [0, .5, .56]], .017, 30, 10), CASCO);
+  poe('fosco', loft((a, v) => [(a - .5) * 1.5, -1.16 + .02 * Math.cos(a * 60), -.75 + v * 1.7], 24, 2), ESCURO); // chão
+  poe('fosco', loft((a, v) => [(a - .5) * 1.46, -1.16 + v * .56, -.62 - v * .02], 6, 2), ESCURO); // parede sob o painel
+  poe('fosco', bloco(1.46, 1, .06, .1), MARINHO, [0, -.68, .78]); poe('fosco', bloco(1.4, .7, .05, .1), ESCURO, [0, -.2, 1.1], [Math.PI / 2, 0, 0]);
+  for (const [w, h, d, p, r] of [[.44, .16, .5, [0, -.9, .02], [.06, 0, 0]], [.46, .86, .15, [0, -.52, .37], [-.12, 0, 0]], [.27, .2, .12, [0, .02, .37], [-.08, 0, 0]]]) poe('couro', bloco(w, h, d, .05, .025), COURO, p, r);
+  for (const l of [-1, 1]) { poe('couro', bloco(.09, .8, .2, .04, .025), 0x232733, [l * .22, -.52, .31], [-.12, 0, 0]); poe('fosco', bloco(.045, .62, .006, .004, .002), 0x9a5f18, [l * .1, -.46, .282], [-.12, 0, l * .05]); poe('metal', bloco(.055, .045, .012, .006), ACO, [l * .1, -.5, .272], [-.12, 0, 0]); }
+  // retrovisor e o pingente que balança
+  const mE = [0, .325, -.6]; poe('metal', cano([[0, .55, -.45], [0, .43, -.53], [0, .345, -.592]], .005, 14, 8), ACO); poe('fosco', bloco(.2, .052, .018, .02, .005), ESCURO, mE, [-.3, 0, 0]);
+  { const m = new THREE.Mesh(new THREE.PlaneGeometry(.184, .038), leve ? new THREE.MeshBasicMaterial({ color: 0x27406b }) : Reflexo.usar(new THREE.MeshStandardMaterial({ color: 0xcfe0ff, metalness: 1, roughness: .06 }), 1)); m.position.set(0, .3225, -.5905); m.rotation.x = .3; m.rotation.order = 'YXZ'; raiz.add(m); }
+  const charm = new THREE.Group(), pivCh = new THREE.Group(); charm.add(pivCh); charm.position.set(.07, .302, -.59); raiz.add(charm);
+  poe('luz', cil(.0006, .0006, .034, 5), 0x9aa8c8, [0, -.017, 0], null, 1, pivCh); poe('metal', bloco(.013, .021, .002, .003, .0006), 0xaab6d0, [0, -.044, 0], null, 1, pivCh); poe('luz', esfera(.0024, 8), LEDA, [0, -.058, 0], null, 1, pivCh);
+  // projetor do HUD em cima do painel
+  poe('fosco', bloco(.12, .07, .012, .015, .004), ESCURO, [0, topo(0) + .008, -.7], [Math.PI / 2, 0, 0]); poe('luz', bloco(.08, .035, .002, .01, .0006), 0x0d5a4c, [0, topo(0) + .015, -.7], [Math.PI / 2, 0, 0]);
+
+  // lá fora não há cópia: nariz, asas, luzes e chamas são os da própria nave do jogo (heroi.js), em escala 1:1
+  fechar();
+
+  // ---------- vidro da canopy (volta inteira) e HUD
+  const vU = { tV: { value: texV }, uK: { value: 0 }, uS: { value: V3(0, 1, 0) }, uSC: { value: new THREE.Color(1, 1, 1) }, uR: { value: .5 } };
+  const vidro = new THREE.Mesh(new THREE.SphereGeometry(1.42, 48, 32), new THREE.ShaderMaterial({ uniforms: vU, transparent: true, depthWrite: false, side: THREE.BackSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
+    vertexShader: 'varying vec3 vD;void main(){vD=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+    fragmentShader: `uniform sampler2D tV;uniform float uK,uR;uniform vec3 uS,uSC;varying vec3 vD;void main(){vec3 d=normalize(vD);float el=asin(clamp(d.y,-1.,1.)),az=atan(d.x,-d.z);
+vec4 c=texture2D(tV,vec2(.5+az/2.7925,clamp(.54+el/1.7453,.002,.998)))*uK;
+float ris=sin(az*2.6+el*5.2+.6),fx=smoothstep(.93,1.,ris)*.05+smoothstep(.975,1.,sin(az*2.6+el*5.2+1.2))*.035;c.rgb+=vec3(.75,.88,1.)*fx*uR*smoothstep(-.35,.3,el);gl_FragColor=c;}` })); vidro.renderOrder = 4; raiz.add(vidro);
+  const DH = 1.36, hud = new THREE.Mesh(new THREE.PlaneGeometry(2 * DH * TH_ * HA, 2 * DH * TH_), new THREE.MeshBasicMaterial({ map: texH, transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor })); hud.renderOrder = 5; raiz.add(hud);
+
+  function redimensionar() { cam.aspect = Math.max(.1, (window.visualViewport?.width || innerWidth) / (window.visualViewport?.height || innerHeight)); cam.updateProjectionMatrix(); }
+  addEventListener('resize', redimensionar); if (window.visualViewport) visualViewport.addEventListener('resize', redimensionar); redimensionar();
 
   // ---------- estado interno
-  const sunL = new THREE.Vector3(), qInv = new THREE.Quaternion(), qInvN = new THREE.Quaternion(), vt = new THREE.Vector3(), vt2 = new THREE.Vector3();
-  let sx = 0, sy = 0, rx = 0, ry = 0, kick = 0, kick2 = 0, psx = 0, psy = 0, pvx = 0, pvy = 0, chTh = 0, chW = 0, chTw = 0, chTwW = 0, hudX = 0, hudY = 0, stickX = 0, stickY = 0, thr = 0, glare = 0, glareX = 0, glareY = 0, gelo = 0, telaT = 0, pisca = 0;
+  const sunL = V3(), qInv = new THREE.Quaternion(), qInvN = new THREE.Quaternion(), vt = V3(), vt2 = V3(), vt3 = V3();
+  let vidroLimpo = false, sx = 0, sy = 0, rx = 0, ry = 0, kick = 0, kick2 = 0, psx = 0, pvx = 0, chTh = 0, chW = 0, chTw = 0, chTwW = 0, stickX = 0, stickY = 0, thr = 0, glare = 0, glareX = 0, glareY = 0, gelo = 0, telaT = 0;
   const radar = { tx: 0, ty: 0, tf: 1, ta: false, n: 0, r: Array.from({ length: 4 }, () => ({ x: 0, y: 0, f: 1, d: 0, cor: '#fff' })) };
 
   // ---------- VIDRO: gotas, flocos, riscos de velocidade ----------
@@ -277,7 +245,6 @@ const Cabine = (() => {
   function novaGota(r, x, y, mov) { const o = livre(gotas, gi++); o.on = 1; o.x = x === undefined ? Math.random() * GW : x; o.y = y === undefined ? GH * (.05 + Math.random() * .8) : y; o.r = r; o.age = 0; o.life = 2.5 + Math.random() * 3.5; o.mov = mov ? 1 : 0; o.vx = o.vy = 0; return o; }
   function novoRisco(x, y, ang, v, len, w, life, r, g, b, a) { const o = livre(riscos, ri++); o.on = 1; o.x = x; o.y = y; o.vx = Math.cos(ang) * v; o.vy = Math.sin(ang) * v; o.len = len; o.w = w; o.age = 0; o.life = life; o.r = r; o.g = g; o.b = b; o.a = a; }
 
-  function poligonoVidro(c, offX, offY) { c.beginPath(); AB.forEach((p, i) => { const x = (p[0] + 1) / 2 * GW + offX, y = (1 - p[1]) / 2 * GH + offY; i ? c.lineTo(x, y) : c.moveTo(x, y); }); c.closePath(); }
 
   function desenharVidro(dt, t, st) {
     const sp = st.hiper ? 1 : U.clamp(st.speed / 130, 0, 1), k = GH / 360, c = gv;
@@ -312,8 +279,7 @@ const Cabine = (() => {
     for (const o of riscos) { if (!o.on) continue; o.age += dt; if (o.age > o.life || o.x < -200 || o.x > GW + 200 || o.y < -200 || o.y > GH + 200) { o.on = 0; continue; } const ac = 1 + 2.2 * dt; o.vx *= ac; o.vy *= ac; o.x += o.vx * dt; o.y += o.vy * dt; }
     // --- desenho
     c.clearRect(0, 0, GW, GH);
-    const offX = sx * GW * .5, offY = -sy * GH * .5;
-    c.save(); poligonoVidro(c, offX, offY); c.clip();
+    c.save();
     if (gelo > .01) { if (!geloCv) geloCv = criaGelo(); c.globalAlpha = Math.min(1, gelo * 1.1); c.drawImage(geloCv, 0, 0, GW, GH); c.globalAlpha = 1; }
     c.lineCap = 'round';
     for (const o of gotas) { // rastros d'água
@@ -364,7 +330,7 @@ const Cabine = (() => {
   // Indicador do próximo anel: colchetes sobre o anel quando ele está na janela; seta presa na borda da janela quando está fora.
   function desenharAnel(st, t, c, w, h, un, s, corHud) {
     if (!st.anelOk) return;
-    const vb = L.dashTop + L.bulge + .07, vt0 = .9, vcen = (vt0 + vb) / 2, cxw = w / 2, cyw = (1 - vcen) / 2 * h, rxw = w / 2 * .8, ryw = (vt0 - vb) / 2 * (h / 2) * .92;
+    const vb = L.dashTop + L.bulge + .07, vt0 = .62, vcen = (vt0 + vb) / 2, cxw = w / 2, cyw = (1 - vcen) / 2 * h, rxw = w / 2 * .8, ryw = (vt0 - vb) / 2 * (h / 2) * .92;
     let sx = st.anelSx, sy = st.anelSy; if (st.anelAtras) { sx = -sx; sy = -sy; }
     const px = (sx * .5 + .5) * w, py = (-sy * .5 + .5) * h, dx = (px - cxw) / rxw, dy = (py - cyw) / ryw, cr = st.anelCor || '#ffd740';
     const dist = Math.round(st.anelDist) + ' m'; c.strokeStyle = c.fillStyle = cr; c.shadowColor = nivel === 0 ? cr : 'transparent';
@@ -391,19 +357,19 @@ const Cabine = (() => {
     const dH = U.clamp(t - hudT, 0, .1); hudT = t;
     if (typeof st.vel === 'number') { velD += (st.vel - velD) * Math.min(1, 7 * dH); if (Math.abs(st.vel - velD) < .6) velD = st.vel; } else velD = 0;
     altD += (st.alt - altD) * Math.min(1, 7 * dH); if (Math.abs(st.alt - altD) < .6 || Math.abs(st.alt - altD) > 5e4) altD = st.alt;
-    const op = (1 - .55 * U.clamp(glare * 1.3, 0, 1)).toFixed(2); if (op !== hudOp) { hudOp = op; cvHud.style.opacity = op; }
+    const op = (1 - .55 * U.clamp(glare * 1.3, 0, 1)).toFixed(2); if (op !== hudOp) { hudOp = op; hud.material.color.setScalar(+op); hud.material.opacity = +op; }
     // reflexo fraquinho das duas telas no vidro (só à noite e no espaço: de dia o céu claro apaga)
     const rf = .07 * (1 - U.clamp(st.dia * 1.6, 0, 1));
     if (rf > .005) { c.save(); c.globalAlpha = rf; c.fillStyle = '#5fe0ff'; const rw = w * .13, rh = h * .06, ry0 = h * .575;
       for (const lx of [-1, 1]) { const x0 = w / 2 + lx * w * .135 - rw / 2; c.beginPath(); c.rect(x0, ry0, rw, rh); c.fill(); c.globalAlpha = rf * .6; c.fillRect(x0 + rw * .1, ry0 + rh * 1.15, rw * .8, rh * .12); c.globalAlpha = rf; }
       c.restore(); }
-    const cx = w / 2, cy = h / 2, un = Math.min(w, h * 1.35) / 100; // "unidade" proporcional ao tamanho da tela
-    const cor = st.calor > .45 ? '#ffb060' : VERDE;
-    if (nivel === 0) { c.shadowColor = st.dia > .4 ? 'rgba(0,25,40,.9)' : cor; c.shadowBlur = (st.dia > .4 ? 3 : 5) * s; } else c.shadowBlur = 0; c.strokeStyle = cor; c.fillStyle = cor; c.lineWidth = Math.max(1.6 * s, un * (nivel ? .24 : .2)); c.lineCap = 'round'; c.textBaseline = 'middle';
-    const tanV = Math.tan(st.fov * Math.PI / 360);
+    const cx = w / 2, cy = h / 2, un = Math.min(w, h * 1.35) / 76; // "unidade" proporcional ao tamanho da tela
+    const cor = st.calor > .45 ? '#ffb060' : st.dia > .4 && !st.noEspaco ? '#3dffb8' : VERDE;
+    if (nivel === 0) { c.shadowColor = st.dia > .4 ? 'rgba(0,22,38,1)' : cor; c.shadowBlur = (st.dia > .4 ? 6 : 6) * s; } else c.shadowBlur = 0; c.strokeStyle = cor; c.fillStyle = cor; c.lineWidth = Math.max(1.6 * s, un * .26); c.lineCap = 'round'; c.textBaseline = 'middle';
+    const tanV = TH_;
     // escada de arfagem e horizonte (só perto de um mundo, onde "para cima" existe)
     if (st.perto && !st.hiper) {
-      vt.set(1, 0, 0).applyQuaternion(st.camQ); vt2.set(0, 1, 0).applyQuaternion(st.camQ);
+      vt.set(1, 0, 0).applyQuaternion(st.cabQ); vt2.set(0, 1, 0).applyQuaternion(st.cabQ);
       const rxs = st.radial.dot(vt), rys = st.radial.dot(vt2), pit = Math.asin(U.clamp(st.nose.dot(st.radial), -1, 1)), ang = Math.atan2(-rxs, rys);
       const yDe = p => -(h / 2) * Math.tan(p - pit) / tanV;
       c.save(); c.translate(cx, cy); c.rotate(-ang);
@@ -431,12 +397,13 @@ const Cabine = (() => {
       c.font = fnt(un * 1.3, 600); c.globalAlpha = .75; c.fillText(rot, x0, cy - by - un * 1.1); c.globalAlpha = 1;
     }
     // faixa superior: modo e avisos
+    { const y0 = h * .15; c.textAlign = 'center'; c.font = fnt(un * 2.7, 800, true); if (st.timer < 8) c.fillStyle = Math.sin(t * 12) > -.3 ? VERM : cor; c.fillText('⏱ ' + Math.ceil(st.timer) + 's', cx, y0); c.fillStyle = cor; c.font = fnt(un * 1.7, 700, true); c.globalAlpha = .9; c.textAlign = 'right'; c.fillText('ANÉIS ' + st.pontos, cx - un * 7, y0); for (let i = 0; i < st.seqN; i++) { c.beginPath(); c.arc(cx + (i - (st.seqN - 1) / 2) * un * 2, y0 + un * 2.7, un * .5, 0, 7); if (i < st.seq) c.fill(); else c.stroke(); } c.textAlign = 'left'; c.fillText(String(st.local || '').toUpperCase(), cx + un * 7, y0); c.globalAlpha = 1; }
     let msg = '', aviso = false;
     if (st.calor > .45) { msg = 'REENTRADA · CASCO ' + Math.round(20 + st.calor * 2600) + '°C'; aviso = true; }
     else if (st.sunHeat > .3) { msg = 'CALOR SOLAR'; aviso = true; }
-    else if (st.hiper) msg = 'DOBRA ESPACIAL';
+    else if (st.dobRot) { msg = st.dobRot; if (st.dobF < 1) { msg += ' · ' + Math.round(st.dobF * 100) + '%'; c.fillRect(cx - un * 9, h * .15 + un * 6.6, un * 18 * st.dobF, un * .45); c.globalAlpha = .4; c.strokeRect(cx - un * 9, h * .15 + un * 6.6, un * 18, un * .45); c.globalAlpha = 1; } }
     else if (st.autoPilot) msg = st.autoTravel ? 'PILOTO AUTO · ROTA ATÉ O ALVO' : 'PILOTO AUTO · SEGUINDO ANÉIS';
-    if (msg) { c.font = fnt(un * 1.9, 700); c.textAlign = 'center'; if (!aviso || Math.sin(t * 9) > -.3) c.fillText(msg, cx, un * 9 + (st.fp_topo || 0)); }
+    if (msg) { c.font = fnt(un * 1.9, 700); c.textAlign = 'center'; if (!aviso || Math.sin(t * 9) > -.3) c.fillText(msg, cx, h * .15 + un * 5.4); }
     if (st.perto && st.alt < 140 && st.vs < -10 && !st.pousado) { c.fillStyle = c.strokeStyle = VERM; c.shadowColor = VERM; if (Math.sin(t * 14) > -.2) { c.font = fnt(un * 4.2, 800); c.textAlign = 'center'; c.fillText('PUXE ↑ PUXE ↑', cx, cy + un * 14); } }
     desenharAnel(st, t, c, w, h, un, s, cor);
     if (st.radio) desenharRadio(c, w, h, un, st.radio, t);
@@ -465,7 +432,7 @@ const Cabine = (() => {
   const barra = (c, x, y, w, h, f, cor) => { c.fillStyle = 'rgba(255,255,255,.14)'; c.fillRect(x, y, w, h); c.fillStyle = cor; c.fillRect(x, y, w * U.clamp(f, 0, 1), h); };
   const fundos = {};
   function fundoTela(c, cor, T) { // fundo com grade: pintado uma vez por cor e reaproveitado
-    const key = cor + T.w; let f = fundos[key];
+    const key = cor + T.w + 'x' + T.h; let f = fundos[key];
     if (!f) { f = fundos[key] = mk2d(T.w, T.h); const g2 = f.getContext('2d'); g2.scale(T.w / 384, T.h / 288);
       const g = g2.createLinearGradient(0, 0, 0, 288); g.addColorStop(0, '#071a2c'); g.addColorStop(1, '#030a14'); g2.fillStyle = g; g2.fillRect(0, 0, 384, 288);
       g2.strokeStyle = 'rgba(68,221,255,.06)'; g2.lineWidth = 1; g2.beginPath(); for (let x = 0; x < 384; x += 24) { g2.moveTo(x, 0); g2.lineTo(x, 288); } for (let y = 0; y < 288; y += 24) { g2.moveTo(0, y); g2.lineTo(384, y); } g2.stroke();
@@ -555,80 +522,101 @@ const Cabine = (() => {
     }
   }
 
+  function desenharSis(st, t) { // tela de baixo: pontos, relógio e rádio
+    const T = telaSis, c = T.ctx, w = 384, h = 144; c.setTransform(1, 0, 0, 1, 0, 0); fundoTela(c, CIANO, T); c.setTransform(T.w / w, 0, 0, T.h / h, 0, 0); c.textBaseline = 'alphabetic';
+    const b = st.timer < 8 ? VERM : '#eaf9ff'; for (const [x, r, v, cor] of [[70, 'ANÉIS', st.pontos, '#ffd740'], [192, 'TEMPO', Math.ceil(st.timer) + 's', b], [314, 'GELO', Math.round(gelo * 100) + '%', '#8fe9ff']]) { c.textAlign = 'center'; c.font = fnt(14, 700); c.fillStyle = '#7fb4d6'; c.fillText(r, x, 30); c.font = fnt(34, 800, true); c.fillStyle = cor; c.fillText(String(v), x, 68, 116); }
+    const r = st.radio; c.font = fnt(17, 700, true); c.fillStyle = r && r.on ? VERDE : '#5b7596'; c.fillText(r && r.on ? '♪ ' + r.txt + (r.trava > .6 ? ' · ' + r.nome.toUpperCase() : ' · SEM SINAL') : 'RÁDIO DESLIGADO · F', w / 2, 116, w - 30); T.tex.needsUpdate = true;
+  }
+
   // ---------- quadro a quadro ----------
   const ldir = (alvo, pos, qN, o) => { vt.copy(alvo).sub(pos); const d = vt.length(); if (d < 1e-3) return false; vt.multiplyScalar(1 / d).applyQuaternion(qN); o.x = vt.x; o.y = vt.y; o.f = -vt.z; o.d = d; return true; };
-  const tmpO = { x: 0, y: 0, f: 1 };
+  const tmpO = { x: 0, y: 0, f: 1 }, PESC = V3(0, -.11, .1); // o pescoço fica abaixo e atrás dos olhos: ao virar a cabeça, os olhos andam e a cabine ganha paralaxe
+  const olho = (q, out) => out.copy(PESC).negate().applyQuaternion(q).add(PESC);
+  // st.cabQ: orientação da cabine no mundo · st.cabecaQ: cabeça em relação à cabine · st.fov: campo de visão do jogo
   function atualizar(dt, t, st) {
     if (!ativo) return;
-    tempo += dt; boot = Math.min(1, boot + dt * 1.6); pisca += dt;
-    // balanço da cabeça (inércia), tremor de reentrada e batidas
-    const aS = Math.min(1, 6 * dt);
-    sx += (-U.clamp(st.ctlYaw, -2, 2) * .006 - U.clamp(st.lagYaw || 0, -.3, .3) * .55 - sx) * aS; sy += (U.clamp(st.ctlPitch, -2, 2) * .005 + U.clamp(st.lagPitch || 0, -.3, .3) * .55 - sy) * aS;
-    const q = Math.max(st.calor, st.sunHeat * .5), tb = st.turb || 0, trem = Math.min(.035, q * q * .012 + tb * tb * .012 + (st.boost ? .0012 : 0) + (st.hiper ? .003 : U.clamp(st.speed, 0, 220) * 1e-5) + kick + kick2 * .01);
+    tempo += dt; boot = Math.min(1, boot + dt * 1.6);
+    const aS = Math.min(1, 6 * dt); // inércia do corpo, tremor de reentrada e batidas
+    sx += (-U.clamp(st.ctlYaw, -2, 2) * .006 - U.clamp(st.lagYaw || 0, -.3, .3) * .1 - sx) * aS; sy += (U.clamp(st.ctlPitch, -2, 2) * .005 + U.clamp(st.lagPitch || 0, -.3, .3) * .08 - sy) * aS;
+    const q = Math.max(st.calor, st.sunHeat * .5), tb = st.turb || 0, trem = Math.min(.02, q * q * .006 + tb * tb * .007 + (st.boost ? .0006 : 0) + (st.hiper ? .0014 : U.clamp(st.speed, 0, 220) * 5e-6) + kick * .6 + kick2 * .006);
     kick *= Math.exp(-7 * dt); kick2 *= Math.exp(-4.5 * dt);
     rx = (Math.sin(tempo * 61) + .6 * Math.sin(tempo * 37 + 1)) * trem; ry = (Math.sin(tempo * 53 + 2) + .6 * Math.sin(tempo * 29)) * trem;
-    raiz.position.set((sx + rx) * D * TV * asp, (sy + ry) * D * TV, 0); raiz.rotation.z = (st.bank || 0) * -.04 + Math.sin(tempo * 47) * q * .004;
+    raiz.position.set(sx + rx, sy + ry, 0); raiz.rotation.z = Math.sin(tempo * 47) * q * .003;
+    cam.quaternion.copy(st.cabecaQ); olho(st.cabecaQ, cam.position);
+    if (Math.abs(cam.fov - st.fov) > .01) { cam.fov = st.fov; cam.updateProjectionMatrix(); }
+    hud.position.copy(cam.position).sub(raiz.position); hud.position.z -= DH; // HUD "no infinito": segue o olho, não a cabeça
+    mostrarManche(st.man, dt);
     // comandos animados
     stickX += (U.clamp(st.ctlYaw / 1.2, -1, 1) - stickX) * Math.min(1, 9 * dt); stickY += (U.clamp(st.ctlPitch / 1.0, -1, 1) - stickY) * Math.min(1, 9 * dt);
     const jf = tb * .04 + kick2 * .12, jx = Math.sin(tempo * 38) * jf + Math.sin(tempo * 23 + 1) * jf * .6, jy = Math.sin(tempo * 41 + 2) * jf + Math.sin(tempo * 29) * jf * .5;
     pivMan.rotation.z = stickX * .32 + jx; pivMan.rotation.x = stickY * .34 + jy;
     const thrA = st.hiper ? 1 : st.boost ? .8 : .22 + .3 * U.clamp(st.speed / 180, 0, 1); thr += (thrA - thr) * Math.min(1, 5 * dt);
-    pivMan2.rotation.x = .55 - thr * 1.15 + Math.sin(tempo * 33 + 3) * (tb * .02 + kick2 * .05); pivMan2.rotation.z = Math.sin(tempo * 27) * (tb * .015 + kick2 * .04);
-    { // telas e lâmpadas "soltas": vibram um pouco em relação ao resto do painel
-      const jA = (tb * .8 + kick2 * 2.2 + (st.boost ? .08 : 0)) * .0016 * D * TV; let i = 0;
-      for (const T of [telaNav, telaVoo, lampE, lampD]) { const b = T.mesh.userData.b; if (b) T.mesh.position.set(b.x + Math.sin(tempo * 27 + i * 1.7) * jA * asp, b.y + Math.sin(tempo * 33 + i * 2.3) * jA, b.z); i++; }
-    }
+    pivMan2.rotation.x = .55 - thr * 1.15 + Math.sin(tempo * 33 + 3) * (tb * .02 + kick2 * .05);
+    for (let i = 0; i < 4; i++) { const P = ponteiros[i], v = [thr, 1 - U.clamp(st.carga > 0 ? st.carga : st.hiper ? .7 : .15, 0, 1) * .6, U.clamp(1 - st.alt / 3000, .04, 1), st.hiper ? 1 : U.clamp(st.carga, 0, 1)][i]; P.v += (v - P.v) * Math.min(1, 4 * dt); P.pv.rotation.z = Math.PI * (.75 - 1.5 * P.v) + Math.sin(tempo * 43 + i) * (.006 + tb * .05); }
+    { const r = st.radio, a = r && r.lfMax > r.lfMin ? (r.lf - r.lfMin) / (r.lfMax - r.lfMin) : 0; giros[0].rotation.z = 2.4 - a * 4.8; giros[1].rotation.z += ((r && r.on ? -.9 : 2.4) - giros[1].rotation.z) * Math.min(1, 6 * dt); }
+    { const jA = (tb * .8 + kick2 * 2.2 + (st.boost ? .08 : 0)) * .0006; let i = 0; // telas "soltas" vibram um pouco
+      for (const T of telas) { T.mesh.position.set(T.b.x + Math.sin(tempo * 27 + i * 1.7) * jA, T.b.y + Math.sin(tempo * 33 + i * 2.3) * jA, T.b.z); i++; } }
     { // pingente: pêndulo amortecido, excitado pelo movimento lateral da cabine, solavancos e turbulência
       const vx = (sx - psx) / Math.max(dt, 1e-3), ax = U.clamp((vx - pvx) / Math.max(dt, 1e-3), -60, 60); psx = sx; pvx = vx;
-      const gk = 26 + (st.perto ? 30 : 0), eq = -raiz.rotation.z * (st.perto ? 1 : .3);
-      chW += (-gk * (chTh - eq) - 1.5 * chW - ax * 2.2 + Math.sin(tempo * 7.3) * tb * 9 + (Math.random() - .5) * kick2 * 60) * dt; chTh = U.clamp(chTh + chW * dt, -.9, .9);
+      const gk = 26 + (st.perto ? 30 : 0);
+      chW += (-gk * chTh - 1.5 * chW - ax * 2.2 - U.clamp(st.ctlYaw, -2, 2) * 3 + Math.sin(tempo * 7.3) * tb * 9 + (Math.random() - .5) * kick2 * 60) * dt; chTh = U.clamp(chTh + chW * dt, -.9, .9);
       chTwW += (-9 * chTw - .7 * chTwW + Math.sin(tempo * 5.1 + 2) * tb * 14 + (Math.random() - .5) * kick2 * 90) * dt; chTw = U.clamp(chTw + chTwW * dt, -1.4, 1.4);
       pivCh.rotation.z = chTh; pivCh.rotation.y = chTw;
     }
-    { const hx = (rx + Math.sin(tempo * 31) * tb * .003) * W / 2, hy = (ry + Math.sin(tempo * 37 + 1) * tb * .003) * H / 2; if (Math.abs(hx - hudX) > .15 || Math.abs(hy - hudY) > .15) { hudX = hx; hudY = hy; cvHud.style.transform = 'translate(' + hx.toFixed(1) + 'px,' + (-hy).toFixed(1) + 'px)'; } }
-    // Sol: direção na câmera, oclusão por planetas, brilho no vidro
+    // Sol: direção vista da cabine, oclusão por planetas, brilho no vidro quando a cabeça aponta para ele
     vt2.copy(Espaco.solPos).sub(st.camPos); const dSol = vt2.length(); vt2.multiplyScalar(1 / dSol);
     let oculto = false;
     for (const b of st.corpos) { vt.copy(b.mesh.position).sub(st.camPos); const tca = vt.dot(vt2); if (tca > 0 && vt.lengthSq() - tca * tca < b.R * b.R * .98) { oculto = true; break; } }
-    qInv.copy(st.camQ).conjugate(); sunL.copy(vt2).applyQuaternion(qInv);
+    qInv.copy(st.cabQ).conjugate(); sunL.copy(vt2).applyQuaternion(qInv);
+    const az = Math.atan2(sunL.x, -sunL.z), el = Math.asin(U.clamp(sunL.y, -1, 1)), cosA = vt3.set(0, 0, -1).applyQuaternion(cam.quaternion).dot(sunL);
     let alvoG = 0;
-    if (!oculto && sunL.z < 0) {
-      const cosA = -sunL.z, tgv = TV * (st.fov ? Math.tan(st.fov * Math.PI / 360) / TV : 1), px = sunL.x / -sunL.z / (tgv * asp), py = sunL.y / -sunL.z / tgv;
-      alvoG = U.suave(.34, .985, cosA) * U.clamp(1.25 - dSol / 1.4e6, .4, 1) * (st.dia > 0 || st.noEspaco ? 1 : .6);
-      glareX += (U.clamp(px, -1.6, 1.6) - glareX) * Math.min(1, 12 * dt); glareY += (U.clamp(py, -1.6, 1.6) - glareY) * Math.min(1, 12 * dt);
-    }
+    if (!oculto && Math.abs(az) < 1.396) { alvoG = U.suave(.34, .985, cosA) * U.clamp(1.25 - dSol / 1.4e6, .4, 1) * (st.dia > 0 || st.noEspaco ? 1 : .6); glareX = az / 1.396; glareY = el / .8727 + .08; }
     glare += (alvoG - glare) * Math.min(1, 6 * dt);
-    luzSol.position.copy(sunL).multiplyScalar(5); luzSol.intensity = (oculto ? .08 : .25 + .9 * U.clamp(glare * 1.2 + st.dia * .8, 0, 1));
-    luzAmb.intensity = (.28 + .5 * U.clamp(st.dia, 0, 1) + st.raio * 1.2) * boot; luzFogo.intensity = (q * (1.6 + .8 * Math.sin(t * 31))) * 1.4;
-    luzFogo.color.setHex(st.sunHeat > st.calor ? 0xffe0a0 : 0xff6a20);
-    { // COR da luz da cabine: azul frio à noite → branca quente de dia, laranja no amanhecer/pôr do sol, e um toque do alerta
-      const dd = U.clamp(st.dia, 0, 1), poente = Math.max(0, 1 - Math.abs(dd - .3) / .22); // 1 perto de dia≈0,3 (transição)
-      luzAmb.color.copy(cAmbNoite).lerp(cAmbDia, U.suave(.05, .7, dd)).lerp(cAmbPoente, poente * .55);
-      if (st.alNivel > 0) luzAmb.color.lerp(st.alNivel > 1 ? cAmbAlV : cAmbAlA, (st.alNivel > 1 ? (Math.sin(t * 9) > -.2 ? .4 : .1) : .22));
-      luzAmb.intensity += .1 * (1 - dd) * boot; // à noite a cabine nunca fica no breu: um fundo azul suave
-      luzSol.color.setHex(0xfff0dc).lerp(cAmbPoente, poente * .5);
+    const dd = U.clamp(st.dia, 0, 1), poente = Math.max(0, 1 - Math.abs(dd - .3) / .22), ceu = st.noEspaco ? 0 : dd;
+    luzSol.target.position.set(0, -.2, -.1); luzSol.position.copy(sunL).multiplyScalar(4).add(luzSol.target.position); luzSol.intensity = oculto ? .02 : (st.noEspaco ? 1.35 : .1 + 1.25 * dd) * (1 - .7 * U.clamp(st.chuva, 0, 1));
+    luzSol.color.setHex(0xfff0dc).lerp(cAmbPoente, st.noEspaco ? 0 : poente * .6);
+    vt3.set(0, 1, 0); if (st.perto) vt3.copy(st.radial).applyQuaternion(qInv); luzCeu.position.copy(vt3); // o céu ilumina por cima; o chão devolve um pouco por baixo
+    luzCeu.color.copy(cAmbNoite).lerp(cAmbDia, U.suave(.05, .7, ceu)).lerp(cAmbPoente, st.noEspaco ? 0 : poente * .5);
+    luzCeu.intensity = (.22 + .62 * ceu + st.raio * 1.6) * boot;
+    if (st.alNivel > 0) luzCeu.color.lerp(st.alNivel > 1 ? cAmbAlV : cAmbAlA, (st.alNivel > 1 ? (Math.sin(t * 9) > -.2 ? .5 : .1) : .25));
+    luzTela.intensity = (.55 - .35 * ceu) * boot; luzTela.color.set(st.hiper ? AMBAR : '#4fd0ff'); luzFogo.intensity = q * (2.2 + 1.1 * Math.sin(t * 31)); luzFogo.color.setHex(st.sunHeat > st.calor ? 0xffe0a0 : 0xff6a20);
+    mats.luz.color.setScalar((.75 + .45 * (1 - ceu)) * boot); vU.uR.value = .25 + .75 * Math.max(ceu, glare);
+    for (const T of telas) T.mat.color.setScalar(boot * boot * (.86 + .14 * (1 - ceu))); // telas um pouco mais vivas à noite
+    for (const P of ponteiros) P.f.material.color.setScalar(boot * .85);
+    // holograma: gira o mundo para a nave ficar sempre em cima, com o nariz no rumo certo
+    holo.visible = !leve || nivel < 2; if (holo.visible) {
+      hU.uT.value = t % 1000; hU.uC.value.set(st.hiper ? AMBAR : CIANO); if (!st.hiper && st.mundoCor) hU.uC.value.lerp(cT.set(st.mundoCor), .55); hU.uA.value = boot * (.85 + .15 * Math.sin(t * 13) * Math.sin(t * 3.1)) * (1 + .5 * (1 - ceu));
+      if (st.mundoQ) { giraG.quaternion.copy(qInv).multiply(st.mundoQ); } vt3.copy(st.radial).applyQuaternion(qInv); const k = .056 * (1 + U.clamp(Math.log10(1 + st.alt / 300) * .16, .06, .5)); naveH.position.copy(vt3).multiplyScalar(k); aroH.rotation.z = t * .3;
     }
-    const tint = U.clamp(.42 + .58 * st.dia + st.raio * .5 + glare * .1, .38, 1);
-    frameMat.color.setRGB(tint + q * .35, tint * (1 - q * .12) + q * .1, tint * (1 - q * .45) + q * .02);
-    for (const T of [telaNav, telaVoo, lampE, lampD]) T.mat.color.setScalar(boot * boot * (.86 + .14 * (1 - U.clamp(st.dia, 0, 1)))); // telas um pouco mais vivas à noite
-    // radar (alvo e próximo anel no referencial da nave)
+    // radar (alvo e próximos anéis no referencial da nave) e posição do próximo anel no HUD
     qInvN.copy(st.q).conjugate(); radar.ta = !!(st.alvoPos && ldir(st.alvoPos, st.pos, qInvN, tmpO)); if (radar.ta) { radar.tx = tmpO.x; radar.ty = tmpO.y; radar.tf = tmpO.f; }
     radar.n = 0; const an = st.aneis || []; for (let i = 0; i < an.length && radar.n < 4; i++) { if (!ldir(an[i].p, st.pos, qInvN, tmpO)) continue; const o = radar.r[radar.n++]; o.x = tmpO.x; o.y = tmpO.y; o.f = tmpO.f; o.d = tmpO.d; o.cor = st.anelCSS[an[i].ci] || '#ffd740'; }
-    // desempenho: se a cabine deixar o jogo lento, vai ficando mais leve (HUD/vidro com menos quadros, telas mais espaçadas)
+    if (st.anelOk && an[0]) { vt.copy(an[0].p).sub(st.camPos).applyQuaternion(qInv); const z = Math.max(.001, Math.abs(vt.z)), s = vt.z > 0 ? -1 : 1; st.anelAtras = vt.z > 0; st.anelSx = s * vt.x / z / (TH_ * HA); st.anelSy = s * vt.y / z / TH_; }
+    // desempenho: se a cabine deixar o jogo lento, vai ficando mais leve
     perfDt += (Math.min(dt, .2) - perfDt) * .05; perfT += dt;
-    if (perfT > 3) { perfT = 0; if (perfDt > .036 && nivel < 2) { nivel++; gs = nivel > 1 ? .22 : gs; GW = Math.round(W * gs); GH = Math.round(H * gs); cvVidro.width = GW; cvVidro.height = GH; vidroLimpo = false; lampSig = ''; } }
+    if (perfT > 3) { perfT = 0; if (perfDt > .036 && nivel < 2) { nivel++; luzSol.castShadow = false; lampSig = ''; } }
     const cad = [1, 2, 3][nivel], telaCad = [.08, .14, .3][nivel]; frameN++; accV += dt;
-    telaT -= dt; if (telaT <= 0) { telaT = telaCad; desenharNav(st, t); desenharVoo(st, t); desenharLampadas(st, t); }
-    if (nivel < 2 || frameN % 2 === 0) desenharHud(st, t);
-    if (frameN % cad === 0) { desenharVidro(accV, t, st); accV = 0; const vis = vidroLimpo ? 'none' : 'block'; if (cvVidro.style.display !== vis) cvVidro.style.display = vis; }
+    telaT -= dt; if (telaT <= 0) { telaT = telaCad; desenharNav(st, t); desenharVoo(st, t); desenharSis(st, t); desenharLampadas(st, t); }
+    if (frameN % (nivel + 1) === 0) { desenharHud(st, t); texH.needsUpdate = true; }
+    if (frameN % cad === 0) { const antes = vidroLimpo; desenharVidro(accV, t, st); accV = 0; vU.uK.value = vidroLimpo ? 0 : 1; if (!vidroLimpo || !antes) texV.needsUpdate = true; }
+  }
+  // manche do toque: desenhado aqui (e não em HTML) para não refazer a página por cima do jogo a cada quadro
+  const mancheT = new THREE.Group(), mtAro = new THREE.MeshBasicMaterial({ color: CIANO, transparent: true, opacity: 0, depthTest: false, depthWrite: false, fog: false }), mtBola = mtAro.clone();
+  const bolaT = new THREE.Mesh(new THREE.CircleGeometry(.4, 32), mtBola), aroT = new THREE.Mesh(new THREE.RingGeometry(.965, 1, 56), mtAro);
+  { const l = [0, 1, 2, 3].map(i => { const g = new THREE.CircleGeometry(.07, 3); g.translate(.84, 0, 0); g.rotateZ(i * Math.PI / 2); return new THREE.Mesh(g, mtAro); }); mancheT.add(aroT, bolaT, ...l); mancheT.traverse(o => { o.renderOrder = 99; o.frustumCulled = false; }); mancheT.visible = false; cam.add(mancheT); cena.add(cam); }
+  function mostrarManche(m, dt) {
+    mancheT.visible = !!m; if (!m) return;
+    const W = innerWidth, H = innerHeight, h = Math.tan(cam.fov * Math.PI / 360) * .5, u = 2 * h / H, X = m.on ? m.px : W * .5 - Math.min(W * .28, H * .62), Y = m.on ? m.py : H * (W < H ? .74 : .6);
+    mancheT.position.set((X - W / 2) * u, (H / 2 - Y) * u, -.5); mancheT.scale.setScalar(m.R * u); bolaT.position.set(m.x, -m.y, 0);
+    const k = Math.min(1, 10 * dt); mtAro.opacity += ((m.on ? .75 : m.toque ? .1 : .24) - mtAro.opacity) * k; mtBola.opacity += ((m.on ? .5 : m.toque ? .04 : .1) - mtBola.opacity) * k;
   }
   function desenhar() {
     if (!ativo) return;
     ren.autoClear = false; ren.clearDepth(); ren.render(cena, cam); ren.autoClear = true;
   }
   function ligar(on) {
-    on = !!on; if (on === ativo) return; ativo = on; cvHud.style.display = on ? 'block' : 'none'; cvVidro.style.display = 'none';
-    if (on) { boot = 0; telaT = 0; vidroLimpo = false; lampSig = ''; perfDt = .016; perfT = 0; redimensionar(); } else { gv.clearRect(0, 0, GW, GH); gh.clearRect(0, 0, cvHud.width, cvHud.height); }
+    on = !!on; if (on === ativo) return; ativo = on;
+    if (on) { boot = 0; telaT = 0; vidroLimpo = false; lampSig = ''; perfDt = .016; perfT = 0; redimensionar(); } else { gv.clearRect(0, 0, GW, GH); gh.setTransform(1, 0, 0, 1, 0, 0); gh.clearRect(0, 0, cvHud.width, cvHud.height); }
   }
-  return { ligar, atualizar, desenhar, redimensionar, tremer: a => { kick = Math.min(.03, kick + a * .012); }, sacudir: a => { kick2 = Math.min(1.5, kick2 + a); }, ativo: () => ativo };
+  return { ligar, olho, atualizar, desenhar, redimensionar, cena, cam, tremer: a => { kick = Math.min(.03, kick + a * .012); }, sacudir: a => { kick2 = Math.min(1.5, kick2 + a); }, ativo: () => ativo };
 })();
