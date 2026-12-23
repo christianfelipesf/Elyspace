@@ -6,7 +6,7 @@
 
 Você é mapeador da ABSOCORP. O contrato é curto: voar até um mundo, ficar por perto, atravessar os anéis, seguir para o próximo.
 
-A ABSOCORP faz mapas. Os mundos ainda não mapeados chegam ao painel com o nome embaralhado, porque "o dado ainda não foi tratado". Perto deles o radar para. A empresa diz que é interferência e que basta continuar voando: quando você entra na atmosfera, o nome aparece e o radar volta. Os portais também só chegam onde alguém já esteve.
+A ABSOCORP faz mapas. Os mundos ainda não mapeados chegam ao painel em cinza, porque "o dado ainda não foi tratado". Perto deles o radar para. A empresa diz que é interferência e que basta continuar voando: quando você entra na atmosfera, a cor aparece e o radar volta. Os portais também só chegam onde alguém já esteve.
 
 Não há prazo nem chefe. O céu é bonito. O treinamento insiste em uma única coisa: **voe tranquilo**.
 
@@ -33,15 +33,13 @@ As quatro anunciam vagas para mapeador. As quatro usam o mesmo contrato, com o m
 
 Cada piloto é o que sobrou de um mapeador da ABSOCORP, depois que a coleta dele terminou. O modelo aprendeu a voar como ele e continua voando, agora com outra cor na fuselagem. A curiosidade também foi copiada, porque melhorava os resultados. A concorrência também foi inventada: com rivais por perto, você voa melhor.
 
-## Os nomes embaralhados
+## Os nomes em cinza
 
 Não existe interferência.
 
-Os mundos já foram mapeados. Todos, muitas vezes. Quando um mapeador termina, a ABSOCORP embaralha os nomes de novo e chama o próximo, porque precisa ver outra pessoa descobrindo tudo pela primeira vez.
+Os mundos já foram mapeados. Todos, muitas vezes. Quando um mapeador termina, a ABSOCORP apaga as cores do mapa e chama o próximo, porque precisa ver outra pessoa descobrindo tudo pela primeira vez.
 
 O radar é desligado de propósito, para que você escolha sozinho para onde ir. É a parte mais valiosa do dado.
-
-Às vezes, por um instante, um nome embaralhado no radar não é um nome. Alguém que passou por ali antes conseguiu deixar um recado.
 
 - `VOLTE`
 - `DE NOVO?`

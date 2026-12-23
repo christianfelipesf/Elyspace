@@ -17,7 +17,7 @@ const Boosts = (() => {
   let contaX2 = 0, escudo = false, bannerT = null;
   function tem(id) { return ativos.some(a => a.id === id); }
   function mostrar(texto) {
-    elBanner.textContent = Mapa.txt(texto); // mundo não mapeado: nome embaralhado
+    elBanner.textContent = texto;
     elBanner.classList.add('show');
     clearTimeout(bannerT);
     bannerT = setTimeout(() => elBanner.classList.remove('show'), 2600);

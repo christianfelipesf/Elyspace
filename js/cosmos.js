@@ -367,6 +367,7 @@ const Cosmos = (() => {
   ];
   const _cl = new THREE.Vector3(), _cq = new THREE.Quaternion(), _cs = new THREE.Vector3(), _ce = new THREE.Euler(), _cc = new THREE.Color();
   function atualizarCampo(c, cam, vis) {
+    if (c.morto) { c.g.visible = false; c.n = 0; return; } // varrido pela supernova
     // posição do campo no mundo: Sol, girado pela rotação do dia, no plano da eclíptica
     paraMundo(SOL_L, _cl); c.g.matrix.compose(_cl, _cq.copy(Espaco.qDia).multiply(qPlano), _cs.set(1, 1, 1)); c.g.matrixWorldNeedsUpdate = true;
     c.inv.copy(c.g.matrix).invert();
@@ -690,7 +691,7 @@ const Cosmos = (() => {
           _alvo.normalize();
           alvoDir = _alvo.clone();
           velAlvo = velAproximacao(dist); // desacelera chegando: curva fecha
-          destTxt = Mapa.nome(alvo.nome) + ' · ' + (dist > 2e7 ? (dist / 1e8 * 3).toFixed(1).replace('.', ',') + ' anos-luz' : (dist / Config.cLuz / 60).toFixed(1).replace('.', ',') + ' min-luz') + ' · X para parar';
+          destTxt = alvo.nome + ' · ' + (dist > 2e7 ? (dist / 1e8 * 3).toFixed(1).replace('.', ',') + ' anos-luz' : (dist / Config.cLuz / 60).toFixed(1).replace('.', ',') + ' min-luz') + ' · X para parar';
         }
       } else warp = false;
     } else if (noEspaco) {
@@ -698,7 +699,7 @@ const Cosmos = (() => {
       if (s.boost && !precisaSoltar && s.boostSeg >= Config.warpCarga) {
         alvo = escolherAlvo(s.pos, s.dir);
         if (alvo) { warp = true; armado = false; }
-      } else if (s.boost) { const pr = precisaSoltar ? null : escolherAlvo(s.pos, s.dir); destTxt = precisaSoltar ? 'segure de novo' : 'carregando dobra → ' + (pr ? Mapa.nome(pr.nome) : '…'); }
+      } else if (s.boost) { const pr = precisaSoltar ? null : escolherAlvo(s.pos, s.dir); destTxt = precisaSoltar ? 'segure de novo' : 'carregando dobra → ' + (pr ? pr.nome : '…'); }
       else destTxt = 'segure o foguete para a dobra';
     }
     // Riscos crescem com a velocidade: parados são pontos, em c dilatam

@@ -25,7 +25,7 @@ const Bots = (() => {
   const gAsa = new THREE.BoxGeometry(4, .12, 1.3), gAnel = new THREE.TorusGeometry(Config.anelRaio - 2, .6, 4, 28); // anel do bot: aro fino
   const matErro = new THREE.MeshBasicMaterial({ color: 0xff2a2a, fog: false });
   const css = c => '#' + c.toString(16).padStart(6, '0');
-  const tierDe = c => Aneis.perfilDe(c).t, nomeDe = c => Mapa.nome(c.nome) || 'sistema distante';
+  const tierDe = c => Aneis.perfilDe(c).t, nomeDe = c => c.nome || 'sistema distante';
   // feed de eventos (canto inferior esquerdo)
   const feedEl = document.createElement('div');
   feedEl.id = 'feed';
