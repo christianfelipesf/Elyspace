@@ -93,6 +93,14 @@ const Jogo = (() => {
     const s1 = Math.abs(nose.dot(radial));
     if (infl > .3 && s1 > .985 && s1 > s0) { q.copy(qs); nose.set(0, 0, -1).applyQuaternion(q); } else pitchAcc += a;
   }
+  // 1ª PESSOA: o mouse/dedo vira a CABEÇA do piloto dentro da cabine; quem vira a nave é o manche (WASD, clique segurado ou o lado esquerdo da tela)
+  let cabY = 0, cabP = 0, cabYs = 0, cabPs = 0, cabParada = 0, cabToque = false; const REPOUSO = -.05, cabQ = new THREE.Quaternion(), cabecaQ = new THREE.Quaternion(), eCab = new THREE.Euler(0, 0, 0, 'YXZ');
+  const virarCabeca = (dx, dy, s) => { if (!dx && !dy) return; cabY = Utils.clamp(cabY - dx * s, -2.5, 2.5); cabP = Utils.clamp(cabP - dy * s, -1.25, 1.3); cabParada = 0; };
+  const fovCab = () => Utils.clamp(2 * Math.atan(.54 / cam.aspect) * 57.296, 74, 94); // celular em pé: abre o campo de visão para caber o HUD e as telas
+  const cabecaFrente = () => { cabY = cabP = 0; };
+  // trocar de vista é um movimento de câmera: ela voa de trás da nave para dentro da cabine (e volta) sem perder o rumo
+  const OLHO = new THREE.Vector3(0, .7, -.85), TROCA = .8; let trocaT = 0; const trocaP = V(), trocaQ = new THREE.Quaternion(), trocaA = V(), poseCab = { position: V(), quaternion: cabQ };
+  function trocarVista() { man.on = false; man.x = man.y = man.sx = man.sy = 0; cabecaFrente(); cabYs = cabPs = 0; if (!started || cena) return; qLv.copy(q).conjugate(); trocaP.copy(cam.position).sub(pos).applyQuaternion(qLv); trocaQ.copy(qLv).multiply(cam.quaternion); trocaT = TROCA; }
   const guiar = (dx, dy, s) => {
     if (olharLivre || curvaOn) { girarVista(-dx * s, -dy * s); return; } // na curva, o mouse continua mirando: a nave segue a mira
     const f = (travado ? .45 : 1) * (miraT > 0 ? .35 : 1); yaw(-dx * s * f); pitch(-dy * s * f);
@@ -113,9 +121,9 @@ const Jogo = (() => {
   respawn();
   Aneis.reiniciar(tmp.copy(pos).addScaledVector(nose, 90), vel); // a abertura já mostra os anéis à frente, nos lugares finais: nada nasce quando a vinheta termina
 
-  addEventListener('mousedown', e => { if (Roda.aberta) { if (e.button === 2) Roda.fechar(); else if (document.pointerLockElement && !Cena.coarse) Roda.confirmar(); return; } if (!started || pausadoMenu || cena || (e.target.closest && e.target.closest('.tbtn'))) return; if (e.button === 2) mouseR = 1; else { desligarPiloto(); down = true; try { ren.domElement.requestPointerLock(); } catch (_) {} } });
+  addEventListener('mousedown', e => { if (e.button === 1 && cfg.fp && started) { e.preventDefault(); cabecaFrente(); return; } if (Roda.aberta) { if (e.button === 2) Roda.fechar(); else if (document.pointerLockElement && !Cena.coarse) Roda.confirmar(); return; } if (!started || pausadoMenu || cena || (e.target.closest && e.target.closest('.tbtn'))) return; if (e.button === 2) mouseR = 1; else { if (!cfg.fp) desligarPiloto(); down = true; try { ren.domElement.requestPointerLock(); } catch (_) {} } });
   addEventListener('mouseup', e => { if (e.button === 2) mouseR = 0; down = false; });
-  addEventListener('mousemove', e => { if (Roda.aberta) { if (document.pointerLockElement) Roda.mover(e.movementX, e.movementY); return; } if (started && !cena && (document.pointerLockElement || down)) guiar(e.movementX, e.movementY, .0022); });
+  addEventListener('mousemove', e => { if (Roda.aberta) { if (document.pointerLockElement) Roda.mover(e.movementX, e.movementY); return; } if (started && !cena && (document.pointerLockElement || down)) { if (!cfg.fp) guiar(e.movementX, e.movementY, .0022); else if (down && document.pointerLockElement) { desligarPiloto(); guiar(e.movementX, e.movementY, .0022); } else virarCabeca(e.movementX, e.movementY, .0022); } });
   addEventListener('contextmenu', e => e.preventDefault());
   addEventListener('keydown', e => {
     if (e.code === 'Escape' && Roda.aberta) { Roda.fechar(); return; }
@@ -132,7 +140,7 @@ const Jogo = (() => {
     if (!e.repeat && e.code === 'KeyP' && started) mudarPiloto();
     if (['KeyA','KeyD','KeyW','KeyS','ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.code)) desligarPiloto();
     if (e.code === 'KeyR' && started) respawn(); if (e.code === 'KeyT' && started) alvoT();
-    if (e.code === 'KeyV' && started) mudarFp();
+    if (e.code === 'KeyV' && started) mudarFp(); if (e.code === 'KeyB' && started) cabecaFrente();
     if (e.code === 'KeyM') mudarSom();
     if (!e.repeat && e.code === 'KeyC') pedirFoto();
     if (started && !e.repeat) {
@@ -152,11 +160,20 @@ const Jogo = (() => {
   $('rOn').onclick = () => { if (started) radioAlternar(); }; $('rPrev').onclick = () => radioBt(-1); $('rNext').onclick = () => radioBt(1); $('rAuto').onclick = () => { if (started) radioAuto(); };
   AudioFX.aoSintonizar((est, f) => { if (cfg.fp && AudioFX.radioInfo().on) Boosts.mostrar('📻 ' + f + ' · ' + est.nome); });
   // Toque: um dedo livre aponta a nave (rastreado pelo id, então segurar o foguete com o outro dedo não atrapalha)
-  let sid = null, slt = null;
+  // Na cabine o lado esquerdo é um MANCHE: ele nasce onde o dedo encosta, e quanto mais longe do centro, mais rápido a nave vira (segurar = continuar virando)
+  const man = { on: false, x: 0, y: 0, px: 0, py: 0, sx: 0, sy: 0, R: 58, toque: false };
+  function moverMan(X, Y) { let dx = X - man.px, dy = Y - man.py; const d = Math.hypot(dx, dy); if (d > man.R) { const k = 1 - man.R / d; man.px += dx * k; man.py += dy * k; dx = X - man.px; dy = Y - man.py; } man.x = dx / man.R; man.y = dy / man.R; if (d > man.R * .1) desligarPiloto(); }
+  const soltarMan = () => { sid = null; man.on = false; man.x = man.y = 0; };
+  function guiarMan(dt) {
+    const k = Math.min(1, 12 * dt), l = Math.hypot(man.x, man.y), f = l < .1 ? 0 : (l - .1) / .9 / l * (.3 + .7 * l); // zona morta no centro e resposta fina no começo
+    man.sx += (man.x * f - man.sx) * k; man.sy += (man.y * f - man.sy) * k; const a = (travado ? .6 : 1) * (miraT > 0 ? .5 : 1);
+    if (Math.abs(man.sx) > .002) yaw(-man.sx * 1.7 * a * dt); if (Math.abs(man.sy) > .002) pitch(-man.sy * 1.3 * a * dt);
+  }
+  let sid = null, slt = null, hid = null, hlt = null, hT = 0; // sid: dedo que pilota · hid: dedo que vira a cabeça (1ª pessoa, lado direito)
   const ehBotao = t => t.target && t.target.closest && t.target.closest('.tbtn');
-  addEventListener('touchstart', e => { if (!started) return; for (const t of e.changedTouches) if (sid === null && !ehBotao(t)) { desligarPiloto(); sid = t.identifier; slt = [t.clientX, t.clientY]; } }, { passive: true });
-  addEventListener('touchmove', e => { if (sid === null) return; e.preventDefault(); for (const t of e.changedTouches) if (t.identifier === sid) { guiar(t.clientX - slt[0], t.clientY - slt[1], .0048); slt = [t.clientX, t.clientY]; } }, { passive: false });
-  const fimToque = e => { for (const t of e.changedTouches) if (t.identifier === sid) sid = null; };
+  addEventListener('touchstart', e => { if (!started) return; for (const t of e.changedTouches) if (cfg.fp && !ehBotao(t) && t.clientX > innerWidth * .5) { if (hid === null) { const a = performance.now(); if (a - hT < 300) cabecaFrente(); hT = a; cabToque = true; hid = t.identifier; hlt = [t.clientX, t.clientY]; } } else if (sid === null && !ehBotao(t)) { if (cfg.fp) { man.on = man.toque = true; man.px = t.clientX; man.py = t.clientY; man.x = man.y = 0; } else desligarPiloto(); sid = t.identifier; slt = [t.clientX, t.clientY]; } }, { passive: true });
+  addEventListener('touchmove', e => { if (sid === null && hid === null) return; e.preventDefault(); for (const t of e.changedTouches) if (t.identifier === hid) { virarCabeca(t.clientX - hlt[0], t.clientY - hlt[1], .006); hlt = [t.clientX, t.clientY]; } else if (t.identifier === sid) { if (cfg.fp && man.on) moverMan(t.clientX, t.clientY); else guiar(t.clientX - slt[0], t.clientY - slt[1], .0048); slt = [t.clientX, t.clientY]; } }, { passive: false });
+  const fimToque = e => { for (const t of e.changedTouches) { if (t.identifier === sid) soltarMan(); if (t.identifier === hid) hid = null; } };
   addEventListener('touchend', fimToque); addEventListener('touchcancel', fimToque);
   const bt = $('b');
   bt.onpointerdown = e => { tb = 1; try { bt.setPointerCapture(e.pointerId); } catch (_) {} };
@@ -229,7 +246,7 @@ const Jogo = (() => {
     $('cFp').checked = cfg.fp; $('cSom').checked = !cfg.mudo; $('cVis').checked = cfg.visuais;
     $('cVib').checked = cfg.vibra; salvarCfg();
   }
-  const mudarFp = () => { cfg.fp = !cfg.fp; aplicarCfg(); Boosts.mostrar(cfg.fp ? 'primeira pessoa' : 'terceira pessoa'); };
+  const mudarFp = () => { cfg.fp = !cfg.fp; aplicarCfg(); trocarVista(); Boosts.mostrar(!cfg.fp ? 'terceira pessoa' : Cena.coarse ? 'cabine · manche à esquerda · à direita, olhe em volta' : 'cabine · mouse vira a cabeça · WASD ou clique segurado pilota · B olha para a frente'); };
   const mudarSom = () => { cfg.mudo = !cfg.mudo; aplicarCfg(); Boosts.mostrar(cfg.mudo ? 'sem som' : 'som ligado'); };
   const opcoes = on => { $('cfg').style.display = on ? 'flex' : 'none'; if (on) $('cDbg').checked = Debug.on; if (on) { sairLock = true; try { document.exitPointerLock(); } catch (_) {} } };
   $('bv').onclick = mudarFp; $('bs').onclick = mudarSom; $('bo').onclick = () => { if (started) abrirPausa(); else opcoes($('cfg').style.display === 'none'); };
@@ -301,7 +318,7 @@ const Jogo = (() => {
   });
   { const a = Vigia.aviso(); if (a) setTimeout(() => Boosts.mostrar(a), 1200); }
   $('cFecha').onclick = () => opcoes(false);
-  $('cFp').onchange = e => { cfg.fp = e.target.checked; aplicarCfg(); };
+  $('cFp').onchange = e => { cfg.fp = e.target.checked; aplicarCfg(); trocarVista(); };
   $('cSom').onchange = e => { cfg.mudo = !e.target.checked; aplicarCfg(); };
   $('cVis').onchange = e => { cfg.visuais = e.target.checked; aplicarCfg(); };
   $('cDbg').onchange = e => Debug.ligar(e.target.checked);
@@ -342,7 +359,7 @@ const Jogo = (() => {
   // aba em segundo plano / app minimizado: congela e, ao voltar, mostra a abertura no ponto onde a nave parou
   const pausar = () => {
     if (!started || pausadoMenu || Intro.fase() !== 'pronto') return; // já no menu de pausa: continua nele (sem a tela de abertura por baixo)
-    started = false; down = false; mouseR = 0; tb = 0; keys = {}; sid = null; try { document.exitPointerLock(); } catch (_) {}
+    started = false; down = false; mouseR = 0; tb = 0; keys = {}; soltarMan(); hid = null; try { document.exitPointerLock(); } catch (_) {}
     $('ov').style.display = ''; Intro.pausar();
   };
   document.addEventListener('visibilitychange', () => { if (document.hidden) pausar(); });
@@ -447,8 +464,8 @@ const Jogo = (() => {
       qE.copy(fpQ).conjugate().premultiply(q); if (qE.w < 0) { qE.x = -qE.x; qE.y = -qE.y; qE.z = -qE.z; qE.w = -qE.w; }
       const th = 2 * Math.acos(Math.min(1, qE.w)), sn = Math.sqrt(Math.max(0, 1 - qE.w * qE.w));
       if (sn > 1e-5) vA.set(qE.x / sn, qE.y / sn, qE.z / sn); else vA.set(0, 0, 0);
-      const kLag = olharLivre || curvaOn ? 0 : 1; // olhando em volta, a cabeça gira dentro da cabine: o painel e o HUD não "escorregam" para fora da tela
-      lagYaw += (Utils.clamp(vA.dot(vY) * th, -.32, .32) * kLag - lagYaw) * Math.min(1, 14 * d); lagPitch += (Utils.clamp(vA.dot(vX) * th, -.32, .32) * kLag - lagPitch) * Math.min(1, 14 * d);
+      olharLivre = curvaOn = false; // o olhar livre é da 3ª pessoa: aqui a cabeça já é livre
+      lagYaw += (Utils.clamp(vA.dot(vY) * th, -.32, .32) - lagYaw) * Math.min(1, 14 * d); lagPitch += (Utils.clamp(vA.dot(vX) * th, -.32, .32) - lagPitch) * Math.min(1, 14 * d);
       const om = 10, zeta = .5;
       fpW.addScaledVector(vA, om * om * th * d);
       if (turb > .01) {
@@ -460,9 +477,12 @@ const Jogo = (() => {
       if (curvaOn) { fpQ.copy(fpQS); fpW.set(0, 0, 0); }
       else if (th > .32) fpQ.slerp(q, 1 - .32 / th); // a vista nunca se afasta demais do nariz
       rollS += (bank * .85 + Utils.clamp(lagYaw, -.2, .2) * 1.2 - rollS) * Math.min(1, 6 * d);
-      qB2.setFromAxisAngle(Za, rollS); cam.quaternion.copy(fpQ).multiply(qB2); camQ.copy(fpQ);
-      if (olharLivre || curvaOn) { fpQ.copy(lookQ); cam.quaternion.copy(lookQ); camQ.copy(lookQ); } // cabeça virando dentro da cabine (na curva, olhando para onde vai)
-      tmp.set(0, .6, -1.3).applyQuaternion(olharLivre || curvaOn ? q : cam.quaternion); cam.position.copy(pos).add(tmp);
+      qB2.setFromAxisAngle(Za, rollS); cabQ.copy(fpQ).multiply(qB2); camQ.copy(fpQ);
+      if (hid !== null) cabParada = 0; if (cabToque && cabParada > .9) { const k = Math.exp(-4 * d); cabY *= k; cabP *= k; } // no toque, soltou o dedo: a cabeça volta sozinha para a frente
+      cabParada += d; if (cabParada > 1.2 && Math.abs(cabY) < .12 && Math.abs(cabP) < .1) { cabY *= Math.exp(-2 * d); cabP *= Math.exp(-2 * d); } // quase de frente: a cabeça assenta sozinha
+      { const k = 1 - Math.exp(-20 * d); cabYs += (cabY - cabYs) * k; cabPs += (cabP - cabPs) * k; }
+      cam.quaternion.copy(cabQ).multiply(cabecaQ.setFromEuler(eCab.set(cabPs + REPOUSO, cabYs, -cabYs * .03)));
+      Cabine.olho(cabecaQ, tmp).add(OLHO).applyQuaternion(cabQ); cam.position.copy(pos).add(tmp); poseCab.position.copy(pos);
     } else {
       fpInit = false;
       if (olharLivre || curvaOn) camQ.slerp(lookQ, Math.min(1, 18 * dt)); // a câmera fica na mira; na curva, a nave vira e se alinha com ela
@@ -470,6 +490,8 @@ const Jogo = (() => {
       tmp.set(0, 3.5, 13 + Math.min(speed * .05, 8)).applyQuaternion(camQ);
       cam.quaternion.copy(camQ); cam.position.copy(pos).add(tmp);
     }
+    if (trocaT > 0) { trocaT = cena ? 0 : Math.max(0, trocaT - dt); const k = Utils.suave(0, 1, 1 - trocaT / TROCA); trocaA.copy(trocaP).applyQuaternion(q).add(pos).lerp(cam.position, k).addScaledVector(upV, Math.sin(k * Math.PI) * 1.1); cam.position.copy(trocaA); cam.quaternion.copy(qLv.copy(q).multiply(trocaQ).slerp(cam.quaternion, k)); }
+    cam.near = cfg.fp || trocaT > 0 ? .5 : 1; // de dentro, o nariz da nave passa a menos de 1 u do olho
     for (const c of corpos) { // câmera nunca entra no terreno nem nos mundos
       const d = cam.position.distanceTo(c.mesh.position);
       if (d < c.R + 200) { dirC.copy(cam.position).sub(c.mesh.position).multiplyScalar(1 / d); const rs = superf(c, dirC) + 4; if (d < rs) cam.position.copy(c.mesh.position).addScaledVector(dirC, rs); }
@@ -901,6 +923,7 @@ const Jogo = (() => {
     const kL = keys.KeyA || keys.ArrowLeft, kR = keys.KeyD || keys.ArrowRight, kU = keys.KeyW || keys.ArrowUp, kD = keys.KeyS || keys.ArrowDown;
     if (olharLivre || curvaOn) girarVista(((kL ? 1 : 0) - (kR ? 1 : 0)) * 1.6 * dt, ((kD ? 1 : 0) - (kU ? 1 : 0)) * 1.2 * dt);
     else {
+      if (cfg.fp && (man.on || Math.abs(man.sx) + Math.abs(man.sy) > .004)) guiarMan(kf * dt);
       if (kL) yaw(1.6 * kf * dt);
       if (kR) yaw(-1.6 * kf * dt);
       if (kU) pitch(-1.2 * kf * dt);
@@ -935,7 +958,7 @@ const Jogo = (() => {
       (pos.distanceTo(Aneis.lista[0].p) > 900 || speed < (wasBoost ? 115 : 88))) boost = true; // ar denso (Vênus...) segura a nave: não deixa cair abaixo de ~90
     else if (autoPilot && started && !hiper && !autoTravel && !zonaOn && alt > zonaDe(P) * .7) boost = true; // descendo até a zona: sem dobra (só viaja com autoTravel)
     {
-      const solto = started && !hiper && livre && !boost && !autoPilot && !Intro.ativa();
+      const solto = started && !hiper && livre && !boost && !autoPilot && !Intro.ativa() && !cfg.fp;
       if (solto && !olharLivre) { // entrou no olhar livre: a vista parte de onde a câmera já está
         olharLivre = true; curvaOn = false;
         if (cfg.fp) lookQ.copy(fpInit ? fpQ : q); else lookQ.copy(camQ);
@@ -1024,14 +1047,16 @@ const Jogo = (() => {
       // indicador visual da dobra (para quem joga sem som): carga com o motivo, e em dobra a velocidade + túnel nas bordas
       if (hiper) {
         const C = Config.cLuz, b = speed / C, preso = boost && vLimAtual < C * .3 && speed >= vLimAtual * .97;
+        cabSt.dobRot = !boost ? 'SAINDO DA DOBRA' : preso ? 'POÇO GRAVITACIONAL · APONTE PARA FORA' : 'DOBRA ESPACIAL'; cabSt.dobF = 1;
         Feedback.dobra({ modo: 'dobra', f: 1, dt, t: t * .001, k: Utils.clamp(Math.log(Math.max(1, speed / 400)) / Math.log(Config.warpVel / 400), 0, 1),
           meio: b < 1 ? b.toFixed(2).replace('.', ',') + 'c' : (b >= 10 ? Math.round(b) : b.toFixed(1).replace('.', ',')) + '×',
           rotulo: !boost ? 'SAINDO DA DOBRA' : preso ? 'POÇO GRAVITACIONAL · APONTE PARA FORA' : 'EM DOBRA', cor: preso ? '#ffb040' : '#5fd8ff' });
       } else if (fc >= 0 && (!autoPilot || autoTravel)) {
         const f = .5 * Bolha.forma + .5 * fc, alin = curvaOn && curvaAng > .2;
+        cabSt.dobRot = alin ? 'ALINHANDO A NAVE' : Bolha.forma < .95 ? 'FORMANDO A BOLHA' : 'ENTRANDO EM DOBRA'; cabSt.dobF = f;
         Feedback.dobra({ modo: 'carga', f, dt, t: t * .001, meio: Math.round(f * 100) + '%', cor: alin ? '#ffd27a' : '#5fd8ff',
           rotulo: alin ? 'ALINHANDO A NAVE' : Bolha.forma < .95 ? 'FORMANDO A BOLHA' : 'ENTRANDO EM DOBRA' });
-      } else Feedback.dobra(null);
+      } else { cabSt.dobRot = ''; Feedback.dobra(null); }
     }
     if (hiper) Aneis.ventoF = 0;
     if (hiper) { // VIAGEM LIVRE: você pilota; o limite de velocidade cai com a distância ao chão (freio automático)
@@ -1204,13 +1229,14 @@ const Jogo = (() => {
       Terreno.corpoLeve.visible = false;
       heroiSt.vac = vacNave; heroiSt.yaw = ctlYaw; heroiSt.pitch = ctlPitch; heroiSt.bank = bank; heroiSt.lento = !livre && speed < 40 && alt < 80;
       tmp3.copy(Espaco.solPos).sub(pos).normalize(); heroiSt.corP = P.refl; heroiSt.upP = radial; heroiSt.kP = P.sol || hiper ? 0 : .55 * Utils.clamp(1 - alt / (P.R * .8), 0, 1) * Utils.clamp(radial.dot(tmp3) * 1.6 + .25, 0, 1);
-      if (!cfg.fp) Heroi.atualizar(Terreno.eu, hiper ? .12 : boost ? 1.3 : .3 + Utils.clamp(speed / 160, 0, .45), t * .001, Terreno.eu.quaternion, true, Math.max(calor, Sensacoes.fx.calorCasco), heroiSt); else Heroi.ocultar();
+      heroiSt.dentro = cfg.fp ? trocaT < TROCA * .25 : trocaT > TROCA * .75; Terreno.eu.visible = !cfg.fp || trocaT > TROCA * .15;
+      Heroi.atualizar(cfg.fp && trocaT <= 0 ? poseCab : Terreno.eu, hiper ? .12 : boost ? 1.3 : .3 + Utils.clamp(speed / 160, 0, .45), t * .001, Terreno.eu.quaternion, true, Math.max(calor, Sensacoes.fx.calorCasco), heroiSt);
     }
     Detalhes.atualizar(dt, { pos, P, centro: P.mesh.position, superf, alt, solPos: Espaco.solPos, nose, ativo: started && !hiper && !Intro.ativa(), gravar: started && !hiper && !Intro.ativa(), mostrar: started && !hiper && alt < P.R * 1.5 && !Intro.ativa() });
     { const ctxR = hiper || vacNave ? 'espaco' : P === terra ? 'terra' : (P.sol || P.refl.r > P.refl.b * 1.1) ? 'quente' : 'frio'; // o que o metal reflete aqui
       Reflexo.atualizar(ctxR, cfg.fp ? cam.position : pos, [Heroi.grupo], hiper || Intro.ativa() || Vigia.alivio); }
     Feedback.seq(count % Config.aneisParaBoost, Config.aneisParaBoost, combo); rV.set(1, 0, 0).applyQuaternion(cam.quaternion); Feedback.vento(Aneis.ventoF, vtmp.dot(rV));
-    cam.fov += ((hiper ? (speed < Config.cLuz ? 78 : 100) : (Brilho.camera ? 60 : 70) + (speed - 24) * .22 + (cfg.fp ? 12 : 0) + Fenomenos.fx.esticar * 14) + (cena ? cena.fovAdd || 0 : 0) - cam.fov) * Math.min(1, 3 * dt); cam.updateProjectionMatrix();
+    cam.fov += ((hiper ? (cfg.fp ? Math.max(88, fovCab()) : speed < Config.cLuz ? 78 : 100) : cfg.fp ? fovCab() + Math.min(8, Math.max(0, speed - 24) * .05) : (Brilho.camera ? 60 : 70) + (speed - 24) * .22 + Fenomenos.fx.esticar * 14) + (cena ? cena.fovAdd || 0 : 0) - cam.fov) * Math.min(1, 3 * dt); cam.updateProjectionMatrix();
     // HUD
     const agoraH = performance.now(), hudQ = !Cena.coarse || agoraH - hudN > 220; if (hudQ) hudN = agoraH;
     if (hudQ) { if (hiper) { // abaixo da luz: fração de c; acima: múltiplos da luz
@@ -1238,7 +1264,7 @@ const Jogo = (() => {
       cabSt.hiper = hiper; cabSt.boost = boost; cabSt.carga = cargaAtual; cabSt.calor = calor; cabSt.sunHeat = sunHeat; cabSt.alt = alt; cabSt.vs = speed * nose.dot(radial);
       cabSt.perto = alt < P.R * 2.5; cabSt.pousado = pousado; cabSt.autoPilot = autoPilot; cabSt.autoTravel = autoTravel; cabSt.timer = timer;
       cabSt.chuva = Math.max(cl.chuva, Sensacoes.fx.chuva); cabSt.neve = Math.max(cl.neve, Sensacoes.fx.gelo); cabSt.raio = esp.clarão || 0; cabSt.dia = esp.dia; cabSt.noEspaco = esp.espacial > .5;
-      cabSt.fov = cam.fov; cabSt.camQ = cam.quaternion; cabSt.camPos = cam.position; cabSt.q = q; cabSt.pos = pos; cabSt.nose = nose; cabSt.radial = radial;
+      cabSt.fov = cam.fov; cabSt.man = Cena.coarse || man.toque ? man : null; cabSt.cabQ = cabQ; cabSt.cabecaQ = cabecaQ; cabSt.pontos = count; cabSt.seq = count % Config.aneisParaBoost; cabSt.seqN = Config.aneisParaBoost; cabSt.mundoCor = P.atmoCor || null; cabSt.mundoQ = P.mesh.quaternion; cabSt.camPos = cam.position; cabSt.q = q; cabSt.pos = pos; cabSt.nose = nose; cabSt.radial = radial;
       cabSt.turb = turb; cabSt.alNivel = alNivel; cabSt.alRad = alRad; cabSt.alTurb = alTurb; cabSt.lagYaw = lagYaw; cabSt.lagPitch = lagPitch; cabSt.radio = AudioFX.radioInfo();
       cabSt.corpos = corposSol; cabSt.ctlYaw = ctlYaw; cabSt.ctlPitch = ctlPitch; cabSt.bank = bank; cabSt.g = gCarga;
       cabSt.local = hiper ? (P.nome || 'Espaço') : (alt < P.R * 2.5 ? (P.nome || 'Espaço') : 'Espaço');
@@ -1246,7 +1272,7 @@ const Jogo = (() => {
       cabSt.cor = emDobra ? '#ffb040' : carregando ? '#ffd740' : '#44ddff';
       cabSt.alvoNome = al ? al.nome : ''; cabSt.alvoDist = al ? pos.distanceTo(al.pos) / 1000 : -1; cabSt.alvoPos = al ? al.pos : null;
       cabSt.aneis = hiper ? cabNenhum : aneis; cabSt.anelCSS = Aneis.CSS; cabSt.anelNome = aneis[0] ? Aneis.NOMES[aneis[0].tier] : '';
-      if (aneis[0] && !hiper) { const vp = tmpP.copy(aneis[0].p).project(cam); cabSt.anelOk = true; cabSt.anelSx = vp.x; cabSt.anelSy = vp.y; cabSt.anelAtras = vp.z > 1; cabSt.anelDist = pos.distanceTo(aneis[0].p); cabSt.anelCor = Aneis.CSS[aneis[0].tier]; } else cabSt.anelOk = false;
+      if (aneis[0] && !hiper) { cabSt.anelOk = true; cabSt.anelDist = pos.distanceTo(aneis[0].p); cabSt.anelCor = Aneis.CSS[aneis[0].tier]; } else cabSt.anelOk = false;
       cabSt.barra = emDobra ? Utils.clamp(speed / Config.warpVel, 0, 1) : carregando ? cargaAtual : Utils.clamp(speed / Config.velMaxEspaco, 0, 1);
       cabSt.rotulo = emDobra ? 'VELOCIDADE DA DOBRA' : carregando ? 'CARGA DA DOBRA' : 'VELOCIDADE';
       Cabine.atualizar(dt, t * .001, cabSt);
@@ -1292,7 +1318,7 @@ const Jogo = (() => {
     Brilho.sol(vSol.x * .5 + .5, vSol.y * .5 + .5, k * (escuro ? .5 * lp : 1), A.pot * A.veu * lp, Math.max(1, Math.min(9000, A.d * .6)), A.cor);
   }
   const vRa = V(), qRa = new THREE.Quaternion();
-  let ultimoT = 0;
+  let ultimoT = 0, olhaLado = false;
   // PC no ultra: a 60 Hz o quadro nunca fica abaixo de 16,7 ms, então 'folga' é estar na taxa da tela; se subir custar FPS, volta e espera cada vez mais
   const PC_ULTRA = Cena.ultra && !Cena.coarse, FOLGA = PC_ULTRA ? 17.4 : 14.5, PASSO_RES = PC_ULTRA ? .25 : .1; let subiu = null, esperaSubir = 30000;
   let nq = 0, emaR = 16, antesQ = null, semEfeito = 30000, travaRes = Cena.coarse && Cena.nivel === lsGet('elyResInutil') ? Infinity : 0; // celular em que baixar a resolução já se mostrou inútil: nem tenta (cada troca trava ~0,5 s)
@@ -1358,7 +1384,8 @@ const Jogo = (() => {
     solNaTela(); Debug.m2(); Brilho.render(scene, cam);
     if (fotoPedida) { fotoPedida = false; tirarFoto(); }
     HudGL.desenhar(t); // celular: seta e efeitos de tela
-    if (cfg.fp && !Intro.ativa()) Cabine.desenhar();
+    if (cfg.fp && !Intro.ativa() && trocaT < TROCA * .12) Cabine.desenhar();
+    { const o = cfg.fp && (Math.abs(cabYs) > .55 || cabPs < -.5 || cabPs > .6); if (o !== olhaLado) { olhaLado = o; document.body.classList.toggle('olha', o); } } // cabeça virada: o relógio, que fica no HUD da frente, volta para o alto da tela
     Vigia.quadro(performance.now(), !pausadoMenu && !Debug.testando);
     Debug.fim();
   }

@@ -26,7 +26,9 @@ Abrir o `index.html` direto (`file://`) também funciona, mas ícones e manifest
 | Foguete / hipervelocidade | `Espaço` (segure 1 s no espaço) | Segurar **▲** |
 | Mirar alvo da dobra | `T` | **⌖** |
 | Reiniciar | `R` | **↺** |
-| Primeira pessoa | `V` | **👁** |
+| Primeira pessoa (cabine) | `V` | **👁** |
+| Na cabine: olhar em volta | mouse (`B` = para a frente) | arrastar no lado direito |
+| Na cabine: pilotar | WASD/setas ou clique esquerdo segurado + mouse | manche no lado esquerdo |
 | Som ligado/desligado | `M` | **🔊 / 🔇** |
 | Rádio da cabine: liga/desliga | `F` | **📻** (em 1ª pessoa) |
 | Rádio: estação anterior / seguinte (segure para varrer o dial) | `Q` / `E` | **◀ ▶** |
@@ -170,9 +172,13 @@ Feito com [Three.js](https://threejs.org/) r128. Sem imagens externas: tudo é g
 
 ## Cockpit de jato (1ª pessoa) — `js/cabine.js`
 Tecla **V** alterna a visão. A cabine é desenhada numa cena própria por cima do mundo:
-- **Quadro da canopy e painel** pintados em textura (aro com volume, rebites, retrovisor, consoles); refeitos a cada mudança de tela, em paisagem e retrato.
-- **Telas**: NAV (radar relativo ao nariz com alvo e próximo anel) e VOO (velocímetro, altitude, razão de subida, temperatura do casco, força G), mais luzes de alerta (ALERTA, CALOR, SOLO, GELO, PILOTO, PROP, DOBRA, CHUVA).
-- **Manche e manete em 3D** que se mexem com os comandos (inclusive os do piloto automático) e o propulsor.
+- **Mesma nave nas duas vistas**: o olho fica no lugar da canopy e o nariz, as asas, as luzes e as chamas que se veem lá fora são os do próprio modelo (`js/heroi.js`), em escala 1:1. Apertar V faz a câmera voar para dentro da cabine (e de volta), sem perder o rumo.
+- **3ª pessoa = arcade** (placar, ranking, setas na tela) · **1ª pessoa = simulação** (tudo vem do painel, do HUD e do rádio; o relógio só aparece solto quando a cabeça está virada).
+- **A câmera é a cabeça do piloto**, não a nave. No PC: mouse olha em volta; WASD/setas ou **clique esquerdo segurado + mouse** pilotam; `B` ou botão do meio olha para a frente. No celular: o lado esquerdo é um **manche** que nasce onde o dedo encosta (quanto mais longe do centro, mais rápido vira); o lado direito olha em volta e, ao soltar, a cabeça volta sozinha.
+- **Painel 3D**: capa, telas, mostradores, globo holográfico, rádio com botões que giram, consoles laterais, assento, arcos e retrovisor, com sombra do Sol fora do modo leve.
+- **Telas**: NAV (radar relativo ao nariz com alvo e próximos anéis), VOO (velocidade, altitude, razão de subida, temperatura do casco, força G) e SIS (anéis, relógio, rádio), mais luzes de alerta.
+- **Manche e manete** se mexem com os comandos (inclusive os do piloto automático) e o propulsor.
+- **Celular em pé**: o campo de visão abre para caber o HUD e as telas.
 - **HUD**: horizonte e escada de arfagem (perto de um mundo), retículo, velocidade, altitude e avisos (PUXE ↑, reentrada).
 - **Vidro reativo**: gotas que escorrem (para baixo devagar, para cima e para os lados em velocidade), flocos de neve que derretem, gelo nas bordas, plasma e brilho laranja na reentrada (com tremor, luz laranja na cabine e interferência nas telas), calor do Sol, reflexo do Sol com arranhões, relâmpago e riscos de luz na dobra.
 
