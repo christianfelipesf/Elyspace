@@ -14,8 +14,16 @@ const Portal = (() => {
 float nP(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(hP(i),hP(i+vec3(1,0,0)),f.x),mix(hP(i+vec3(0,1,0)),hP(i+vec3(1,1,0)),f.x),f.y),mix(mix(hP(i+vec3(0,0,1)),hP(i+vec3(1,0,1)),f.x),mix(hP(i+vec3(0,1,1)),hP(i+vec3(1,1,1)),f.x),f.y),f.z);}
 float fP(vec3 p){return nP(p)*.6+nP(p*2.13+7.)*.28${cru ? '+.06' : '+nP(p*4.4+3.)*.14'};}`;
   const VS = 'varying vec3 vL;void main(){vL=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}';
+  // cor da parede do túnel num ponto (direção q em volta do eixo, z ao longo). Usada pela parede de verdade e pela boca vista da cabine: as duas têm de dar a MESMA imagem
+  const TUN = `vec3 tunCor(vec2 q,float z,float prof,float t,vec3 k1,vec3 k2){float tw=z*.006+t*.5;float ca=cos(tw),sa=sin(tw);q=mat2(ca,-sa,sa,ca)*q;
+float n=fP(vec3(q*2.1,z*.011)),m=fP(vec3(q*6.5,z*.0042+4.)),e=nP(vec3(q*26.,z*.006));
+float nuv=smoothstep(.38,.85,n),fio=pow(1.-abs(2.*m-1.),9.),risco=pow(e,11.)*3.2;
+vec3 c=k1*(.035+.5*nuv*nuv)+mix(k1,k2,.55)*fio*.95+(k2+.25)*risco;
+float an=fract(z/210.);c+=k2*pow(1.-abs(2.*an-1.),26.)*(.35+.9*n); // aros de luz que passam
+return mix(c,(k2*.75+.35),prof*.9);}`; // prof: a saída clareia lá no fundo
+  const tunT = { value: 0 }, COMP = 900, RT = 34; // relógio da parede, comprimento e raio do túnel
   // a janela: foto do outro lado + borda que ondula; uAb: 0 só o vórtice de energia, 1 a janela limpa
-  const FS_J = `precision highp float;uniform float uT,uA,uAb,uTem;uniform vec3 uC,uC2,uCam;uniform sampler2D uImg;varying vec3 vL;${RUIDO}
+  const FS_J = `precision highp float;uniform float uT,uA,uAb,uTem,uTT;uniform vec3 uC,uC2,uCam;uniform sampler2D uImg;varying vec3 vL;${RUIDO}${TUN}
 void main(){vec2 p=vL.xy;float r=length(p);if(r>1.)discard;vec2 q=p/max(r,1e-4);
 float giro=(1.-uAb)*4.*(1.-r)+uT*.5;float ca=cos(giro),sa=sin(giro);vec2 pr=mat2(ca,-sa,sa,ca)*p;
 float n=fP(vec3(pr*2.6,uT*.35)),b=smoothstep(.5,1.,r);
@@ -24,6 +32,8 @@ vec2 uv=p*.4+par*.17;uv+=q*sin(r*24.-uT*6.)*.006*(1.-b*.5)+q*(n-.5)*.22*b*b;uv+=
 vec3 neb=mix(uC*.18,uC2,pow(n,2.2))*(.5+.9*n)+vec3(1.)*pow(max(0.,1.-r),6.)*.5; // sem foto (espaço profundo, estação): nuvem de energia
 vec4 ft=texture2D(uImg,.5+vec2(-uv.x,uv.y));vec2 ce=uv*70.;float hs=hP(vec3(floor(ce),3.)),es=step(.93,hs)*smoothstep(.22,.0,length(fract(ce)-.5-(vec2(fract(hs*91.),fract(hs*57.))-.5)*.5))*fract(hs*131.);
 vec3 im=uTem>.5?ft.rgb+(uTem>1.5?(vec3(es)*1.3+uC*.12*pow(n,3.))*(1.-clamp(ft.a,0.,1.)):vec3(0.)):neb;
+if(uTem>2.5){vec3 dv=vL-uCam;float A=max(dot(dv.xy,dv.xy),1e-7),B=dot(p,dv.xy),t=(-B+sqrt(max(B*B-A*(r*r-1.),0.)))/A,z=t*abs(dv.z)*34.;vec2 h=p+dv.xy*t; // visto da cabine: um furo de verdade. O raio do olho segue até a parede do túnel que está atrás
+ if(z<900.)im=tunCor(normalize(h+1e-5),z,smoothstep(.45,1.,z/900.),uTT,uC,uC2);else{vec2 g=clamp(dv.xy/max(abs(dv.z),1e-3)*.5,-.49,.49);im=texture2D(uImg,.5+vec2(-g.x,g.y)).rgb;}}
 float esp=pow(.5+.5*sin(atan(pr.y,pr.x)*5.+log(r+.03)*8.-uT*5.),2.);vec3 vor=mix(uC*.25,uC2*1.2,esp*n*1.6)+vec3(1.)*exp(-r*r*9.)*.9;
 float rev=smoothstep(0.,.35,uAb*1.45-r+(n-.5)*.35); // a janela se abre do centro para a borda, com contorno rasgado
 vec3 c=mix(vor,im,rev);c+=uC2*(smoothstep(0.,.5,rev)*(1.-smoothstep(.5,1.,rev)))*1.1;
@@ -40,7 +50,7 @@ gl_FragColor=vec4(c*uA*fim,1.);}`;
   const branco = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1); branco.needsUpdate = true;
   function criar() {
     const g = new THREE.Group(); g.visible = false; scene.add(g);
-    const u = { uT: { value: 0 }, uA: { value: 0 }, uAb: { value: 0 }, uF: { value: 1 }, uTem: { value: 0 }, uImg: { value: branco }, uC: { value: new THREE.Color() }, uC2: { value: new THREE.Color() }, uCam: { value: V() } };
+    const u = { uT: { value: 0 }, uA: { value: 0 }, uAb: { value: 0 }, uF: { value: 1 }, uTem: { value: 0 }, uTT: tunT, uImg: { value: branco }, uC: { value: new THREE.Color() }, uC2: { value: new THREE.Color() }, uCam: { value: V() } };
     const disco = new THREE.Mesh(gDisco, new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader: FS_J, uniforms: u, transparent: true, side: THREE.DoubleSide, fog: false }));
     disco.onBeforeRender = (r, sc, c) => { u.uCam.value.setFromMatrixPosition(c.matrixWorld); disco.worldToLocal(u.uCam.value); };
     const coroa = new THREE.Mesh(gCoroa, new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader: FS_C, uniforms: u, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -40, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, fog: false }));
@@ -51,9 +61,9 @@ gl_FragColor=vec4(c*uA*fim,1.);}`;
     for (const o of [disco, coroa, onda, pts]) { o.frustumCulled = false; if (ultra) o.layers.set(1); g.add(o); }
     let tA = 0, estado = 'fechado', raio = 40, est = 0;
     return {
-      g, u, get raio() { return raio; },
+      g, u, disco, get raio() { return raio; },
       abrir(p, dir, cor, r, e, op = {}) { g.position.copy(p); g.up.copy(op.up || THREE.Object3D.DEFAULT_UP); g.lookAt(p.clone().add(dir)); g.rotation.z += 0; raio = r || 40; est = e || 0; u.uC.value.set(cor || 0x5fd8ff); u.uC2.value.set(op.cor2 || 0xe6f8ff); mo.color.copy(u.uC.value); pts.material.color.copy(u.uC2.value);
-        u.uTem.value = op.img ? op.espaco ? 2 : 1 : 0; u.uImg.value = op.img || branco; u.uAb.value = op.pronto ? 1 : 0; estado = op.pronto ? 'aberto' : 'abrindo'; tA = op.pronto ? 9 : op.adianta || 0; onda.visible = false; g.visible = true; },
+        u.uTem.value = op.furo ? 3 : op.img ? op.espaco ? 2 : 1 : 0; u.uImg.value = op.img || branco; u.uAb.value = op.pronto ? 1 : 0; estado = op.pronto ? 'aberto' : 'abrindo'; tA = op.pronto ? 9 : op.adianta || 0; onda.visible = false; disco.visible = !op.vazado; g.visible = true; },
       fechar(ja) { if (ja) { estado = 'fechado'; g.visible = false; } else if (estado !== 'fechado') { estado = 'fechando'; tA = 0; } },
       atualizar(dt, t) {
         if (!g.visible) return; tA += dt; let s = 1, sx = 1, sy = 1; u.uF.value = 1;
@@ -96,27 +106,30 @@ gl_FragColor=vec4(c*uA*fim,1.);}`;
     return rt.texture;
   }
   // ---------- TÚNEL: tubo opaco em volta da nave (esconde o resto do mundo). A nave fica parada; quem corre é o desenho da parede
-  const L = 900, uTu = { uT: { value: 0 }, uV: { value: 0 }, uA: { value: 1 }, uC: { value: new THREE.Color() }, uC2: { value: new THREE.Color() } };
-  const gT = new THREE.CylinderGeometry(34, 34, L + 90, cru ? 28 : 48, cru ? 26 : 60, true); gT.rotateX(Math.PI / 2); gT.translate(0, 0, L / 2 - 45);
-  const CURVA = 'vec2 curva(float z,float t){float k=clamp(z/900.,0.,1.);k*=k;return vec2(sin(z*.0062+t*.9),cos(z*.0049+t*.7))*95.*k;}';
+  const L = COMP, uTu = { uT: tunT, uZ: { value: 0 }, uCv: { value: 1 }, uFp: { value: 0 }, uV: { value: 0 }, uA: { value: 1 }, uC: { value: new THREE.Color() }, uC2: { value: new THREE.Color() } };
+  const gT = new THREE.CylinderGeometry(RT, RT, L + 90, cru ? 28 : 48, cru ? 26 : 60, true); gT.rotateX(Math.PI / 2); gT.translate(0, 0, L / 2 - 45);
+  const CURVA = 'uniform float uZ,uCv;vec2 curva(float z,float t){z-=uZ;float k=clamp(z/900.,0.,1.);k*=k*uCv;return vec2(sin(z*.0062+t*.9),cos(z*.0049+t*.7))*95.*k;}' /* a curva é sempre à frente da nave: perto dela o tubo é reto */;
   const tubo = new THREE.Mesh(gT, new THREE.ShaderMaterial({ side: THREE.BackSide, fog: false, uniforms: uTu,
     vertexShader: `uniform float uT;varying vec3 vL;${CURVA}void main(){vL=position;vec3 p=position;p.xy+=curva(p.z,uT);gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}`,
-    fragmentShader: `precision highp float;uniform float uT,uV,uA;uniform vec3 uC,uC2;varying vec3 vL;${RUIDO}
-void main(){vec2 q=normalize(vL.xy);float z=vL.z+uV,tw=z*.006+uT*.5;float ca=cos(tw),sa=sin(tw);q=mat2(ca,-sa,sa,ca)*q;
-float n=fP(vec3(q*2.1,z*.011)),m=fP(vec3(q*6.5,z*.0042+4.)),e=nP(vec3(q*26.,z*.006));
-float nuv=smoothstep(.38,.85,n),fio=pow(1.-abs(2.*m-1.),9.),risco=pow(e,11.)*3.2;
-vec3 c=uC*(.035+.5*nuv*nuv)+mix(uC,uC2,.55)*fio*.95+(uC2+.25)*risco;
-float an=fract(z/210.);c+=uC2*pow(1.-abs(2.*an-1.),26.)*(.35+.9*n); // aros de luz que passam
-float prof=clamp(vL.z/900.,0.,1.);c=mix(c,(uC2*.75+.35),smoothstep(.45,1.,prof)*.9); // a saída clareia lá no fundo
+    fragmentShader: `precision highp float;uniform float uT,uV,uA,uZ,uFp;uniform vec3 uC,uC2;varying vec3 vL;${RUIDO}${TUN}
+void main(){if(uFp>.5&&vL.z>900.)discard; // da cabine a ponta do túnel é aberta: por ela se vê o mundo de verdade
+float pf=smoothstep(.45,1.,clamp(vL.z/900.,0.,1.))*(uFp>.5?mix(1.,.3,smoothstep(0.,700.,uZ)):1.);vec3 c=tunCor(normalize(vL.xy),vL.z+uV,pf,uT,uC,uC2);
 gl_FragColor=vec4(c*uA,1.);}` })); tubo.frustumCulled = false; tubo.visible = false; tubo.renderOrder = -1; if (ultra) tubo.layers.set(1); scene.add(tubo);
   const eixo = V(), acima = V(), ladoT = V();
   const tunel = {
-    abrir(p, dir, up, cores, img) { eixo.copy(dir); acima.copy(up); ladoT.crossVectors(up, dir).normalize(); tubo.position.copy(p); tubo.up.copy(up); tubo.lookAt(V().copy(p).add(dir)); uTu.uC.value.set(cores[0]); uTu.uC2.value.set(cores[1]); uTu.uT.value = Math.random() * 20; uTu.uV.value = 0; tubo.visible = true;
+    abrir(p, dir, up, cores, img) { uTu.uZ.value = 0; uTu.uCv.value = 1; uTu.uFp.value = 0; eixo.copy(dir); acima.copy(up); ladoT.crossVectors(up, dir).normalize(); tubo.position.copy(p); tubo.up.copy(up); tubo.lookAt(V().copy(p).add(dir)); uTu.uC.value.set(cores[0]); uTu.uC2.value.set(cores[1]); uTu.uT.value = Math.random() * 20; uTu.uV.value = 0; tubo.visible = true;
       boca.abrir(p.clone().addScaledVector(dir, L), dir, cores[0], 32, 0, { up, cor2: cores[1], img, espaco: true, pronto: true }); },
     // k: 0..1 do trajeto; a boca vem do fundo e engole a nave
     passo(dt, k) { uTu.uT.value += dt; uTu.uV.value += dt * (380 + 520 * k); uTu.uA.value = .35 + .65 * Math.min(1, k * 6); const z = L * Math.pow(1 - Utils.suave(.15, 1, k), 1.25) + 6, w = Math.min(1, z / 900) ** 2, t = uTu.uT.value;
       boca.g.position.copy(tubo.position).addScaledVector(eixo, z).addScaledVector(ladoT, Math.sin(z * .0062 + t * .9) * 95 * w).addScaledVector(acima, Math.cos(z * .0049 + t * .7) * 95 * w); },
     seguir(p) { boca.g.position.sub(tubo.position).add(p); tubo.position.copy(p); }, // o mundo de destino anda na órbita: o túnel vai junto
+    // DA CABINE: o tubo fica parado, com a ponta aberta no lugar da saída, e é a nave que voa por dentro dele. z: posição da nave no eixo (0 = entrada, COMP = saída)
+    abrirFp(p, dir, up, cores) { eixo.copy(dir); acima.copy(up); ladoT.crossVectors(up, dir).normalize(); tubo.up.copy(up); tubo.position.copy(p); tubo.lookAt(V().copy(p).add(dir)); uTu.uC.value.set(cores[0]); uTu.uC2.value.set(cores[1]); uTu.uV.value = 0; uTu.uA.value = 1; uTu.uFp.value = 1; uTu.uCv.value = 0; tubo.visible = true;
+      boca.abrir(p, dir, cores[1], RT, 0, { up, cor2: cores[1], pronto: true, vazado: true }); this.passoFp(p, 0, 0); },
+    passoFp(p, z, cv) { // p: ponto da saída (anda com o mundo)
+      uTu.uZ.value = z; uTu.uCv.value = cv; tubo.position.copy(p).addScaledVector(eixo, -L); const f = L - z, w = Math.min(1, Math.max(0, f / 900)) ** 2 * cv, t = uTu.uT.value;
+      boca.g.position.copy(p).addScaledVector(ladoT, Math.sin(f * .0062 + t * .9) * 95 * w).addScaledVector(acima, Math.cos(f * .0049 + t * .7) * 95 * w); },
+    relogio(dt) { uTu.uT.value = (uTu.uT.value + dt) % 500; },
     fechar() { tubo.visible = false; boca.fechar(true); }, get ativo() { return tubo.visible; },
   };
   // faixas de cinema e título
@@ -125,7 +138,7 @@ gl_FragColor=vec4(c*uA,1.);}` })); tubo.frustumCulled = false; tubo.visible = fa
   document.body.appendChild(ui);
   const titulo = ui.querySelector('.lbB span'); ui.querySelector('.lbB small').textContent = coarse ? 'toque para pular' : 'Espaço pula';
   return {
-    A, B, tunel, foto,
+    A, B, tunel, foto, COMP, RT,
     atualizar(dt, t) { A.atualizar(dt, t); B.atualizar(dt, t); boca.atualizar(dt, t); },
     cinema(on, txt) { document.body.classList.toggle('cena', !!on); if (txt !== undefined) titulo.textContent = txt; },
   };

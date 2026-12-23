@@ -584,6 +584,7 @@ float ris=sin(az*2.6+el*5.2+.6),fx=smoothstep(.93,1.,ris)*.05+smoothstep(.975,1.
     const az = Math.atan2(sunL.x, -sunL.z), el = Math.asin(U.clamp(sunL.y, -1, 1)), cosA = vt3.set(0, 0, -1).applyQuaternion(cam.quaternion).dot(sunL);
     let alvoG = 0;
     if (!oculto && Math.abs(az) < 1.396) { alvoG = U.suave(.34, .985, cosA) * U.clamp(1.25 - dSol / 1.4e6, .4, 1) * (st.dia > 0 || st.noEspaco ? 1 : .6); glareX = az / 1.396; glareY = el / .8727 + .08; }
+    const kPt = st.portal || 0; alvoG *= 1 - kPt;
     glare += (alvoG - glare) * Math.min(1, 6 * dt);
     const dd = U.clamp(st.dia, 0, 1), poente = Math.max(0, 1 - Math.abs(dd - .3) / .22), ceu = st.noEspaco ? 0 : dd;
     luzSol.target.position.set(0, -.2, -.1); luzSol.position.copy(sunL).multiplyScalar(4).add(luzSol.target.position); luzSol.intensity = oculto ? .02 : (st.noEspaco ? 1.35 : .1 + 1.25 * dd) * (1 - .7 * U.clamp(st.chuva, 0, 1));
@@ -591,6 +592,9 @@ float ris=sin(az*2.6+el*5.2+.6),fx=smoothstep(.93,1.,ris)*.05+smoothstep(.975,1.
     vt3.set(0, 1, 0); if (st.perto) vt3.copy(st.radial).applyQuaternion(qInv); luzCeu.position.copy(vt3); // o céu ilumina por cima; o chão devolve um pouco por baixo
     luzCeu.color.copy(cAmbNoite).lerp(cAmbDia, U.suave(.05, .7, ceu)).lerp(cAmbPoente, st.noEspaco ? 0 : poente * .5);
     luzCeu.intensity = (.22 + .62 * ceu + st.raio * 1.6) * boot;
+    if (kPt > 0) { // atravessando um portal: o Sol de fora se apaga e quem ilumina a cabine é o túnel, pela frente e pulsando com os aros de luz
+      if (kPt < .5) luzSol.intensity *= 1 - 2 * kPt; else { luzSol.position.set(Math.sin(t * 1.9) * .8, 1.6, -3.4).add(luzSol.target.position); luzSol.color.copy(st.portalCor); luzSol.intensity = (2 * kPt - 1) * (.95 + .3 * Math.sin(t * 11)); }
+      luzCeu.color.lerp(st.portalCor, kPt * .8); luzCeu.intensity += (.6 * boot - luzCeu.intensity) * kPt; }
     if (st.alNivel > 0) luzCeu.color.lerp(st.alNivel > 1 ? cAmbAlV : cAmbAlA, (st.alNivel > 1 ? (Math.sin(t * 9) > -.2 ? .5 : .1) : .25));
     luzTela.intensity = (.55 - .35 * ceu) * boot; luzTela.color.set(st.hiper ? AMBAR : '#4fd0ff'); luzFogo.intensity = q * (2.2 + 1.1 * Math.sin(t * 31)); luzFogo.color.setHex(st.sunHeat > st.calor ? 0xffe0a0 : 0xff6a20);
     mats.luz.color.setScalar((.75 + .45 * (1 - ceu)) * boot); vU.uR.value = .25 + .75 * Math.max(ceu, glare);
