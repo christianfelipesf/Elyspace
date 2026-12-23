@@ -121,7 +121,8 @@ const Jogo = (() => {
   respawn();
   Aneis.reiniciar(tmp.copy(pos).addScaledVector(nose, 90), vel); // a abertura já mostra os anéis à frente, nos lugares finais: nada nasce quando a vinheta termina
 
-  addEventListener('mousedown', e => { if (e.button === 1 && cfg.fp && started) { e.preventDefault(); cabecaFrente(); return; } if (Roda.aberta) { if (e.button === 2) Roda.fechar(); else if (document.pointerLockElement && !Cena.coarse) Roda.confirmar(); return; } if (!started || pausadoMenu || cena || (e.target.closest && e.target.closest('.tbtn'))) return; if (e.button === 2) mouseR = 1; else { if (!cfg.fp) desligarPiloto(); down = true; try { ren.domElement.requestPointerLock(); } catch (_) {} } });
+  const soToque = matchMedia('(pointer:coarse)').matches, travarMouse = () => { if (!soToque) try { const r = ren.domElement.requestPointerLock(); if (r && r.catch) r.catch(() => {}); } catch (_) {} }; // no celular não há cursor para travar (e o Chrome mostrava um aviso por cima do jogo)
+  addEventListener('mousedown', e => { if (e.button === 1 && cfg.fp && started) { e.preventDefault(); cabecaFrente(); return; } if (Roda.aberta) { if (e.button === 2) Roda.fechar(); else if (document.pointerLockElement && !Cena.coarse) Roda.confirmar(); return; } if (!started || pausadoMenu || cena || (e.target.closest && e.target.closest('.tbtn'))) return; if (e.button === 2) mouseR = 1; else { if (!cfg.fp) desligarPiloto(); down = true; travarMouse(); } });
   addEventListener('mouseup', e => { if (e.button === 2) mouseR = 0; down = false; });
   addEventListener('mousemove', e => { if (Roda.aberta) { if (document.pointerLockElement) Roda.mover(e.movementX, e.movementY); return; } if (started && !cena && (document.pointerLockElement || down)) { if (!cfg.fp) guiar(e.movementX, e.movementY, .0022); else if (down && document.pointerLockElement) { desligarPiloto(); guiar(e.movementX, e.movementY, .0022); } else virarCabeca(e.movementX, e.movementY, .0022); } });
   addEventListener('contextmenu', e => e.preventDefault());
@@ -273,7 +274,7 @@ const Jogo = (() => {
   function fecharPausa() {
     if (!pausadoMenu) return;
     pausadoMenu = false; $('pausa').style.display = 'none'; $('cfg').style.display = 'none'; keys = {};
-    AudioFX.pausar(false); try { ren.domElement.requestPointerLock(); } catch (_) {}
+    AudioFX.pausar(false); travarMouse();
   }
   document.addEventListener('pointerlockchange', () => {
     if (document.pointerLockElement) { if (pausadoMenu) { sairLock = true; try { document.exitPointerLock(); } catch (_) {} } return; } // menu aberto: o cursor tem de ficar solto
@@ -337,7 +338,7 @@ const Jogo = (() => {
   // início: o toque dispara a vinheta de decolagem (Intro); ao terminar, o jogo começa de verdade
   const iniciar = () => {
     if (started || pausadoMenu || Intro.fase() !== 'titulo') return;
-    AudioFX.destravar(); manterTela(); try { ren.domElement.requestPointerLock(); } catch (_) {}
+    AudioFX.destravar(); manterTela(); travarMouse();
     $('ov').style.display = 'none';
     Intro.iniciar((frente, modo) => {
       const assumir = () => { // assume a nave e a resolução no MESMO quadro em que a intro termina: nada some, nada é recriado
@@ -481,7 +482,7 @@ const Jogo = (() => {
       if (hid !== null) cabParada = 0; if (cabToque && cabParada > .9) { const k = Math.exp(-4 * d); cabY *= k; cabP *= k; } // no toque, soltou o dedo: a cabeça volta sozinha para a frente
       cabParada += d; if (cabParada > 1.2 && Math.abs(cabY) < .12 && Math.abs(cabP) < .1) { cabY *= Math.exp(-2 * d); cabP *= Math.exp(-2 * d); } // quase de frente: a cabeça assenta sozinha
       { const k = 1 - Math.exp(-20 * d); cabYs += (cabY - cabYs) * k; cabPs += (cabP - cabPs) * k; }
-      cam.quaternion.copy(cabQ).multiply(cabecaQ.setFromEuler(eCab.set(cabPs + REPOUSO, cabYs, -cabYs * .03)));
+      const cR = Cabine.cabeca(dt); cam.quaternion.copy(cabQ).multiply(cabecaQ.setFromEuler(eCab.set(cabPs + REPOUSO + cR.x, cabYs + cR.y, -cabYs * .03 + cR.z)));
       Cabine.olho(cabecaQ, tmp).add(OLHO).applyQuaternion(cabQ); cam.position.copy(pos).add(tmp); poseCab.position.copy(pos);
     } else {
       fpInit = false;
@@ -494,10 +495,10 @@ const Jogo = (() => {
     cam.near = cfg.fp || trocaT > 0 ? .5 : 1; // de dentro, o nariz da nave passa a menos de 1 u do olho
     for (const c of corpos) { // câmera nunca entra no terreno nem nos mundos
       const d = cam.position.distanceTo(c.mesh.position);
-      if (d < c.R + 200) { dirC.copy(cam.position).sub(c.mesh.position).multiplyScalar(1 / d); const rs = superf(c, dirC) + 4; if (d < rs) cam.position.copy(c.mesh.position).addScaledVector(dirC, rs); }
+      if (d < c.R + 200) { dirC.copy(cam.position).sub(c.mesh.position).multiplyScalar(1 / d); const rs = superf(c, dirC) + (cfg.fp ? .5 : 4); /* na cabine a câmera não sai do lugar do piloto */ if (d < rs) cam.position.copy(c.mesh.position).addScaledVector(dirC, rs); }
     }
-    for (const o of Profundo.objetos) if (o.tipo === 'mundoBN') { const d = cam.position.distanceTo(o.pos); if (d < o.R + 25) { dC.copy(cam.position).sub(o.pos).multiplyScalar(1 / (d || 1)); cam.position.copy(o.pos).addScaledVector(dC, o.R + 25); } }
-    Feedback.aplicar(dt, cam); // tremida de câmera + vinheta de alerta
+    for (const o of Profundo.objetos) if (o.tipo === 'mundoBN') { const d = cam.position.distanceTo(o.pos); if (d < o.R + 25 && !cfg.fp) { dC.copy(cam.position).sub(o.pos).multiplyScalar(1 / (d || 1)); cam.position.copy(o.pos).addScaledVector(dC, o.R + 25); } }
+    Feedback.aplicar(dt, cam, cfg.fp); // tremida de câmera + vinheta de alerta
   }
   function bonus(txt, n) {
     count += n; if (count > best) { best = count; Detalhes.recorde(); $('rec').textContent = best; try { localStorage.setItem('elytraBest', best); } catch (_) {} }
@@ -1170,7 +1171,7 @@ const Jogo = (() => {
       if (started && turb > .12 && bumpT <= 0) {
         const a = .25 + turb * .75 * Math.random(), sg = () => Math.random() < .5 ? -1 : 1;
         vX.set(1, 0, 0).applyQuaternion(fpQ); vY.set(0, 1, 0).applyQuaternion(fpQ); vZ.set(0, 0, 1).applyQuaternion(fpQ);
-        fpW.addScaledVector(vX, sg() * a * .9).addScaledVector(vZ, sg() * a * 1.2).addScaledVector(vY, sg() * a * .4);
+        fpW.addScaledVector(vX, sg() * a * .4).addScaledVector(vZ, sg() * a * .65).addScaledVector(vY, sg() * a * .15);
         bumpV = Math.max(bumpV, a); if (cfg.fp) Cabine.sacudir(a); AudioFX.pancada(cfg.fp ? a : a * .6);
         bumpT = (1.2 + Math.random() * 3.3) / (.3 + turb * 2.2);
       }
