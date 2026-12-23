@@ -333,16 +333,16 @@ vec4 mv=modelViewMatrix*vec4(p,1.);gl_Position=projectionMatrix*mv;float z=s*len
   }
 
   // ---------- SEMENTE: um mundo novo ----------
-  const TIPOS = ['vivo', 'oceano', 'deserto', 'gelo', 'lava', 'vivo', 'gelo', 'deserto', 'oceano', 'vivo', 'gas'], TAMN = { vivo: [1800, 3600], oceano: [1800, 3600], deserto: [1100, 3000], lava: [1200, 3000], gelo: [2600, 5000], gas: [4500, 8000] }, MAXN = 6, FORMA = 13;
+  const TIPOS = ['vivo', 'oceano', 'deserto', 'gelo', 'lava', 'vivo', 'gelo', 'deserto', 'oceano', 'vivo', 'gas'], TAMN = { vivo: [3600, 7000], oceano: [3600, 7000], deserto: [2200, 6000], lava: [2400, 6000], gelo: [3600, 7000], gas: [4500, 8000] }, MAXN = 6, FORMA = 13;
   const CLIMA = { vivo: 'mundo vivo', oceano: 'mundo oceânico', deserto: 'mundo desértico', lava: 'mundo de lava', gelo: 'mundo de gelo', gas: 'gigante de gás' };
   const brotos = [], criados = []; // brotos: nascendo agora · criados: prontos (vão para o save)
   function nomear(h) { const A1 = ['Ve', 'Ka', 'No', 'Ze', 'Ari', 'Lu', 'Tor', 'Ela', 'Mi', 'Osi', 'Ny', 'Qua'], B1 = ['lo', 'ri', 'the', 'na', 'dor', 'xi', 'ma', 'ru'], C1 = ['ra', 'n', 'ria', 's', 'th', 'lia', 'x', 'mos']; for (let k = 0; k < 40; k++) { const n = A1[Math.floor(h(k * 3) * 12)] + B1[Math.floor(h(k * 3 + 1) * 8)] + C1[Math.floor(h(k * 3 + 2) * 8)]; if (!porNome[n]) return n; } return 'Mundo ' + (criados.length + 1); }
   // onde o mundo nasceria: nos destroços mais próximos ou, sem eles, no vazio à frente da nave. Devolve { pos, de } ou { nao: motivo }
   function terreno(pos, nose) {
     if (criados.filter(c => !c.alvo.morre).length + brotos.length >= MAXN || criados.length >= 14) return { nao: 'já criou mundos demais' };
-    let de = null, m = 1e300; for (const r of regs) { if (r.modo || !r.fim || r.astro || r.usado || rel - r.t0 < 12) continue; const d = pos.distanceTo(r.pos); if (d < Math.max(r.R * 9, 9000) && d < m && !conflito(r.pos, clamp(r.R, 700, 8000), r)) { m = d; de = r; } }
+    let de = null, m = 1e300; for (const r of regs) { if (r.modo || !r.fim || r.astro || r.usado || rel - r.t0 < 12) continue; const d = pos.distanceTo(r.pos); if (d < Math.max(r.R * 9, 9000) && d < m && !conflito(r.pos, clamp(r.R, 1400, 16000), r)) { m = d; de = r; } }
     if (de) return { pos: de.pos.clone(), de };
-    const p = V().copy(pos).addScaledVector(nose, 13500), nao = conflito(p, 5000, null); return nao ? { nao } : { pos: p }; // 5000: o maior que pode nascer no vazio
+    const p = V().copy(pos).addScaledVector(nose, 26000), nao = conflito(p, 8000, null); return nao ? { nao } : { pos: p }; // 8000: o maior que pode nascer no vazio
   }
   // Um mundo não pode nascer dentro de outro, nem colado, nem no caminho de ninguém: corpos (com folga para os anéis), rotas das luas, estação, sede e buracos negros
   const vizinho = p => { // o planeta que o mundo novo acompanha: o mais próximo no mesmo sistema (se for outro mundo criado, o mesmo que ele segue)
@@ -361,8 +361,8 @@ vec4 mv=modelViewMatrix*vec4(p,1.);gl_Position=projectionMatrix*mv;float z=s*len
     return '';
   }
   function plantar(t, nave) {
-    if (!t || t.nao) return null; const seed = 5000 + Math.floor(Math.random() * 90000), h = k => Utils.hash(seed + k, 311), tipo = TIPOS[Math.floor(h(1) * TIPOS.length)], fx = TAMN[tipo], tam = t.de ? clamp(t.de.R * (.75 + h(2) * .25), 700, 8000) : fx[0] + h(2) * (Math.min(fx[1], 3400 + (tipo === 'gas' ? 1600 : 0)) - fx[0]);
-    let hosp = null; for (const s of Cosmos.sistemas) if (s.estrela && s.ativo && s.pos.distanceTo(t.pos) < 4e7) hosp = s; if (!hosp && t.pos.distanceTo(Espaco.solPos) < 8e7) hosp = Cosmos.sistemas[0];
+    if (!t || t.nao) return null; const seed = 5000 + Math.floor(Math.random() * 90000), h = k => Utils.hash(seed + k, 311), tipo = TIPOS[Math.floor(h(1) * TIPOS.length)], fx = TAMN[tipo], tam = t.de ? clamp(t.de.R * (.75 + h(2) * .25), 1400, 16000) : fx[0] + h(2) * (Math.min(fx[1], 6800 + (tipo === 'gas' ? 1200 : 0)) - fx[0]);
+    let hosp = null; for (const s of Cosmos.sistemas) if (s.estrela && s.ativo && s.pos.distanceTo(t.pos) < 4e7) hosp = s; if (!hosp && t.pos.distanceTo(Espaco.solPos) < 16e7) hosp = Cosmos.sistemas[0];
     const o = { nome: nomear(k => h(20 + k)), tipo, tam: Math.round(tam), seed }, solar = !!hosp && !hosp.estrela, v = hosp ? t.de && t.de.tipo === 'planeta' && !t.de.pl.emTerra && !t.de.pl.criado ? t.de : vizinho(t.pos) : null, segue = v && v.pl && v.tipo !== 'terra' ? v.pl : null, off = V().copy(t.pos).sub(segue ? segue.mesh.position : solar ? Cosmos.CENTRO : V());
     if (solar) off.applyQuaternion(Espaco.qDia.clone().invert()); const n = materializar(o, off, segue, hosp); if (t.de) t.de.usado = true;
     Object.assign(n, { t0: rel, ini: V().copy(nave), sem: h(9) * 40, brilho: 0, nasceu: false }); n.alvoCor = n.cor; brotos.push(n); AudioFX.armaTiro && AudioFX.armaTiro(1, 1.6); return n;
@@ -396,7 +396,7 @@ vec4 mv=modelViewMatrix*vec4(p,1.);gl_Position=projectionMatrix*mv;float z=s*len
   }
   const criou = n => [n.o.nome, n.o.tipo, n.o.tam, n.o.seed, n.sys.off.toArray().map(Math.round), n.hosp ? n.hosp.nome : '', n.sys.segue ? n.sys.segue.nome : ''];
   const guardarNovos = () => [...criados, ...brotos.filter(n => !n.nasceu)].map(criou);
-  function carregarNovos(l) { for (const [nome, tipo, tam, seed, p, h, seg] of Array.isArray(l) ? l.slice(0, 14) : []) { if (porNome[nome] || !TAMN[tipo] || !(tam > 0) || !Array.isArray(p)) continue; const hosp = Cosmos.sistemas.find(s => s.nome === h) || null, n = materializar({ nome, tipo, tam, seed }, V().fromArray(p), hosp && seg ? hosp.planetas.find(x => x.nome === seg) || null : null, hosp); registrar(n); if (av.nasceu) av.nasceu(n, true); } }
+  function carregarNovos(l, k = 1) { /* k: partida da escala antiga (mundo e distância crescem juntos) */ for (const [nome, tipo, tam0, seed, p0, h, seg] of Array.isArray(l) ? l.slice(0, 14) : []) { const tam = tam0 * k, p = Array.isArray(p0) && (seg || h === 'Solar') ? p0.map(v => v * k) : p0; if (porNome[nome] || !TAMN[tipo] || !(tam > 0) || !Array.isArray(p)) continue; const hosp = Cosmos.sistemas.find(s => s.nome === h) || null, n = materializar({ nome, tipo, tam, seed }, V().fromArray(p), hosp && seg ? hosp.planetas.find(x => x.nome === seg) || null : null, hosp); registrar(n); if (av.nasceu) av.nasceu(n, true); } }
 
   // ---------- alvo e save ----------
   function mirar(pos, nose) { // o corpo perto da nave que está mais na frente dela

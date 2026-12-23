@@ -206,7 +206,7 @@ const Cosmos = (() => {
   const ATMO_TIPO = { lua: 0x9aa0ad, deserto: 0xe0a45e, gas: 0xd8a05e, gelo: 0x7fd4ff, oceano: 0x3fa9ff, lava: 0xff5a26 };
 
   // Sistema solar HELIOCÊNTRICO: os planetas orbitam o Sol (a Terra fica parada no centro do jogo — a órbita dela é lenta
-  // demais para se notar). DIÂMETROS em proporção real (Terra R 2400 u). O Sol está a 1 UA = 215 raios solares (0,53° no
+  // demais para se notar). DIÂMETROS em proporção real (Terra R 4800 u). O Sol está a 1 UA = 215 raios solares (0,53° no
   // céu, como na vida real); as órbitas internas seguem as UA reais e as de fora são comprimidas, mantendo a ordem:
   // Mercúrio → Vênus → Terra → Marte → cinturão (Ceres) → Júpiter → Saturno → Urano → Netuno → Kuiper (Plutão, Éris).
   // ua: raio da órbita em UA do jogo · inc: inclinação da órbita (graus). A Lua orbita a Terra na distância real (60 raios).
@@ -273,11 +273,11 @@ const Cosmos = (() => {
   // Sistemas distantes: estrelas de verdade (dezenas de vezes maiores que a Terra) com planetas em escala
   // (rochosos do tamanho da Terra, gigantes do tamanho de Júpiter), bem além de Éris.
   const OCEANOS = { Kepler0: 1, Trappist2: 1 }; // Kepler b e Trappist d: mundos cobertos de água
-  const TAM_TIPO = { oceano: [1800, 4200], deserto: [1100, 3600], lava: [1200, 3800], gelo: [1700, 4400], vivo: [1700, 3800], gas: [12000, 26000] }, SORTE = ['vivo', 'deserto', 'gelo', 'vivo', 'lava', 'gas', 'deserto', 'gelo', 'oceano', 'gas'];
+  const TAM_TIPO = { oceano: [3600, 8000], deserto: [2200, 7000], lava: [2400, 7200], gelo: [3400, 8400], vivo: [3400, 7600], gas: [20000, 36000] }, SORTE = ['vivo', 'deserto', 'gelo', 'vivo', 'lava', 'gas', 'deserto', 'gelo', 'oceano', 'gas'];
   for (let i = 1; i < Config.nSistemas; i++) {
     const h = k => Utils.hash(i * 31 + k, 777);
     const ang = i / Config.nSistemas * Math.PI * 2 + h(1) * .7;
-    const raio = 350000000 + h(2) * 150000000; // 350–500 M u: ~8–11× a largura do Sistema Solar (Éris ≈ 46 M). Na dobra interestelar (5× mais veloz) leva ~25–35 s. Nos textos, 100 M u ≈ 3 anos-luz (ficção)
+    const raio = 350000000 + h(2) * 150000000; // 350–500 M u: bem além de Éris (≈ 93 M). Na dobra interestelar (2,5× mais veloz) leva ~25–35 s. Nos textos, 100 M u ≈ 3 anos-luz (ficção)
     const pos = new THREE.Vector3(Math.cos(ang) * raio, (h(3) - .5) * 16000000, Math.sin(ang) * raio);
     const PS = SIS_LEVES[(i - 1) % SIS_LEVES.length], cor = PS.cor, rEst = 38000 + h(4) * 42000;
     const estrela = new THREE.Mesh(new THREE.SphereGeometry(rEst, 40, 26),
@@ -313,7 +313,7 @@ const Cosmos = (() => {
   }
   // PLANETA ERRANTE: um mundo gelado sem estrela, sozinho no vazio (escuro; só aparece de perto e pelo radar)
   if (Config.errante) {
-    const pos = new THREE.Vector3(Math.cos(.35) * 2.8e8, 6e6, Math.sin(.35) * 2.8e8), tam = 3800, atmo = 0x8fb4d9;
+    const pos = new THREE.Vector3(Math.cos(.35) * 2.8e8, 6e6, Math.sin(.35) * 2.8e8), tam = 6500, atmo = 0x8fb4d9;
     const { mesh, farol, casca, fis, surf, solU } = novoPlaneta('gelo', tam, 4242, false, atmo, '');
     const pl = { mesh, farol, casca, surf, atmoR: fis.atmoR, atmoCor: atmo, gravR: fis.atmoR * 1.3, orbR: 0, ang: 0, vel: 0, tamanho: tam, tipo: 'gelo', nome: 'Errante', sistema: 'Errante', yOff: 0, luas: [] };
     Object.assign(pl, fis, { R: tam, solU, v: new THREE.Vector3(), _p0: new THREE.Vector3() });
@@ -397,7 +397,7 @@ const Cosmos = (() => {
     const pisca = pontoLuz(k % 2 ? texPisca : texLuzBranca, .006);
     g.add(corpo, p1, p2, pisca); grupo.add(g);
     const eixo = new THREE.Vector3(Math.random() - .5, 3, Math.random() - .5).normalize(); // órbitas inclinadas, cada uma num plano
-    satelites.push({ g, pisca, r: alto ? 7200 + Math.random() * 1800 : 3500 + Math.random() * 600, eixo, ang: Math.random() * 6.283, vel: alto ? .012 : .035 + Math.random() * .015, ph: Math.random() * 6 });
+    satelites.push({ g, pisca, r: Config.terraR - 2400 + (alto ? 7200 + Math.random() * 1800 : 3500 + Math.random() * 600), eixo, ang: Math.random() * 6.283, vel: alto ? .012 : .035 + Math.random() * .015, ph: Math.random() * 6 });
   }
 
   // Estação espacial no tamanho certo: treliça de ~46 u com 8 asas solares, módulos habitáveis e radiadores
@@ -425,8 +425,8 @@ const Cosmos = (() => {
   }
   let soltos = null; // a Terra sumiu: 1 (colapso) satélites e estação seguem em linha reta; 2 (explosão) foram junto com ela
   const semTerra = (modo, t) => { soltos = { modo, t }; };
-  const estOrb = { r: 3480, eixo: new THREE.Vector3(.35, 1, .1).normalize(), ang: 2.1, vel: .038 };
-  const telOrb = { r: 3620, eixo: new THREE.Vector3(-.2, 1, .25).normalize(), ang: 4.4, vel: .034 };
+  const estOrb = { r: Config.terraR + 1080, eixo: new THREE.Vector3(.35, 1, .1).normalize(), ang: 2.1, vel: .038 };
+  const telOrb = { r: Config.terraR + 1220, eixo: new THREE.Vector3(-.2, 1, .25).normalize(), ang: 4.4, vel: .034 };
   const _orbA = new THREE.Vector3(), _orbB = new THREE.Vector3();
   function posOrbita(o, out) { // ponto na órbita circular inclinada (eixo = normal do plano) ao redor da Terra
     _orbA.set(1, 0, 0).addScaledVector(o.eixo, -o.eixo.x).normalize(); _orbB.crossVectors(o.eixo, _orbA);
@@ -585,6 +585,19 @@ const Cosmos = (() => {
   let quadro = 0, betaV = 0;
   const _m4 = new THREE.Matrix4(), _qt = new THREE.Quaternion(), _eu = new THREE.Euler(),
     _sv = new THREE.Vector3(), _pv = new THREE.Vector3();
+  function seguir(sys) {
+    if (sys.segue) { sys.pos.copy(sys.off); if (sys.solar) sys.pos.applyQuaternion(Espaco.qDia); sys.pos.add(sys.segue.mesh.position); } else if (sys.solar) paraMundo(sys.off, sys.pos);
+  }
+  function colocar(sys, pl, st, tg) { // o lugar do planeta na órbita
+    if (sys === sysLocal) { // em volta do Sol (ou da Terra, a Lua), girando junto com o céu enquanto você está na Terra
+      orbitaLocal(pl.orbR, pl.ang, pl.inc, pl.emTerra ? ZERO : SOL_L, _hl);
+      if (st !== undefined) { const c0 = pl.emTerra ? ZERO : SOL_L; orbitaLocal(pl.orbR, st, pl.inc, c0, _hl); orbitaLocal(pl.orbR, st + Math.PI / 2, pl.inc, ZERO, _hl2); _hl.addScaledVector(_hl2, tg); }
+      paraMundo(_hl, pl.mesh.position);
+    } else if (st !== undefined) pl.mesh.position.set(sys.pos.x + (Math.cos(st) - tg * Math.sin(st)) * pl.orbR, sys.pos.y + (pl.yOff || 0), sys.pos.z + (Math.sin(st) + tg * Math.cos(st)) * pl.orbR);
+    else pl.mesh.position.set(sys.pos.x + Math.cos(pl.ang) * pl.orbR, sys.pos.y + (pl.yOff || 0), sys.pos.z + Math.sin(pl.ang) * pl.orbR);
+  }
+  // põe todos os mundos no lugar sem esperar o 1º quadro (carregar uma partida salva longe da Terra)
+  function posicionar() { for (const sys of sistemas) { if (sys.criado) seguir(sys); for (const pl of sys.planetas) colocar(sys, pl, pl.solta, pl.solta === undefined ? 0 : pl.ang - pl.solta); } }
   function atualizar(dt, t, s) {
     // Céu e astros: planetas, estrelas e Via Láctea só aparecem à noite;
     // no espaço profundo, sempre (prof cobre o dia).
@@ -594,7 +607,7 @@ const Cosmos = (() => {
     for (const sys of sistemas) {
       // Só se vê o sistema em que se está: de outro sistema os planetas somem (ficam só as estrelas, como pontos)
       if (sys.criado) { // mundo criado pelo jogador: anda junto com o planeta vizinho (segue), para um nunca atravessar o outro; perto do Sol, gira com o céu
-        if (sys.segue) { sys.pos.copy(sys.off); if (sys.solar) sys.pos.applyQuaternion(Espaco.qDia); sys.pos.add(sys.segue.mesh.position); } else if (sys.solar) paraMundo(sys.off, sys.pos);
+        seguir(sys);
       }
       if (!sys.raio) sys.raio = sys.raioFix || sys.planetas.reduce((m, p) => Math.max(m, p.orbR), 0) * 1.15 + (sys === sysLocal ? 2e6 : 1.5e6);
       const kS = 1 - Utils.suave(sys.raio, sys.raio * 1.3, s.camPos.distanceTo(sys === sysLocal ? sol.mesh.position : sys.pos));
@@ -612,12 +625,7 @@ const Cosmos = (() => {
       for (const pl of sys.planetas) {
         pl._p0.copy(pl.mesh.position);
         pl.ang += pl.vel * dt; const st = pl.solta, tg = st === undefined ? 0 : pl.ang - st; // solta: o ângulo em que perdeu a estrela; dali em diante segue reto pela tangente
-        if (sys === sysLocal) { // em volta do Sol (ou da Terra, a Lua), girando junto com o céu enquanto você está na Terra
-          orbitaLocal(pl.orbR, pl.ang, pl.inc, pl.emTerra ? ZERO : SOL_L, _hl);
-          if (st !== undefined) { const c0 = pl.emTerra ? ZERO : SOL_L; orbitaLocal(pl.orbR, st, pl.inc, c0, _hl); orbitaLocal(pl.orbR, st + Math.PI / 2, pl.inc, ZERO, _hl2); _hl.addScaledVector(_hl2, tg); }
-          paraMundo(_hl, pl.mesh.position);
-        } else if (st !== undefined) pl.mesh.position.set(sys.pos.x + (Math.cos(st) - tg * Math.sin(st)) * pl.orbR, sys.pos.y + (pl.yOff || 0), sys.pos.z + (Math.sin(st) + tg * Math.cos(st)) * pl.orbR);
-        else pl.mesh.position.set(sys.pos.x + Math.cos(pl.ang) * pl.orbR, sys.pos.y + (pl.yOff || 0), sys.pos.z + Math.sin(pl.ang) * pl.orbR);
+        colocar(sys, pl, st, tg);
         if (dt > 0) pl.v.copy(pl.mesh.position).sub(pl._p0).multiplyScalar(1 / dt);
         pl.farol.position.copy(pl.mesh.position);
         // o céu de dia esconde os astros DISTANTES; o mundo em que você está chegando nunca some (ele "piscava" e
@@ -681,7 +689,7 @@ const Cosmos = (() => {
           _alvo.normalize();
           alvoDir = _alvo.clone();
           velAlvo = velAproximacao(dist); // desacelera chegando: curva fecha
-          destTxt = alvo.nome + ' · ' + (dist > 2e7 ? (dist / 1e8 * 3).toFixed(1).replace('.', ',') + ' anos-luz' : (dist / Config.cLuz / 60).toFixed(1).replace('.', ',') + ' min-luz') + ' · X para parar';
+          destTxt = alvo.nome + ' · ' + (dist > 1.3e8 ? (dist / 1e8 * 3).toFixed(1).replace('.', ',') + ' anos-luz' : (dist / Config.cLuz / 60).toFixed(1).replace('.', ',') + ' min-luz') + ' · X para parar';
         }
       } else warp = false;
     } else if (noEspaco) {
@@ -740,5 +748,5 @@ const Cosmos = (() => {
     sistemas.push(sys); return { sys, pl };
   }
   const espacoK = () => { let m = 0; for (const s of sistemas) m = Math.max(m, s.k || 0); return 1 - m; }; // 1 entre sistemas, 0 dentro de um
-  return { nascer, raioEstacao: () => estacao.position.distanceTo(CENTRO), semTerra, get estacaoViva() { return !(soltos && soltos.modo === 2); }, espacoK, ceuNaCamara, estacao, campos, sol, ciclar, destinos, fixar: d => (fixo = d), alvoAtual: escolherAlvo, fixoAtual: () => fixo, atualizar, contagem, sistemas, visAlvo, pontuar, velAproximacao, CENTRO, corpoProximo, aquecimento };
+  return { posicionar, nascer, raioEstacao: () => estacao.position.distanceTo(CENTRO), semTerra, get estacaoViva() { return !(soltos && soltos.modo === 2); }, espacoK, ceuNaCamara, estacao, campos, sol, ciclar, destinos, fixar: d => (fixo = d), alvoAtual: escolherAlvo, fixoAtual: () => fixo, atualizar, contagem, sistemas, visAlvo, pontuar, velAproximacao, CENTRO, corpoProximo, aquecimento };
 })();
