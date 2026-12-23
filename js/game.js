@@ -1414,24 +1414,23 @@ const Jogo = (() => {
       cabSt.modo = emDobra ? 'DOBRA' : carregando ? 'CARGA DOBRA' : boost ? 'PROPULSOR' : pousado ? 'SOLO' : 'VOO';
       cabSt.cor = emDobra ? '#ffb040' : carregando ? '#ffd740' : '#44ddff';
       cabSt.alvoCinza = !!al && !Mapa.conhecido(al.nome); cabSt.alvoNome = al && !Mapa.semSinal ? Mapa.nome(al.nome) : ''; cabSt.alvoDist = al ? pos.distanceTo(al.pos) / 1000 : -1; cabSt.alvoPos = al ? al.pos : null;
-      cabSt.aneis = hiper ? cabNenhum : aneis; cabSt.anelCSS = Aneis.CSS; cabSt.anelNome = aneis[0] ? Aneis.NOMES[aneis[0].tier] : '';
-      if (aneis[0] && !hiper) { cabSt.anelOk = true; cabSt.anelDist = pos.distanceTo(aneis[0].p); cabSt.anelCor = Aneis.CSS[aneis[0].tier]; } else cabSt.anelOk = false;
+      cabSt.noChao = Pouso.noChao; cabSt.aneis = hiper || Pouso.noChao ? cabNenhum : aneis; cabSt.anelCSS = Aneis.CSS; cabSt.anelNome = aneis[0] ? Aneis.NOMES[aneis[0].tier] : '';
+      if (aneis[0] && !hiper && !Pouso.noChao) { cabSt.anelOk = true; cabSt.anelDist = pos.distanceTo(aneis[0].p); cabSt.anelCor = Aneis.CSS[aneis[0].tier]; } else cabSt.anelOk = false;
       cabSt.barra = emDobra ? Utils.clamp(speed / Config.warpVel, 0, 1) : carregando ? cargaAtual : Utils.clamp(speed / Config.velMaxEspaco, 0, 1);
       cabSt.rotulo = emDobra ? 'VELOCIDADE DA DOBRA' : carregando ? 'CARGA DA DOBRA' : 'VELOCIDADE';
       Cabine.atualizar(dt, t * .001, cabSt);
     }
     setT($('sys'), Cosmos.contagem() ? ' · ' + Cosmos.contagem() + ' sistemas' : '');
     const fop = parseFloat(elFlash.style.opacity || 0); if (fop > 0) elFlash.style.opacity = Math.max(0, fop - dt * 1.1);
-    const rh = aneis[0] && !hiper ? aneis[0] : null;
+    const rh = aneis[0] && !hiper && !Pouso.noChao ? aneis[0] : null;
     elZone.style.color = rh ? Aneis.CSS[rh.ci] : ''; elZone.style.opacity = rh ? 1 : '';
     if (!HudGL.on) arEl.style.color = rh ? Aneis.CSS[rh.ci] : '';
     let mt = ''; if (rh) { if (rh.pisca) mt = rh.aberto ? '✔ ABERTO' : '✖ FECHADO'; if (rh.rest !== null) mt += (mt ? ' · ' : '') + '⏳ ' + Math.max(0, rh.rest).toFixed(0) + 's'; if (Aneis.ventoF > .35) mt += (mt ? ' · ' : '') + '💨 vento'; }
     setT($('mec'), mt); $('mec').style.color = rh ? Aneis.CSS[rh.ci] : '';
-    setT(elZone, Mapa.semSinal ? 'SEM SINAL · dados ' + Mapa.pct + '%' : ((aneis[0] && !hiper) ? Aneis.NOMES[aneis[0].tier] + ' · ' : '') + (hiper ? 'hipervelocidade' : sunHeat > .05 ? 'CALOR SOLAR · Sol' : calor > .45 ? 'REENTRADA · ' + P.nome : pousado ? P.nome + ' · solo'
+    setT(elZone, Mapa.semSinal ? 'SEM SINAL · dados ' + Mapa.pct + '%' : (rh ? Aneis.NOMES[rh.tier] + ' · ' : '') + (hiper ? 'hipervelocidade' : sunHeat > .05 ? 'CALOR SOLAR · Sol' : calor > .45 ? 'REENTRADA · ' + P.nome : pousado ? P.nome + ' · solo'
       : rho > .02 ? P.nome + ' · atmosfera' : alt < P.R * 2.5 ? 'gravidade ' + P.nome : 'espaço'));
-    if (HudGL.on && !(aneis[0] && !cfg.fp)) HudGL.seta(false); else if (!HudGL.on) arEl.style.display = aneis[0] && !cfg.fp ? '' : 'none'; // sem anéis (espaço aberto), sem seta; em 1ª pessoa quem indica é o HUD da cabine
-    if (aneis[0]) {
-      if (hudQ) setT($('dist'), Math.round(pos.distanceTo(aneis[0].p)));
+    if (HudGL.on && !(aneis[0] && !cfg.fp && !Pouso.noChao)) HudGL.seta(false); else if (!HudGL.on) arEl.style.display = aneis[0] && !cfg.fp && !Pouso.noChao ? '' : 'none'; // sem anéis (espaço aberto), sem seta; em 1ª pessoa quem indica é o HUD da cabine
+    if (aneis[0] && !Pouso.noChao) {
       if (!cfg.fp) {
       const v = aneis[0].p.clone().project(cam);
       let sx = v.x, sy = v.y; const atras = v.z > 1;
