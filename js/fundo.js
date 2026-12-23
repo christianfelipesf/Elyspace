@@ -151,8 +151,8 @@ vec3 c=mix(vec3(.1,.27,.42),vec3(.55,.8,.92),f*.6+m*.4)*(.2+.8*d*d);c*=.16+1.15*
     if (tun && tun.c === c && !c.morre) { const l = d.copy(n).applyQuaternion(qi.copy(c.mesh.quaternion).invert()), f = tun.cb + (1 - tun.cb) * .12; if (l.dot(tun.A) > f || l.dot(tun.B) > f) return 'tunel'; }
     return temMar(c) && !c.morre && nose.dot(n) < -.12 && prof(c, n) > 26 ? 'mar' : '';
   }
-  function entrar(c, tipo, pos) { S.em = c; S.tunel = tipo === 'tunel'; if (S.tunel) { tun.i = maisPerto(local(pos), -1); } }
-  function sair() { S.em = null; S.tunel = false; }
+  function entrar(c, tipo, pos) { S.em = c; S.tunel = tipo === 'tunel'; if (S.tunel) { tun.i = tun.i0 = maisPerto(local(pos), -1); } }
+  function sair() { const foi = S.tunel && Math.abs(tun.i - tun.i0) > NC * .7; S.em = null; S.tunel = false; return foi; } // true: atravessou o túnel de ponta a ponta
   function atualizar(dt, t, cam, pos, solP, corpos) {
     const c = S.em; let alvo = 1;
     if (!tun) { const p = corpos.find(k => k.nome === 'Plutão'); if (p) prepararTunel(p); }

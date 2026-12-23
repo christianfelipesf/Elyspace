@@ -110,7 +110,7 @@ void main(){
   const gChama = new THREE.LatheGeometry(pfl, 16); gChama.rotateX(Math.PI / 2); // bocal em z=0, ponta em +z (para trás da nave)
   const matsFogo = [];
   const volume = (geo, mat, x, y, z, sx, sy, sz) => { const m = new THREE.Mesh(geo, mat); m.renderOrder = 6; m.position.set(x, y, z); m.scale.set(sx, sy, sz); m.frustumCulled = false; matsFogo.push(mat); return m; };
-  const luzes = [], motores = [], asas = [], quentes = [casco, painel, escuro, matAsaT, matDer, matNac];
+  const luzes = [], motores = [], asas = [], quentes = [casco, painel, escuro, matAsaT, matDer, matNac], pintadas = [casco, matAsaT, matDer, matNac];
   // calor da reentrada: esquenta onde o ar bate (nariz e bordo de ataque das asas); o resto do casco mal muda de cor
   const uQn = { value: 0 }, uVN = { value: new THREE.Matrix4() }, mGi = new THREE.Matrix4();
   for (const mt of quentes) { mt.onBeforeCompile = sh => { sh.uniforms.uQn = uQn; sh.uniforms.uVN = uVN;
@@ -118,6 +118,38 @@ void main(){
     sh.fragmentShader = 'uniform float uQn;varying vec3 vNv;\n' + sh.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
 if(uQn>.001){float ax=abs(vNv.x),bo=exp(-max(vNv.z+.8-ax*.32,0.)*4.5)*smoothstep(.3,.6,ax),na=smoothstep(-.1,-1.7,vNv.z)*(1.-smoothstep(.3,.6,ax)),q=uQn*(max(bo,na)+.07);totalEmissiveRadiance+=vec3(q*1.1,q*q*.5,q*q*q*.22);}`); };
     mt.customProgramCacheKey = () => 'calor'; }
+  // ---- ACABAMENTO da pintura (sede da ABSOCORP): um só programa para todos; trocar de acabamento é trocar números, sem recompilar nada.
+  // uAc: tipo · metal · aspereza · variação das chapas. O desenho sai da posição na própria peça (vLp): não escorrega e não tem emenda.
+  const uAc = { value: new THREE.Vector4(0, 0, 0, 0) }, uTp = { value: 0 }, uTom = { value: new THREE.Color(0x2c4a86) };
+  const ACAB = { // [tipo, metal, aspereza, variação, reflexo, relevo]
+    original: [0, 0, 0, 0, 1, 1], plastico: [1, 0, .1, .04, 1.5, .1], fosca: [2, 0, .92, .1, .3, .6], metalica: [3, .72, .27, .2, 1.5, .5], perolada: [4, .4, .2, .1, 1.5, .3],
+    escovada: [5, 1, .4, .25, 1.7, .8], cromada: [6, 1, .045, .05, 1.6, .2], carbono: [7, .3, .22, .08, 1.3, .3], camuflada: [8, 0, .85, .15, .4, .8], magma: [9, 0, .95, .1, .3, 1] };
+  const FS_AC = `uniform vec4 uAc;uniform float uTp;uniform vec3 uTom;varying vec3 vLp,vLn;
+float aH(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
+float aN(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(aH(i),aH(i+vec3(1,0,0)),f.x),mix(aH(i+vec3(0,1,0)),aH(i+vec3(1,1,0)),f.x),f.y),mix(mix(aH(i+vec3(0,0,1)),aH(i+vec3(1,0,1)),f.x),mix(aH(i+vec3(0,1,1)),aH(i+vec3(1,1,1)),f.x),f.y),f.z);}
+void acabar(inout vec3 c,inout vec3 e,vec3 n,vec3 v,float luz){float t=uAc.x,d=clamp(dot(n,v),0.,1.),fw=max(length(fwidth(vLp)),1e-5);vec3 r=reflect(-v,n);
+if(t<1.5){c*=1.12;if(luz>.5)c=c*.95+.5*step(.955,r.y*.6+r.z*.55+.12);}
+else if(t<2.5){c=mix(c,vec3(dot(c,vec3(.33))),.12)*.95;}
+else if(t<3.5){float k=smoothstep(.012,.003,fw),g=aH(floor(vLp*190.));c*=1.15+k*(step(.86,g)*1.3-.12);if(luz>.5)c*=.75+.75*smoothstep(.15,.75,r.y);}
+else if(t<4.5){float f=1.-d;vec3 p=.5+.5*cos(6.2832*(f*.95+vec3(0.,.33,.67)+.12));c=mix(c*1.25,(c+.12)*(.45+1.5*p),smoothstep(.08,.75,f)*.85);}
+else if(t<5.5){float k=smoothstep(.03,.006,fw),g=aN(vec3(vLp.x*90.,vLp.y*90.,vLp.z*2.))-.5;c=mix(c,sqrt(c),.35)*(1.+g*1.1*k);if(luz>.5)c*=.7+.7*smoothstep(-.1,.6,r.y);}
+else if(t<6.5){c=mix(c,sqrt(c),.35);if(luz>.5)c=mix(c*.28,c*1.35+.12,smoothstep(-.02,.04,r.y))*(1.-.45*smoothstep(.62,.7,r.y))+.55*smoothstep(.9,.93,r.y);}
+else if(t<7.5){vec3 a=abs(vLn);vec2 q=(a.y>a.x&&a.y>a.z?vLp.xz:a.x>a.z?vLp.zy:vLp.xy)*26.;vec2 i=floor(q),f=fract(q);float k=smoothstep(.045,.012,fw),s=mod(i.x+i.y,2.);float w=s<.5?sin(f.x*3.1416):sin(f.y*3.1416);c=mix(vec3(.035),c,.3)*mix(1.,.35+1.35*w*(s<.5?1.:.62),k)+vec3(.05)*pow(1.-d,3.);if(luz>.5)c+=.1*step(.9,r.y);}
+else if(t<8.5){vec3 q=vec3(vLp.x,vLp.y*.6,vLp.z)*2.3;float a=aN(q)+.4*aN(q*2.7+7.),b=aN(q*1.3+21.)+.4*aN(q*3.1+3.);c*=a>.82?.42:b>.8?1.75:1.;c=mix(c,vec3(dot(c,vec3(.33))),.2);}
+else{vec3 q=vLp*2.3;q+=.35*vec3(aN(q*2.),aN(q*2.+5.),aN(q*2.+9.));float a=abs(aN(q)-.5),b=abs(aN(q*1.9+11.)-.5),k=smoothstep(.045,0.,a)+.6*smoothstep(.04,0.,b);vec3 m=uTom/max(max(uTom.r,uTom.g),max(uTom.b,.05));c=vec3(.05,.045,.045)*(.6+.9*aN(vLp*22.));e+=(mix(m,vec3(1.,.95,.8),k*k*.45)*k*1.5+m*.35*smoothstep(.16,0.,a))*(.75+.25*sin(uTp*1.3+aN(vLp*1.5)*9.));}
+c=max(c,0.);}
+`;
+  for (const mt of pintadas) { const calor = mt.onBeforeCompile; mt.onBeforeCompile = sh => { calor(sh); Object.assign(sh.uniforms, { uAc, uTp, uTom });
+    sh.vertexShader = 'varying vec3 vLp,vLn;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvLp=position;vLn=normal;');
+    sh.fragmentShader = FS_AC + sh.fragmentShader.replace('#include <emissivemap_fragment>', `if(uAc.x>.5){
+#ifdef STANDARD
+float vr=roughnessFactor/max(roughness,.01)-.33;roughnessFactor=clamp(uAc.z+vr*uAc.w,.03,1.);metalnessFactor=uAc.y;acabar(diffuseColor.rgb,totalEmissiveRadiance,normal,normalize(vViewPosition),0.);
+#else
+acabar(diffuseColor.rgb,totalEmissiveRadiance,normal,normalize(vViewPosition),1.);
+#endif
+}
+#include <emissivemap_fragment>`); };
+    mt.customProgramCacheKey = () => 'tinta'; mt.userData.env0 = mt.envMapIntensity; mt.userData.rel0 = mt.bumpScale; }
   const canhoes = [];
   for (const s of [1, -1]) {
     const lado = new THREE.Group(); lado.scale.x = s; lado.rotation.z = -s * .035; g.add(lado);
@@ -232,7 +264,8 @@ if(uQn>.001){float ax=abs(vNv.x),bo=exp(-max(vNv.z+.8-ax*.32,0.)*4.5)*smoothstep
   }
   scene.add(g);
   // ---- PINTURA (escolhida na sede da ABSOCORP): o desenho das chapas é o mesmo; só a tinta azul é trocada. Faixas ciano e âmbar ficam
-  const CORES = [['azul', 'Azul original', '#2c4a86'], ['branco', 'Branco', '#dfe4ea'], ['preto', 'Preto', '#1b1d22'], ['vermelho', 'Vermelho', '#a81e22'], ['laranja', 'Laranja', '#d2691a'], ['ouro', 'Dourado', '#b98a2c'], ['verde', 'Verde', '#2c6b45'], ['roxo', 'Roxo ABSOCORP', '#5a1fa8']];
+  const CORES = [['azul', 'Azul original', '#2c4a86'], ['branco', 'Branco', '#dfe4ea'], ['preto', 'Preto', '#1b1d22'], ['vermelho', 'Vermelho', '#a81e22'], ['laranja', 'Laranja', '#d2691a'], ['verde', 'Verde', '#2c6b45'], ['ferrugem', 'Ferrugem de Marte', '#8f4326'], ['turquesa', 'Turquesa', '#159a94'], ['netuno', 'Azul Netuno', '#2f6be0'], ['rosa', 'Rosa', '#d8437f'], ['ouro', 'Dourado', '#b98a2c'], ['roxo', 'Roxo ABSOCORP', '#5a1fa8']];
+  const ACABAMENTOS = [['original', 'Original'], ['plastico', 'Plástico'], ['fosca', 'Fosco'], ['metalica', 'Metálico'], ['perolada', 'Perolado'], ['escovada', 'Metal escovado'], ['carbono', 'Fibra de carbono'], ['camuflada', 'Camuflado'], ['magma', 'Magma'], ['cromada', 'Cromado']];
   const telas = [texCasco, texAsa.cor, texDer.cor, texNac.cor].map(t => ({ t, o: null })); let corAtual = 'azul';
   function pintar(id) {
     const c = CORES.find(k => k[0] === id); if (!c || id === corAtual) return; corAtual = id; const n = parseInt(c[2].slice(1), 16), R = n >> 16, G = n >> 8 & 255, B = n & 255;
@@ -245,8 +278,11 @@ if(uQn>.001){float ax=abs(vNv.x),bo=exp(-max(vNv.z+.8-ax*.32,0.)*4.5)*smoothstep
         z.putImageData(s, 0, 0); }
       e.t.needsUpdate = true;
     }
+    uTom.value.setRGB(R / 255, G / 255, B / 255); Cabine.pintar(n);
   }
-  try { pintar(localStorage.getItem('elyPintura')); } catch (_) {}
+  let acabAtual = 'original';
+  function acabar(id) { const a = ACAB[id]; if (!a) return; acabAtual = id; uAc.value.set(a[0], a[1], a[2], a[3]); for (const m of pintadas) if (m.isMeshStandardMaterial) { m.envMapIntensity = a[0] ? a[4] : m.userData.env0; m.bumpScale = m.userData.rel0 * a[5]; } }
+  try { const p = (localStorage.getItem('elyPintura') || '').split('|'); pintar(p[0]); if (p[1]) acabar(p[1]); } catch (_) {} // 'cor|acabamento'
   // ---- duas luzes de apoio (chave quente + contraluz ciano), sempre na cena
   const chave = new THREE.DirectionalLight(0xffe2c4, 0), rim = new THREE.DirectionalLight(0x6fd0ff, 0);
   const refl = new THREE.DirectionalLight(0xffffff, 0); // luz que o PLANETA reflete de baixo para cima (azul na Terra, laranja em Marte)
@@ -266,7 +302,7 @@ if(uQn>.001){float ax=abs(vNv.x),bo=exp(-max(vNv.z+.8-ax*.32,0.)*4.5)*smoothstep
     // eu: a nave leve do jogo (posição/rotação a copiar) · emp: empuxo 0..2 · t: segundos
     atualizar(eu, emp, t, q, jogo, calor, st) {
       g.visible = true; cup.visible = aro.visible = !(st && st.dentro); g.position.copy(eu.position); g.quaternion.copy(eu.quaternion);
-      const dt = Math.min(.1, Math.max(0, t - tAnt)); tAnt = t;
+      const dt = Math.min(.1, Math.max(0, t - tAnt)); tAnt = t; uTp.value = t;
       // vac: 0 no ar, 1 no vácuo (com margem no jogo). As asas dobram/abrem em ~1,5 s com início e fim suaves.
       trem(st);
       const vAlvo = st ? st.vac : 0; vac += Utils.clamp(vAlvo - vac, -dt / 1.5, dt / 1.5);
@@ -328,8 +364,9 @@ if(uQn>.001){float ax=abs(vNv.x),bo=exp(-max(vNv.z+.8-ax*.32,0.)*4.5)*smoothstep
       rim.position.set(8, 3, 14).applyQuaternion(q).add(eu.position); rim.target.position.copy(eu.position);
       if (st && st.corP) { refl.color.copy(st.corP); refl.intensity += ((jogo ? st.kP : 0) - refl.intensity) * .1; refl.position.copy(eu.position).addScaledVector(st.upP, -10); refl.target.position.copy(eu.position); } else refl.intensity = 0;
     },
-    grupo: g, CORES, pintar, get cor() { return corAtual; }, armar(on) { armaOn = on; },
-    estudio(on) { chave.intensity = on ? Cena.cru ? .7 : 1.6 : 0; }, // luz de apoio para escolher a cor mesmo sem Sol
+    grupo: g, CORES, ACABAMENTOS, pintar, acabar, get cor() { return corAtual; }, get acab() { return acabAtual; }, armar(on) { armaOn = on; },
+    estudio(on) { if (!Cena.cru) for (const m of pintadas) m.envMap = on ? Reflexo.PRONTOS.oficina : Reflexo.atual; // no espaço quase não há o que refletir: a oficina empresta as lâmpadas dela para o metal aparecer
+      chave.intensity = on ? Cena.cru ? .45 : .3 : 0; }, // luz de apoio para escolher a cor mesmo sem Sol
     boca(k, out) { const b = canhoes[k].boca; b.updateWorldMatrix(true, false); return out.setFromMatrixPosition(b.matrixWorld); }, // de onde sai o laser
     // luzes que a nave emite neste quadro: por(A, B, cor, força) — usado pela Emissão (ultra)
     emissores(por) {
