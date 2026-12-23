@@ -62,14 +62,15 @@ void main(){vec3 d=normalize(vD);float h=dot(d,uUp),s=max(dot(d,uSun),0.);
 float x=asin(clamp(h,-1.,1.))+uDip; // altura angular acima do horizonte REAL: o planeta é curvo, então o horizonte fica abaixo de h=0
 vec3 c=mix(uHor,uTop,pow(clamp(h,0.,1.),.55));c=mix(c,uHor*.6,smoothstep(0.,-.35,h));
 float band=exp(-max(x,0.)/.1)*smoothstep(-.02,0.,x);
-c=mix(c,mix(uHor,vec3(1.,.96,.88),.4)*(1.+${Cena.ultra ? '.05' : '.35'}*uDay),band*${Cena.ultra ? '.5' : '.7'}); // bruma luminosa rente ao horizonte
+c=mix(c,mix(uHor,vec3(1.,.96,.88),${Cena.cru ? '.15' : '.4'})*(1.+${Cena.ultra ? '.05' : Cena.cru ? '.0' : '.35'}*uDay),band*${Cena.ultra || Cena.cru ? '.5' : '.7'}); // bruma luminosa rente ao horizonte
 c+=vec3(1.,.5,.25)*band*pow(s,2.)*.5*uDay; // espalhamento: mais quente do lado do sol
-c+=vec3(1.,.97,.9)*exp(-pow(x/.012,2.))*${Cena.ultra ? '.1' : '.22'}*uDay; // fio de luz no limite do planeta
+c+=vec3(1.,.97,.9)*exp(-pow(x/.012,2.))*${Cena.ultra ? '.1' : Cena.cru ? '.06' : '.22'}*uDay; // fio de luz no limite do planeta
 float tw=(1.-smoothstep(0.,.4,abs(dot(uUp,uSun))))*uA;
 c+=vec3(1.,.5,.2)*tw*pow(s,3.)*.8*pow(1.-abs(h),2.);c+=vec3(1.,.85,.6)*pow(s,24.)*.6*uDay;
+${Cena.cru ? 'c=mix(c,vec3(1.,.97,.8),uDay*(.35*smoothstep(.985,.988,s)+.3*smoothstep(.994,.996,s)));' : ''} // cartoon: anéis chapados em volta do Sol
 gl_FragColor=vec4(c,uA*(1.-smoothstep(-.03,-.3,x)));}` }));
   domo.renderOrder = -100; domo.frustumCulled = false;
-  const cTop = new THREE.Color(), cHor = new THREE.Color(), TOPD = new THREE.Color(0x2c78d6), HORD = new THREE.Color(0xbfe6ff), TOPN = new THREE.Color(0x061029), HORN = new THREE.Color(0x1a2a55), cGr = new THREE.Color(0x707884);
+  const cTop = new THREE.Color(), cHor = new THREE.Color(), TOPD = new THREE.Color(Cena.cru ? 0x1f6fe8 : 0x2c78d6), HORD = new THREE.Color(Cena.cru ? 0x8fdcff : 0xbfe6ff), TOPN = new THREE.Color(0x061029), HORN = new THREE.Color(0x1a2a55), cGr = new THREE.Color(0x707884);
   const R = Config.terraR;
   const T = Planetas.criar('Terra', 'oceano', 3, R, 0x4aa8ff);
   const terra = T.mesh, brilho = T.casca, nuvens = T.nuvens, imN = nuvens.children[0], nuvensMat = imN.material, nuvensMax = imN.count;

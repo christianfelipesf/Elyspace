@@ -200,6 +200,20 @@ if(uQn>.001){float ax=abs(vNv.x),bo=exp(-max(vNv.z+.8-ax*.32,0.)*4.5)*smoothstep
   const bainha = volume(gSph, fogoMat(1, 0xffb468, 0xff3c0c, 1.5, 0, 4.2), 0, 0, -.2, .8, .66, 2.9);
   const esteira = volume(gChama, fogoMat(0, 0xffb050, 0x8a1604, 1.2, 0, 9.1), 0, 0, 1.5, .62, .62, 1);
   bainha.visible = esteira.visible = false; g.add(bainha, esteira);
+  // DESEMPENHO (cartoon): contorno de tinta. É a mesma malha das peças grandes virada do avesso e um pouco maior; tudo numa malha só (1 desenho a mais)
+  if (Cena.cru) {
+    g.updateMatrixWorld(true); const inv = g.matrixWorld.clone().invert(), M = new THREE.Matrix4(), N3 = new THREE.Matrix3(), a = new THREE.Vector3(), P = [], N = [];
+    g.traverse(o => {
+      if (!o.isMesh || !o.material.isMeshLambertMaterial || o.material.transparent) return; for (let p = o; p && p !== g; p = p.parent) if (!p.visible) return;
+      const G = o.geometry; G.computeBoundingSphere(); if (G.boundingSphere.radius < .3) return;
+      const s = G.index ? G.toNonIndexed() : G, pp = s.attributes.position, nn = s.attributes.normal; M.multiplyMatrices(inv, o.matrixWorld); N3.getNormalMatrix(M); const vira = M.determinant() < 0;
+      for (let i = 0; i < pp.count; i++) { const j = vira ? i - i % 3 + [0, 2, 1][i % 3] : i; a.fromBufferAttribute(pp, j).applyMatrix4(M); P.push(a.x, a.y, a.z); a.fromBufferAttribute(nn, j).applyMatrix3(N3).normalize(); N.push(a.x, a.y, a.z); }
+    });
+    const G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); G.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3));
+    const tinta = new THREE.Mesh(G, new THREE.ShaderMaterial({ side: THREE.BackSide, fog: false,
+      vertexShader: 'void main(){vec4 p=modelViewMatrix*vec4(position,1.);p.xyz+=normalize(normalMatrix*normal)*clamp(-p.z*.0032,.02,.4);gl_Position=projectionMatrix*p;}', // espessura quase constante na tela
+      fragmentShader: 'void main(){gl_FragColor=vec4(.02,.04,.12,1.);}' })); tinta.frustumCulled = false; g.add(tinta);
+  }
   scene.add(g);
   // ---- duas luzes de apoio (chave quente + contraluz ciano), sempre na cena
   const chave = new THREE.DirectionalLight(0xffe2c4, 0), rim = new THREE.DirectionalLight(0x6fd0ff, 0);
