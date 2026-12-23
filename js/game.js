@@ -5,7 +5,7 @@ const Jogo = (() => {
   const { scene, cam, ren } = Cena, RR = Config.anelRaio;
   const $ = id => document.getElementById(id) || { textContent: '', style: {} };
   const V = (x, y, z) => new THREE.Vector3(x, y, z);
-  const pos = V(), vel = V(), prev = V(), nose = V(), upV = V(), tmp = V(), radial = V(), rPrev = V(), Z0 = V(), dirC = V(),
+  const pos = V(), vel = V(), prev = V(), nose = V(), upV = V(), tmp = V(), radial = V(), Z0 = V(), dirC = V(),
     Xa = new THREE.Vector3(1, 0, 0), Ya = new THREE.Vector3(0, 1, 0), Za = new THREE.Vector3(0, 0, 1);
   const q = new THREE.Quaternion(), qd = new THREE.Quaternion(), qt = new THREE.Quaternion(), qs = new THREE.Quaternion(), qI = new THREE.Quaternion(),
     camQ = new THREE.Quaternion(), qB = new THREE.Quaternion(), qAP = new THREE.Quaternion(), qDA = new THREE.Quaternion(), m4 = new THREE.Matrix4();
@@ -72,13 +72,35 @@ const Jogo = (() => {
     if (curvaOn) { curvaDir.set(0, 0, -1).applyQuaternion(lookQ); curvaUp.set(0, 1, 0).applyQuaternion(lookQ); }
   }
   const giro = (ax, a) => { qd.setFromAxisAngle(ax, a); q.multiply(qd).normalize(); };
+  // NIVELAR: rente a um corpo (planeta, lua, Miller, Mann) a nave guarda a inclinação que o piloto escolheu em relação ao CHÃO dele; perto de zero, voa reta.
+  // Só levanta o bico o que o relevo à frente pede, e volta sozinha. (Antes o bico subia sem parar abaixo de 90 u, até ficar na vertical.)
+  const refN = { k: null, c: null, R: 1, n: V(), h: null }, nvT = V(), nvD = V(), rolP = V(), refC = V(); let pitT = 0, pAlvo = 0, nvOn = null, refAnt = null;
+  function referencia(P) { // o corpo que manda no "para cima": o planeta, ou a lua em volta da qual se voa
+    refN.k = null; const usar = (k, c, R, h) => { const d = pos.distanceTo(c); if (d > R * 2.2 + 180) return false; refN.k = k; refN.c = c; refN.R = R; refN.h = h; refN.n.copy(pos).sub(c).multiplyScalar(1 / Math.max(d, 1e-3)); refN.d = d; return true; };
+    if (P.luas) for (const lu of P.luas) if (lu.mesh.visible && lu.mesh.scale.x > .999 && lu.mesh.userData.rel && usar(lu, lu.mesh.position, lu.r, n => lu.r + Planetas.alturaDe(lu.mesh.userData.rel, n.x, n.y, n.z))) return;
+    for (const o of Profundo.objetos) if (o.tipo === 'mundoBN' && usar(o, o.pos, o.R, n => superf(o, n))) return;
+  }
+  function nivelar(dt, k, c, R, n, d, altura) {
+    pitT = Math.max(0, pitT - dt); const h0 = altura(n), clear = d - h0, f = 1 - Utils.suave(200, 420, clear), p = Math.asin(Utils.clamp(nose.dot(n), -1, 1));
+    if (f <= 0 || Math.abs(p) > 1.45) { nvOn = null; return; }
+    if (autoPilot || miraT > 0 || curvaOn) { nvOn = k; pAlvo = p; } // quem guia é o piloto automático ou a mira
+    else if (nvOn !== k || pitT > 0) { nvOn = k; pAlvo = Math.abs(p) < .1 ? 0 : p; }
+    let sobe = -9; nvT.copy(nose).addScaledVector(n, -nose.dot(n)).normalize(); // rumo sobre o chão
+    for (const x of [speed * .6 + 20, speed * 1.3 + 40, speed * 2.2 + 60]) { nvD.copy(n).multiplyScalar(d).addScaledVector(nvT, x).normalize(); sobe = Math.max(sobe, Math.atan2(altura(nvD) + 26 - d, x)); }
+    sobe = Math.min(sobe, 1); if (sobe > pAlvo && clear < 60 && pAlvo < 0 && !pitT) pAlvo = 0; // chegou embaixo: segue reta
+    const alvo = Math.max(pAlvo, sobe), e = alvo - p; if (e < 0 && pitT > 0) return; // o piloto está subindo o bico
+    if (pitT > 0 && sobe <= p) return;
+    giro(Xa, Utils.clamp(e * 3, -.8, 1.8) * dt * f * Pouso.e.rampa); nose.set(0, 0, -1).applyQuaternion(q);
+  }
+  const bocaPerto = () => { const T = Fundo.tun; for (const v of [T.A, T.B]) if (nvT.copy(v).applyQuaternion(T.c.mesh.quaternion).dot(radial) > 1 - .5 * Math.pow(150 / T.c.R, 2)) return true; return false; };
   let ctlK = 1; // resposta do comando no mundo atual (Vênus pesada, Marte solta)
   const yaw = a => { a *= ctlK; if (Pouso.noChao) { a *= Pouso.leme(speed); Pouso.e.dir = a > 0 ? .4 : a < 0 ? -.4 : 0; } giro(Ya, a); yawAcc += a; };
   function pitch(a) { // inclina, mas não passa da vertical perto de um mundo (o controle nunca inverte)
     if (Pouso.noChao) return; // no chão, no pouso e na saída a altura do nariz é automática
-    a *= ctlK; const s0 = Math.abs(nose.dot(radial)); qs.copy(q); giro(Xa, a);
+    if (Math.abs(a) > 6e-4) pitT = .3; const cima = refN.k ? refN.n : radial;
+    a *= ctlK; const s0 = Math.abs(nose.dot(cima)); qs.copy(q); giro(Xa, a);
     nose.set(0, 0, -1).applyQuaternion(q);
-    const s1 = Math.abs(nose.dot(radial));
+    const s1 = Math.abs(nose.dot(cima));
     if (infl > .3 && s1 > .985 && s1 > s0) { q.copy(qs); nose.set(0, 0, -1).applyQuaternion(q); } else pitchAcc += a;
   }
   // 1ª PESSOA: o mouse/dedo vira a CABEÇA do piloto dentro da cabine; quem vira a nave é o manche (WASD, clique segurado ou o lado esquerdo da tela)
@@ -670,11 +692,11 @@ const Jogo = (() => {
       if (k < melhorK) { melhorK = k; melhor = c; melhorA = a; }
     }
     if (melhor !== miraC) {
-      if (melhor && !miraLivre) { miraT = .9; AudioFX.tick && AudioFX.tick(); Feedback.tique && Feedback.tique(false); Boosts.mostrar('◎ mirado: ' + melhor.nome + (hiper ? '' : ' · segure o foguete para ir · 1: ações')); }
+      if (melhor && !miraLivre) { if (hiper || boost) miraT = .9; AudioFX.tick && AudioFX.tick(); Feedback.tique && Feedback.tique(false); Boosts.mostrar('◎ mirado: ' + melhor.nome + (hiper ? '' : ' · segure o foguete para ir · 1: ações')); }
       if (!melhor && miraC) miraLivre = .4; // acabou de soltar: não agarra de novo no mesmo instante
       miraC = melhor && !miraLivre ? melhor : null;
     }
-    if (!miraC || melhorA < 1e-4) return;
+    if (!miraC || melhorA < 1e-4 || !(hiper || boost)) return; // passeando ou tirando foto, a mira só marca o mundo: quem vira a nave é o piloto
     mDir.copy(miraC.mesh.position).sub(pos).normalize();
     olhar(mDir, radial.lengthSq() > .5 ? radial : Ya, qM);
     const forca = (miraT > 0 ? 3.2 : 1.4) * (1 - .6 * melhorK); // forte na travada, depois um imã leve
@@ -1230,16 +1252,20 @@ const Jogo = (() => {
         qDA.copy(qAntC).conjugate().multiply(q); yawAcc += 2 * qDA.y; pitchAcc += 2 * qDA.x;
       }
     }
-    infl = travado || Fundo.tunel ? 0 : 1 - Utils.suave(P.R * .8, P.R * 2.5, alt);
+    if (travado || Fundo.em) refN.k = null; else referencia(P);
+    const cimaL = refN.k ? refN.n : radial, refK = refN.k || P;
+    infl = travado || Fundo.tunel ? 0 : refN.k ? 1 - Utils.suave(Math.max(80, refN.R * .6), Math.max(170, refN.R * 1.2), refN.d - refN.R) : 1 - Utils.suave(P.R * .8, P.R * 2.5, alt);
     if (dt > 0 && infl > 0) {
       // Gravidade como alinhamento: gira o foguete junto com a curvatura do mundo (contorna o globo)...
-      if (Pprev === P) { qt.setFromUnitVectors(rPrev, radial); qs.copy(qI.identity()).slerp(qt, infl); q.premultiply(qs); }
+      if (Pprev === P && refAnt === refK) { qt.setFromUnitVectors(rolP, cimaL); qs.copy(qI.identity()).slerp(qt, infl); q.premultiply(qs); }
       // ...e endireita a asa: "para cima" aponta para longe do planeta
       nose.set(0, 0, -1).applyQuaternion(q); upV.set(0, 1, 0).applyQuaternion(q);
-      tmp.copy(radial).addScaledVector(nose, -radial.dot(nose));
+      tmp.copy(cimaL).addScaledVector(nose, -cimaL.dot(nose));
       if (tmp.lengthSq() > .02) { tmp.normalize(); qt.setFromUnitVectors(upV, tmp); qs.copy(qI.identity()).slerp(qt, Math.min(1, 3 * dt) * infl); q.premultiply(qs); }
     }
-    rPrev.copy(radial); Pprev = P;
+    if (refN.k) { if (refAnt === refK && dt > 0 && !cena) { tmp.copy(refN.c).sub(refC); if (tmp.lengthSq() < 1e4) { tmp.addScaledVector(P.v, -dt * (1 - Utils.suave(Math.max(P.R, 6000), Math.max(P.R * 2.5, 14000), alt))); pos.addScaledVector(tmp, infl); } } refC.copy(refN.c); } // a lua anda na órbita e leva a nave junto
+    rolP.copy(cimaL); refAnt = refK;
+    Pprev = P;
     nose.set(0, 0, -1).applyQuaternion(q); upV.set(0, 1, 0).applyQuaternion(q);
     info.rho = P.rho0 * Math.exp(-alt / (P.H * 4)); info.cor = P.sky; info.terra = P === terra; { const rS = P.mesh.userData && P.mesh.userData.rel && P.mesh.userData.rel.S; info.clima = rS && rS.clima && alt < P.R ? rS.clima : null; /* o tempo muda de lugar para lugar e com as horas */ if (info.clima) info.climaK = Utils.suave(.62 - info.clima.freq * .5, .8 - info.clima.freq * .5, Utils.vn(radial.x * 5 + radial.y * 3 + t * .000006 + rS.seed, radial.z * 5 - radial.y * 2)) * (1 - Utils.suave(450, 900, alt)); } info.up.copy(radial); info.dip = Math.acos(Utils.clamp(P.R / (P.R + alt), 0, 1)); // inclinação do horizonte real (planeta curvo)
     const esp = Espaco.atualizar(dt, pos.x, pos.z, P === terra ? alt / Config.bloco : 1e5, 0, t, info);
@@ -1339,12 +1365,10 @@ const Jogo = (() => {
       const vmax = rho > .05 ? Config.velMax : Config.velMaxEspaco;
       speed = Utils.clamp(speed, Config.velMin, boost ? vmax : Math.max(100, speed));
       if (Fundo.em) { const vm = Fundo.tunel ? boost ? 105 : 62 : boost ? 76 : 44; if (speed > vm) speed += (vm - speed) * Math.min(1, 2.2 * dt); } // a água freia
-      else if ((P === terra || P.mesh.userData && P.mesh.userData.rel) && infl > .2 && speed > 28 && !(!autoPilot && radial.dot(nose) < -.2 && Fundo.prof(P, radial) > 26)) { // assistente de terreno: sobe sozinho sobre montanhas à frente
-        tmp.copy(pos).addScaledVector(nose, Math.max(90, speed * 1.4)).sub(P.mesh.position); const dl = tmp.length(); tmp.multiplyScalar(1 / dl);
-        const altA = dl - superf(P, tmp);
-        dirC.copy(pos).sub(P.mesh.position).multiplyScalar(1 / pd); const clear = Math.min(altA, pd - superf(P, dirC));
-        if (clear < 90) giro(Xa, Math.min(1, (90 - clear) / 90) * 2.2 * dt * Pouso.e.rampa);
-      }
+      else if (dt > 0 && infl > .2 && !hiper) {
+        const mergulho = !refN.k && !autoPilot && (radial.dot(nose) < -.2 && Fundo.prof(P, radial) > 26 || Fundo.boca && Fundo.tun.c.mesh === P.mesh && bocaPerto()); // mergulhar no mar ou entrar no túnel é escolha do piloto
+        if (mergulho) nvOn = null; else if (refN.k) nivelar(dt, refN.k, refN.c, refN.R, refN.n, refN.d, refN.h); else if (P === terra || P.mesh.userData && P.mesh.userData.rel) nivelar(dt, P, P.mesh.position, P.R, dirC.copy(radial), pd, n => superf(P, n));
+      } else nvOn = null;
       pos.addScaledVector(nose, speed * dt);
       pos.addScaledVector(P.v, dt * (1 - Utils.suave(Math.max(P.R, 6000), Math.max(P.R * 2.5, 14000), alt))); // acompanha o mundo em órbita
       Aneis.vento(P, t, nose, radial, vtmp); // rajadas laterais: Marte, Júpiter, Netuno...
