@@ -54,7 +54,7 @@ const Absocorp = (() => {
     for (const [r, k] of [[25, '#2b0066'], [21, '#7a35d8'], [9, '#05000c']]) { c.fillStyle = k; c.beginPath(); c.arc(64, 64, r, 0, 7); c.fill(); } return new THREE.CanvasTexture(cv); })() })));
   olho.position.set(0, 0, 28); g.add(olho); // a íris (u = .25) aponta para +z
   Cosmos.estacao.parent.add(g);
-  const DIST = 26000; let ang = .55;
+  const DIST = 29000; let ang = .55;
   const q = new THREE.Quaternion(), qi = new THREE.Quaternion(), w = new THREE.Vector3(), oP = new THREE.Vector3(), Z = new THREE.Vector3(0, 0, 1);
   function atualizar(dt, camPos) {
     ang += dt * .0004; g.position.set(Math.cos(ang) * .82, .57, Math.sin(ang) * .82).multiplyScalar(DIST).add(Cosmos.CENTRO); // ~35° acima do horizonte de quem sai da pista, sempre em pé

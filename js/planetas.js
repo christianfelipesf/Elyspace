@@ -361,11 +361,11 @@ gl_FragColor=vec4(c,a*uVis${Cena.cru ? '*mix(.45,1.,smoothstep(.5,1.5,tC))' : ''
   const RHOT = { vivo: 1, oceano: 1, deserto: .3, gelo: .8, lava: 1.6, gas: 1.5 };
   function fisica(nome, tipo, R) {
     const g = G[nome] || GT[tipo] || 15, rho0 = RHO[nome] !== undefined ? RHO[nome] : (RHOT[tipo] || 0);
-    const H = Math.max(8, R * .036) * (nome === 'Vênus' ? 1.5 : nome === 'Terra' ? 2.2 : 1);
+    const H = Math.max(8, R / Config.escMundo * .036) * (nome === 'Vênus' ? 1.5 : nome === 'Terra' ? 2.2 : 1);
     return { g, GM: g * R * R, H, rho0, soi: R * 7, atmoR: R + (rho0 > 0 ? 4.5 * H : 0) };
   }
   // Relevo da Terra (CPU): a MESMA função gera a malha e a colisão. Cordilheiras largas, lagos e rios.
-  const AMP = 150, MAR = .5;
+  const AMP = 210, MAR = .5;
   function h3(i, j, k) { let n = Math.imul(i, 374761393) + Math.imul(j, 668265263) + Math.imul(k, 1274126177) | 0; n = Math.imul(n ^ (n >>> 13), 1274126177); return ((n ^ (n >>> 16)) >>> 0) / 4294967296; }
   function vn3(x, y, z) {
     const ix = Math.floor(x), iy = Math.floor(y), iz = Math.floor(z);
@@ -422,7 +422,7 @@ gl_FragColor=vec4(c,a*uVis${Cena.cru ? '*mix(.45,1.,smoothstep(.5,1.5,tC))' : ''
   // Malha da Terra: esfera indexada com normais SUAVES (relevo liso, sem facetas), mais fina no PC que no celular.
   function fundoMar(nx, ny, nz) { if (Math.abs(ny) > .82) return 0; campo(nx, ny, nz); return -_hv; } // mar aberto: 0 na praia, até 1 no meio do oceano; negativo em terra
   // A altura de cada vértice fica guardada numa grade: a colisão usa exatamente a superfície desenhada (alturaMalha).
-  const GW = (typeof Cena !== 'undefined' && Cena.lite) ? 360 : 560, GH = GW / 2;
+  const GW = (typeof Cena !== 'undefined' && Cena.lite) ? 520 : 800, GH = GW / 2;
   let relT = null; // relevo da Terra
   // A malha é cortada em blocos de 20×20 quadrados: só vão para a placa os que estão na frente da câmera e acima do horizonte
   // (rente ao chão, ~95% do globo está escondido atrás dele mesmo). De longe entra uma versão com 1/16 dos triângulos.
@@ -477,8 +477,9 @@ gl_FragColor=vec4(c,a*uVis${Cena.cru ? '*mix(.45,1.,smoothstep(.5,1.5,tC))' : ''
     g.setAttribute('aH', new THREE.BufferAttribute(aH, 1)); g.setAttribute('aQ', new THREE.BufferAttribute(aQ, 3)); g.setAttribute('aC', new THREE.BufferAttribute(aC, 1));
     g.computeVertexNormals();
     // costura e polos: vértices repetidos na mesma posição recebem a mesma normal (sem linha visível)
-    const N = g.attributes.normal, mapa = new Map();
-    for (let i = 0; i < n; i++) { const k = Math.round(P.getX(i) * 10) + ',' + Math.round(P.getY(i) * 10) + ',' + Math.round(P.getZ(i) * 10); const v = mapa.get(k); if (v) v.push(i); else mapa.set(k, [i]); }
+    const N = g.attributes.normal, mapa = new Map(), W1 = GW + 1;
+    for (let i = 0; i < n; i++) { if (i >= W1 && i < n - W1 && i % W1 && i % W1 !== GW) continue; // só a emenda e os polos têm vértices repetidos
+      const k = Math.round(P.getX(i) * 10) + ',' + Math.round(P.getY(i) * 10) + ',' + Math.round(P.getZ(i) * 10); const v = mapa.get(k); if (v) v.push(i); else mapa.set(k, [i]); }
     for (const l of mapa.values()) { if (l.length < 2) continue; let x = 0, y = 0, z = 0; for (const i of l) { x += N.getX(i); y += N.getY(i); z += N.getZ(i); } const m = Math.hypot(x, y, z) || 1; for (const i of l) N.setXYZ(i, x / m, y / m, z / m); }
     relT = { R, grade, W: GW, H: GH, blocos: null }; fatiar(g, relT); return g;
   }
@@ -494,7 +495,7 @@ gl_FragColor=vec4(c,a*uVis${Cena.cru ? '*mix(.45,1.,smoothstep(.5,1.5,tC))' : ''
     return tx >= ty ? a + (b - a) * tx + (d - b) * ty : a + (c - a) * ty + (d - c) * tx;
   }
   // ---------- OUTROS MUNDOS (mundos.js): malha simples ao aparecer; a inteira é feita num Worker ao chegar perto, e só as 3 mais próximas ficam na memória
-  const mundosV = [], NW = 96, NH = 48, CHEIAS = Cena.coarse ? 2 : 3, LG = Cena.cru ? 280 : GW; let obreiro = null, pedido = null, nPed = 0;
+  const mundosV = [], NW = 96, NH = 48, CHEIAS = Cena.coarse ? 2 : 3, LG = Cena.cru ? 400 : GW; let obreiro = null, pedido = null, nPed = 0;
   function vestir(mesh, m) { // troca a malha do mundo
     const rel = mesh.userData.rel, g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(m.P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(m.N, 3)); g.setAttribute('aH', new THREE.BufferAttribute(m.aH, 1)); g.setAttribute('aQ', new THREE.BufferAttribute(m.aQ, 3));
     g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), rel.R + 220); rel.grade = m.G; rel.W = m.W; rel.H = m.H;
@@ -507,7 +508,7 @@ gl_FragColor=vec4(c,a*uVis${Cena.cru ? '*mix(.45,1.,smoothstep(.5,1.5,tC))' : ''
   // a malha inteira já (retomar uma partida pousada, chegar por um portal)
   function garantir(mesh) { const rel = mesh && mesh.userData && mesh.userData.rel; if (!rel || !rel.S || rel.nivel === 2) return; simples(mesh); vestir(mesh, Mundos.malha(rel.S, LG, LG / 2)); }
   function pedir(mesh) {
-    const S = mesh.userData.rel.S; if (obreiro === null) { try { obreiro = new Worker('js/mundos.js?v=185'); obreiro.onmessage = ({ data: m }) => { const q = pedido; pedido = null; if (q && m.id === q.id && q.mesh.userData.rel.nivel < 2) { simples(q.mesh); vestir(q.mesh, m); } }; obreiro.onerror = () => { obreiro = false; pedido = null; }; } catch (e) { obreiro = false; } }
+    const S = mesh.userData.rel.S; if (obreiro === null) { try { obreiro = new Worker('js/mundos.js?v=186'); obreiro.onmessage = ({ data: m }) => { const q = pedido; pedido = null; if (q && m.id === q.id && q.mesh.userData.rel.nivel < 2) { simples(q.mesh); vestir(q.mesh, m); } }; obreiro.onerror = () => { obreiro = false; pedido = null; }; } catch (e) { obreiro = false; } }
     if (!obreiro) return garantir(mesh); pedido = { id: ++nPed, mesh }; obreiro.postMessage({ id: nPed, S, W: LG, H: LG / 2 });
   }
   const pc = new THREE.Vector3(), ordem = [];
@@ -526,7 +527,7 @@ gl_FragColor=vec4(c,a*uVis${Cena.cru ? '*mix(.45,1.,smoothstep(.5,1.5,tC))' : ''
   // O shader reconstrói a normal de uma esfera em cada puff e ilumina pelo Sol real: topo claro, base azulada,
   // crepúsculo alaranjado e noite escura. Puffs somem suavemente perto da câmera (dá para atravessar a nuvem).
   function nuvens3D(R, lite) {
-    const MAXI = Cena.cru ? 380 : lite ? 950 : 3200, NC = Cena.cru ? 30 : lite ? 64 : 170; // celular: menos puffs (cada um é transparente e sobrepõe muito)
+    const MAXI = Cena.cru ? 760 : lite ? 1800 : 6400, NC = Cena.cru ? 60 : lite ? 120 : 380; // celular: menos puffs (cada um é transparente e sobrepõe muito)
     const uni = THREE.UniformsUtils.merge([THREE.UniformsLib.fog]); uni.uSol = uSol; uni.uMaxD = { value: 1e9 }; // uSol compartilhado: não clonar
     const mat = new THREE.ShaderMaterial({ uniforms: uni, transparent: !Cena.cru, depthWrite: Cena.cru, fog: true, // desempenho: nuvem cartoon OPACA, sem misturar camadas (bem mais barata)
       vertexShader: `uniform float uMaxD;attribute vec4 aS;varying vec2 vUv;varying vec3 vC,vCen;varying float vSeed,vH,vD,vSz;

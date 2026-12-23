@@ -379,18 +379,19 @@ const Jogo = (() => {
   // PARTIDA SALVA: posição relativa ao mundo mais próximo (os planetas andam), anéis, tempo e se estava pousada
   function guardarPartida() {
     if (!started || cena || Debug.testando) return; const P = Pprev || terra, c = P.mesh.position;
-    Menu.salvar({ corpo: P.nome, r: [pos.x - c.x, pos.y - c.y, pos.z - c.z], q: q.toArray(), speed: Math.min(speed, Config.velMax), count, timer: Math.max(15, timer), combo, chao: Pouso.solo, agua: Pouso.e.agua, vis: [...visitados], mapa: Mapa.guardar(), armas: Armas.guardar(), mundos: Armas.guardarNovos(), rot: P.nome });
+    Menu.salvar({ esc: Config.escMundo, corpo: P.nome, r: [pos.x - c.x, pos.y - c.y, pos.z - c.z], q: q.toArray(), speed: Math.min(speed, Config.velMax), count, timer: Math.max(15, timer), combo, chao: Pouso.solo, agua: Pouso.e.agua, vis: [...visitados], mapa: Mapa.guardar(), armas: Armas.guardar(), mundos: Armas.guardarNovos(), rot: P.nome });
   }
   setInterval(() => { if (!pausadoMenu && !document.hidden) guardarPartida(); }, 6000); addEventListener('pagehide', guardarPartida);
+  let ancora = null;
   function carregarPartida(p) {
-    Armas.carregarNovos(p.mundos); Armas.carregar(p.armas);
+    Armas.carregarNovos(p.mundos, Config.escMundo / (p.esc || 1)); Armas.carregar(p.armas); Cosmos.posicionar();
     const P = corpos.find(c => c.nome === p.corpo && c.ativo !== false); if (!P && !(p.armas && p.armas.length)) return false;
     if (P) { Planetas.garantir(P.mesh);
-        pos.fromArray(p.r).add(P.mesh.position); q.fromArray(p.q).normalize(); nose.set(0, 0, -1).applyQuaternion(q); radial.copy(pos).sub(P.mesh.position).normalize(); }
+        pos.fromArray(p.r); if ((p.esc || 1) !== Config.escMundo) { const l = pos.length(); pos.setLength(l + P.R * (1 - (p.esc || 1) / Config.escMundo)); } pos.add(P.mesh.position); /* partida da escala antiga: mesma altura no mundo maior */ q.fromArray(p.q).normalize(); nose.set(0, 0, -1).applyQuaternion(q); radial.copy(pos).sub(P.mesh.position).normalize(); }
     count = p.count | 0; timer = +p.timer || 30; combo = p.combo | 0; $('n').textContent = count; Aneis.nivel = Math.floor(count / 10); Aneis.fac = Math.max(.5, 1 - Aneis.nivel * .06); for (const n of p.vis || []) visitados.add(n); Mapa.carregar(p.mapa, p.vis);
     if (!P) { nascerNoEspaco(); return true; } // o mundo onde a nave estava foi destruído
     const mi = superf(P, radial); if (p.chao) { speed = 0; Pouso.assentar(p.agua); } else { Pouso.sair(); Pouso.e.trem = Pouso.e.boia = 0; speed = Math.max(40, +p.speed || 40); if (pos.distanceTo(P.mesh.position) < mi + 50) pos.copy(P.mesh.position).addScaledVector(radial, mi + 50); }
-    vel.copy(nose).multiplyScalar(speed); prev.copy(pos); Pprev = null; camQ.copy(q); fpInit = false; trilhaReset(); Aneis.reiniciar(pos, nose); return true;
+    vel.copy(nose).multiplyScalar(speed); prev.copy(pos); Pprev = null; camQ.copy(q); fpInit = false; trilhaReset(); Aneis.reiniciar(pos, nose); ancora = P === terra ? null : { P, r: pos.clone().sub(P.mesh.position) }; return true;
   }
   const iniciar = salva => {
     if (started || pausadoMenu || Intro.fase() !== 'titulo') return;
@@ -688,7 +689,7 @@ const Jogo = (() => {
   const radarEl = document.createElement('div'); radarEl.id = 'radar'; document.body.appendChild(radarEl);
   const KM = 1 / Config.kmU;
   const fmtKm = u => { const km = u * KM; return km >= 1e6 ? (km / 1e6).toFixed(km >= 1e7 ? 0 : 1).replace('.', ',') + ' mi km' : km >= 1000 ? Math.round(km / 1000) + ' mil km' : Math.round(km) + ' km'; };
-  const fmtLuz = u => { const s = u * KM / 299792.458; return s < 1 ? '<1 s' : s < 90 ? Math.round(s) + ' s' : s < 5400 ? Math.round(s / 60) + ' min' : s < 172800 ? (s / 3600).toFixed(1).replace('.', ',') + ' h' : s < 3.15e7 * 2 ? Math.round(s / 86400) + ' dias' : (s / 3.156e7).toFixed(1).replace('.', ',') + ' anos'; }; // tempo que a luz e o rádio levam
+  const fmtLuz = u => { const s = u / Config.cLuz; return s < 1 ? '<1 s' : s < 90 ? Math.round(s) + ' s' : s < 5400 ? Math.round(s / 60) + ' min' : s < 172800 ? (s / 3600).toFixed(1).replace('.', ',') + ' h' : s < 3.15e7 * 2 ? Math.round(s / 86400) + ' dias' : (s / 3.156e7).toFixed(1).replace('.', ',') + ' anos'; }; // tempo que a luz e o rádio levam
   const ANOES = { Ceres: 1, 'Plutão': 1, 'Éris': 1 };
   const radarItens = [], CINZA = '#8b9099'; // mundo não mapeado: sem nome e sem cor
   const novoItem = (o) => {
@@ -1272,6 +1273,7 @@ const Jogo = (() => {
     } else vG.set(0, 0, 0);
     if (started && !cena) { const bn = Profundo.engolido(pos); if (bn) { elFlash.style.opacity = 1; vG.set(0, 0, 0); fimP = 'engolido por ' + bn.nome + ' · cruzou o horizonte de eventos'; } } // vale também em dobra
     const cz = Cosmos.atualizar(dt, t, { pos, dir: nose, camPos: cam.position, boost, boostSeg, cancelar: cancelarDobra, altM: 0, hiper, vel: speed, dia: esp.dia, atm: 1 - esp.espacial });
+    if (ancora) { pos.copy(ancora.P.mesh.position).add(ancora.r); prev.copy(pos); trilhaReset(); Aneis.reiniciar(pos, nose); ancora = null; } // o céu gira no 1º quadro depois de carregar: a nave vai junto com o mundo
     autoCancelWarp = false;
     if (cz.alvoDir && hiper) {
       olhar(cz.alvoDir, radial.lengthSq() > .5 ? radial : Ya, qd);
@@ -1304,7 +1306,7 @@ const Jogo = (() => {
     if (hiper) { // VIAGEM LIVRE: você pilota; o limite de velocidade cai com a distância ao chão (freio automático)
       // freio do poço gravitacional: só conta a parte da velocidade que vai EM DIREÇÃO ao mundo (≈ 1/3 s até o chão);
       // saindo dele ou passando de lado, a bolha acelera livre (antes ficava presa em ~3× a altitude mesmo se afastando)
-      const aprox = -radial.dot(nose), wMax = Math.min(Config.warpVel * (1 + 4 * Cosmos.espacoK()), Profundo.limite(pos, nose)), vLim = vLimAtual = aprox > .02 ? Utils.clamp(alt * 3 / aprox, 240, wMax) : wMax; // entre sistemas a bolha chega a 5× (≈ 270 c)
+      const aprox = -radial.dot(nose), wMax = Math.min(Config.warpVel * (1 + 1.5 * Cosmos.espacoK()), Profundo.limite(pos, nose)), vLim = vLimAtual = aprox > .02 ? Utils.clamp(alt * 3 / aprox, 240, wMax) : wMax; // entre sistemas a bolha chega a 2,5× (≈ 270 c)
       // só acelera ENQUANTO o propulsor está apertado; soltou, a nave freia rápido e suave até a velocidade normal
       // MOTOR DE DOBRA: a nave fica parada numa bolha de espaço plano; o espaço encolhe à frente e estica atrás.
       // Sem força G, sem dilatação do tempo e sem a barreira da luz: a bolha só ganha velocidade (mais rápido acima de c).

@@ -87,8 +87,8 @@ O espaço é um modelo jogável **heliocêntrico**, com proporções coerentes:
 
 - **Os planetas orbitam o Sol.** A Terra fica parada no centro do jogo (a órbita dela levaria um ano para se notar) e a Lua gira em volta dela na distância real (60 raios terrestres).
 - **O Sol do tamanho real no céu**: ele fica a 215 raios solares da Terra, então visto daqui tem 0,53°, o mesmo tamanho da Lua.
-- **Tamanhos reais entre si**: diâmetros de planetas, luas e planetas-anões na proporção real (Terra = 2400 u = 6371 km). O Sol tem 25 raios terrestres (o real seria 109).
-- **Distâncias**: Mercúrio, Vênus e Terra nas UA reais; de Marte para fora as órbitas são comprimidas (na ordem real) para dar para viajar. A hipervelocidade chega a 6 milhões de u/s longe de tudo e freia sozinha perto dos mundos: a viagem até qualquer planeta leva poucos segundos.
+- **Tamanhos reais entre si**: diâmetros de planetas, luas e planetas-anões na proporção real (Terra = 4800 u = 6371 km). O Sol tem 25 raios terrestres (o real seria 109).
+- **Distâncias**: Mercúrio, Vênus e Terra nas UA reais; de Marte para fora as órbitas são comprimidas (na ordem real) para dar para viajar. A hipervelocidade chega a 12 milhões de u/s longe de tudo e freia sozinha perto dos mundos: a viagem até qualquer planeta leva poucos segundos.
 - **Dia e noite** são a rotação da Terra: perto dela, o céu inteiro (Sol, planetas) gira em volta do eixo da Terra. Ao sair da atmosfera (acima de ~1 300 m) o giro para e tudo fica parado nas suas órbitas: os ícones dos planetas não escorregam mais no HUD.
 - **Cinturões** de asteroides e de Kuiper são enormes e quase vazios, como os reais: de longe aparecem como uma faixa de poeira; ao entrar neles, as rochas próximas aparecem em volta da nave (com colisão).
 - **Escala humana** para naves e estações: a estação espacial tem ~46 u (como a ISS frente a uma nave pequena) e os satélites ~8 u.
@@ -139,7 +139,7 @@ Oito bots (NOVA, KAIRO, ZEPH, LYRA, ORION, VEGA, TALOS, RAIA) com habilidade e o
 - Rios, lagos e costas sem "quadrados de água": todos os campos do relevo são contínuos (antes o rio e o lago ligavam de repente e a interpolação da malha desenhava linhas retas), e a margem ganha um contorno irregular no shader.
 - Planetas e o Sol sem tremida: longe da origem (Marte fica a ~20 milhões de u) a posição em float32 errava 1–2 u por quadro; agora o shader calcula tudo relativo à câmera (o deslocamento vem do JS em precisão dupla).
 - Planetas rochosos (Lua, Mercúrio, Marte, Ceres, Plutão, Éris): crateras em várias escalas com sombra, manchas de albedo; Marte tem vales, regiões escuras e calotas. Gigantes gasosos: faixas com turbulência, redemoinhos e tempestades. Luz suave (sem faixas de desenho animado) e mais oitavas de detalhe conforme você chega perto.
-- Escala: os diâmetros de planetas, luas e planetas-anões já estão em proporção real entre si (Terra R 2400 u = 6371 km). A nave não está na mesma escala (na vida real a Terra seria ~400 mil vezes maior que ela: sair da atmosfera levaria horas e a precisão numérica quebraria no celular).
+- Escala: os diâmetros de planetas, luas e planetas-anões já estão em proporção real entre si (Terra R 4800 u = 6371 km). A nave não está na mesma escala (na vida real a Terra seria ~400 mil vezes maior que ela: sair da atmosfera levaria horas e a precisão numérica quebraria no celular).
 - Primeira pessoa opcional (`V` / 👁).
 - Clima (chuva, relâmpagos), atmosferas, estrelas e nebulosas.
 
@@ -294,7 +294,7 @@ Coisas baratas que quase ninguém nota de propósito, mas que fazem falta:
   - **aberração**: o céu se espreme para a frente;
   - **Doppler**: azul e violeta à frente, vermelho atrás;
   - **brilho relativístico**: a frente acende e a traseira apaga.
-- Escala: *c* ≈ 112 900 u/s (a mesma escala do mapa, 2400 u = 6371 km).
+- Escala: *c* ≈ 225 900 u/s (a mesma escala do mapa, 4800 u = 6371 km).
 - A dilatação perto de mundos pesados continua sendo um efeito de jogo, exagerado de propósito.
 
 ## Piloto automático mais esperto, anéis fechados visíveis (revisão)

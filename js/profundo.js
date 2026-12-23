@@ -137,7 +137,7 @@ float arco=.55+.45*abs(sin(a-.35));float al=g*arco*(.75+.5*cos(a-.7));gl_FragCol
   function buracoNegro(nome, pos, Rh, desc) {
     const g = new THREE.Group(), esfera = new THREE.Mesh(new THREE.SphereGeometry(Rh, 40, 28), new THREE.MeshBasicMaterial({ color: 0x000000, fog: false, transparent: true })); // transparente só para ser pintado DEPOIS do halo: de longe a profundidade não separa os dois e o preto ficava pontilhado
     const disco = new THREE.Mesh(new THREE.RingGeometry(Rh * 1.7, Rh * 8, 140, 1), new THREE.ShaderMaterial({ vertexShader: VS_DISCO, fragmentShader: FS_DISCO, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
-      uniforms: { uT: { value: 0 }, uA: { value: 1 }, uR0: { value: Rh * 1.7 }, uR1: { value: Rh * 8 }, uGR: { value: Rh * 3.1 }, uGW: { value: 3600 * 3.3 } } })); // vão no disco, aberto pela órbita de Miller
+      uniforms: { uT: { value: 0 }, uA: { value: 1 }, uR0: { value: Rh * 1.7 }, uR1: { value: Rh * 8 }, uGR: { value: Rh * 3.1 }, uGW: { value: 6200 * 3.3 } } })); // vão no disco, aberto pela órbita de Miller
     disco.rotation.x = Math.PI / 2 - .3; // plano do disco, inclinado
     const anel = new THREE.Mesh(new THREE.PlaneGeometry(Rh * 7, Rh * 7), new THREE.ShaderMaterial({ vertexShader: VS_ANEL, fragmentShader: FS_ANEL, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
       uniforms: { uA: { value: 1 }, uR: { value: Rh * 1.45 } } }));
@@ -200,8 +200,8 @@ float jan=step(.72,h(i))*pn*step(.55,f.y)*(.6+.4*sin(uT*.7+h(i)*30.));vec3 c=m+v
   reg(planetaria('Anel Cinzento', polar(150, 650, -25), 14e6, 'nebulosa planetária · anã branca no centro'));
   reg(globular('Aglomerado Velho', polar(215, 1100, 60), 18e6, 'aglomerado globular · milhares de estrelas antigas'));
   reg(buracoNegro('Abismo', polar(100, 1800, 40), 120000, 'buraco negro · horizonte de eventos, disco de acreção'));
-  reg(mundoBN(nome2.Abismo, 'Miller', 3.1, 3600, 0x0d3a66, 0x9fd8ff, 20, .00003, 'mundo oceânico rente ao horizonte · o tempo passa devagar'));
-  reg(mundoBN(nome2.Abismo, 'Mann', 11, 4200, 0x6a8fb0, 0xf2f8ff, 200, .00001, 'mundo de gelo em órbita do buraco negro'));
+  reg(mundoBN(nome2.Abismo, 'Miller', 3.1, 6200, 0x0d3a66, 0x9fd8ff, 20, .00003, 'mundo oceânico rente ao horizonte · o tempo passa devagar'));
+  reg(mundoBN(nome2.Abismo, 'Mann', 11, 5000, 0x6a8fb0, 0xf2f8ff, 200, .00001, 'mundo de gelo em órbita do buraco negro'));
   reg(quasar('Farol Distante', polar(300, 2600, -120), 700000, 'quasar · núcleo ativo com jatos'));
   if (sCyg) reg(megaestrutura('Anel de Cygnus', sCyg.pos, 5.5e6, 'megaestrutura · anel artificial em volta da estrela'));
 
