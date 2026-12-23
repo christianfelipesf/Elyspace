@@ -685,7 +685,7 @@ const Cosmos = (() => {
           _alvo.normalize();
           alvoDir = _alvo.clone();
           velAlvo = velAproximacao(dist); // desacelera chegando: curva fecha
-          destTxt = alvo.nome + ' · ' + (dist > 2e7 ? (dist / 1e8 * 3).toFixed(1).replace('.', ',') + ' anos-luz' : (dist / Config.cLuz / 60).toFixed(1).replace('.', ',') + ' min-luz') + ' · X para parar';
+          destTxt = Mapa.nome(alvo.nome) + ' · ' + (dist > 2e7 ? (dist / 1e8 * 3).toFixed(1).replace('.', ',') + ' anos-luz' : (dist / Config.cLuz / 60).toFixed(1).replace('.', ',') + ' min-luz') + ' · X para parar';
         }
       } else warp = false;
     } else if (noEspaco) {
@@ -693,7 +693,7 @@ const Cosmos = (() => {
       if (s.boost && !precisaSoltar && s.boostSeg >= Config.warpCarga) {
         alvo = escolherAlvo(s.pos, s.dir);
         if (alvo) { warp = true; armado = false; }
-      } else if (s.boost) { const pr = precisaSoltar ? null : escolherAlvo(s.pos, s.dir); destTxt = precisaSoltar ? 'segure de novo' : 'carregando dobra → ' + (pr ? pr.nome : '…'); }
+      } else if (s.boost) { const pr = precisaSoltar ? null : escolherAlvo(s.pos, s.dir); destTxt = precisaSoltar ? 'segure de novo' : 'carregando dobra → ' + (pr ? Mapa.nome(pr.nome) : '…'); }
       else destTxt = 'segure o foguete para a dobra';
     }
     // Riscos crescem com a velocidade: parados são pontos, em c dilatam

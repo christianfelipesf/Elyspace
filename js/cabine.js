@@ -457,14 +457,17 @@ float ris=sin(az*2.6+el*5.2+.6),fx=smoothstep(.93,1.,ris)*.05+smoothstep(.975,1.
     c.fillStyle = '#eaf9ff'; c.beginPath(); c.moveTo(rx2, ry2 - 7); c.lineTo(rx2 + 5, ry2 + 5); c.lineTo(rx2 - 5, ry2 + 5); c.closePath(); c.fill(); // você (nariz)
     c.font = fnt(10, 700); c.fillStyle = 'rgba(160,210,235,.6)'; c.textAlign = 'center'; c.fillText('FRENTE', rx2, ry2 - R - 4); c.fillText('ATRÁS', rx2, ry2 + R + 12);
     const pos = (o) => { const ang = Math.acos(U.clamp(o.f, -1, 1)), m = Math.hypot(o.x, o.y) || 1, r = ang / Math.PI * R; return [rx2 + o.x / m * r, ry2 - o.y / m * r]; };
-    for (let i = radar.n - 1; i >= 0; i--) { // do último para o primeiro: o próximo anel fica por cima
+    if (st.semSinal) { // mundo não mapeado: só chiado no radar
+      c.save(); c.beginPath(); c.arc(rx2, ry2, R - 1, 0, 7); c.clip(); for (let i = 0; i < 90; i++) { c.fillStyle = 'rgba(170,130,255,' + (.08 + Math.random() * .4).toFixed(2) + ')'; c.fillRect(rx2 - R + Math.random() * 2 * R, ry2 - R + Math.random() * 2 * R, 3 + Math.random() * 22, 2); } c.restore();
+      c.font = fnt(15, 800); c.fillStyle = '#d9c8ff'; c.fillText('SEM SINAL', rx2, ry2 + 30); c.font = fnt(20, 800, true); c.fillText(st.mapaPct + '%', rx2, ry2 - 22); }
+    else for (let i = radar.n - 1; i >= 0; i--) { // do último para o primeiro: o próximo anel fica por cima
       const o = radar.r[i], p = pos(o), cr = o.cor, prim = i === 0, rad = prim ? 8 : 5;
       c.strokeStyle = c.fillStyle = cr; c.lineWidth = prim ? 3 : 2;
       if (prim) { c.globalAlpha = .35 + .25 * Math.sin(t * 8); c.beginPath(); c.arc(p[0], p[1], rad + 6, 0, 7); c.stroke(); c.globalAlpha = 1; }
       c.globalAlpha = prim ? 1 : .65; c.beginPath(); c.arc(p[0], p[1], rad, 0, 7); if (o.f > 0) c.fill(); else c.stroke(); c.globalAlpha = 1;
       if (prim) { c.font = fnt(13, 800); c.textAlign = 'center'; c.fillStyle = '#04101c'; if (o.f > 0) c.fillText('1', p[0], p[1] + 4.5); }
     }
-    if (radar.ta) { const p = pos({ x: radar.tx, y: radar.ty, f: radar.tf }); c.strokeStyle = c.fillStyle = AMBAR; c.lineWidth = 2.5; c.beginPath(); c.moveTo(p[0], p[1] - 8); c.lineTo(p[0] + 7, p[1]); c.lineTo(p[0], p[1] + 8); c.lineTo(p[0] - 7, p[1]); c.closePath(); if (radar.tf > 0) c.fill(); else c.stroke(); }
+    if (radar.ta && !st.semSinal) { const p = pos({ x: radar.tx, y: radar.ty, f: radar.tf }); c.strokeStyle = c.fillStyle = AMBAR; c.lineWidth = 2.5; c.beginPath(); c.moveTo(p[0], p[1] - 8); c.lineTo(p[0] + 7, p[1]); c.lineTo(p[0], p[1] + 8); c.lineTo(p[0] - 7, p[1]); c.closePath(); if (radar.tf > 0) c.fill(); else c.stroke(); }
     c.textAlign = 'left'; const x0 = 214;
     if (radar.n) {
       const o = radar.r[0], gx = Math.atan2(o.x, o.f) * 180 / Math.PI, gy = Math.asin(U.clamp(o.y, -1, 1)) * 180 / Math.PI, alinhado = Math.abs(gx) < 5 && Math.abs(gy) < 5 && o.f > 0;

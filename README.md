@@ -6,6 +6,16 @@ Jogo 3D de voo planador no navegador (Three.js). Voe baixo sobre a Terra, atrave
 
 Funciona em computador e celular. Não precisa instalar nada além de um servidor estático.
 
+## História de fundo e mapeamento
+
+O jogo é para relaxar e pegar anéis; a história fica só no fundo e está em [HISTORIA.md](HISTORIA.md). Você é mapeador da **ABSOCORP** (`js/absocorp.js`):
+
+- Terra, Lua e Sol já vêm mapeados. Os outros mundos, estrelas e objetos aparecem com o **nome embaralhado** em toda a interface.
+- Perto de um mundo não mapeado o **radar não funciona** (`SEM SINAL · dados 45%`). Ficar por lá coleta dados, e cada anel acelera. Em 100% o nome aparece e o radar volta.
+- O mapa fica guardado na partida salva; "Novo jogo" começa do zero.
+- Os pilotos rivais são de outras corporações (Orvanta, Kheldra, Numir e Tessero): a cor da nave é a da empresa e as mais próximas aparecem no radar.
+- O logo está, discreto, na lateral da nave, e a sede fica no céu da Terra: dá para ir pela dobra ou pelo portal.
+
 ## Como rodar
 
 O jogo é só HTML + JS + CSS. O Three.js (r128) vem do CDN da cdnjs, então é preciso internet na primeira carga.
@@ -39,6 +49,8 @@ Abrir o `index.html` direto (`file://`) também funciona, mas ícones e manifest
 | Opções | `O` | **⚙** |
 | Sair da hipervelocidade | `X` | — |
 | Tela cheia | — | **⛶** |
+
+**Controle (gamepad)**, por USB ou Bluetooth: analógico esquerdo guia, o direito olha em volta (cabine ou nave parada), `A`/`RT` foguete, `LT` freia no chão e sai da dobra, `B` pousa, `X` portal, `Y` troca a vista, `LB` alvo, `RB` piloto automático, direcional rádio (↑ ← →) e foto (↓), `Back` tela limpa, `Start` pausa. Nos menus, `A` confirma e `B` volta. No PlayStation: ✕ ○ □ △ na mesma posição.
 
 No celular um dedo mira e o outro segura o foguete (os toques são independentes). O celular vibra ao passar nos anéis (dá para desligar nas opções). As preferências ficam salvas no aparelho.
 

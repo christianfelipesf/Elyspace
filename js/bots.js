@@ -12,6 +12,9 @@ const Bots = (() => {
     ['ASTRA', .7, .55, 0xff8f6a], ['BOLT', .55, .7, 0xb6ff4a], ['CYRA', .8, .35, 0x4affb4], ['DRAKO', .9, .85, 0xff4a8f],
     ['ECHO', .6, .25, 0x8fa8ff], ['FENIX', .85, .95, 0xffa04a], ['GAIA', .66, .15, 0x7affc8], ['HALO', .74, .4, 0xe0e0ff],
     ['IRIS', .52, .5, 0xff9ae0], ['JUNO', .78, .65, 0x6ae0ff], ['KIRA', .69, .3, 0xd4ff6a], ['LUMA', .95, .75, 0xffd0a0]].slice(0, Cena.coarse ? 14 : 20);
+  // os pilotos trabalham para outras corporações; a cor da nave é a da empresa
+  const CORPS = [['ORVANTA', 0xff9a3c], ['KHELDRA', 0x5dff8f], ['NUMIR', 0xff5fa8], ['TESSERO', 0x5ad7ff]];
+  DEF.forEach((d, i) => { d[4] = CORPS[i % 4][0]; d[3] = CORPS[i % 4][1]; });
   const bots = []; let C = null;
   const Z0 = V(), m4 = new THREE.Matrix4(), tmp = V(), tmp2 = V(), av = V(), tmp3 = V(), Yup = new THREE.Vector3(0, 1, 0);
   const cv = document.createElement('canvas'); cv.width = cv.height = 32;
@@ -22,7 +25,7 @@ const Bots = (() => {
   const gAsa = new THREE.BoxGeometry(4, .12, 1.3), gAnel = new THREE.TorusGeometry(Config.anelRaio - 2, .6, 4, 28); // anel do bot: aro fino
   const matErro = new THREE.MeshBasicMaterial({ color: 0xff2a2a, fog: false });
   const css = c => '#' + c.toString(16).padStart(6, '0');
-  const tierDe = c => Aneis.perfilDe(c).t, nomeDe = c => c.nome || 'sistema distante';
+  const tierDe = c => Aneis.perfilDe(c).t, nomeDe = c => Mapa.nome(c.nome) || 'sistema distante';
   // feed de eventos (canto inferior esquerdo)
   const feedEl = document.createElement('div');
   feedEl.id = 'feed';
@@ -74,7 +77,7 @@ const Bots = (() => {
   }
   function iniciar(ctx) {
     C = ctx;
-    DEF.forEach(([nome, hab, ousadia, cor], idx) => {
+    DEF.forEach(([nome, hab, ousadia, cor, corp], idx) => {
       const mat = Reflexo.material('pintura', cor, { emissive: cor, emissiveIntensity: .22, fog: true }), mesh = new THREE.Group(); // com luz do Sol e reflexo (antes: cor chapada); o leve brilho próprio mantém a cor do bot legível no lado noturno
       mesh.add(new THREE.Mesh(gCorpo, mat)); const asa = new THREE.Mesh(gAsa, mat); asa.position.z = .5; mesh.add(asa); mesh.scale.setScalar(2.4);
       const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, color: cor, transparent: true, opacity: .85, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
@@ -86,7 +89,7 @@ const Bots = (() => {
       const lab = document.createElement('div');
       lab.style.cssText = 'position:fixed;left:0;top:0;pointer-events:none;font:600 11px sans-serif;z-index:2;display:none;text-shadow:0 0 4px #000;white-space:nowrap;color:' + css(cor);
       document.body.appendChild(lab); scene.add(mesh, glow, anel, rastro);
-      const b = { nome, hab, ousadia, cor, mesh, glow, anel, anelMat, anelFech, rastro, lab, pos: V(), nose: V(0, 0, -1), rel: V(), axis: V(), vel: 90, r: 1, pts: 0, estado: 'coletar', alvo: null,
+      const b = { nome, corp, hab, ousadia, cor, mesh, glow, anel, anelMat, anelFech, rastro, lab, pos: V(), nose: V(0, 0, -1), rel: V(), axis: V(), vel: 90, r: 1, pts: 0, estado: 'coletar', alvo: null,
         tAcao: 0, tRest: 4, penal: 0, erroT: 0, mem: {}, ph: Math.random() * 6.28, seq: 0, carga: -1, saltoT: 0, passT: 0, bol: null, prev: V() };
       // espalhados pelo sistema inteiro: só 2 na Terra, e do OUTRO lado do globo (longe do jogador e dos anéis dele no início);
       // os ousados podem começar no Sol
@@ -233,7 +236,7 @@ const Bots = (() => {
       let ok = false;
       if (d < 15000 && !b.oc) { tmp.copy(b.pos).project(cam); ok = tmp.z < 1 && Math.abs(tmp.x) < .95 && Math.abs(tmp.y) < .9; }
       if (ok !== b.labOn) { b.labOn = ok; b.lab.style.display = ok ? 'block' : 'none'; }
-      if (ok) { const tx = '◆ ' + b.nome + ' · ' + b.pts + (b.curioso ? ' · 👀' : ''); if (b.labT !== tx) { b.labT = tx; b.lab.textContent = tx; } b.lab.style.transform = 'translate(' + ((tmp.x * .5 + .5) * innerWidth + 10) + 'px,' + ((-tmp.y * .5 + .5) * innerHeight - 14) + 'px)'; }
+      if (ok) { const tx = '◆ ' + b.nome + ' · ' + b.corp + ' · ' + b.pts + (b.curioso ? ' · 👀' : ''); if (b.labT !== tx) { b.labT = tx; b.lab.textContent = tx; } b.lab.style.transform = 'translate(' + ((tmp.x * .5 + .5) * innerWidth + 10) + 'px,' + ((-tmp.y * .5 + .5) * innerHeight - 14) + 'px)'; }
     }
   }
   function placar(voce, max) {

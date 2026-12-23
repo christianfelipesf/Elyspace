@@ -208,6 +208,7 @@ html.leve #roda:not(.on),html.leve #rodaFundo:not(.on){visibility:hidden}
 #menu nav button b{font-weight:500}
 #menu nav button small{font-size:13px;color:#b4c4d8}
 #menu nav button:hover,#menu nav button.on{background:#ffffff1a}
+body.pad :is(#menu,#pausa,#cfg) :is(button,input):focus{outline:3px solid #5cc8f2;outline-offset:2px}
 #menu nav button:focus-visible{outline:none;background:#ffffff26;border-left-color:#5cc8f2}
 #menu nav button:active{background:#ffffff38}
 #mRecorde{margin:18px 0 0 17px;color:#b4c4d8;font-size:13px}

@@ -309,7 +309,7 @@ const Fenomenos = (() => {
       S.cinNome = dentro.d.nome; S.cinRuido -= dt; S.cinHit -= dt;
       if (S.cinRuido <= 0) { S.cinRuido = rnd(.7, 1.3); AudioFX.radioRuido && AudioFX.radioRuido(.4 + wMax * .9); }
       if (dentro.d.f > 0 && S.cinHit <= 0) { S.cinHit = 3.2 / dentro.d.f; fx.drena = true; Feedback.flash('#ff8a30', .16 + .1 * wMax); Feedback.tremer(.12); }
-      return dentro.d.f > 0 ? 'RADIAÇÃO · ' + dentro.d.nome : 'RUÍDO NO RÁDIO · ' + dentro.d.nome;
+      return dentro.d.f > 0 ? 'RADIAÇÃO · ' + Mapa.nome(dentro.d.nome) : 'RUÍDO NO RÁDIO · ' + Mapa.nome(dentro.d.nome);
     }
     S.cinHit = Math.min(S.cinHit, 1.5);
     return '';

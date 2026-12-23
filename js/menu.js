@@ -6,7 +6,7 @@
    ============================================================ */
 const Menu = (() => {
   const NOTAS = [
-    { v: '1.5', titulo: 'Pista de pouso', itens: ['12 aeroportos na Terra: a nave começa na pista, acelera e decola', 'Ctrl (ou G) pousa em qualquer lugar', 'Modo Desempenho com visual cartoon', 'Portal na cabine: atravessa sem cortes', 'Portais com janela para o destino e túnel de buraco de minhoca', 'Trem anfíbio: rodas em terra, flutuadores na água', 'Parada, dá para ver a nave em 360°', 'Praias, navios, veleiros, faróis, golfinhos e baleias', 'Menu principal novo, com partida salva'] },
+    { v: '1.5', titulo: 'Pista de pouso', itens: ['Mundos não mapeados: nome embaralhado e sem radar até coletar os dados', 'Sede da ABSOCORP acima da Terra', 'Pilotos rivais de quatro corporações, no radar', 'Suporte a controle (gamepad)', '12 aeroportos na Terra: a nave começa na pista, acelera e decola', 'Ctrl (ou G) pousa em qualquer lugar', 'Modo Desempenho com visual cartoon', 'Portal na cabine: atravessa sem cortes', 'Portais com janela para o destino e túnel de buraco de minhoca', 'Trem anfíbio: rodas em terra, flutuadores na água', 'Parada, dá para ver a nave em 360°', 'Praias, navios, veleiros, faróis, golfinhos e baleias', 'Menu principal novo, com partida salva'] },
     { v: '1.4', titulo: 'Dobra e nuvens', itens: ['Portal no meio da dobra (tecla 1)', 'Nuvens volumétricas estáveis e tempestades', 'Materiais mais realistas'] },
     { v: '1.3', titulo: 'Cabine 3D', itens: ['Primeira pessoa com cabine completa', 'Controles da cabine no celular'] },
   ];
@@ -31,7 +31,7 @@ const Menu = (() => {
     F.onkeydown = e => { if (e.code === 'ArrowLeft') ir(foto - 1); else if (e.code === 'ArrowRight') ir(foto + 1); }; }
   const botoes = () => [...el.querySelectorAll('nav button')].filter(b => !b.hidden);
   function mostrar() {
-    const p = ler(), rec = +(localStorage.getItem('elytraBest') || 0); $('mContinuar').hidden = !p; if (p) $('mContinuar').querySelector('small').textContent = p.corpo + ' · ' + p.count + (p.count === 1 ? ' anel' : ' anéis');
+    const p = ler(), rec = +(localStorage.getItem('elytraBest') || 0); $('mContinuar').hidden = !p; if (p) $('mContinuar').querySelector('small').textContent = (p.rot || p.corpo) + ' · ' + p.count + (p.count === 1 ? ' anel' : ' anéis');
     $('mComecar').querySelector('b').textContent = p ? 'Novo jogo' : 'Começar'; $('mRecorde').textContent = rec ? 'Recorde: ' + rec + ' anéis' : '';
     if (!Cena.coarse) botoes()[0].focus({ preventScroll: true });
   }
