@@ -398,6 +398,9 @@ de verdade (uma foto tirada uma vez, na abertura: `Portal.foto`), e a luz dele p
 Ela irrompe do portal de saída, do lado iluminado do mundo e de frente para ele; por esse portal ainda se vê o lugar de onde
 saiu (menos no desempenho, que mostra uma nuvem de energia). Os mundos andam rápido na órbita: portal, túnel e nave vão junto.
 O trajeto é um trilho exato; **Espaço, clique ou toque pulam** a cena; Esc pausa; R recomeça.
+**Em primeira pessoa (simulação) não há cena**: sem faixas, clarão, troca de câmera nem pulo. O piloto automático alinha a nave, o portal é um furo
+por onde já se vê o túnel, e ela o atravessa voando a 380 u/s até sair pela outra ponta, aberta para o mundo de destino ao vivo. Para não haver corte, a boca de entrada
+traça no shader (`tunCor`) a mesma parede que o tubo desenha; quando ela cobre a vista toda, a nave passa para dentro do tubo na mesma posição relativa (`entrarFp`).
 Chegar a um mundo novo pelo portal conta como visita (bônus e tempo).
 
 ## Celular: botões enxutos

@@ -6,7 +6,7 @@
    ============================================================ */
 const Menu = (() => {
   const NOTAS = [
-    { v: '1.5', titulo: 'Pista de pouso', itens: ['12 aeroportos na Terra: a nave começa na pista, acelera e decola', 'Ctrl (ou G) pousa em qualquer lugar', 'Modo Desempenho com visual cartoon', 'Portais com janela para o destino e túnel de buraco de minhoca', 'Trem anfíbio: rodas em terra, flutuadores na água', 'Parada, dá para ver a nave em 360°', 'Praias, navios, veleiros, faróis, golfinhos e baleias', 'Menu principal novo, com partida salva'] },
+    { v: '1.5', titulo: 'Pista de pouso', itens: ['12 aeroportos na Terra: a nave começa na pista, acelera e decola', 'Ctrl (ou G) pousa em qualquer lugar', 'Modo Desempenho com visual cartoon', 'Portal na cabine: atravessa sem cortes', 'Portais com janela para o destino e túnel de buraco de minhoca', 'Trem anfíbio: rodas em terra, flutuadores na água', 'Parada, dá para ver a nave em 360°', 'Praias, navios, veleiros, faróis, golfinhos e baleias', 'Menu principal novo, com partida salva'] },
     { v: '1.4', titulo: 'Dobra e nuvens', itens: ['Portal no meio da dobra (tecla 1)', 'Nuvens volumétricas estáveis e tempestades', 'Materiais mais realistas'] },
     { v: '1.3', titulo: 'Cabine 3D', itens: ['Primeira pessoa com cabine completa', 'Controles da cabine no celular'] },
   ];
