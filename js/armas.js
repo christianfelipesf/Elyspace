@@ -216,7 +216,7 @@ vec4 mv=modelViewMatrix*vec4(p,1.);gl_Position=projectionMatrix*mv;float z=s*len
   const nav = { pos: V(), q: new THREE.Quaternion(), on: true };
   const asa = (x, y, z, o) => o.set(x, y, z).applyQuaternion(nav.q).add(nav.pos);
   function passo(dt, cam, nave, qn, on) {
-    rel += dt; nav.pos.copy(nave); nav.q.copy(qn); nav.on = on; if (!regs.length) return;
+    rel += dt; nav.pos.copy(nave); nav.q.copy(qn); nav.on = on; Heroi.armar(on && regs.some(r => !r.modo && !r.rastro && (rel - r.t0) / r.lento < BOOM + .3)); if (!regs.length) return;
     let cla = 0;
     for (const r of regs) {
       const d = cam.position.distanceTo(r.pos), real = (rel - r.t0) / r.lento, e = eDe(r, d); r.e = e;

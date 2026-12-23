@@ -133,7 +133,10 @@ if(uQn>.001){float ax=abs(vNv.x),bo=exp(-max(vNv.z+.8-ax*.32,0.)*4.5)*smoothstep
     const can = new THREE.Group(); can.position.set(1.75, -.12, .1); corpo.add(can);
     const tubo = new THREE.Mesh(new THREE.CylinderGeometry(.032, .05, .95, 12).rotateX(-Math.PI / 2), metal); tubo.position.z = -.42; can.add(tubo);
     const berco = new THREE.Mesh(new THREE.BoxGeometry(.11, .12, .42), escuro); berco.position.set(0, .03, .02); can.add(berco);
-    const boca = new THREE.Object3D(); boca.position.z = -.9; can.add(boca); canhoes.push({ can, boca });
+    const boca = new THREE.Object3D(); boca.position.z = -.9; can.add(boca); can.visible = false;
+    // escotilha: duas portinhas rentes à chapa de baixo; abrem para o canhão descer e fecham depois do tiro
+    const portas = [-1, 1].map(l => { const ax = new THREE.Group(); ax.position.set(1.75 + l * .1, -.075, .02); const p = new THREE.Mesh(new THREE.BoxGeometry(.1, .008, .62), matDer); p.position.x = -l * .05; ax.add(p); corpo.add(ax); ax.l = l; return ax; });
+    canhoes.push({ can, boca, portas });
     // superfícies móveis no bordo de fuga: aileron (externo) e flap (interno), dobradiça na frente de cada uma
     const sup = (x0, x1) => {
       const ax = new THREE.Group(), a0 = new THREE.Vector2(.3, 1.3), a1 = new THREE.Vector2(2.35, 1.6), k0 = (x0 - a0.x) / (a1.x - a0.x), k1 = (x1 - a0.x) / (a1.x - a0.x);
@@ -228,12 +231,29 @@ if(uQn>.001){float ax=abs(vNv.x),bo=exp(-max(vNv.z+.8-ax*.32,0.)*4.5)*smoothstep
     for (const [o, { P, N }] of L) { const G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); G.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); const m = new THREE.Mesh(G, tintaM); m.frustumCulled = false; o.add(m); }
   }
   scene.add(g);
+  // ---- PINTURA (escolhida na sede da ABSOCORP): o desenho das chapas é o mesmo; só a tinta azul é trocada. Faixas ciano e âmbar ficam
+  const CORES = [['azul', 'Azul original', '#2c4a86'], ['branco', 'Branco', '#dfe4ea'], ['preto', 'Preto', '#1b1d22'], ['vermelho', 'Vermelho', '#a81e22'], ['laranja', 'Laranja', '#d2691a'], ['ouro', 'Dourado', '#b98a2c'], ['verde', 'Verde', '#2c6b45'], ['roxo', 'Roxo ABSOCORP', '#5a1fa8']];
+  const telas = [texCasco, texAsa.cor, texDer.cor, texNac.cor].map(t => ({ t, o: null })); let corAtual = 'azul';
+  function pintar(id) {
+    const c = CORES.find(k => k[0] === id); if (!c || id === corAtual) return; corAtual = id; const n = parseInt(c[2].slice(1), 16), R = n >> 16, G = n >> 8 & 255, B = n & 255;
+    for (const e of telas) {
+      const cv = e.t.image, z = cv.getContext('2d', { willReadFrequently: true }); if (!e.o) e.o = z.getImageData(0, 0, cv.width, cv.height);
+      if (id === 'azul') z.putImageData(e.o, 0, 0); else {
+        const o = e.o.data, s = new ImageData(cv.width, cv.height), d = s.data;
+        for (let i = 0; i < o.length; i += 4) { const r = o[i], g = o[i + 1], b = o[i + 2], M = Math.max(r, g, b), m = Math.min(r, g, b); d[i + 3] = 255;
+          if (M > 165 && M - m > M * .5) { d[i] = r; d[i + 1] = g; d[i + 2] = b; continue; } const k = (r * .3 + g * .59 + b * .11) / 70; d[i] = R * k; d[i + 1] = G * k; d[i + 2] = B * k; }
+        z.putImageData(s, 0, 0); }
+      e.t.needsUpdate = true;
+    }
+  }
+  try { pintar(localStorage.getItem('elyPintura')); } catch (_) {}
   // ---- duas luzes de apoio (chave quente + contraluz ciano), sempre na cena
   const chave = new THREE.DirectionalLight(0xffe2c4, 0), rim = new THREE.DirectionalLight(0x6fd0ff, 0);
   const refl = new THREE.DirectionalLight(0xffffff, 0); // luz que o PLANETA reflete de baixo para cima (azul na Terra, laranja em Marte)
   g.traverse(o => { if (o.isMesh && quentes.includes(o.material)) o.onBeforeRender = (r, s, c) => { uVN.value.multiplyMatrices(mGi.copy(g.matrixWorld).invert(), c.matrixWorld); }; });
   scene.add(chave, chave.target, rim, rim.target, refl, refl.target);
   const v = new THREE.Vector3();
+  let armaOn = false, armaK = 0; // canhões: escondidos na asa até o tiro
   let tAnt = 0, vac = 0, quente = 0, empS = 0, empAnt = 0, tosse = 0;
   const qAnt = new THREE.Quaternion(), qW = new THREE.Quaternion(), wL = new THREE.Vector3(), wS = new THREE.Vector3(), vR = new THREE.Vector3();
   const C = h => new THREE.Color(h);
@@ -252,7 +272,8 @@ if(uQn>.001){float ax=abs(vNv.x),bo=exp(-max(vNv.z+.8-ax*.32,0.)*4.5)*smoothstep
       const vAlvo = st ? st.vac : 0; vac += Utils.clamp(vAlvo - vac, -dt / 1.5, dt / 1.5);
       const vs = vac * vac * (3 - 2 * vac), ar = 1 - vs;
       const yaw = st ? st.yaw : 0, pit = st ? st.pitch : 0, inc = st ? st.bank : 0;
-      for (const c of canhoes) c.can.rotation.y = VARRE * vs;
+      armaK = Utils.clamp(armaK + (armaOn ? dt / .4 : -dt / .7), 0, 1); const ak = armaK * armaK * (3 - 2 * armaK), ab = Math.min(1, ak * 2.5);
+      for (const c of canhoes) { c.can.visible = ak > .02; c.can.rotation.y = VARRE * vs; c.can.position.y = .02 - .14 * ak; c.can.scale.set(1, .3 + .7 * ak, .35 + .65 * ak); for (const p of c.portas) p.rotation.z = -p.l * 1.7 * ab; }
       for (const a of asas) {
         a.asa.rotation.y = -VARRE * vs; // no vácuo a asa varre para trás (no próprio plano, longe do casco); no ar ela abre
         const rol = Utils.clamp(-inc * 1.1 + yaw * .25, -.6, .6) * a.s, prof = Utils.clamp(pit * .3, -.45, .45);
@@ -307,7 +328,8 @@ if(uQn>.001){float ax=abs(vNv.x),bo=exp(-max(vNv.z+.8-ax*.32,0.)*4.5)*smoothstep
       rim.position.set(8, 3, 14).applyQuaternion(q).add(eu.position); rim.target.position.copy(eu.position);
       if (st && st.corP) { refl.color.copy(st.corP); refl.intensity += ((jogo ? st.kP : 0) - refl.intensity) * .1; refl.position.copy(eu.position).addScaledVector(st.upP, -10); refl.target.position.copy(eu.position); } else refl.intensity = 0;
     },
-    grupo: g,
+    grupo: g, CORES, pintar, get cor() { return corAtual; }, armar(on) { armaOn = on; },
+    estudio(on) { chave.intensity = on ? 1.6 : 0; }, // luz de apoio para escolher a cor mesmo sem Sol
     boca(k, out) { const b = canhoes[k].boca; b.updateWorldMatrix(true, false); return out.setFromMatrixPosition(b.matrixWorld); }, // de onde sai o laser
     // luzes que a nave emite neste quadro: por(A, B, cor, força) — usado pela Emissão (ultra)
     emissores(por) {

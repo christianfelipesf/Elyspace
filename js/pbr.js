@@ -33,7 +33,7 @@ float brilhoPbr(vec3 N,vec3 V,vec3 L,float r){vec3 H=normalize(L+V);float a=r*r,
   const pct = () => Math.round(veio / NC * 100), falha = e => { erro = String(e); console.warn('texturas:', erro); aviso('Texturas não baixaram · tentar de novo', true); };
   function abrir() { comecou = true; t0 = performance.now(); try {
     if (typeof OffscreenCanvas === 'undefined') throw Error('sem OffscreenCanvas');
-    const w = new Worker('js/pbr-worker.js?v=183'); w.onmessage = ({ data: d }) => { if (d.erro) { w.terminate(); falha(d.erro); } else if (d.fim) { w.terminate(); if (chip) { aviso('Texturas prontas'); setTimeout(() => { chip.remove(); chip = null; }, 1800); } } else { chegou.push(d); veio++; if (chip || performance.now() - t0 > 800) aviso('Baixando texturas · ' + pct() + '%'); } }; w.onerror = e => falha('worker ' + (e.message || ''));
+    const w = new Worker('js/pbr-worker.js?v=184'); w.onmessage = ({ data: d }) => { if (d.erro) { w.terminate(); falha(d.erro); } else if (d.fim) { w.terminate(); if (chip) { aviso('Texturas prontas'); setTimeout(() => { chip.remove(); chip = null; }, 1800); } } else { chegou.push(d); veio++; if (chip || performance.now() - t0 > 800) aviso('Baixando texturas · ' + pct() + '%'); } }; w.onerror = e => falha('worker ' + (e.message || ''));
     w.postMessage({ n: NC, de: veio, lado: L, base: new URL('img/pbr/', location.href).href });
   } catch (e) { erro = String(e); } } // navegador sem suporte: fica o visual simples, sem aviso
   // uma camada por quadro para a placa; no fim, os níveis menores (mipmaps) e a entrada suave
