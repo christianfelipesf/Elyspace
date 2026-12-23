@@ -240,10 +240,10 @@ const Bots = (() => {
     }
   }
   function placar(voce, max) {
-    let l = [{ n: 'VOCÊ', p: voce, w: '', c: '#fff', tc: '' }].concat(bots.map(b => ({ n: b.nome, p: b.pts, w: b.estado === 'viajar' ? '→ ' + nomeDe(b.alvo) : nomeDe(b.alvo), c: css(b.cor), tc: Aneis.CSS[Aneis.perfilDe(b.alvo).ci] })));
+    let l = [{ n: 'VOCÊ', p: voce, w: '', c: '#fff', tc: '' }].concat(bots.map(b => ({ n: b.nome, p: b.pts, w: b.estado === 'viajar' ? '→ ' + nomeDe(b.alvo) : nomeDe(b.alvo), c: css(b.cor), cz: !Mapa.conhecido(b.alvo.nome), tc: Aneis.CSS[Aneis.perfilDe(b.alvo).ci] })));
     l.sort((a, b) => b.p - a.p);
     if (max && l.length > max) { const iv = l.findIndex(e => e.n === 'VOCÊ'); const topo = l.slice(0, max - 1); l = iv < max - 1 ? l.slice(0, max) : topo.concat(l[iv]); }
-    return l.map((e, i) => '<div style="color:' + e.c + '">' + (i + 1) + '. ' + e.n + ' <b>' + e.p + '</b> <small style="opacity:.8">' + (e.tc ? '<span style="color:' + e.tc + '">●</span> ' : '') + e.w + '</small></div>').join('');
+    return l.map((e, i) => '<div style="color:' + e.c + '">' + (i + 1) + '. ' + e.n + ' <b>' + e.p + '</b> <small style="opacity:.8' + (e.cz ? ';color:#8b9099' : '') + '">' + (e.tc ? '<span style="color:' + e.tc + '">●</span> ' : '') + e.w + '</small></div>').join('');
   }
   return { iniciar, atualizar, placar, bots };
 })();
