@@ -529,7 +529,6 @@ const Jogo = (() => {
     const nivel0 = Math.floor(count / 10), tr = r.tier, pts = Math.round(Aneis.PTS[tr] * Boosts.usarX2() * Fenomenos.fx.aneis), antes = count, perfeito = frac < .12; // centro de verdade: raro
     combo = comboT > 0 ? combo + 1 : 1; comboT = 5; if (autoPilot) autoPegos++;
     timer = Math.min(40, timer + Math.max(2.5, 6 - nivel0 * .35) * (1 + .3 * tr) + (perfeito ? 1.5 : 0)); // anel difícil dá mais tempo; no centro, mais ainda
-    mapeou(Mapa.anel());
     count += pts + (combo % 5 === 0 ? 1 : 0) + (perfeito ? 1 : 0);
     vibra(perfeito ? 35 : 18); Feedback.acerto(Aneis.CSS[r.ci], pts + (perfeito ? 1 : 0), perfeito, combo);
     if (perfeito) Boosts.mostrar('PERFEITO · +' + (pts + 1)); else if (combo % 10 === 0) Boosts.mostrar('combo ×' + combo); // banner só no raro
@@ -746,14 +745,16 @@ const Jogo = (() => {
   for (const o of Profundo.objetos) Cosmos.destinos.push({ nome: o.nome, sys: o.sis, pl: null, pos: o.pos, chegada: o.chegada }); // também são destinos da dobra (T cicla)
   alvosPortal.push(Absocorp.sede); Cosmos.destinos.push({ nome: Absocorp.sede.nome, sys: Cosmos.sistemas[0], pl: null, pos: Absocorp.sede.mesh.position, chegada: 1700 });
   Mapa.registrar(alvosPortal.concat(Cosmos.destinos).map(c => c.nome).filter(n => n !== 'ABSOCORP'));
-  // MAPEAMENTO: em que lugar não mapeado a nave está (mundo perto, ou estrela/objeto distante) e quanto já coletou
-  let mapT = 0, mapN = null, mapE = false;
-  const mapeou = n => { if (!n) return; Boosts.mostrar(n + ' · mapeado'); AudioFX.nivel(); vibra(40); };
+  // MAPEAMENTO: em que lugar não descoberto a nave está (mundo perto, ou estrela/objeto distante) e se já entrou na atmosfera dele
+  let mapT = 0, mapN = null, mapE = false; const mapAviso = new Set();
+  const altDescobre = P => Math.max((P.atmoR || P.R) - P.R, P.R * .15); // mundo sem ar: um voo baixo
   function mapear(dt, P, alt) {
     if (!started || cena || hiper || Intro.ativa()) { Mapa.passo(0, null); mapN = null; mapT = 0; return; }
     if ((mapT -= dt) <= 0) { mapT = .5; mapE = false; mapN = P.nome && alt < P.R * 2.5 ? P.nome : null;
       if (!mapN || Mapa.conhecido(mapN)) for (const c of alvosPortal) if (c.estrela && !Mapa.conhecido(c.nome) && pos.distanceTo(c.mesh.position) < c.saidaD * 1.3) { mapN = c.nome; mapE = true; break; } }
-    mapeou(Mapa.passo(dt, mapN, mapE));
+    const n = Mapa.passo(dt, mapN, mapE, !mapE && mapN === P.nome && alt < altDescobre(P));
+    if (n) { Boosts.mostrar(n + ' · descoberto'); AudioFX.nivel(); vibra(40); }
+    else if (Mapa.semSinal && !mapAviso.has(mapN)) { mapAviso.add(mapN); Boosts.mostrar(mapE ? 'sem sinal · fique por perto para descobrir' : 'sem sinal · entre na atmosfera para descobrir'); }
   }
   function alvoPortal() {
     if (miraC) return miraC;
@@ -780,9 +781,10 @@ const Jogo = (() => {
     const dica = Cena.coarse ? 'toque para ir' : 'clique para ir', freia = hiper ? 'para a dobra → ' : '→ ';
     const ret = destinoRetorno(), est = { nome: 'Estação espacial', mesh: { position: Cosmos.estacao.position }, R: 150, saidaD: 1600 };
     const longe = (d, lim) => pos.distanceTo(d.mesh.position) > lim;
+    const novo = !!c && !Mapa.conhecido(c.nome); // mundo não descoberto: o portal não chega lá, só a dobra
     Roda.abrir([ // nomes de mundos não mapeados saem embaralhados
-      { nome: 'PORTAL', icone: '◎', destino: ri ? ri.nome : c ? c.nome : '', cor: ri ? Mapa.conhecido(ri.nome) ? ri.cor : CINZA : '', ok: !!c, dica,
-        sub: c ? freia + c.nome : 'mire num mundo', acao: () => portal(c) },
+      { nome: 'PORTAL', icone: '◎', destino: ri ? ri.nome : c ? c.nome : '', trava: novo, cor: ri ? Mapa.conhecido(ri.nome) ? ri.cor : CINZA : '', ok: !!c && !novo, dica,
+        sub: novo ? 'não descoberto' : c ? freia + c.nome : 'mire num mundo', acao: () => portal(c) },
       { nome: 'RETORNO', icone: '↺', destino: ret.nome, cor: '#9fe6ff', ok: longe(ret, 20000), dica,
         sub: longe(ret, 20000) ? freia + ret.nome : 'você já está aqui', acao: () => portal(ret) },
       { nome: 'ALEATÓRIO', icone: '⚄', destino: '???', cor: '#ffd27a', ok: true, dica,
@@ -791,9 +793,9 @@ const Jogo = (() => {
         sub: longe(est, 6000) ? freia + 'Estação espacial' : 'você já está aqui', acao: () => portal(est) }].map(i => Object.assign(i, { destino: Mapa.txt(i.destino), sub: Mapa.txt(i.sub) })));
     AudioFX.tick && AudioFX.tick();
   }
-  function destinoRetorno() { return origemPortal || { nome: 'Terra', mesh: terra.mesh, R: terra.R, saidaD: terra.R * 1.6 + 1500 }; } // volta ao ponto de partida do último portal; sem portal anterior, à Terra
+  function destinoRetorno() { return (origemPortal && Mapa.conhecido(origemPortal.mundo) && origemPortal) || { nome: 'Terra', mesh: terra.mesh, R: terra.R, saidaD: terra.R * 1.6 + 1500 }; } // volta ao ponto de partida do último portal; sem portal anterior (ou se saiu de perto de um mundo não descoberto), à Terra
   function sortearDestino() { // um corpo qualquer, que não seja o mundo onde se está nem um que esteja colado
-    const lista = alvosPortal.filter(c => c.ativo !== false && pos.distanceTo(c.mesh.position) - c.R > c.R * 2.5 + 5000 && c !== Pprev);
+    const lista = alvosPortal.filter(c => c.ativo !== false && Mapa.conhecido(c.nome) && pos.distanceTo(c.mesh.position) - c.R > c.R * 2.5 + 5000 && c !== Pprev);
     return lista.length ? lista[Math.floor(Math.random() * lista.length)] : null;
   }
   function destinoDobra() { const d = Cosmos.alvoAtual(pos, nose); return (d && alvosPortal.find(a => a.ativo !== false && a.nome === d.nome)) || null; } // para onde a dobra está indo
@@ -812,9 +814,10 @@ const Jogo = (() => {
   function portal(c, onde) {
     if (!started || cena || freio || pausadoMenu || Intro.ativa()) return;
     c = c || alvoPortal() || (hiper ? destinoDobra() : null); if (!c) { Boosts.mostrar('mire num mundo e aperte 1 para abrir um portal'); return; }
+    if (!Mapa.conhecido(c.nome)) { Boosts.mostrar(c.nome + ' não foi descoberto · vá pela dobra'); return; }
     if (hiper) { frearParaPortal(c); return; }
     desligarPiloto();
-    origemPortal = { nome: 'Partida · ' + (onde || (Pprev || terra).nome || 'espaço'), mesh: { position: pos.clone() }, R: 300, saidaD: 1800 }; // o portal de retorno volta para cá
+    origemPortal = { nome: 'Partida · ' + (onde || (Pprev || terra).nome || 'espaço'), mundo: Pprev && alt < Pprev.R * 2.5 ? Pprev.nome : null, mesh: { position: pos.clone() }, R: 300, saidaD: 1800 }; // o portal de retorno volta para cá
     const dir = V().copy(c.mesh.position).sub(pos).normalize(), up = V().copy(radial.lengthSq() > .5 ? radial : Ya);
     const naCabine = cfg.fp; // PRIMEIRA PESSOA = simulação: sem cena de cinema. Ninguém sai da cabine, nada corta: ver cenaPassoFp
     const T = naCabine ? 4.2 : 3.4, v0 = Math.min(Math.max(60, speed), 260), v1 = 380, D = v0 * T + (v1 - v0) * T / 3;
@@ -1427,7 +1430,7 @@ const Jogo = (() => {
     if (!HudGL.on) arEl.style.color = rh ? Aneis.CSS[rh.ci] : '';
     let mt = ''; if (rh) { if (rh.pisca) mt = rh.aberto ? '✔ ABERTO' : '✖ FECHADO'; if (rh.rest !== null) mt += (mt ? ' · ' : '') + '⏳ ' + Math.max(0, rh.rest).toFixed(0) + 's'; if (Aneis.ventoF > .35) mt += (mt ? ' · ' : '') + '💨 vento'; }
     setT($('mec'), mt); $('mec').style.color = rh ? Aneis.CSS[rh.ci] : '';
-    setT(elZone, Mapa.semSinal ? 'SEM SINAL · dados ' + Mapa.pct + '%' : (rh ? Aneis.NOMES[rh.tier] + ' · ' : '') + (hiper ? 'hipervelocidade' : sunHeat > .05 ? 'CALOR SOLAR · Sol' : calor > .45 ? 'REENTRADA · ' + P.nome : pousado ? P.nome + ' · solo'
+    setT(elZone, Mapa.semSinal ? 'SEM SINAL' + (Mapa.pct < 0 ? '' : ' · dados ' + Mapa.pct + '%') : (rh ? Aneis.NOMES[rh.tier] + ' · ' : '') + (hiper ? 'hipervelocidade' : sunHeat > .05 ? 'CALOR SOLAR · Sol' : calor > .45 ? 'REENTRADA · ' + P.nome : pousado ? P.nome + ' · solo'
       : rho > .02 ? P.nome + ' · atmosfera' : alt < P.R * 2.5 ? 'gravidade ' + P.nome : 'espaço'));
     if (HudGL.on && !(aneis[0] && !cfg.fp && !Pouso.noChao)) HudGL.seta(false); else if (!HudGL.on) arEl.style.display = aneis[0] && !cfg.fp && !Pouso.noChao ? '' : 'none'; // sem anéis (espaço aberto), sem seta; em 1ª pessoa quem indica é o HUD da cabine
     if (aneis[0] && !Pouso.noChao) {

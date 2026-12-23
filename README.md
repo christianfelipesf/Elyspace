@@ -11,7 +11,7 @@ Funciona em computador e celular. Não precisa instalar nada além de um servido
 O jogo é para relaxar e pegar anéis; a história fica só no fundo e está em [HISTORIA.md](HISTORIA.md). Você é mapeador da **ABSOCORP** (`js/absocorp.js`):
 
 - Terra, Lua e Sol já vêm mapeados. Os outros mundos, estrelas e objetos aparecem com o **nome embaralhado e cinza**; a cor volta quando são mapeados.
-- Perto de um mundo não mapeado o **radar não funciona** (`SEM SINAL · dados 45%`). Ficar por lá coleta dados, e cada anel acelera. Em 100% o nome aparece e o radar volta.
+- **Entrar na atmosfera descobre o mundo** (nos que não têm ar, um voo baixo): o nome aparece com a cor e o radar volta. Até lá, perto dele o **radar não funciona** e **nenhum portal chega nele**: a primeira viagem é pela dobra. Estrelas e objetos distantes são descobertos ficando por perto.
 - O mapa fica guardado na partida salva; "Novo jogo" começa do zero.
 - Os pilotos rivais são de outras corporações (Orvanta, Kheldra, Numir e Tessero): a cor da nave é a da empresa e as mais próximas aparecem no radar.
 - O logo está, discreto, na lateral da nave, e a sede fica no céu da Terra: dá para ir pela dobra ou pelo portal.

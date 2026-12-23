@@ -2,15 +2,15 @@
 /* ============================================================
    MÓDULO: Absocorp — a empresa por trás do jogo (a história está em HISTORIA.md; aqui dentro quase nada é dito)
    Mapa: mundo que ainda não foi mapeado tem o nome embaralhado em TODA a interface e derruba o radar de quem chega perto.
-         Ficar por lá e atravessar anéis coleta dados; em 100% o nome aparece e o radar volta.
+         Entrar na atmosfera descobre o mundo: o nome aparece, o radar volta e o portal passa a chegar lá. Antes disso, só pela dobra.
          nome(n)  nome para mostrar (estável)      txt(s)  troca os nomes não mapeados dentro de uma frase
    Sede: uma estação espacial grande, longe acima da Terra. A cúpula de observação acompanha a nave.
    ============================================================ */
 const Mapa = (() => {
   const SEMPRE = ['Terra', 'Lua', 'Sol']; // já entregues por quem veio antes
-  const POR_S = 1.6, POR_S_ESTRELA = 4, POR_ANEL = 7; // % de dados por segundo no lugar e por anel
+  const POR_S_ESTRELA = 4; // % de dados por segundo perto de uma estrela
   const RUIDO = '░▒#/?¿∴', ECOS = ['VOLTE', 'DE NOVO?', 'VOCÊ JÁ VEIO', 'NÃO POUSE', 'Nº 4417'];
-  let feitos = new Set(SEMPRE), prog = {}, todos = [], re = null, cache = new Map(), trocas = new Map(), aqui = null;
+  let feitos = new Set(SEMPRE), prog = {}, todos = [], re = null, cache = new Map(), trocas = new Map(), aqui = null, coleta = false;
   const conhecido = n => !n || feitos.has(n) || !todos.includes(n);
   function embaralhar(n, semente) {
     const h = j => Utils.hash(semente * 131 + j * 17 + 3, n.length * 977 + n.charCodeAt(0)), l = [...n.replace(/\s/g, '')];
@@ -19,7 +19,8 @@ const Mapa = (() => {
     return l.join('').toLowerCase().replace(/^./u, c => c.toUpperCase());
   }
   function nome(n) { if (conhecido(n)) return n; let v = trocas.get(n); if (!v) trocas.set(n, v = embaralhar(n, 1)); return v; }
-  function refazer() { cache.clear(); const f = todos.filter(n => !feitos.has(n)).sort((a, b) => b.length - a.length).map(n => n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')); re = f.length ? new RegExp('(?<![\\p{L}])(' + f.join('|') + ')(?![\\p{L}])', 'giu') : null; }
+  // todos entram na busca, também os conhecidos: sem isso "Lyra b" descoberto perderia o "Lyra", que é outro lugar
+  function refazer() { cache.clear(); const f = (todos.every(n => feitos.has(n)) ? [] : [...todos]).sort((a, b) => b.length - a.length).map(n => n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')); re = f.length ? new RegExp('(?<![\\p{L}])(' + f.join('|') + ')(?![\\p{L}])', 'giu') : null; }
   function txt(s) {
     if (!re || !s) return s; let v = cache.get(s); if (v !== undefined) return v;
     v = s.replace(re, m => { const n = todos.find(x => x.toLowerCase() === m.toLowerCase()), e = nome(n); return m === m.toUpperCase() && m.length > 1 ? e.toUpperCase() : e; });
@@ -29,11 +30,14 @@ const Mapa = (() => {
     registrar(l) { todos = [...new Set(l.filter(Boolean))]; refazer(); },
     // no radar o nome não para quieto: outro embaralhamento a cada ~1,5 s. De vez em quando, por um instante, não é um embaralhamento
     inquieto(n, t) { const k = Math.floor(t / 1.5 + n.length * .37); if (Utils.hash(k * 7 + n.charCodeAt(0), n.length * 53) < .012) return ECOS[k % ECOS.length]; return embaralhar(n, 1 + k % 40); },
-    // n: lugar onde a nave está (ou null). Devolve o nome quando acaba de ser mapeado
-    passo(dt, n, estrela) { aqui = n && !conhecido(n) ? n : null; return aqui ? this.somar(dt * (estrela ? POR_S_ESTRELA : POR_S)) : null; },
-    anel() { return aqui ? this.somar(POR_ANEL) : null; },
-    somar(k) { const n = aqui; prog[n] = (prog[n] || 0) + k; if (prog[n] < 100) return null; feitos.add(n); delete prog[n]; aqui = null; refazer(); return n; },
-    get semSinal() { return !!aqui; }, get pct() { return aqui ? Math.floor((prog[aqui] || 0) / 5) * 5 : 100; }, // de 5 em 5: o HTML não muda a todo quadro
+    // n: lugar não mapeado onde a nave está (ou null). dentro: já entrou na atmosfera — o mundo é descoberto na hora.
+    // Estrela e objeto distante não têm onde entrar: coletam dados só por estar perto. Devolve o nome quando acaba de ser descoberto
+    passo(dt, n, estrela, dentro) {
+      aqui = n && !conhecido(n) ? n : null; if (!aqui) return null; coleta = !!estrela;
+      if (estrela) prog[n] = (prog[n] || 0) + dt * POR_S_ESTRELA; if (!dentro && !(estrela && prog[n] >= 100)) return null;
+      feitos.add(n); delete prog[n]; aqui = null; refazer(); return n;
+    },
+    get semSinal() { return !!aqui; }, get pct() { return aqui && coleta ? Math.floor((prog[aqui] || 0) / 5) * 5 : -1; }, // -1: não é por coleta. De 5 em 5: o HTML não muda a todo quadro
     guardar() { return { f: [...feitos], p: prog }; },
     carregar(m, vis) { feitos = new Set(SEMPRE.concat(m && m.f || vis || [])); prog = Object.assign({}, m && m.p); aqui = null; refazer(); } }; // partida antiga: o que já tinha sido visitado conta como mapeado
 })();

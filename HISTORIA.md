@@ -6,7 +6,7 @@
 
 Você é mapeador da ABSOCORP. O contrato é curto: voar até um mundo, ficar por perto, atravessar os anéis, seguir para o próximo.
 
-A ABSOCORP faz mapas. Os mundos ainda não mapeados chegam ao painel com o nome embaralhado, porque "o dado ainda não foi tratado". Perto deles o radar para. A empresa diz que é interferência e que basta continuar voando: quando a coleta termina, o nome aparece e o radar volta.
+A ABSOCORP faz mapas. Os mundos ainda não mapeados chegam ao painel com o nome embaralhado, porque "o dado ainda não foi tratado". Perto deles o radar para. A empresa diz que é interferência e que basta continuar voando: quando você entra na atmosfera, o nome aparece e o radar volta. Os portais também só chegam onde alguém já esteve.
 
 Não há prazo nem chefe. O céu é bonito. O treinamento insiste em uma única coisa: **voe tranquilo**.
 

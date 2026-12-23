@@ -37,11 +37,11 @@ const Roda = (() => {
     sel = i; fatias.forEach((g, k) => g.classList.toggle('sel', k === i));
     const it = itens[i]; meio.style.removeProperty('--c');
     if (it && it.ok && it.destino) { meio.style.setProperty('--c', it.cor || '#fff'); meio.innerHTML = `<b>${it.nome}</b><em>→ ${it.destino}</em><span>${it.dica || ''}</span>`; }
-    else meio.innerHTML = it ? `<b>${it.nome}</b><span>${it.ok ? (it.dica || 'clique ou 1') : (it.sub || '')}</span>` : '<b>AÇÕES</b><span>Esc fecha</span>';
+    else meio.innerHTML = it ? `<b>${it.nome}</b><span>${it.ok ? (it.dica || 'clique ou 1') : it.trava ? 'não descoberto<br>vá pela dobra' : (it.sub || '')}</span>` : '<b>AÇÕES</b><span>Esc fecha</span>';
   }
   function abrir(lista, fechado) {
     itens = lista; aoFechar = fechado || null; mx = my = 0; montar(); aberta = true; el.classList.add('on'); fundo.classList.add('on');
-    marcar(itens.findIndex(it => it && it.ok) >= 0 ? itens.findIndex(it => it && it.ok) : -1);
+    if (itens[0] && itens[0].trava) marcar(0); else marcar(itens.findIndex(it => it && it.ok) >= 0 ? itens.findIndex(it => it && it.ok) : -1);
   }
   function fechar() { if (!aberta) return; aberta = false; el.classList.remove('on'); fundo.classList.remove('on'); const f = aoFechar; aoFechar = null; if (f) f(); }
   function mover(dx, dy) { // mouse preso: a direção do movimento escolhe a fatia
