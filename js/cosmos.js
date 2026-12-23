@@ -285,6 +285,7 @@ const Cosmos = (() => {
 
   // Sistemas distantes: estrelas de verdade (dezenas de vezes maiores que a Terra) com planetas em escala
   // (rochosos do tamanho da Terra, gigantes do tamanho de Júpiter), bem além de Éris.
+  const OCEANOS = { Kepler0: 1, Trappist2: 1 }; // Kepler b e Trappist d: mundos cobertos de água
   const TAM_TIPO = { oceano: [1800, 4200], deserto: [1100, 3600], lava: [1200, 3800], gelo: [5000, 11000], gas: [12000, 26000] };
   for (let i = 1; i < Config.nSistemas; i++) {
     const h = k => Utils.hash(i * 31 + k, 777);
@@ -308,7 +309,7 @@ const Cosmos = (() => {
     const npl = PS.planetas;
     let orb = rEst * (130 + h(5) * 100) / 1.4; // 1º planeta a 130–230 raios da estrela (Mercúrio ≈ 83, Terra ≈ 215): a estrela fica ~0,5° no céu, como o Sol
     for (let k = 0; k < npl; k++) {
-      const tipo = TIPOS[1 + Math.floor(h(6 + k) * (TIPOS.length - 1))], fx = TAM_TIPO[tipo];
+      const tipo = OCEANOS[NOMES[i] + k] ? 'oceano' : TIPOS[1 + Math.floor(h(6 + k) * (TIPOS.length - 1))], fx = TAM_TIPO[tipo];
       const tam = fx[0] + h(10 + k) * (fx[1] - fx[0]);
       orb *= 1.4 + h(20 + k) * .25; // órbitas espaçadas em progressão geométrica, como no Sistema Solar
       const { mesh, farol, casca, fis, surf, solU } = novoPlaneta(tipo, tam, i * 7 + k * 13, (tipo === 'gas' || tipo === 'gelo') && h(70 + k) < PS.aneis, ATMO_TIPO[tipo] || 0x6fb7ff, '');
