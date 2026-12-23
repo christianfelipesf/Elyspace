@@ -4,7 +4,7 @@
 const Jogo = (() => {
   const { scene, cam, ren } = Cena, RR = Config.anelRaio;
   const $ = id => document.getElementById(id) || { textContent: '', style: {} };
-  const V = () => new THREE.Vector3();
+  const V = (x, y, z) => new THREE.Vector3(x, y, z);
   const pos = V(), vel = V(), prev = V(), nose = V(), upV = V(), tmp = V(), radial = V(), rPrev = V(), Z0 = V(), dirC = V(),
     Xa = new THREE.Vector3(1, 0, 0), Ya = new THREE.Vector3(0, 1, 0), Za = new THREE.Vector3(0, 0, 1);
   const q = new THREE.Quaternion(), qd = new THREE.Quaternion(), qt = new THREE.Quaternion(), qs = new THREE.Quaternion(), qI = new THREE.Quaternion(),
@@ -51,7 +51,7 @@ const Jogo = (() => {
   const autoVisitas = new Map(); // quantas vezes o piloto já passou por cada mundo nesta partida (prefere os novos)
   const info = { rho: 1, up: V(), cor: terra.sky, terra: true };
   const setT = (el, t) => { if (el._t !== t) { el._t = t; el.textContent = t; } }; // evita reflow do DOM quando nada mudou
-  const vtmp = V(), tmp2 = V(), tmp3 = V(), rV = V(), qB2 = new THREE.Quaternion(); let fitaE = null, fitaD = null, vacNave = 0; const heroiSt = { vac: 0, yaw: 0, pitch: 0, bank: 0, lento: false }; let avisoP = null, sunHeat = 0, perigoK = 0, perigoNome = '', protK = 0, protOn = false, perigoPos = null, zonaOn = false, atrasT = 0;
+  const vtmp = V(), tmp2 = V(), tmp3 = V(), rV = V(), qB2 = new THREE.Quaternion(); let fitaE = null, fitaD = null, vacNave = 0; const heroiSt = { vac: 0, yaw: 0, pitch: 0, bank: 0, lento: false }; let avisoP = null, sunHeat = 0, perigoK = 0, perigoNome = '', protK = 0, protOn = false, ondaP = 0, ondaBip = 0, perigoPos = null, zonaOn = false, atrasT = 0;
   // ---- preferências (salvas no aparelho)
   const cfg = Object.assign({ fp: false, mudo: false, visuais: false, vibra: true },
     (() => { try { return JSON.parse(localStorage.getItem('elytraCfg') || '{}'); } catch (_) { return {}; } })());
@@ -853,7 +853,7 @@ const Jogo = (() => {
     },
     atingido(r) { if (r.tipo === 'terra') terra.morre = true; else if (r.corpo) r.corpo.morre = true; }, // a frente da supernova chegou lá
     boom(r, d) { const k = Utils.clamp(1.3 - d / (r.R * 16), .12, 1); elFlash.style.opacity = (r.modo ? .3 : .85) * k; Feedback.impacto(k * (r.modo ? .5 : 1)); vibra([90, 40, 160, 60, 220]); },
-    onda(r, k, nova) { if (hiper || cena || k <= 0) return; vG.addScaledVector(tmp.copy(pos).sub(r.pos).normalize(), 40 + 170 * k); Feedback.impacto(.5 + .5 * k); vibra([60, 30, 120]); elFlash.style.opacity = .35 * k; Boosts.mostrar(nova ? 'a onda de choque da supernova passou por você' : 'onda de choque'); },
+    onda(r, k, nova) { if (hiper || cena || k <= 0) return; vG.addScaledVector(tmp.copy(pos).sub(r.pos).normalize(), (40 + 170 * k) * (1 - .75 * protK)); Feedback.impacto((.5 + .5 * k) * (1 - .4 * protK)); vibra([60, 30, 120]); elFlash.style.opacity = .35 * k; Boosts.mostrar(protK > .5 ? 'a proteção segurou a onda de choque' : 'onda de choque'); },
   });
   function destinoRetorno() { return (origemPortal && Mapa.conhecido(origemPortal.mundo) && origemPortal) || (Espaco.luz.terra ? { nome: 'Terra', mesh: terra.mesh, R: terra.R, saidaD: terra.R * 1.6 + 1500 } : { nome: 'ABSOCORP', mesh: Absocorp.sede.mesh, R: Absocorp.sede.R, saidaD: Absocorp.sede.saidaD }); } // volta ao ponto de partida do último portal; sem portal anterior (ou se saiu de perto de um mundo não descoberto), à Terra
   function sortearDestino() { // um corpo qualquer, que não seja o mundo onde se está nem um que esteja colado
@@ -1137,7 +1137,12 @@ const Jogo = (() => {
     alt = Math.max(0, pa);
     sunHeat = P.sol ? Utils.clamp(1 - alt / 6000, 0, 1) : 0; // quanto mais perto do Sol, mais o relógio e a nave sofrem
     { const pg = Profundo.perigo(pos); perigoK = Math.max(sunHeat, pg.k); perigoNome = sunHeat >= pg.k ? 'Sol' : pg.nome; perigoPos = sunHeat >= pg.k ? P.mesh.position : pg.pos; } // zona de perigo: a dobra vira ESCUDO (cor âmbar)
-    const escudo = perigoK > .03; protK += ((escudo && started && !cena ? 1 : 0) - protK) * Math.min(1, 3 * dt); protOn = !hiper && !Intro.ativa() && (protOn ? protK > .15 : protK > .5);
+    { // SENSOR DE PERIGO: onda de choque a caminho (de estrela, de planeta ou tempestade solar). A proteção fecha sozinha em volta da nave, voando ou pousada, e fica até o pior passar
+      const antes = ondaP, tOnda = started && !cena && Armas.regs.length ? Armas.chegada(pos) : Infinity, tempestade = started && !cena && info.rho < .01 && Fenomenos.estado.storm > .1; ondaP = tOnda < 7 ? 10 : Math.max(0, ondaP - dt, tempestade ? 2 : 0);
+      if (tOnda < 7 && dt > 0 && (ondaBip -= dt) <= 0) { const k = 1 - tOnda / 7; ondaBip = .75 - .63 * k; AudioFX.armaBip(k); vibra(12 + 25 * k); } // bipes cada vez mais rápidos até ela bater
+      if (ondaP && !antes && !hiper) { Boosts.mostrar(tOnda < 7 ? 'PERIGO · onda de choque chegando · proteção ativada' : 'tempestade solar · proteção ativada'); }
+    }
+    const escudo = perigoK > .03; protK += (((escudo || ondaP > 0) && started && !cena ? 1 : 0) - protK) * Math.min(1, 3 * dt); protOn = !hiper && !Intro.ativa() && (protOn ? protK > .15 : protK > .5);
     if (started && !hiper && P !== avisoP && alt < P.R * 1.6) { avisoP = P; const dsc = Aneis.perfilDe(P).desc; if (dsc) Boosts.mostrar(dsc); }
     radial.copy(pos).sub(P.mesh.position).multiplyScalar(1 / Math.max(1, pd));
     const rho = P.rho0 * Math.exp(-alt / P.H);
