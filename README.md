@@ -10,8 +10,8 @@ Funciona em computador e celular. Não precisa instalar nada além de um servido
 
 O jogo é para relaxar e pegar anéis; a história fica só no fundo e está em [HISTORIA.md](HISTORIA.md). Você é mapeador da **ABSOCORP** (`js/absocorp.js`):
 
-- Terra, Lua e Sol já vêm mapeados. Os outros mundos, estrelas e objetos aparecem com o **nome embaralhado e cinza**; a cor volta quando são mapeados.
-- **Entrar na atmosfera descobre o mundo** (nos que não têm ar, um voo baixo): o nome aparece com a cor e o radar volta. Até lá, perto dele o **radar não funciona** e **nenhum portal chega nele**: a primeira viagem é pela dobra. Estrelas e objetos distantes são descobertos ficando por perto.
+- Terra, Lua e Sol já vêm mapeados. Os outros mundos, estrelas e objetos aparecem com o **nome em cinza**; a cor volta quando são mapeados.
+- **Entrar na atmosfera descobre o mundo** (nos que não têm ar, um voo baixo): o nome ganha cor e o radar volta. Até lá, perto dele o **radar não funciona** e **nenhum portal chega nele**: a primeira viagem é pela dobra. Estrelas e objetos distantes são descobertos ficando por perto.
 - O mapa fica guardado na partida salva; "Novo jogo" começa do zero.
 - Os pilotos rivais são de outras corporações (Orvanta, Kheldra, Numir e Tessero): a cor da nave é a da empresa e as mais próximas aparecem no radar.
 - O logo está, discreto, na lateral da nave, e a sede fica no céu da Terra: dá para ir pela dobra ou pelo portal.
@@ -400,7 +400,8 @@ Perto de um planeta, lua ou estrela, **3** abre a roda de armas (no celular, o b
 
 - **Laser**: dois feixes saem dos canhões embaixo das asas e se juntam no corpo, que racha e explode: clarão, bola de fogo volumétrica, onda de choque (empurra a nave) e pedaços quentes que esfriam e ficam flutuando.
 - **Esfera**: voa piscando cada vez mais rápido e afunda no corpo, que cai para dentro de si em ~15 s (a curva é a da queda livre) até sumir num ponto negro.
-- **Consequências**: sem a estrela, a luz acaba à velocidade da luz (a Terra ainda vê o Sol por ~8 min), os planetas dela saem em linha reta e a Terra congela em ~5 min. Sem o planeta, as luas se soltam. Explodir a Terra leva junto a estação e os satélites.
+- **Supernova**: estrela explodida com o laser solta uma onda de choque que varre o sistema a 70% da velocidade da luz (Terra em ~3 min, Netuno em ~8). Mundos rochosos e luas são destruídos, os cinturões somem e os gigantes sobrevivem queimados e sem anéis: é o que a conta da energia dá na vida real. (O Sol de verdade não tem massa para virar supernova.) Com a esfera não há onda: os mundos ficam, no escuro.
+- **Consequências**: sem a estrela, a luz acaba à velocidade da luz (na escala do jogo a Terra ainda vê o Sol por ~2 min), os planetas dela saem em linha reta e a Terra congela em ~5 min. Sem o planeta, as luas se soltam. Explodir a Terra leva junto a estação e os satélites.
 - Fica tudo na partida salva (`armas`); *Novo jogo* traz tudo de volta. Sem a Terra, o recomeço é perto de outro mundo; sem mundo nenhum, ao lado da ABSOCORP.
 - Buracos negros, pulsar, quasar, nebulosas e cinturões não são alvos.
 
