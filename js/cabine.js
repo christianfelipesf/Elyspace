@@ -186,7 +186,12 @@ float t=smoothstep(.5,.56,n(d*2.6)*.65+n(d*6.)*.35),v=.82+.18*sin(gl_FragCoord.y
   // projetor do HUD em cima do painel
   poe('fosco', bloco(.12, .07, .012, .015, .004), ESCURO, [0, topo(0) + .008, -.7], [Math.PI / 2, 0, 0]); poe('luz', bloco(.08, .035, .002, .01, .0006), 0x0d5a4c, [0, topo(0) + .015, -.7], [Math.PI / 2, 0, 0]);
 
-  // lá fora não há cópia: nariz, asas, luzes e chamas são os da própria nave do jogo (heroi.js), em escala 1:1
+  // o dorso do nariz é uma peça da própria cabine (mesmo perfil do casco de heroi.js, escala 1:1): o plano próximo da câmera do mundo cortava o casco ali
+  // e deixava um vão de céu debaixo do bico; a base desce por baixo da capa e fecha tudo
+  { const PF = [[-3.05, .02], [-2.82, .105], [-2.22, .24], [-1.88, .33], [-1.55, .4], [-1.3, .425], [-1.12, .44]];
+    const raio = z => { let i = 0; while (i < PF.length - 2 && z > PF[i + 1][0]) i++; const a = PF[i], b = PF[i + 1], r = a[1] + (b[1] - a[1]) * U.clamp((z - a[0]) / (b[0] - a[0]), 0, 1); return r - .26 * U.suave(-1.42, -1.12, z); };
+    poe('metal', loft((u, v) => { const z = -1.12 - v * 1.93, a = (u - .5) * Math.PI * 1.25, r = raio(z); return [Math.sin(a) * r, -.7 + Math.cos(a) * r, z]; }, 36, 40), CASCO); }
+  // o resto lá fora não tem cópia: asas, luzes e chamas são os da própria nave do jogo (heroi.js), em escala 1:1
   fechar();
 
   // ---------- vidro da canopy (volta inteira) e HUD
@@ -203,7 +208,7 @@ float ris=sin(az*2.6+el*5.2+.6),fx=smoothstep(.93,1.,ris)*.05+smoothstep(.975,1.
 
   // ---------- estado interno
   const sunL = V3(), qInv = new THREE.Quaternion(), qInvN = new THREE.Quaternion(), vt = V3(), vt2 = V3(), vt3 = V3();
-  let vidroLimpo = false, sx = 0, sy = 0, rx = 0, ry = 0, kick = 0, kick2 = 0, psx = 0, pvx = 0, chTh = 0, chW = 0, chTw = 0, chTwW = 0, stickX = 0, stickY = 0, thr = 0, glare = 0, glareX = 0, glareY = 0, gelo = 0, telaT = 0;
+  let vidroLimpo = false, sx = 0, sy = 0, kick2 = 0, psx = 0, pvx = 0, chTh = 0, chW = 0, chTw = 0, chTwW = 0, stickX = 0, stickY = 0, thr = 0, glare = 0, glareX = 0, glareY = 0, gelo = 0, telaT = 0;
   const radar = { tx: 0, ty: 0, tf: 1, ta: false, n: 0, r: Array.from({ length: 4 }, () => ({ x: 0, y: 0, f: 1, d: 0, cor: '#fff' })) };
 
   // ---------- VIDRO: gotas, flocos, riscos de velocidade ----------
@@ -531,31 +536,39 @@ float ris=sin(az*2.6+el*5.2+.6),fx=smoothstep(.93,1.,ris)*.05+smoothstep(.975,1.
   // ---------- quadro a quadro ----------
   const ldir = (alvo, pos, qN, o) => { vt.copy(alvo).sub(pos); const d = vt.length(); if (d < 1e-3) return false; vt.multiplyScalar(1 / d).applyQuaternion(qN); o.x = vt.x; o.y = vt.y; o.f = -vt.z; o.d = d; return true; };
   const tmpO = { x: 0, y: 0, f: 1 }, PESC = V3(0, -.11, .1); // o pescoço fica abaixo e atrás dos olhos: ao virar a cabeça, os olhos andam e a cabine ganha paralaxe
-  const olho = (q, out) => out.copy(PESC).negate().applyQuaternion(q).add(PESC);
+  // TREMOR: cabine e nave são uma peça só e nunca balançam entre si. Quem balança é a CABEÇA do piloto, um peso preso por mola (pescoço) que responde
+  // às acelerações da nave: rajadas lentas, solavancos, arrancada e curva. As duas câmeras (mundo e cabine) usam este mesmo desvio.
+  const cab = V3(), cabV = V3(), cabR = { x: 0, y: 0, z: 0 }, ult = { tb: 0, q: 0, boost: false, hiper: false, vel: 0 }; let velA = 0, arr = 0, tC = 0, zumb = 0;
+  const olho = (q, out) => out.copy(PESC).negate().applyQuaternion(q).add(PESC).add(cab);
+  function cabeca(dt) {
+    const d = Math.min(dt, .05); if (d <= 0) return cabR; tC += d; const W = 13, Z = .42, tb = ult.tb, s = Math.sin;
+    const dv = ult.hiper ? 0 : U.clamp((ult.vel - velA) / d, -70, 70); velA = ult.vel; arr += (dv - arr) * Math.min(1, 5 * d);
+    const gy = (s(tC * 5.3) + .8 * s(tC * 9.7 + 1.3) + .45 * s(tC * 15.1 + 4)) * tb * 1.5, gx = (s(tC * 4.1 + 2) + .7 * s(tC * 8.3 + .4) + .35 * s(tC * 13.7 + 3)) * tb * .9; // rajadas: grandes e lentas, pequenas e rápidas
+    cabV.x += (gx - (cab.x + sx) * W * W - 2 * Z * W * cabV.x) * d; cabV.y += (gy - (cab.y + sy) * W * W - 2 * Z * W * cabV.y) * d; cabV.z += (arr * .05 - cab.z * W * W - 2 * Z * W * cabV.z) * d;
+    cab.addScaledVector(cabV, d); const l = cab.length(); if (l > .055) { cab.multiplyScalar(.055 / l); cabV.multiplyScalar(.6); } // o cinto segura
+    zumb += (Math.min(.0016, ult.q * ult.q * .0016 + (ult.boost ? .00025 : 0) + (ult.hiper ? .0004 : 0)) - zumb) * Math.min(1, 4 * d); // vibração fina do motor e da reentrada: só um formigamento
+    cabR.x = -(cab.y + sy) * .35 + s(tC * 33) * zumb; cabR.y = s(tC * 27 + 1) * zumb * .5; cabR.z = -(cab.x + sx) * .5; return cabR;
+  }
   // st.cabQ: orientação da cabine no mundo · st.cabecaQ: cabeça em relação à cabine · st.fov: campo de visão do jogo
   function atualizar(dt, t, st) {
     if (!ativo) return;
     tempo += dt; boot = Math.min(1, boot + dt * 1.6);
     const aS = Math.min(1, 6 * dt); // inércia do corpo, tremor de reentrada e batidas
     sx += (-U.clamp(st.ctlYaw, -2, 2) * .006 - U.clamp(st.lagYaw || 0, -.3, .3) * .1 - sx) * aS; sy += (U.clamp(st.ctlPitch, -2, 2) * .005 + U.clamp(st.lagPitch || 0, -.3, .3) * .08 - sy) * aS;
-    const q = Math.max(st.calor, st.sunHeat * .5), tb = st.turb || 0, trem = Math.min(.02, q * q * .006 + tb * tb * .007 + (st.boost ? .0006 : 0) + (st.hiper ? .0014 : U.clamp(st.speed, 0, 220) * 5e-6) + kick * .6 + kick2 * .006);
-    kick *= Math.exp(-7 * dt); kick2 *= Math.exp(-4.5 * dt);
-    rx = (Math.sin(tempo * 61) + .6 * Math.sin(tempo * 37 + 1)) * trem; ry = (Math.sin(tempo * 53 + 2) + .6 * Math.sin(tempo * 29)) * trem;
-    raiz.position.set(sx + rx, sy + ry, 0); raiz.rotation.z = Math.sin(tempo * 47) * q * .003;
+    const q = Math.max(st.calor, st.sunHeat * .5), tb = st.turb || 0; ult.tb = tb; ult.q = q; ult.boost = !!st.boost; ult.hiper = !!st.hiper; ult.vel = st.speed || 0;
+    kick2 *= Math.exp(-4.5 * dt);
     cam.quaternion.copy(st.cabecaQ); olho(st.cabecaQ, cam.position);
     if (Math.abs(cam.fov - st.fov) > .01) { cam.fov = st.fov; cam.updateProjectionMatrix(); }
     hud.position.copy(cam.position).sub(raiz.position); hud.position.z -= DH; // HUD "no infinito": segue o olho, não a cabeça
     mostrarManche(st.man, dt);
     // comandos animados
     stickX += (U.clamp(st.ctlYaw / 1.2, -1, 1) - stickX) * Math.min(1, 9 * dt); stickY += (U.clamp(st.ctlPitch / 1.0, -1, 1) - stickY) * Math.min(1, 9 * dt);
-    const jf = tb * .04 + kick2 * .12, jx = Math.sin(tempo * 38) * jf + Math.sin(tempo * 23 + 1) * jf * .6, jy = Math.sin(tempo * 41 + 2) * jf + Math.sin(tempo * 29) * jf * .5;
+    const jf = tb * .012 + kick2 * .03, jx = Math.sin(tempo * 9.1) * jf + Math.sin(tempo * 14.3 + 1) * jf * .5, jy = Math.sin(tempo * 7.7 + 2) * jf + Math.sin(tempo * 12.9) * jf * .5; // a mão do piloto corrige as rajadas
     pivMan.rotation.z = stickX * .32 + jx; pivMan.rotation.x = stickY * .34 + jy;
     const thrA = st.hiper ? 1 : st.boost ? .8 : .22 + .3 * U.clamp(st.speed / 180, 0, 1); thr += (thrA - thr) * Math.min(1, 5 * dt);
-    pivMan2.rotation.x = .55 - thr * 1.15 + Math.sin(tempo * 33 + 3) * (tb * .02 + kick2 * .05);
+    pivMan2.rotation.x = .55 - thr * 1.15;
     for (let i = 0; i < 4; i++) { const P = ponteiros[i], v = [thr, 1 - U.clamp(st.carga > 0 ? st.carga : st.hiper ? .7 : .15, 0, 1) * .6, U.clamp(1 - st.alt / 3000, .04, 1), st.hiper ? 1 : U.clamp(st.carga, 0, 1)][i]; P.v += (v - P.v) * Math.min(1, 4 * dt); P.pv.rotation.z = Math.PI * (.75 - 1.5 * P.v) + Math.sin(tempo * 43 + i) * (.006 + tb * .05); }
     { const r = st.radio, a = r && r.lfMax > r.lfMin ? (r.lf - r.lfMin) / (r.lfMax - r.lfMin) : 0; giros[0].rotation.z = 2.4 - a * 4.8; giros[1].rotation.z += ((r && r.on ? -.9 : 2.4) - giros[1].rotation.z) * Math.min(1, 6 * dt); }
-    { const jA = (tb * .8 + kick2 * 2.2 + (st.boost ? .08 : 0)) * .0006; let i = 0; // telas "soltas" vibram um pouco
-      for (const T of telas) { T.mesh.position.set(T.b.x + Math.sin(tempo * 27 + i * 1.7) * jA, T.b.y + Math.sin(tempo * 33 + i * 2.3) * jA, T.b.z); i++; } }
     { // pingente: pêndulo amortecido, excitado pelo movimento lateral da cabine, solavancos e turbulência
       const vx = (sx - psx) / Math.max(dt, 1e-3), ax = U.clamp((vx - pvx) / Math.max(dt, 1e-3), -60, 60); psx = sx; pvx = vx;
       const gk = 26 + (st.perto ? 30 : 0);
@@ -618,5 +631,5 @@ float ris=sin(az*2.6+el*5.2+.6),fx=smoothstep(.93,1.,ris)*.05+smoothstep(.975,1.
     on = !!on; if (on === ativo) return; ativo = on;
     if (on) { boot = 0; telaT = 0; vidroLimpo = false; lampSig = ''; perfDt = .016; perfT = 0; redimensionar(); } else { gv.clearRect(0, 0, GW, GH); gh.setTransform(1, 0, 0, 1, 0, 0); gh.clearRect(0, 0, cvHud.width, cvHud.height); }
   }
-  return { ligar, olho, atualizar, desenhar, redimensionar, cena, cam, tremer: a => { kick = Math.min(.03, kick + a * .012); }, sacudir: a => { kick2 = Math.min(1.5, kick2 + a); }, ativo: () => ativo };
+  return { ligar, olho, atualizar, desenhar, redimensionar, cena, cam, cabeca, tremer: a => { cabV.y -= Math.min(.5, a * a * .3); }, sacudir: a => { kick2 = Math.min(1.5, kick2 + a); cabV.y += (Math.random() < .6 ? 1 : -1) * a * .26; cabV.x += (Math.random() - .5) * a * .22; }, ativo: () => ativo };
 })();

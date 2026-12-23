@@ -118,12 +118,12 @@ const Feedback = (() => {
       if (f < .35) { bordaL.style.opacity = bordaR.style.opacity = 0; return; }
       const o = Math.min(1, (f - .35) * 1.6); bordaR.style.opacity = sinal > 0 ? o : 0; bordaL.style.opacity = sinal > 0 ? 0 : o;
     },
-    aplicar(dt, cam) { // chamada todo quadro depois da câmera: tremida + vinheta
+    aplicar(dt, cam, cabine) { // chamada todo quadro depois da câmera: tremida + vinheta
       vA *= Math.exp(-5.5 * dt);
       if (vA > .01) { vig.style.opacity = Math.min(1, vA); if (vC !== vCor) { vCor = vC; vig.style.background = HudGL.on ? vC : 'radial-gradient(ellipse at center,transparent 50%,' + vC + ' 140%)'; } } else if (vig.style.opacity !== '0') vig.style.opacity = 0;
       if (amp > .003) {
         tS += dt; const ox = (Math.sin(tS * 53) + .6 * Math.sin(tS * 31 + 1)) * amp, oy = (Math.sin(tS * 47 + 2) + .6 * Math.sin(tS * 29)) * amp;
-        cam.position.add(vT.set(ox, oy, 0).applyQuaternion(cam.quaternion)); cam.rotateZ(Math.sin(tS * 41) * amp * .012);
+        if (!cabine) { cam.position.add(vT.set(ox, oy, 0).applyQuaternion(cam.quaternion)); cam.rotateZ(Math.sin(tS * 41) * amp * .012); } // na cabine quem balança é a cabeça do piloto (Cabine.cabeca)
         amp *= Math.exp(-8 * dt);
       } else amp = 0;
     },
