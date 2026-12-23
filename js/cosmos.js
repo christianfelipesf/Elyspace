@@ -260,7 +260,7 @@ const Cosmos = (() => {
     if (L.inclina) mesh.rotation.z = L.inclina; // Urano "deitado": anéis e luas giram na vertical
     for (const [nm, dkm, dist, cor] of L.luas || []) {
       const r = Math.max(10, dkm / 2 * KU), { mesh: lm, solU: sl } = novaLua(nm, dkm, r);
-      pl.luas.push({ nome: nm, mesh: lm, solU: sl, r, dist: tam * dist, ang: Math.random() * 6.283, vel: .9 / Math.pow(dist, 1.5) * .05, inclina: L.inclina || 0 });
+      pl.luas.push({ nome: nm, mesh: lm, solU: sl, r, dist: tam * dist, ang: Math.random() * 6.283, vel: Math.min(.9 / Math.pow(dist, 1.5) * .05, 25 / (tam * dist)), /* no máx. 25 u/s, como os planetas: dá para voar rente */ inclina: L.inclina || 0 });
     }
     Object.assign(pl, fis, { R: tam, solU, v: new THREE.Vector3(), _p0: new THREE.Vector3() });
     sysLocal.planetas.push(pl);
@@ -304,7 +304,7 @@ const Cosmos = (() => {
       const pl = { mesh, farol, casca, surf, especie, atmoR, atmoCor: atmo, gravR: atmoR * 1.3, orbR: orb, ang: h(30 + k) * 6.28, vel: .02 / Math.sqrt(orb), tamanho: tam, tipo, nome: NOMES[i] + ' ' + 'bcde'[k], sistema: NOMES[i], yOff: (h(80 + k) - .5) * 6000, luas: [] };
       if (h(50 + k) > .45) { // lua com crateras
         const r = tam * (.12 + h(62 + k) * .14), { mesh: lua, solU: sl } = novaLua('', i * 97 + k * 11, r);
-        pl.luas.push({ nome: '', mesh: lua, solU: sl, r, dist: tam * (2 + h(63 + k)), ang: h(60 + k) * 6.28, vel: .02 + h(61 + k) * .03, inclina: 0 });
+        pl.luas.push({ nome: '', mesh: lua, solU: sl, r, dist: tam * (2 + h(63 + k)), ang: h(60 + k) * 6.28, vel: (15 + h(61 + k) * 10) / (tam * 3), inclina: 0 });
       }
       Object.assign(pl, fis, { R: tam, solU, v: new THREE.Vector3(), _p0: new THREE.Vector3() });
       planetas.push(pl);
