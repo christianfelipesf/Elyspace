@@ -53,7 +53,7 @@ gl_FragColor=vec4(c*uA*fim,1.);}`;
     return {
       g, u, get raio() { return raio; },
       abrir(p, dir, cor, r, e, op = {}) { g.position.copy(p); g.up.copy(op.up || THREE.Object3D.DEFAULT_UP); g.lookAt(p.clone().add(dir)); g.rotation.z += 0; raio = r || 40; est = e || 0; u.uC.value.set(cor || 0x5fd8ff); u.uC2.value.set(op.cor2 || 0xe6f8ff); mo.color.copy(u.uC.value); pts.material.color.copy(u.uC2.value);
-        u.uTem.value = op.img ? op.espaco ? 2 : 1 : 0; u.uImg.value = op.img || branco; u.uAb.value = op.pronto ? 1 : 0; estado = op.pronto ? 'aberto' : 'abrindo'; tA = op.pronto ? 9 : 0; onda.visible = false; g.visible = true; },
+        u.uTem.value = op.img ? op.espaco ? 2 : 1 : 0; u.uImg.value = op.img || branco; u.uAb.value = op.pronto ? 1 : 0; estado = op.pronto ? 'aberto' : 'abrindo'; tA = op.pronto ? 9 : op.adianta || 0; onda.visible = false; g.visible = true; },
       fechar(ja) { if (ja) { estado = 'fechado'; g.visible = false; } else if (estado !== 'fechado') { estado = 'fechando'; tA = 0; } },
       atualizar(dt, t) {
         if (!g.visible) return; tA += dt; let s = 1, sx = 1, sy = 1; u.uF.value = 1;

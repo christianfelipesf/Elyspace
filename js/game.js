@@ -749,7 +749,7 @@ const Jogo = (() => {
   const dC = V(); let avisoSup = null, origemPortal = null; // origemPortal: de onde saiu no último portal (o portal de retorno volta para lá)
   const prot = Bolha.criar({ esc: 1.22, ambar: true, plano: true, giro: -1, ativas: true }); // campo de proteção: outra bolha (âmbar, anel horizontal, gira ao contrário)
   let btPortalT = 0; const elPortal = $('bportal');
-  const EMERGE = .9; // s com o portal de saída abrindo, vazio, antes da nave irromper
+  const EMERGE = .5; // s com o portal de saída abrindo, vazio, antes da nave irromper
   // roda de ações (tecla 1): por enquanto só o Portal — a viagem normal continua sendo a dobra, no propulsor
   function abrirRoda() {
     if (!started || cena || freio || pausadoMenu || Intro.ativa()) return;
@@ -820,7 +820,8 @@ const Jogo = (() => {
   function cenaPasso(dt) {
     const C = cena; C.t += dt; keys = {};
     if (C.fase === 0) {
-      if (C.t > .15 && !C.imgA && !C.semFoto) { if (temFoto(C.c)) C.imgA = Portal.foto('ida', C.saida, C.dir2, C.up2, C.c === terra ? Espaco.terra : C.c.mesh, cam); C.semFoto = !C.imgA; } // um quadro antes de abrir
+      if (!C.voltou) { C.voltou = true; if (!cru2) C.imgB = Portal.foto('volta', C.ini, cP0.copy(C.dir).negate(), C.up, null, cam); } // o que fica para trás, para o portal de saída; tirada no começo: na hora de cruzar, congelava a nave no portal
+      else if (C.t > .15 && !C.imgA && !C.semFoto) { if (temFoto(C.c)) C.imgA = Portal.foto('ida', C.saida, C.dir2, C.up2, C.c === terra ? Espaco.terra : C.c.mesh, cam); C.semFoto = !C.imgA; } // um quadro antes de abrir
       else if (C.t > .3 && !C.abriu) { C.abriu = true; Portal.A.abrir(C.portalP, C.dir, C.cores[0], 58, C.ep, { up: C.up, cor2: C.cores[1], img: C.imgA, espaco: true }); AudioFX.portalAbre && AudioFX.portalAbre(C.ep); Faiscas.estouro(C.portalP, 24, .55, 40); vibra(25); }
       const k = Math.min(1, C.t / C.T); hermite(C, Math.max(0, k - .012), cP0); hermite(C, Math.min(1, k + .012), cP1); speed = cP0.distanceTo(cP1) / (.024 * C.T); if (k < .988 && cP1.distanceToSquared(cP0) > 1e-4) C.tg.copy(cP1).sub(cP0).normalize(); else C.tg.copy(C.dir);
       C.lado.crossVectors(C.tg, C.up).normalize(); hermite(C, Math.min(1, k + .05), cP0); hermite(C, k, cP1); cP0.sub(cP1).normalize(); // inclina para dentro da curva
@@ -839,7 +840,9 @@ const Jogo = (() => {
     }
     nose.set(0, 0, -1).applyQuaternion(q); vel.copy(nose).multiplyScalar(speed);
   }
-  const alongSaida = kk => kk < 0 ? -30 : -18 + 150 * kk + 40 * kk * kk; // posição da nave ao longo do eixo do portal de saída: parte de trás do portal, já a ~150 u/s
+  const alongSaida = kk => -9 + 150 * kk + (kk > 0 ? 40 * kk * kk : 0); // posição ao longo do eixo da saída: vem sempre em movimento, e em kk = 0 o nariz toca o plano do portal
+  // antes de cruzar o portal de saída a nave não existe deste lado (nem casco, nem rastro, nem escudo)
+  const naveOculta = () => !!cena && cena.fase === 2 && alongSaida(cena.t - cena.T2 - EMERGE) < -9;
   function cenaTrilho() { // depois da física: a nave segue exatamente o trilho da cena (gravidade e arrasto não a desviam do portal)
     const C = cena; if (!C) return;
     // os mundos andam a mais de 100 mil u/s: os dois lados da viagem vão junto com eles (antes o planeta já tinha ido embora quando a nave saía)
@@ -851,20 +854,19 @@ const Jogo = (() => {
   }
   function atravessar() { // cruza o plano do portal: começa o túnel
     const C = cena; C.fase = 1; C.t = Math.max(C.t, C.T);
-    if (!cru2) C.imgB = Portal.foto('volta', C.ini, cP0.copy(C.dir).negate(), C.up, null, cam); // o que ficou para trás aparece no portal de saída (o clarão cobre este quadro)
     elFlash.style.opacity = .6; AudioFX.warpIn(); AudioFX.portalTunel && AudioFX.portalTunel(TUNEL); vibra([60, 40, 120]); Portal.A.fechar(true); AudioFX.portalCruza && AudioFX.portalCruza();
     pos.copy(C.saida); prev.copy(pos); Pprev = null; trilhaReset(); fpInit = false; olhar(C.dir2, C.up2, q); camQ.copy(q); nose.copy(C.dir2); speed = 380; vel.copy(nose).multiplyScalar(speed); Aneis.apagarTudo();
     Portal.tunel.abrir(C.saida, C.dir2, C.up2, C.cores, C.imgA);
   }
   function sairDoTunel() {
     const C = cena, c = C.c; C.fase = 2; C.t = Math.max(C.t, C.T2); Portal.tunel.fechar(); elFlash.style.opacity = .75;
-    Portal.B.abrir(C.saida, C.fora, C.cores[1], 30, C.ep, { up: C.up2, cor2: C.cores[0], img: C.imgB });
-    pos.copy(C.saida).addScaledVector(C.dir2, -30); prev.copy(pos); trilhaReset(); speed = 150; vel.copy(nose).multiplyScalar(speed); Aneis.reiniciar(pos, vel);
+    Portal.B.abrir(C.saida, C.fora, C.cores[1], 30, C.ep, { up: C.up2, cor2: C.cores[0], img: C.imgB, adianta: .3 });
+    pos.copy(C.saida).addScaledVector(C.dir2, alongSaida(C.t - C.T2 - EMERGE)); prev.copy(pos); trilhaReset(); speed = 150; vel.copy(nose).multiplyScalar(speed); Aneis.reiniciar(pos, vel);
     if (c !== terra && c.nome && !visitados.has(c.nome)) { visitados.add(c.nome); bonus(c.nome + ' · +' + (c.sol ? 10 : 5), c.sol ? 10 : 5); timer = Math.min(40, timer + 8); }
   }
   const cru2 = Cena.cru;
   function pularCena() { const C = cena; if (!C || C.t < .7 || pausadoMenu) return false; // Espaço, clique ou toque: vai direto para a saída
-    if (C.fase === 0) atravessar(); if (C.fase === 1) { C.t = C.T2 + .35; sairDoTunel(); } else if (C.t < C.T2 + EMERGE + 1.6) C.t = C.T2 + EMERGE + 1.6; return true; }
+    if (C.fase === 0) atravessar(); if (C.fase === 1) { C.t = C.T2; sairDoTunel(); } else if (C.t < C.T2 + EMERGE + 1.6) C.t = C.T2 + EMERGE + 1.6; return true; }
   addEventListener('keydown', e => { if (cena && e.code === 'Space' && !e.repeat) { pularCena(); e.preventDefault(); } }); addEventListener('pointerdown', () => { if (cena) pularCena(); });
   function fimCena() {
     Portal.cinema(false); Portal.tunel.fechar(); if (cena.fpAntes) { cfg.fp = true; aplicarCfg(); }
@@ -916,15 +918,14 @@ const Jogo = (() => {
       cnP.copy(pos).addScaledVector(C.dir2, -dd).addScaledVector(C.up2, 2.6 + Math.cos(a) * 1.2).addScaledVector(C.side2, Math.sin(a) * 4 * (1 - k)); cnL.copy(pos).addScaledVector(C.dir2, 16 + 40 * k).addScaledVector(C.up2, .8);
       cnU.copy(C.up2).addScaledVector(C.side2, Math.sin(C.t * 1.4) * .22 * (1 - k)).normalize(); C.fovAdd = 14 + 18 * k * k;
     } else {
-      // do outro lado: três ângulos de chegada (ech). 0: a câmera espera DE FRENTE para o portal e a nave irrompe passando por ela; 1: câmera atrás do portal, vê a nave
-      // sair "de costas"; 2: plano lateral largo, a nave cruza o quadro. Nos três a câmera termina em perseguição atrás da nave e se mistura à câmera do jogo
+      // do outro lado: três ângulos de chegada (ech). 0: a câmera espera DE FRENTE para o portal e a nave irrompe passando por ela; 1: câmera baixa na frente do portal, a nave
+      // sai por cima dela; 2: plano lateral largo, a nave cruza o quadro. Nos três a câmera termina em perseguição atrás da nave e se mistura à câmera do jogo
       const kk = C.t - C.T2 - EMERGE, g = Utils.suave(.4, 1.6, kk);
       if (C.ech === 0) cnP.copy(C.saida).addScaledVector(C.dir2, 70).addScaledVector(C.side2, 10).addScaledVector(C.up2, 3.5);
-      else if (C.ech === 1) cnP.copy(C.saida).addScaledVector(C.dir2, -34).addScaledVector(C.side2, 13).addScaledVector(C.up2, 7);
+      else if (C.ech === 1) cnP.copy(C.saida).addScaledVector(C.dir2, 46).addScaledVector(C.side2, -17).addScaledVector(C.up2, -9);
       else cnP.copy(C.saida).addScaledVector(C.dir2, 18).addScaledVector(C.side2, 58).addScaledVector(C.up2, 9);
       cnL.copy(pos).addScaledVector(C.dir2, -14).addScaledVector(C.up2, 3.5); cnP.lerp(cnL, g); // posição de perseguição atrás da nave
-      cnL.copy(kk < 0 ? C.saida : pos).addScaledVector(C.dir2, 30 * g); cnU.copy(C.up2); w = 1 - Utils.suave(1.6, 2.2, kk);
-      if (alongSaida(kk) < -6) Terreno.eu.visible = false; // só aparece quando o nariz atravessa o plano do portal
+      cnL.copy(C.saida).addScaledVector(C.dir2, Math.max(0, alongSaida(kk)) + 30 * g); cnU.copy(C.up2); w = 1 - Utils.suave(1.6, 2.2, kk);
       C.fovAdd = C.ech === 2 ? -6 * (1 - g) : C.ech === 1 ? 10 * (1 - g) : 0;
     }
     cnM.lookAt(cnP, cnL, cnU); cnQ.setFromRotationMatrix(cnM);
@@ -1293,12 +1294,13 @@ const Jogo = (() => {
     if (dt > 0) { ctlYaw += (Utils.clamp(yawAcc / dt, -3, 3) - ctlYaw) * Math.min(1, 10 * dt); ctlPitch += (Utils.clamp(pitchAcc / dt, -3, 3) - ctlPitch) * Math.min(1, 10 * dt); gCarga += (1 + Utils.clamp(Math.abs(ctlPitch) * speed / 70, 0, 6) - gCarga) * Math.min(1, 4 * dt); }
     if (cena && dt > 0) cenaTrilho(); // a nave segue o trilho da cena antes de ser desenhada
     Pouso.quadro(dt, speed); { const e = Pouso.e; heroiSt.trem = e.trem; heroiSt.boia = e.boia; heroiSt.giro = e.giro; heroiSt.comp = e.comp; heroiSt.leme = Pouso.solo ? e.dir : 0; }
+    const oculta = naveOculta(); if (oculta) trilhaReset();
     atualizarCamera(dt); trilha(dt, boost || Fenomenos.fx.esticar > .3, hiper, rho);
     const cargaAtual = hiper ? 1 : (boost && livre ? Utils.clamp(boostSeg / Config.warpCarga, 0, 1) : 0);
     // passagem de bastão entre as duas bolhas: nunca abrem juntas. A dobra só começa a formar depois que a proteção recolheu todas as peças,
     // e a proteção só reabre depois que a bolha de dobra se desfez por completo
     const cargaW = !hiper && boost && livre && (!autoPilot || autoTravel) ? Math.max(.02, cargaAtual) : -1;
-    prot.atualizar({ dt, t: t * .001, pos, q: Terreno.eu.quaternion, nose, carga: -1, hiper: protOn && !hiper && cargaW < 0 && Bolha.modo === 'parado', frac: .25, fp: cfg.fp, cam }); // campo de proteção (bolha própria)
+    prot.atualizar({ dt, t: t * .001, pos, q: Terreno.eu.quaternion, nose, carga: -1, hiper: protOn && !oculta && !hiper && cargaW < 0 && Bolha.modo === 'parado', frac: .25, fp: cfg.fp, cam }); // campo de proteção (bolha própria)
     Bolha.atualizar({ dt, t: t * .001, pos, q: Terreno.eu.quaternion, nose, carga: prot.modo === 'parado' ? cargaW : -1, /* peças ficam fora enquanto segura (mesmo alinhando a curva): não abrem e fecham sem parar */ hiper, frac: hiper ? Utils.clamp(Math.log(Math.max(1, speed / 400)) / Math.log(Config.warpVel / 400), 0, 1) : 0, fp: cfg.fp, cam });
     if (Terreno.atualizar) Terreno.atualizar(t * .001, { boost, hiper, carga: cargaAtual, calor, frac: hiper ? Utils.clamp(speed / Config.warpVel, 0, 1) : Utils.clamp(speed / Config.velMaxEspaco, 0, 1) });
     if (!Intro.ativa()) { // a nave do jogo é a mesma da abertura (Heroi); o casco leve só fica de reserva
@@ -1308,6 +1310,7 @@ const Jogo = (() => {
       if (cena && cena.abriu) { const C = cena, G = C.fase === 0 ? C.portalP : C.saida; corPt.set(C.cores[C.fase === 2 ? 1 : 0]); heroiSt.corP = corPt; if (C.fase === 1) upPt.copy(C.dir2).negate(); else upPt.copy(pos).sub(G).normalize(); heroiSt.upP = upPt; heroiSt.kP = C.fase === 1 ? 2.4 : 2.6 * Utils.clamp(1 - pos.distanceTo(G) / 420, 0, 1); } // a luz do portal pinta a nave
       heroiSt.dentro = cfg.fp ? trocaT < TROCA * .25 : trocaT > TROCA * .75; Terreno.eu.visible = !cfg.fp || trocaT > TROCA * .15;
       Heroi.atualizar(cfg.fp && trocaT <= 0 ? poseCab : Terreno.eu, hiper ? .12 : Pouso.parada ? .03 : boost || Pouso.e.auto ? 1.3 : .3 + Utils.clamp(speed / 160, 0, .45), t * .001, Terreno.eu.quaternion, true, Math.max(calor, Sensacoes.fx.calorCasco), heroiSt);
+      if (oculta) { Heroi.ocultar(); Terreno.eu.visible = false; } // depois de Heroi.atualizar, que sempre religa a nave
     }
     Detalhes.atualizar(dt, { pos, P, centro: P.mesh.position, superf, alt, solPos: Espaco.solPos, nose, ativo: started && !hiper && !Intro.ativa(), gravar: started && !hiper && !Intro.ativa(), mostrar: started && !hiper && alt < P.R * 1.5 && !Intro.ativa() });
     { const ctxR = hiper || vacNave ? 'espaco' : P === terra ? 'terra' : (P.sol || P.refl.r > P.refl.b * 1.1) ? 'quente' : 'frio'; // o que o metal reflete aqui
