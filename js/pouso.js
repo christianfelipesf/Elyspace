@@ -12,7 +12,7 @@ const Pouso = (() => {
   const e = { modo: 'voo', auto: false, frear: false, trem: 0, boia: 0, agua: false, giro: 0, dir: 0, comp: 0, vs: 0, tM: 0, rampa: 1, parada: false, procura: 0 };
   const d = V(), f = V(), n = V(), nA = V(), a = V(), b = V(), c = V(), u = V(), lado = V(), m = new THREE.Matrix4(), qd = new THREE.Quaternion(), Z0 = V();
   let compV = 0, nOk = false, obst = 0, obstT = 0, tempo = 0, aviso = 0;
-  const ehAgua = (P, p) => P.nome === 'Terra' ? Planetas.agua(p.x, p.y, p.z) : P.tipo === 'oceano' ? Math.abs(p.y) < .78 : P.tipo === 'gas' && P.nome !== 'Vênus'; // nos gigantes gasosos ela boia nas nuvens
+  const ehAgua = (P, p) => P.nome === 'Terra' ? Planetas.agua(p.x, p.y, p.z) : P.mesh.userData && P.mesh.userData.rel ? Planetas.aguaDe(P.mesh.userData.rel, p.x, p.y, p.z) : P.tipo === 'gas' && P.nome !== 'Vênus'; // nos gigantes gasosos ela boia nas nuvens
   // ---------- respingos e poeira (posições relativas a uma âncora: longe da origem o float32 não treme)
   const NP = Cena.coarse ? 60 : 140, pp = new Float32Array(NP * 3).fill(-1e5), pc = new Float32Array(NP * 3), pv = Array.from({ length: NP }, () => V()), vida = new Float32Array(NP), G = new THREE.BufferGeometry();
   G.setAttribute('position', new THREE.BufferAttribute(pp, 3)); G.setAttribute('color', new THREE.BufferAttribute(pc, 3));
@@ -62,7 +62,7 @@ const Pouso = (() => {
     const { dt, P } = S, cen = centro(S); f.copy(S.nose).addScaledVector(u, -S.nose.dot(u)); if (f.lengthSq() < 1e-4) f.set(0, 1, 0).applyQuaternion(S.q).addScaledVector(u, -a.set(0, 1, 0).applyQuaternion(S.q).dot(u)); f.normalize(); lado.crossVectors(f, u);
     if (S.boost && e.tM > .4) { mudar('subindo'); mostrar('pouso cancelado'); return; }
     // lugar ocupado (árvore, prédio, cidade): segura a altura e segue até achar um livre
-    if ((obstT -= dt) < 0) { obstT = .12; const p = P.nome === 'Terra' && S.altS < 140 && !ehAgua(P, d) ? Math.max(Planetas.cidade(d.x, d.y, d.z) > .1 ? 130 : 0, Paisagem.obstaculo(deslocado(S, 5 + S.altS * .5, 0, c), 9 + S.altS * .06, P.R) ? 24 : 0) : 0; obst = p; }
+    if ((obstT -= dt) < 0) { obstT = .12; const p = S.altS < 140 && !ehAgua(P, d) ? Math.max(P.nome === 'Terra' && Planetas.cidade(d.x, d.y, d.z) > .1 ? 130 : 0, Paisagem.obstaculo(deslocado(S, 5 + S.altS * .5, 0, c), 9 + S.altS * .06, P.R) ? 24 : 0) : 0; obst = p; }
     const segura = obst && S.altS < obst + 15 && e.procura < 25; e.procura = segura ? e.procura + dt : Math.max(0, e.procura - dt * .2); if (segura && tempo - aviso > 6 && obst > 30) { aviso = tempo; mostrar('procurando um lugar livre'); }
     const vA = segura ? 36 : Utils.clamp(7 + S.altS * .5, 7, 95); S.speed += Utils.clamp(vA - S.speed, -42 * dt, 20 * dt);
     const vs = segura ? Utils.clamp((S.altS - obst) * .8, -22, 12) : Utils.clamp(S.altS * .5, 1.1, 130); e.vs += (vs - e.vs) * Math.min(1, 2.6 * dt);

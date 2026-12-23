@@ -62,10 +62,10 @@ const Sensacoes = (() => {
   let telaSig = '', hudOp = '1', radioT = 2, pedraT = 1, rajT = 5, raj = 0, rajDir = 1, sombraA = 0;
   const fx = { empurra: V(), ctl: 1, turb: 1, turbAdd: 0, chuva: 0, gelo: 0, frio: 0, calorCasco: 0 };
   const vento = V(), leste = V(), tmp = V(), sd = V(), Y = new THREE.Vector3(0, 1, 0), n = V(), wq = new THREE.Quaternion();
-  let anelSat = null;
+  let anelSat = null, granT = 0;
   // s: { dt, t, P, pos, camPos, radial, alt, rho, speed, vel, hiper, started, sunHeat, solPos, superf, fp }
   function atualizar(s) {
-    const dt = s.dt, P = s.P, pf = (P && PERFIS[P.nome]) || {}, ativo = s.started && !s.hiper && P && !P.sol;
+    const dt = s.dt, P = s.P, rS = P && P.mesh.userData && P.mesh.userData.rel && P.mesh.userData.rel.S, pf = (P && PERFIS[P.nome]) || (rS && rS.perfil) || {}, ativo = s.started && !s.hiper && P && !P.sol;
     const ar = ativo && P.rho0 > 0 ? Utils.clamp(Math.exp(-s.alt / ((P.H || 300) * 4)) * 1.3, 0, 1) : 0, // ar RELATIVO à superfície do mundo (Marte tem ar fino, mas a tempestade é dele)
       perto = ativo ? Utils.clamp(1 - s.alt / (P.R * .35 + 600), 0, 1) : 0;
     fx.empurra.set(0, 0, 0); fx.ctl = 1; fx.turb = 1; fx.turbAdd = 0; fx.chuva = 0; fx.gelo = 0; fx.frio = 0; fx.calorCasco = 0;
@@ -91,7 +91,8 @@ const Sensacoes = (() => {
     if (tipo === 'neve') vento.copy(s.radial).multiplyScalar(-3).addScaledVector(leste, 1.5); // neve lenta caindo
     if (tipo === 'acida') vento.copy(s.radial).multiplyScalar(-28).addScaledVector(leste, 4);
     if (tipo === 'pedra') vento.set(0, 0, 0);
-    particulas(dt, s.camPos, vento, tipo ? (tipo === 'pedra' ? .35 : tipo === 'neve' ? .55 : .45 + .3 * ar) : 0, tipo && COR_P[tipo]);
+    particulas(dt, s.camPos, vento, tipo ? (tipo === 'pedra' ? .35 : tipo === 'neve' ? .55 : .45 + .3 * ar) : 0, tipo && (tipo === 'poeira' && pf.cor || COR_P[tipo]));
+    { const gz = Clima.nivel().pedra; if (gz > .1 && s.started && !s.hiper) { granT -= dt * gz; if (granT <= 0) { granT = .06 + Math.random() * .22; AudioFX.pedra && AudioFX.pedra(.12 + Math.random() * .22); fx.turbAdd += .05; } } } // granizo, diamantes e vidro batendo no casco
     // cinturões: pedrinhas batendo no casco
     if (s.campo && !s.hiper && s.started) { pedraT -= dt; if (pedraT <= 0) { pedraT = .25 + Math.random() * 1.4; AudioFX.pedra && AudioFX.pedra(.3 + Math.random() * .5); fx.turbAdd += .15; } }
     // poeira levantada nos mundos sem ar

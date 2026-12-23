@@ -21,7 +21,7 @@ const Jogo = (() => {
   for (const c of corpos) c.sky = new THREE.Color(c === terra ? 0x9ad0f0 : (c.atmoCor || 0x88aadd)).lerp(new THREE.Color(0xffffff), c === terra ? 0 : .25);
   for (const c of corpos) c.refl = new THREE.Color(c === terra ? 0x5c9be0 : c.atmoCor && c.rho0 > 0 ? c.atmoCor : 0x9a9a9a); // cor que o mundo reflete na nave por baixo
   Aneis.corpos = corpos; Aneis.solo = (c, d) => superf(c, d);
-  const superf = (c, d) => Fundo.em === c ? Fundo.leito(c, d) : c === terra ? c.R + Planetas.alturaMalha(d.x, d.y, d.z) * (c.K || 1) : c.R; // d = direção unitária
+  const superf = (c, d) => Fundo.em === c ? Fundo.leito(c, d) : c === terra ? c.R + Planetas.alturaMalha(d.x, d.y, d.z) * (c.K || 1) : c.mesh.userData && c.mesh.userData.rel ? c.R + Planetas.alturaDe(c.mesh.userData.rel, d.x, d.y, d.z) * (c.K || 1) : c.R; // d = direção unitária
   // chão EXATO para as rodas: os outros mundos são esferas de facetas grandes, e no meio de cada uma o desenho fica até ~1 u abaixo do raio
   const chaoFino = (() => {
     const l = V(), qi = new THREE.Quaternion(), A = V(), B = V(), D = V(), n = V(), pt = (i, j, w, h, o) => { const ph = i / w * Math.PI * 2, th = j / h * Math.PI; return o.set(-Math.cos(ph) * Math.sin(th), Math.cos(th), Math.sin(ph) * Math.sin(th)); };
@@ -385,7 +385,7 @@ const Jogo = (() => {
   function carregarPartida(p) {
     Armas.carregarNovos(p.mundos); Armas.carregar(p.armas);
     const P = corpos.find(c => c.nome === p.corpo && c.ativo !== false); if (!P && !(p.armas && p.armas.length)) return false;
-    if (P) {
+    if (P) { Planetas.garantir(P.mesh);
         pos.fromArray(p.r).add(P.mesh.position); q.fromArray(p.q).normalize(); nose.set(0, 0, -1).applyQuaternion(q); radial.copy(pos).sub(P.mesh.position).normalize(); }
     count = p.count | 0; timer = +p.timer || 30; combo = p.combo | 0; $('n').textContent = count; Aneis.nivel = Math.floor(count / 10); Aneis.fac = Math.max(.5, 1 - Aneis.nivel * .06); for (const n of p.vis || []) visitados.add(n); Mapa.carregar(p.mapa, p.vis);
     if (!P) { nascerNoEspaco(); return true; } // o mundo onde a nave estava foi destruído
@@ -550,10 +550,10 @@ const Jogo = (() => {
       const d = cam.position.distanceTo(c.mesh.position);
       if (Fundo.em === c && Fundo.tunel) { if (!cfg.fp && d < c.R - 8) Fundo.conter(cam.position, 2, Fundo.tun.i); continue; }
       if (Fundo.em === c && c.R - pos.distanceTo(c.mesh.position) > 5 && d > c.R - 1.5 && !cfg.fp) { cam.position.sub(c.mesh.position).multiplyScalar((c.R - 1.5) / d).add(c.mesh.position); continue; } // nadando rente à tona, a câmera fica dentro d'água
-      if (d < c.R + 200) { dirC.copy(cam.position).sub(c.mesh.position).multiplyScalar(1 / d); const rs = superf(c, dirC) + (cfg.fp ? .5 : 4 - 3.2 * paradaK); /* na cabine a câmera não sai do lugar do piloto */ if (d < rs) { cam.position.copy(c.mesh.position).addScaledVector(dirC, rs);
+      if (d < c.R + 260) { dirC.copy(cam.position).sub(c.mesh.position).multiplyScalar(1 / d); const rs = superf(c, dirC) + (cfg.fp ? .5 : 4 - 3.2 * paradaK); /* na cabine a câmera não sai do lugar do piloto */ if (d < rs) { cam.position.copy(c.mesh.position).addScaledVector(dirC, rs);
         if (paradaK > .3) { m4.lookAt(cam.position, pos, tmp3.set(0, 1, 0).applyQuaternion(camQ)); cam.quaternion.slerp(qLv.setFromRotationMatrix(m4), paradaK); } } } // pousada, de baixo: a câmera corre rente ao chão sem perder a nave
     }
-    for (const o of Profundo.objetos) if (o.tipo === 'mundoBN') { const d = cam.position.distanceTo(o.pos); if (d < o.R + 25 && !cfg.fp) { dC.copy(cam.position).sub(o.pos).multiplyScalar(1 / (d || 1)); cam.position.copy(o.pos).addScaledVector(dC, o.R + 25); } }
+    for (const o of Profundo.objetos) if (o.tipo === 'mundoBN') { const d = cam.position.distanceTo(o.pos); if (d < o.R + 260 && !cfg.fp) { dC.copy(cam.position).sub(o.pos).multiplyScalar(1 / (d || 1)); const m = superf(o, dC) + 20; if (d < m) cam.position.copy(o.pos).addScaledVector(dC, m); } }
     Feedback.aplicar(dt, cam, cfg.fp); // tremida de câmera + vinheta de alerta
   }
   function bonus(txt, n) {
@@ -882,10 +882,10 @@ const Jogo = (() => {
     buraco(r) { Oficina.marcar('buraco'); novoItem({ fixo: r.pos, nome: 'Buraco negro', icone: '◍', cor: '#ffb070', cls: 'area', perto: Math.max(r.R0 * 60, 9e4) }); },
     nasceu(n, quieto) { // mundo criado pela semente: entra em tudo que os outros mundos já têm (gravidade, radar, portal, dobra, pouso)
       const c = n.pl; c.sky = new THREE.Color(c.atmoCor).lerp(new THREE.Color(0xffffff), .25); c.refl = new THREE.Color(c.atmoCor); corpos.splice(1, 0, c); corposSol.push(c); alvosPortal.unshift(c); Cosmos.destinos.push({ nome: c.nome, sys: n.sys, pl: c, pos: c.mesh.position, chegada: c.tamanho * 1.5 + 800 });
-      const it = novoItem({ corpo: c, nome: c.nome, icone: '●', cor: css(c.atmoCor), cls: 'mundo', desc: Armas.CLIMA[c.tipo] }); it.oculto = false;
+      const it = novoItem({ corpo: c, nome: c.nome, icone: '●', cor: css(c.atmoCor), cls: 'mundo', desc: c.especie || Armas.CLIMA[c.tipo] }); it.oculto = false;
       Oficina.marcar('semente'); if (quieto) return; const d = tmp.copy(pos).sub(c.mesh.position).length(); if (d < c.R + 260) { pos.copy(c.mesh.position).addScaledVector(tmp.multiplyScalar(1 / Math.max(d, 1)), c.R + 260); prev.copy(pos); } // quem estava no meio sai por cima
       if (Aneis.lista.some(a => a.p.distanceTo(c.mesh.position) < c.R * 1.6)) Aneis.reiniciar(pos, vel); // anel que ficaria dentro do mundo novo
-      elFlash.style.opacity = .3; Feedback.impacto(.35); vibra([40, 30, 120]); Boosts.mostrar('nasceu ' + c.nome + ' · ' + Armas.CLIMA[c.tipo]); guardarPartida();
+      elFlash.style.opacity = .3; Feedback.impacto(.35); vibra([40, 30, 120]); Boosts.mostrar('nasceu ' + c.nome + ' · ' + (c.especie || Armas.CLIMA[c.tipo])); guardarPartida();
     },
     atingido(r) { if (r.tipo === 'terra') terra.morre = true; else if (r.corpo) r.corpo.morre = true; }, // a frente da supernova chegou lá
     boom(r, d) { const k = Utils.clamp(1.3 - d / (r.R * 16), .12, 1); elFlash.style.opacity = (r.modo ? .3 : .85) * k; Feedback.impacto(k * (r.modo ? .5 : 1)); vibra([90, 40, 160, 60, 220]); },
@@ -1240,7 +1240,7 @@ const Jogo = (() => {
     }
     rPrev.copy(radial); Pprev = P;
     nose.set(0, 0, -1).applyQuaternion(q); upV.set(0, 1, 0).applyQuaternion(q);
-    info.rho = P.rho0 * Math.exp(-alt / (P.H * 4)); info.cor = P.sky; info.terra = P === terra; info.up.copy(radial); info.dip = Math.acos(Utils.clamp(P.R / (P.R + alt), 0, 1)); // inclinação do horizonte real (planeta curvo)
+    info.rho = P.rho0 * Math.exp(-alt / (P.H * 4)); info.cor = P.sky; info.terra = P === terra; { const rS = P.mesh.userData && P.mesh.userData.rel && P.mesh.userData.rel.S; info.clima = rS && rS.clima && alt < P.R ? rS.clima : null; /* o tempo muda de lugar para lugar e com as horas */ if (info.clima) info.climaK = Utils.suave(.62 - info.clima.freq * .5, .8 - info.clima.freq * .5, Utils.vn(radial.x * 5 + radial.y * 3 + t * .000006 + rS.seed, radial.z * 5 - radial.y * 2)) * (1 - Utils.suave(450, 900, alt)); } info.up.copy(radial); info.dip = Math.acos(Utils.clamp(P.R / (P.R + alt), 0, 1)); // inclinação do horizonte real (planeta curvo)
     const esp = Espaco.atualizar(dt, pos.x, pos.z, P === terra ? alt / Config.bloco : 1e5, 0, t, info);
     { // VÁCUO: sem ar não há luz difusa — sombras bem pretas e o Sol mais duro
       const vac = Utils.clamp(esp.espacial || 0, 0, 1); luzAmb = .36 * (1 - .72 * vac); luzBase = 1.15 * (1 + .3 * vac);
@@ -1255,9 +1255,9 @@ const Jogo = (() => {
     const cancelarDobra = autoCancelWarp || !!freio;
     Profundo.atualizar(dt, t, pos, 1 - esp.dia);
     for (const o of Profundo.objetos) if (o.tipo === 'mundoBN' && !cena) { // Miller e Mann têm superfície: dá para voar rente a eles, mas não atravessar
-      dC.copy(pos).sub(o.pos); const d = dC.length(), lim = o.R + 90;
+      dC.copy(pos).sub(o.pos); const d = dC.length(), lim = superf(o, dC.multiplyScalar(1 / (d || 1))) + 60;
       if (d < lim) {
-        pos.copy(o.pos).addScaledVector(dC.multiplyScalar(1 / (d || 1)), lim); speed = Math.max(Config.velBase * .8, speed * (1 - 2.5 * dt)); // raspa: perde um pouco de velocidade
+        pos.copy(o.pos).addScaledVector(dC, lim); speed = Math.max(Config.velBase * .8, speed * (1 - 2.5 * dt)); // raspa: perde um pouco de velocidade
         if (hiper) { hiper = false; speed = Math.min(speed, 220); AudioFX.warpOut(); Bolha.estourar(nose, pos); elFlash.style.opacity = .35; autoCancelWarp = false; Boosts.mostrar('gravidade de ' + o.nome + ' · bolha desfeita'); }
         else if (avisoSup !== o) { avisoSup = o; Boosts.mostrar('sobrevoando ' + o.nome); }
       } else if (hiper && d < lim + 1500) { hiper = false; speed = Math.min(speed, 220); AudioFX.warpOut(); Bolha.estourar(nose, pos); autoCancelWarp = false; Boosts.mostrar('gravidade de ' + o.nome + ' · bolha desfeita'); }
@@ -1337,10 +1337,10 @@ const Jogo = (() => {
       const vmax = rho > .05 ? Config.velMax : Config.velMaxEspaco;
       speed = Utils.clamp(speed, Config.velMin, boost ? vmax : Math.max(100, speed));
       if (Fundo.em) { const vm = Fundo.tunel ? boost ? 105 : 62 : boost ? 76 : 44; if (speed > vm) speed += (vm - speed) * Math.min(1, 2.2 * dt); } // a água freia
-      else if (P === terra && infl > .2 && speed > 28 && !(!autoPilot && radial.dot(nose) < -.2 && Fundo.prof(terra, radial) > 26)) { // assistente de terreno: sobe sozinho sobre montanhas à frente
-        tmp.copy(pos).addScaledVector(nose, Math.max(90, speed * 1.4)).sub(CE); const dl = tmp.length(); tmp.multiplyScalar(1 / dl);
-        const altA = dl - superf(terra, tmp);
-        dirC.copy(pos).sub(CE).multiplyScalar(1 / pd); const clear = Math.min(altA, pd - superf(terra, dirC));
+      else if ((P === terra || P.mesh.userData && P.mesh.userData.rel) && infl > .2 && speed > 28 && !(!autoPilot && radial.dot(nose) < -.2 && Fundo.prof(P, radial) > 26)) { // assistente de terreno: sobe sozinho sobre montanhas à frente
+        tmp.copy(pos).addScaledVector(nose, Math.max(90, speed * 1.4)).sub(P.mesh.position); const dl = tmp.length(); tmp.multiplyScalar(1 / dl);
+        const altA = dl - superf(P, tmp);
+        dirC.copy(pos).sub(P.mesh.position).multiplyScalar(1 / pd); const clear = Math.min(altA, pd - superf(P, dirC));
         if (clear < 90) giro(Xa, Math.min(1, (90 - clear) / 90) * 2.2 * dt * Pouso.e.rampa);
       }
       pos.addScaledVector(nose, speed * dt);
@@ -1353,7 +1353,7 @@ const Jogo = (() => {
       // terreno: a Terra tem colinas reais; os outros são esferas
       for (const c of corpos) {
         const dd = pos.distanceTo(c.mesh.position);
-        if (dd > c.R + 200) continue;
+        if (dd > c.R + 260) continue;
         dirC.copy(pos).sub(c.mesh.position).multiplyScalar(1 / Math.max(dd, 1e-3));
         if (Fundo.em === c) { // por dentro: sobe à tona ou sai pela boca do túnel
           if (dd > c.R + 9 || (dd > c.R + (Fundo.tunel ? 5 : 2) && nose.dot(dirC) > 0)) { const tn = Fundo.tunel; if (Fundo.sair()) Oficina.marcar('tunel'); if (!tn) { Pouso.espirro(pos, dirC, 46); AudioFX.mergulho(false); elFlash.style.opacity = .22; } Pprev = null; Aneis.reiniciar(pos, vel); continue; }
@@ -1370,6 +1370,11 @@ const Jogo = (() => {
           if (nose.dot(dirC) < .05) giro(Xa, 1.5 * dt); // o nariz sobe sozinho: não cava o chão
         }
       }
+    }
+    if (P.luas && !cena && !hiper) for (const lu of P.luas) { // luas: chão de verdade, não se atravessa
+      const m = lu.mesh; if (!m.visible || m.scale.x < .999) continue; const d = pos.distanceTo(m.position), rl = m.userData.rel; if (d > lu.r + Math.min(260, lu.r * 2)) continue;
+      dirC.copy(pos).sub(m.position).multiplyScalar(1 / Math.max(d, 1e-3)); const rs = lu.r + Planetas.alturaDe(rl, dirC.x, dirC.y, dirC.z) + 8;
+      if (d < rs) { pos.copy(m.position).addScaledVector(dirC, rs); if (speed > 45) { Faiscas.estouro(pos, 30, .08, 12); speed = 45; Feedback.impacto(.5); } if (nose.dot(dirC) < .05) giro(Xa, 1.5 * dt); }
     }
     { // fenômenos: buraco de minhoca, estilingue, vento solar, cinturões, cometas/asteroides, eventos cósmicos
       const noSolo = Pouso.noChao, fen = Fenomenos.atualizar(dt, t, { pos, prev, nose, speed, hiper, P, alt, rho, corpos, started, dia: espDia, ema, boost });
@@ -1408,7 +1413,7 @@ const Jogo = (() => {
     { // turbulência: ar denso e rápido, clima, rajadas, térmicas perto do chão, calor e vibração do motor; solavancos aleatórios
       const ar = Math.min(1, rho * 1.3) * Utils.clamp(speed / 110, .15, 1.3), cl = Clima.nivel();
       let tg = ar * ((STORM[P.nome] !== undefined ? STORM[P.nome] : (P.rho0 > 0 ? .3 : 0)) * .9 + .1) + (cl.chuva + cl.neve) * .35 * ar + Aneis.ventoF * .45 * ar;
-      if (P === terra && alt < 160) tg += Utils.clamp(1 - alt / 160, 0, 1) * .22 * Math.min(1, speed / 60);
+      if ((P === terra || P.mesh.userData && P.mesh.userData.rel) && alt < 160) tg += Utils.clamp(1 - alt / 160, 0, 1) * .22 * Math.min(1, speed / 60);
       tg = tg * Sensacoes.fx.turb + Sensacoes.fx.turbAdd; tg += calor * .65 + sunHeat * .5 + perigoK * .45 * (1 - .6 * protK) + (boost ? .08 : 0); if (hiper) tg = .1; if (Pouso.solo) tg = Math.min(.18, speed * .003);
       turb += (Utils.clamp(tg, 0, 1) - turb) * Math.min(1, 2.2 * dt);
       { // PAINEL DE ALERTAS: um nível só (0 normal · 1 atenção · 2 perigo) a partir de radiação, turbulência, calor e solo
@@ -1641,14 +1646,15 @@ const Jogo = (() => {
       if (Math.abs(np - pr) > 1e-3) { Debug.ev('resolução ' + pr.toFixed(2) + ' → ' + np.toFixed(2) + ' (ema ' + ema.toFixed(1) + 'ms)'); pr = np; ren.setPixelRatio(pr); /* já refaz o buffer: chamar setSize junto recriava tudo duas vezes */ Espaco.nuvensQ(pr < .8 ? .5 : 1); }
     }
     Faiscas.atualizar(dt);
-    if (Cena.ultra) { const cT = cenTerra(); Vento.atualizar(pausadoMenu ? 0 : dt, Clima.nivel().chuva, tmpP.copy(pos).sub(cT), .35 + Math.min(1, speed / 120) * .8); Grama.atualizar(cam.position, cT, terra.R); Vida.atualizar(pausadoMenu ? 0 : dt, cam.position, cT, terra.R, pos, Planetas.uSol.value); }
+    let mV = null; for (const c of corpos) if (c !== terra && c.ativo !== false && !c.morre && c.mesh.userData && c.mesh.userData.rel && cam.position.distanceTo(c.mesh.position) - c.R < 3000) mV = c; // outro mundo por perto: as plantas são dele
+    if (Cena.ultra) { const cT = cenTerra(); Vento.atualizar(pausadoMenu ? 0 : dt, Clima.nivel().chuva, tmpP.copy(pos).sub(cT), .35 + Math.min(1, speed / 120) * .8); Grama.atualizar(cam.position, mV ? mV.mesh.position : cT, mV ? mV.R : terra.R, mV); Vida.atualizar(pausadoMenu ? 0 : dt, cam.position, cT, terra.R, pos, Planetas.uSol.value); }
     Mar.atualizar(pausadoMenu ? 0 : dt, t * .001, cam.position, cenTerra(), Planetas.uSol.value);
     Fundo.atualizar(pausadoMenu ? 0 : dt, t * .001, cam, pos, Astros.atual.pos, corpos); if (Fundo.sub) Clima.esconder();
-    Paisagem.atualizar(cam.position, cenTerra(), terra.R); // árvores e rochas perto da câmera
+    Paisagem.atualizar(cam.position, mV ? mV.mesh.position : cenTerra(), mV ? mV.R : terra.R, mV); // árvores e rochas perto da câmera
     if (!pausadoMenu) Armas.passo(dt, cam, pos, q, started && !hiper && !cena);
     Cosmos.ceuNaCamara(cam.position); Espaco.ceuNaCamara(cam.position); // estrelas centradas onde a câmera está AGORA (em dobra ela anda ~200 mil u por quadro)
     Brilho.forca = .5 * (1 - .6 * espDia); Brilho.quadro(dt, ema); // ultra: halo das luzes (mais fraco de dia: o céu claro já é brilhante)
-    cam.updateMatrixWorld(); Relat.camara(cam); Planetas.recortar(Espaco.terra, cam);
+    cam.updateMatrixWorld(); Relat.camara(cam); Planetas.cuidar(cam); Planetas.recortar(Espaco.terra, cam);
     for (const o of scene.children) o.matrixWorldAutoUpdate = o.visible; // escondido não recalcula posição
     { let m = null, am = 1e9; for (const c0 of corpos) { const c = c0 === terra ? terraM : c0; if (c.sol || c.ativo === false || c.morre || (c === terraM && terra.morre) || !c.mesh.matrixWorld) continue; const a = cam.position.distanceTo(c.mesh.position) - c.R; if (a < am) { am = a; m = c; } } { const comAr = m && (m.nome === 'Terra' || m.rho0 > .05); if (Nuvens.onde) Nuvens.onde(comAr && am < m.R * 14 ? m : null); Raios.mundo(comAr && !hiper && am < 9000 ? m : null, d => m.nome === 'Terra' ? Planetas.alturaMalha(...vRa.copy(d).applyQuaternion(qRa.copy(m.mesh.quaternion).invert()).toArray()) : superf(m, d) - m.R); } if (Pbr.GLSL) { Pbr.passo(dt); Pedras.atualizar(cam.position, m && am < 500 ? m : null); } const perto = m && am < m.R; if (Traco.pode) Traco.onde(perto ? m.mesh : null, perto ? m.R : 0, perto && m.nome === 'Terra' ? Utils.clamp(1.4 - am / Config.atmoFim, 0, 1) : perto ? .5 : 0, hiper || Relat.beta() > .01); }
     solNaTela(); Debug.m2(); Brilho.render(scene, cam);

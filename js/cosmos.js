@@ -36,20 +36,6 @@ const Cosmos = (() => {
     return new THREE.CanvasTexture(cv);
   }
   // Lua com crateras
-  function telaLua() {
-    const w = 128, h = 64, cv = document.createElement('canvas');
-    cv.width = w; cv.height = h;
-    const g = cv.getContext('2d');
-    g.fillStyle = '#b9b9c2'; g.fillRect(0, 0, w, h);
-    for (let k = 0; k < 90; k++) {
-      const x = Math.random() * w, y = Math.random() * h, r = 1 + Math.random() * 6;
-      g.fillStyle = 'rgba(70,70,80,' + (Math.random() * .35 + .1).toFixed(2) + ')';
-      for (const ox of [-w, 0, w]) { g.beginPath(); g.arc(x + ox, y, r, 0, 7); g.fill(); }
-      g.fillStyle = 'rgba(230,230,235,.25)';
-      for (const ox of [-w, 0, w]) { g.beginPath(); g.arc(x + ox - r * .25, y - r * .25, r * .7, 0, 7); g.fill(); }
-    }
-    return new THREE.CanvasTexture(cv);
-  }
   // Anel de Saturno de verdade: faixas radiais + divisão de Cassini
   function telaAnel() {
     const w = 256, h = 8, cv = document.createElement('canvas');
@@ -174,13 +160,12 @@ const Cosmos = (() => {
   camadaEstrelas(150 + kE * 90, 3, .9, 1, false);
   scene.add(ceuProfundo);
 
-  const texGranulo = telaGranulo(), texAnel = telaAnel(), texLua = telaLua(); texAnel.anisotropy = texLua.anisotropy = Cena.aniso;
+  const texGranulo = telaGranulo(), texAnel = telaAnel(); texAnel.anisotropy = Cena.aniso;
   // Sistemas estelares (posições determinísticas)
   const NOMES = ['Kepler', 'Trappist', 'Cygnus', 'Lyra', 'Vega', 'Órion', 'Hélios', 'Éridanus'];
   const COR_ESTRELA = [0x9fc5ff, 0xffe9a8, 0xffb36b, 0xff8a5c, 0xffffff];
   // Sistemas leves: só 3 parâmetros (cor da estrela, nº de planetas, chance de anel nos gigantes).
   const SIS_LEVES = [{ cor: 0x9fc5ff, planetas: 3, aneis: .5 }, { cor: 0xffe9a8, planetas: 2, aneis: 0 }, { cor: 0xff8a5c, planetas: 4, aneis: .7 }, { cor: 0xffffff, planetas: 3, aneis: .3 }, { cor: 0xffb36b, planetas: 2, aneis: 1 }];
-  const TIPOS = ['oceano', 'deserto', 'gelo', 'lava', 'gas'];
   const sistemas = [];
   const grupo = new THREE.Group(); scene.add(grupo);
   // Centro do sistema local: o CENTRO DA TERRA. Os planetas orbitam no plano
@@ -198,22 +183,26 @@ const Cosmos = (() => {
     return g;
   }
   function novoPlaneta(tipo, tam, seed, comAnel, atmoCor, nome) {
-    const { mesh, casca, fis, solU } = Planetas.criar(nome, tipo === 'lua' ? 'lua' : tipo, seed, tam, atmoCor);
+    const { mesh, casca, fis, solU, S } = Planetas.criar(nome, tipo === 'lua' ? 'lua' : tipo, seed, tam, atmoCor);
     grupo.add(mesh, casca);
     if (comAnel) { // Saturno: disco fino com faixas + divisão de Cassini
-      const ri = tam * 1.35, ro = tam * 2.3;
+      const sat = nome === 'Saturno', a = k => sat ? .5 : Utils.vn(seed * 1.37 + k * 19.7 + 3, k * 7.3 + seed * .61) * 1.6 - .3, lim = (k, x, y) => x + (y - x) * Utils.clamp(a(k), 0, 1); // nos outros mundos o anel também é sorteado: largura, cor e inclinação
+      const ri = tam * (sat ? 1.35 : lim(1, 1.3, 1.75)), ro = sat ? tam * 2.3 : ri * lim(2, 1.12, 1.8);
       const anel = new THREE.Mesh(new THREE.RingGeometry(ri, ro, 96, 1),
         Relat.pronto(new THREE.MeshBasicMaterial({ map: texAnel, transparent: true, side: THREE.DoubleSide, fog: false, depthWrite: false })));
       const uvA = anel.geometry.attributes.uv, psA = anel.geometry.attributes.position;
       for (let vi = 0; vi < uvA.count; vi++) uvA.setX(vi, (Math.hypot(psA.array[vi * 3], psA.array[vi * 3 + 1]) - ri) / (ro - ri));
-      mesh.add(anel); anel.rotation.x = 1.2;
+      if (!sat) anel.material.color.setHSL(((a(3) * 1.7) % 1 + 1) % 1, lim(4, .1, .75), lim(5, .62, .85));
+      mesh.add(anel); anel.rotation.x = sat ? 1.2 : lim(6, .5, 1.75); if (!sat) anel.rotation.y = lim(7, -.5, .5);
     }
     const farol = new THREE.Sprite(Relat.shader(new THREE.ShaderMaterial({ vertexShader: FAROL_VS, fragmentShader: FAROL_FS, transparent: true, depthWrite: false,
       uniforms: { uC: { value: new THREE.Color(atmoCor || 0xffffff).lerp(new THREE.Color(1, 1, 1), .45) }, uO: { value: .45 } } }), 'farol'));
     farol.scale.set(tam * 10, tam * 10, 1); grupo.add(farol);
-    return { mesh, farol, casca, fis, surf: tam, solU };
+    return { mesh, farol, casca, fis, surf: tam, solU, especie: S ? S.especie : '' };
   }
   // Cor da atmosfera por tipo: cada mundo tem seu céu.
+  const atmoDe = (nome, tipo, seed, tam) => { const S = Mundos.sortear(nome, tipo, seed, tam); return S && S.atmo || ATMO_TIPO[tipo] || 0x6fb7ff; }; // nos mundos sorteados, a cor do céu vem da semente
+  function novaLua(nome, seed, r) { const { mesh, solU } = Planetas.criar(nome, 'lua', seed, r, 0x9aa0ad, true); grupo.add(mesh); return { mesh, solU }; }
   const ATMO_TIPO = { lua: 0x9aa0ad, deserto: 0xe0a45e, gas: 0xd8a05e, gelo: 0x7fd4ff, oceano: 0x3fa9ff, lava: 0xff5a26 };
 
   // Sistema solar HELIOCÊNTRICO: os planetas orbitam o Sol (a Terra fica parada no centro do jogo — a órbita dela é lenta
@@ -250,7 +239,6 @@ const Cosmos = (() => {
     return out.copy(centro).addScaledVector(EA, -c * r).addScaledVector(EB, sn * r).addScaledVector(EN, sn * r * Math.sin(inc));
   }
   const paraMundo = (local, out) => out.copy(local).applyQuaternion(Espaco.qDia).add(CENTRO);
-  const geoLua = new THREE.SphereGeometry(1, 28, 18);
   function anelFino(tam, ri, ro, rgb, op) { // anéis tênues (Júpiter, Urano, Netuno): faixas escuras e finas
     const cv = document.createElement('canvas'); cv.width = 128; cv.height = 4; const g = cv.getContext('2d');
     for (let x = 0; x < 128; x++) { const t = x / 128, b = (.3 + .7 * Math.abs(Math.sin(t * 31))) * (t > .8 ? 1.4 : .6); g.fillStyle = 'rgba(' + rgb + ',' + Math.min(1, b * op).toFixed(3) + ')'; g.fillRect(x, 0, 1, 4); }
@@ -271,9 +259,8 @@ const Cosmos = (() => {
     if (L.anelFino) { const a = anelFino(tam, ...L.anelFino); mesh.add(a); a.rotation.x = Math.PI / 2 + (L.inclina ? 0 : .05); }
     if (L.inclina) mesh.rotation.z = L.inclina; // Urano "deitado": anéis e luas giram na vertical
     for (const [nm, dkm, dist, cor] of L.luas || []) {
-      const r = Math.max(10, dkm / 2 * KU), lm = new THREE.Mesh(geoLua, Relat.pronto(new THREE.MeshLambertMaterial({ map: texLua, color: cor, fog: false, transparent: true })));
-      lm.scale.setScalar(r); grupo.add(lm);
-      pl.luas.push({ nome: nm, mesh: lm, r, dist: tam * dist, ang: Math.random() * 6.283, vel: .9 / Math.pow(dist, 1.5) * .05, inclina: L.inclina || 0 });
+      const r = Math.max(10, dkm / 2 * KU), { mesh: lm, solU: sl } = novaLua(nm, dkm, r);
+      pl.luas.push({ nome: nm, mesh: lm, solU: sl, r, dist: tam * dist, ang: Math.random() * 6.283, vel: .9 / Math.pow(dist, 1.5) * .05, inclina: L.inclina || 0 });
     }
     Object.assign(pl, fis, { R: tam, solU, v: new THREE.Vector3(), _p0: new THREE.Vector3() });
     sysLocal.planetas.push(pl);
@@ -286,7 +273,7 @@ const Cosmos = (() => {
   // Sistemas distantes: estrelas de verdade (dezenas de vezes maiores que a Terra) com planetas em escala
   // (rochosos do tamanho da Terra, gigantes do tamanho de Júpiter), bem além de Éris.
   const OCEANOS = { Kepler0: 1, Trappist2: 1 }; // Kepler b e Trappist d: mundos cobertos de água
-  const TAM_TIPO = { oceano: [1800, 4200], deserto: [1100, 3600], lava: [1200, 3800], gelo: [5000, 11000], gas: [12000, 26000] };
+  const TAM_TIPO = { oceano: [1800, 4200], deserto: [1100, 3600], lava: [1200, 3800], gelo: [1700, 4400], vivo: [1700, 3800], gas: [12000, 26000] }, SORTE = ['vivo', 'deserto', 'gelo', 'vivo', 'lava', 'gas', 'deserto', 'gelo', 'oceano', 'gas'];
   for (let i = 1; i < Config.nSistemas; i++) {
     const h = k => Utils.hash(i * 31 + k, 777);
     const ang = i / Config.nSistemas * Math.PI * 2 + h(1) * .7;
@@ -309,16 +296,15 @@ const Cosmos = (() => {
     const npl = PS.planetas;
     let orb = rEst * (130 + h(5) * 100) / 1.4; // 1º planeta a 130–230 raios da estrela (Mercúrio ≈ 83, Terra ≈ 215): a estrela fica ~0,5° no céu, como o Sol
     for (let k = 0; k < npl; k++) {
-      const tipo = OCEANOS[NOMES[i] + k] ? 'oceano' : TIPOS[1 + Math.floor(h(6 + k) * (TIPOS.length - 1))], fx = TAM_TIPO[tipo];
+      const tipo = OCEANOS[NOMES[i] + k] ? 'oceano' : SORTE[Math.floor(h(6 + k) * SORTE.length)], fx = TAM_TIPO[tipo];
       const tam = fx[0] + h(10 + k) * (fx[1] - fx[0]);
       orb *= 1.4 + h(20 + k) * .25; // órbitas espaçadas em progressão geométrica, como no Sistema Solar
-      const { mesh, farol, casca, fis, surf, solU } = novoPlaneta(tipo, tam, i * 7 + k * 13, (tipo === 'gas' || tipo === 'gelo') && h(70 + k) < PS.aneis, ATMO_TIPO[tipo] || 0x6fb7ff, '');
+      const sm = i * 331 + k * 57 + 11, atmo = atmoDe('', tipo, sm, tam), { mesh, farol, casca, fis, surf, solU, especie } = novoPlaneta(tipo, tam, sm, (tipo === 'gas' || tipo === 'gelo') && h(70 + k) < PS.aneis, atmo, '');
       const atmoR = fis.atmoR;
-      const pl = { mesh, farol, casca, surf, atmoR, atmoCor: ATMO_TIPO[tipo] || 0x6fb7ff, gravR: atmoR * 1.3, orbR: orb, ang: h(30 + k) * 6.28, vel: .02 / Math.sqrt(orb), tamanho: tam, tipo, nome: NOMES[i] + ' ' + 'bcde'[k], sistema: NOMES[i], yOff: (h(80 + k) - .5) * 6000, luas: [] };
+      const pl = { mesh, farol, casca, surf, especie, atmoR, atmoCor: atmo, gravR: atmoR * 1.3, orbR: orb, ang: h(30 + k) * 6.28, vel: .02 / Math.sqrt(orb), tamanho: tam, tipo, nome: NOMES[i] + ' ' + 'bcde'[k], sistema: NOMES[i], yOff: (h(80 + k) - .5) * 6000, luas: [] };
       if (h(50 + k) > .45) { // lua com crateras
-        const r = tam * (.12 + h(62 + k) * .14), lua = new THREE.Mesh(geoLua, Relat.pronto(new THREE.MeshLambertMaterial({ map: texLua, fog: false, transparent: true })));
-        lua.scale.setScalar(r); grupo.add(lua);
-        pl.luas.push({ nome: '', mesh: lua, r, dist: tam * (2 + h(63 + k)), ang: h(60 + k) * 6.28, vel: .02 + h(61 + k) * .03, inclina: 0 });
+        const r = tam * (.12 + h(62 + k) * .14), { mesh: lua, solU: sl } = novaLua('', i * 97 + k * 11, r);
+        pl.luas.push({ nome: '', mesh: lua, solU: sl, r, dist: tam * (2 + h(63 + k)), ang: h(60 + k) * 6.28, vel: .02 + h(61 + k) * .03, inclina: 0 });
       }
       Object.assign(pl, fis, { R: tam, solU, v: new THREE.Vector3(), _p0: new THREE.Vector3() });
       planetas.push(pl);
@@ -652,7 +638,7 @@ const Cosmos = (() => {
           lu.ang += lu.vel * dt;
           const ls = lu.solta, lt = ls === undefined ? 0 : lu.ang - ls, c = (ls === undefined ? Math.cos(lu.ang) : Math.cos(ls) - lt * Math.sin(ls)) * lu.dist, sn = (ls === undefined ? Math.sin(lu.ang) : Math.sin(ls) + lt * Math.cos(ls)) * lu.dist, ci = Math.cos(lu.inclina), si = Math.sin(lu.inclina);
           lu.mesh.position.set(pl.mesh.position.x + c * ci, pl.mesh.position.y + c * si, pl.mesh.position.z + sn);
-          lu.mesh.material.opacity = visP;
+          lu.mesh.material.uniforms.uVis.value = visP; lu.solU.value.copy(pl.solU.value);
           lu.mesh.visible = visP > .02;
         }
       }
@@ -747,8 +733,8 @@ const Cosmos = (() => {
   // solar: off está no referencial do Sistema Solar, que gira com o céu
   function nascer({ nome, tipo, tam, seed, segue, off, solar, hospede }) {
     const pos = off.clone(); if (solar) pos.applyQuaternion(Espaco.qDia); pos.add(segue ? segue.mesh.position : solar ? CENTRO : ZERO);
-    const atmo = ATMO_TIPO[tipo] || 0x6fb7ff, { mesh, farol, casca, fis, surf, solU } = novoPlaneta(tipo, tam, seed, seed % 5 === 0, atmo, nome);
-    const pl = { mesh, farol, casca, surf, atmoR: fis.atmoR, atmoCor: atmo, gravR: fis.atmoR * 1.3, orbR: 0, ang: 0, vel: 0, tamanho: tam, tipo, nome, sistema: nome, yOff: 0, luas: [], criado: true };
+    const atmo = atmoDe(nome, tipo, seed, tam), { mesh, farol, casca, fis, surf, solU, especie } = novoPlaneta(tipo, tam, seed, seed % 5 === 0, atmo, nome);
+    const pl = { mesh, farol, casca, surf, especie, atmoR: fis.atmoR, atmoCor: atmo, gravR: fis.atmoR * 1.3, orbR: 0, ang: 0, vel: 0, tamanho: tam, tipo, nome, sistema: nome, yOff: 0, luas: [], criado: true };
     Object.assign(pl, fis, { R: tam, solU, v: new THREE.Vector3(), _p0: new THREE.Vector3() }); mesh.position.copy(pos);
     const sys = { nome, pos: pos.clone(), off, solar, segue, hospede, estrela: null, glow: null, rEst: 0, planetas: [pl], descoberto: false, raioFix: 2e7, entrada: tam * 9, criado: true, dEst: pos.distanceTo(hospede && hospede.estrela ? hospede.pos : Espaco.solPos) };
     sistemas.push(sys); return { sys, pl };

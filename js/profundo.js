@@ -181,17 +181,10 @@ float jan=step(.72,h(i))*pn*step(.55,f.y)*(.6+.4*sin(uT*.7+h(i)*30.));vec3 c=m+v
   // ---------- o catálogo ----------
   const sCyg = Cosmos.sistemas.find(s => s.nome === 'Cygnus');
   // ---------- mundos em volta do buraco negro (como Miller e Mann, em "Interestelar") ----------
-  const VS_PBN = 'varying vec3 vW,vP;void main(){vW=normalize(mat3(modelMatrix)*normal);vP=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}';
-  const FS_PBN = `uniform vec3 uC1,uC2,uD;uniform float uT,uG;varying vec3 vW,vP;
-float h3(vec3 p){return fract(sin(dot(p,vec3(127.1,311.7,74.7)))*43758.5453);}
-float n3(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z);}
-void main(){vec3 n=normalize(vP);float f=n3(n*5.+uT*.02)*.6+n3(n*14.-uT*.03)*.4;float onda=smoothstep(.55,.8,f);vec3 c=mix(uC1,uC2,onda*.8+f*.2);
-float dif=max(dot(normalize(vW),uD),0.);gl_FragColor=vec4(c*(.2+uG*pow(dif,.85)*vec3(1.06,.86,.64)),1.);}`; // iluminado pelo disco: luz alaranjada
   function mundoBN(bn, nome, rRh, R, c1, c2, grau, w, desc) {
-    const mat = new THREE.ShaderMaterial({ vertexShader: VS_PBN, fragmentShader: FS_PBN, fog: false, uniforms: { uC1: { value: new THREE.Color(c1) }, uC2: { value: new THREE.Color(c2) }, uD: { value: new THREE.Vector3(0, 1, 0) }, uT: { value: 0 }, uG: { value: 1.25 } } });
-    const g = new THREE.Group(), esf = new THREE.Mesh(new THREE.SphereGeometry(R, 48, 32), mat); g.add(esf);
+    const g = new THREE.Group(), { mesh: esf, solU } = Planetas.criar(nome, nome === 'Mann' ? 'gelo' : 'oceano', R, R, c2, true); g.add(esf); // relevo de verdade (mundos.js)
     g.add(sprite(texBrilho([c2 >> 16 & 255, c2 >> 8 & 255, c2 & 255]), 0xffffff, R * 3.2, .3));
-    const o = novo({ nome, pos: bn.pos, R, chegada: R * 6, cor: '#' + c2.toString(16).padStart(6, '0'), icone: '●', desc, g, tipo: 'mundoBN', bn, rr: bn.R * rRh, a: grau * Math.PI / 180, w, mat });
+    const o = novo({ nome, pos: bn.pos, R, chegada: R * 6, cor: '#' + c2.toString(16).padStart(6, '0'), icone: '●', desc, g, tipo: 'mundoBN', bn, rr: bn.R * rRh, a: grau * Math.PI / 180, w, solU, mesh: esf });
     return o;
   }
   const TH = Math.PI / 2 - .3, _pl = new THREE.Vector3();
@@ -224,7 +217,7 @@ float dif=max(dot(normalize(vW),uD),0.);gl_FragColor=vec4(c*(.2+uG*pow(dif,.85)*
     ceu.position.copy(cam); ceu.visible = vis > .05; for (const s of galaxias) s.material.opacity = .8 * vis;
     estado.feixe = false; estado.perto = null; const ts = t * .001;
     for (const o of objs) {
-      if (o.tipo === 'mundoBN') { orbitaBN(o, dt); o.mat.uniforms.uT.value = ts; o.mat.uniforms.uD.value.copy(o.bn.pos).sub(o.pos).normalize(); }
+      if (o.tipo === 'mundoBN') { orbitaBN(o, dt); o.solU.value.copy(o.bn.pos).sub(o.pos).normalize(); }
       const d = colocar(o, cam); o.g.visible = vis > .03;
       o.ponto.visible = vis > .03; o.ponto.position.copy(o.g.position); o.ponto.scale.setScalar(Math.min(d, L) * .03); o.ponto.material.opacity = .9 * vis * (1 - Utils.suave(o.R * 1.5, o.R * 5, d));
       if (!o.g.visible) continue;

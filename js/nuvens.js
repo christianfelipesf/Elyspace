@@ -122,6 +122,7 @@ if(uRel.w>1e-4){float k=dot(vec3((vUv*2.-1.)*uP.xy,-1.)*cs,uRel.xyz);k=(k-uRel.w
   const ordem = (c, a, b) => { if (c && c.casca) { c.mesh.renderOrder = a; c.casca.renderOrder = b; } };
   function onde(c) {
     if (mundo && c && mundo.mesh === c.mesh) return; if (mundo) ordem(mundo.c, 0, 2); if (!c) { mundo = null; return; } if (c.mesh !== Espaco.terra) ordem(c, -45, -44); let k = MUNDOS[c.nome];
+    const rN = c.mesh.userData && c.mesh.userData.rel; if (!k && rN && rN.S && rN.S.nuv) k = rN.S.nuv; // nuvens sorteadas: altura, quantidade e cor
     if (!k) { const a = new THREE.Color(c.atmoCor || 0xffffff), t = [a.r, a.g, a.b].map(v => .55 + .55 * v); k = c.tipo === 'gas' ? { b: 260, t: 950, cob: .55, tom: t } : c.tipo === 'lava' ? { b: 320, t: 760, cob: .6, tom: [.5, .4, .36] } : c.tipo === 'oceano' ? TERRA : { b: 380, t: 580, cob: .22, tom: t }; }
     mundo = { c, mesh: c.mesh, R: c.R, k }; cob = k.cob; ok = false;
   }
