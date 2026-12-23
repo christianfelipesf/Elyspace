@@ -12,11 +12,11 @@ const Fundo = (() => {
   const a = V(), b = V(), d = V(), up = V(), qi = new THREE.Quaternion();
   const S = { em: null, tunel: false, sub: 0, luz: 1, get tun() { return tun; }, get boca() { return tun && tun.boca; } }; // em: corpo em que a nave está por dentro · sub: 0..1 câmera submersa · luz: quanto do Sol chega
   // ---------- profundidade
-  const temMar = c => c.nome === 'Terra' || c.tipo === 'oceano';
+  const relDe = c => { const r = c.mesh.userData && c.mesh.userData.rel; return r && r.S ? r : null; }, temMar = c => { if (c.nome === 'Terra') return true; const r = relDe(c); return !!r && r.S.molhado && !r.S.marT; };
   const onda = (x, y, z) => Math.sin(x * .031 + Math.sin(z * .017) * 2) * Math.cos(z * .027 + y * .021) * 9 + Math.sin(y * .083 + x * .06) * Math.sin(z * .071) * 3.5;
   function prof(c, n) { // u de água sobre o leito naquela direção (0 ou menos: terra firme, rio, lago ou gelo)
     if (!temMar(c)) return 0; const x = n.x * c.R, y = n.y * c.R, z = n.z * c.R; let k = 1;
-    if (c.nome === 'Terra') { k = Planetas.fundoMar(n.x, n.y, n.z); if (k <= 0) return k * 60; k = Math.min(1, k * 1.6); } else if (Math.abs(n.y) > .78) return 0;
+    k = c.nome === 'Terra' ? Planetas.fundoMar(n.x, n.y, n.z) : Planetas.fundoDe(relDe(c), n.x, n.y, n.z); if (k <= 0) return k * 60; k = Math.min(1, k * 1.6);
     const f = Math.sin(x * .0071 + 1) * Math.sin(y * .0083) * Math.cos(z * .0064 + 2); // vales e montes largos
     return k * 125 + (f * 45 + onda(x, y, z)) * Math.min(1, k * 2);
   }
@@ -102,7 +102,7 @@ vec3 p=q+vec3(sin(t*.7+aQ.z*6.)*(4.+aQ.x*9.),(aQ.z-.5)*9.+sin(t)*1.5,(aQ.y-.5)*2
     if (mar.corpo !== c) mar.pronto = false; const longe = up.dot(mar.ancN) < Math.cos((mar.pronto ? 55 : 1) / c.R);
     if (!mar.obra && (longe || !mar.pronto)) comecarObra(c, up); obrar(mar.pronto ? (lite ? 130 : 420) : 1e5); // a primeira vez é de uma vez, escondida pela espuma da entrada
     MAR.uUp.value.copy(up); MAR.uT.value = t; MAR.uProf.value = c.R - r; MAR.uSol.value.copy(solP).sub(cam.position).normalize(); MAR.uDia.value = clamp(MAR.uSol.value.dot(up) * 2.2 + .35, .04, 1) * Espaco.luz.k; MAR.uNave.value.copy(nave).sub(cam.position);
-    MAR.uAgua.value.set(COR[c.nome] || c.atmoCor || 0x1f86a8).lerp(b1.set(0x1f86a8), c.nome === 'Terra' ? 0 : .45);
+    { const r = relDe(c); if (r) { const p = r.S.pal[11]; MAR.uAgua.value.setRGB(p[0], p[1], p[2]); } else MAR.uAgua.value.set(COR.Terra); } // a cor da água de cada mundo
     mar.domo.position.copy(cam.position); mar.teto.position.copy(c.mesh.position).addScaledVector(up, c.R); mar.teto.quaternion.setFromUnitVectors(ZZ, up);
     { const u = mar.teto.material.uniforms.uDes.value, e = V(1, 0, 0).applyQuaternion(mar.teto.quaternion), f = V(0, 1, 0).applyQuaternion(mar.teto.quaternion); mar.desl = mar.desl || V(); if (mar.antA) { b.copy(a).sub(mar.antA); u.x = (u.x + b.dot(e)) % 5000; u.y = (u.y + b.dot(f)) % 5000; } (mar.antA || (mar.antA = V())).copy(a); }
     b.copy(mar.ancN).multiplyScalar(c.R).add(c.mesh.position); mar.chao.position.copy(b); for (const p of mar.plantas) p.position.copy(b);

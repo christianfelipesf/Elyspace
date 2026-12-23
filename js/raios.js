@@ -49,7 +49,7 @@ vec3 p=aK.x>1.5?b:a,n=normalize(cross(b-a,p)+1e-6);float w=max(aK.z*5.,-p.z*uPx*
     u, malha: m, get brilho() { return brilho; },
     // carga: 0..1 (chuva forte) · devolve o clarão do momento (0..1) para o céu
     // c: { nome, tipo, mesh, R } do mundo com ar mais próximo · altura: relevo naquela direção
-    mundo(c, altura) { if (!c) { onde = null; return; } if (onde && onde.mesh === c.mesh) return; const k = MUNDOS[c.nome] || (c.tipo === 'gas' ? { b: 260, carga: .5, raio: .8 } : c.tipo === 'lava' ? { b: 320, carga: .8, raio: 1.4 } : { b: 300, carga: 0, raio: 0 }); onde = { nome: c.nome, mesh: c.mesh, R: c.R, altura, ...k }; t = -1; },
+    mundo(c, altura) { if (!c) { onde = null; return; } if (onde && onde.mesh === c.mesh) return; const rS = c.mesh.userData && c.mesh.userData.rel && c.mesh.userData.rel.S, k = MUNDOS[c.nome] || (rS && rS.perfil ? { b: 320, carga: rS.raio ? .7 : 0, raio: rS.raio } : c.tipo === 'gas' ? { b: 260, carga: .5, raio: .8 } : c.tipo === 'lava' ? { b: 320, carga: .8, raio: 1.4 } : { b: 300, carga: 0, raio: 0 }); onde = { nome: c.nome, mesh: c.mesh, R: c.R, altura, ...k }; t = -1; },
     atualizar(dt, chuva, cp, frente, trovao) {
       const carga = !onde ? 0 : onde.nome === 'Terra' ? chuva : onde.carga;
       u.uTemp.value += (Utils.clamp(carga * 1.5, 0, 1) - u.uTemp.value) * Math.min(1, dt * .5);

@@ -37,7 +37,7 @@ c=mix(c,uHaze+vec3(1.,.7,.38)*pow(max(dot(-V,L),0.),7.)*.32*smoothstep(-.15,.15,
   if (!Pbr.GLSL) return { atualizar() {}, info: () => 0 };
   const malha = new THREE.Mesh(geo, mat); malha.frustumCulled = false; malha.visible = false; malha.layers.set(1); scene.add(malha); Planetas.relCam(malha, uRel);
   const hsh = (a, b, c, s) => { let n = Math.imul(a | 0, 374761393) + Math.imul(b | 0, 668265263) + Math.imul(c | 0, 1274126177) + Math.imul(s, 362437) | 0; n = Math.imul(n ^ (n >>> 13), 1274126177); return ((n ^ (n >>> 16)) >>> 0) / 4294967296; };
-  const vagas = new Map(), livres = [...Array(VAGAS).keys()], EIX = [[0, 1, 2], [1, 2, 0], [2, 0, 1]], p = [0, 0, 0], loc = new THREE.Vector3(), qi = new THREE.Quaternion(), tc = new THREE.Color(); let fila = [], R = 1, ux = 1e18, uy = 0, uz = 0, corpo = null, terra = false, cA = null, cB = null, ma = 1;
+  const vagas = new Map(), livres = [...Array(VAGAS).keys()], EIX = [[0, 1, 2], [1, 2, 0], [2, 0, 1]], p = [0, 0, 0], loc = new THREE.Vector3(), qi = new THREE.Quaternion(), tc = new THREE.Color(); let M = null, fila = [], R = 1, ux = 1e18, uy = 0, uz = 0, corpo = null, terra = false, cA = null, cB = null, ma = 1;
   const ponto = (f, b, c) => { const [ia, ib, ic] = EIX[f >> 1], r2 = R * R - b * b - c * c; if (r2 <= 0) return false; const a = Math.sqrt(r2); if (a < Math.abs(b) || a < Math.abs(c)) return false; p[ia] = f & 1 ? -a : a; p[ib] = b; p[ic] = c; return true; };
   function encher(v, f, i, j) {
     const o = v * POR, P = aP.array, C = aC.array, gx = hsh(i, j, f, 90), gy = hsh(i, j, f, 91);
@@ -45,8 +45,9 @@ c=mix(c,uHaze+vec3(1.,.7,.38)*pow(max(dot(-V,L),0.),7.)*.32*smoothstep(-.15,.15,
       const n = (o + k) * 4, h1 = hsh(i, j, f, k * 5 + 1), h2 = hsh(i, j, f, k * 5 + 2), h3 = hsh(i, j, f, k * 5 + 3), h4 = hsh(i, j, f, k * 5 + 4); P[n + 3] = 0;
       const junto = k > 0 && h4 < .5, fa = junto ? gx + (h1 - .5) * .28 : h1, fb = junto ? gy + (h2 - .5) * .28 : h2; // metade em montinhos em volta de uma maior
       if (!ponto(f, (i + fa) * Q, (j + fb) * Q)) continue; const x = p[0] / R, y = p[1] / R, z = p[2] / R; let e = .22 + Math.pow(h3, 5) * 2.3, h = R; if (k === 0 && h4 < .3) e = 1.2 + h3 * 2.2;
-      if (terra) { const c = Planetas.campoTerra(x, y, z); if (c.v <= .015 || c.lago > -.015 || c.rio < .058 || c.cid > .15 || c.pista > .4) continue;
-        const ro = Math.max(Paisagem.sst(.05, .15, Paisagem.inclinacao(x, y, z)), Paisagem.sst(.3, .5, c.v)); if (h4 * .999 > .22 + ro * .8 + Paisagem.sst(.5, .75, c.u) * .3) continue; h += Planetas.alturaMalha(x, y, z); e *= 1 + ro * .5;
+      if (M) { const c = M.campo(x, y, z); if (c.v <= .015 || c.lago > -.015 || c.rio < .058 || c.cid > .15 || c.pista > .4) continue;
+        const ro = Math.max(Paisagem.sst(.05, .15, Paisagem.inclinacao(x, y, z, M)), Paisagem.sst(.3, .5, c.v)); if (h4 * .999 > .22 + ro * .8 + Paisagem.sst(.5, .75, c.u) * .3) continue; h += M.alt(x, y, z); e *= 1 + ro * .5;
+        if (!terra) { const p = M.S.pal, a = p[6], b = p[7], q = .25 + h2 * .5, f = .8 + h1 * .3; for (let i = 0; i < 3; i++) C[n + i] = (a[i] + (b[i] - a[i]) * q) * f; P[n] = x * h; P[n + 1] = y * h; P[n + 2] = z * h; P[n + 3] = e; C[n + 3] = h2 * .97 + .01; continue; }
         const t = .5 + h2 * .22, ch = Paisagem.corChao(Math.abs(y), c.u); C[n] = t * 1.04 * .8 + ch[0] * .12; C[n + 1] = t * .8 + ch[1] * .12; C[n + 2] = t * .92 * .8 + ch[2] * .12; if (Math.abs(y) + c.v * .1 > .83) { C[n] = .5; C[n + 1] = .6; C[n + 2] = .72; } } // na calota: bloco azulado com neve em cima
       else { tc.copy(cA).lerp(cB, .25 + h2 * .5).multiplyScalar(ma * (.8 + h1 * .3)); C[n] = tc.r; C[n + 1] = tc.g; C[n + 2] = tc.b; }
       P[n] = x * h; P[n + 1] = y * h; P[n + 2] = z * h; P[n + 3] = e; C[n + 3] = h2 * .97 + .01;
@@ -58,7 +59,8 @@ c=mix(c,uHaze+vec3(1.,.7,.38)*pow(max(dot(-V,L),0.),7.)*.32*smoothstep(-.15,.15,
   function atualizar(camPos, c) {
     const m = c && (Array.isArray(c.mesh.material) ? c.mesh.material[0] : c.mesh.material), um = m && m.uniforms; let perto = !!(um && um.uK && (um.uK.value === 1 || um.uK.value === 3 || um.uGeo.value > .5));
     if (perto) { loc.copy(camPos).sub(c.mesh.position); perto = loc.length() - c.R < 420; } malha.visible = perto; if (!perto) return;
-    if (c !== corpo) { corpo = c; R = c.R; terra = um.uGeo.value > .5; cA = um.uA.value; cB = um.uB.value; ma = um.uK.value === 3 ? .8 : 1; vagas.clear(); livres.length = 0; for (let i = 0; i < VAGAS; i++) livres.push(i); for (let i = 3; i < aP.array.length; i += 4) aP.array[i] = 0; aP.clearUpdateRanges(); aP.needsUpdate = true; fila = []; ux = 1e18; const U = mat.uniforms; U.uLy.value = um.uPl ? um.uPl.value.y : 2; U.uGeo.value = terra ? 1 : 0; }
+    const novo = perto ? Paisagem.chao(c) : null; if (!novo) { malha.visible = false; return; }
+    if (c !== corpo || novo !== M) { corpo = c; M = novo; R = c.R; terra = c.nome === 'Terra'; cA = um.uA.value; cB = um.uB.value; ma = um.uK.value === 3 ? .8 : 1; vagas.clear(); livres.length = 0; for (let i = 0; i < VAGAS; i++) livres.push(i); for (let i = 3; i < aP.array.length; i += 4) aP.array[i] = 0; aP.clearUpdateRanges(); aP.needsUpdate = true; fila = []; ux = 1e18; const U = mat.uniforms; U.uLy.value = um.uPl ? um.uPl.value.y : 2; U.uGeo.value = terra ? 1 : 0; }
     const U = mat.uniforms; U.uSol.value.copy(um.uSol.value); U.uAtm.value.copy(um.uAtm.value); U.uAtmI.value = um.uAtmI.value;
     malha.position.copy(c.mesh.position); malha.quaternion.copy(c.mesh.quaternion); loc.applyQuaternion(qi.copy(c.mesh.quaternion).invert()); loc.multiplyScalar(R / loc.length());
     if ((loc.x - ux) ** 2 + (loc.y - uy) ** 2 + (loc.z - uz) ** 2 > 150) {

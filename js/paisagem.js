@@ -57,22 +57,22 @@ const Paisagem = (() => {
 
   // Luz igual à do chão (Planetas): difusa suave pelo Sol real, ambiente azulado do céu à noite, mesma bruma e o mesmo
   // "sumir na bruma rente ao horizonte". A normal da árvore é puxada para o "para cima" do chão: a copa acende junto com o terreno.
-  const LUZ = `vec3 L=normalize(uSol),up=normalize(vW-uCen),V=normalize(cameraPosition-vW);
+  const LUZ = `vec3 L=normalize(uSol),up=normalize(vW-uCen),V=normalize(-vW);
 float nlc=dot(up,L),dia=smoothstep(-.12,.2,nlc),night=1.-dia;
 vec3 Nl=normalize(N*${Cena.cru ? '.9+up*.35' : '.55+up*.75'});float nl=dot(Nl,L),dif=clamp((nl+.08)/1.08,0.,1.);dif=mix(dif,smoothstep(0.,1.,dif),.35)*smoothstep(-.15,.1,nlc);${Cena.cru ? 'dif=(.4+.32*smoothstep(.28,.32,dif)+.3*smoothstep(.6,.64,dif))*smoothstep(-.1,.1,nlc);col=mix(vec3(dot(col,vec3(.3,.59,.11))),col,1.3)*1.12;' : ''} // desempenho: luz em degraus (cartoon)
 vec3 c=col*(dif*1.12+.035)+col*vec3(.1,.19,.29)*night;${U ? 'c+=col*.07*dia*(.5+.5*dot(N,up))+vec3(.5,.16,.05)*exp(-pow((nlc-.03)/.075,2.))*(.25+.75*min(dot(col,vec3(.4)),1.))*.4;' : ''}`;
-  const BRUMA = `float dist=length(cameraPosition-vW),hz=clamp(1.-exp(-dist*uHazeK${Cena.cru ? '*.6' : ''}),0.,1.);
+  const BRUMA = `float dist=length(-vW),hz=clamp(1.-exp(-dist*uHazeK${Cena.cru ? '*.6' : ''}),0.,1.);
 hz=max(hz,pow(1.-max(dot(up,V),0.),4.)*clamp(uHazeK*16000.,0.,1.)*.85${U ? '*smoothstep(60.,700.,dist)' : ''});c=mix(c,uHaze${U ? '+vec3(1.,.7,.38)*pow(max(dot(-V,L),0.),7.)*.32*smoothstep(-.15,.15,nlc)' : ''},hz);`;
   const uni = () => ({ uSol: Planetas.uSol, uHaze: Planetas.uHaze, uHazeK: Planetas.uHazeK, uCen: { value: V() } });
-  const VS = `${U ? Vento.GLSL + 'uniform vec3 uCen;uniform float uArv;attribute vec2 aUv;varying vec2 vF;' : ''}attribute float aParte;attribute vec3 aCor;varying vec3 vN,vW,vC,vL,vNo;varying float vP,vH;flat varying float vS;
-void main(){vec4 w=modelMatrix*instanceMatrix*vec4(position,1.);vW=w.xyz;vN=normalize(mat3(modelMatrix*instanceMatrix)*normal);vC=aCor;vP=aParte;
-vL=position*vec3(length(instanceMatrix[0].xyz),length(instanceMatrix[1].xyz),length(instanceMatrix[2].xyz));vNo=normal;${U ? 'vF=aUv;if(uArv>.5&&(aParte<1.5||aParte>2.5)&&vL.y>1.){vec3 o=(modelMatrix*vec4(instanceMatrix[3].xyz,1.)).xyz-uCen,up=normalize(o);float k=vL.y*vL.y*.0105;vec3 v=vento(o,up);vW+=v*k+min(aParte,1.6)*k*.35*uVF*vec3(sin(uVT*7.+vL.x*2.+o.x),sin(uVT*6.3+vL.z*2.+o.y),sin(uVT*7.7+vL.y+o.z))*.5;w.xyz=vW;}' : ''}vH=length(instanceMatrix[1].xyz);vS=fract(instanceMatrix[3].x*.137+instanceMatrix[3].z*.071);
-gl_Position=projectionMatrix*viewMatrix*w;}`;
+  const VS = `uniform vec3 uCen;${U ? Vento.GLSL + 'uniform float uArv;attribute vec2 aUv;varying vec2 vF;' : ''}attribute float aParte;attribute vec3 aCor;varying vec3 vN,vW,vC,vL,vNo;varying float vP,vH;flat varying float vS;
+void main(){vec4 w=instanceMatrix*vec4(position,1.);vN=normalize(mat3(instanceMatrix)*normal);vW=w.xyz;vC=aCor;vP=aParte;
+vL=position*vec3(length(instanceMatrix[0].xyz),length(instanceMatrix[1].xyz),length(instanceMatrix[2].xyz));vNo=normal;${U ? 'vF=aUv;if(uArv>.5&&(aParte<1.5||aParte>2.5)&&vL.y>1.){vec3 o=instanceMatrix[3].xyz,up=normalize(o);float k=vL.y*vL.y*.0105;vec3 v=vento(o,up);vW+=v*k+min(aParte,1.6)*k*.35*uVF*vec3(sin(uVT*7.+vL.x*2.+o.x),sin(uVT*6.3+vL.z*2.+o.y),sin(uVT*7.7+vL.y+o.z))*.5;w.xyz=vW;}vW=w.xyz+uCen;' : ''}vH=length(instanceMatrix[1].xyz);vS=fract(instanceMatrix[3].x*.137+instanceMatrix[3].z*.071);
+gl_Position=projectionMatrix*modelViewMatrix*w;}`; // vW e uCen: relativos à câmera
   const mat = new THREE.ShaderMaterial({ uniforms: Object.assign(uni(), { ...Pbr.u, uFol: { value: texFol }, uTr: { value: new THREE.Color(.24, .17, .11) }, uArv: { value: 1 }, ...(U ? Vento.u : {}) }), vertexShader: VS,
     fragmentShader: `precision highp float;${Pbr.GLSL}${U ? 'uniform sampler2D uFol;varying vec2 vF;' : ''}uniform vec3 uSol,uHaze,uCen,uTr;uniform float uHazeK;varying vec3 vN,vW,vC,vL,vNo;varying float vP;flat varying float vS;
 ${U ? 'float hf(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}float nf(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(hf(i),hf(i+vec3(1,0,0)),f.x),mix(hf(i+vec3(0,1,0)),hf(i+vec3(1,1,0)),f.x),f.y),mix(mix(hf(i+vec3(0,0,1)),hf(i+vec3(1,0,1)),f.x),mix(hf(i+vec3(0,1,1)),hf(i+vec3(1,1,1)),f.x),f.y),f.z);}' : ''}
-void main(){vec3 N=normalize(vN),col=mix(uTr,vC,step(.5,vP));${U ? `float pd=1.-smoothstep(120.,420.,length(cameraPosition-vW));if(vP>2.5){vec4 t=texture2D(uFol,vF);if(t.a<.42)discard;col*=(.75+2.1*t.r)*(.8+.4*nf(vL*.9+vS*9.))*vec3(1.08,1.,.85);pd=0.;}else if(vP>.5&&vP<1.5)col*=mix(1.,.72,pd);if(pd>0.){float a=nf(vL*2.6),b=nf(vL*6.5+3.);col*=mix(1.25,.85+a*.75+b*.55,pd);N=normalize(N+(vec3(a,b,nf(vL*4.+9.))-.5)*.9*pd);
-if(vP>.5&&vP<1.5){float bo=abs(dot(normalize(vN),normalize(cameraPosition-vW)));if(nf(vL*4.3+vS*7.)*.6+nf(vL*9.+3.)*.4<mix(.6,.12,smoothstep(.0,.62,bo))*pd)discard;}}` : ''}
+void main(){vec3 N=normalize(vN),col=mix(uTr,vC,step(.5,vP));${U ? `float pd=1.-smoothstep(120.,420.,length(-vW));if(vP>2.5){vec4 t=texture2D(uFol,vF);if(t.a<.42)discard;col*=(.75+2.1*t.r)*(.8+.4*nf(vL*.9+vS*9.))*vec3(1.08,1.,.85);pd=0.;}else if(vP>.5&&vP<1.5)col*=mix(1.,.72,pd);if(pd>0.){float a=nf(vL*2.6),b=nf(vL*6.5+3.);col*=mix(1.25,.85+a*.75+b*.55,pd);N=normalize(N+(vec3(a,b,nf(vL*4.+9.))-.5)*.9*pd);
+if(vP>.5&&vP<1.5){float bo=abs(dot(normalize(vN),normalize(-vW)));if(nf(vL*4.3+vS*7.)*.6+nf(vL*9.+3.)*.4<mix(.6,.12,smoothstep(.0,.62,bo))*pd)discard;}}` : ''}
 ${Pbr.GLSL ? `if(uPbr>0.&&pd>0.){vec3 q=vL*(vP>.5?.3:.55),dx=dFdx(q),dy=dFdy(q),gg=normalize(vNo+1e-5);pz();if(vP>1.5&&vP<2.5)pt(2.,vL*.3,pw(gg),dx,dy,1.);else if(vP>.5)pt(0.,q,pw(gg),dx,dy,1.);else pt(13.,q,normalize(vec3(abs(gg.x),0.,abs(gg.z))+1e-4),dx,dy,1.);vec3 ra=gA/max(gW,.01);col*=mix(vec3(1.),vP>.5&&vP<1.5?ra*ra*1.2+.25:ra*1.15,uPbr*pd);N=normalize(N+gN/max(gW,.01)*.7*uPbr*pd);}` : ''}
 ${LUZ}
 ${U ? 'if(vP>.5&&vP<1.5||vP>2.5)c+=vC*vec3(1.,1.05,.3)*(pow(max(dot(-V,L),0.),3.)*.6+.12)*dia;' : ''} // luz atravessando a folha
@@ -88,7 +88,7 @@ void main(){vec3 N=normalize(vN),col=vC;vec3 nF=floor(vNo+.5);float sd=fract(vS*
 vec2 f=abs(vNo.x)>.5?vL.zy:vL.xy;float lado=1.-step(.5,abs(vNo.y));
 vec2 cel=vec2(f.x/2.4,(f.y-1.2)/3.),id=floor(cel),fr=fract(cel);
 float jan=lado*step(.18,fr.x)*step(fr.x,.82)*step(.25,fr.y)*step(fr.y,.8)*step(0.,cel.y),vid=0.,loja=0.;
-${Pbr.GLSL ? `float est=fract(vS*7.31),dV=length(cameraPosition-vW),fN=1.-smoothstep(250.,700.,dV),yt=f.y-3.;bool torre=est>.62;
+${Pbr.GLSL ? `float est=fract(vS*7.31),dV=length(-vW),fN=1.-smoothstep(250.,700.,dV),yt=f.y-3.;bool torre=est>.62;
 cel=vec2(f.x/(torre?1.7:2.4)+.5,(yt-4.)/(torre?3.4:3.2));id=floor(cel);fr=fract(cel);
 {vec2 mr=torre?vec2(.05,.07):est>.3?vec2(.2,.24):vec2(.12,.3);vec2 aa=fwidth(cel)+1e-3,j=smoothstep(mr-aa,mr+aa,fr)*smoothstep(mr-aa,mr+aa,1.-fr);jan=lado*step(0.,cel.y)*j.x*j.y;
 float cx=1.-smoothstep(.02,.02+aa.x,abs(fr.x-.5));if(!torre)jan*=1.-cx*fN*.8; // caixilho
@@ -109,11 +109,12 @@ if(torre&&vH>24.){float fx=smoothstep(.55,.2,abs(alt-vH+1.1))*lado;if(n1>.45)c+=
 if(n1<.3&&vH>17.&&nF.x+nF.z>.5){vec2 o=vec2(meia/3.2,(alt-vH*.62)/(vH*.2));float in1=smoothstep(1.,.96,abs(o.x))*smoothstep(1.,.96,abs(o.y));if(in1>0.){float cena=floor(tt*.25+n1*40.);vec3 a1=.5+.5*cos(6.2832*(hs(vec2(cena,sd))+vec3(0.,.35,.62))),a2=.5+.5*cos(6.2832*(hs(vec2(cena+9.,sd))+vec3(.1,.4,.7)));
 float ds=smoothstep(.1,.0,abs(length(o*vec2(1.,.8)-vec2(sin(tt*.7+sd)*.3,0.))-.42))+step(.72,fract(o.y*2.5+tt*.2))*.5;vec3 pn=mix(a1*(.35+.4*(o.y*.5+.5)),a2,clamp(ds,0.,1.));c=mix(c,pn*mix(.55,1.9,nz),in1);}}} // painel luminoso que troca de anúncio` : ''}
 ${BRUMA}gl_FragColor=vec4(c,1.);}` });
+  const vC = V(), relC = (r, sc, cam, g, m) => { m.uniforms.uCen.value.copy(CEN).sub(vC.setFromMatrixPosition(cam.matrixWorld)); m.uniformsNeedUpdate = true; };
   function malha(geo, n, m0) {
     const m = new THREE.InstancedMesh(geo, m0 || mat, n);
     m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     const cor = new THREE.InstancedBufferAttribute(new Float32Array(n * 3), 3); cor.setUsage(THREE.DynamicDrawUsage);
-    geo.setAttribute('aCor', cor); m.count = 0; m.frustumCulled = false; scene.add(m); return { m, cor, n, k: 0, sm: new Float32Array(n * 16), sc: new Float32Array(n * 3) };
+    geo.setAttribute('aCor', cor); m.count = 0; m.frustumCulled = false; scene.add(m); m.onBeforeRender = relC; return { m, cor, n, k: 0, sm: new Float32Array(n * 16), sc: new Float32Array(n * 3) };
   }
   const pinhos = malha(gPinho, MAXI), copas = malha(gCopa0, MAXI), pedras = malha(gPedra, MAXR), predios = malha(gPredio, MAXB, matP);
   // ultra: árvores detalhadas até ~1150 u; além disso, a versão simples (mesma cor e tamanho, ~1/8 dos triângulos)
@@ -137,11 +138,11 @@ else c+=col*vec3(1.,.72,.4)*.1*nz;${BRUMA}gl_FragColor=vec4(c,1.);}` });
   // feixes de luz no ar: cone macio somado à cena; 1 = farol (dois lados, girando), 2 = holofote (balança devagar)
   const cone2 = (tipo, L, r) => { const g = new THREE.LatheGeometry(tipo === 1 ? [[r, -L], [.7, -1], [.7, 1], [r, L]].map(p => new THREE.Vector2(...p)) : [[.6, 0], [r, L]].map(p => new THREE.Vector2(...p)), 24); if (tipo === 1) g.rotateX(Math.PI / 2); g.setAttribute('aParte', new THREE.Float32BufferAttribute(new Float32Array(g.attributes.position.count).fill(tipo), 1)); return g; };
   const matF = !U ? null : new THREE.ShaderMaterial({ side: THREE.DoubleSide, transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor, uniforms: { uT: Planetas.uT, uSol: Planetas.uSol, uCen: { value: V() } },
-    vertexShader: `attribute float aParte;attribute vec3 aCor;uniform float uT;varying vec3 vN,vW,vC;varying float vA;void main(){vec3 p=position,n=normal;float f=instanceMatrix[3].x*.7+instanceMatrix[3].z;vA=length(p)/(aParte<1.5?420.:380.);vC=aCor;
+    vertexShader: `attribute float aParte;attribute vec3 aCor;uniform vec3 uCen;uniform float uT;varying vec3 vN,vW,vC;varying float vA;void main(){vec3 p=position,n=normal;float f=instanceMatrix[3].x*.7+instanceMatrix[3].z;vA=length(p)/(aParte<1.5?420.:380.);vC=aCor;
 float a=aParte<1.5?uT*.0006+f:sin(uT*.00023+f)*.42,b=aParte<1.5?0.:sin(uT*.00031+f*2.)*.42;mat3 R1=aParte<1.5?mat3(cos(a),0.,-sin(a),0.,1.,0.,sin(a),0.,cos(a)):mat3(cos(a),sin(a),0.,-sin(a),cos(a),0.,0.,0.,1.)*mat3(1.,0.,0.,0.,cos(b),sin(b),0.,-sin(b),cos(b));p=R1*p;n=R1*n;if(aParte<1.5)p.y+=21.9;
-vec4 w=modelMatrix*instanceMatrix*vec4(p,1.);vW=w.xyz;vN=mat3(modelMatrix*instanceMatrix)*n;gl_Position=projectionMatrix*viewMatrix*w;}`,
-    fragmentShader: `precision highp float;uniform vec3 uSol,uCen;varying vec3 vN,vW,vC;varying float vA;void main(){vec3 V=normalize(cameraPosition-vW);float nz=1.-smoothstep(-.12,.06,dot(normalize(vW-uCen),normalize(uSol)));float d=pow(abs(dot(normalize(vN),V)),2.2);
-gl_FragColor=vec4(vC*d*pow(1.-min(vA,1.),1.7)*nz*.34*smoothstep(2.,30.,length(cameraPosition-vW)),0.);}` });
+vec4 w=instanceMatrix*vec4(p,1.);vW=w.xyz+uCen;vN=mat3(instanceMatrix)*n;gl_Position=projectionMatrix*modelViewMatrix*w;}`,
+    fragmentShader: `precision highp float;uniform vec3 uSol,uCen;varying vec3 vN,vW,vC;varying float vA;void main(){vec3 V=normalize(-vW);float nz=1.-smoothstep(-.12,.06,dot(normalize(vW-uCen),normalize(uSol)));float d=pow(abs(dot(normalize(vN),V)),2.2);
+gl_FragColor=vec4(vC*d*pow(1.-min(vA,1.),1.7)*nz*.34*smoothstep(2.,30.,length(vW)),0.);}` });
   const feixes = U && malha(cone2(1, 420, 17), 60, matF), holofotes = U && malha(cone2(2, 380, 13), 60, matF); if (U) feixes.m.renderOrder = holofotes.m.renderOrder = 4;
   const todas = U ? [pinhos, copas, pedras, predios, pinhosL, copasL, postes, torresTV, antenas, farois, feixes, holofotes] : [pinhos, copas, pedras, predios];
   if (U) for (const g of todas) g.m.layers.set(1); // o reflexo da nave (câmera cúbica) não precisa redesenhar a floresta
@@ -149,8 +150,9 @@ gl_FragColor=vec4(vC*d*pow(1.-min(vA,1.),1.7)*nz*.34*smoothstep(2.,30.,length(ca
   // sorteio determinístico por célula
   const hsh = (a, b, c, s) => { let n = Math.imul(a | 0, 374761393) + Math.imul(b | 0, 668265263) + Math.imul(c | 0, 1274126177) + Math.imul(s, 362437) | 0; n = Math.imul(n ^ (n >>> 13), 1274126177); return ((n ^ (n >>> 16)) >>> 0) / 4294967296; };
   const o3 = new THREE.Object3D(), up = V(), qa = new THREE.Quaternion(), qy = new THREE.Quaternion(), Y = V(0, 1, 0), tc = new THREE.Color();
-  const centro = V(1e9, 0, 0), cLocal = V(), tmp = V(), ta = V(), tb = V();
-  let R = 1, CEN = V();
+  const centro = V(1e9, 0, 0), CEN = V(), cLocal = V(), tmp = V(), ta = V(), tb = V();
+  // M: o mundo da vez { campo, alt, cor, sol, S }. Terra por padrão; nos outros, os campos e as cores saem de mundos.js
+  let R = 1; const TERRA = { terra: true, campo: Planetas.campoTerra, alt: Planetas.alturaMalha, sol: Planetas.uSol, S: null }; let M = TERRA; const chaos = new WeakMap();
 
   // cor do chão (a mesma conta do shader da Terra, sem o ruído fino): a copa é um tom mais escuro dela
   const sst = (a, b, x) => { const t = Utils.clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
@@ -161,19 +163,27 @@ gl_FragColor=vec4(vC*d*pow(1.-min(vA,1.),1.7)*nz*.34*smoothstep(2.,30.,length(ca
     let arido = mixC(DES, SAV, sst(.32, .52, lat)); arido = mixC(arido, TUN, sst(.6, .74, lat));
     return mixC(verde, arido, sst(.45, .72, u));
   }
+  TERRA.cor = corChao;
+  // chão de um mundo qualquer (para plantas, grama e pedras); null se não tem relevo próprio
+  function chao(c) {
+    if (!c || c.nome === 'Terra') return TERRA; const rel = c.mesh.userData && c.mesh.userData.rel; if (!rel || rel.nivel !== 2) return null; let m = chaos.get(rel); if (m) return m;
+    const S = rel.S, p = S.pal, mU = c.mesh.material.uniforms; m = { terra: false, S, sol: mU.uSol, campo: (x, y, z) => Planetas.campoDe(rel, x, y, z), alt: (x, y, z) => Planetas.alturaDe(rel, x, y, z),
+      cor: (lat, u) => mixC(mixC(mixC(mixC(p[0], p[1], sst(.12, .42, lat)), p[2], sst(.5, .64, lat)), p[3], sst(.66, .78, lat)), mixC(mixC(p[5], p[4], sst(.32, .52, lat)), p[3], sst(.6, .74, lat)), sst(.45, .72, u)) };
+    chaos.set(rel, m); return m;
+  }
   // inclinação do chão DESENHADO (mesma conta da rocha no shader): 1 - cos do ângulo entre a normal e o "para cima"
-  function inclinacao(nx, ny, nz) {
+  function inclinacao(nx, ny, nz, m = M) {
     up.set(nx, ny, nz); ta.set(ny, -nx, 0); if (ta.lengthSq() < 1e-6) ta.set(0, nz, -ny); ta.normalize(); tb.crossVectors(up, ta);
-    const e = 10 / R, h0 = Planetas.alturaMalha(nx, ny, nz);
-    const ha = Planetas.alturaMalha(nx + ta.x * e, ny + ta.y * e, nz + ta.z * e) - h0, hb = Planetas.alturaMalha(nx + tb.x * e, ny + tb.y * e, nz + tb.z * e) - h0;
+    const e = 10 / R, h0 = m.alt(nx, ny, nz);
+    const ha = m.alt(nx + ta.x * e, ny + ta.y * e, nz + ta.z * e) - h0, hb = m.alt(nx + tb.x * e, ny + tb.y * e, nz + tb.z * e) - h0;
     return 1 - 1 / Math.sqrt(1 + (ha * ha + hb * hb) / 100);
   }
 
   function poe(g, x, y, z, sx, sy, sz, yaw, r, gg, b, afunda) {
     if (g.k >= g.n) return;
     up.set(x, y, z); if (yaw === null) qa.setFromRotationMatrix(mB.makeBasis(b1x, up, b1z)); else { qa.setFromUnitVectors(Y, up); qy.setFromAxisAngle(Y, yaw); qa.multiply(qy); }
-    const h = R + Planetas.alturaMalha(x, y, z) - afunda;
-    o3.position.set(CEN.x + x * h, CEN.y + y * h, CEN.z + z * h); o3.quaternion.copy(qa); o3.scale.set(sx, sy, sz); o3.updateMatrix();
+    const h = R + M.alt(x, y, z) - afunda;
+    o3.position.set(x * h, y * h, z * h); o3.quaternion.copy(qa); o3.scale.set(sx, sy, sz); o3.updateMatrix();
     o3.matrix.toArray(g.sm, g.k * 16); g.sc[g.k * 3] = r; g.sc[g.k * 3 + 1] = gg; g.sc[g.k * 3 + 2] = b; g.k++; // grava no rascunho: só vai para a malha visível no fim
   }
   const CORES_P = [[.62, .6, .57], [.72, .68, .6], [.48, .5, .53], [.55, .58, .62], [.78, .74, .66], [.4, .42, .46]];
@@ -215,6 +225,20 @@ gl_FragColor=vec4(vC*d*pow(1.-min(vA,1.),1.7)*nz*.34*smoothstep(2.,30.,length(ca
       if (alto > 55 && h(k + 5) > .82) { const cl = h(k + 2); poe(holofotes, tmp.x, tmp.y, tmp.z, 1, 1, 1, 0, .8 + cl * .2, .85, 1.1 - cl * .3, 3 - alto); }
     }
   }
+  // vegetação dos outros mundos: densidade, forma, tamanho e cor sorteados com o planeta
+  function planta(i, j, s0, nx, ny, nz, cp, perto) {
+    const S = M.S, lat = Math.abs(ny), hN = cp.v, seco = cp.u, cri = S.flora === 'cristal', sorte = hsh(i, j, s0, 3); if (hN <= .09 || cp.lago > -.03 || cp.rio < .07 || lat + hN * .1 > S.cap - .04) return;
+    const mancha = Utils.vn(nx * 61 + ny * 17 + 40, nz * 61 - ny * 23 + 9), dens = S.dens * (U ? .38 + 1.1 * mancha * mancha : .25 + .85 * mancha) * (cri ? .45 : 1 - sst(.45, .72, seco) * .9) * (1 - sst(.34, .5, hN)) * (S.flora === 'cogumelo' ? .6 : 1); if (sorte > dens) return;
+    const incl = inclinacao(nx, ny, nz); if (!cri && Math.max(sst(.07, .17, incl), sst(.36, .56, hN)) > .35 || incl > .2 || sst(.6, .72, hN + S.neve - incl * .9) > .3) return;
+    const h7 = hsh(i, j, s0, 7), v = hsh(i, j, s0, 8), e = (.75 + h7 * h7 * 1.7) * S.tam, a = e * S.alto * (.85 + .3 * hsh(i, j, s0, 9)), yaw = hsh(i, j, s0, 4) * 6.283, ch = M.cor(lat, seco), k = .66 + v * .3, d = .6 * e;
+    if (cri) { const q = S.cristal || S.pal[0], b = 1.15 + v * .7; return poe(cristais(), nx, ny, nz, e * .8, a, e * .8, yaw, q[0] * b, q[1] * b, q[2] * b, d); }
+    if (S.flora === 'cogumelo') { const q = v < .3 ? S.pal[2] : S.pal[1], b = 1.05 + v * .5; return poe(cogumelos(), nx, ny, nz, e, a, e, yaw, q[0] * b, q[1] * b, q[2] * b, d); }
+    if (S.flora === 'pinho' || S.flora === 'misto' && (lat > .45 || hN > .24 || v < .3)) poe(perto ? pinhos : pinhosL, nx, ny, nz, e, a, e, yaw, ch[0] * k, ch[1] * k, ch[2] * k, d); else poe(perto ? copas : copasL, nx, ny, nz, e, a, e, yaw, ch[0] * k * 1.1, ch[1] * k * 1.1, ch[2] * k * 1.1, d);
+  }
+  // formas de fora da Terra: feitas só quando um mundo precisa delas
+  let gCo = null, gCr = null; const extra = g => { if (U) g.m.layers.set(1); g.m.visible = ativo; g.m.position.copy(CEN); todas.push(g); return g; };
+  const cogumelos = () => gCo || (gCo = extra(malha(junta([[(() => { const g = new THREE.CylinderGeometry(.42, .7, 7.2, 7); g.translate(0, 3, 0); return g; })(), 0], [(() => { const g = new THREE.SphereGeometry(3.1, 11, 6, 0, 6.2832, 0, 1.75); g.scale(1, .72, 1); g.translate(0, 6.1, 0); return g; })(), 2], [(() => { const g = new THREE.CircleGeometry(3, 11); g.rotateX(Math.PI / 2); g.translate(0, 6.2, 0); return g; })(), 0]]), Math.round(MAXI * .5))));
+  const cristais = () => gCr || (gCr = extra(malha(junta([[0, 0, 0, 1], [.5, .3, .9, .62], [-.55, .4, 2.6, .5], [.35, -.55, 4.4, .72]].map(([x, z, r, k]) => { const g = new THREE.CylinderGeometry(.06, .75, 8.5, 5), p = g.attributes.position; for (let q = 0; q < p.count; q++) if (p.getY(q) > 4) p.setY(q, 4.25); g.scale(k, k, k); g.translate(0, 4.2 * k, 0); g.rotateZ(x * .55); g.rotateX(z * .5); g.rotateY(r); g.translate(x * 1.2, -.3, z * 1.2); return [g, 2]; })), Math.round(MAXI * .5))));
   function* gerar(cx, cy, cz) { // (cx,cy,cz): ponto da superfície (relativo ao centro da Terra) sob a câmera
     for (const g of todas) g.k = 0; feitos.clear();
     const eixos = [[0, 1, 2], [1, 2, 0], [2, 0, 1]], c = [cx, cy, cz], lim = R / Math.sqrt(3) - RAIO;
@@ -230,8 +254,9 @@ gl_FragColor=vec4(vC*d*pow(1.-min(vA,1.),1.7)*nz*.34*smoothstep(2.,30.,length(ca
         if (Math.abs(pa) < Math.abs(pb) || Math.abs(pa) < Math.abs(pc)) continue; // o ponto pertence a outra face
         const p = [0, 0, 0]; p[ia] = pa; p[ib] = pb; p[ic] = pc;
         const dx = p[0] - cx, dy = p[1] - cy, dz = p[2] - cz; if (dx * dx + dy * dy + dz * dz > RAIO * RAIO) continue; const pertoD = dx * dx + dy * dy + dz * dz < DET * DET;
-        const nx = p[0] / R, ny = p[1] / R, nz = p[2] / R, cp = Planetas.campoTerra(nx, ny, nz); if (cp.pista > .5) continue; // aeroporto: campo aberto
+        const nx = p[0] / R, ny = p[1] / R, nz = p[2] / R, cp = M.campo(nx, ny, nz); if (cp.pista > .5) continue; // aeroporto: campo aberto
         if (U && cp.cid > .12) { const bi = i >> 1, bj = j >> 1, kq = s0 + ',' + bi + ',' + bj; if (!feitos.has(kq)) { feitos.add(kq); quarteirao(ia, ib, ic, sg, bi, bj, s0); } if (cp.cid > .16) continue; }
+        if (!M.terra) { planta(i, j, s0, nx, ny, nz, cp, pertoD); continue; }
         if (U && s0 >= 0) { const hr = hsh(i, j, s0, 77); // sozinhos na paisagem: farol na beira do mar, torre de TV nos morros
           if (cp.v > .035 && cp.v < .085 && cp.lago < -.06 && cp.rio > .09 && hr < .012 && cp.cid < .1) { poe(farois, nx, ny, nz, 1.25, 1.25, 1.25, hr * 900, .75, .12, .1, 0); poe(feixes, nx, ny, nz, 1.25, 1.25, 1.25, 0, 1, .93, .75, 0); continue; }
           if (cp.v > .16 && cp.v < .5 && hr > .9985 && cp.lago < -.05 && cp.rio > .1) { const e = .8 + hsh(i, j, s0, 78) * .5; poe(torresTV, nx, ny, nz, e, e, e, hr * 9000, .7, .13, .1, 0); continue; } }
@@ -259,22 +284,24 @@ gl_FragColor=vec4(vC*d*pow(1.-min(vA,1.),1.7)*nz*.34*smoothstep(2.,30.,length(ca
   }
   const BUD = U ? 2.6 : 1.5; let prazo = 0, tarefa = null;
   let ativo = false;
-  // camPos: posição da câmera; cen: centro da Terra; raio: raio da Terra
-  function atualizar(camPos, cen, raio) {
-    R = raio; CEN = cen; mat.uniforms.uCen.value.copy(cen); matP.uniforms.uCen.value.copy(cen); if (U) { matL.uniforms.uCen.value.copy(cen); matF.uniforms.uCen.value.copy(cen); }
+  // camPos: câmera; cen e raio: do mundo c (Terra, ou outro mundo com plantas)
+  function atualizar(camPos, cen, raio, c) {
+    const novo = chao(c) || TERRA; if (novo !== M) { M = novo; centro.set(1e9, 0, 0); tarefa = null; for (const g of todas) { g.m.count = 0; g.k = 0; } for (const m of [mat, matP, matL, matF]) if (m) m.uniforms.uSol = M.sol; const p = M.S && M.S.pal; mat.uniforms.uTr.value.setRGB(...(p ? M.S.flora === 'cogumelo' ? mixC(p[10], p[7], .4) : mixC(p[6], p[2], .3) : [.24, .17, .11])); }
+    R = raio; CEN.copy(cen);
     cLocal.copy(camPos).sub(cen); const d = cLocal.length(), alt = d - R;
-    const on = alt < 2600;
+    const on = alt < 2600 && (M.terra || M.S.dens > 0);
     if (on !== ativo) { ativo = on; for (const g of todas) g.m.visible = on; if (!on) { centro.set(1e9, 0, 0); tarefa = null; } }
     if (!on) return;
+    for (const g of todas) g.m.position.copy(cen);
     cLocal.multiplyScalar(R / d); // ponto da superfície sob a câmera
     if (!tarefa && tmp.copy(cLocal).sub(centro).lengthSq() > (RAIO * .22) ** 2) { centro.copy(cLocal); for (const g of todas) g.k = 0; tarefa = gerar(cLocal.x, cLocal.y, cLocal.z); }
     if (tarefa) { prazo = performance.now() + BUD; if (tarefa.next().done) tarefa = null; }
   }
   // folhosas a menos de r da câmera (o: relativo ao centro da Terra), para as folhas soltas (vida.js)
-  function copasPerto(o, r) { const A = copas.m.instanceMatrix.array, C = copas.cor.array, l = []; for (let i = 0; i < copas.m.count && l.length < 160; i++) { const j = i * 16, x = A[j + 12] - CEN.x, y = A[j + 13] - CEN.y, z = A[j + 14] - CEN.z; if ((x - o.x) ** 2 + (y - o.y) ** 2 + (z - o.z) ** 2 < r * r) l.push({ x, y, z, e: Math.hypot(A[j], A[j + 1], A[j + 2]), r: C[i * 3], g: C[i * 3 + 1], b: C[i * 3 + 2] }); } return l; }
+  function copasPerto(o, r) { const A = copas.m.instanceMatrix.array, C = copas.cor.array, l = []; for (let i = 0; i < copas.m.count && l.length < 160; i++) { const j = i * 16, x = A[j + 12], y = A[j + 13], z = A[j + 14]; if ((x - o.x) ** 2 + (y - o.y) ** 2 + (z - o.z) ** 2 < r * r) l.push({ x, y, z, e: Math.hypot(A[j], A[j + 1], A[j + 2]), r: C[i * 3], g: C[i * 3 + 1], b: C[i * 3 + 2] }); } return l; }
   // há árvore, prédio ou torre a menos de r do ponto (direção unitária u, no chão)? Usado pelo pouso
   function obstaculo(u, r, Rt) {
-    const ax = u.x * Rt, ay = u.y * Rt, az = u.z * Rt; for (const g of todas) { if (g === pedras) continue; const A = g.m.instanceMatrix.array, caixa = g === predios; for (let i = 0; i < g.m.count; i++) { const j = i * 16, x = A[j + 12] - CEN.x, y = A[j + 13] - CEN.y, z = A[j + 14] - CEN.z, l = Rt / (Math.hypot(x, y, z) || 1), rr = r + (caixa ? Math.hypot(A[j], A[j + 1], A[j + 2]) * .7 : 0);
+    const ax = u.x * Rt, ay = u.y * Rt, az = u.z * Rt; if (!ativo) return false; for (const g of todas) { if (g === pedras) continue; const A = g.m.instanceMatrix.array, caixa = g === predios; for (let i = 0; i < g.m.count; i++) { const j = i * 16, x = A[j + 12], y = A[j + 13], z = A[j + 14], l = Rt / (Math.hypot(x, y, z) || 1), rr = r + (caixa ? Math.hypot(A[j], A[j + 1], A[j + 2]) * .7 : 0);
       if ((x * l - ax) ** 2 + (y * l - ay) ** 2 + (z * l - az) ** 2 < rr * rr) return true; } } return false; }
-  return { atualizar, obstaculo, copasPerto, sst, corChao, inclinacao, info: () => todas.map(g => g.k) };
+  return { atualizar, chao, obstaculo, copasPerto, sst, corChao, inclinacao, info: () => todas.map(g => g.k) };
 })();

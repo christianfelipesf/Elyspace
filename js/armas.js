@@ -188,7 +188,7 @@ vec4 mv=modelViewMatrix*vec4(p,1.);gl_Position=projectionMatrix*mv;float z=s*len
   }
   function queimar(b, r, q, cam) { // gigante atingido: sem anéis, com a atmosfera em brasa, que esfria em ~5 min
     if (b.morre) return;
-    if (!b.queimado) { b.queimado = true; for (const o of b.mesh.children) if (o.geometry && o.geometry.type === 'RingGeometry') o.visible = false; const U = b.mesh.material.uniforms; for (const k of ['uA', 'uB']) if (U[k] && U[k].value.isColor) U[k].value.multiplyScalar(.35).lerp(new THREE.Color(.12, .05, .03), .4); }
+    if (!b.queimado) { b.queimado = true; { const pa = b.mesh.material.uniforms.uPal; if (pa) for (const v of pa.value) v.multiplyScalar(.35).lerp(new THREE.Vector3(.12, .05, .03), .4); } for (const o of b.mesh.children) if (o.geometry && o.geometry.type === 'RingGeometry') o.visible = false; const U = b.mesh.material.uniforms; for (const k of ['uA', 'uB']) if (U[k] && U[k].value.isColor) U[k].value.multiplyScalar(.35).lerp(new THREE.Color(.12, .05, .03), .4); }
     const d = cam.position.distanceTo(b.pos); if (q > 300 || d > b.R * 700) { if (b.fx) limpar(b); return; }
     if (!b.fx) { b.sem = b.R % 37; b.fx = { g: new THREE.Group() }; scene.add(b.fx.g); }
     const g = b.fx.g; g.position.copy(b.pos); g.scale.setScalar(b.R);
@@ -222,7 +222,7 @@ vec4 mv=modelViewMatrix*vec4(p,1.);gl_Position=projectionMatrix*mv;float z=s*len
     if (r.tipo === 'sol') luz.esc = k;
     else if (r.tipo === 'mundoBN') r.obj.g.scale.multiplyScalar(k);
     else if (r.tipo === 'estrela') { r.mesh.scale.multiplyScalar(k); r.glow.scale.multiplyScalar(k); r.glow.material.opacity *= k; }
-    else if (r.tipo === 'lua') r.mesh.scale.setScalar(r.R * k);
+    else if (r.tipo === 'lua') r.mesh.scale.setScalar(k);
     else r.mesh.scale.set(k * (1 + w), k * (1 - w), k * (1 + w));
     const cs = r.tipo === 'terra' ? Espaco.brilhoTerra : r.tipo === 'planeta' && r.pl.casca;
     if (cs) { const U = cs.material.uniforms; if (!r.topo) r.topo = [U.uR.value, U.uTop.value]; cs.scale.setScalar(k); U.uR.value = r.topo[0] * k; U.uTop.value = r.topo[1] * k; }
@@ -230,7 +230,7 @@ vec4 mv=modelViewMatrix*vec4(p,1.);gl_Position=projectionMatrix*mv;float z=s*len
     if (r.tipo === 'planeta') r.pl.farol.visible = false;
     if (r.corpo) r.corpo.R = r.R * k; if (av.raio) av.raio(r, k);
   }
-  const uniDe = r => r.tipo === 'terra' ? r.mesh.material[0].uniforms : r.tipo === 'planeta' ? r.mesh.material.uniforms : null;
+  const uniDe = r => r.tipo === 'terra' ? r.mesh.material[0].uniforms : r.tipo === 'planeta' || r.tipo === 'lua' ? r.mesh.material.uniforms : null;
   const nav = { pos: V(), q: new THREE.Quaternion(), on: true };
   const asa = (x, y, z, o) => o.set(x, y, z).applyQuaternion(nav.q).add(nav.pos);
   function passo(dt, cam, nave, qn, on) {
@@ -284,7 +284,7 @@ vec4 mv=modelViewMatrix*vec4(p,1.);gl_Position=projectionMatrix*mv;float z=s*len
       }
       bocas(r, cam, a * (.85 + .15 * Math.sin(rel * 70)));
     } else for (const k of ['laser', 'laser2', 'boca', 'boca2']) tira(r, k);
-    const x = r.modo ? e - QUEDA : e - BOOM, topo = r.tipo === 'terra' ? 1 + Planetas.AMP / r.R * 1.05 : 1.004;
+    const x = r.modo ? e - QUEDA : e - BOOM, rl = r.mesh && r.mesh.userData && r.mesh.userData.rel, topo = r.tipo === 'terra' ? 1 + Planetas.AMP / r.R * 1.05 : rl && rl.S ? 1.004 + rl.S.A * .8 / r.R : 1.004;
     if (!r.luzS) r.luzS = V(0, 1, 0);
     // crosta rachando
     if (x < 0) { o = peca(r, 'rachas'); U = o.material.uniforms; o.scale.setScalar(topo * K * (1 + .036 * (1 - K))); U.uDir.value.copy(r.dir); U.uT.value = e; U.uF.value = r.modo ? clamp(e / QUEDA * 1.1, 0, 1) : clamp(e / BOOM, 0, 1); } else tira(r, 'rachas');
@@ -333,8 +333,8 @@ vec4 mv=modelViewMatrix*vec4(p,1.);gl_Position=projectionMatrix*mv;float z=s*len
   }
 
   // ---------- SEMENTE: um mundo novo ----------
-  const TIPOS = ['oceano', 'oceano', 'deserto', 'gelo', 'lava', 'gas'], TAMN = { oceano: [1800, 3600], deserto: [1100, 3000], lava: [1200, 3000], gelo: [2600, 5000], gas: [4500, 8000] }, MAXN = 6, FORMA = 13;
-  const CLIMA = { oceano: 'mundo oceânico', deserto: 'mundo desértico', lava: 'mundo de lava', gelo: 'gigante de gelo', gas: 'gigante de gás' };
+  const TIPOS = ['vivo', 'oceano', 'deserto', 'gelo', 'lava', 'vivo', 'gelo', 'deserto', 'oceano', 'vivo', 'gas'], TAMN = { vivo: [1800, 3600], oceano: [1800, 3600], deserto: [1100, 3000], lava: [1200, 3000], gelo: [2600, 5000], gas: [4500, 8000] }, MAXN = 6, FORMA = 13;
+  const CLIMA = { vivo: 'mundo vivo', oceano: 'mundo oceânico', deserto: 'mundo desértico', lava: 'mundo de lava', gelo: 'mundo de gelo', gas: 'gigante de gás' };
   const brotos = [], criados = []; // brotos: nascendo agora · criados: prontos (vão para o save)
   function nomear(h) { const A1 = ['Ve', 'Ka', 'No', 'Ze', 'Ari', 'Lu', 'Tor', 'Ela', 'Mi', 'Osi', 'Ny', 'Qua'], B1 = ['lo', 'ri', 'the', 'na', 'dor', 'xi', 'ma', 'ru'], C1 = ['ra', 'n', 'ria', 's', 'th', 'lia', 'x', 'mos']; for (let k = 0; k < 40; k++) { const n = A1[Math.floor(h(k * 3) * 12)] + B1[Math.floor(h(k * 3 + 1) * 8)] + C1[Math.floor(h(k * 3 + 2) * 8)]; if (!porNome[n]) return n; } return 'Mundo ' + (criados.length + 1); }
   // onde o mundo nasceria: nos destroços mais próximos ou, sem eles, no vazio à frente da nave. Devolve { pos, de } ou { nao: motivo }
