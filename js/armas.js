@@ -322,6 +322,10 @@ vec4 mv=modelViewMatrix*vec4(p,1.);gl_Position=projectionMatrix*mv;float z=s*len
     }
     return m;
   }
+  function chegada(p) { // segundos até a próxima onda de choque alcançar este ponto (Infinity: nenhuma a caminho)
+    let m = Infinity; for (const r of regs) { if (r.modo || r.passou) continue; const T = rel - r.t0 - BOOM * r.lento, d = p.distanceTo(r.pos), v = r.frente ? VF : r.R * 1.15 / r.lento; if (!r.frente && (T > 36 || d > r.R * 40)) continue; m = Math.min(m, Math.max(0, d - r.R) / v - T); }
+    return m;
+  }
   const guardar = () => regs.map(r => [r.id, r.modo ? 1 : 0, Math.round(Math.max(0, rel - r.t0)), +r.sem.toFixed(1), r.dir.toArray().map(n => +n.toFixed(2)), Math.round(r.d0), r.frente ? 1 : 0]);
   function carregar(lista) { // já aconteceu: sem som, sem clarão; restam os pedaços e as consequências
     for (const [id, modo, t, sem, dir, d0, frente] of Array.isArray(lista) ? lista : []) {
@@ -337,5 +341,5 @@ vec4 mv=modelViewMatrix*vec4(p,1.);gl_Position=projectionMatrix*mv;float z=s*len
   // luz que chega à nave: normal enquanto nenhuma estrela morreu; depois, conforme quem sobrou no céu
   const fatorLuz = A => A.fx ? clamp(A.pot, .15, ultra ? 4.5 : 3) : regs.some(r => r.astro) ? A.d < 1e8 ? clamp(A.pot * 25, .04, 1) : clamp(A.pot, .04, .12) : 1; // sem estrela por perto resta a luz das outras
   for (const a of Astros.lista) { const r = a.nome === 'Sol' ? rSol : porNome[a.nome + '*']; if (r) a.f = () => r.morre ? brilhoAstro(r, eDe(r, a.d)) : 1; }
-  return { alvos, regs, mirar, disparar, passo, aquecer, guardar, carregar, fatorLuz, luzDe, ligar: a => { av = a; }, de: id => porNome[id], get relogio() { return rel; }, BOOM, QUEDA };
+  return { alvos, regs, chegada, mirar, disparar, passo, aquecer, guardar, carregar, fatorLuz, luzDe, ligar: a => { av = a; }, de: id => porNome[id], get relogio() { return rel; }, BOOM, QUEDA };
 })();
