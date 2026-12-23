@@ -19,7 +19,7 @@ float cai(vec3 L,vec3 n,float k){float d2=dot(L,L);return k/(d2+k)*smoothstep(.0
 vec3 emite(vec3 p,vec3 n,float agua,vec3 on){vec3 s=vec3(0.),V=normalize(p);float pr=mix(.12,1.,smoothstep(3.8,7.,length(p-uNa))); // a própria nave: a nacele e o casco tampam quase toda a luz do jato
 for(int i=0;i<${N};i++){if(float(i)>=uEn)break;vec3 A=uEa[i].xyz,e=uEb[i]-A,L=A+e*clamp(dot(p-A,e)/max(dot(e,e),1e-5),0.,1.)-p;float k=uEa[i].w,f=cai(L,n,k)*pr;
  if(agua>.02)f=mix(f,f*.15+k/(dot(L,L)+k)*pow(max(dot(normalize(normalize(L)-V),on),0.),28.)*1.5,agua);s+=uEc[i]*f;} // na água: o brilho espelhado, partido pelas ondas
-for(int i=0;i<${M};i++){if(float(i)>=uEm)break;vec3 w=p-uAp[i].xyz,h=w-uAn[i].xyz*dot(w,uAn[i].xyz);s+=uAc[i]*cai(h*(uAp[i].w/max(length(h),1e-3))-w,n,uAn[i].w)*(1.-agua*.8);}
+for(int i=0;i<${M};i++){if(float(i)>=uEm)break;vec3 w=p-uAp[i].xyz,h=w-uAn[i].xyz*dot(w,uAn[i].xyz);vec3 L=h*(uAp[i].w/max(length(h),1e-3))-w;s+=uAc[i]*cai(L,n,uAn[i].w)*(1.-smoothstep(12.,65.,length(L)))*(1.-agua*.85);}
 return s;}
 `,
     testar(v) { const k = ligado; ligado = v; return () => { ligado = k; }; },
@@ -36,7 +36,7 @@ return s;}
         perto.sort((x, y) => x[0] - y[0]); let m = 0;
         for (const [, r] of perto.slice(0, M)) {
           a.copy(r.m.position).applyMatrix4(inv); b.set(0, 0, 1).transformDirection(r.m.matrixWorld).transformDirection(inv);
-          u.uAp.value[m].set(a.x, a.y, a.z, r.m.scale.x * (Config.anelRaio - 2)); u.uAn.value[m].set(b.x, b.y, b.z, 620 * exp * (r.m.material.transparent ? .5 : 1)); c.copy(r.m.material.color); u.uAc.value[m].set(c.r, c.g, c.b); m++;
+          u.uAp.value[m].set(a.x, a.y, a.z, r.m.scale.x * (Config.anelRaio - 2)); u.uAn.value[m].set(b.x, b.y, b.z, 70 * exp * (r.m.material.transparent ? .5 : 1)); c.copy(r.m.material.color); u.uAc.value[m].set(c.r, c.g, c.b); m++;
         }
         u.uEm.value = m;
       }

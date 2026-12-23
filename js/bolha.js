@@ -46,7 +46,7 @@ gl_FragColor=vec4(c*a+vec3(.72,.88,1.)*(hot*uNosA*.55+frente*uNosA*.35),1.);}`;
   const gMiolo = new THREE.SphereGeometry(.13, 10, 8);
   // chama do propulsor: cone com a base no bocal (z=0) e a ponta em +z (para trás da peça)
   const gChamaP = new THREE.ConeGeometry(.14, 1, 8, 1, true); gChamaP.translate(0, .5, 0); gChamaP.rotateX(Math.PI / 2);
-  const matPeca = (typeof Reflexo !== 'undefined' ? Reflexo.usar : m => m)(new THREE.MeshStandardMaterial({ color: 0x8d97a8, metalness: .85, roughness: .3 }), .6);
+  const matPeca = Reflexo.material('metal', 0x8d97a8, { envMapIntensity: .6, fog: true });
 
   // ---------- efeitos soltos no mundo ----------
   const ondas = Array.from({ length: 4 }, () => ({ sp: sprite(texAnel), t: 0, p: V(), d: V(), tam: 1, dur: .9 }));

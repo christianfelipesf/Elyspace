@@ -398,7 +398,7 @@ const Cosmos = (() => {
   // De longe aparecem como pontinhos piscando que andam no céu, como os de verdade.
   const satelites = [];
   const geoCorpoSat = new THREE.BoxGeometry(1.6, 1.6, 2.6), geoPainelSat = new THREE.BoxGeometry(3.4, .08, 1.5),
-    matCorpoSat = Reflexo.usar(new THREE.MeshStandardMaterial({ color: 0xd6c48a, metalness: .9, roughness: .35, fog: false, transparent: true })), matPainelSat = Reflexo.usar(new THREE.MeshStandardMaterial({ color: 0x2747a8, metalness: .75, roughness: .22, fog: false, transparent: true })); // folha dourada e células solares: brilham no Sol
+    matCorpoSat = Reflexo.material('ouro', 0xd6c48a, { transparent: true }), matPainelSat = Reflexo.material('solar', 0x2747a8, { transparent: true }); // folha dourada e células solares: brilham no Sol
   const texPisca = telaRadial('rgba(255,90,90,.95)'), texLuzBranca = telaRadial('rgba(235,245,255,.95)');
   const pontoLuz = (tex, s) => { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, fog: false, depthWrite: false, sizeAttenuation: false })); sp.scale.set(s, s, 1); return sp; };
   const NSAT = 22;
@@ -415,8 +415,8 @@ const Cosmos = (() => {
   // Estação espacial no tamanho certo: treliça de ~46 u com 8 asas solares, módulos habitáveis e radiadores
   // (parecida com a ISS, que tem 109 m: ~15 vezes o comprimento da nave). Telescópio espacial ao lado, em outra órbita.
   const estacao = new THREE.Group();
-  const mEst = (c, m, r) => Reflexo.usar(new THREE.MeshStandardMaterial({ color: c, metalness: m, roughness: r, fog: false, transparent: true }));
-  const matEst = [mEst(0xd8dce2, .35, .5), mEst(0x8a93a3, .85, .38), mEst(0x3b3f6e, .75, .2), mEst(0xf2f2f2, .1, .6)]; // módulos, treliça de metal, painéis solares (reflexo forte), radiadores
+  const mEst = (tipo, c) => Reflexo.material(tipo, c, { transparent: true });
+  const matEst = [mEst('branco', 0xd8dce2), mEst('metal', 0x8a93a3), mEst('solar', 0x3b3f6e), mEst('branco', 0xf2f2f2)]; // módulos, treliça de metal, painéis solares (reflexo forte), radiadores
   {
     const add = (geo, mat, x, y, z, rx, rz) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); if (rx) m.rotation.x = rx; if (rz) m.rotation.z = rz; estacao.add(m); return m; };
     add(new THREE.BoxGeometry(46, .9, .9), matEst[1], 0, 0, 0); // treliça principal
@@ -431,7 +431,7 @@ const Cosmos = (() => {
   grupo.add(estacao);
   const telescopio = new THREE.Group();
   {
-    const tubo = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.1, 5.2, 14), mEst(0xd0d4da)); tubo.rotation.z = Math.PI / 2;
+    const tubo = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.1, 5.2, 14), mEst('metal', 0xd0d4da)); tubo.rotation.z = Math.PI / 2;
     const pa = new THREE.Mesh(new THREE.BoxGeometry(.06, 6, 1.6), matEst[2]); pa.position.set(0, 0, 0);
     telescopio.add(tubo, pa, pontoLuz(texLuzBranca, .005)); grupo.add(telescopio);
   }
