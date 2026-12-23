@@ -12,6 +12,8 @@ const Aneis = (() => {
   const NOMES = ['NORMAL', 'DIFÍCIL', 'MUITO DIFÍCIL', 'EXTREMO', 'IMPOSSÍVEL'], PTS = [1, 3, 3, 5, 8]; // em uso: NORMAL e DIFÍCIL (só o Sol)
   // ultra: o anel grava alfa negativo na imagem; é a marca para a água (traco.js) não refletir o marcador
   const marca = m => { if (Cena.ultra && !Cena.coarse) { m.blending = THREE.CustomBlending; m.blendSrc = m.transparent ? THREE.SrcAlphaFactor : THREE.OneFactor; m.blendDst = m.transparent ? THREE.OneMinusSrcAlphaFactor : THREE.ZeroFactor; m.blendSrcAlpha = THREE.OneFactor; m.blendDstAlpha = THREE.ZeroFactor; m.blendEquationAlpha = THREE.ReverseSubtractEquation; m.color.multiplyScalar(1.3); /* luz própria: passa de 1 e ganha halo */ } return m; };
+  // a marca só vale na imagem intermediária. Quando o Ultra desenha direto na tela (efeitos desligados por falta de força), ela furava a tela: anel preto
+  const semMarca = (r, cena, cam, geo, m) => { if (m.blending !== THREE.CustomBlending) return; const tela = r.getRenderTarget() === null; m.blendEquationAlpha = tela ? THREE.AddEquation : THREE.ReverseSubtractEquation; m.blendSrcAlpha = tela ? THREE.ZeroFactor : THREE.OneFactor; m.blendDstAlpha = tela ? THREE.OneFactor : THREE.ZeroFactor; };
   const matsDe = c => [marca(new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: .5, fog: false })), marca(new THREE.MeshBasicMaterial({ color: c, fog: false }))];
   const mats = CORES.map(matsDe);
   const corNova = c => { CORES.push(c); CSS.push('#' + c.toString(16).padStart(6, '0')); mats.push(matsDe(c)); return CORES.length - 1; }; // cor de sistema distante (índice em CORES/CSS/mats)
@@ -71,7 +73,7 @@ const Aneis = (() => {
   // cria o anel com os vetores de trabalho (pf, nd, side, up2). Nasce crescendo (atraso em ms permite aparecer em sequência).
   // facil: anel de recuperação, um pouco maior e sem as pegadinhas do mundo (só a cor da dificuldade)
   function emitir(c, pf0, atraso, facil) {
-    const m = new THREE.Mesh(geo, mats[pf0.ci][0]), esc = pf0.esc * api.fac * (facil ? 1.25 : 1), f = facil ? 0 : 1;
+    const m = new THREE.Mesh(geo, mats[pf0.ci][0]), esc = pf0.esc * api.fac * (facil ? 1.25 : 1), f = facil ? 0 : 1; m.onBeforeRender = semMarca;
     const uref = c ? pf.clone().sub(c.mesh.position).normalize() : new THREE.Vector3(0, 1, 0); // "para cima" local (radial do mundo)
     const sdv = new THREE.Vector3().crossVectors(dirN, uref); if (sdv.lengthSq() < 1e-4) sdv.copy(side); sdv.normalize();
     const upv = new THREE.Vector3().crossVectors(sdv, dirN).normalize();

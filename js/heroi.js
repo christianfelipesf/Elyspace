@@ -197,6 +197,10 @@ if(uQn>.001){float ax=abs(vNv.x),bo=exp(-max(vNv.z+.8-ax*.32,0.)*4.5)*smoothstep
   function soltaGas(p, dir) { const u = puffs[puffI = (puffI + 1) % puffs.length]; u.sp.position.copy(p).addScaledVector(dir, .04); u.v.copy(dir).multiplyScalar(5 + Math.random() * 2); u.vida = .32; u.sp.visible = true; }
   // ---- plasma de reentrada: bainha justa em volta do casco (com a onda de choque um pouco à frente do nariz) + esteira curta
   const gSph = new THREE.SphereGeometry(1, 28, 18); gSph.rotateX(Math.PI / 2);
+  // logo da ABSOCORP: marca discreta nos dois lados da fuselagem, acima da raiz da asa. O pedaço acompanha a curva do casco
+  { const raioEm = z => { const y = .15 - z; for (let i = 1; i < pf.length; i++) if (pf[i].y >= y) { const a = pf[i - 1], b = pf[i]; return a.x + (b.x - a.x) * (y - a.y) / (b.y - a.y || 1); } return .4; };
+    const m = std(0xc4d0ea, .2, .7, { map: Absocorp.marca(), transparent: true, opacity: .3, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), LZ = .5, LA = LZ / 1.58 / .47, Z = .3, A = .62; // comprimento, arco (rad), centro ao longo do casco e elevação
+    for (const s of [1, -1]) { const G = new THREE.PlaneGeometry(1, 1, 10, 8), p = G.attributes.position; for (let i = 0; i < p.count; i++) { const z = Z - s * p.getX(i) * LZ, a = A + p.getY(i) * LA, r = raioEm(z) + .006; p.setXYZ(i, s * Math.cos(a) * r, Math.sin(a) * r, z); } G.computeVertexNormals(); g.add(new THREE.Mesh(G, m)); } }
   const bainha = volume(gSph, fogoMat(1, 0xffb468, 0xff3c0c, 1.5, 0, 4.2), 0, 0, -.2, .8, .66, 2.9);
   const esteira = volume(gChama, fogoMat(0, 0xffb050, 0x8a1604, 1.2, 0, 9.1), 0, 0, 1.5, .62, .62, 1);
   bainha.visible = esteira.visible = false; g.add(bainha, esteira);

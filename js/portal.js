@@ -140,6 +140,6 @@ gl_FragColor=vec4(c*uA,1.);}` })); tubo.frustumCulled = false; tubo.visible = fa
   return {
     A, B, tunel, foto, COMP, RT,
     atualizar(dt, t) { A.atualizar(dt, t); B.atualizar(dt, t); boca.atualizar(dt, t); },
-    cinema(on, txt) { document.body.classList.toggle('cena', !!on); if (txt !== undefined) titulo.textContent = txt; },
+    cinema(on, txt) { document.body.classList.toggle('cena', !!on); if (txt !== undefined) titulo.textContent = Mapa.txt(txt); },
   };
 })();
