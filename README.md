@@ -394,6 +394,16 @@ A hipervelocidade agora é justificada por um **motor de dobra** (bolha de Alcub
 - Em dobra: anel cheio girando e pulsando, velocidade no meio (fração de c ou ×luz), rótulo EM DOBRA / SAINDO DA DOBRA, e riscos de luz nas bordas da tela que ficam mais fortes quanto mais rápido. Se o poço gravitacional de um mundo segura a nave, o anel fica âmbar e avisa: APONTE PARA FORA.
 - Correção: perto de planetas a curva até onde você olha brigava com a gravidade (que endireita as asas) e nunca terminava, então a carga da dobra ficava travada até soltar e apertar de novo. Agora a curva mira só a direção e conta como pronta quando o nariz aponta para lá.
 
+## Armas (tecla 3)
+
+Perto de um planeta, lua ou estrela, **3** abre a roda de armas (no celular, o botão ✺; no controle, ARMAS na roda de ações). Código em `js/armas.js`.
+
+- **Laser**: dois feixes saem dos canhões embaixo das asas e se juntam no corpo, que racha e explode: clarão, bola de fogo volumétrica, onda de choque (empurra a nave) e pedaços quentes que esfriam e ficam flutuando.
+- **Esfera**: voa piscando cada vez mais rápido e afunda no corpo, que cai para dentro de si em ~15 s (a curva é a da queda livre) até sumir num ponto negro.
+- **Consequências**: sem a estrela, a luz acaba à velocidade da luz (a Terra ainda vê o Sol por ~8 min), os planetas dela saem em linha reta e a Terra congela em ~5 min. Sem o planeta, as luas se soltam. Explodir a Terra leva junto a estação e os satélites.
+- Fica tudo na partida salva (`armas`); *Novo jogo* traz tudo de volta. Sem a Terra, o recomeço é perto de outro mundo; sem mundo nenhum, ao lado da ABSOCORP.
+- Buracos negros, pulsar, quasar, nebulosas e cinturões não são alvos.
+
 ## Roda de ações e portal cinematográfico (tecla 1)
 
 **1** abre a **roda de ações** no centro da tela (o voo continua). Por enquanto ela tem uma ação só, o **Portal**; a viagem

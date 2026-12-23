@@ -163,6 +163,7 @@ const Bots = (() => {
   function atualizar(dt, t, pp) {
     if (!C || dt <= 0) return;
     for (const b of bots) {
+      if (b.fora) continue;
       const c = b.alvo; let up = Yup;
       if (b.estado === 'viajar') {
         tmp.copy(c.mesh.position).sub(b.pos); const dist = tmp.length(), alt = dist - c.R; tmp.multiplyScalar(1 / dist);
@@ -245,5 +246,12 @@ const Bots = (() => {
     if (max && l.length > max) { const iv = l.findIndex(e => e.n === 'VOCÊ'); const topo = l.slice(0, max - 1); l = iv < max - 1 ? l.slice(0, max) : topo.concat(l[iv]); }
     return l.map((e, i) => '<div style="color:' + e.c + '">' + (i + 1) + '. ' + e.n + ' <b>' + e.p + '</b> <small style="opacity:.8' + (e.cz ? ';color:#8b9099' : '') + '">' + (e.tc ? '<span style="color:' + e.tc + '">●</span> ' : '') + e.w + '</small></div>').join('');
   }
-  return { iniciar, atualizar, placar, bots };
+  // um mundo deixou de existir (armas.js): quem estava lá, ou a caminho, escolhe outro; sem mundo nenhum, vai embora
+  function semMundo(c) {
+    const i = C.corpos.indexOf(c); if (i >= 0) C.corpos.splice(i, 1);
+    for (const b of bots) { if (b.prox === c) b.prox = null; if (b.alvo !== c) continue; const novo = C.corpos.length ? escolher(b) || C.corpos[0] : null;
+      if (!novo) { b.fora = true; for (const o of [b.mesh, b.glow, b.anel, b.rastro]) o.visible = false; b.lab.style.display = 'none'; continue; }
+      b.alvo = novo; b.estado = 'viajar'; b.vel = 4000; b.saltoT = 1.2; b.carga = -1; b.anel.visible = false; tmp.copy(novo.mesh.position).sub(b.pos).normalize(); b.nose.copy(tmp); }
+  }
+  return { iniciar, atualizar, placar, bots, semMundo };
 })();

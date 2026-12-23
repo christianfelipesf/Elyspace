@@ -586,11 +586,11 @@ float ris=sin(az*2.6+el*5.2+.6),fx=smoothstep(.93,1.,ris)*.05+smoothstep(.975,1.
     qInv.copy(st.cabQ).conjugate(); sunL.copy(vt2).applyQuaternion(qInv);
     const az = Math.atan2(sunL.x, -sunL.z), el = Math.asin(U.clamp(sunL.y, -1, 1)), cosA = vt3.set(0, 0, -1).applyQuaternion(cam.quaternion).dot(sunL);
     let alvoG = 0;
-    if (!oculto && Math.abs(az) < 1.396) { alvoG = U.suave(.34, .985, cosA) * U.clamp(1.25 - dSol / 1.4e6, .4, 1) * (st.dia > 0 || st.noEspaco ? 1 : .6); glareX = az / 1.396; glareY = el / .8727 + .08; }
+    if (!oculto && Math.abs(az) < 1.396) { alvoG = U.suave(.34, .985, cosA) * U.clamp(1.25 - dSol / 1.4e6, .4, 1) * (st.dia > 0 || st.noEspaco ? 1 : .6); glareX = az / 1.396; glareY = el / .8727 + .08; } alvoG *= Espaco.luz.k;
     const kPt = st.portal || 0; alvoG *= 1 - kPt;
     glare += (alvoG - glare) * Math.min(1, 6 * dt);
     const dd = U.clamp(st.dia, 0, 1), poente = Math.max(0, 1 - Math.abs(dd - .3) / .22), ceu = st.noEspaco ? 0 : dd;
-    luzSol.target.position.set(0, -.2, -.1); luzSol.position.copy(sunL).multiplyScalar(4).add(luzSol.target.position); luzSol.intensity = oculto ? .02 : (st.noEspaco ? 1.35 : .1 + 1.25 * dd) * (1 - .7 * U.clamp(st.chuva, 0, 1));
+    luzSol.target.position.set(0, -.2, -.1); luzSol.position.copy(sunL).multiplyScalar(4).add(luzSol.target.position); luzSol.intensity = oculto ? .02 : (st.noEspaco ? 1.35 : .1 + 1.25 * dd) * (1 - .7 * U.clamp(st.chuva, 0, 1)); luzSol.intensity = luzSol.intensity * (.03 + .97 * Espaco.luz.k) + Math.min(2.2, Espaco.luz.cla * 1.4);
     luzSol.color.setHex(0xfff0dc).lerp(cAmbPoente, st.noEspaco ? 0 : poente * .6);
     vt3.set(0, 1, 0); if (st.perto) vt3.copy(st.radial).applyQuaternion(qInv); luzCeu.position.copy(vt3); // o céu ilumina por cima; o chão devolve um pouco por baixo
     luzCeu.color.copy(cAmbNoite).lerp(cAmbDia, U.suave(.05, .7, ceu)).lerp(cAmbPoente, st.noEspaco ? 0 : poente * .5);

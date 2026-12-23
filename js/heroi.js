@@ -118,6 +118,7 @@ void main(){
     sh.fragmentShader = 'uniform float uQn;varying vec3 vNv;\n' + sh.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
 if(uQn>.001){float ax=abs(vNv.x),bo=exp(-max(vNv.z+.8-ax*.32,0.)*4.5)*smoothstep(.3,.6,ax),na=smoothstep(-.1,-1.7,vNv.z)*(1.-smoothstep(.3,.6,ax)),q=uQn*(max(bo,na)+.07);totalEmissiveRadiance+=vec3(q*1.1,q*q*.5,q*q*q*.22);}`); };
     mt.customProgramCacheKey = () => 'calor'; }
+  const canhoes = [];
   for (const s of [1, -1]) {
     const lado = new THREE.Group(); lado.scale.x = s; lado.rotation.z = -s * .035; g.add(lado);
     // ASA: tudo dentro de "asa" (chapa, bordo de ataque, ailerons, luzes), que gira em torno da raiz traseira
@@ -128,6 +129,11 @@ if(uQn>.001){float ax=abs(vNv.x),bo=exp(-max(vNv.z+.8-ax*.32,0.)*4.5)*smoothstep
     asa.add(new THREE.Mesh(ag, matAsa));
     const fil = new THREE.Mesh(new THREE.BoxGeometry(3.26, .03, .05), metal); fil.rotation.y = -.312; fil.position.set(1.85, -.02, -.2); corpo.add(fil); // bordo de ataque: chapa de metal
     const faixa = new THREE.Mesh(new THREE.BoxGeometry(1.5, .012, .16), painel); faixa.rotation.y = -.3; faixa.position.set(1.6, -.05, .55); corpo.add(faixa);
+    // CANHÃO LASER embaixo da asa (tecla 3): anda com ela, mas aponta sempre para a frente
+    const can = new THREE.Group(); can.position.set(1.75, -.12, .1); corpo.add(can);
+    const tubo = new THREE.Mesh(new THREE.CylinderGeometry(.032, .05, .95, 12).rotateX(-Math.PI / 2), metal); tubo.position.z = -.42; can.add(tubo);
+    const berco = new THREE.Mesh(new THREE.BoxGeometry(.11, .12, .42), escuro); berco.position.set(0, .03, .02); can.add(berco);
+    const boca = new THREE.Object3D(); boca.position.z = -.9; can.add(boca); canhoes.push({ can, boca });
     // superfícies móveis no bordo de fuga: aileron (externo) e flap (interno), dobradiça na frente de cada uma
     const sup = (x0, x1) => {
       const ax = new THREE.Group(), a0 = new THREE.Vector2(.3, 1.3), a1 = new THREE.Vector2(2.35, 1.6), k0 = (x0 - a0.x) / (a1.x - a0.x), k1 = (x1 - a0.x) / (a1.x - a0.x);
@@ -246,6 +252,7 @@ if(uQn>.001){float ax=abs(vNv.x),bo=exp(-max(vNv.z+.8-ax*.32,0.)*4.5)*smoothstep
       const vAlvo = st ? st.vac : 0; vac += Utils.clamp(vAlvo - vac, -dt / 1.5, dt / 1.5);
       const vs = vac * vac * (3 - 2 * vac), ar = 1 - vs;
       const yaw = st ? st.yaw : 0, pit = st ? st.pitch : 0, inc = st ? st.bank : 0;
+      for (const c of canhoes) c.can.rotation.y = VARRE * vs;
       for (const a of asas) {
         a.asa.rotation.y = -VARRE * vs; // no vácuo a asa varre para trás (no próprio plano, longe do casco); no ar ela abre
         const rol = Utils.clamp(-inc * 1.1 + yaw * .25, -.6, .6) * a.s, prof = Utils.clamp(pit * .3, -.45, .45);
@@ -301,6 +308,7 @@ if(uQn>.001){float ax=abs(vNv.x),bo=exp(-max(vNv.z+.8-ax*.32,0.)*4.5)*smoothstep
       if (st && st.corP) { refl.color.copy(st.corP); refl.intensity += ((jogo ? st.kP : 0) - refl.intensity) * .1; refl.position.copy(eu.position).addScaledVector(st.upP, -10); refl.target.position.copy(eu.position); } else refl.intensity = 0;
     },
     grupo: g,
+    boca(k, out) { const b = canhoes[k].boca; b.updateWorldMatrix(true, false); return out.setFromMatrixPosition(b.matrixWorld); }, // de onde sai o laser
     // luzes que a nave emite neste quadro: por(A, B, cor, força) — usado pela Emissão (ultra)
     emissores(por) {
       if (!g.visible) return; const tr = .9 + .1 * Math.sin(tAnt * 41) * Math.sin(tAnt * 17); // o fogo tremula, e a luz dele também

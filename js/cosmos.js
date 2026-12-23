@@ -244,7 +244,7 @@ const Cosmos = (() => {
   EB.multiplyScalar(Math.cos(.2)).addScaledVector(Espaco.EIXO, Math.sin(.2)).addScaledVector(EA, -EB.dot(EA)).normalize();
   const EN = new THREE.Vector3().crossVectors(EA, EB).normalize(), SOL_L = EA.clone().multiplyScalar(UA); // Sol no referencial local
   const qPlano = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(EA, EN, new THREE.Vector3().crossVectors(EA, EN))); // local do plano: x=EA, y=EN, z=EA×EN (±EB: base destra, senão o quatérnion sai torto)
-  const _hl = new THREE.Vector3(), ZERO = new THREE.Vector3();
+  const _hl = new THREE.Vector3(), _hl2 = new THREE.Vector3(), ZERO = new THREE.Vector3();
   function orbitaLocal(r, ang, inc, centro, out) { // ponto da órbita circular (ang=0: lado oposto ao Sol), em coordenadas locais
     const c = Math.cos(ang), sn = Math.sin(ang);
     return out.copy(centro).addScaledVector(EA, -c * r).addScaledVector(EB, sn * r).addScaledVector(EN, sn * r * Math.sin(inc));
@@ -435,11 +435,14 @@ const Cosmos = (() => {
     const pa = new THREE.Mesh(new THREE.BoxGeometry(.06, 6, 1.6), matEst[2]); pa.position.set(0, 0, 0);
     telescopio.add(tubo, pa, pontoLuz(texLuzBranca, .005)); grupo.add(telescopio);
   }
+  let soltos = null; // a Terra sumiu: 1 (colapso) satélites e estação seguem em linha reta; 2 (explosão) foram junto com ela
+  const semTerra = (modo, t) => { soltos = { modo, t }; };
   const estOrb = { r: 3480, eixo: new THREE.Vector3(.35, 1, .1).normalize(), ang: 2.1, vel: .038 };
   const telOrb = { r: 3620, eixo: new THREE.Vector3(-.2, 1, .25).normalize(), ang: 4.4, vel: .034 };
   const _orbA = new THREE.Vector3(), _orbB = new THREE.Vector3();
   function posOrbita(o, out) { // ponto na órbita circular inclinada (eixo = normal do plano) ao redor da Terra
     _orbA.set(1, 0, 0).addScaledVector(o.eixo, -o.eixo.x).normalize(); _orbB.crossVectors(o.eixo, _orbA);
+    if (soltos) { if (o.solta === undefined) o.solta = o.ang - o.vel * soltos.t; const a = o.solta, k = o.ang - a; return out.copy(CENTRO).addScaledVector(_orbA, (Math.cos(a) - k * Math.sin(a)) * o.r).addScaledVector(_orbB, (Math.sin(a) + k * Math.cos(a)) * o.r); }
     return out.copy(CENTRO).addScaledVector(_orbA, Math.cos(o.ang) * o.r).addScaledVector(_orbB, Math.sin(o.ang) * o.r);
   }
 
@@ -617,11 +620,13 @@ const Cosmos = (() => {
       }
       for (const pl of sys.planetas) {
         pl._p0.copy(pl.mesh.position);
-        pl.ang += pl.vel * dt;
+        pl.ang += pl.vel * dt; const st = pl.solta, tg = st === undefined ? 0 : pl.ang - st; // solta: o ângulo em que perdeu a estrela; dali em diante segue reto pela tangente
         if (sys === sysLocal) { // em volta do Sol (ou da Terra, a Lua), girando junto com o céu enquanto você está na Terra
           orbitaLocal(pl.orbR, pl.ang, pl.inc, pl.emTerra ? ZERO : SOL_L, _hl);
+          if (st !== undefined) { const c0 = pl.emTerra ? ZERO : SOL_L; orbitaLocal(pl.orbR, st, pl.inc, c0, _hl); orbitaLocal(pl.orbR, st + Math.PI / 2, pl.inc, ZERO, _hl2); _hl.addScaledVector(_hl2, tg); }
           paraMundo(_hl, pl.mesh.position);
-        } else pl.mesh.position.set(sys.pos.x + Math.cos(pl.ang) * pl.orbR, sys.pos.y + (pl.yOff || 0), sys.pos.z + Math.sin(pl.ang) * pl.orbR);
+        } else if (st !== undefined) pl.mesh.position.set(sys.pos.x + (Math.cos(st) - tg * Math.sin(st)) * pl.orbR, sys.pos.y + (pl.yOff || 0), sys.pos.z + (Math.sin(st) + tg * Math.cos(st)) * pl.orbR);
+        else pl.mesh.position.set(sys.pos.x + Math.cos(pl.ang) * pl.orbR, sys.pos.y + (pl.yOff || 0), sys.pos.z + Math.sin(pl.ang) * pl.orbR);
         if (dt > 0) pl.v.copy(pl.mesh.position).sub(pl._p0).multiplyScalar(1 / dt);
         pl.farol.position.copy(pl.mesh.position);
         // o céu de dia esconde os astros DISTANTES; o mundo em que você está chegando nunca some (ele "piscava" e
@@ -640,7 +645,7 @@ const Cosmos = (() => {
         }
         for (const lu of pl.luas) { // luas: órbita no equador do planeta (no Urano deitado, na vertical)
           lu.ang += lu.vel * dt;
-          const c = Math.cos(lu.ang) * lu.dist, sn = Math.sin(lu.ang) * lu.dist, ci = Math.cos(lu.inclina), si = Math.sin(lu.inclina);
+          const ls = lu.solta, lt = ls === undefined ? 0 : lu.ang - ls, c = (ls === undefined ? Math.cos(lu.ang) : Math.cos(ls) - lt * Math.sin(ls)) * lu.dist, sn = (ls === undefined ? Math.sin(lu.ang) : Math.sin(ls) + lt * Math.cos(ls)) * lu.dist, ci = Math.cos(lu.inclina), si = Math.sin(lu.inclina);
           lu.mesh.position.set(pl.mesh.position.x + c * ci, pl.mesh.position.y + c * si, pl.mesh.position.z + sn);
           lu.mesh.material.opacity = visP;
           lu.mesh.visible = visP > .02;
@@ -649,7 +654,7 @@ const Cosmos = (() => {
     }
     for (const c of campos) atualizarCampo(c, s.camPos, vis);
     // Satélites e estação: órbitas inclinadas em volta da Terra, luz piscando (de longe, um pontinho que anda no céu).
-    const sv = vis > .02;
+    const sv = vis > .02 && !(soltos && soltos.modo === 2);
     matCorpoSat.opacity = matPainelSat.opacity = vis;
     for (const st of satelites) {
       st.ang += st.vel * dt;
@@ -734,5 +739,5 @@ const Cosmos = (() => {
   // céu de fundo preso à câmera NO QUADRO em que se desenha: em dobra a nave anda mais que o raio do céu por quadro
   const ceuNaCamara = p => ceuProfundo.position.copy(p);
   const espacoK = () => { let m = 0; for (const s of sistemas) m = Math.max(m, s.k || 0); return 1 - m; }; // 1 entre sistemas, 0 dentro de um
-  return { espacoK, ceuNaCamara, estacao, campos, sol, ciclar, destinos, fixar: d => (fixo = d), alvoAtual: escolherAlvo, fixoAtual: () => fixo, atualizar, contagem, sistemas, visAlvo, pontuar, velAproximacao, CENTRO, corpoProximo, aquecimento };
+  return { semTerra, get estacaoViva() { return !(soltos && soltos.modo === 2); }, espacoK, ceuNaCamara, estacao, campos, sol, ciclar, destinos, fixar: d => (fixo = d), alvoAtual: escolherAlvo, fixoAtual: () => fixo, atualizar, contagem, sistemas, visAlvo, pontuar, velAproximacao, CENTRO, corpoProximo, aquecimento };
 })();
