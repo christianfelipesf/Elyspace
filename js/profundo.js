@@ -253,15 +253,17 @@ float dif=max(dot(normalize(vW),uD),0.);gl_FragColor=vec4(c*(.2+uG*pow(dif,.85)*
   // gravidade do buraco negro: a = 900·(Rh/d)² u/s² (a 3 Rh: 100, mais forte que o propulsor); out em u/s²
   function forca(p, out) {
     out.set(0, 0, 0);
-    for (const o of objs) {
-      if (o.tipo !== 'buraco') continue;
+    for (const o of buracos) {
       _a.copy(o.pos).sub(p); const d = _a.length(); if (d > o.Rh * 40) continue;
       out.addScaledVector(_a, 900 * (o.Rh / d) * (o.Rh / d) / d);
     }
     return out;
   }
+  // buracos negros deixados pela esfera (armas.js): só puxam, engolem e acionam a proteção; quem desenha é armas.js
+  const buracos = objs.filter(o => o.Rh);
+  const abrir = o => { buracos.push(o); };
   const poco = p => { for (const o of objs) if (o.poco && o.pos.distanceToSquared(p) < o.poco * o.poco) return o; return null; };
-  const engolido = p => { for (const o of objs) if (o.Rh && o.pos.distanceTo(p) < o.Rh * 1.1) return o; return null; };
+  const engolido = p => { for (const o of buracos) if (o.pos.distanceTo(p) < o.Rh * 1.1) return o; return null; };
   function tempoK(p) { // dilatação: perto do buraco negro o relógio do jogo corre mais devagar (você ganha tempo)
     for (const o of objs) if (o.Rh) { const d = o.pos.distanceTo(p); if (d < o.Rh * 9) return Math.max(.2, Math.sqrt(Math.max(0, 1 - o.Rh / d)) * .8 + .2 * (d / (o.Rh * 9))); }
     return 1;
@@ -270,19 +272,20 @@ float dif=max(dot(normalize(vW),uD),0.);gl_FragColor=vec4(c*(.2+uG*pow(dif,.85)*
   // mergulha em segundos, mas nunca o atravessa num quadro só; saindo dele, a bolha acelera livre
   function limite(p, nose) {
     let m = Infinity;
-    for (const o of objs) if (o.Rh) { _a.copy(o.pos).sub(p); const d = _a.length(); if (d > o.Rh * 60) continue; const k = _a.dot(nose) / d; if (k > .05) m = Math.min(m, Math.max(240, (d - o.Rh * 1.05) * 2.5 / k)); }
+    for (const o of buracos) { _a.copy(o.pos).sub(p); const d = _a.length(); if (d > o.Rh * 60) continue; const k = _a.dot(nose) / d; if (k > .05) m = Math.min(m, Math.max(240, (d - o.Rh * 1.05) * 2.5 / k)); }
     return m;
   }
   // zonas de perigo (para o escudo de dobra): buraco negro, feixe do pulsar e jatos do quasar; k de 0 (longe) a 1 (no centro)
   const _per = { k: 0, nome: '' };
   function perigo(p) {
     _per.k = 0; _per.nome = '';
+    for (const o of buracos) { const k = 1 - (o.pos.distanceTo(p) - o.Rh) / (o.Rh * 13); if (k > _per.k) { _per.k = Math.min(1, k); _per.nome = o.nome; _per.pos = o.pos; } }
     for (const o of objs) {
       const d = o.pos.distanceTo(p); let k = 0;
-      if (o.Rh) k = 1 - (d - o.Rh) / (o.Rh * 13); else if (o.tipo === 'pulsar') k = 1 - d / (o.LB * 1.2); else if (o.tipo === 'quasar') k = 1 - d / (o.R * 40);
+      if (o.tipo === 'pulsar') k = 1 - d / (o.LB * 1.2); else if (o.tipo === 'quasar') k = 1 - d / (o.R * 40);
       if (k > _per.k) { _per.k = Math.min(1, k); _per.nome = o.nome; _per.pos = o.pos; }
     }
     return _per;
   }
-  return { perigo, limite, objetos: objs, porNome: nome2, atualizar, forca, poco, engolido, tempoK, estado, L };
+  return { abrir, buracos, perigo, limite, objetos: objs, porNome: nome2, atualizar, forca, poco, engolido, tempoK, estado, L };
 })();

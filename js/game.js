@@ -379,11 +379,11 @@ const Jogo = (() => {
   // PARTIDA SALVA: posição relativa ao mundo mais próximo (os planetas andam), anéis, tempo e se estava pousada
   function guardarPartida() {
     if (!started || cena || Debug.testando) return; const P = Pprev || terra, c = P.mesh.position;
-    Menu.salvar({ corpo: P.nome, r: [pos.x - c.x, pos.y - c.y, pos.z - c.z], q: q.toArray(), speed: Math.min(speed, Config.velMax), count, timer: Math.max(15, timer), combo, chao: Pouso.solo, agua: Pouso.e.agua, vis: [...visitados], mapa: Mapa.guardar(), armas: Armas.guardar(), rot: P.nome });
+    Menu.salvar({ corpo: P.nome, r: [pos.x - c.x, pos.y - c.y, pos.z - c.z], q: q.toArray(), speed: Math.min(speed, Config.velMax), count, timer: Math.max(15, timer), combo, chao: Pouso.solo, agua: Pouso.e.agua, vis: [...visitados], mapa: Mapa.guardar(), armas: Armas.guardar(), mundos: Armas.guardarNovos(), rot: P.nome });
   }
   setInterval(() => { if (!pausadoMenu && !document.hidden) guardarPartida(); }, 6000); addEventListener('pagehide', guardarPartida);
   function carregarPartida(p) {
-    Armas.carregar(p.armas);
+    Armas.carregarNovos(p.mundos); Armas.carregar(p.armas);
     const P = corpos.find(c => c.nome === p.corpo && c.ativo !== false); if (!P && !(p.armas && p.armas.length)) return false;
     if (P) {
         pos.fromArray(p.r).add(P.mesh.position); q.fromArray(p.q).normalize(); nose.set(0, 0, -1).applyQuaternion(q); radial.copy(pos).sub(P.mesh.position).normalize(); }
@@ -843,10 +843,15 @@ const Jogo = (() => {
   function abrirArmas() {
     if (!started || cena || freio || pausadoMenu || Intro.ativa()) return;
     const r = !hiper && !Pouso.noChao && Armas.mirar(pos, dirMira()), nome = r ? r.nome : '', off = hiper ? 'saia da dobra' : Pouso.noChao ? 'decole primeiro' : 'chegue perto de um corpo';
-    Armas.aquecer(ren, cam); keys3 = true; rodaArmas = true;
+    const tn = hiper || Pouso.noChao ? null : Armas.terreno(pos, dirMira()); Armas.aquecer(ren, cam); keys3 = true; rodaArmas = true;
     const it = (n, icone, cor, txt, modo) => ({ nome: n, icone, cor, destino: nome, ok: !!r, dica: txt, sub: r ? txt : off, acao: () => atirar(r, modo) });
-    Roda.abrir([it('LASER', '✺', '#ff8a4a', r && r.astro ? 'supernova: leva os mundos em volta' : 'explode', 0), null, null, it('ESFERA', '◉', '#b98cff', 'engole por dentro', 1)], () => { rodaArmas = false; });
+    Roda.abrir([it('LASER', '✺', '#ff8a4a', r && r.astro ? 'supernova: leva os mundos em volta' : 'explode', 0), null,
+      { nome: 'SEMENTE', icone: '❂', cor: '#7dffc8', destino: tn && !tn.nao ? 'mundo novo' : '', ok: !!tn && !tn.nao, dica: tn && tn.de ? 'junta os destroços' : 'cria um mundo', sub: hiper || Pouso.noChao ? off : tn.nao || (tn.de ? 'junta os destroços' : 'cria um mundo'), acao: () => semear() }, null, it('ESFERA', '◉', '#b98cff', 'vira buraco negro', 1)], () => { rodaArmas = false; });
     AudioFX.tick && AudioFX.tick();
+  }
+  function semear() {
+    if (!started || cena || hiper || Pouso.noChao) return; const n = Armas.plantar(Armas.terreno(pos, dirMira()), pos); if (!n) return;
+    tiroR = n; tiroT = 3.2; curvaOn = false; desligarPiloto(); vibra([20, 40, 80]);
   }
   function atirar(r, modo) {
     if (!started || cena || hiper || !Armas.disparar(r, modo, pos)) return;
@@ -869,6 +874,13 @@ const Jogo = (() => {
       if (r.tipo === 'estrela' && r.sis.reg.fim && (!r.sis.bin || r.sis.regB.fim)) for (const i of radarItens) if (i.sis === r.sis) { i.cor = CINZA; i.desc = 'sistema sem estrela'; i.icone = '◌'; i.txt = ''; i.oculto = undefined; } // o lugar continua no mapa: os planetas dela seguem lá, no escuro
       const f = Cosmos.fixoAtual(); if (f && !Cosmos.destinos.includes(f)) Cosmos.fixar(null);
       if (!quieto) { Boosts.mostrar(r.nome + (r.modo ? ' · deixou de existir' : ' · destruído')); if (r.tipo === 'sol') setTimeout(() => Boosts.mostrar(r.frente && Espaco.luz.terra ? 'supernova · a onda de choque chega à Terra em ~3 min' : 'a última luz do Sol ainda viaja · a Terra a vê por ' + Math.round((Espaco.DSOL - r.d0) / Config.cLuz / 60) + ' min'), 5000); guardarPartida(); }
+    },
+    buraco(r) { novoItem({ fixo: r.pos, nome: 'Buraco negro', icone: '◍', cor: '#ffb070', cls: 'area', perto: Math.max(r.R0 * 60, 9e4) }); },
+    nasceu(n, quieto) { // mundo criado pela semente: entra em tudo que os outros mundos já têm (gravidade, radar, portal, dobra, pouso)
+      const c = n.pl; c.sky = new THREE.Color(c.atmoCor).lerp(new THREE.Color(0xffffff), .25); c.refl = new THREE.Color(c.atmoCor); corpos.splice(1, 0, c); corposSol.push(c); alvosPortal.unshift(c); Cosmos.destinos.push({ nome: c.nome, sys: n.sys, pl: c, pos: c.mesh.position, chegada: c.tamanho * 1.5 + 800 });
+      const it = novoItem({ corpo: c, nome: c.nome, icone: '●', cor: css(c.atmoCor), cls: 'mundo', desc: Armas.CLIMA[c.tipo] }); it.oculto = false;
+      if (quieto) return; const d = tmp.copy(pos).sub(c.mesh.position).length(); if (d < c.R + 260) { pos.copy(c.mesh.position).addScaledVector(tmp.multiplyScalar(1 / Math.max(d, 1)), c.R + 260); prev.copy(pos); } // quem estava no meio sai por cima
+      elFlash.style.opacity = .3; Feedback.impacto(.35); vibra([40, 30, 120]); Boosts.mostrar('nasceu ' + c.nome + ' · ' + Armas.CLIMA[c.tipo]); guardarPartida();
     },
     atingido(r) { if (r.tipo === 'terra') terra.morre = true; else if (r.corpo) r.corpo.morre = true; }, // a frente da supernova chegou lá
     boom(r, d) { const k = Utils.clamp(1.3 - d / (r.R * 16), .12, 1); elFlash.style.opacity = (r.modo ? .3 : .85) * k; Feedback.impacto(k * (r.modo ? .5 : 1)); vibra([90, 40, 160, 60, 220]); },

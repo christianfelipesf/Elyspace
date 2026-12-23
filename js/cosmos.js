@@ -606,6 +606,7 @@ const Cosmos = (() => {
     // sistema — os locais, ao redor da Terra; os distantes, ao redor da estrela.
     for (const sys of sistemas) {
       // Só se vê o sistema em que se está: de outro sistema os planetas somem (ficam só as estrelas, como pontos)
+      if (sys.local) paraMundo(sys.local, sys.pos); // mundo criado pelo jogador perto do Sol: gira com o céu, como os outros
       if (!sys.raio) sys.raio = sys.raioFix || sys.planetas.reduce((m, p) => Math.max(m, p.orbR), 0) * 1.15 + (sys === sysLocal ? 2e6 : 1.5e6);
       const kS = 1 - Utils.suave(sys.raio, sys.raio * 1.3, s.camPos.distanceTo(sys === sysLocal ? sol.mesh.position : sys.pos));
       if (sys.estrela) { colocarLonge(sys.estrela, sys.pos, 1, s.camPos, .014); colocarLonge(sys.glow, sys.pos, sys.rEst * 6, s.camPos, .09); }
@@ -635,7 +636,7 @@ const Cosmos = (() => {
         const dCam = s.camPos.distanceTo(pl.mesh.position) - pl.R, visP = Math.max(vis, 1 - Utils.suave(pl.R * 3, pl.R * 8, dCam)) * kS;
         pl.mesh.material.uniforms.uVis.value = visP;
         pl.mesh.visible = visP > .02;
-        pl.solU.value.copy(sys.estrela ? sys.pos : Espaco.solPos).sub(pl.mesh.position).normalize(); // lado iluminado aponta para o Sol
+        pl.solU.value.copy(sys.estrela ? sys.pos : sys.hospede && sys.hospede.estrela ? sys.hospede.pos : Espaco.solPos).sub(pl.mesh.position).normalize(); // lado iluminado aponta para o Sol
         const fF = Utils.clamp(s.camPos.distanceTo(pl.mesh.position) / (pl.R * 120) - .5, 0, 1); // brilho de longe: some de perto (não vira um "segundo planeta")
         pl.farol.material.uniforms.uO.value = .45 * vis * fF * kS;
         pl.farol.visible = vis * fF * kS > .02;
@@ -739,6 +740,15 @@ const Cosmos = (() => {
   }
   // céu de fundo preso à câmera NO QUADRO em que se desenha: em dobra a nave anda mais que o raio do céu por quadro
   const ceuNaCamara = p => ceuProfundo.position.copy(p);
+  // MUNDO NOVO (armas.js): um planeta de verdade num ponto qualquer. local: posição no referencial do Sistema Solar (gira com o céu); sem ele, pos fixa
+  function nascer({ nome, tipo, tam, seed, pos, local, hospede }) {
+    const atmo = ATMO_TIPO[tipo] || 0x6fb7ff, { mesh, farol, casca, fis, surf, solU } = novoPlaneta(tipo, tam, seed, seed % 5 === 0, atmo, nome);
+    const pl = { mesh, farol, casca, surf, atmoR: fis.atmoR, atmoCor: atmo, gravR: fis.atmoR * 1.3, orbR: 0, ang: 0, vel: 0, tamanho: tam, tipo, nome, sistema: nome, yOff: 0, luas: [], criado: true };
+    Object.assign(pl, fis, { R: tam, solU, v: new THREE.Vector3(), _p0: new THREE.Vector3() }); mesh.position.copy(pos);
+    const sys = { nome, pos: pos.clone(), local, hospede, estrela: null, glow: null, rEst: 0, planetas: [pl], descoberto: false, raioFix: 2e7, entrada: tam * 9, criado: true, dEst: pos.distanceTo(hospede && hospede.estrela ? hospede.pos : Espaco.solPos) };
+    sistemas.push(sys); return { sys, pl };
+  }
+  const paraLocal = p => p.clone().sub(CENTRO).applyQuaternion(Espaco.qDia.clone().invert());
   const espacoK = () => { let m = 0; for (const s of sistemas) m = Math.max(m, s.k || 0); return 1 - m; }; // 1 entre sistemas, 0 dentro de um
-  return { semTerra, get estacaoViva() { return !(soltos && soltos.modo === 2); }, espacoK, ceuNaCamara, estacao, campos, sol, ciclar, destinos, fixar: d => (fixo = d), alvoAtual: escolherAlvo, fixoAtual: () => fixo, atualizar, contagem, sistemas, visAlvo, pontuar, velAproximacao, CENTRO, corpoProximo, aquecimento };
+  return { nascer, paraLocal, semTerra, get estacaoViva() { return !(soltos && soltos.modo === 2); }, espacoK, ceuNaCamara, estacao, campos, sol, ciclar, destinos, fixar: d => (fixo = d), alvoAtual: escolherAlvo, fixoAtual: () => fixo, atualizar, contagem, sistemas, visAlvo, pontuar, velAproximacao, CENTRO, corpoProximo, aquecimento };
 })();

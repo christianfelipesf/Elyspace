@@ -3,6 +3,8 @@
    MÓDULO: Armas — destruir corpos celestes (tecla 3)
    NOVA: dois lasers saem das asas, racham a crosta e o corpo explode (bola de fogo, onda de choque, pedaços quentes que esfriam e ficam flutuando).
    COLAPSO: uma esfera pequena voa piscando e afunda no corpo, que cai para dentro de si mesmo (queda livre real), engolido por um ponto no próprio centro, até sumir.
+   No lugar fica um BURACO NEGRO pequeno (1/10 do raio), com disco e luz curvada, que puxa e engole a nave.
+   SEMENTE: o contrário das outras duas. Junta os destroços que houver por perto (ou a poeira do espaço) e faz nascer um mundo novo.
    Consequências: sem a estrela, a luz acaba (à velocidade da luz: longe dela a notícia demora), os planetas saem em linha reta
    e a Terra congela; sem o planeta, as luas se soltam. Fica tudo no save.
    Quem muda os corpos do JOGO (listas, radar, gravidade) é game.js, pelos avisos de ligar(). Sem corpos atingidos, custo zero.
@@ -11,14 +13,14 @@ const Armas = (() => {
   const { scene, ultra, cru, lite } = Cena, C = Config.cLuz, L = Config.camLonge * .8, V = (x, y, z) => new THREE.Vector3(x, y, z);
   const VF = C * .7; // u/s: a frente da supernova varre o sistema (Terra em ~2,7 min, Netuno em ~8)
   const GIGANTE = 8000; // raio a partir do qual o mundo aguenta a frente
-  const BOOM = 2.6, QUEDA = 15; // s: rachar até explodir · queda para dentro
+  const BOOM = 2.6, QUEDA = 15, RH = .1; // RH: raio do buraco negro que fica, em raios do corpo · s: rachar até explodir · queda para dentro
   const NP = ultra ? 900 : lite ? 200 : 420, NC = 70, NG = ultra ? 4200 : lite ? 600 : 1600;
   const clamp = Utils.clamp, suave = Utils.suave, alvos = [], porNome = {}, regs = [];
   let rel = 0, av = {}, tempoSemSol = 0;
   const luz = Espaco.luz; // o que o céu, o Sol e a cabine leem
 
   // ---------- quem pode ser atingido ----------
-  const novo = o => { alvos.push(o); porNome[o.id] = o; return o; };
+  const novo = o => { o.R0 = o.R; alvos.push(o); porNome[o.id] = o; return o; };
   novo({ id: 'Terra', nome: 'Terra', tipo: 'terra', R: Config.terraR, pos: Cosmos.CENTRO, mesh: Espaco.terra, cor: 0x7a6a55 });
   novo({ id: 'Sol', nome: 'Sol', tipo: 'sol', astro: true, R: Espaco.RSOL, pos: Espaco.solPos, corpo: Cosmos.sol, cor: 0xffc070 });
   for (const s of Cosmos.sistemas) {
@@ -71,6 +73,21 @@ float a=exp(-x*x)*1.5+smoothstep(.35,.93,r)*step(r,.95)*(.12+.55*n*n)*r;gl_FragC
     nucleo: () => base({ vertexShader: VQ, uniforms: { uTam: u(1), uT: u(0), uA: u(1) }, fragmentShader: P + 'uniform float uT,uA;varying vec2 vQ;' + RUIDO + `void main(){float r=length(vQ);if(r>1.)discard;float g=atan(vQ.y,vQ.x)-uT*3.-2.2/(r+.12);
 float n=vn(vec3(cos(g)*2.5,sin(g)*2.5,r*7.-uT*.6))*.6+vn(vec3(cos(g)*6.,sin(g)*6.,r*17.))*.4,x=(r-.27)/.018,b=smoothstep(.25,.29,r);
 vec3 c=vec3(1.,.93,.82)*exp(-x*x)*1.7+fogo(1.25-r*1.15)*n*n*pow(1.-r,1.7)*2.3*b*(1.+.5*vQ.x/max(r,.1));gl_FragColor=vec4(c*uA*${ultra ? '1.7' : '1.1'},(1.-b)*uA+b*.35*(1.-r)*uA);}` }), // o vazio preto, o anel de luz e a matéria girando
+    // BURACO NEGRO: a sombra, o anel de fótons e o disco inclinado. As estrelas em volta são desenhadas aqui mesmo, com o raio de luz já desviado
+    // (β = θ − θE²/θ): aparecem esticadas em arcos e andam como numa lente, sem precisar copiar a tela.
+    buraco: () => base({ vertexShader: 'uniform float uTam;varying vec2 vQ;varying vec3 vP,vC;varying float vA;void main(){vQ=position.xy*2.;vec4 mv=modelViewMatrix*vec4(0.,0.,0.,1.);vC=mv.xyz;vA=uTam*length(modelMatrix[0].xyz)/max(length(vC),1e-3);mv.xy+=vQ*uTam*length(modelMatrix[0].xyz);vP=mv.xyz;gl_Position=projectionMatrix*mv;}',
+      uniforms: { uTam: u(1), uT: u(0), uA: u(1), uSe: u(0) }, fragmentShader: P + 'uniform float uT,uA,uSe;varying vec2 vQ;varying vec3 vP,vC;varying float vA;' + RUIDO + `
+vec3 ceu(vec3 d){vec3 c=vec3(.012,.014,.024)*(.4+vn(d*3.)*1.2);for(int k=0;k<${lite ? 1 : 2};k++){vec3 p=d*(k==0?70.:150.),i=floor(p),f=fract(p)-.5;float h=h3(i);if(h>.93){float g=h3(i+7.)-.5;c+=mix(vec3(1.,.85,.7),vec3(.75,.88,1.),h3(i+3.))*smoothstep(.3,.02,length(f-g*.4))*(k==0?1.:.6);}}return c;}
+void main(){float r=length(vQ);if(r>1.)discard;const float rc=.16;vec3 c=normalize(vC),d=normalize(vP),e=normalize(d-c*dot(c,d)+1e-6);
+float b=(r-.075/max(r,.05))*atan(vA),w=1.-smoothstep(.4,.95,r);vec3 col=ceu((c*cos(b)+e*sin(b))*mat3(viewMatrix))*w;
+float fora=smoothstep(rc*.97,rc*1.03,r);col*=fora;float al=max(w,1.-fora);
+float x=(r-rc*1.07)/.007;col+=vec3(1.,.93,.8)*exp(-x*x)*1.5; // anel de fótons
+vec3 A=normalize((viewMatrix*vec4(.25,.93,.27,0.)).xyz);float nx=max(length(A.xy),1e-3);vec2 U=A.xy/nx;float yy=dot(vQ,U),xx=dot(vQ,vec2(U.y,-U.x)),q=max(abs(A.z),.07),rr=length(vec2(xx,yy/q)),frente=smoothstep(-.02,.02,-yy*sign(A.z));
+float dop=1.+.65*xx/max(rr,.05);
+for(int k=0;k<2;k++){float R=k==0?rr:rc*1.5+(r-rc*1.12)*1.5,g=k==0?atan(yy/q,xx):atan(yy,xx),v=g+uT*.35*pow(rc/max(R,rc),1.5)*6.;float n=.35+.9*vn(vec3(cos(v)*3.,sin(v)*3.,R*26.+uSe));
+ float I=smoothstep(rc*1.45,rc*1.75,R)*pow(max(1.-R/.95,0.),1.6)*n*dop*dop;if(k==0)I*=mix(fora*.8,1.,frente);else I*=fora*.75*(1.-q)*exp(-(r-rc)*9.); // k=1: a parte de trás do disco, vista por cima e por baixo da sombra
+ col+=fogo(1.35-R*1.25)*I*1.5;al=max(al,min(I,.85));}
+gl_FragColor=vec4(col*uA*${ultra ? '1.5' : '1.1'},al*uA);}` }),
     // laser: fita de frente para a câmera entre a asa e o alvo; de longe nunca fica mais fina que alguns pixels
     laser: () => base({ side: THREE.DoubleSide, vertexShader: `uniform vec3 uP0,uP1;uniform float uPx;varying float vS,vD,vL;void main(){float k=pow(position.x+.5,3.);vec3 a=(modelViewMatrix*vec4(uP0,1.)).xyz,b=(modelViewMatrix*vec4(uP1,1.)).xyz,p=mix(a,b,k),d=normalize(b-a),n=cross(d,normalize(p+vec3(1e-4)));
 n/=max(length(n),1e-3);vS=position.y*2.;vD=length(p-a);vL=k;p+=n*vS*max(.16+.9*smoothstep(0.,26.,vD)+.4*smoothstep(26.,90.,vD),length(p)*uPx*smoothstep(0.,40.,vD));gl_Position=projectionMatrix*vec4(p,1.);}`,
@@ -115,7 +132,7 @@ vec4 mv=modelViewMatrix*vec4(p,1.);gl_Position=projectionMatrix*mv;float z=s*len
     gB = new THREE.BufferGeometry(); gB.setAttribute('position', new THREE.BufferAttribute(new Float32Array(NG * 3), 3)); gB.setAttribute('aD', new THREE.BufferAttribute(D, 4)); gB.setAttribute('aS', new THREE.BufferAttribute(S, 4));
   }
   const fita = new THREE.PlaneGeometry(1, 1, 48, 1);
-  const ORDEM = { laser: 9, laser2: 9, boca: 9, boca2: 9, esfera: 1, rachas: 1, pedras: 1, bola: 4, casca: 5, onda: 5, brasas: 6, nucleo: 7, clarao: 8 };
+  const ORDEM = { laser: 9, laser2: 9, boca: 9, boca2: 9, esfera: 1, rachas: 1, pedras: 1, bola: 4, casca: 5, onda: 5, brasas: 6, nucleo: 7, buraco: 7, clarao: 8 };
   function peca(r, k, geo) {
     const f = r.fx; if (f[k]) return f[k]; geometrias();
     const m = M[k === 'laser2' ? 'laser' : k.startsWith('boca') ? 'clarao' : k](), o = k === 'brasas' ? new THREE.Points(gB, m) : new THREE.Mesh(geo || esfera, m); if (m.uniforms.uSe) m.uniforms.uSe.value = r.sem;
@@ -149,8 +166,9 @@ vec4 mv=modelViewMatrix*vec4(p,1.);gl_Position=projectionMatrix*mv;float z=s*len
   }
   // ---------- supernova: a frente chega a cada mundo do sistema ----------
   // Conta real: a energia que bate num mundo rochoso é muito maior que a que o mantém inteiro (ele se desfaz); os gigantes aguentam, queimados e sem anéis.
-  const doSistema = r => alvos.filter(b => !b.astro && (r.tipo === 'sol' ? b.tipo === 'terra' || b.sis === Cosmos.sistemas[0] : b.sis === r.sis) && b.tipo !== 'mundoBN');
-  const distF = b => b.tipo === 'terra' ? Espaco.DSOL : (b.pl.emTerra ? Espaco.DSOL + b.pl.orbR * .6 : b.pl.orbR) + (b.lu ? b.lu.dist : 0);
+  const casa = b => b.sis && (b.sis.hospede || b.sis); // mundo criado conta como do sistema onde nasceu
+  const doSistema = r => alvos.filter(b => !b.astro && (r.tipo === 'sol' ? b.tipo === 'terra' || casa(b) === Cosmos.sistemas[0] : casa(b) === r.sis) && b.tipo !== 'mundoBN');
+  const distF = b => b.tipo === 'terra' ? Espaco.DSOL : b.sis.criado ? b.sis.dEst : (b.pl.emTerra ? Espaco.DSOL + b.pl.orbR * .6 : b.pl.orbR) + (b.lu ? b.lu.dist : 0);
   function varrer(r, T, cam, nave) { // T: segundos desde o estouro
     const Rf = r.R + VF * T; let falta = false;
     for (const b of r.mundos || (r.mundos = doSistema(r))) {
@@ -184,7 +202,7 @@ vec4 mv=modelViewMatrix*vec4(p,1.);gl_Position=projectionMatrix*mv;float z=s*len
     else if (r.tipo === 'estrela') { const s = r.sis; if (!s.bin || (s.reg.fim && s.regB.fim)) for (const pl of s.planetas) pl.solta = pl.ang - pl.vel * t; }
     else if (r.tipo === 'planeta') for (const lu of r.pl.luas) lu.solta = lu.ang - lu.vel * t;
   }
-  function morrer(r, quieto) { if (r.fim) return; r.fim = true; soltarOrbitas(r); if (av.sumiu) av.sumiu(r, quieto || (r.rastro && r.tipo !== 'terra')); }
+  function morrer(r, quieto) { if (r.fim) return; r.fim = true; soltarOrbitas(r); if (r.modo) { Profundo.abrir({ nome: 'o buraco negro', pos: r.pos, Rh: r.R0 * RH }); if (av.buraco) av.buraco(r); } if (av.sumiu) av.sumiu(r, quieto || (r.rastro && r.tipo !== 'terra')); }
 
   // ---------- por quadro ----------
   const astroFx = { };
@@ -216,8 +234,8 @@ vec4 mv=modelViewMatrix*vec4(p,1.);gl_Position=projectionMatrix*mv;float z=s*len
   const nav = { pos: V(), q: new THREE.Quaternion(), on: true };
   const asa = (x, y, z, o) => o.set(x, y, z).applyQuaternion(nav.q).add(nav.pos);
   function passo(dt, cam, nave, qn, on) {
-    rel += dt; nav.pos.copy(nave); nav.q.copy(qn); nav.on = on; Heroi.armar(on && regs.some(r => !r.modo && !r.rastro && (rel - r.t0) / r.lento < BOOM + .3)); if (!regs.length) return;
-    let cla = 0;
+    rel += dt; nav.pos.copy(nave); nav.q.copy(qn); nav.on = on; Heroi.armar(on && regs.some(r => !r.modo && !r.rastro && (rel - r.t0) / r.lento < BOOM + .3)); if (brotos.length) for (const n of [...brotos]) brotar(n, dt, cam); if (!regs.length && !brotos.length) return;
+    let cla = 0; for (const n of brotos) cla += n.brilho * Math.min(1, n.R * 6 / Math.max(cam.position.distanceTo(n.pos), n.R)) * .3;
     for (const r of regs) {
       const d = cam.position.distanceTo(r.pos), real = (rel - r.t0) / r.lento, e = eDe(r, d); r.e = e;
       if (!r.fim && real >= (r.modo ? QUEDA : BOOM)) { r.tSolto = 0; morrer(r); }
@@ -241,6 +259,7 @@ vec4 mv=modelViewMatrix*vec4(p,1.);gl_Position=projectionMatrix*mv;float z=s*len
     const g = r.fx.g; for (const [k, x] of [['boca', 0], ['boca2', 1]]) { const o = peca(r, k, quadro), U = o.material.uniforms; Heroi.boca(x, _b); U.uTam.value = Math.max(1.6, _b.distanceTo(cam.position) * .07) * (.4 + .6 * a) / g.scale.x; o.position.copy(_b).sub(g.position).multiplyScalar(1 / g.scale.x); U.uA.value = a * .8; U.uCor.value.set(0xff4a22); }
   }
   function desenhar(r, e, K, cam, d) {
+    if (r.usado) { if (r.fx) limpar(r); return; } // destroços que viraram um mundo novo
     const some = d > r.R * 700 && e > 60; if (some || e < -r.tv) { if (r.fx) r.fx.g.visible = false; return; }
     if (!r.fx) { r.fx = { g: new THREE.Group() }; scene.add(r.fx.g); }
     const f = r.fx, g = f.g, s = d > L ? L / d : 1; g.visible = true;
@@ -277,7 +296,8 @@ vec4 mv=modelViewMatrix*vec4(p,1.);gl_Position=projectionMatrix*mv;float z=s*len
       if (x >= 0 && x < 9) { o = peca(r, 'clarao', quadro); o.position.set(0, 0, 0); U = o.material.uniforms; U.uTam.value = 7 + 9 * (1 - Math.exp(-x * 5)); U.uA.value = (ultra ? 1.05 : 1.5) * Math.exp(-x * 1.15); U.uCor.value.set(r.astro ? 0xcfe2ff : 0xffcf94); } else if (x >= 9) tira(r, 'clarao');
     } else {
       const c = .6 * suave(.35, .92, e / QUEDA); // o vazio cresce no centro; aparece quando a crosta encolhe até ele
-      if (e > QUEDA * .35 && x < 2.2) { o = peca(r, 'nucleo', quadro); U = o.material.uniforms; U.uT.value = e; U.uTam.value = c * (x < 0 ? 1 : Math.pow(1 - x / 2.2, 2)); U.uA.value = suave(.35, .6, e / QUEDA); } else tira(r, 'nucleo');
+      if (x > -.8) { o = peca(r, 'buraco', quadro); U = o.material.uniforms; U.uT.value = rel; U.uTam.value = RH / .16 * (1 + .6 * Math.exp(-Math.max(x, 0) * 1.6)); U.uA.value = suave(-.8, .2, x); } else tira(r, 'buraco');
+      if (e > QUEDA * .35 && x < .4) { o = peca(r, 'nucleo', quadro); U = o.material.uniforms; U.uT.value = e; U.uTam.value = c; U.uA.value = suave(.35, .6, e / QUEDA); } else tira(r, 'nucleo');
       if (x >= 0 && x < 2.5) { o = peca(r, 'clarao', quadro); o.position.set(0, 0, 0); U = o.material.uniforms; U.uTam.value = 2.5 + 3 * x; U.uA.value = .9 * Math.exp(-x * 2.4); U.uCor.value.set(0xc9b8ff); o = peca(r, 'casca'); o.scale.setScalar(.2 + 2.4 * x); o.material.uniforms.uA.value = .7 * (1 - x / 2.5); } else { tira(r, 'clarao'); tira(r, 'casca'); }
     }
     // pedaços: na explosão a partir do estouro; no colapso, os poucos que escapam no meio da queda. Ficam para sempre.
@@ -295,7 +315,7 @@ vec4 mv=modelViewMatrix*vec4(p,1.);gl_Position=projectionMatrix*mv;float z=s*len
     const astroMorreu = regs.some(r => r.astro);
     for (const b of alvos) {
       const U = uniDe(b); if (!U && !b.morre) continue;
-      const s = b.sis && b.sis.estrela ? b.sis : null; let k = 1, fonte = Espaco.solPos;
+      const s0 = casa(b), s = s0 && s0.estrela ? s0 : null; let k = 1, fonte = Espaco.solPos;
       if (b.tipo === 'mundoBN') fonte = b.obj.bn.pos;
       else if (s) { k = luzDe(s.reg, b.pos); fonte = s.pos; if (s.bin && k < .7) { const kb = .7 * luzDe(s.regB, b.pos); if (kb > k) { k = kb; fonte = s.bin.pos; } } }
       else k = luzDe(rSol, b.pos);
@@ -312,6 +332,57 @@ vec4 mv=modelViewMatrix*vec4(p,1.);gl_Position=projectionMatrix*mv;float z=s*len
     }
   }
 
+  // ---------- SEMENTE: um mundo novo ----------
+  const TIPOS = ['oceano', 'oceano', 'deserto', 'gelo', 'lava', 'gas'], TAMN = { oceano: [1800, 3600], deserto: [1100, 3000], lava: [1200, 3000], gelo: [2600, 5000], gas: [4500, 8000] }, MAXN = 6, FORMA = 13;
+  const CLIMA = { oceano: 'mundo oceânico', deserto: 'mundo desértico', lava: 'mundo de lava', gelo: 'gigante de gelo', gas: 'gigante de gás' };
+  const brotos = [], criados = []; // brotos: nascendo agora · criados: prontos (vão para o save)
+  function nomear(h) { const A1 = ['Ve', 'Ka', 'No', 'Ze', 'Ari', 'Lu', 'Tor', 'Ela', 'Mi', 'Osi', 'Ny', 'Qua'], B1 = ['lo', 'ri', 'the', 'na', 'dor', 'xi', 'ma', 'ru'], C1 = ['ra', 'n', 'ria', 's', 'th', 'lia', 'x', 'mos']; for (let k = 0; k < 40; k++) { const n = A1[Math.floor(h(k * 3) * 12)] + B1[Math.floor(h(k * 3 + 1) * 8)] + C1[Math.floor(h(k * 3 + 2) * 8)]; if (!porNome[n]) return n; } return 'Mundo ' + (criados.length + 1); }
+  // onde o mundo nasceria: nos destroços mais próximos ou, sem eles, no vazio à frente da nave. Devolve { pos, de } ou { nao: motivo }
+  function terreno(pos, nose) {
+    if (criados.filter(c => !c.alvo.morre).length + brotos.length >= MAXN || criados.length >= 14) return { nao: 'já criou mundos demais' };
+    let de = null, m = 1e300; for (const r of regs) { if (r.modo || !r.fim || r.astro || r.usado || rel - r.t0 < 12) continue; const d = pos.distanceTo(r.pos); if (d < Math.max(r.R * 9, 9000) && d < m) { m = d; de = r; } }
+    const tam = de ? clamp(de.R * .9, 900, 8000) : 3000, p = de ? de.pos.clone() : V().copy(pos).addScaledVector(nose, tam * 4.5);
+    for (const b of Profundo.buracos) if (b.pos.distanceTo(p) < b.Rh * 45 + tam * 2) return { nao: 'buraco negro por perto' };
+    for (const b of alvos) if (!b.morre && !(b.sis && b.sis.estrela && !b.astro && b.sis.ativo === false) && b.pos.distanceTo(p) < b.R * (b.astro ? 3 : 1.6) + tam * 2.2) return { nao: 'afaste-se de ' + b.nome };
+    return { pos: p, de, tam };
+  }
+  function plantar(t, nave) {
+    if (!t || t.nao) return null; const seed = 5000 + Math.floor(Math.random() * 90000), h = k => Utils.hash(seed + k, 311), tipo = TIPOS[Math.floor(h(1) * TIPOS.length)], fx = TAMN[tipo], tam = t.de ? clamp(t.de.R * (.75 + h(2) * .25), 700, 8000) : fx[0] + h(2) * (Math.min(fx[1], 3400 + (tipo === 'gas' ? 1600 : 0)) - fx[0]);
+    let hosp = null; for (const s of Cosmos.sistemas) if (s.estrela && s.ativo && s.pos.distanceTo(t.pos) < 4e7) hosp = s; if (!hosp && t.pos.distanceTo(Espaco.solPos) < 8e7) hosp = Cosmos.sistemas[0];
+    const o = { nome: nomear(k => h(20 + k)), tipo, tam: Math.round(tam), seed }, n = materializar(o, t.pos, hosp); if (t.de) t.de.usado = true;
+    Object.assign(n, { t0: rel, ini: V().copy(nave), sem: h(9) * 40, brilho: 0, nasceu: false }); n.alvoCor = n.cor; brotos.push(n); AudioFX.armaTiro && AudioFX.armaTiro(1, 1.6); return n;
+  }
+  function materializar(o, pos, hosp) {
+    const local = !hosp || !hosp.estrela ? (hosp ? Cosmos.paraLocal(pos) : null) : null, { sys, pl } = Cosmos.nascer({ ...o, pos, local, hospede: hosp }), m = pl.mesh.material.uniforms;
+    return { o, id: o.nome, nome: o.nome, sys, pl, R: pl.R, pos: pl.mesh.position, mesh: pl.mesh, hosp, cor: m.uB.value.clone().lerp(m.uA.value, .5) };
+  }
+  function registrar(n) { // passa a ser um corpo como os outros (também pode ser destruído)
+    n.alvo = novo({ id: n.nome, nome: n.nome, tipo: 'planeta', sis: n.sys, pl: n.pl, corpo: n.pl, R: n.pl.R, pos: n.pos, mesh: n.mesh, cor: n.cor }); criados.push(n); for (const r of regs) if (r.mundos && casa(n.alvo) === (r.tipo === 'sol' ? Cosmos.sistemas[0] : r.sis)) r.mundos.push(n.alvo);
+  }
+  // a explosão ao contrário: os pedaços voltam, a bola derretida cresce, a crosta esfria e o ar aparece
+  function brotar(n, dt, cam) {
+    const e = rel - n.t0, IDA = 1.6, k = suave(0, 1, (e - IDA - 1.5) / 8), d = cam.position.distanceTo(n.pos); let o, U;
+    if (!n.fx) { n.fx = { g: new THREE.Group() }; scene.add(n.fx.g); }
+    const g = n.fx.g; g.position.copy(n.pos); g.scale.setScalar(n.R); g.visible = true; const pl = n.pl, f = Math.max(0, 1 - (e - FORMA) / 14);
+    n.mesh.scale.setScalar(Math.max(k, 1e-4)); if (k <= .001) n.mesh.visible = false; pl.farol.visible = false;
+    if (pl.casca) { const I = pl.casca.material.uniforms.uInt; if (n.int0 === undefined) n.int0 = I.value; I.value = n.int0 * suave(0, 1, (e - 9) / 9); if (e < 9) pl.casca.visible = false; } for (const x of n.mesh.children) x.visible = e > FORMA; // anéis por último
+    n.brilho = suave(0, 1, (e - IDA) / 2) * f * (.5 + .7 * Math.exp(-Math.pow((e - 10.5) / 1.1, 2)));
+    if (e < IDA) { const q = Math.pow(e / IDA, 2.2); _b.copy(n.pos).sub(n.ini).multiplyScalar(q).add(n.ini); const dn = _b.distanceTo(cam.position); _b.sub(n.pos).multiplyScalar(1 / n.R);
+      o = peca(n, 'esfera'); o.position.copy(_b); o.scale.setScalar(Math.max(dn * .009, 1) / n.R); o.material.uniforms.uB.value = 1; o = peca(n, 'clarao', quadro); o.position.copy(_b); U = o.material.uniforms; U.uTam.value = Math.max(dn * .08, 7) / n.R; U.uA.value = .9; U.uCor.value.set(0x7dffc8); return; }
+    tira(n, 'esfera'); const x = e - IDA;
+    if (!n.som) { n.som = true; AudioFX.armaColapso && AudioFX.armaColapso(9, .8); }
+    if (e < FORMA) { o = peca(n, 'pedras', gP); o.renderOrder = 0; U = o.material.uniforms; U.uCor.value.copy(n.cor); U.uE.value = Math.max(0, 30 * Math.pow(1 - clamp(x / 10.5, 0, 1), 1.7)); U.uTam.value = suave(0, 1.2, x) * (1 - suave(.75, 1, x / 10.5)); U.uXc.value.setScalar(n.brilho * .6); U.uSol.value.copy(pl.solU.value).transformDirection(cam.matrixWorldInverse);
+      o = peca(n, 'brasas'); U = o.material.uniforms; U.uE.value = x; U.uModo.value = 1; U.uK.value = Math.max(k, .25); U.uPx.value = Cena.ren.domElement.height / (2 * Math.tan(cam.fov * Math.PI / 360)); U.uA.value = suave(0, 1.5, x) * (1 - suave(9, 11.4, x)); } else { tira(n, 'pedras'); tira(n, 'brasas'); }
+    o = peca(n, 'clarao', quadro); o.position.set(0, 0, 0); U = o.material.uniforms; if (e < FORMA + 2) { U.uTam.value = .4 + 2.6 * k; U.uA.value = .9 * suave(0, 1.5, x) * (1 - suave(FORMA - 2, FORMA + 2, e)) * (1 - .5 * k); U.uCor.value.set(0xffa860); } else tira(n, 'clarao');
+    if (k > .001) { o = peca(n, 'rachas'); o.scale.setScalar(Math.max(k, 1e-4) * 1.006); U = o.material.uniforms; U.uDir.value.copy(pl.solU.value); U.uT.value = e * .4; U.uF.value = .97 * f; }
+    if (e >= FORMA && !n.nasceu) { n.nasceu = true; registrar(n); if (av.nasceu) av.nasceu(n, false); o = peca(n, 'casca'); }
+    if (n.fx.casca) { const y = e - FORMA; if (y < 5) { n.fx.casca.scale.setScalar(1.05 + .5 * y); n.fx.casca.material.uniforms.uA.value = .6 * Math.pow(1 - y / 5, 1.6); } else tira(n, 'casca'); }
+    if (f <= 0 && e > FORMA + 6) { limpar(n); if (pl.casca) pl.casca.material.uniforms.uInt.value = n.int0; n.mesh.scale.setScalar(1); brotos.splice(brotos.indexOf(n), 1); }
+  }
+  const criou = n => [n.o.nome, n.o.tipo, n.o.tam, n.o.seed, (n.sys.local || n.pos).toArray().map(Math.round), n.hosp ? n.hosp.nome : ''];
+  const guardarNovos = () => [...criados, ...brotos.filter(n => !n.nasceu)].map(criou);
+  function carregarNovos(l) { for (const [nome, tipo, tam, seed, p, h] of Array.isArray(l) ? l.slice(0, 14) : []) { if (porNome[nome] || !TAMN[tipo] || !(tam > 0) || !Array.isArray(p)) continue; const hosp = Cosmos.sistemas.find(s => s.nome === h) || null, P0 = V().fromArray(p), n = materializar({ nome, tipo, tam, seed }, hosp && !hosp.estrela ? P0.applyQuaternion(Espaco.qDia).add(Cosmos.CENTRO) : P0, hosp); registrar(n); if (av.nasceu) av.nasceu(n, true); } }
+
   // ---------- alvo e save ----------
   function mirar(pos, nose) { // o corpo perto da nave que está mais na frente dela
     let m = null, mk = 1e9;
@@ -326,11 +397,11 @@ vec4 mv=modelViewMatrix*vec4(p,1.);gl_Position=projectionMatrix*mv;float z=s*len
     let m = Infinity; for (const r of regs) { if (r.modo || r.passou) continue; const T = rel - r.t0 - BOOM * r.lento, d = p.distanceTo(r.pos), v = r.frente ? VF : r.R * 1.15 / r.lento; if (!r.frente && (T > 36 || d > r.R * 40)) continue; m = Math.min(m, Math.max(0, d - r.R) / v - T); }
     return m;
   }
-  const guardar = () => regs.map(r => [r.id, r.modo ? 1 : 0, Math.round(Math.max(0, rel - r.t0)), +r.sem.toFixed(1), r.dir.toArray().map(n => +n.toFixed(2)), Math.round(r.d0), r.frente ? 1 : 0]);
+  const guardar = () => regs.map(r => [r.id, r.modo ? 1 : 0, Math.round(Math.max(0, rel - r.t0)), +r.sem.toFixed(1), r.dir.toArray().map(n => +n.toFixed(2)), Math.round(r.d0), r.frente ? 1 : 0, r.usado ? 1 : 0]);
   function carregar(lista) { // já aconteceu: sem som, sem clarão; restam os pedaços e as consequências
-    for (const [id, modo, t, sem, dir, d0, frente] of Array.isArray(lista) ? lista : []) {
+    for (const [id, modo, t, sem, dir, d0, frente, usado] of Array.isArray(lista) ? lista : []) {
       const r = porNome[id]; if (!r || r.morre) continue; const lento = lentidao(r), t1 = Math.max(+t || 0, (modo ? QUEDA + 3 : BOOM + 14) * lento); // quem fechou o jogo no meio volta com o fato consumado
-      consumar(r, modo, t1, lento, d0, dir, sem); r.frente = !!frente;
+      consumar(r, modo, t1, lento, d0, dir, sem); r.frente = !!frente; r.usado = !!usado;
     }
     for (const r of [...regs]) if (r.frente) { const T = (rel - r.t0) - BOOM * r.lento; for (const b of doSistema(r)) { const q = (r.R + VF * T - distF(b)) / VF; if (q > 0 && b.R < GIGANTE && !b.morre) { consumar(b, 0, Math.max(q, (BOOM + 14) * lentidao(b)), lentidao(b), 0, null, b.R % 40); b.rastro = true; } } } // o que a frente já alcançou
   }
@@ -341,5 +412,5 @@ vec4 mv=modelViewMatrix*vec4(p,1.);gl_Position=projectionMatrix*mv;float z=s*len
   // luz que chega à nave: normal enquanto nenhuma estrela morreu; depois, conforme quem sobrou no céu
   const fatorLuz = A => A.fx ? clamp(A.pot, .15, ultra ? 4.5 : 3) : regs.some(r => r.astro) ? A.d < 1e8 ? clamp(A.pot * 25, .04, 1) : clamp(A.pot, .04, .12) : 1; // sem estrela por perto resta a luz das outras
   for (const a of Astros.lista) { const r = a.nome === 'Sol' ? rSol : porNome[a.nome + '*']; if (r) a.f = () => r.morre ? brilhoAstro(r, eDe(r, a.d)) : 1; }
-  return { alvos, regs, chegada, mirar, disparar, passo, aquecer, guardar, carregar, fatorLuz, luzDe, ligar: a => { av = a; }, de: id => porNome[id], get relogio() { return rel; }, BOOM, QUEDA };
+  return { terreno, plantar, criados, brotos, CLIMA, guardarNovos, carregarNovos, alvos, regs, chegada, mirar, disparar, passo, aquecer, guardar, carregar, fatorLuz, luzDe, ligar: a => { av = a; }, de: id => porNome[id], get relogio() { return rel; }, BOOM, QUEDA };
 })();
