@@ -340,20 +340,35 @@ vec4 mv=modelViewMatrix*vec4(p,1.);gl_Position=projectionMatrix*mv;float z=s*len
   // onde o mundo nasceria: nos destroços mais próximos ou, sem eles, no vazio à frente da nave. Devolve { pos, de } ou { nao: motivo }
   function terreno(pos, nose) {
     if (criados.filter(c => !c.alvo.morre).length + brotos.length >= MAXN || criados.length >= 14) return { nao: 'já criou mundos demais' };
-    let de = null, m = 1e300; for (const r of regs) { if (r.modo || !r.fim || r.astro || r.usado || rel - r.t0 < 12) continue; const d = pos.distanceTo(r.pos); if (d < Math.max(r.R * 9, 9000) && d < m) { m = d; de = r; } }
-    const tam = de ? clamp(de.R * .9, 900, 8000) : 3000, p = de ? de.pos.clone() : V().copy(pos).addScaledVector(nose, tam * 4.5);
-    for (const b of Profundo.buracos) if (b.pos.distanceTo(p) < b.Rh * 45 + tam * 2) return { nao: 'buraco negro por perto' };
-    for (const b of alvos) if (!b.morre && !(b.sis && b.sis.estrela && !b.astro && b.sis.ativo === false) && b.pos.distanceTo(p) < b.R * (b.astro ? 3 : 1.6) + tam * 2.2) return { nao: 'afaste-se de ' + b.nome };
-    return { pos: p, de, tam };
+    let de = null, m = 1e300; for (const r of regs) { if (r.modo || !r.fim || r.astro || r.usado || rel - r.t0 < 12) continue; const d = pos.distanceTo(r.pos); if (d < Math.max(r.R * 9, 9000) && d < m && !conflito(r.pos, clamp(r.R, 700, 8000), r)) { m = d; de = r; } }
+    if (de) return { pos: de.pos.clone(), de };
+    const p = V().copy(pos).addScaledVector(nose, 13500), nao = conflito(p, 5000, null); return nao ? { nao } : { pos: p }; // 5000: o maior que pode nascer no vazio
+  }
+  // Um mundo não pode nascer dentro de outro, nem colado, nem no caminho de ninguém: corpos (com folga para os anéis), rotas das luas, estação, sede e buracos negros
+  const vizinho = p => { // o planeta que o mundo novo acompanha: o mais próximo no mesmo sistema (se for outro mundo criado, o mesmo que ele segue)
+    let v = null, m = 3e6; for (const b of [...alvos, ...brotos.filter(n => !n.nasceu).map(n => ({ pl: n.pl, sis: n.sys, pos: n.pos, tipo: 'planeta', R: n.R }))]) { if (b.tipo !== 'planeta' && b.tipo !== 'terra' || (b.sis && b.sis.estrela && b.sis.ativo === false)) continue; const d = b.pos.distanceTo(p); if (d < m) { m = d; v = b; } }
+    return v && v.sis && v.sis.criado ? v.sis.segue ? { pl: v.sis.segue, sis: v.sis.hospede } : v.sis.solar && p.distanceTo(Cosmos.CENTRO) < 3e6 ? { tipo: 'terra' } : null : v && (v.tipo === 'terra' || v.pl.emTerra) ? { tipo: 'terra' } : v;
+  };
+  function conflito(p, tam, de) {
+    const folga = tam * 2.6 + 400;
+    for (const b of Profundo.buracos) if (b.pos.distanceTo(p) < b.Rh * 45 + folga) return 'buraco negro por perto';
+    for (const b of alvos) { if (b === de || (b.morre && b.fim) || (b.sis && b.sis.estrela && !b.astro && b.sis.ativo === false)) continue; if (b.pos.distanceTo(p) < b.R0 * (b.astro ? 4 : 2.6) + folga) return 'muito perto de ' + b.nome; }
+    for (const n of brotos) if (n.pos.distanceTo(p) < n.R * 2.6 + folga) return 'outro mundo está nascendo';
+    // rotas: quem gira em volta do mesmo centro passa por toda a circunferência, então o que conta é a distância até ela
+    const v = vizinho(p), rT = p.distanceTo(Cosmos.CENTRO), rota = (raio, r) => Math.abs(rT - raio) < r + folga;
+    if (v && v.tipo === 'terra') { for (const b of alvos) if (b.tipo === 'planeta' && b.pl.emTerra && !(b.morre && b.fim) && b !== de && rota(b.pos.distanceTo(Cosmos.CENTRO), b.R0 * 2.6)) return 'rota da Lua'; if (rota(Absocorp.sede.mesh.position.distanceTo(Cosmos.CENTRO), 3000)) return 'rota da ABSOCORP'; if (Cosmos.estacaoViva && rota(Cosmos.raioEstacao(), 1500)) return 'rota da estação'; }
+    else if (v && v.pl) { const d = p.distanceTo(v.pl.mesh.position); for (const lu of v.pl.luas) if (!(de && de.lu === lu) && Math.abs(d - lu.dist) < lu.r * 2 + folga) return 'rota de uma lua'; }
+    return '';
   }
   function plantar(t, nave) {
     if (!t || t.nao) return null; const seed = 5000 + Math.floor(Math.random() * 90000), h = k => Utils.hash(seed + k, 311), tipo = TIPOS[Math.floor(h(1) * TIPOS.length)], fx = TAMN[tipo], tam = t.de ? clamp(t.de.R * (.75 + h(2) * .25), 700, 8000) : fx[0] + h(2) * (Math.min(fx[1], 3400 + (tipo === 'gas' ? 1600 : 0)) - fx[0]);
     let hosp = null; for (const s of Cosmos.sistemas) if (s.estrela && s.ativo && s.pos.distanceTo(t.pos) < 4e7) hosp = s; if (!hosp && t.pos.distanceTo(Espaco.solPos) < 8e7) hosp = Cosmos.sistemas[0];
-    const o = { nome: nomear(k => h(20 + k)), tipo, tam: Math.round(tam), seed }, n = materializar(o, t.pos, hosp); if (t.de) t.de.usado = true;
+    const o = { nome: nomear(k => h(20 + k)), tipo, tam: Math.round(tam), seed }, solar = !!hosp && !hosp.estrela, v = hosp ? t.de && t.de.tipo === 'planeta' && !t.de.pl.emTerra && !t.de.pl.criado ? t.de : vizinho(t.pos) : null, segue = v && v.pl && v.tipo !== 'terra' ? v.pl : null, off = V().copy(t.pos).sub(segue ? segue.mesh.position : solar ? Cosmos.CENTRO : V());
+    if (solar) off.applyQuaternion(Espaco.qDia.clone().invert()); const n = materializar(o, off, segue, hosp); if (t.de) t.de.usado = true;
     Object.assign(n, { t0: rel, ini: V().copy(nave), sem: h(9) * 40, brilho: 0, nasceu: false }); n.alvoCor = n.cor; brotos.push(n); AudioFX.armaTiro && AudioFX.armaTiro(1, 1.6); return n;
   }
-  function materializar(o, pos, hosp) {
-    const local = !hosp || !hosp.estrela ? (hosp ? Cosmos.paraLocal(pos) : null) : null, { sys, pl } = Cosmos.nascer({ ...o, pos, local, hospede: hosp }), m = pl.mesh.material.uniforms;
+  function materializar(o, off, segue, hosp) {
+    const { sys, pl } = Cosmos.nascer({ ...o, off, segue, solar: !!hosp && !hosp.estrela, hospede: hosp }), m = pl.mesh.material.uniforms;
     return { o, id: o.nome, nome: o.nome, sys, pl, R: pl.R, pos: pl.mesh.position, mesh: pl.mesh, hosp, cor: m.uB.value.clone().lerp(m.uA.value, .5) };
   }
   function registrar(n) { // passa a ser um corpo como os outros (também pode ser destruído)
@@ -379,9 +394,9 @@ vec4 mv=modelViewMatrix*vec4(p,1.);gl_Position=projectionMatrix*mv;float z=s*len
     if (n.fx.casca) { const y = e - FORMA; if (y < 5) { n.fx.casca.scale.setScalar(1.05 + .5 * y); n.fx.casca.material.uniforms.uA.value = .6 * Math.pow(1 - y / 5, 1.6); } else tira(n, 'casca'); }
     if (f <= 0 && e > FORMA + 6) { limpar(n); if (pl.casca) pl.casca.material.uniforms.uInt.value = n.int0; n.mesh.scale.setScalar(1); brotos.splice(brotos.indexOf(n), 1); }
   }
-  const criou = n => [n.o.nome, n.o.tipo, n.o.tam, n.o.seed, (n.sys.local || n.pos).toArray().map(Math.round), n.hosp ? n.hosp.nome : ''];
+  const criou = n => [n.o.nome, n.o.tipo, n.o.tam, n.o.seed, n.sys.off.toArray().map(Math.round), n.hosp ? n.hosp.nome : '', n.sys.segue ? n.sys.segue.nome : ''];
   const guardarNovos = () => [...criados, ...brotos.filter(n => !n.nasceu)].map(criou);
-  function carregarNovos(l) { for (const [nome, tipo, tam, seed, p, h] of Array.isArray(l) ? l.slice(0, 14) : []) { if (porNome[nome] || !TAMN[tipo] || !(tam > 0) || !Array.isArray(p)) continue; const hosp = Cosmos.sistemas.find(s => s.nome === h) || null, P0 = V().fromArray(p), n = materializar({ nome, tipo, tam, seed }, hosp && !hosp.estrela ? P0.applyQuaternion(Espaco.qDia).add(Cosmos.CENTRO) : P0, hosp); registrar(n); if (av.nasceu) av.nasceu(n, true); } }
+  function carregarNovos(l) { for (const [nome, tipo, tam, seed, p, h, seg] of Array.isArray(l) ? l.slice(0, 14) : []) { if (porNome[nome] || !TAMN[tipo] || !(tam > 0) || !Array.isArray(p)) continue; const hosp = Cosmos.sistemas.find(s => s.nome === h) || null, n = materializar({ nome, tipo, tam, seed }, V().fromArray(p), hosp && seg ? hosp.planetas.find(x => x.nome === seg) || null : null, hosp); registrar(n); if (av.nasceu) av.nasceu(n, true); } }
 
   // ---------- alvo e save ----------
   function mirar(pos, nose) { // o corpo perto da nave que está mais na frente dela
