@@ -653,7 +653,7 @@ const Jogo = (() => {
   const fmtKm = u => { const km = u * KM; return km >= 1e6 ? (km / 1e6).toFixed(km >= 1e7 ? 0 : 1).replace('.', ',') + ' mi km' : km >= 1000 ? Math.round(km / 1000) + ' mil km' : Math.round(km) + ' km'; };
   const fmtLuz = u => { const s = u * KM / 299792.458; return s < 1 ? '<1 s' : s < 90 ? Math.round(s) + ' s' : s < 5400 ? Math.round(s / 60) + ' min' : s < 172800 ? (s / 3600).toFixed(1).replace('.', ',') + ' h' : s < 3.15e7 * 2 ? Math.round(s / 86400) + ' dias' : (s / 3.156e7).toFixed(1).replace('.', ',') + ' anos'; }; // tempo que a luz e o rádio levam
   const ANOES = { Ceres: 1, 'Plutão': 1, 'Éris': 1 };
-  const radarItens = [];
+  const radarItens = [], CINZA = '#8b9099'; // mundo não mapeado: sem nome e sem cor
   const novoItem = (o) => {
     const el = document.createElement('div'); el.className = 'rmk ' + (o.cls || '');
     el.innerHTML = '<i></i><b></b><span></span>'; radarEl.appendChild(el);
@@ -724,7 +724,7 @@ const Jogo = (() => {
       if (livreTxt || mirado || alvo) ocupados.push([sx, sy]);
       const cls = 'rmk ' + (it.cls || '') + (vis ? '' : ' borda') + (mirado ? ' mirado' : '') + (alvo ? ' alvo' : '') + (livreTxt || mirado || alvo ? '' : ' mudo') + (esq ? ' esq' : '');
       if (cls !== it.clsA) { it.el.className = cls; it.clsA = cls; }
-      if (it.oculto !== false && (!it.nmT || agora > it.nmT)) { it.nmT = agora + .5; it.oculto = !Mapa.conhecido(it.nome); const nm = it.oculto ? Mapa.inquieto(it.nome, agora) : it.nome; if (nm !== it.nmA) it.nm.textContent = it.nmA = nm; it.txt = ''; } // não mapeado: o nome fica se embaralhando
+      if (it.oculto !== false && (!it.nmT || agora > it.nmT)) { it.nmT = agora + .5; const oc = !Mapa.conhecido(it.nome); if (oc !== it.oculto) { it.oculto = oc; it.el.style.setProperty('--c', oc ? CINZA : it.cor); } const nm = it.oculto ? Mapa.inquieto(it.nome, agora) : it.nome; if (nm !== it.nmA) it.nm.textContent = it.nmA = nm; it.txt = ''; } // não mapeado: o nome fica se embaralhando
       if (it.txt === '' || (radarQ & 7) === 0 || mirado !== it.mirA) { const txt = (mirado ? 'MIRADO · ' : '') + fmtKm(it.d) + (mirado || alvo ? ' · luz/rádio ' + fmtLuz(it.d) : '') + (it.desc && (mirado || alvo) && !it.oculto ? ' · ' + it.desc : '');
       if (txt !== it.txt) { it.ds.textContent = txt; it.txt = txt; } }
       it.mirA = mirado;
@@ -781,7 +781,7 @@ const Jogo = (() => {
     const ret = destinoRetorno(), est = { nome: 'Estação espacial', mesh: { position: Cosmos.estacao.position }, R: 150, saidaD: 1600 };
     const longe = (d, lim) => pos.distanceTo(d.mesh.position) > lim;
     Roda.abrir([ // nomes de mundos não mapeados saem embaralhados
-      { nome: 'PORTAL', icone: '◎', destino: ri ? ri.nome : c ? c.nome : '', cor: ri ? ri.cor : '', ok: !!c, dica,
+      { nome: 'PORTAL', icone: '◎', destino: ri ? ri.nome : c ? c.nome : '', cor: ri ? Mapa.conhecido(ri.nome) ? ri.cor : CINZA : '', ok: !!c, dica,
         sub: c ? freia + c.nome : 'mire num mundo', acao: () => portal(c) },
       { nome: 'RETORNO', icone: '↺', destino: ret.nome, cor: '#9fe6ff', ok: longe(ret, 20000), dica,
         sub: longe(ret, 20000) ? freia + ret.nome : 'você já está aqui', acao: () => portal(ret) },
@@ -1413,7 +1413,7 @@ const Jogo = (() => {
       cabSt.local = hiper || alt < P.R * 2.5 ? Mapa.nome(P.nome) || 'Espaço' : 'Espaço';
       cabSt.modo = emDobra ? 'DOBRA' : carregando ? 'CARGA DOBRA' : boost ? 'PROPULSOR' : pousado ? 'SOLO' : 'VOO';
       cabSt.cor = emDobra ? '#ffb040' : carregando ? '#ffd740' : '#44ddff';
-      cabSt.alvoNome = al && !Mapa.semSinal ? Mapa.nome(al.nome) : ''; cabSt.alvoDist = al ? pos.distanceTo(al.pos) / 1000 : -1; cabSt.alvoPos = al ? al.pos : null;
+      cabSt.alvoCinza = !!al && !Mapa.conhecido(al.nome); cabSt.alvoNome = al && !Mapa.semSinal ? Mapa.nome(al.nome) : ''; cabSt.alvoDist = al ? pos.distanceTo(al.pos) / 1000 : -1; cabSt.alvoPos = al ? al.pos : null;
       cabSt.aneis = hiper ? cabNenhum : aneis; cabSt.anelCSS = Aneis.CSS; cabSt.anelNome = aneis[0] ? Aneis.NOMES[aneis[0].tier] : '';
       if (aneis[0] && !hiper) { cabSt.anelOk = true; cabSt.anelDist = pos.distanceTo(aneis[0].p); cabSt.anelCor = Aneis.CSS[aneis[0].tier]; } else cabSt.anelOk = false;
       cabSt.barra = emDobra ? Utils.clamp(speed / Config.warpVel, 0, 1) : carregando ? cargaAtual : Utils.clamp(speed / Config.velMaxEspaco, 0, 1);

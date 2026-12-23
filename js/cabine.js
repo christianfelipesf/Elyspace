@@ -478,7 +478,7 @@ float ris=sin(az*2.6+el*5.2+.6),fx=smoothstep(.93,1.,ris)*.05+smoothstep(.975,1.
       if (alinhado) { c.fillStyle = '#51ff9a'; c.fillText('● ALINHADO', x0, 170); }
       else { c.fillStyle = '#eaf9ff'; c.fillText(o.f < 0 && Math.abs(gx) > 100 ? '↺ VIRE' : (seta(gx, '► ', '◄ ') + Math.abs(Math.round(gx)) + '°'), x0, 164); c.fillText(seta(gy, '▲ ', '▼ ') + Math.abs(Math.round(gy)) + '°', x0, 192); }
     } else { c.font = fnt(16, 700); c.fillStyle = '#47607d'; c.fillText('SEM ANÉIS', x0, 112); c.font = fnt(12, 600); c.fillText('espaço aberto', x0, 134); }
-    c.font = fnt(12, 700); c.fillStyle = '#7fb4d6'; c.fillText('ALVO', x0, 226); c.font = fnt(20, 800); c.fillStyle = AMBAR; c.fillText(st.alvoNome || '—', x0, 250, w - x0 - 10);
+    c.font = fnt(12, 700); c.fillStyle = '#7fb4d6'; c.fillText('ALVO', x0, 226); c.font = fnt(20, 800); c.fillStyle = st.alvoCinza ? '#8b9099' : AMBAR; c.fillText(st.alvoNome || '—', x0, 250, w - x0 - 10);
     c.font = fnt(15, 700, true); c.fillStyle = '#9fc0d8'; c.fillText(st.alvoNome && st.alvoDist >= 0 ? st.alvoDist.toFixed(1) + ' k  ·  ' + String(st.local || '').toUpperCase() : '', x0, 274, w - x0 - 6);
     efeitosTela(c, w, h, st, t); T.tex.needsUpdate = true;
   }
