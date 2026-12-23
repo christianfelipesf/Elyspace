@@ -453,6 +453,10 @@ Sem lente gravitacional em tela (o espaço de efeito é da bolha de dobra): o an
 
 ## Gráficos e desempenho
 
+**Desempenho = cartoon.** Em vez de uma versão pobre do realista, esse nível tem estilo próprio (só ele: tudo atrás de `Cena.cru` / `CRU==1`):
+luz em degraus (`scene.js` troca a conta do Lambert), chão em tons chapados, mar com faixas de azul e espuma, nuvens **opacas**
+(sem misturar camadas: mais baratas que as antigas), céu mais vivo e contorno de tinta na nave (`heroi.js`, um desenho a mais).
+
 - **Níveis:** Auto, Ultra, Médio e Desempenho. O modo Retrô saiu do jogo e está registrado em `arquivo/modo-retro.md`.
 - **Terra em blocos** (`Planetas.recortar`): só vai para a placa o que está à frente da câmera e acima do horizonte; de longe entra uma malha com 1/16 dos triângulos. Chame antes de cada desenho da cena.
 - **Ultra** (`js/brilho.js`): luz HDR, halo em duas escalas, raios e clarão do Sol, curva suave nos brancos; mar com ondas e espuma, bruma que acende na direção do Sol.

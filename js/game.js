@@ -870,7 +870,7 @@ const Jogo = (() => {
   addEventListener('keydown', e => { if (cena && e.code === 'Space' && !e.repeat) { pularCena(); e.preventDefault(); } }); addEventListener('pointerdown', () => { if (cena) pularCena(); });
   function fimCena() {
     Portal.cinema(false); Portal.tunel.fechar(); if (cena.fpAntes) { cfg.fp = true; aplicarCfg(); }
-    camQ.copy(q); fpInit = false; cena = null;
+    camQ.copy(q); lookQ.copy(q); olharLivre = curvaOn = false; fpInit = false; cena = null;
   }
   // ESTILOS da cena do portal: a cada viagem sorteia um ângulo de câmera na saída (ec) e outro na chegada (ech), um jeito do portal abrir (ep)
   // e um par de cores — as viagens não ficam repetidas. ec: 0 órbita até a frente · 1 plano lateral · 2 ângulo baixo ao lado do portal · 3 perseguição colada com lente que abre
@@ -1029,7 +1029,8 @@ const Jogo = (() => {
     if (freio) boost = false; // parando para abrir o portal: nem turbo nem piloto automático empurram
     {
       const solto = started && !hiper && (livre || Pouso.parada) && !boost && !autoPilot && !Intro.ativa() && !cfg.fp;
-      if (solto && !olharLivre) { // entrou no olhar livre: a vista parte de onde a câmera já está
+      if (solto && !olharLivre && !cena) { // na cena do portal não: guardaria a mira de antes da viagem e a câmera chegava virada
+         // entrou no olhar livre: a vista parte de onde a câmera já está
         olharLivre = true; curvaOn = false;
         if (cfg.fp) lookQ.copy(fpInit ? fpQ : q); else lookQ.copy(camQ);
         if (livre && t - avisoLivreT > 25000) { avisoLivreT = t; Boosts.mostrar('olhar livre · relógio parado · segure o foguete para ir aonde olha'); }

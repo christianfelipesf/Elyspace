@@ -54,6 +54,9 @@ if(uK<.5){
    float dep=clamp(-h*1.6,0.,1.),raso=1.-smoothstep(0.,.07,-h);
    col=(h<=0.)?mix(vec3(.1,.52,.62),vec3(.02,.13,.36),dep):vec3(.16,.55,.66);col=mix(col,vec3(.3,.78,.76),raso*.55*step(h,0.));
    spec=1.;fres=pow(1.-max(dot(N,V),0.),5.);
+   if(CRU==1){float o=vn(Pw*.09+vec3(uT*.0006,0.,-uT*.0004)),pe=1.-smoothstep(500.,1600.,dist),fz=-h*1000.; // cartoon: azul em degraus, espuma na beira e riscos de onda
+    col=mix(vec3(.05,.33,.72),vec3(.08,.5,.84),1.-smoothstep(90.,110.,fz+o*60.));col=mix(col,vec3(.2,.76,.9),1.-smoothstep(26.,34.,fz+o*22.));if(h>0.)col=vec3(.14,.62,.88);
+    col=mix(col,vec3(.62,.93,1.),smoothstep(.735,.76,o)*pe);if(h<=0.)col=mix(col,vec3(.96,1.,1.),(1.-smoothstep(3.,5.,fz+3.*sin(uT*.0015+o*9.)))*(1.-smoothstep(900.,3000.,dist)));spec=.5;}
    if(CRU==0){vec3 wv=N*360.+uT*.0003;Nm=normalize(N+.07*(vec3(vn(wv),vn(wv+9.),vn(wv+19.))-.5)*(1.-smoothstep(300.,3000.,dist)));}
    if(ULT==1){float pe=1.-smoothstep(200.,1400.,dist),tw=uT*.001;vec3 a1=Pw*.11+vec3(tw*.5,tw*.3,-tw*.4),a2=Pw*.31+vec3(-tw*.7,tw*.6,tw*.5);
     if(pe>0.){vec3 rp=(vec3(vn(a1),vn(a1+17.),vn(a1+31.))-.5)*.16+(vec3(vn(a2),vn(a2+13.),vn(a2+29.))-.5)*.1;Nm=normalize(Nm+rp*pe);}
@@ -79,19 +82,23 @@ if(uK<.5){
    col=mix(verde,arido,seco)*(.84+.32*dv);
    col*=mix(1.,.8+.4*g1,.6+.4*nearF); // manchas de pasto claro/escuro
    if(CRU==0)col=mix(col,col*vec3(1.12,1.04,.7),smoothstep(.62,.8,vn(Pr*.012+9.))*.55); // capim seco amarelado
+   if(CRU==1){float m1=smoothstep(.5,.54,g1*.62+dv*.38),m2=smoothstep(.6,.63,g1);col=mix(verde*vec3(.86,1.12,.62),arido*vec3(1.08,1.,.82),seco); // cartoon: três tons chapados com borda nítida
+    col*=mix(.84,1.1,m1);col=mix(col,col*vec3(1.2,1.12,.8),m2);
+    float tf=1.-smoothstep(60.,420.,dist);if(tf>0.){float t=vn(Pr*vec3(.9,.9,.9));col*=1.-.2*tf*smoothstep(.68,.72,t);col*=1.+.16*tf*(1.-smoothstep(.25,.29,t));}} // tufos só de perto
    col*=1.+(fine-.5)*.35*nearF*liso; // grão
-   col=mix(vec3(.9,.84,.6),col,smoothstep(.028,.092,h+dv*.024)); // praia
+   col=CRU==1?mix(vec3(1.,.88,.56),col,smoothstep(.052,.058,h+dv*.024)):mix(vec3(.9,.84,.6),col,smoothstep(.028,.092,h+dv*.024)); // praia
    if(CRU==0){float mo=1.-smoothstep(.004,.018,h+dv*.008);col=mix(col,col*vec3(.66,.62,.56),mo*(1.-smoothstep(.02,.05,h)));} // areia molhada na beira
    float rocha=max(smoothstep(.07,.17,slope+dv*.03+(fine-.5)*.06+(g1-.5)*.04),smoothstep(.36,.56,h+(g1-.5)*.08));
    if(rocha>0.){ // ruído de rocha só onde há rocha
-   float est=CRU==1?.5:sin(hr*.55+vn(Pr*.02)*5.)*.5+.5; // estratos: camadas que seguem a altura REAL (não as arestas da malha)
+   float est=CRU==1?smoothstep(-.1,.1,sin(hr*.16+g1*4.)):sin(hr*.55+vn(Pr*.02)*5.)*.5+.5; // estratos: camadas que seguem a altura REAL (não as arestas da malha)
    float rid=CRU==1?.6:1.-abs(2.*vn(Pr*.09+5.)-1.); // fendas
    vec3 rc=mix(vec3(.33,.31,.29),vec3(.6,.56,.5),clamp(est*.45+dv*.3+fine*.35-.05,0.,1.));
    if(CRU==0)rc=mix(rc,vec3(.52,.42,.32),smoothstep(.5,.78,vn(Pr*.03+11.))*.55); // veios ocre
+   if(CRU==1)rc=mix(vec3(.5,.4,.42),vec3(.72,.58,.52),est); // cartoon: rocha em camadas
    rc*=.86+.2*rid; // blocos de rocha (claro nas cristas, escuro nos sulcos), sem linhas desenhadas
    rc=mix(rc,vec3(.36,.42,.26),smoothstep(.62,.8,g2)*.35*nearF*(1.-smoothstep(.3,.6,h))); // líquen
-   col=mix(col,mix(col*.75+vec3(.12,.1,.08),rc,smoothstep(.35,.7,rocha)),smoothstep(0.,.35,rocha));} // borda: cascalho/terra
-   float neve=smoothstep(.6,.72,h+dv*.1-slope*.9+(g1-.5)*.06);col=mix(col,vec3(.95,.97,1.)*(.92+.08*fine),neve);
+   col=mix(col,mix(col*.75+vec3(.12,.1,.08),rc,CRU==1?smoothstep(.4,.46,rocha):smoothstep(.35,.7,rocha)),CRU==1?smoothstep(.25,.3,rocha):smoothstep(0.,.35,rocha));} // borda: cascalho/terra
+   float neve=smoothstep(.6,.72,h+dv*.1-slope*.9+(g1-.5)*.06);if(CRU==1)neve=smoothstep(.45,.52,neve);col=mix(col,vec3(.95,.97,1.)*(.92+.08*fine),neve);
    if(perto>0.){vec3 dp=Pr*.05;float d0=vn(dp);vec3 g=vec3(vn(dp+vec3(.3,0,0)),vn(dp+vec3(0,.3,0)),vn(dp+vec3(0,0,.3)))-d0;g-=N*dot(g,N);
     float kb=(.4+.35*rocha)*(1.-smoothstep(250.,1800.,dist));
     if(nearF>0.){vec3 dq=Pr*.23;float e0=vn(dq);vec3 g2v=vec3(vn(dq+vec3(.25,0,0)),vn(dq+vec3(0,.25,0)),vn(dq+vec3(0,0,.25)))-e0;g2v-=N*dot(g2v,N);g+=g2v*(.25+.55*rocha)*nearF*liso;}
@@ -153,7 +160,7 @@ if(uK<.5){
    float dots=CRU==1?.45:smoothstep(.5,.8,vn(Pr*.35))*.8*w1+mix(bai,smoothstep(.55,.85,vn(Pr*.08))*.5+bai*.4,w2)*(1.-w1*.5);
    lights=cm*(dots+rua*1.2)*(1.-agua);acende=CRU==1?.5:vn(Pr*.004+3.);} // cada bairro acende num momento do crepúsculo
 #endif
-   col=mix(col,vec3(.16,.55,.66),agua);brP*=1.-agua;if(agua>.5){spec=agua;fres=pow(1.-max(dot(N,V),0.),5.)*agua;}}
+   col=mix(col,CRU==1?vec3(.14,.62,.88):vec3(.16,.55,.66),agua);brP*=1.-agua;if(agua>.5){spec=agua;fres=pow(1.-max(dot(N,V),0.),5.)*agua;}}
  }else{float m=fbm(N*3.3+7.,px*1.5);h=fbm(q,px);hL=fbm(q+Lt*ep*2.2,px);sh=1.-clamp((hL-h)/ep*uKb*.6,-.5,.5);
   if(h<uSea){col=mix(vec3(.09,.5,.62),vec3(.02,.1,.32),clamp((uSea-h)*6.,0.,1.));spec=1.;}
   else{col=mix(uB,uC,smoothstep(.42,.62,m));col=mix(col,vec3(.4,.38,.36),smoothstep(.66,.8,h));}
@@ -211,6 +218,7 @@ if(uPl.x>=0.&&uPbr>0.&&spec<.5){float lo2=1.-smoothstep(2500.,9000.,dist);if(lo2
  col*=mix(vec3(1.),clamp(mu,0.,2.4),uPbr*lo2);gt-=N*dot(gt,N);Nm=normalize(Nm+gt*uPbr*lo2);brP=.35*uPbr*lo2;}}
 #endif
 float nl=dot(Nm,L),dif=clamp((nl+.08)/1.08,0.,1.);dif=mix(dif,smoothstep(0.,1.,dif),.35)*sh; // luz suave (sem faixas)
+if(CRU==1){float g=dif;dif=.14+.36*smoothstep(.16,.2,g)+.32*smoothstep(.42,.46,g)+.18*smoothstep(.7,.74,g);dif*=smoothstep(.0,.16,g);col=mix(vec3(dot(col,vec3(.3,.59,.11))),col,1.22);} // cartoon: luz em degraus e cor mais viva
 float rim=pow(1.-max(dot(N,V),0.),3.)*smoothstep(.04*uR,.4*uR,dist); // brilho da borda: só visto de longe (rente ao chão lavava o terreno de azul)
 float night=1.-smoothstep(-.12,.2,dot(N,L)); // 0 dia .. 1 noite (pela posição no globo: a encosta na sombra não vira "noite azul")
 vec3 c=col*(dif*1.12+.035)+col*(vec3(.045,.055,.09)+uAtm*.2*uAtmI)*night+uAtm*rim*(dif+night*.35)*uAtmI*.7;
@@ -224,7 +232,7 @@ if(gel>0.)c+=col*vec3(.3,.37,.46)*gel*(1.-night)*(1.-.45*dif)+col*vec3(.03,.05,.
 
 float lim=-.1+acende*.26;c+=lights*(1.-smoothstep(lim-.05,lim+.02,nl))*vec3(1.,.78,.4)*1.5+carro*noiteC;
 float ter=exp(-pow((dot(N,L)-.03)/.075,2.))*uAtmI;c+=vec3(.5,.16,.05)*ter*(.25+.75*min(dot(col,vec3(.4)),1.))*.55; // linha do crepúsculo: faixa avermelhada fina nos mundos com ar
-float hz=clamp(1.-exp(-dist*uHazeK),0.,1.);hz=max(hz,pow(1.-max(dot(N,V),0.),4.)*clamp(uHazeK*16000.,0.,1.)*.85*(ULT==1?smoothstep(60.,700.,dist):1.)); // névoa do ar; rente ao horizonte o chão se dissolve na bruma
+float hz=clamp(1.-exp(-dist*uHazeK*(CRU==1?.6:1.)),0.,1.);hz=max(hz,pow(1.-max(dot(N,V),0.),4.)*clamp(uHazeK*16000.,0.,1.)*.85*(ULT==1?smoothstep(60.,700.,dist):1.)); // névoa do ar; rente ao horizonte o chão se dissolve na bruma
 vec3 hzC=uHaze;if(ULT==1)hzC+=vec3(1.,.7,.38)*pow(max(dot(-V,L),0.),7.)*.32*smoothstep(-.15,.15,dot(N,L)); // ultra: a bruma acende na direção do Sol
 c=mix(c,hzC,hz);
 gl_FragColor=vec4(c,ULT==1?uVis*(1.-.02*clamp(spec,0.,1.)):uVis);}`; // ultra: o alfa marca a água (2% abaixo de 1) para os reflexos de traco.js
@@ -243,7 +251,7 @@ float tC=clamp((length(oc)-uR)/(uTop-uR),0.,1.),wd=mix(.05*uR,.3*length(oc),smoo
 float f=mix(fD*(1.-smoothstep(.04,.3,tC)),fF,smoothstep(-wd,wd,tca));
 float nl=dot(N,normalize(uSol)),l=clamp(nl*1.2+.45,0.,1.),tw=exp(-pow(nl*3.5,2.));
 float a=f*uInt*(.3+.7*l+.35*tw);vec3 c=mix(uCor*(.45+.75*l),vec3(1.,.5,.2),tw*.45);c=mix(c,vec3(1.,.96,.88),exp(-k/.04)*.35*l); // halo largo + linha luminosa rente ao horizonte, mais branca no lado do sol
-gl_FragColor=vec4(c,a*uVis);}`;
+gl_FragColor=vec4(c,a*uVis${Cena.cru ? '*mix(.45,1.,smoothstep(.5,1.5,tC))' : ''});}`; // cartoon: dentro do ar o brilho é fraco (lavava o horizonte de branco)
 
   const C = (r, g, b) => new THREE.Color(r, g, b);
   // k: 0 oceano · 1 rocha · 2 gás/gelo · 3 lava
@@ -408,7 +416,7 @@ gl_FragColor=vec4(c,a*uVis);}`;
   function nuvens3D(R, lite) {
     const MAXI = Cena.cru ? 380 : lite ? 950 : 3200, NC = Cena.cru ? 30 : lite ? 64 : 170; // celular: menos puffs (cada um é transparente e sobrepõe muito)
     const uni = THREE.UniformsUtils.merge([THREE.UniformsLib.fog]); uni.uSol = uSol; uni.uMaxD = { value: 1e9 }; // uSol compartilhado: não clonar
-    const mat = new THREE.ShaderMaterial({ uniforms: uni, transparent: true, depthWrite: false, fog: true,
+    const mat = new THREE.ShaderMaterial({ uniforms: uni, transparent: !Cena.cru, depthWrite: Cena.cru, fog: true, // desempenho: nuvem cartoon OPACA, sem misturar camadas (bem mais barata)
       vertexShader: `uniform float uMaxD;attribute vec4 aS;varying vec2 vUv;varying vec3 vC,vCen;varying float vSeed,vH,vD,vSz;
 #include <fog_pars_vertex>
 void main(){vec3 c=(modelMatrix*instanceMatrix*vec4(0.,0.,0.,1.)).xyz;vC=c;vCen=(modelMatrix*vec4(0.,0.,0.,1.)).xyz;
@@ -421,6 +429,7 @@ vec4 mvPosition=viewMatrix*vec4(w,1.);vD=length(mvPosition.xyz);gl_Position=vD>u
 #define NUV3 ${lite ? '.06' : 'n3(W*.17)*.12'}
 uniform vec3 uSol;varying vec2 vUv;varying vec3 vC,vCen;varying float vSeed,vH,vD,vSz;
 #include <fog_pars_fragment>
+#define TOON ${Cena.cru ? 1 : 0}
 float h3(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
 float n3(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);
 return mix(mix(mix(h3(i),h3(i+vec3(1.,0.,0.)),f.x),mix(h3(i+vec3(0.,1.,0.)),h3(i+vec3(1.,1.,0.)),f.x),f.y),mix(mix(h3(i+vec3(0.,0.,1.)),h3(i+vec3(1.,0.,1.)),f.x),mix(h3(i+vec3(0.,1.,1.)),h3(i+vec3(1.,1.,1.)),f.x),f.y),f.z);}
@@ -429,6 +438,12 @@ void main(){float r2=dot(vUv,vUv);if(r2>1.)discard;
 vec3 rt=vec3(viewMatrix[0][0],viewMatrix[1][0],viewMatrix[2][0]),up=vec3(viewMatrix[0][1],viewMatrix[1][1],viewMatrix[2][1]),fw=vec3(viewMatrix[0][2],viewMatrix[1][2],viewMatrix[2][2]);
 vec3 N=normalize(rt*vUv.x+up*vUv.y+fw*sqrt(1.-r2));
 vec3 W=vC+N*vSz;
+if(TOON==1){float r=sqrt(r2),q=atan(vUv.y,vUv.x),bo=.9+.07*sin(q*5.+vSeed*40.);if(r>bo*smoothstep(40.,190.,vD))discard; // de perto a bolota encolhe até sumir
+ vec3 Ru=normalize(vC-vCen);float nz=dot(Ru,uSol),dy=smoothstep(-.1,.28,nz),l=dot(N,uSol)*.45+dot(N,Ru)*.4+vH*.25;
+ vec3 k=mix(vec3(.66,.78,.95),vec3(.86,.93,1.),smoothstep(-.02,.02,l));k=mix(k,vec3(1.),smoothstep(.28,.32,l));k=mix(k*vec3(.13,.17,.32),k,dy)+vec3(.8,.3,.1)*exp(-pow(nz*5.,2.))*.4;
+ gl_FragColor=vec4(k,1.);
+#include <fog_fragment>
+ return;}
 float n=n3(W*.028+vSeed*19.)*.6+n3(W*.07+3.)*.28+NUV3;
 float a=smoothstep(1.,.25,sqrt(r2)+(n-.5)*.62);if(a<.02)discard;
 a*=smoothstep(40.,190.,vD);

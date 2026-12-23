@@ -38,6 +38,15 @@ const Cena = (() => {
   ren.setSize(vp.w, vp.h);
   document.body.prepend(ren.domElement);
   ren.outputColorSpace = THREE.LinearSRGBColorSpace; ren.useLegacyLights = true; // mantém o visual do r128 (cor e luz sem conversão física)
+  // DESEMPENHO = visual CARTOON: todo Lambert do jogo (nave, prédios, árvores, navios) recebe a luz em degraus. Custa o mesmo que a luz normal.
+  if (cru) {
+    const K = THREE.ShaderChunk, a = 'float dotNL = saturate( dot( geometryNormal, directLight.direction ) );';
+    if (K.lights_lambert_pars_fragment.includes(a)) K.lights_lambert_pars_fragment = K.lights_lambert_pars_fragment.replace(a, a + `
+	dotNL = .55 * smoothstep( .02, .08, dotNL ) + .4 * smoothstep( .45, .5, dotNL );
+	#ifdef CASCO
+		dotNL += .5 * smoothstep( .93, .95, dot( geometryNormal, normalize( directLight.direction + geometryViewDir ) ) ) + .3 * smoothstep( .68, .72, 1. - dot( geometryNormal, geometryViewDir ) ); // brilho e fio de luz chapados
+	#endif`);
+  }
   const CEU = new THREE.Color(0x9ad0f0);
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(CEU);
