@@ -50,11 +50,14 @@ const Cabine = (() => {
     g = g.index ? g.toNonIndexed() : g; M4.compose(p ? V3(...p) : V3(), Q.setFromEuler(E.set(...(r || [0, 0, 0]))), typeof s === 'object' ? V3(...s) : V3(s || 1, s || 1, s || 1)); g.applyMatrix4(M4);
     onde = onde || raiz; const ch = onde.uuid + b; (montes[ch] = montes[ch] || { b, onde, l: [] }).l.push([g, cT.set(cor).toArray()]);
   }
+  const cascos = []; let tinta = -1;
+  function pintar(hex) { if (hex === tinta) return; tinta = hex; const c = cT.set(hex === 0x2c4a86 ? CASCO : hex).toArray(); for (const [at, ix] of cascos) { for (const [a, b] of ix) for (let i = a; i < b; i++) at.array.set(c, i * 3); at.needsUpdate = true; } } // a pintura da nave vista de dentro
   function fechar() {
     for (const { b, onde, l } of Object.values(montes)) {
       let n = 0; for (const [g] of l) n += g.attributes.position.count; const P = new Float32Array(n * 3), N = new Float32Array(n * 3), C = new Float32Array(n * 3), T = new Float32Array(n * 2); let o = 0;
       for (const [g, c] of l) { const k = g.attributes.position.count; P.set(g.attributes.position.array, o * 3); N.set(g.attributes.normal.array, o * 3); if (g.attributes.uv) T.set(g.attributes.uv.array, o * 2); for (let i = 0; i < k; i++) C.set(c, (o + i) * 3); o += k; g.dispose(); }
       const G = new THREE.BufferGeometry(); for (const [k, a, d] of [['position', P, 3], ['normal', N, 3], ['color', C, 3], ['uv', T, 2]]) G.setAttribute(k, new THREE.BufferAttribute(a, d));
+      const cx = cT.set(CASCO).toArray(), ix = []; let v0 = 0; for (const [ge, c] of l) { const k = ge.attributes.position.count; if (b === 'metal' && c.every((x, i) => x === cx[i])) ix.push([v0, v0 + k]); v0 += k; } if (ix.length) cascos.push([G.attributes.color, ix]); // peças da cor do casco
       const m = new THREE.Mesh(G, mats[b]); m.castShadow = m.receiveShadow = !leve && b !== 'luz'; m.receiveShadow = !leve && b !== 'luz'; onde.add(m);
     }
   }
@@ -638,5 +641,5 @@ float ris=sin(az*2.6+el*5.2+.6),fx=smoothstep(.93,1.,ris)*.05+smoothstep(.975,1.
     on = !!on; if (on === ativo) return; ativo = on;
     if (on) { boot = 0; telaT = 0; vidroLimpo = false; lampSig = ''; perfDt = .016; perfT = 0; redimensionar(); } else { gv.clearRect(0, 0, GW, GH); gh.setTransform(1, 0, 0, 1, 0, 0); gh.clearRect(0, 0, cvHud.width, cvHud.height); }
   }
-  return { ligar, olho, atualizar, desenhar, redimensionar, cena, cam, cabeca, tremer: a => { cabV.y -= Math.min(.5, a * a * .3); }, sacudir: a => { kick2 = Math.min(1.5, kick2 + a); cabV.y += (Math.random() < .6 ? 1 : -1) * a * .26; cabV.x += (Math.random() - .5) * a * .22; }, ativo: () => ativo };
+  return { ligar, pintar, olho, atualizar, desenhar, redimensionar, cena, cam, cabeca, tremer: a => { cabV.y -= Math.min(.5, a * a * .3); }, sacudir: a => { kick2 = Math.min(1.5, kick2 + a); cabV.y += (Math.random() < .6 ? 1 : -1) * a * .26; cabV.x += (Math.random() - .5) * a * .22; }, ativo: () => ativo };
 })();

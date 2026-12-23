@@ -415,7 +415,8 @@ Perto de um planeta, lua ou estrela, **3** abre a roda de armas (no celular, o b
 ## Modo foto e pintura (`js/estudio.js`)
 
 - **Modo foto** (menu de pausa): câmera livre em volta da nave com o jogo parado; arraste gira, roda do mouse ou pinça aproxima, *Salvar foto* baixa um PNG. Sem filtros.
-- **Pintura**: só ao lado da sede da ABSOCORP. Tecla **E**, o botão que aparece na tela ou PINTURA na roda de ações; a cor aparece na própria nave antes de aplicar.
+- **Pintura**: só ao lado da sede da ABSOCORP. Tecla **E**, o botão que aparece na tela ou PINTURA na roda de ações. São 12 cores e 10 acabamentos (original, plástico, fosco, metálico, perolado, metal escovado, fibra de carbono, camuflado, magma, cromado), combinados à vontade e vistos na própria nave.
+- **Desbloqueio** (`js/oficina.js`): item com cadeado pode ser visto na nave, e a tela diz o que falta para liberar (recorde de anéis, lugares descobertos, mergulhar, pousar na Lua, atravessar o túnel, usar cada arma). O que foi liberado fica guardado mesmo num jogo novo (`elyFeitos`); a pintura escolhida fica em `elyPintura` (`cor|acabamento`).
 
 ## Roda de ações e portal cinematográfico (tecla 1)
 

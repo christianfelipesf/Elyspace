@@ -311,12 +311,12 @@ const Jogo = (() => {
     Heroi.atualizar(Terreno.eu, .1, ultimoT * .001, Terreno.eu.quaternion, true, 0, Object.assign({}, heroiSt, { dentro: false })); if (estPint) Heroi.estudio(true);
     cam.fov = 50; cam.near = Math.min(cam.near, .5); cam.updateProjectionMatrix();
     let yaw = modo === 'foto' ? .7 : 0; if (estPint) { const s = tmp.copy(pos).sub(Absocorp.sede.mesh.position), u = upEst(), f = tmp2.copy(nose).addScaledVector(u, -nose.dot(u)).normalize(); yaw = Math.atan2(s.dot(tmp3.crossVectors(f, u)), -s.dot(f)) + .35; } // a sede fica ao fundo
-    Estudio.abrir(modo, { yaw, pit: .28, dist: Cena.coarse ? 13 : 11 });
+    Estudio.abrir(modo, { yaw, pit: .28, dist: estPint ? Math.min(26, 13 * Math.max(1, 1.15 / cam.aspect)) : Cena.coarse ? 13 : 11 });
   }
   const upE = V(), upEst = () => alt < 3000 && !vacNave ? upE.copy(radial) : upE.set(0, 1, 0).applyQuaternion(q);
   const chaoEst = p => { if (!Pprev || Pprev.vazio) return; dirC.copy(p).sub(Pprev.mesh.position); const d = dirC.length(); dirC.multiplyScalar(1 / d); const m = superf(Pprev, dirC) + 1.2; if (d < m) p.copy(Pprev.mesh.position).addScaledVector(dirC, m); };
   function abrirPintura() { abrirPausa(); if (pausadoMenu) entrarEstudio('pintura'); }
-  Estudio.ligar({ foto: pedirFoto, fechou() { cfg.fp = camAnt.fp; Terreno.eu.visible = !cfg.fp; Heroi.estudio(false); cam.position.copy(camAnt.p); cam.quaternion.copy(camAnt.q); cam.fov = camAnt.fov; cam.near = camAnt.near; cam.updateProjectionMatrix(); fecharPausa(); } });
+  Estudio.ligar({ foto: pedirFoto, jato() { AudioFX.pausar(false); AudioFX.jato(); vibra(40); }, fechou() { cfg.fp = camAnt.fp; Terreno.eu.visible = !cfg.fp; Heroi.estudio(false); cam.position.copy(camAnt.p); cam.quaternion.copy(camAnt.q); cam.fov = camAnt.fov; cam.near = camAnt.near; cam.updateProjectionMatrix(); fecharPausa(); } });
   $('pFoto').onclick = () => { if (pausadoMenu) entrarEstudio('foto'); };
   const chipSede = document.createElement('button'); chipSede.id = 'chipSede'; chipSede.className = 'tbtn'; chipSede.innerHTML = Cena.coarse ? 'Pintar a nave' : '<b>E</b> Pintar a nave'; document.body.appendChild(chipSede); chipSede.onclick = e => { e.stopPropagation(); abrirPintura(); };
   $('pMenu').onclick = () => { guardarPartida(); location.reload(); }; // volta ao menu principal; Continuar retoma daqui
@@ -795,6 +795,7 @@ const Jogo = (() => {
     if (n) { Boosts.mostrar(n + ' · descoberto'); AudioFX.nivel(); vibra(40); }
     else if (Mapa.semSinal && !mapAviso.has(mapN)) { mapAviso.add(mapN); Boosts.mostrar(mapE ? 'sem sinal · fique por perto para descobrir' : 'sem sinal · entre na atmosfera para descobrir'); }
   }
+  setInterval(() => { if (!started || pausadoMenu || document.hidden || Debug.testando || Intro.ativa()) return; if (Pouso.solo && Pprev && Pprev.nome === 'Lua') Oficina.marcar('lua'); Oficina.ver(2, { best, mapa: Mapa.guardar().f }); }, 2000); // desbloqueio de pinturas
   function alvoPortal() {
     if (miraC) return miraC;
     let melhor = null, mk = .2; // senão: o mundo mais perto do centro da tela (até ~11° além da borda) — vale também no olhar livre
@@ -831,7 +832,7 @@ const Jogo = (() => {
       { nome: 'ESTAÇÃO', icone: '✚', destino: 'Estação espacial', cor: '#e8f4ff', ok: Cosmos.estacaoViva && longe(est, 6000), dica,
         sub: !Cosmos.estacaoViva ? 'destruída' : longe(est, 6000) ? freia + 'Estação espacial' : 'você já está aqui', acao: () => portal(est) },
       { nome: 'ARMAS', icone: '✺', destino: '', cor: '#ff8a4a', ok: true, dica, sub: Cena.coarse || Controle.ativo ? 'destruir' : 'tecla 3', acao: abrirArmas },
-      sedeOn ? { nome: 'PINTURA', icone: '◐', destino: '', cor: '#b98cff', ok: true, dica, sub: 'cor da nave', acao: abrirPintura } : null]);
+      sedeOn ? { nome: 'PINTURA', icone: '◐', destino: '', cor: '#b98cff', ok: true, dica, sub: 'cor e material', acao: abrirPintura } : null]);
     AudioFX.tick && AudioFX.tick();
   }
   // ---------- ARMAS (tecla 3): destruir o corpo que está perto ----------
@@ -865,7 +866,7 @@ const Jogo = (() => {
   Armas.ligar({
     raio(r, k) { if (r.tipo === 'terra') { terra.R = r.R * k; terra.K = k; } },
     sumiu(r, quieto) { // o corpo deixou de existir: sai da gravidade, do radar, dos destinos e dos anéis
-      const c = r.tipo === 'terra' ? terra : r.corpo;
+      if (!r.modo && !r.rastro) Oficina.marcar('laser'); const c = r.tipo === 'terra' ? terra : r.corpo;
       if (c) {
         if (Pouso.noChao && Pprev === c) Pouso.sair();
         tirar(corpos, o => o === c); tirar(alvosPortal, o => o === c); tirar(corposSol, o => o === c); Bots.semMundo(c);
@@ -878,11 +879,11 @@ const Jogo = (() => {
       const f = Cosmos.fixoAtual(); if (f && !Cosmos.destinos.includes(f)) Cosmos.fixar(null);
       if (!quieto) { Boosts.mostrar(r.nome + (r.modo ? ' · deixou de existir' : ' · destruído')); if (r.tipo === 'sol') setTimeout(() => Boosts.mostrar(r.frente && Espaco.luz.terra ? 'supernova · a onda de choque chega à Terra em ~3 min' : 'a última luz do Sol ainda viaja · a Terra a vê por ' + Math.round((Espaco.DSOL - r.d0) / Config.cLuz / 60) + ' min'), 5000); guardarPartida(); }
     },
-    buraco(r) { novoItem({ fixo: r.pos, nome: 'Buraco negro', icone: '◍', cor: '#ffb070', cls: 'area', perto: Math.max(r.R0 * 60, 9e4) }); },
+    buraco(r) { Oficina.marcar('buraco'); novoItem({ fixo: r.pos, nome: 'Buraco negro', icone: '◍', cor: '#ffb070', cls: 'area', perto: Math.max(r.R0 * 60, 9e4) }); },
     nasceu(n, quieto) { // mundo criado pela semente: entra em tudo que os outros mundos já têm (gravidade, radar, portal, dobra, pouso)
       const c = n.pl; c.sky = new THREE.Color(c.atmoCor).lerp(new THREE.Color(0xffffff), .25); c.refl = new THREE.Color(c.atmoCor); corpos.splice(1, 0, c); corposSol.push(c); alvosPortal.unshift(c); Cosmos.destinos.push({ nome: c.nome, sys: n.sys, pl: c, pos: c.mesh.position, chegada: c.tamanho * 1.5 + 800 });
       const it = novoItem({ corpo: c, nome: c.nome, icone: '●', cor: css(c.atmoCor), cls: 'mundo', desc: Armas.CLIMA[c.tipo] }); it.oculto = false;
-      if (quieto) return; const d = tmp.copy(pos).sub(c.mesh.position).length(); if (d < c.R + 260) { pos.copy(c.mesh.position).addScaledVector(tmp.multiplyScalar(1 / Math.max(d, 1)), c.R + 260); prev.copy(pos); } // quem estava no meio sai por cima
+      Oficina.marcar('semente'); if (quieto) return; const d = tmp.copy(pos).sub(c.mesh.position).length(); if (d < c.R + 260) { pos.copy(c.mesh.position).addScaledVector(tmp.multiplyScalar(1 / Math.max(d, 1)), c.R + 260); prev.copy(pos); } // quem estava no meio sai por cima
       if (Aneis.lista.some(a => a.p.distanceTo(c.mesh.position) < c.R * 1.6)) Aneis.reiniciar(pos, vel); // anel que ficaria dentro do mundo novo
       elFlash.style.opacity = .3; Feedback.impacto(.35); vibra([40, 30, 120]); Boosts.mostrar('nasceu ' + c.nome + ' · ' + Armas.CLIMA[c.tipo]); guardarPartida();
     },
@@ -1355,11 +1356,11 @@ const Jogo = (() => {
         if (dd > c.R + 200) continue;
         dirC.copy(pos).sub(c.mesh.position).multiplyScalar(1 / Math.max(dd, 1e-3));
         if (Fundo.em === c) { // por dentro: sobe à tona ou sai pela boca do túnel
-          if (dd > c.R + 9 || (dd > c.R + (Fundo.tunel ? 5 : 2) && nose.dot(dirC) > 0)) { const tn = Fundo.tunel; Fundo.sair(); if (!tn) { Pouso.espirro(pos, dirC, 46); AudioFX.mergulho(false); elFlash.style.opacity = .22; } Pprev = null; Aneis.reiniciar(pos, vel); continue; }
+          if (dd > c.R + 9 || (dd > c.R + (Fundo.tunel ? 5 : 2) && nose.dot(dirC) > 0)) { const tn = Fundo.tunel; if (Fundo.sair()) Oficina.marcar('tunel'); if (!tn) { Pouso.espirro(pos, dirC, 46); AudioFX.mergulho(false); elFlash.style.opacity = .22; } Pprev = null; Aneis.reiniciar(pos, vel); continue; }
           if (Fundo.tunel) { const ex = Fundo.conter(pos, 5, Fundo.tun.i); Fundo.tun.i = Fundo.tun.k; if (ex > 0) { const ru = Fundo.rumo, s = nose.dot(ru) < 0 ? -1 : 1; if (speed > 50) { speed *= .72; Faiscas.estouro(pos, 14, .55, 10); vibra(20); Feedback.impacto(.25); } olhar(tmp3.copy(ru).multiplyScalar(s), upV, qd); q.slerp(qd, Math.min(1, 4 * dt)); nose.set(0, 0, -1).applyQuaternion(q); } continue; }
         } else if (dd < c.R + 5 && started && !autoPilot && !hiper) {
           const en = Fundo.entrada(c, dirC, nose);
-          if (en) { Fundo.entrar(c, en, pos); Aneis.apagarTudo(); if (en === 'mar') { Pouso.espirro(pos, dirC, 60); AudioFX.mergulho(true); elFlash.style.opacity = .3; if (speed > 60) { Feedback.impacto(.35); vibra([30, 20, 60]); } } else if (!avisoTun) { avisoTun = true; Boosts.mostrar('túnel de gelo · atravessa Plutão'); } continue; }
+          if (en) { Fundo.entrar(c, en, pos); Aneis.apagarTudo(); if (en === 'mar') { Oficina.marcar('mar'); Pouso.espirro(pos, dirC, 60); AudioFX.mergulho(true); elFlash.style.opacity = .3; if (speed > 60) { Feedback.impacto(.35); vibra([30, 20, 60]); } } else if (!avisoTun) { avisoTun = true; Boosts.mostrar('túnel de gelo · atravessa Plutão'); } continue; }
         }
         const rs = superf(c, dirC) + 5;
         if (dd < rs) {
@@ -1568,7 +1569,7 @@ const Jogo = (() => {
   function solNaTela() { // ultra: onde está na tela o astro que ilumina este lugar (raios de luz e clarão); 0 quando está atrás ou fora
     const A = Astros.escolher(cam.position); Astros.acender();
     if (A !== Astros.lista[0]) Cena.solReal.position.copy(A.pos).sub(cam.position).normalize().multiplyScalar(10000).add(cam.position); // em outro sistema a luz na nave vem da estrela de lá (o Sol já é posto por space.js)
-    { const k = Armas.fatorLuz(A) * Fundo.luz; Cena.solReal.intensity = luzBase * k; Cena.amb.intensity = luzAmb * Utils.clamp(k, .22, 1.8); }
+    { const k = Armas.fatorLuz(A) * Fundo.luz * (estPint && Estudio.on ? .55 : 1); Cena.solReal.intensity = luzBase * k; Cena.amb.intensity = luzAmb * Utils.clamp(k, .22, 1.8); }
     Cena.solReal.color.copy(A.cor);
     if (!Cena.ultra) return; vSol.copy(A.pos).sub(cam.position); const f = vSol.normalize().dot(vFr.set(0, 0, -1).applyQuaternion(cam.quaternion));
     if (f < .2) { Brilho.sol(0, 0, 0); return; } // na dobra também: o Sol não apaga porque a nave corre

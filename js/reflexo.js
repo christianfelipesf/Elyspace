@@ -10,11 +10,12 @@ const Reflexo = (() => {
   const { ren, scene } = Cena;
   const pm = new THREE.PMREMGenerator(ren);
   // céu (topo → horizonte) e chão (horizonte → fundo) num equiretangular pequeno; Sol e alguns brilhos
-  function pintar(ceuT, ceuH, chaoH, chaoB, solA, estrelas) {
+  function pintar(ceuT, ceuH, chaoH, chaoB, solA, estrelas, faixas) {
     const c = document.createElement('canvas'); c.width = 512; c.height = 256; const x = c.getContext('2d');
     const g = x.createLinearGradient(0, 0, 0, 256); g.addColorStop(0, ceuT); g.addColorStop(.49, ceuH); g.addColorStop(.51, chaoH); g.addColorStop(1, chaoB);
     x.fillStyle = g; x.fillRect(0, 0, 512, 256);
     if (estrelas) { x.fillStyle = 'rgba(255,255,255,.8)'; for (let i = 0; i < 220; i++) x.fillRect((i * 197) % 512, (i * 83) % 256, 1, 1); }
+    if (faixas) { x.fillStyle = '#e8eefc'; for (let i = 0; i < 4; i++) { x.fillRect(i * 128 + 10, 34, 74, 9); x.fillRect(i * 128 + 50, 92, 12, 26); } } // lâmpadas da oficina
     const s = x.createRadialGradient(150, 70, 0, 150, 70, 46); s.addColorStop(0, 'rgba(255,255,255,' + solA + ')'); s.addColorStop(.25, 'rgba(255,240,210,' + solA * .7 + ')'); s.addColorStop(1, 'rgba(255,220,170,0)');
     x.fillStyle = s; x.fillRect(0, 0, 512, 256);
     const t = new THREE.CanvasTexture(c); t.mapping = THREE.EquirectangularReflectionMapping;
@@ -26,6 +27,7 @@ const Reflexo = (() => {
     quente: pintar('#7a3418', '#f0b070', '#8a4a26', '#2a120a', .9, false),
     frio: pintar('#3f7f9a', '#dff6ff', '#c6dbe6', '#5d7584', .8, false),
   };
+  if (!Cena.cru) PRONTOS.oficina = pintar('#8d96a8', '#515868', '#1b1e26', '#0a0b0f', .6, false, true); // só para a tela de pintura
   pm.dispose();
   // ULTRA: cubo dinâmico
   let rtC = null, camC = null, face = 0, cheio = false;
@@ -68,5 +70,5 @@ const Reflexo = (() => {
     if (esconder) esconder.forEach((o, i) => { o.visible = vis[i]; });
     face = (face + 1) % 6; if (face === 0 && !cheio) { cheio = true; aplicar(rtC.texture); }
   }
-  return { usar, material, TIPOS, atualizar, PRONTOS, get dinamico() { return !!rtC; } };
+  return { get atual() { return atual || PRONTOS.terra; }, usar, material, TIPOS, atualizar, PRONTOS, get dinamico() { return !!rtC; } };
 })();
