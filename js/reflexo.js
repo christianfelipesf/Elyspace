@@ -2,8 +2,9 @@
 /* ============================================================
    MÓDULO: Reflexo — o que o metal reflete (nave, bots, estação, satélites, cabine)
    · normal: 4 ambientes prontos (céu da Terra, espaço, mundo quente, mundo gelado), trocados pelo lugar. Custo zero por quadro.
-   · ULTRA: uma câmera cúbica de 64 px fotografa em volta da nave, UMA face por quadro (o cubo inteiro a cada 6 quadros, sem engasgo):
+   · ULTRA: uma câmera cúbica de 256 px fotografa em volta da nave, UMA face por quadro (o cubo inteiro a cada 6 quadros, sem engasgo):
      o metal reflete o planeta de verdade, o Sol, as nuvens e o preto do espaço.
+   · TIPOS: a tabela única de materiais. Nave, bots, alienígenas, estação e satélites pedem material(tipo, cor), para o mesmo metal parecer o mesmo em todo lugar.
    ============================================================ */
 const Reflexo = (() => {
   const { ren, scene } = Cena;
@@ -37,6 +38,21 @@ const Reflexo = (() => {
   const LAMB = ['color', 'map', 'emissive', 'emissiveIntensity', 'emissiveMap', 'transparent', 'opacity', 'side', 'fog', 'vertexColors', 'alphaTest', 'depthWrite'];
   function cru(mat) { const l = new THREE.MeshLambertMaterial(); for (const k of LAMB) if (mat[k] !== undefined) { if (mat[k] && mat[k].isColor) l[k].copy(mat[k]); else l[k] = mat[k]; } mat.dispose(); return l; }
   function usar(mat, k) { if (Cena.cru && mat.isMeshStandardMaterial) return cru(mat); mat.envMap = atual || PRONTOS.terra; mat.envMapIntensity = k === undefined ? 1 : k; mat.needsUpdate = true; mats.push(mat); return mat; }
+  // metalness: 0 = tinta, plástico, vidro · perto de 1 = metal nu (valores do meio só para tinta metálica) · roughness: 0 espelho, 1 fosco · env: força do reflexo
+  const TIPOS = {
+    metal: { metalness: .95, roughness: .34, env: 1.2 },      // alumínio, titânio
+    queimado: { metalness: .9, roughness: .5, env: 1 },       // bocal de motor
+    ouro: { metalness: 1, roughness: .3, env: 1.2 },          // manta térmica dourada
+    pintura: { metalness: .4, roughness: .36, env: 1.1 },     // tinta metálica automotiva
+    branco: { metalness: .05, roughness: .55, env: .9 },      // tinta branca térmica (módulos, radiadores)
+    escuro: { metalness: .3, roughness: .42, env: 1.1 },      // compósito escuro
+    solar: { metalness: .55, roughness: .16, env: 1.5 },      // célula solar: azul sob vidro liso
+    vidro: { metalness: 0, roughness: .04, env: 2.4 },
+  };
+  function material(tipo, cor, extra) {
+    const { env, ...t } = TIPOS[tipo], e = Object.assign({ color: cor, fog: false }, t, extra), k = e.envMapIntensity === undefined ? env : e.envMapIntensity;
+    return usar(new THREE.MeshStandardMaterial(e), k);
+  }
   function aplicar(tex) { if (tex === atual) return; atual = tex; for (const m of mats) m.envMap = tex; }
   // ctx: 'terra' | 'espaco' | 'quente' | 'frio' · p: onde fica o "olho" do reflexo · esconder: objetos que não podem aparecer no próprio reflexo
   function atualizar(ctx, p, esconder, congelar) {
@@ -52,5 +68,5 @@ const Reflexo = (() => {
     if (esconder) esconder.forEach((o, i) => { o.visible = vis[i]; });
     face = (face + 1) % 6; if (face === 0 && !cheio) { cheio = true; aplicar(rtC.texture); }
   }
-  return { usar, atualizar, PRONTOS, get dinamico() { return !!rtC; } };
+  return { usar, material, TIPOS, atualizar, PRONTOS, get dinamico() { return !!rtC; } };
 })();

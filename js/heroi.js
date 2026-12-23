@@ -64,15 +64,15 @@ const Heroi = (() => {
   const chapaMat = (t, m, extra) => std(0xffffff, Cena.ultra ? Math.min(.92, m + .2) : m, Cena.ultra ? .5 : 1, Object.assign({ map: t.cor, roughnessMap: t.rug, bumpMap: t.rel, bumpScale: .008, envMapIntensity: Cena.ultra ? 1.8 : 1.2 }, extra || {}));
   const matAsaT = chapaMat(texAsa, .7), matDer = chapaMat(texDer, .7), matNac = chapaMat(texNac, .6);
   const texRug = pinta('rgb(80,80,80)', 'rgb(225,225,225)', 'rgb(150,150,150)', '255,255,255'), texRel = pinta('rgb(128,128,128)', 'rgb(40,40,40)', 'rgb(235,235,235)', null);
-  const casco = std(0xffffff, Cena.ultra ? .85 : .55, Cena.ultra ? .62 : 1, { map: texCasco, roughnessMap: texRug, bumpMap: texRel, bumpScale: .012, envMapIntensity: Cena.ultra ? 1.7 : 1.2 }), painel = std(0x2a4378, .7, Cena.ultra ? .18 : .35, { envMapIntensity: Cena.ultra ? 1.6 : 1.2 }), escuro = std(0x0b1226, .6, Cena.ultra ? .28 : .45, { envMapIntensity: Cena.ultra ? 1.6 : 1.2 });
-  const vidro = std(0x7fdcff, .1, .04, { transparent: true, opacity: .62, emissive: 0x0a3a55, envMapIntensity: 2.4, depthWrite: false });
+  const casco = std(0xffffff, Cena.ultra ? .85 : .55, Cena.ultra ? .62 : 1, { map: texCasco, roughnessMap: texRug, bumpMap: texRel, bumpScale: .012, envMapIntensity: Cena.ultra ? 1.7 : 1.2 }), painel = Reflexo.material('solar', 0x2a4378), escuro = Reflexo.material('escuro', 0x0b1226);
+  const vidro = Reflexo.material('vidro', 0x7fdcff, { transparent: true, opacity: .62, emissive: 0x0a3a55, depthWrite: false });
   const ciano = bas(0x44ddff), ambar = bas(0xffb040);
   // ---- fuselagem lisa (torno) com o nariz para -Z
   const pf = new THREE.SplineCurve([[0, 2.6], [.07, 2.45], [.16, 2.05], [.28, 1.55], [.39, .95], [.45, .3], [.47, -.3], [.44, -.9], [.36, -1.4], [.27, -1.75], [.23, -1.82], [.0, -1.84]].map(p => new THREE.Vector2(p[0], p[1]))).getPoints(60).reverse(); // do fundo (y menor) para o nariz: a normal do torno aponta para fora
   const fg = new THREE.LatheGeometry(pf, 48); fg.rotateX(-Math.PI / 2); fg.translate(0, 0, .15);
   g.add(new THREE.Mesh(fg, casco));
   const cup = new THREE.Mesh(new THREE.SphereGeometry(.34, 28, 20), vidro); cup.scale.set(.88, .55, 1.5); cup.position.set(0, .3, -.6); g.add(cup);
-  const metal = std(0x9aa3b2, .85, .32), bocalM = std(0x3a3d44, .9, .45);
+  const metal = Reflexo.material('metal', 0x9aa3b2), bocalM = Reflexo.material('queimado', 0x3a3d44);
   const aro = new THREE.Mesh(new THREE.TorusGeometry(.3, .016, 8, 32), metal); aro.scale.set(.9, 1.6, 1); aro.rotation.x = Math.PI / 2; aro.position.set(0, .22, -.6); g.add(aro); // moldura do canopy: metal, não luz
   // ---- asas varridas com chanfro + filete luminoso no bordo de ataque
   // Asa inteira (como sempre foi). No vácuo ela VARRE para trás girando no próprio plano em torno da raiz TRASEIRA:
@@ -133,7 +133,7 @@ if(uQn>.001){float ax=abs(vNv.x),bo=exp(-max(vNv.z+.8-ax*.32,0.)*4.5)*smoothstep
       const ax = new THREE.Group(), a0 = new THREE.Vector2(.3, 1.3), a1 = new THREE.Vector2(2.35, 1.6), k0 = (x0 - a0.x) / (a1.x - a0.x), k1 = (x1 - a0.x) / (a1.x - a0.x);
       const z0 = a0.y + (a1.y - a0.y) * k0 - .2, z1 = a0.y + (a1.y - a0.y) * k1 - .2, L = Math.hypot(x1 - x0, z1 - z0);
       ax.position.set((x0 + x1) / 2, .005, (z0 + z1) / 2); ax.rotation.y = -Math.atan2(z1 - z0, x1 - x0); corpo.add(ax);
-      const pl = new THREE.Mesh(new THREE.BoxGeometry(L * .96, .035, .2), std(0x223a6c, .7, .32)); pl.position.z = .1; ax.add(pl); return ax;
+      const pl = new THREE.Mesh(new THREE.BoxGeometry(L * .96, .035, .2), Reflexo.material('solar', 0x223a6c)); pl.position.z = .1; ax.add(pl); return ax;
     };
     const aileron = sup(1.35, 2.25), flap = sup(.55, 1.3);
     asas.push({ s, asa, aileron, flap });
@@ -172,7 +172,7 @@ if(uQn>.001){float ax=abs(vNv.x),bo=exp(-max(vNv.z+.8-ax*.32,0.)*4.5)*smoothstep
   for (const l of luzes) { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: texBrilho, color: l.m.material.color, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, fog: false })); sp.position.copy(l.m.position); sp.scale.setScalar(l.tipo === 'nav' ? .32 : .25); l.m.parent.add(sp); l.h = sp; }
   // ---- RCS: bicos de manobra (nariz, cauda e laterais). No vácuo soltam jatos curtos de gás quando a NAVE gira.
   // O gás vive no referencial da nave (sem ar, ele só se afasta do bico e se expande) e sai contra o giro: -(ω × r).
-  const bicoM = std(0x8e96a4, .85, .35), gBico = new THREE.CylinderGeometry(.025, .035, .06, 8);
+  const bicoM = Reflexo.material('metal', 0x8e96a4), gBico = new THREE.CylinderGeometry(.025, .035, .06, 8);
   const RCS = [[0, 0, -1.55], [0, .12, 1.75], [.5, .05, .25], [-.5, .05, .25]].map(p => { const b = new THREE.Mesh(gBico, bicoM); b.position.set(p[0], p[1], p[2]); g.add(b); return { r: new THREE.Vector3(p[0], p[1], p[2]), t: 0 }; });
   const texGas = (() => { const c = document.createElement('canvas'); c.width = c.height = 32; const x2 = c.getContext('2d'), gr = x2.createRadialGradient(16, 16, 0, 16, 16, 16); gr.addColorStop(0, 'rgba(255,255,255,.9)'); gr.addColorStop(.5, 'rgba(235,242,255,.35)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); x2.fillStyle = gr; x2.fillRect(0, 0, 32, 32); return new THREE.CanvasTexture(c); })();
   const puffs = Array.from({ length: 28 }, () => { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: texGas, color: 0xeef4ff, transparent: true, depthWrite: false, fog: false, opacity: 0 })); sp.visible = false; g.add(sp); return { sp, v: new THREE.Vector3(), vida: 0 }; });

@@ -78,12 +78,15 @@ vec3 relV(vec3 mv){vRelD=1.;float b=uRelB;if(b<1e-4)return mv;vec3 n=uRelV;float
 vec3 d=mv/R;float c=dot(d,n);vec3 t=d-n*c;float lt=length(t);t=lt>1e-6?t/lt:vec3(0.);float c2=(c+b)/(1.+b*c);
 vRelD=(1.+b*c)*inversesqrt(1.-b*b);return (n*c2+t*sqrt(max(0.,1.-c2*c2)))*R;}
 `;
-  const FS = `
-uniform float uRelB;varying float vRelD;
-vec3 relCor(vec3 col){if(uRelB<1e-4)return col;float l=log2(max(vRelD,1e-3));
+  const COR = `vec3 doppler(vec3 col,float D){float l=log2(max(D,1e-3));
 vec3 az=vec3(.4,.62,1.),vi=vec3(.68,.42,1.),vm=vec3(1.,.36,.14);
 vec3 k=l>0.?mix(mix(vec3(1.),az,clamp(l*1.3,0.,1.)),vi,clamp(l-1.,0.,1.)):mix(vec3(1.),vm,clamp(-l*1.3,0.,1.));
-vec3 c=col*k;float m=max(c.r,max(c.g,c.b));return c*min(pow(vRelD,3.),1./max(m,1e-3));}
+vec3 c=col*k;float m=max(c.r,max(c.g,c.b));return c*min(pow(D,3.),1./max(m,1e-3));}
+`;
+  const FS = `
+uniform float uRelB;varying float vRelD;
+${COR}
+vec3 relCor(vec3 col){return uRelB<1e-4?col:doppler(col,vRelD);}
 `;
   const troca = (src, a, b, nome) => { if (src.indexOf(a) < 0) { console.warn('Relat: trecho não achado em', nome, a); return src; } return src.replace(a, b); };
   // ShaderMaterial próprio: projeção "gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);" e main() como última função
@@ -122,7 +125,7 @@ vec3 c=col*k;float m=max(c.r,max(c.g,c.b));return c*min(pow(vRelD,3.),1./max(m,1
     const c2 = (c + b) / (1 + b * c), s2 = Math.sqrt(Math.max(0, 1 - c2 * c2));
     return p.copy(camPos).addScaledVector(n, c2 * R).addScaledVector(_t, s2 * R);
   }
-  return { beta, shader, pronto, definir, camara, aberrar, uB, uN };
+  return { COR, beta, shader, pronto, definir, camara, aberrar, uB, uN };
 })();
 
 // Cintilação: dentro de uma atmosfera, a turbulência do ar faz cada estrela piscar de leve (no vácuo ficam paradas).

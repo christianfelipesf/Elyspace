@@ -19,7 +19,7 @@ const Alienigenas = (() => {
     const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, color: cor, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, fog: false }));
     s.scale.setScalar(tam); return s;
   };
-  const lamb = (cor, em, ei) => new THREE.MeshLambertMaterial({ color: cor, emissive: em, emissiveIntensity: ei || 1, fog: false });
+  const lamb = (cor, em, ei) => Cena.ultra ? Reflexo.material('pintura', cor, { emissive: em, emissiveIntensity: ei || 1 }) : new THREE.MeshLambertMaterial({ color: cor, emissive: em, emissiveIntensity: ei || 1, fog: false });
   const bas = cor => new THREE.MeshBasicMaterial({ color: cor, fog: false });
 
   // ---- modelos (cada um é um Group pronto, reaproveitado a cada aparição)
