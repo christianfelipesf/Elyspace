@@ -125,6 +125,8 @@ const Jogo = (() => {
   addEventListener('keydown', e => {
     if (e.code === 'Escape' && Roda.aberta) { Roda.fechar(); return; }
     if (e.code === 'Escape' && !started) { if ($('cfg').style.display !== 'none') opcoes(false); else fecharPausa(); return; }
+    if (Estudio.on) { if (e.code === 'Escape' && !e.repeat) Estudio.fechar(); return; }
+    if (sedeOn && e.code === 'KeyE' && !e.repeat && !pausadoMenu && !cena) { abrirPintura(); return; }
     if (e.code === 'Escape') { if (pausadoMenu) { if (performance.now() - tPausa > 350) fecharPausa(); } else if ($('cfg').style.display !== 'none') opcoes(false); else abrirPausa(); return; }
     if (pausadoMenu && !e.repeat && (e.code === 'Enter' || e.code === 'NumpadEnter') && $('cfg').style.display === 'none') { fecharPausa(); return; } // Enter continua
     if (cena && !pausadoMenu && e.code === 'KeyR' && !e.repeat) { respawn(); return; }
@@ -301,6 +303,22 @@ const Jogo = (() => {
     if (started && !pausadoMenu && Intro.fase() === 'pronto' && $('cfg').style.display === 'none') abrirPausa();
   });
   $('pCont').onclick = fecharPausa;
+  // ESTÚDIO: câmera livre em volta da nave com o jogo congelado (foto, pela pausa; pintura, ao lado da sede)
+  const camAnt = { p: V(), q: new THREE.Quaternion(), fov: 60, near: 1, fp: false }; let sedeOn = false, estPint = false;
+  function entrarEstudio(modo) {
+    camAnt.p.copy(cam.position); camAnt.q.copy(cam.quaternion); camAnt.fov = cam.fov; camAnt.near = cam.near; camAnt.fp = cfg.fp; estPint = modo === 'pintura'; $('pausa').style.display = 'none';
+    if (cfg.fp) cfg.fp = false; Terreno.eu.visible = true; Terreno.corpoLeve.visible = false;
+    Heroi.atualizar(Terreno.eu, .1, ultimoT * .001, Terreno.eu.quaternion, true, 0, Object.assign({}, heroiSt, { dentro: false })); if (estPint) Heroi.estudio(true);
+    cam.fov = 50; cam.near = Math.min(cam.near, .5); cam.updateProjectionMatrix();
+    let yaw = modo === 'foto' ? .7 : 0; if (estPint) { const s = tmp.copy(pos).sub(Absocorp.sede.mesh.position), u = upEst(), f = tmp2.copy(nose).addScaledVector(u, -nose.dot(u)).normalize(); yaw = Math.atan2(s.dot(tmp3.crossVectors(f, u)), -s.dot(f)) + .35; } // a sede fica ao fundo
+    Estudio.abrir(modo, { yaw, pit: .28, dist: Cena.coarse ? 13 : 11 });
+  }
+  const upE = V(), upEst = () => alt < 3000 && !vacNave ? upE.copy(radial) : upE.set(0, 1, 0).applyQuaternion(q);
+  const chaoEst = p => { if (!Pprev || Pprev.vazio) return; dirC.copy(p).sub(Pprev.mesh.position); const d = dirC.length(); dirC.multiplyScalar(1 / d); const m = superf(Pprev, dirC) + 1.2; if (d < m) p.copy(Pprev.mesh.position).addScaledVector(dirC, m); };
+  function abrirPintura() { abrirPausa(); if (pausadoMenu) entrarEstudio('pintura'); }
+  Estudio.ligar({ foto: pedirFoto, fechou() { cfg.fp = camAnt.fp; Terreno.eu.visible = !cfg.fp; Heroi.estudio(false); cam.position.copy(camAnt.p); cam.quaternion.copy(camAnt.q); cam.fov = camAnt.fov; cam.near = camAnt.near; cam.updateProjectionMatrix(); fecharPausa(); } });
+  $('pFoto').onclick = () => { if (pausadoMenu) entrarEstudio('foto'); };
+  const chipSede = document.createElement('button'); chipSede.id = 'chipSede'; chipSede.className = 'tbtn'; chipSede.innerHTML = Cena.coarse ? 'Pintar a nave' : '<b>E</b> Pintar a nave'; document.body.appendChild(chipSede); chipSede.onclick = e => { e.stopPropagation(); abrirPintura(); };
   $('pMenu').onclick = () => { guardarPartida(); location.reload(); }; // volta ao menu principal; Continuar retoma daqui
   $('pOpc').onclick = () => opcoes(true);
   $('pausa').addEventListener('mousedown', e => e.stopPropagation());
@@ -352,7 +370,7 @@ const Jogo = (() => {
     terminar() { timer = Math.max(tstTempo, 10); if (autoPilot && !tstPiloto) desligarPiloto(); abrirPausa();
       if (tstPts) { ({ count, best, combo } = tstPts); Aneis.nivel = tstPts.nivel; Aneis.fac = tstPts.fac; $('n').textContent = count; $('rec').textContent = best; try { localStorage.setItem('elytraBest', best); } catch (_) {} } }, // os anéis do piloto não contam ponto nem recorde
   };
-  Controle.ligar({ cena: () => !!cena, pular: pularCena, pausa: () => { if (started) abrirPausa(); }, voltar: () => { if ($('cfg').style.display !== 'none') opcoes(false); else if ($('pausa').style.display !== 'none') fecharPausa(); },
+  Controle.ligar({ cena: () => !!cena, pular: pularCena, pausa: () => { if (started) abrirPausa(); }, voltar: () => { if (Estudio.on) Estudio.fechar(); else if ($('cfg').style.display !== 'none') opcoes(false); else if ($('pausa').style.display !== 'none') fecharPausa(); },
     pouso: () => { if (freio) { freio = null; Boosts.mostrar('portal cancelado'); } else pedirPouso(); }, roda: abrirRoda, armas: abrirArmas, vista: () => { if (started) mudarFp(); }, alvo: () => { if (started) alvoT(); }, piloto: () => { if (started) mudarPiloto(); }, clean: mudarClean, frente: cabecaFrente,
     radio: () => { if (started) radioAlternar(); }, foto: () => { if (started) pedirFoto(); }, estacao: d => radioBt(d) });
   $('cVib').onchange = e => { cfg.vibra = e.target.checked; aplicarCfg(); };
@@ -809,7 +827,8 @@ const Jogo = (() => {
         sub: hiper ? 'para a dobra e salta' : 'salto às cegas', acao: () => { const s = sortearDestino(); if (s) { Boosts.mostrar('✦ salto às cegas · ' + s.nome); portal(s); } } },
       { nome: 'ESTAÇÃO', icone: '✚', destino: 'Estação espacial', cor: '#e8f4ff', ok: Cosmos.estacaoViva && longe(est, 6000), dica,
         sub: !Cosmos.estacaoViva ? 'destruída' : longe(est, 6000) ? freia + 'Estação espacial' : 'você já está aqui', acao: () => portal(est) },
-      { nome: 'ARMAS', icone: '✺', destino: '', cor: '#ff8a4a', ok: true, dica, sub: Cena.coarse || Controle.ativo ? 'destruir' : 'tecla 3', acao: abrirArmas }]);
+      { nome: 'ARMAS', icone: '✺', destino: '', cor: '#ff8a4a', ok: true, dica, sub: Cena.coarse || Controle.ativo ? 'destruir' : 'tecla 3', acao: abrirArmas },
+      sedeOn ? { nome: 'PINTURA', icone: '◐', destino: '', cor: '#b98cff', ok: true, dica, sub: 'cor da nave', acao: abrirPintura } : null]);
     AudioFX.tick && AudioFX.tick();
   }
   // ---------- ARMAS (tecla 3): destruir o corpo que está perto ----------
@@ -1562,6 +1581,8 @@ const Jogo = (() => {
     if (!pausadoMenu) update(started ? dt : 0, t);
     Debug.m1(); // pausado: tudo congela (a cena continua desenhada atrás do menu)
     if (cena && !pausadoMenu) cenaCamera(dt);
+    if (Estudio.on) { if (Controle.ativo) Estudio.girar(Controle.rx * dt * 2, Controle.ry * dt * 1.5); Estudio.camera(cam, pos, nose, upEst(), chaoEst, dr); }
+    { const s = started && !cena && !hiper && !pausadoMenu && !Intro.ativa() && Absocorp.sede.mesh.position.distanceToSquared(pos) < 2.6e6; if (s !== sedeOn) { sedeOn = s; chipSede.classList.toggle('on', s); } }
     if (Cena.coarse && (btPortalT -= dt) < 0) { btPortalT = .3; elPortal.classList.toggle('on', started && !cena && !freio && (hiper || !!alvoPortal())); elArmas.classList.toggle('on', started && !cena && !freio && !hiper && !Pouso.noChao && !!Armas.mirar(pos, dirMira())); } // celular: o botão do portal acende com um mundo na mira // câmera de cinema por cima da câmera do jogo
     Portal.atualizar(pausadoMenu ? 0 : dt, t * .001);
     Pista.atualizar(t * .001, cam.position, cenTerra(), Planetas.uSol.value); Intro.camera(dt, t, { pos, q, nose, speed, st: heroiSt }); // título e vinheta de decolagem assumem a câmera até o jogo começar
@@ -1604,7 +1625,7 @@ const Jogo = (() => {
     { let m = null, am = 1e9; for (const c0 of corpos) { const c = c0 === terra ? terraM : c0; if (c.sol || c.ativo === false || c.morre || (c === terraM && terra.morre) || !c.mesh.matrixWorld) continue; const a = cam.position.distanceTo(c.mesh.position) - c.R; if (a < am) { am = a; m = c; } } { const comAr = m && (m.nome === 'Terra' || m.rho0 > .05); if (Nuvens.onde) Nuvens.onde(comAr && am < m.R * 14 ? m : null); Raios.mundo(comAr && !hiper && am < 9000 ? m : null, d => m.nome === 'Terra' ? Planetas.alturaMalha(...vRa.copy(d).applyQuaternion(qRa.copy(m.mesh.quaternion).invert()).toArray()) : superf(m, d) - m.R); } if (Pbr.GLSL) { Pbr.passo(dt); Pedras.atualizar(cam.position, m && am < 500 ? m : null); } const perto = m && am < m.R; if (Traco.pode) Traco.onde(perto ? m.mesh : null, perto ? m.R : 0, perto && m.nome === 'Terra' ? Utils.clamp(1.4 - am / Config.atmoFim, 0, 1) : perto ? .5 : 0, hiper || Relat.beta() > .01); }
     solNaTela(); Debug.m2(); Brilho.render(scene, cam);
     if (fotoPedida) { fotoPedida = false; tirarFoto(); }
-    HudGL.desenhar(t); // celular: seta e efeitos de tela
+    if (!Estudio.on) HudGL.desenhar(t); // celular: seta e efeitos de tela
     if (cfg.fp && !Intro.ativa() && trocaT < TROCA * .12) Cabine.desenhar();
     { const o = cfg.fp && (Math.abs(cabYs) > .55 || cabPs < -.5 || cabPs > .6); if (o !== olhaLado) { olhaLado = o; document.body.classList.toggle('olha', o); } } // cabeça virada: o relógio, que fica no HUD da frente, volta para o alto da tela
     Vigia.quadro(performance.now(), !pausadoMenu && !Debug.testando);

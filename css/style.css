@@ -245,3 +245,13 @@ body.pad :is(#menu,#pausa,#cfg) :is(button,input):focus{outline:3px solid #5cc8f
 @media (max-height:480px),(max-width:480px){#mLegenda{display:none}}
 #tc #barmas{display:none}
 #tc #barmas.on{display:flex;align-items:center;justify-content:center;border-color:#ff8a4a;color:#ffb48a}
+
+/* estúdio: modo foto (pausa) e pintura da nave (sede da ABSOCORP) */
+body.estudio > *:not(canvas):not(#estudio):not(#flash):not(script){opacity:0!important;pointer-events:none!important}
+#pausa.opc #pFoto{display:none}
+#estudio{position:fixed;left:0;right:0;bottom:calc(env(safe-area-inset-bottom,0px) + 16px);z-index:22;display:flex;flex-wrap:wrap;gap:10px;justify-content:center;align-items:center;pointer-events:none}
+#estudio button{pointer-events:auto;cursor:pointer}
+#estudio .tbtn{padding:11px 18px;border-radius:999px;border:1px solid #ffffff44;background:#071126cc;font-size:14px}#estudio .sim{border-color:#44ddff;background:#0b6a88cc}
+#estudio .cores{display:flex;gap:9px;flex-wrap:wrap;justify-content:center;width:100%}
+#estudio .cor{width:38px;height:38px;border-radius:50%;border:2px solid #ffffff66;padding:0}#estudio .cor.on{border-color:#fff;box-shadow:0 0 0 3px #44ddff}
+#chipSede{display:none;position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 84px);z-index:6;padding:9px 16px;border-radius:999px;border:1px solid #b98cff88;background:#071126cc;font-size:13px;cursor:pointer}#chipSede.on{display:block}
