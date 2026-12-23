@@ -60,7 +60,7 @@ const Jogo = (() => {
   // OLHAR LIVRE no espaço: sem o propulsor, mouse/dedo/WASD giram a CÂMERA em volta da nave (o bico fica onde está).
   // Ao apertar o propulsor, a nave faz uma curva suave (acelera o giro, inclina as asas, freia no fim) até onde você olhava.
   let cena = null; // cena do portal em curso (tecla 1)
-  let paradaK = 0; const stP = { pos, q, nose, superf: chaoFino, vibra: ms => vibra(ms), saiu() { vel.copy(nose).multiplyScalar(speed); Aneis.reiniciar(pos, vel); } };
+  const corPt = new THREE.Color(), upPt = V(); let paradaK = 0; const stP = { pos, q, nose, superf: chaoFino, vibra: ms => vibra(ms), saiu() { vel.copy(nose).multiplyScalar(speed); Aneis.reiniciar(pos, vel); } };
   let vLimAtual = 1e9, olharLivre = false, curvaOn = false, curvaT = 0, curvaAng = 0, avisoLivreT = -1e9;
   const lookQ = new THREE.Quaternion(), qLv = new THREE.Quaternion(), qCv = new THREE.Quaternion(), fpQS = new THREE.Quaternion(), curvaDir = new THREE.Vector3(), curvaUp = new THREE.Vector3();
   function girarVista(ay, ap) { // gira só a vista (eixos da própria câmera); durante a curva, move também o destino dela
@@ -117,7 +117,8 @@ const Jogo = (() => {
     if (e.code === 'Escape' && !started) { if ($('cfg').style.display !== 'none') opcoes(false); else fecharPausa(); return; }
     if (e.code === 'Escape') { if (pausadoMenu) { if (performance.now() - tPausa > 350) fecharPausa(); } else if ($('cfg').style.display !== 'none') opcoes(false); else abrirPausa(); return; }
     if (pausadoMenu && !e.repeat && (e.code === 'Enter' || e.code === 'NumpadEnter') && $('cfg').style.display === 'none') { fecharPausa(); return; } // Enter continua
-    if (pausadoMenu || cena) return; // pausado ou na cena do portal: só o Esc conta
+    if (cena && !pausadoMenu && e.code === 'KeyR' && !e.repeat) { respawn(); return; }
+    if (pausadoMenu || cena) return; // pausado: só o Esc conta; na cena do portal, também Espaço (pula) e R (recomeça)
     if (freio && e.code !== 'KeyR') { if (e.code === 'KeyX' && !e.repeat) { freio = null; Boosts.mostrar('portal cancelado'); } if (e.code === 'Space') e.preventDefault(); return; } // parando para o portal: X desiste
     if (e.repeat && !keys[e.code] && (e.code === 'Space' || e.code.startsWith('Shift'))) { e.preventDefault(); return; } // propulsor segurado desde antes da cena: só volta soltando e apertando de novo
     if (Roda.aberta && !e.repeat) { // roda de ações aberta: 1/Enter confirma, Q fecha; o resto do voo segue
@@ -793,27 +794,46 @@ const Jogo = (() => {
     desligarPiloto();
     origemPortal = { nome: 'Partida · ' + (onde || (Pprev || terra).nome || 'espaço'), mesh: { position: pos.clone() }, R: 300, saidaD: 1800 }; // o portal de retorno volta para cá
     const dir = V().copy(c.mesh.position).sub(pos).normalize(), up = V().copy(radial.lengthSq() > .5 ? radial : Ya);
-    const T = 3.6, v0 = Math.min(Math.max(60, speed), 260), v1 = 380, D = v0 * T + (v1 - v0) * T / 3;
+    const T = 3.4, v0 = Math.min(Math.max(60, speed), 260), v1 = 380, D = v0 * T + (v1 - v0) * T / 3;
     const dn = up.dot(dir); if (dn < .3 && alt < D * 1.3) dir.addScaledVector(up, .3 - dn).normalize(); // não mergulha no chão do mundo atual
     const side = V().crossVectors(dir, up); if (side.lengthSq() < 1e-3) side.set(1, 0, 0); side.normalize(); up.crossVectors(side, dir).normalize();
-    cena = Object.assign(estiloCena(), { t: 0, T, v0, v1, c, dir, up, side, ini: pos.clone(), portalP: pos.clone().addScaledVector(dir, D), fase: 0, abriu: false, fechouB: false, fpAntes: cfg.fp, w: 0,
+    cena = Object.assign(estiloCena(), { t: 0, T, v0, v1, c, dir, up, side, ini: pos.clone(), portalP: pos.clone().addScaledVector(dir, D), fase: 0, abriu: false, fechouB: false, fpAntes: cfg.fp, w: 0, T2: T + TUNEL, vA: V(), vB: V(), tg: dir.clone(), lado: side.clone(), giroC: 0, q0: q.clone(), imgA: null, imgB: null, saiu: false,
       saida: V(), dir2: V(), up2: V(), side2: V() });
+    // caminho em curva (Hermite): sai na direção em que a nave já ia e chega de frente no portal, sem virar de repente
+    cena.vA.copy(nose); { const m = cena.vA.dot(radial); if (alt < 400 && m < .12) cena.vA.addScaledVector(radial, .12 - m).normalize(); } cena.vA.multiplyScalar(Math.max(30, Math.min(speed, 160)) * T); cena.vB.copy(dir).multiplyScalar(v1 * T);
+    chegada(cena); cena.de = alt < Math.max((Pprev || terra).R * 2.5, 14000) ? Pprev || terra : null; if (cena.de) cena.deP = cena.de.mesh.position.clone(); // o mundo de partida também anda na órbita
     AudioFX.portalSobe && AudioFX.portalSobe(T);
     if (cfg.fp) { cfg.fp = false; aplicarCfg(); }
     keys = {}; down = false; mouseR = 0; tb = 0; olharLivre = false; curvaOn = false; Pouso.sair();
     Portal.cinema(true, 'PORTAL  →  ' + (c.nome || 'destino').toUpperCase());
   }
+  const TUNEL = 2.6, cP0 = V(), cP1 = V(), cM = new THREE.Matrix4();
+  function chegada(C) { // onde e para onde se sai: do lado de onde se veio, olhando para o mundo
+    const c = C.c, u = V().copy(C.ini).sub(c.mesh.position).normalize(), h = c.saidaD || c.R * (c.sol ? 2.4 : 1.6) + Math.min(1500, c.R * 1.2 + 600); // estrela de outro sistema: sai na entrada do sistema
+    if (!c.sol) { const sl = V().copy(Espaco.solPos).sub(c.mesh.position); if (sl.lengthSq() > 1) { sl.normalize(); u.addScaledVector(sl, -u.dot(sl)); if (u.lengthSq() < 1e-3) u.set(0, 1, 0).addScaledVector(sl, -sl.y); u.normalize().multiplyScalar(.62).addScaledVector(sl, .78).normalize(); } } // chega com o mundo iluminado e um pedaço em sombra
+    C.fora = u; C.rel = V().copy(u).multiplyScalar(h); C.saida.copy(c.mesh.position).add(C.rel); C.dir2.copy(u).negate();
+    C.up2.set(0, 1, 0).addScaledVector(C.dir2, -C.dir2.y); if (C.up2.lengthSq() < 1e-3) C.up2.set(1, 0, 0); C.up2.normalize(); C.side2.crossVectors(C.dir2, C.up2).normalize();
+  }
+  // posição na aproximação, s = 0..1: curva de Hermite entre a saída e o portal
+  const hermite = (C, k, out) => { const a = k * k, b = a * k; return out.copy(C.ini).multiplyScalar(2 * b - 3 * a + 1).addScaledVector(C.portalP, 3 * a - 2 * b).addScaledVector(C.vA, b - 2 * a + k).addScaledVector(C.vB, b - a); };
+  const temFoto = c => c === terra || !!(c.mesh && c.mesh.isObject3D); // estação e objetos do espaço profundo: a janela mostra uma nuvem de energia
   function cenaPasso(dt) {
     const C = cena; C.t += dt; keys = {};
     if (C.fase === 0) {
-      if (C.t > .3 && !C.abriu) { C.abriu = true; Portal.A.abrir(C.portalP, C.dir, C.cores[0], 58, C.ep); AudioFX.portalAbre && AudioFX.portalAbre(C.ep); Faiscas.estouro(C.portalP, 24, .55, 40); }
-      olhar(C.dir, C.up, q);
-      speed = C.v0 + (C.v1 - C.v0) * Math.pow(Math.min(1, C.t / C.T), 2);
+      if (C.t > .15 && !C.imgA && !C.semFoto) { if (temFoto(C.c)) C.imgA = Portal.foto('ida', C.saida, C.dir2, C.up2, C.c === terra ? Espaco.terra : C.c.mesh, cam); C.semFoto = !C.imgA; } // um quadro antes de abrir
+      else if (C.t > .3 && !C.abriu) { C.abriu = true; Portal.A.abrir(C.portalP, C.dir, C.cores[0], 58, C.ep, { up: C.up, cor2: C.cores[1], img: C.imgA, espaco: true }); AudioFX.portalAbre && AudioFX.portalAbre(C.ep); Faiscas.estouro(C.portalP, 24, .55, 40); vibra(25); }
+      const k = Math.min(1, C.t / C.T); hermite(C, Math.max(0, k - .012), cP0); hermite(C, Math.min(1, k + .012), cP1); speed = cP0.distanceTo(cP1) / (.024 * C.T); if (k < .988 && cP1.distanceToSquared(cP0) > 1e-4) C.tg.copy(cP1).sub(cP0).normalize(); else C.tg.copy(C.dir);
+      C.lado.crossVectors(C.tg, C.up).normalize(); hermite(C, Math.min(1, k + .05), cP0); hermite(C, k, cP1); cP0.sub(cP1).normalize(); // inclina para dentro da curva
+      const gi = Utils.clamp(cP0.dot(C.lado) * 5, -1, 1) * .9 * (1 - Utils.suave(.7, 1, k)); C.giroC += (gi - C.giroC) * Math.min(1, 5 * dt);
+      cP1.copy(C.up).addScaledVector(C.lado, C.giroC).normalize(); olhar(C.tg, cP1, q); q.slerp(C.q0, 1 - Utils.suave(0, .7, C.t));
       if (C.t >= C.T) atravessar();
+    } else if (C.fase === 1) { // dentro do túnel: a nave fica no eixo e balança; a parede é que corre
+      const k = Math.min(1, (C.t - C.T) / TUNEL); speed = 380; olhar(C.dir2, cP1.copy(C.up2).addScaledVector(C.side2, Math.sin(C.t * 1.9) * .35 * (1 - k)).normalize(), q); Portal.tunel.passo(dt, k);
+      if (C.t >= C.T2) sairDoTunel();
     } else {
       olhar(C.dir2, C.up2, q);
-      const k = C.t - C.T, kk = k - EMERGE; speed = kk < 0 ? 150 : 150 + 80 * kk;
-      if (kk >= 0 && !C.saiu) { C.saiu = true; AudioFX.portalSai && AudioFX.portalSai(C.ep); elFlash.style.opacity = .4; Faiscas.estouro(C.saida, 18, .55, 22); vibra(40); } // a nave irrompe do portal
+      const kk = C.t - C.T2 - EMERGE; speed = kk < 0 ? 150 : 150 + 80 * kk;
+      if (kk >= 0 && !C.saiu) { C.saiu = true; AudioFX.portalSai && AudioFX.portalSai(C.ep); elFlash.style.opacity = .3; Faiscas.estouro(C.saida, 18, .55, 22); vibra(40); } // a nave irrompe do portal
       if (kk > 1 && !C.fechouB) { C.fechouB = true; Portal.B.fechar(); AudioFX.portalFecha && AudioFX.portalFecha(); }
       if (kk > 2.2) fimCena();
     }
@@ -822,28 +842,37 @@ const Jogo = (() => {
   const alongSaida = kk => kk < 0 ? -30 : -18 + 150 * kk + 40 * kk * kk; // posição da nave ao longo do eixo do portal de saída: parte de trás do portal, já a ~150 u/s
   function cenaTrilho() { // depois da física: a nave segue exatamente o trilho da cena (gravidade e arrasto não a desviam do portal)
     const C = cena; if (!C) return;
-    if (C.fase === 0) { const t = Math.min(C.t, C.T); pos.copy(C.ini).addScaledVector(C.dir, C.v0 * t + (C.v1 - C.v0) * t * t * t / (3 * C.T * C.T)); }
-    else { const kk = C.t - C.T - EMERGE; pos.copy(C.saida).addScaledVector(C.dir2, alongSaida(kk)); } // escondida atrás do portal até ele abrir; ao sair já vem em velocidade (sem engatinhar pelo portal)
+    // os mundos andam a mais de 100 mil u/s: os dois lados da viagem vão junto com eles (antes o planeta já tinha ido embora quando a nave saía)
+    if (C.de && C.fase === 0) { cP0.copy(C.de.mesh.position).sub(C.deP); C.deP.copy(C.de.mesh.position); C.ini.add(cP0); C.portalP.add(cP0); if (C.fixo) C.fixo.add(cP0); if (C.abriu) Portal.A.g.position.copy(C.portalP); }
+    C.saida.copy(C.c.mesh.position).add(C.rel); if (C.fase === 1) Portal.tunel.seguir(C.saida); else if (C.fase === 2) Portal.B.g.position.copy(C.saida);
+    if (C.fase === 0) { hermite(C, Math.min(1, C.t / C.T), pos); if (alt < 600 && Pprev && !Pprev.sol) { cP0.copy(pos).sub(Pprev.mesh.position); const d = cP0.length(); cP0.multiplyScalar(1 / d); const mi = superf(Pprev, cP0) + Math.min(14, 2 + C.t * 10); if (d < mi) pos.copy(Pprev.mesh.position).addScaledVector(cP0, mi); } } // nunca raspa num morro
+    else if (C.fase === 1) pos.copy(C.saida).addScaledVector(C.side2, Math.sin(C.t * 1.7) * 2.2).addScaledVector(C.up2, Math.cos(C.t * 2.3) * 1.3);
+    else pos.copy(C.saida).addScaledVector(C.dir2, alongSaida(C.t - C.T2 - EMERGE)); // escondida atrás do portal até ele abrir; ao sair já vem em velocidade (sem engatinhar pelo portal)
   }
-  function atravessar() {
-    const C = cena, c = C.c; C.fase = 1; C.t = C.T;
-    elFlash.style.opacity = .85; AudioFX.warpIn(); vibra([60, 40, 120]); Portal.A.fechar();
-    const u = V().copy(C.ini).sub(c.mesh.position).normalize(); // sai do lado de onde se veio
-    const h = c.saidaD || c.R * (c.sol ? 2.4 : 1.6) + 1500; // estrela de outro sistema: sai na entrada do sistema
-    C.saida.copy(c.mesh.position).addScaledVector(u, h); C.dir2.copy(u).negate();
-    C.up2.set(0, 1, 0).addScaledVector(C.dir2, -C.dir2.y); if (C.up2.lengthSq() < 1e-3) C.up2.set(1, 0, 0); C.up2.normalize(); C.side2.crossVectors(C.dir2, C.up2).normalize();
-    Portal.B.abrir(C.saida, u, C.cores[1], 26, C.ep); AudioFX.portalCruza && AudioFX.portalCruza();
-    pos.copy(C.saida).addScaledVector(C.dir2, -30); prev.copy(pos); Pprev = null; trilhaReset(); fpInit = false;
-    olhar(C.dir2, C.up2, q); camQ.copy(q); speed = 150; nose.copy(C.dir2); vel.copy(nose).multiplyScalar(speed); Aneis.reiniciar(pos, vel);
+  function atravessar() { // cruza o plano do portal: começa o túnel
+    const C = cena; C.fase = 1; C.t = Math.max(C.t, C.T);
+    if (!cru2) C.imgB = Portal.foto('volta', C.ini, cP0.copy(C.dir).negate(), C.up, null, cam); // o que ficou para trás aparece no portal de saída (o clarão cobre este quadro)
+    elFlash.style.opacity = .6; AudioFX.warpIn(); AudioFX.portalTunel && AudioFX.portalTunel(TUNEL); vibra([60, 40, 120]); Portal.A.fechar(true); AudioFX.portalCruza && AudioFX.portalCruza();
+    pos.copy(C.saida); prev.copy(pos); Pprev = null; trilhaReset(); fpInit = false; olhar(C.dir2, C.up2, q); camQ.copy(q); nose.copy(C.dir2); speed = 380; vel.copy(nose).multiplyScalar(speed); Aneis.apagarTudo();
+    Portal.tunel.abrir(C.saida, C.dir2, C.up2, C.cores, C.imgA);
+  }
+  function sairDoTunel() {
+    const C = cena, c = C.c; C.fase = 2; C.t = Math.max(C.t, C.T2); Portal.tunel.fechar(); elFlash.style.opacity = .75;
+    Portal.B.abrir(C.saida, C.fora, C.cores[1], 30, C.ep, { up: C.up2, cor2: C.cores[0], img: C.imgB });
+    pos.copy(C.saida).addScaledVector(C.dir2, -30); prev.copy(pos); trilhaReset(); speed = 150; vel.copy(nose).multiplyScalar(speed); Aneis.reiniciar(pos, vel);
     if (c !== terra && c.nome && !visitados.has(c.nome)) { visitados.add(c.nome); bonus(c.nome + ' · +' + (c.sol ? 10 : 5), c.sol ? 10 : 5); timer = Math.min(40, timer + 8); }
   }
+  const cru2 = Cena.cru;
+  function pularCena() { const C = cena; if (!C || C.t < .7 || pausadoMenu) return false; // Espaço, clique ou toque: vai direto para a saída
+    if (C.fase === 0) atravessar(); if (C.fase === 1) { C.t = C.T2 + .35; sairDoTunel(); } else if (C.t < C.T2 + EMERGE + 1.6) C.t = C.T2 + EMERGE + 1.6; return true; }
+  addEventListener('keydown', e => { if (cena && e.code === 'Space' && !e.repeat) { pularCena(); e.preventDefault(); } }); addEventListener('pointerdown', () => { if (cena) pularCena(); });
   function fimCena() {
-    Portal.cinema(false); if (cena.fpAntes) { cfg.fp = true; aplicarCfg(); }
+    Portal.cinema(false); Portal.tunel.fechar(); if (cena.fpAntes) { cfg.fp = true; aplicarCfg(); }
     camQ.copy(q); fpInit = false; cena = null;
   }
   // ESTILOS da cena do portal: a cada viagem sorteia um ângulo de câmera na saída (ec) e outro na chegada (ech), um jeito do portal abrir (ep)
   // e um par de cores — as viagens não ficam repetidas. ec: 0 órbita até a frente · 1 plano lateral · 2 ângulo baixo ao lado do portal · 3 perseguição colada com lente que abre
-  const PALETAS = [[0x5fd8ff, 0x9fe6ff], [0xb06bff, 0xe0b8ff], [0xff9a3c, 0xffd29a], [0x5fffb0, 0xb8ffe0], [0xff5fa8, 0xffc0dd]];
+  const PALETAS = [[0x2a8cff, 0x8fe6ff], [0x7a3cff, 0xd9a8ff], [0xff6a1c, 0xffd08a], [0x12c98a, 0xb0ffe0], [0xff3a8c, 0xffb8dc]];
   let ultEst = -1;
   const sortear = (n, ult) => { let k; do k = Math.floor(Math.random() * n); while (n > 1 && k === ult); return k; };
   function estiloCena() { const ec = sortear(4, ultEst); ultEst = ec; const pal = PALETAS[Math.floor(Math.random() * PALETAS.length)];
@@ -859,33 +888,37 @@ const Jogo = (() => {
         //    a nave passa raspando por ela, e a câmera vira acompanhando a nave mergulhar no portal → clarão
         const gi = Utils.suave(0, 1.7, C.t), a = .15 + (Math.PI * .84 - .15) * gi, dd = 14 - 5.5 * gi;
         if (C.t < tFix || !C.fixo) {
-          cnP.copy(pos).addScaledVector(C.dir, -Math.cos(a) * dd).addScaledVector(C.side, Math.sin(a) * dd).addScaledVector(C.up, 3 - 1.2 * gi);
+          cnP.copy(pos).addScaledVector(C.tg, -Math.cos(a) * dd).addScaledVector(C.lado, Math.sin(a) * dd).addScaledVector(C.up, 3 - 1.2 * gi);
           if (C.t >= tFix) C.fixo = cnP.clone();
         } else cnP.copy(C.fixo);
         cnL.copy(pos).lerp(C.portalP, Utils.suave(C.T - .45, C.T, C.t) * .6); cnU.copy(C.up); w = Utils.suave(0, 1.3, C.t);
       } else if (C.ec === 1) { // plano lateral: a câmera corre ao lado da nave, olhando de perfil, e para quando o portal chega; a nave cruza o quadro e mergulha
         const gi = Utils.suave(0, C.T, C.t);
         if (C.t < tFix || !C.fixo) {
-          cnP.copy(pos).addScaledVector(C.side, 17 - 3 * gi).addScaledVector(C.dir, -8 + 16 * gi).addScaledVector(C.up, 2.2 + 1.5 * gi);
+          cnP.copy(pos).addScaledVector(C.lado, 17 - 3 * gi).addScaledVector(C.tg, -8 + 16 * gi).addScaledVector(C.up, 2.2 + 1.5 * gi);
           if (C.t >= tFix) C.fixo = cnP.clone();
         } else cnP.copy(C.fixo);
         cnL.copy(pos).lerp(C.portalP, Utils.suave(C.T - .8, C.T, C.t) * .7); cnU.copy(C.up); w = Utils.suave(0, .9, C.t); C.fovAdd = -8 * gi;
       } else if (C.ec === 2) { // ângulo baixo: a câmera vai à frente da nave, rente e por baixo, olhando para trás para a nave; ela passa por cima da câmera e mergulha no portal
         if (C.t < tFix || !C.fixo) {
-          cnP.copy(pos).addScaledVector(C.dir, 12 - 3 * Utils.suave(0, C.T, C.t)).addScaledVector(C.side, 4.5).addScaledVector(C.up, -2.4);
+          cnP.copy(pos).addScaledVector(C.tg, 12 - 3 * Utils.suave(0, C.T, C.t)).addScaledVector(C.lado, 4.5).addScaledVector(C.up, -2.4);
           if (C.t >= tFix) C.fixo = cnP.clone();
         } else cnP.copy(C.fixo);
-        cnL.copy(pos).lerp(C.portalP, Utils.suave(C.T - 1.4, C.T - .1, C.t)); cnU.copy(C.up).addScaledVector(C.side, .2 * Math.sin(C.t * .7)).normalize();
+        cnL.copy(pos).lerp(C.portalP, Utils.suave(C.T - 1.4, C.T - .1, C.t)); cnU.copy(C.up).addScaledVector(C.lado, .2 * Math.sin(C.t * .7)).normalize();
         w = Utils.suave(0, .8, C.t); C.fovAdd = 10 * Utils.suave(C.T - 1.8, C.T, C.t);
       } else { // perseguição colada: a câmera voa grudada atrás da nave, a lente vai abrindo e o portal cresce à frente
         const k = Utils.suave(0, C.T, C.t);
-        cnP.copy(pos).addScaledVector(C.dir, -7 + 2 * k).addScaledVector(C.up, 2 - .4 * k).addScaledVector(C.side, Math.sin(C.t * 1.3) * 1.6 * (1 - k));
-        cnL.copy(pos).addScaledVector(C.dir, 28); cnU.copy(C.up).addScaledVector(C.side, .18 * Math.sin(C.t * 2.1)).normalize(); w = Utils.suave(0, .7, C.t); C.fovAdd = 34 * k;
+        cnP.copy(pos).addScaledVector(C.tg, -7 + 2 * k).addScaledVector(C.up, 2 - .4 * k).addScaledVector(C.lado, Math.sin(C.t * 1.3) * 1.6 * (1 - k));
+        cnL.copy(pos).addScaledVector(C.tg, 28); cnU.copy(C.up).addScaledVector(C.lado, .18 * Math.sin(C.t * 2.1)).normalize(); w = Utils.suave(0, .7, C.t); C.fovAdd = 34 * k;
       }
+    } else if (C.fase === 1) { // túnel: atrás da nave, a câmera gira devagar em volta do eixo; perto do fim cola nela e a lente abre
+      const k = Utils.clamp((C.t - C.T) / TUNEL, 0, 1), a = -.5 + 1.1 * k + C.ec * .8, dd = 13 - 3 * k; w = 1;
+      cnP.copy(pos).addScaledVector(C.dir2, -dd).addScaledVector(C.up2, 2.6 + Math.cos(a) * 1.2).addScaledVector(C.side2, Math.sin(a) * 4 * (1 - k)); cnL.copy(pos).addScaledVector(C.dir2, 16 + 40 * k).addScaledVector(C.up2, .8);
+      cnU.copy(C.up2).addScaledVector(C.side2, Math.sin(C.t * 1.4) * .22 * (1 - k)).normalize(); C.fovAdd = 14 + 18 * k * k;
     } else {
       // do outro lado: três ângulos de chegada (ech). 0: a câmera espera DE FRENTE para o portal e a nave irrompe passando por ela; 1: câmera atrás do portal, vê a nave
       // sair "de costas"; 2: plano lateral largo, a nave cruza o quadro. Nos três a câmera termina em perseguição atrás da nave e se mistura à câmera do jogo
-      const kk = C.t - C.T - EMERGE, g = Utils.suave(.4, 1.6, kk);
+      const kk = C.t - C.T2 - EMERGE, g = Utils.suave(.4, 1.6, kk);
       if (C.ech === 0) cnP.copy(C.saida).addScaledVector(C.dir2, 70).addScaledVector(C.side2, 10).addScaledVector(C.up2, 3.5);
       else if (C.ech === 1) cnP.copy(C.saida).addScaledVector(C.dir2, -34).addScaledVector(C.side2, 13).addScaledVector(C.up2, 7);
       else cnP.copy(C.saida).addScaledVector(C.dir2, 18).addScaledVector(C.side2, 58).addScaledVector(C.up2, 9);
@@ -1137,7 +1170,7 @@ const Jogo = (() => {
         if (clear < 90) giro(Xa, Math.min(1, (90 - clear) / 90) * 2.2 * dt * Pouso.e.rampa);
       }
       pos.addScaledVector(nose, speed * dt);
-      pos.addScaledVector(P.v, dt * (1 - Utils.suave(P.R, P.R * 2.5, alt))); // acompanha o mundo em órbita
+      pos.addScaledVector(P.v, dt * (1 - Utils.suave(Math.max(P.R, 6000), Math.max(P.R * 2.5, 14000), alt))); // acompanha o mundo em órbita
       Aneis.vento(P, t, nose, radial, vtmp); // rajadas laterais: Marte, Júpiter, Netuno...
       const kV = 1 - Utils.suave(P.R * .6, P.R * 2, alt);
       if (vtmp.lengthSq() > 0 && kV > .05) { pos.addScaledVector(vtmp, dt * kV); Aneis.ventoF *= Math.min(1, kV * 1.5); }
@@ -1272,6 +1305,7 @@ const Jogo = (() => {
       Terreno.corpoLeve.visible = false;
       heroiSt.vac = vacNave; heroiSt.yaw = ctlYaw; heroiSt.pitch = ctlPitch; heroiSt.bank = bank; heroiSt.lento = !livre && speed < 40 && alt < 80;
       tmp3.copy(Espaco.solPos).sub(pos).normalize(); heroiSt.corP = P.refl; heroiSt.upP = radial; heroiSt.kP = P.sol || hiper ? 0 : .55 * Utils.clamp(1 - alt / (P.R * .8), 0, 1) * Utils.clamp(radial.dot(tmp3) * 1.6 + .25, 0, 1);
+      if (cena && cena.abriu) { const C = cena, G = C.fase === 0 ? C.portalP : C.saida; corPt.set(C.cores[C.fase === 2 ? 1 : 0]); heroiSt.corP = corPt; if (C.fase === 1) upPt.copy(C.dir2).negate(); else upPt.copy(pos).sub(G).normalize(); heroiSt.upP = upPt; heroiSt.kP = C.fase === 1 ? 2.4 : 2.6 * Utils.clamp(1 - pos.distanceTo(G) / 420, 0, 1); } // a luz do portal pinta a nave
       heroiSt.dentro = cfg.fp ? trocaT < TROCA * .25 : trocaT > TROCA * .75; Terreno.eu.visible = !cfg.fp || trocaT > TROCA * .15;
       Heroi.atualizar(cfg.fp && trocaT <= 0 ? poseCab : Terreno.eu, hiper ? .12 : Pouso.parada ? .03 : boost || Pouso.e.auto ? 1.3 : .3 + Utils.clamp(speed / 160, 0, .45), t * .001, Terreno.eu.quaternion, true, Math.max(calor, Sensacoes.fx.calorCasco), heroiSt);
     }
@@ -1279,7 +1313,7 @@ const Jogo = (() => {
     { const ctxR = hiper || vacNave ? 'espaco' : P === terra ? 'terra' : (P.sol || P.refl.r > P.refl.b * 1.1) ? 'quente' : 'frio'; // o que o metal reflete aqui
       Reflexo.atualizar(ctxR, cfg.fp ? cam.position : pos, [Heroi.grupo], hiper || Intro.ativa() || Vigia.alivio); }
     Feedback.seq(count % Config.aneisParaBoost, Config.aneisParaBoost, combo); rV.set(1, 0, 0).applyQuaternion(cam.quaternion); Feedback.vento(Aneis.ventoF, vtmp.dot(rV));
-    cam.fov += ((hiper ? (cfg.fp ? Math.max(88, fovCab()) : speed < Config.cLuz ? 78 : 100) : cfg.fp ? fovCab() + Math.min(8, Math.max(0, speed - 24) * .05) : (Brilho.camera ? 60 : 70) + (speed - 24) * .22 + Fenomenos.fx.esticar * 14) + (cena ? cena.fovAdd || 0 : 0) - cam.fov) * Math.min(1, 3 * dt); cam.updateProjectionMatrix();
+    cam.fov += ((hiper ? (cfg.fp ? Math.max(88, fovCab()) : speed < Config.cLuz ? 78 : 100) : cfg.fp ? fovCab() + Math.min(8, Math.max(0, speed - 24) * .05) : cena ? 56 : (Brilho.camera ? 60 : 70) + (speed - 24) * .22 + Fenomenos.fx.esticar * 14) + (cena ? cena.fovAdd || 0 : 0) - cam.fov) * Math.min(1, 3 * dt); cam.updateProjectionMatrix();
     // HUD
     const agoraH = performance.now(), hudQ = !Cena.coarse || agoraH - hudN > 220; if (hudQ) hudN = agoraH;
     if (hudQ) { if (hiper) { // abaixo da luz: fração de c; acima: múltiplos da luz
@@ -1358,6 +1392,7 @@ const Jogo = (() => {
     for (const c of corpos) if (!c.sol && c.ativo !== false) { vFr.copy(c.mesh.position).sub(cam.position); const d = vFr.length(); if (d < c.R * 200 && d < A.d) vis = Math.min(vis, Utils.clamp((Math.acos(Utils.clamp(vFr.dot(vSol) / d, -1, 1)) - Math.asin(Math.min(1, c.R / d))) / .012 + .5, 0, 1)); }
     Relat.aberrar(vSol.copy(A.pos), cam.position).project(cam); const m = Math.max(Math.abs(vSol.x), Math.abs(vSol.y)), k = vis * Utils.clamp((1.35 - m) / .35, 0, 1) * Math.min(1, A.pot * 3);
     const escuro = A.veu < .5, lp = Utils.clamp((A.d / A.raio - 4) / 8, escuro ? 0 : .12, 1); // de muito perto a câmera fecha e deixa ver a superfície; o centro do buraco negro nunca brilha
+    if (cena && cena.fase === 1) { Brilho.sol(.5, .5, 0, 0, 1, A.cor); return; } // no túnel não se vê o Sol
     Brilho.sol(vSol.x * .5 + .5, vSol.y * .5 + .5, k * (escuro ? .5 * lp : 1), A.pot * A.veu * lp, Math.max(1, Math.min(9000, A.d * .6)), A.cor);
   }
   const vRa = V(), qRa = new THREE.Quaternion();

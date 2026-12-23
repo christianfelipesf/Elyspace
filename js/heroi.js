@@ -215,6 +215,7 @@ if(uQn>.001){float ax=abs(vNv.x),bo=exp(-max(vNv.z+.8-ax*.32,0.)*4.5)*smoothstep
   const LUZ_AR = C(0xff8a3c), LUZ_VAC = C(0x8fa8ff), corE = C(0);
   const BR_AR = C(0xffc890), BR_VAC = C(0xa9c2ff);
   return {
+    g,
     // eu: a nave leve do jogo (posição/rotação a copiar) · emp: empuxo 0..2 · t: segundos
     atualizar(eu, emp, t, q, jogo, calor, st) {
       g.visible = true; cup.visible = aro.visible = !(st && st.dentro); g.position.copy(eu.position); g.quaternion.copy(eu.quaternion);

@@ -391,11 +391,13 @@ confirmar; Esc, Q ou o botão direito fecham. Sem um mundo no centro da tela, a 
 **Em dobra** a roda também funciona (sem nada na mira, vale o destino da dobra): ao confirmar, a nave solta o propulsor, freia, a bolha
 estoura e a cena do portal começa sozinha. **X** desiste durante a freada.
 
-Portal: entram faixas de cinema, a interface some e aparece o título do destino. A câmera sai de trás da nave e gira até
-ficar **na frente** dela: a nave vem de frente, acelerando rumo ao portal. No último segundo a câmera para, a nave passa
-raspando e mergulha no vórtice → **clarão**. Do outro lado, a câmera já espera de frente para o portal de saída, que abre
-vazio; a nave **irrompe dele** vindo na direção da câmera, passa, e a câmera dá a volta até ficar atrás dela em terceira
-pessoa, voltando ao jogo. O trajeto é um trilho exato (a gravidade não desvia a nave); Esc pausa; R encerra a cena.
+Portal: entram faixas de cinema, a interface some e aparece o título do destino. A nave sai na direção em que já ia e faz uma
+**curva suave** (inclinando) até ficar de frente para o portal. O portal é uma **janela**: dentro dele aparece o mundo de destino
+de verdade (uma foto tirada uma vez, na abertura: `Portal.foto`), e a luz dele pinta a nave. Ao cruzar, a nave atravessa um
+**túnel de buraco de minhoca** (`Portal.tunel`, ~2,6 s) que liga os dois pontos, com o destino crescendo na boca do outro lado.
+Ela irrompe do portal de saída, do lado iluminado do mundo e de frente para ele; por esse portal ainda se vê o lugar de onde
+saiu (menos no desempenho, que mostra uma nuvem de energia). Os mundos andam rápido na órbita: portal, túnel e nave vão junto.
+O trajeto é um trilho exato; **Espaço, clique ou toque pulam** a cena; Esc pausa; R recomeça.
 Chegar a um mundo novo pelo portal conta como visita (bônus e tempo).
 
 ## Celular: botões enxutos

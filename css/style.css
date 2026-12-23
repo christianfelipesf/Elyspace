@@ -130,6 +130,7 @@ body.clean #radar{display:none!important}
 #cenaUI .lbT,#cenaUI .lbB{position:fixed;left:0;right:0;height:0;background:#000;z-index:15;transition:height .9s cubic-bezier(.4,0,.2,1);display:flex;align-items:center;justify-content:center;overflow:hidden}
 #cenaUI .lbT{top:0}#cenaUI .lbB{bottom:0}
 #cenaUI .lbB span{color:#cfe8ff;font:600 13px/1 system-ui,sans-serif;letter-spacing:.35em;opacity:0;transition:opacity 1s .6s}
+#cenaUI .lbB small{position:absolute;right:calc(env(safe-area-inset-right,0px) + 18px);color:#cfe8ff;font:400 12px/1 system-ui,sans-serif;opacity:0;transition:opacity .6s 1s}body.cena #cenaUI .lbB small{opacity:.55}
 body.cena #cenaUI .lbT,body.cena #cenaUI .lbB{height:11vh}
 body.cena #cenaUI .lbB span{opacity:.85}
 body.cena > *:not(canvas):not(#pbrChip):not(#cenaUI):not(#flash):not(script){opacity:0!important;pointer-events:none!important}

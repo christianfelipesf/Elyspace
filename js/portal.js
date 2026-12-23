@@ -1,72 +1,132 @@
 'use strict';
 /* ============================================================
-   MÓDULO: Portal — visual dos portais da viagem cinematográfica (tecla 1 com um planeta mirado)
-   Cada portal: aro duplo luminoso + disco de vórtice (shader espiral, centro claro) + faíscas girando no aro.
-   abrir(p, dir, cor, raio): nasce com um "estalo" elástico · fechar(): encolhe e some. Barato: 3 malhas + 1 Points.
-   Também cuida das faixas de cinema (letterbox) e do título do destino.
+   MÓDULO: Portal — a viagem cinematográfica (tecla 1 com um mundo mirado)
+   · portal = JANELA: o disco mostra uma foto do outro lado (tirada uma vez, na abertura), com paralaxe conforme a câmera anda;
+     a borda ondula, e em volta há uma coroa de filamentos de energia e faíscas que são sugadas para dentro.
+     O disco escreve profundidade: a nave some de verdade ao cruzar o plano;
+   · túnel: tubo que serpenteia entre os dois portais, com a boca de saída crescendo na frente;
+   · faixas de cinema (letterbox), título do destino e dica de pular.
+   abrir(p, dir, cor, raio, estilo, { up, cor2, img }) · fechar() · foto(...) devolve a textura do lugar pedido.
    ============================================================ */
 const Portal = (() => {
-  const { scene } = Cena;
-  const VS = 'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}';
-  const FS = `uniform float uT,uA;uniform vec3 uC;varying vec2 vUv;
-void main(){vec2 p=vUv*2.-1.;float r=length(p);if(r>1.)discard;float a=atan(p.y,p.x);
-float esp=.5+.5*sin(a*5.+log(r+.02)*9.-uT*7.);float esp2=.5+.5*sin(a*9.-log(r+.02)*14.+uT*4.);
-float borda=smoothstep(1.,.82,r),miolo=exp(-r*r*7.);
-vec3 c=mix(uC,vec3(.75,.55,1.),esp2*.5)*(.35+.65*esp)+vec3(1.)*miolo*1.3;
-float al=uA*borda*(.25+.55*esp+.6*miolo);gl_FragColor=vec4(c*al,1.);}`;
-  const gDisco = new THREE.CircleGeometry(1, 64), gAro = new THREE.TorusGeometry(1, .05, 10, 72), gAro2 = new THREE.TorusGeometry(1.12, .02, 8, 72);
-  const NF = 70;
+  const { scene, ren, coarse, ultra, cru } = Cena, V = () => new THREE.Vector3();
+  const RUIDO = `float hP(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
+float nP(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(hP(i),hP(i+vec3(1,0,0)),f.x),mix(hP(i+vec3(0,1,0)),hP(i+vec3(1,1,0)),f.x),f.y),mix(mix(hP(i+vec3(0,0,1)),hP(i+vec3(1,0,1)),f.x),mix(hP(i+vec3(0,1,1)),hP(i+vec3(1,1,1)),f.x),f.y),f.z);}
+float fP(vec3 p){return nP(p)*.6+nP(p*2.13+7.)*.28${cru ? '+.06' : '+nP(p*4.4+3.)*.14'};}`;
+  const VS = 'varying vec3 vL;void main(){vL=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}';
+  // a janela: foto do outro lado + borda que ondula; uAb: 0 só o vórtice de energia, 1 a janela limpa
+  const FS_J = `precision highp float;uniform float uT,uA,uAb,uTem;uniform vec3 uC,uC2,uCam;uniform sampler2D uImg;varying vec3 vL;${RUIDO}
+void main(){vec2 p=vL.xy;float r=length(p);if(r>1.)discard;vec2 q=p/max(r,1e-4);
+float giro=(1.-uAb)*4.*(1.-r)+uT*.5;float ca=cos(giro),sa=sin(giro);vec2 pr=mat2(ca,-sa,sa,ca)*p;
+float n=fP(vec3(pr*2.6,uT*.35)),b=smoothstep(.5,1.,r);
+vec3 d=normalize(vL-uCam);vec2 par=clamp(d.xy/max(abs(d.z),.3),-1.,1.);
+vec2 uv=p*.4+par*.17;uv+=q*sin(r*24.-uT*6.)*.006*(1.-b*.5)+q*(n-.5)*.22*b*b;uv+=q*b*b*b*.1; // onda na superfície e lente na borda
+vec3 neb=mix(uC*.18,uC2,pow(n,2.2))*(.5+.9*n)+vec3(1.)*pow(max(0.,1.-r),6.)*.5; // sem foto (espaço profundo, estação): nuvem de energia
+vec4 ft=texture2D(uImg,.5+vec2(-uv.x,uv.y));vec2 ce=uv*70.;float hs=hP(vec3(floor(ce),3.)),es=step(.93,hs)*smoothstep(.22,.0,length(fract(ce)-.5-(vec2(fract(hs*91.),fract(hs*57.))-.5)*.5))*fract(hs*131.);
+vec3 im=uTem>.5?ft.rgb+(uTem>1.5?(vec3(es)*1.3+uC*.12*pow(n,3.))*(1.-clamp(ft.a,0.,1.)):vec3(0.)):neb;
+float esp=pow(.5+.5*sin(atan(pr.y,pr.x)*5.+log(r+.03)*8.-uT*5.),2.);vec3 vor=mix(uC*.25,uC2*1.2,esp*n*1.6)+vec3(1.)*exp(-r*r*9.)*.9;
+float rev=smoothstep(0.,.35,uAb*1.45-r+(n-.5)*.35); // a janela se abre do centro para a borda, com contorno rasgado
+vec3 c=mix(vor,im,rev);c+=uC2*(smoothstep(0.,.5,rev)*(1.-smoothstep(.5,1.,rev)))*1.1;
+c+=uC*pow(r,9.)*(.35+.8*n)+uC2*pow(r,40.)*.9;
+gl_FragColor=vec4(c,uA*(1.-smoothstep(.985,1.,r)));}`;
+  // coroa de energia em volta do aro
+  const FS_C = `precision highp float;uniform float uT,uA,uF;uniform vec3 uC,uC2;varying vec3 vL;${RUIDO}
+void main(){vec2 p=vL.xy;float r=length(p);if(r<.9||r>1.7)discard;vec2 q=p/r;float x=r-1.;
+float n=fP(vec3(q*3.2,x*3.-uT*1.1)),m=fP(vec3(q*9.,x*5.-uT*2.3));
+float fil=pow(1.-abs(2.*m-1.),7.)*exp(-max(x,0.)*7.),halo=exp(-abs(x)*(9.-4.*n)),linha=exp(-abs(x+.004)*90.);
+float fim=1.-smoothstep(.35,.7,x);vec3 c=uC*halo*(.35+.7*n)+mix(uC,uC2,.6)*fil*1.5*uF+(uC2*.7+.5)*linha*1.7;
+gl_FragColor=vec4(c*uA*fim,1.);}`;
+  const gDisco = new THREE.CircleGeometry(1.01, 96), gCoroa = new THREE.RingGeometry(.88, 1.72, 96, 1), gOnda = new THREE.RingGeometry(.93, 1.05, 72, 1), NF = cru ? 60 : 130;
+  const branco = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1); branco.needsUpdate = true;
   function criar() {
     const g = new THREE.Group(); g.visible = false; scene.add(g);
-    const dm = new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader: FS, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, fog: false,
-      uniforms: { uT: { value: 0 }, uA: { value: 0 }, uC: { value: new THREE.Color(0x5fd8ff) } } });
-    const disco = new THREE.Mesh(gDisco, dm);
-    const am = new THREE.MeshBasicMaterial({ color: 0xbfefff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, fog: false });
-    const aro = new THREE.Mesh(gAro, am), aro2 = new THREE.Mesh(gAro2, am.clone());
-    const fp = new Float32Array(NF * 3), fa = Array.from({ length: NF }, () => [Math.random() * 6.283, .95 + Math.random() * .35, (Math.random() < .5 ? -1 : 1) * (1.2 + Math.random() * 2.5), (Math.random() - .5) * .25]);
-    const fg = new THREE.BufferGeometry(); fg.setAttribute('position', new THREE.BufferAttribute(fp, 3));
-    const pts = new THREE.Points(fg, new THREE.PointsMaterial({ color: 0xe6f8ff, size: 2.2, sizeAttenuation: false, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
-    [disco, aro, aro2, pts].forEach(o => { o.frustumCulled = false; g.add(o); });
-    const am3 = am.clone(), onda = new THREE.Mesh(gAro, am3); onda.frustumCulled = false; g.add(onda);
+    const u = { uT: { value: 0 }, uA: { value: 0 }, uAb: { value: 0 }, uF: { value: 1 }, uTem: { value: 0 }, uImg: { value: branco }, uC: { value: new THREE.Color() }, uC2: { value: new THREE.Color() }, uCam: { value: V() } };
+    const disco = new THREE.Mesh(gDisco, new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader: FS_J, uniforms: u, transparent: true, side: THREE.DoubleSide, fog: false }));
+    disco.onBeforeRender = (r, sc, c) => { u.uCam.value.setFromMatrixPosition(c.matrixWorld); disco.worldToLocal(u.uCam.value); };
+    const coroa = new THREE.Mesh(gCoroa, new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader: FS_C, uniforms: u, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -40, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, fog: false }));
+    const mo = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false }), onda = new THREE.Mesh(gOnda, mo);
+    const fp = new Float32Array(NF * 3), fa = Array.from({ length: NF }, () => [Math.random() * 6.283, 1 + Math.random() * .9, .5 + Math.random() * 1.4, (Math.random() - .5) * .5]), fg = new THREE.BufferGeometry(); fg.setAttribute('position', new THREE.BufferAttribute(fp, 3));
+    const pts = new THREE.Points(fg, new THREE.PointsMaterial({ size: coarse ? 2.4 : 2, sizeAttenuation: false, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
+    disco.renderOrder = 3; coroa.renderOrder = onda.renderOrder = pts.renderOrder = 4;
+    for (const o of [disco, coroa, onda, pts]) { o.frustumCulled = false; if (ultra) o.layers.set(1); g.add(o); }
     let tA = 0, estado = 'fechado', raio = 40, est = 0;
     return {
-      g,
-      abrir(p, dir, cor, r, e) { g.position.copy(p); g.lookAt(p.clone().add(dir)); raio = r || 40; est = e || 0; aro.material.color.set(cor || 0xbfefff); aro2.material.color.set(cor || 0xbfefff); am3.color.set(cor || 0xbfefff); dm.uniforms.uC.value.set(cor || 0x5fd8ff); estado = 'abrindo'; tA = 0; g.visible = true; },
-      fechar() { if (estado !== 'fechado') { estado = 'fechando'; tA = 0; } },
+      g, u, get raio() { return raio; },
+      abrir(p, dir, cor, r, e, op = {}) { g.position.copy(p); g.up.copy(op.up || THREE.Object3D.DEFAULT_UP); g.lookAt(p.clone().add(dir)); g.rotation.z += 0; raio = r || 40; est = e || 0; u.uC.value.set(cor || 0x5fd8ff); u.uC2.value.set(op.cor2 || 0xe6f8ff); mo.color.copy(u.uC.value); pts.material.color.copy(u.uC2.value);
+        u.uTem.value = op.img ? op.espaco ? 2 : 1 : 0; u.uImg.value = op.img || branco; u.uAb.value = op.pronto ? 1 : 0; estado = op.pronto ? 'aberto' : 'abrindo'; tA = op.pronto ? 9 : 0; onda.visible = false; g.visible = true; },
+      fechar(ja) { if (ja) { estado = 'fechado'; g.visible = false; } else if (estado !== 'fechado') { estado = 'fechando'; tA = 0; } },
       atualizar(dt, t) {
-        if (!g.visible) return;
-        tA += dt;
-        let s, sx = 1, sy = 1;
+        if (!g.visible) return; tA += dt; let s = 1, sx = 1, sy = 1; u.uF.value = 1;
         if (estado === 'abrindo') {
-          const k = Math.min(1, tA / (est === 2 ? .9 : .6));
-          if (est === 1) { s = 1; sx = Utils.suave(0, .45, k); sy = Math.max(.04, Utils.suave(.3, 1, k)); } // fenda: um risco de luz que se abre em círculo
-          else { s = 1 + Math.sin(k * Math.PI * 1.5) * (1 - k) * .35; s *= k < 1 ? Utils.suave(0, 1, k * 1.6) : 1; } // estalo elástico
-          if (est === 2) { aro.rotation.z += dt * 16 * (1 - k); aro2.rotation.z -= dt * 22 * (1 - k); } // espiral: gira rápido enquanto abre
-          if (k >= 1) estado = 'aberto';
-        }
-        else if (estado === 'fechando') { const k = Math.min(1, tA / .45); s = 1 - k * k; if (est === 1) { sy = 1 - k; } if (k >= 1) { estado = 'fechado'; g.visible = false; return; } }
-        else s = 1 + .025 * Math.sin(t * 6);
+          const k = Math.min(1, tA / (est === 2 ? .95 : .7));
+          if (est === 1) { sx = Math.max(.03, Utils.suave(.25, 1, k)); sy = Utils.suave(0, .4, k); } // fenda: um risco de luz em pé que se alarga
+          else { s = Utils.suave(0, .75, k) * (1 + Math.sin(k * Math.PI) * .12); } // cresce, passa um pouco do tamanho e assenta
+          u.uF.value = 1 + (1 - k) * 2.2; if (k >= 1) estado = 'aberto';
+        } else if (estado === 'fechando') { const k = Math.min(1, tA / .5); s = 1 - k * k * k; if (est === 1) sx = Math.max(.02, 1 - k * 1.1); u.uF.value = 1 + k * 3; if (k >= 1) { estado = 'fechado'; g.visible = false; return; } }
+        else s = 1 + .008 * Math.sin(t * 5);
+        u.uAb.value = estado === 'fechando' ? 1 - Math.min(1, tA / .4) : Math.max(u.uAb.value, Utils.suave(.35, 1.35, tA));
         g.scale.set(Math.max(.001, s * sx) * raio, Math.max(.001, s * sy) * raio, Math.max(.001, s) * raio);
-        { const ko = estado === 'abrindo' || tA < 1.1 ? Math.min(1, tA / (est === 3 ? 1.1 : .7)) : 1; // onda de choque: um anel que se alarga e some
-          onda.visible = ko < 1; if (ko < 1) { onda.scale.setScalar(1 + ko * (est === 3 ? 3.4 : 1.6)); am3.opacity = (1 - ko) * (est === 3 ? .95 : .5); } }
-        dm.uniforms.uT.value = t; dm.uniforms.uA.value = Math.min(1, s * 1.2);
-        aro.material.opacity = .9 * Math.min(1, s); aro2.material.opacity = .45 * Math.min(1, s); aro.rotation.z += dt * .6; aro2.rotation.z -= dt * .9;
-        const P = fg.attributes.position;
-        for (let i = 0; i < NF; i++) { const f = fa[i]; f[0] += f[2] * dt; f[1] += (.85 - f[1]) * dt * .4; if (f[1] < .9) f[1] = 1.3; P.setXYZ(i, Math.cos(f[0]) * f[1], Math.sin(f[0]) * f[1], f[3]); }
-        P.needsUpdate = true; pts.material.opacity = Math.min(1, s);
+        const ko = estado === 'fechando' ? 1 : tA / (est === 3 ? 1.2 : .8); onda.visible = ko < 1; if (ko < 1) { onda.scale.setScalar(1 + ko * (est === 3 ? 4 : 2.2)); mo.opacity = (1 - ko) * (1 - ko) * .7; } // onda de choque
+        u.uT.value = t % 1000; u.uA.value = Math.min(1, s * 1.4);
+        const P = fg.attributes.position; // faíscas: nascem longe, giram cada vez mais rápido e são engolidas pela borda
+        for (let i = 0; i < NF; i++) { const f = fa[i]; f[1] -= dt * f[2] * (.25 + .5 / f[1]); f[0] += dt * f[2] * 1.6 / f[1]; f[3] *= 1 - dt * .9; if (f[1] < .93) { f[1] = 1.35 + Math.random() * .6; f[3] = (Math.random() - .5) * .7; } P.setXYZ(i, Math.cos(f[0]) * f[1], Math.sin(f[0]) * f[1], f[3]); }
+        P.needsUpdate = true; pts.material.opacity = .85 * Math.min(1, s);
       },
       get aberto() { return g.visible; },
     };
   }
-  const A = criar(), B = criar();
+  const A = criar(), B = criar(), boca = criar();
+  // ---------- FOTO do outro lado: desenha a cena uma vez, pequena, de um lugar qualquer. O que anda junto da câmera (céu, estrelas) vai junto
+  const corA = new THREE.Color(), LADO = cru ? 256 : coarse ? 384 : 768, fotos = {}, camF = new THREE.PerspectiveCamera(90, 1, 1, 2e8);
+  function foto(nome, p, dir, up, corpo, camJogo) {
+    const rt = fotos[nome] || (fotos[nome] = new THREE.WebGLRenderTarget(LADO, LADO, { depthBuffer: true })), ant = ren.getRenderTarget(), jx = [], vis = [], us = [], fundo = scene.background, nev = scene.fog, ca = ren.getClearAlpha(); ren.getClearColor(corA);
+    camF.near = camJogo.near; camF.far = camJogo.far; camF.position.copy(p); camF.up.copy(up); camF.lookAt(V().copy(p).add(dir)); camF.layers.mask = camJogo.layers.mask; camF.updateProjectionMatrix(); camF.updateMatrixWorld();
+    try {
+      for (const o of scene.children) if (o !== camJogo && o.position.distanceToSquared(camJogo.position) < 1e-2) { jx.push([o, o.position.clone()]); o.position.copy(p); }
+      for (const o of [A.g, B.g, boca.g, tubo, Terreno.eu]) { vis.push([o, o.visible]); o.visible = false; }
+      vis.push([Heroi.g, Heroi.g.visible]); Heroi.g.visible = false;
+      if (corpo) { // destino: só o mundo (e sua atmosfera), sem o céu do lugar de onde se sai; as estrelas são do shader da janela
+        for (const o of corpo.parent === scene ? scene.children : [...scene.children, ...corpo.parent.children]) { if (o === corpo.parent) continue; const dele = o.position.distanceToSquared(corpo.position) < 4; if (!dele && !o.isLight) { vis.push([o, o.visible]); o.visible = false; continue; }
+          o.traverse(x => { const u = x.material && x.material.uniforms; if (u && u.uVis) { us.push([u.uVis, u.uVis.value]); u.uVis.value = 1; } }); if (o === corpo || (o.material && o.material.uniforms && o.material.uniforms.uTop)) { vis.push([o, o.visible]); o.visible = o === corpo || o.material.uniforms.uInt.value > 0; } }
+        us.push([Planetas.uHazeK, Planetas.uHazeK.value]); Planetas.uHazeK.value = 0; camF.near = 10; camF.updateProjectionMatrix(); ren.setClearColor(0, 0); scene.background = null; scene.fog = null;
+      }
+      Planetas.recortar(Espaco.terra, camF); ren.setRenderTarget(rt); ren.clear(); ren.render(scene, camF);
+    } catch (e) { Debug.er && Debug.er('foto do portal: ' + e.message); return null; }
+    finally { ren.setRenderTarget(ant); for (const [o, q] of jx) o.position.copy(q); for (const [o, v] of vis.reverse()) o.visible = v; for (const [x, v] of us.reverse()) x.value = v; ren.setClearColor(corA, ca); scene.background = fundo; scene.fog = nev; Planetas.recortar(Espaco.terra, camJogo); }
+    return rt.texture;
+  }
+  // ---------- TÚNEL: tubo opaco em volta da nave (esconde o resto do mundo). A nave fica parada; quem corre é o desenho da parede
+  const L = 900, uTu = { uT: { value: 0 }, uV: { value: 0 }, uA: { value: 1 }, uC: { value: new THREE.Color() }, uC2: { value: new THREE.Color() } };
+  const gT = new THREE.CylinderGeometry(34, 34, L + 90, cru ? 28 : 48, cru ? 26 : 60, true); gT.rotateX(Math.PI / 2); gT.translate(0, 0, L / 2 - 45);
+  const CURVA = 'vec2 curva(float z,float t){float k=clamp(z/900.,0.,1.);k*=k;return vec2(sin(z*.0062+t*.9),cos(z*.0049+t*.7))*95.*k;}';
+  const tubo = new THREE.Mesh(gT, new THREE.ShaderMaterial({ side: THREE.BackSide, fog: false, uniforms: uTu,
+    vertexShader: `uniform float uT;varying vec3 vL;${CURVA}void main(){vL=position;vec3 p=position;p.xy+=curva(p.z,uT);gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}`,
+    fragmentShader: `precision highp float;uniform float uT,uV,uA;uniform vec3 uC,uC2;varying vec3 vL;${RUIDO}
+void main(){vec2 q=normalize(vL.xy);float z=vL.z+uV,tw=z*.006+uT*.5;float ca=cos(tw),sa=sin(tw);q=mat2(ca,-sa,sa,ca)*q;
+float n=fP(vec3(q*2.1,z*.011)),m=fP(vec3(q*6.5,z*.0042+4.)),e=nP(vec3(q*26.,z*.006));
+float nuv=smoothstep(.38,.85,n),fio=pow(1.-abs(2.*m-1.),9.),risco=pow(e,11.)*3.2;
+vec3 c=uC*(.035+.5*nuv*nuv)+mix(uC,uC2,.55)*fio*.95+(uC2+.25)*risco;
+float an=fract(z/210.);c+=uC2*pow(1.-abs(2.*an-1.),26.)*(.35+.9*n); // aros de luz que passam
+float prof=clamp(vL.z/900.,0.,1.);c=mix(c,(uC2*.75+.35),smoothstep(.45,1.,prof)*.9); // a saída clareia lá no fundo
+gl_FragColor=vec4(c*uA,1.);}` })); tubo.frustumCulled = false; tubo.visible = false; tubo.renderOrder = -1; if (ultra) tubo.layers.set(1); scene.add(tubo);
+  const eixo = V(), acima = V(), ladoT = V();
+  const tunel = {
+    abrir(p, dir, up, cores, img) { eixo.copy(dir); acima.copy(up); ladoT.crossVectors(up, dir).normalize(); tubo.position.copy(p); tubo.up.copy(up); tubo.lookAt(V().copy(p).add(dir)); uTu.uC.value.set(cores[0]); uTu.uC2.value.set(cores[1]); uTu.uT.value = Math.random() * 20; uTu.uV.value = 0; tubo.visible = true;
+      boca.abrir(p.clone().addScaledVector(dir, L), dir, cores[0], 32, 0, { up, cor2: cores[1], img, espaco: true, pronto: true }); },
+    // k: 0..1 do trajeto; a boca vem do fundo e engole a nave
+    passo(dt, k) { uTu.uT.value += dt; uTu.uV.value += dt * (380 + 520 * k); uTu.uA.value = .35 + .65 * Math.min(1, k * 6); const z = L * Math.pow(1 - Utils.suave(.15, 1, k), 1.25) + 6, w = Math.min(1, z / 900) ** 2, t = uTu.uT.value;
+      boca.g.position.copy(tubo.position).addScaledVector(eixo, z).addScaledVector(ladoT, Math.sin(z * .0062 + t * .9) * 95 * w).addScaledVector(acima, Math.cos(z * .0049 + t * .7) * 95 * w); },
+    seguir(p) { boca.g.position.sub(tubo.position).add(p); tubo.position.copy(p); }, // o mundo de destino anda na órbita: o túnel vai junto
+    fechar() { tubo.visible = false; boca.fechar(true); }, get ativo() { return tubo.visible; },
+  };
   // faixas de cinema e título
   const ui = document.createElement('div'); ui.id = 'cenaUI';
-  ui.innerHTML = '<div class="lbT"></div><div class="lbB"><span></span></div>';
+  ui.innerHTML = '<div class="lbT"></div><div class="lbB"><span></span><small></small></div>';
   document.body.appendChild(ui);
-  const titulo = ui.querySelector('.lbB span');
+  const titulo = ui.querySelector('.lbB span'); ui.querySelector('.lbB small').textContent = coarse ? 'toque para pular' : 'Espaço pula';
   return {
-    A, B,
-    atualizar(dt, t) { A.atualizar(dt, t); B.atualizar(dt, t); },
+    A, B, tunel, foto,
+    atualizar(dt, t) { A.atualizar(dt, t); B.atualizar(dt, t); boca.atualizar(dt, t); },
     cinema(on, txt) { document.body.classList.toggle('cena', !!on); if (txt !== undefined) titulo.textContent = txt; },
   };
 })();
