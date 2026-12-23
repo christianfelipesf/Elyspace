@@ -17,7 +17,7 @@ float hs(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y
 float vn(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);
 return mix(mix(mix(hs(i),hs(i+vec3(1,0,0)),f.x),mix(hs(i+vec3(0,1,0)),hs(i+vec3(1,1,0)),f.x),f.y),mix(mix(hs(i+vec3(0,0,1)),hs(i+vec3(1,0,1)),f.x),mix(hs(i+vec3(0,1,1)),hs(i+vec3(1,1,1)),f.x),f.y),f.z);}
 float fbm(vec3 p,float px){float a=.5,s=0.,f=1.;for(int i=0;i<OCT;i++){float w=clamp(6.2832*uR/(2.2*f)/px*.4-.5,0.,1.);if(w<=0.){s+=a;break;}s+=a*(w*vn(p*f+uSeed)+(1.-w)*.5);f*=2.03;a*=.5;}return s;}`;
-  const FS = NZ + (Pbr.GLSL ? '\n#define PBR 1' + Pbr.GLSL + 'uniform vec3 uPl;' : '') + `uniform float uK,uCap,uSea,uF,uKb,uVis,uT,uAtmI,uGeo,uCr,uMars;uniform vec3 uA,uB,uC,uAtm,uSol,uHaze;uniform float uHazeK,uLz;uniform vec3 uXd,uXc;varying vec3 vP,vW,vNm,vQ;varying float vH,vCid;
+  const FS = NZ + (Pbr.GLSL ? '\n#define PBR 1' + Pbr.GLSL + 'uniform vec3 uPl;' : '') + `uniform float uK,uCap,uSea,uF,uKb,uVis,uT,uAtmI,uGeo,uCr,uMars;uniform vec3 uA,uB,uC,uAtm,uSol,uHaze;uniform float uHazeK,uLz;uniform vec3 uXd,uXc;uniform vec4 uBa,uBb;varying vec3 vP,vW,vNm,vQ;varying float vH,vCid;
 #ifdef PBR
 // placas de gelo (Voronoi 2D): x = distância até a borda da placa, y = sorteio da placa
 vec2 h22(vec2 p){vec3 q=fract(vec3(p.xyx)*vec3(.1031,.103,.0973));q+=dot(q,q.yzx+33.33);return fract((q.xx+q.yz)*q.zy);}
@@ -36,6 +36,7 @@ float hRocha(vec3 N,float px){float h=fbm(N*2.2,px);
  if(uMars>.5){float cy=1.-abs(2.*vn(N*vec3(2.6,11.,2.6)+4.)-1.);h-=smoothstep(.9,.985,cy)*(1.-smoothstep(.05,.4,abs(N.y)))*.12;} // vales de Marte
  return h;}
 void main(){
+{vec3 b=normalize(vP);if(dot(b,uBa.xyz)>uBa.w||dot(b,uBb.xyz)>uBb.w)discard;} // bocas do túnel (fundo.js)
 vec3 N=normalize(vP),V=normalize(-vW),L=normalize(uSol),Nm=N; // vW: posição relativa à câmera
 float brP=0.,rgP=.8;
 #ifdef PBR
@@ -276,7 +277,7 @@ gl_FragColor=vec4(c,a*uVis${Cena.cru ? '*mix(.45,1.,smoothstep(.5,1.5,tC))' : ''
     if (NOMEADOS[nome]) return NOMEADOS[nome];
     const r = i => Utils.hash(Math.floor(seed * 13) + i, 91), hc = (h, s, l) => new THREE.Color().setHSL(h, s, l);
     const a = hc(r(1), .4, .3), b = hc(r(1) + .06, .5, .6), c = hc(r(2), .4, .4);
-    const o = { oceano: { k: 0, B: hc(.3 + r(3) * .2, .5, .35), C: hc(.1 + r(4) * .1, .4, .5), sea: .45 + r(5) * .15, cap: .8, kb: .035, atmI: 1 },
+    const o = { oceano: { k: 0, B: hc(.3 + r(3) * .2, .5, .35), C: hc(.1 + r(4) * .1, .4, .5), sea: .97, cap: .8, kb: .035, atmI: 1 },
       deserto: { k: 1, A: a, B: b, C: c, cap: 9, kb: .07, atmI: .4, cr: .5 }, gelo: { k: 2, A: a, B: b, C: c, cap: 9, F: 6 + r(6) * 8, atmI: 1 },
       lava: { k: 3, A: hc(r(1), .3, .12), B: b, C: c, cap: 9, atmI: 1 }, gas: { k: 2, A: a, B: b, C: c, cap: 9, F: 10 + r(6) * 14, atmI: .6 } }[tipo] || { k: 1, A: a, B: b, C: c, cap: 9 };
     return o;
@@ -347,6 +348,7 @@ gl_FragColor=vec4(c,a*uVis${Cena.cru ? '*mix(.45,1.,smoothstep(.5,1.5,tC))' : ''
   const cidade = (nx, ny, nz) => { campo(nx, ny, nz); return _hc; };
   const alturaTerra = (nx, ny, nz) => { campo(nx, ny, nz); return _hh; };
   // Malha da Terra: esfera indexada com normais SUAVES (relevo liso, sem facetas), mais fina no PC que no celular.
+  function fundoMar(nx, ny, nz) { if (Math.abs(ny) > .82) return 0; campo(nx, ny, nz); return -_hv; } // mar aberto: 0 na praia, até 1 no meio do oceano; negativo em terra
   // A altura de cada vértice fica guardada numa grade: a colisão usa exatamente a superfície desenhada (alturaMalha).
   const GW = (typeof Cena !== 'undefined' && Cena.lite) ? 360 : 560, GH = GW / 2;
   let grade = null, Rg = 1, blocos = null;
@@ -491,7 +493,7 @@ gl_FragColor=vec4(c,a*.92);
     const P = params(nome, tipo, seed), fis = fisica(nome, tipo, R), solU = nome === 'Terra' ? uSol : { value: new THREE.Vector3(0, 1, 0) };
     const col = (v, d) => v instanceof THREE.Color ? v : (v ? C(v[0], v[1], v[2]) : C(d, d, d));
     const mat = Relat.shader(new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader: FS, transparent: true, uniforms: {
-      uR: { value: R }, uSeed: { value: seed * 1.37 }, uK: { value: P.k }, uCap: { value: P.cap }, uLz: { value: 1 }, uXd: { value: new THREE.Vector3(0, 1, 0) }, uXc: { value: new THREE.Vector3() }, uSea: { value: P.sea || .5 },
+      uR: { value: R }, uSeed: { value: seed * 1.37 }, uK: { value: P.k }, uCap: { value: P.cap }, uLz: { value: 1 }, uBa: { value: new THREE.Vector4(0, 0, 0, 2) }, uBb: { value: new THREE.Vector4(0, 0, 0, 2) }, uXd: { value: new THREE.Vector3(0, 1, 0) }, uXc: { value: new THREE.Vector3() }, uSea: { value: P.sea || .5 },
       uF: { value: P.F || 10 }, uKb: { value: P.kb || 0 }, uVis: { value: 1 }, uT, uAtmI: { value: fis.rho0 > 0 ? (P.atmI || 1) : 0 },
       uA: { value: col(P.A, 0) }, uB: { value: col(P.B, .5) }, uC: { value: col(P.C, .5) }, uAtm: { value: new THREE.Color(atmoCor || 0x4aa8ff) }, uSol: solU, uHaze, uHazeK, uGeo: { value: nome === 'Terra' ? 1 : 0 }, uCr: { value: P.cr || (tipo === 'lua' ? .8 : 0) }, uMars: { value: P.mars || 0 }, ...Pbr.u, uPl: { value: camadas(nome, tipo, P) }, uRel: { value: new THREE.Vector3() } } }), nome);
     const ehTerra = nome === 'Terra', seg = Cena.lite ? 72 : 96; // esfera lisa: o contorno do planeta não pode mostrar facetas
@@ -505,5 +507,5 @@ gl_FragColor=vec4(c,a*.92);
     const nuvens = nome === 'Terra' ? nuvens3D(R, Cena.lite) : null;
     return { mesh, casca, fis, nuvens, solU };
   }
-  return { relCam, uSol, uT, uHaze, uHazeK, params, fisica, criar, alturaTerra, alturaMalha, campoTerra, recortar, AMP, PISTAS, pavimento, agua, cidade };
+  return { relCam, uSol, uT, uHaze, uHazeK, params, fisica, criar, alturaTerra, alturaMalha, campoTerra, recortar, AMP, PISTAS, pavimento, agua, fundoMar, cidade };
 })();

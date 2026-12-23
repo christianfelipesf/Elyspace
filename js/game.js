@@ -21,7 +21,7 @@ const Jogo = (() => {
   for (const c of corpos) c.sky = new THREE.Color(c === terra ? 0x9ad0f0 : (c.atmoCor || 0x88aadd)).lerp(new THREE.Color(0xffffff), c === terra ? 0 : .25);
   for (const c of corpos) c.refl = new THREE.Color(c === terra ? 0x5c9be0 : c.atmoCor && c.rho0 > 0 ? c.atmoCor : 0x9a9a9a); // cor que o mundo reflete na nave por baixo
   Aneis.corpos = corpos; Aneis.solo = (c, d) => superf(c, d);
-  const superf = (c, d) => c === terra ? c.R + Planetas.alturaMalha(d.x, d.y, d.z) * (c.K || 1) : c.R; // d = direção unitária
+  const superf = (c, d) => Fundo.em === c ? Fundo.leito(c, d) : c === terra ? c.R + Planetas.alturaMalha(d.x, d.y, d.z) * (c.K || 1) : c.R; // d = direção unitária
   // chão EXATO para as rodas: os outros mundos são esferas de facetas grandes, e no meio de cada uma o desenho fica até ~1 u abaixo do raio
   const chaoFino = (() => {
     const l = V(), qi = new THREE.Quaternion(), A = V(), B = V(), D = V(), n = V(), pt = (i, j, w, h, o) => { const ph = i / w * Math.PI * 2, th = j / h * Math.PI; return o.set(-Math.cos(ph) * Math.sin(th), Math.cos(th), Math.sin(ph) * Math.sin(th)); };
@@ -196,7 +196,7 @@ const Jogo = (() => {
   function pedirPouso() {
     if (!started || cena || freio || pausadoMenu || Intro.ativa()) return;
     if (!Pouso.noChao) { if (hiper) { Boosts.mostrar('saia da dobra para pousar'); return; } desligarPiloto(); olharLivre = curvaOn = false; autoBrakeT = 0; }
-    stP.P = Pprev || terra; stP.speed = speed; stP.alt = alt; stP.hiper = hiper; stP.radial = radial; Pouso.pedir(stP);
+    if (Fundo.em) return; stP.P = Pprev || terra; stP.speed = speed; stP.alt = alt; stP.hiper = hiper; stP.radial = radial; Pouso.pedir(stP);
   }
   function mudarClean() { cleanMode = !cleanMode; atualizarBotoesModo(); }
   function desligarPiloto() {
@@ -548,6 +548,8 @@ const Jogo = (() => {
     cam.near = cfg.fp || trocaT > 0 ? .5 : 1; // de dentro, o nariz da nave passa a menos de 1 u do olho
     for (const c of corpos) { // câmera nunca entra no terreno nem nos mundos
       const d = cam.position.distanceTo(c.mesh.position);
+      if (Fundo.em === c && Fundo.tunel) { if (!cfg.fp && d < c.R - 8) Fundo.conter(cam.position, 2, Fundo.tun.i); continue; }
+      if (Fundo.em === c && c.R - pos.distanceTo(c.mesh.position) > 5 && d > c.R - 1.5 && !cfg.fp) { cam.position.sub(c.mesh.position).multiplyScalar((c.R - 1.5) / d).add(c.mesh.position); continue; } // nadando rente à tona, a câmera fica dentro d'água
       if (d < c.R + 200) { dirC.copy(cam.position).sub(c.mesh.position).multiplyScalar(1 / d); const rs = superf(c, dirC) + (cfg.fp ? .5 : 4 - 3.2 * paradaK); /* na cabine a câmera não sai do lugar do piloto */ if (d < rs) { cam.position.copy(c.mesh.position).addScaledVector(dirC, rs);
         if (paradaK > .3) { m4.lookAt(cam.position, pos, tmp3.set(0, 1, 0).applyQuaternion(camQ)); cam.quaternion.slerp(qLv.setFromRotationMatrix(m4), paradaK); } } } // pousada, de baixo: a câmera corre rente ao chão sem perder a nave
     }
@@ -708,6 +710,7 @@ const Jogo = (() => {
   for (const o of Profundo.objetos) novoItem({ fixo: o.pos, sis: o.sis, nome: o.nome, icone: o.icone, cor: o.cor, cls: 'mundo sol', desc: o.desc });
   for (const cp of Cosmos.campos) novoItem({ campo: cp, nome: cp.nome === 'Kuiper' ? 'Cinturão de Kuiper' : 'Cinturão de asteroides', icone: '⁂', cor: cp.nome === 'Kuiper' ? '#a9d4ff' : '#d8b48a', cls: 'area' });
   novoItem({ fixo: Cosmos.estacao.position, nome: 'Estação espacial', icone: '✚', cor: '#e8f4ff', cls: 'area', perto: 600000 });
+  { const Pl = corpos.find(c => c.nome === 'Plutão'); if (Pl) { Fundo.atualizar(0, 0, cam, pos, Espaco.solPos, corpos); novoItem({ fixo: Fundo.boca, tunel: Pl, nome: 'Túnel de gelo', icone: '◠', cor: '#8fe0ff', cls: 'area', perto: Pl.R * 12 }); } }
   novoItem({ fixo: Absocorp.sede.mesh.position, nome: 'ABSOCORP', icone: '◬', cor: '#b98cff', cls: 'area', perto: 3e6 });
   for (const b of Bots.bots) novoItem({ bot: b, fixo: b.pos, nome: b.nome + ' · ' + b.corp, icone: '◆', cor: css(b.cor), cls: 'area nave' }); // naves das outras corporações
   for (const cm of Fenomenos.cometas) novoItem({ fixo: cm.p, nome: 'Cometa de gelo', icone: '☄', cor: '#9fe6ff', cls: 'area', perto: 900000 });
@@ -839,14 +842,14 @@ const Jogo = (() => {
     olhar(tmp.copy(tiroR.pos).sub(pos).normalize(), radial.lengthSq() > .5 ? radial : Ya, qd); const k = Math.min(1, 3.4 * dt) * Math.min(1, tiroT * 2);
     q.slerp(qd, k); nose.set(0, 0, -1).applyQuaternion(q).normalize(); if (olharLivre) lookQ.slerp(qd, k);
   }
-  let rodaArmas = false, keys3 = false; const elArmas = $('barmas');
+  let avisoTun = false, rodaArmas = false, keys3 = false; const elArmas = $('barmas');
   function abrirArmas() {
     if (!started || cena || freio || pausadoMenu || Intro.ativa()) return;
-    const r = !hiper && !Pouso.noChao && Armas.mirar(pos, dirMira()), nome = r ? r.nome : '', off = hiper ? 'saia da dobra' : Pouso.noChao ? 'decole primeiro' : 'chegue perto de um corpo';
-    const tn = hiper || Pouso.noChao ? null : Armas.terreno(pos, dirMira()); Armas.aquecer(ren, cam); keys3 = true; rodaArmas = true;
+    const r = !hiper && !Pouso.noChao && !Fundo.em && Armas.mirar(pos, dirMira()), nome = r ? r.nome : '', off = hiper ? 'saia da dobra' : Fundo.em ? 'saia daqui primeiro' : Pouso.noChao ? 'decole primeiro' : 'chegue perto de um corpo';
+    const tn = hiper || Pouso.noChao || Fundo.em ? null : Armas.terreno(pos, dirMira()); Armas.aquecer(ren, cam); keys3 = true; rodaArmas = true;
     const it = (n, icone, cor, txt, modo) => ({ nome: n, icone, cor, destino: nome, ok: !!r, dica: txt, sub: r ? txt : off, acao: () => atirar(r, modo) });
     Roda.abrir([it('LASER', '✺', '#ff8a4a', r && r.astro ? 'supernova: leva os mundos em volta' : 'explode', 0), null,
-      { nome: 'SEMENTE', icone: '❂', cor: '#7dffc8', destino: tn && !tn.nao ? 'mundo novo' : '', ok: !!tn && !tn.nao, dica: tn && tn.de ? 'junta os destroços' : 'cria um mundo', sub: hiper || Pouso.noChao ? off : tn.nao || (tn.de ? 'junta os destroços' : 'cria um mundo'), acao: () => semear() }, null, it('ESFERA', '◉', '#b98cff', 'vira buraco negro', 1)], () => { rodaArmas = false; });
+      { nome: 'SEMENTE', icone: '❂', cor: '#7dffc8', destino: tn && !tn.nao ? 'mundo novo' : '', ok: !!tn && !tn.nao, dica: tn && tn.de ? 'junta os destroços' : 'cria um mundo', sub: !tn ? off : tn.nao || (tn.de ? 'junta os destroços' : 'cria um mundo'), acao: () => semear() }, null, it('ESFERA', '◉', '#b98cff', 'vira buraco negro', 1)], () => { rodaArmas = false; });
     AudioFX.tick && AudioFX.tick();
   }
   function semear() {
@@ -866,7 +869,7 @@ const Jogo = (() => {
       if (c) {
         if (Pouso.noChao && Pprev === c) Pouso.sair();
         tirar(corpos, o => o === c); tirar(alvosPortal, o => o === c); tirar(corposSol, o => o === c); Bots.semMundo(c);
-        tirar(Cosmos.destinos, d => d.pl === c || (d.nome === r.nome)); tirar(radarItens, i => { if (i.corpo !== c && i.nome !== r.nome) return false; i.el.remove(); return true; });
+        tirar(radarItens, i => { if (i.tunel !== c) return false; i.el.remove(); return true; }); tirar(Cosmos.destinos, d => d.pl === c || (d.nome === r.nome)); tirar(radarItens, i => { if (i.corpo !== c && i.nome !== r.nome) return false; i.el.remove(); return true; });
         if (Pprev === c) { Pprev = null; Aneis.apagarTudo(); } if (miraC === c) miraC = null; if (autoTarget && autoTarget.pl === c) autoTarget = null;
       }
       if (r.tipo === 'mundoBN') { tirar(alvosPortal, o => o.nome === r.nome); tirar(Cosmos.destinos, d => d.nome === r.nome); tirar(radarItens, i => { if (i.nome !== r.nome) return false; i.el.remove(); return true; }); }
@@ -910,6 +913,7 @@ const Jogo = (() => {
     c = c || alvoPortal() || (hiper ? destinoDobra() : null); if (!c) { Boosts.mostrar('mire num mundo e aperte 1 para abrir um portal'); return; }
     if (!Mapa.conhecido(c.nome)) { Boosts.mostrar(c.nome + ' não foi descoberto · vá pela dobra'); return; }
     if (c.morre) { Boosts.mostrar(c.nome + ' está deixando de existir'); return; }
+    if (Fundo.em) { Boosts.mostrar(Fundo.tunel ? 'saia do túnel para abrir o portal' : 'suba à tona para abrir o portal'); return; }
     if (hiper) { frearParaPortal(c); return; }
     desligarPiloto();
     origemPortal = { nome: 'Partida · ' + (onde || (Pprev || terra).nome || 'espaço'), mundo: Pprev && alt < Pprev.R * 2.5 ? Pprev.nome : null, mesh: { position: pos.clone() }, R: 300, saidaD: 1800 }; // o portal de retorno volta para cá
@@ -1178,7 +1182,8 @@ const Jogo = (() => {
     if (started && !hiper && P !== avisoP && alt < P.R * 1.6) { avisoP = P; const dsc = Aneis.perfilDe(P).desc; if (dsc) Boosts.mostrar(dsc); }
     radial.copy(pos).sub(P.mesh.position).multiplyScalar(1 / Math.max(1, pd));
     const rho = P.rho0 * Math.exp(-alt / P.H);
-    const livre = rho < .01 && alt > (escudo ? 500 : Math.max(700, Math.min(P.R * .25, 1800)));
+    if (Fundo.em && (hiper || cena || Fundo.em.morre || Pouso.noChao || pos.distanceTo(Fundo.em.mesh.position) > Fundo.em.R + 60)) Fundo.sair();
+    const livre = !Fundo.em && rho < .01 && alt > (escudo ? 500 : Math.max(700, Math.min(P.R * .25, 1800)));
     autoLivre = livre;
     { // VÁCUO para a nave se transformar (asas, motor, RCS): com margem dos dois lados para não ficar abrindo e fechando na fronteira
       const thr = Math.max(700, Math.min(P.R * .25, 1800));
@@ -1223,7 +1228,7 @@ const Jogo = (() => {
         qDA.copy(qAntC).conjugate().multiply(q); yawAcc += 2 * qDA.y; pitchAcc += 2 * qDA.x;
       }
     }
-    infl = travado ? 0 : 1 - Utils.suave(P.R * .8, P.R * 2.5, alt);
+    infl = travado || Fundo.tunel ? 0 : 1 - Utils.suave(P.R * .8, P.R * 2.5, alt);
     if (dt > 0 && infl > 0) {
       // Gravidade como alinhamento: gira o foguete junto com a curvatura do mundo (contorna o globo)...
       if (Pprev === P) { qt.setFromUnitVectors(rPrev, radial); qs.copy(qI.identity()).slerp(qt, infl); q.premultiply(qs); }
@@ -1275,7 +1280,7 @@ const Jogo = (() => {
     travado = hiper; pousado = false;
     alinharTiro(dt); mirarAssistido(dt, P, alt, livre);
     if (started && !hiper && !cena && !Pouso.noChao && !(livre && !boost)) { // relógio (parado no chão): cada anel dá tempo; sem tempo, recomeça (no espaço sem o propulsor ele para)
-      if (!Debug.testando) timer -= dt * (1 + sunHeat * 1.6 * (1 - protK)) * Fenomenos.fx.dil * Profundo.tempoK(pos); impT -= dt; comboT = Math.max(0, comboT - dt * Fenomenos.fx.dil); if (!comboT) combo = 0;
+      if (!Debug.testando && !Fundo.em) timer -= dt * (1 + sunHeat * 1.6 * (1 - protK)) * Fenomenos.fx.dil * Profundo.tempoK(pos); impT -= dt; comboT = Math.max(0, comboT - dt * Fenomenos.fx.dil); if (!comboT) combo = 0;
       if (timer < 8 && timer > 0) { tickT -= dt; if (tickT <= 0) { tickT = timer < 4 ? .4 : .8; AudioFX.tick(); Feedback.tique(timer < 4); } }
       if (timer <= 0) fimP = fimP || '-';
     }
@@ -1323,14 +1328,15 @@ const Jogo = (() => {
       pousado = true; Aneis.ventoF = 0; yawAcc *= .3; Pouso.e.dir *= Math.exp(-6 * dt);
     } else {
       // física arcade leve: subir cansa, mergulhar acelera; o ar puxa para o cruzeiro; o propulsor é forte
-      const d = pd, grav = (6 + P.g * .6) * (P.R / d) * (P.R / d) * (1 - Utils.suave(P.R * 2, P.R * 5, alt));
+      const d = pd, grav = Fundo.em ? 0 : (6 + P.g * .6) * (P.R / d) * (P.R / d) * (1 - Utils.suave(P.R * 2, P.R * 5, alt));
       speed += -radial.dot(nose) * grav * Fenomenos.fx.grav * (Boosts.tem('leve') ? .5 : 1) * dt;
       speed += (40 - speed) * (.12 + 1.1 * Math.min(1, rho)) * Fenomenos.fx.arrasto * (boost ? .25 : 1) * dt;
       if (boost) speed += (45 + 60 * (1 - Math.min(1, rho))) * (Boosts.tem('nitro') ? 1.5 : 1) * dt;
       else if (livre && speed > 60) speed += (60 - speed) * Math.min(1, 1.6 * dt); // no espaço, sem o propulsor a nave volta logo à velocidade normal
       const vmax = rho > .05 ? Config.velMax : Config.velMaxEspaco;
       speed = Utils.clamp(speed, Config.velMin, boost ? vmax : Math.max(100, speed));
-      if (P === terra && infl > .2 && speed > 28) { // assistente de terreno: sobe sozinho sobre montanhas à frente
+      if (Fundo.em) { const vm = Fundo.tunel ? boost ? 105 : 62 : boost ? 76 : 44; if (speed > vm) speed += (vm - speed) * Math.min(1, 2.2 * dt); } // a água freia
+      else if (P === terra && infl > .2 && speed > 28 && !(!autoPilot && radial.dot(nose) < -.2 && Fundo.prof(terra, radial) > 26)) { // assistente de terreno: sobe sozinho sobre montanhas à frente
         tmp.copy(pos).addScaledVector(nose, Math.max(90, speed * 1.4)).sub(CE); const dl = tmp.length(); tmp.multiplyScalar(1 / dl);
         const altA = dl - superf(terra, tmp);
         dirC.copy(pos).sub(CE).multiplyScalar(1 / pd); const clear = Math.min(altA, pd - superf(terra, dirC));
@@ -1342,12 +1348,19 @@ const Jogo = (() => {
       const kV = 1 - Utils.suave(P.R * .6, P.R * 2, alt);
       if (vtmp.lengthSq() > 0 && kV > .05) { pos.addScaledVector(vtmp, dt * kV); Aneis.ventoF *= Math.min(1, kV * 1.5); }
       else Aneis.ventoF = 0; // longe do mundo não há vento (a borda lateral acendia a milhões de km do Sol)
-      if (speed < 24) pos.addScaledVector(radial, -(24 - speed) * .35 * Math.exp(-alt / (P.R * .6)) * dt); // queda lenta
+      if (speed < 24 && !Fundo.em) pos.addScaledVector(radial, -(24 - speed) * .35 * Math.exp(-alt / (P.R * .6)) * dt); // queda lenta
       // terreno: a Terra tem colinas reais; os outros são esferas
       for (const c of corpos) {
         const dd = pos.distanceTo(c.mesh.position);
         if (dd > c.R + 200) continue;
         dirC.copy(pos).sub(c.mesh.position).multiplyScalar(1 / Math.max(dd, 1e-3));
+        if (Fundo.em === c) { // por dentro: sobe à tona ou sai pela boca do túnel
+          if (dd > c.R + 9 || (dd > c.R + (Fundo.tunel ? 5 : 2) && nose.dot(dirC) > 0)) { const tn = Fundo.tunel; Fundo.sair(); if (!tn) { Pouso.espirro(pos, dirC, 46); AudioFX.mergulho(false); elFlash.style.opacity = .22; } Pprev = null; Aneis.reiniciar(pos, vel); continue; }
+          if (Fundo.tunel) { const ex = Fundo.conter(pos, 5, Fundo.tun.i); Fundo.tun.i = Fundo.tun.k; if (ex > 0) { const ru = Fundo.rumo, s = nose.dot(ru) < 0 ? -1 : 1; if (speed > 50) { speed *= .72; Faiscas.estouro(pos, 14, .55, 10); vibra(20); Feedback.impacto(.25); } olhar(tmp3.copy(ru).multiplyScalar(s), upV, qd); q.slerp(qd, Math.min(1, 4 * dt)); nose.set(0, 0, -1).applyQuaternion(q); } continue; }
+        } else if (dd < c.R + 5 && started && !autoPilot && !hiper) {
+          const en = Fundo.entrada(c, dirC, nose);
+          if (en) { Fundo.entrar(c, en, pos); Aneis.apagarTudo(); if (en === 'mar') { Pouso.espirro(pos, dirC, 60); AudioFX.mergulho(true); elFlash.style.opacity = .3; if (speed > 60) { Feedback.impacto(.35); vibra([30, 20, 60]); } } else if (!avisoTun) { avisoTun = true; Boosts.mostrar('túnel de gelo · atravessa Plutão'); } continue; }
+        }
         const rs = superf(c, dirC) + 5;
         if (dd < rs) {
           pos.copy(c.mesh.position).addScaledVector(dirC, rs); pousado = true;
@@ -1416,7 +1429,7 @@ const Jogo = (() => {
         bumpT = (1.2 + Math.random() * 3.3) / (.3 + turb * 2.2);
       }
       rV.set(1, 0, 0).applyQuaternion(q);
-      audSt.fp = cfg.fp; audSt.rho = rho; audSt.speed = speed; audSt.boost = boost; audSt.hiper = hiper; audSt.calor = calor; audSt.sunHeat = sunHeat; audSt.turb = turb; audSt.alNivel = alNivel; audSt.alRad = alRad;
+      audSt.agua = !!Fundo.em && !Fundo.tunel; audSt.fp = cfg.fp; audSt.rho = rho; audSt.speed = speed; audSt.boost = boost; audSt.hiper = hiper; audSt.calor = calor; audSt.sunHeat = sunHeat; audSt.turb = turb; audSt.alNivel = alNivel; audSt.alRad = alRad;
       audSt.ctlYaw = ctlYaw; audSt.ctlPitch = ctlPitch; audSt.g = gCarga; audSt.chuva = cl.chuva; audSt.vento = Aneis.ventoF; audSt.ventoLado = vtmp.dot(rV) > 0 ? Aneis.ventoF : -Aneis.ventoF;
       audSt.frio = Math.max(cl.neve, Sensacoes.fx.frio, Sensacoes.fx.gelo, (P.tipo === 'gelo' || P.nome === 'Urano' || P.nome === 'Netuno') && rho > .05 ? .7 : 0); audSt.chuva = Math.max(audSt.chuva, Sensacoes.fx.chuva);
       audSt.corpo = P; audSt.altR = alt / Math.max(1, P.R); audSt.timer = timer;
@@ -1432,7 +1445,7 @@ const Jogo = (() => {
     // zona de anéis: só existem perto de um mundo. No espaço aberto e na hiperviagem eles somem (em sequência) e
     // voltam ao entrar na zona de outro mundo, então explorar não gera anéis em lugar nenhum.
     const Z = Utils.clamp(P.R * 1.2, 1800, 6000);
-    if (hiper || Pouso.noChao) zonaOn = false; else if (!zonaOn && alt < Z) zonaOn = true; else if (zonaOn && alt > Z * 1.25) zonaOn = false;
+    if (hiper || Pouso.noChao || Fundo.em) zonaOn = false; else if (!zonaOn && alt < Z) zonaOn = true; else if (zonaOn && alt > Z * 1.25) zonaOn = false;
     if (Pouso.noChao) atrasT = 0;
     else if (!zonaOn) { if (aneis.length) Aneis.apagarTudo(); atrasT = 0; }
     else if (!aneis.length && !Aneis.apagando()) Aneis.recuperar(pos, nose, vel, speed);
@@ -1555,7 +1568,7 @@ const Jogo = (() => {
   function solNaTela() { // ultra: onde está na tela o astro que ilumina este lugar (raios de luz e clarão); 0 quando está atrás ou fora
     const A = Astros.escolher(cam.position); Astros.acender();
     if (A !== Astros.lista[0]) Cena.solReal.position.copy(A.pos).sub(cam.position).normalize().multiplyScalar(10000).add(cam.position); // em outro sistema a luz na nave vem da estrela de lá (o Sol já é posto por space.js)
-    { const k = Armas.fatorLuz(A); Cena.solReal.intensity = luzBase * k; Cena.amb.intensity = luzAmb * Utils.clamp(k, .22, 1.8); }
+    { const k = Armas.fatorLuz(A) * Fundo.luz; Cena.solReal.intensity = luzBase * k; Cena.amb.intensity = luzAmb * Utils.clamp(k, .22, 1.8); }
     Cena.solReal.color.copy(A.cor);
     if (!Cena.ultra) return; vSol.copy(A.pos).sub(cam.position); const f = vSol.normalize().dot(vFr.set(0, 0, -1).applyQuaternion(cam.quaternion));
     if (f < .2) { Brilho.sol(0, 0, 0); return; } // na dobra também: o Sol não apaga porque a nave corre
@@ -1596,7 +1609,7 @@ const Jogo = (() => {
     if (cena && !pausadoMenu) cenaCamera(dt);
     if (Estudio.on) { if (Controle.ativo) Estudio.girar(Controle.rx * dt * 2, Controle.ry * dt * 1.5); Estudio.camera(cam, pos, nose, upEst(), chaoEst, dr); }
     { const s = started && !cena && !hiper && !pausadoMenu && !Intro.ativa() && Absocorp.sede.mesh.position.distanceToSquared(pos) < 2.6e6; if (s !== sedeOn) { sedeOn = s; chipSede.classList.toggle('on', s); } }
-    if (Cena.coarse && (btPortalT -= dt) < 0) { btPortalT = .3; elPortal.classList.toggle('on', started && !cena && !freio && (hiper || !!alvoPortal())); elArmas.classList.toggle('on', started && !cena && !freio && !hiper && !Pouso.noChao && !!Armas.mirar(pos, dirMira())); } // celular: o botão do portal acende com um mundo na mira // câmera de cinema por cima da câmera do jogo
+    if (Cena.coarse && (btPortalT -= dt) < 0) { btPortalT = .3; elPortal.classList.toggle('on', started && !cena && !freio && (hiper || !!alvoPortal())); elArmas.classList.toggle('on', started && !cena && !freio && !hiper && !Pouso.noChao && !Fundo.em && !!Armas.mirar(pos, dirMira())); } // celular: o botão do portal acende com um mundo na mira // câmera de cinema por cima da câmera do jogo
     Portal.atualizar(pausadoMenu ? 0 : dt, t * .001);
     Pista.atualizar(t * .001, cam.position, cenTerra(), Planetas.uSol.value); Intro.camera(dt, t, { pos, q, nose, speed, st: heroiSt }); // título e vinheta de decolagem assumem a câmera até o jogo começar
     emaR += (dr * 1000 - emaR) * .05;
@@ -1629,6 +1642,7 @@ const Jogo = (() => {
     Faiscas.atualizar(dt);
     if (Cena.ultra) { const cT = cenTerra(); Vento.atualizar(pausadoMenu ? 0 : dt, Clima.nivel().chuva, tmpP.copy(pos).sub(cT), .35 + Math.min(1, speed / 120) * .8); Grama.atualizar(cam.position, cT, terra.R); Vida.atualizar(pausadoMenu ? 0 : dt, cam.position, cT, terra.R, pos, Planetas.uSol.value); }
     Mar.atualizar(pausadoMenu ? 0 : dt, t * .001, cam.position, cenTerra(), Planetas.uSol.value);
+    Fundo.atualizar(pausadoMenu ? 0 : dt, t * .001, cam, pos, Astros.atual.pos, corpos); if (Fundo.sub) Clima.esconder();
     Paisagem.atualizar(cam.position, cenTerra(), terra.R); // árvores e rochas perto da câmera
     if (!pausadoMenu) Armas.passo(dt, cam, pos, q, started && !hiper && !cena);
     Cosmos.ceuNaCamara(cam.position); Espaco.ceuNaCamara(cam.position); // estrelas centradas onde a câmera está AGORA (em dobra ela anda ~200 mil u por quadro)

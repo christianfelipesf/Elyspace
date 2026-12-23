@@ -12,7 +12,7 @@ const Pouso = (() => {
   const e = { modo: 'voo', auto: false, frear: false, trem: 0, boia: 0, agua: false, giro: 0, dir: 0, comp: 0, vs: 0, tM: 0, rampa: 1, parada: false, procura: 0 };
   const d = V(), f = V(), n = V(), nA = V(), a = V(), b = V(), c = V(), u = V(), lado = V(), m = new THREE.Matrix4(), qd = new THREE.Quaternion(), Z0 = V();
   let compV = 0, nOk = false, obst = 0, obstT = 0, tempo = 0, aviso = 0;
-  const ehAgua = (P, p) => P.nome === 'Terra' ? Planetas.agua(p.x, p.y, p.z) : P.tipo === 'gas' && P.nome !== 'Vênus'; // nos gigantes gasosos ela boia nas nuvens
+  const ehAgua = (P, p) => P.nome === 'Terra' ? Planetas.agua(p.x, p.y, p.z) : P.tipo === 'oceano' ? Math.abs(p.y) < .78 : P.tipo === 'gas' && P.nome !== 'Vênus'; // nos gigantes gasosos ela boia nas nuvens
   // ---------- respingos e poeira (posições relativas a uma âncora: longe da origem o float32 não treme)
   const NP = Cena.coarse ? 60 : 140, pp = new Float32Array(NP * 3).fill(-1e5), pc = new Float32Array(NP * 3), pv = Array.from({ length: NP }, () => V()), vida = new Float32Array(NP), G = new THREE.BufferGeometry();
   G.setAttribute('position', new THREE.BufferAttribute(pp, 3)); G.setAttribute('color', new THREE.BufferAttribute(pc, 3));
@@ -69,7 +69,7 @@ const Pouso = (() => {
     S.pos.addScaledVector(f, S.speed * dt).addScaledVector(u, -e.vs * dt).addScaledVector(P.v, dt);
     nivela(S, u, segura ? .03 : S.altS < 20 ? .07 : -.05, Math.min(1, 2.4 * dt));
     d.copy(S.pos).sub(cen); const r = d.length(); d.multiplyScalar(1 / r); e.agua = ehAgua(P, d); const h = r - S.superf(P, d) - (e.agua ? H_BOIA : H_RODA);
-    if (h <= 0) { S.pos.addScaledVector(d, -h); mudar('solo'); nOk = false; compV = Math.min(3.2, 1 + e.vs * .5); e.frear = true; e.auto = false; AudioFX.encaixe(1, true); if (e.vs > 2.5) AudioFX.pancada(.7); S.vibra(30); rastro(S, 20, e.agua ? AGUA : P.nome === 'Terra' && Planetas.pavimento(d.x, d.y, d.z) ? FUMO : POEIRA, 4); mostrar(e.agua ? (P.nome !== 'Terra' ? 'flutuando nas nuvens' : 'pousou na água') : 'pousou · ' + P.nome); }
+    if (h <= 0) { S.pos.addScaledVector(d, -h); mudar('solo'); nOk = false; compV = Math.min(3.2, 1 + e.vs * .5); e.frear = true; e.auto = false; AudioFX.encaixe(1, true); if (e.vs > 2.5) AudioFX.pancada(.7); S.vibra(30); rastro(S, 20, e.agua ? AGUA : P.nome === 'Terra' && Planetas.pavimento(d.x, d.y, d.z) ? FUMO : POEIRA, 4); mostrar(e.agua ? (P.tipo === 'gas' ? 'flutuando nas nuvens' : 'pousou na água') : 'pousou · ' + P.nome); }
   }
   function subir(S) {
     const { dt, P } = S, cen = centro(S); f.copy(S.nose).addScaledVector(u, -S.nose.dot(u)).normalize(); lado.crossVectors(f, u);
@@ -87,6 +87,7 @@ const Pouso = (() => {
     // restaurar uma partida salva com a nave pousada
     assentar(agua) { mudar('solo'); e.auto = false; e.frear = true; e.agua = e._ag = !!agua; e.trem = agua ? 0 : 1; e.boia = agua ? 1 : 0; nOk = false; },
     sair() { mudar('voo'); e.auto = false; e.rampa = 1; },
+    espirro(p, cima, qt) { u.copy(cima); for (let i = 0; i < qt; i++) { c.copy(cima).multiplyScalar(5 + Math.random() * 11).add(a.set(Math.random() - .5, Math.random() - .5, Math.random() - .5).multiplyScalar(13)); solta(p, c, AGUA, 6, .7 + Math.random() * .8); } }, // entrou ou saiu do mar
     // Ctrl/G: no ar pousa; descendo, desiste; no chão, freia
     pedir(S) {
       if (e.modo === 'solo') { e.auto = false; e.frear = true; return; }

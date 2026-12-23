@@ -27,6 +27,7 @@ const Clima = (() => {
   const neve = new THREE.Points(gNeve, mat({ uT, uEsc, uTam: { value: Config.neveTam }, uOp: { value: Config.neveOp } },
     'attribute float aF;uniform float uT,uEsc,uTam;void main(){vec4 m=olho(caixa(position-vec3(2.*cos(uT+aF),0.,0.)));gl_Position=projectionMatrix*m;gl_PointSize=max(1.,uTam*uEsc/max(.1,-m.z));}',
     'uniform float uOp;void main(){vec2 d=gl_PointCoord-.5;if(dot(d,d)>.25)discard;gl_FragColor=vec4(vec3(1.),uOp);\n#include <colorspace_fragment>\n}'));
+  const esconder = () => { chuva.visible = neve.visible = false; }; // debaixo d'água não chove
   for (const o of [chuva, neve]) { o.frustumCulled = false; o.visible = false; scene.add(o); }
 
   const mod = v => ((v % WB) + WB) % WB, des = comum.uDes.value, cpA = new THREE.Vector3(), d = new THREE.Vector3(), q = new THREE.Quaternion(), tam = new THREE.Vector2(); let tem = false;
@@ -49,5 +50,5 @@ const Clima = (() => {
   }
   // nível 0..1 de chuva e de neve (o vidro da cabine reage a isso)
   const nivel = () => { const v = intensidade > .1 ? Math.min(1, intensidade) : 0; return { chuva: friaAtual ? 0 : v, neve: friaAtual ? v : 0 }; };
-  return { atualizar, nivel, chuva, neve };
+  return { atualizar, nivel, chuva, neve, esconder };
 })();
