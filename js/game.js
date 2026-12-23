@@ -110,7 +110,8 @@ const Jogo = (() => {
     if (Math.abs(u.dot(d)) > .98) { if (upV.lengthSq() > .5 && Math.abs(upV.dot(d)) < .9) u.copy(upV); else u.set(Math.abs(d.x) < .8 ? 1 : 0, 0, Math.abs(d.x) < .8 ? 0 : 1); }
     m4.lookAt(Z0, d, u); return out.setFromRotationMatrix(m4);
   }
-  function respawn() { // voando baixo sobre a Terra, já contornando o globo
+  let freio = null; // { c, fora }: parada automática da dobra antes de abrir um portal
+  function respawn() { freio = null; // voando baixo sobre a Terra, já contornando o globo
     if (cena) { Portal.A.fechar(); Portal.B.fechar(); fimCena(); } // recomeço no meio da cena do portal: encerra a cena
     Fenomenos.reiniciar(); Alienigenas.reiniciar(); Detalhes.novaCorrida();
     escolherSpawn(); dirC.copy(spawnDir); pos.copy(CE).addScaledVector(dirC, terra.R + Planetas.alturaMalha(dirC.x, dirC.y, dirC.z) + 110);
@@ -131,6 +132,8 @@ const Jogo = (() => {
     if (e.code === 'Escape') { if (pausadoMenu) { if (performance.now() - tPausa > 350) fecharPausa(); } else if ($('cfg').style.display !== 'none') opcoes(false); else abrirPausa(); return; }
     if (pausadoMenu && !e.repeat && (e.code === 'Enter' || e.code === 'NumpadEnter') && $('cfg').style.display === 'none') { fecharPausa(); return; } // Enter continua
     if (pausadoMenu || cena) return; // pausado ou na cena do portal: só o Esc conta
+    if (freio && e.code !== 'KeyR') { if (e.code === 'KeyX' && !e.repeat) { freio = null; Boosts.mostrar('portal cancelado'); } if (e.code === 'Space') e.preventDefault(); return; } // parando para o portal: X desiste
+    if (e.repeat && !keys[e.code] && (e.code === 'Space' || e.code.startsWith('Shift'))) { e.preventDefault(); return; } // propulsor segurado desde antes da cena: só volta soltando e apertando de novo
     if (Roda.aberta && !e.repeat) { // roda de ações aberta: 1/Enter confirma, Q fecha; o resto do voo segue
       if (e.code === 'Digit1' || e.code === 'Numpad1') return; // segurar 1 mantém a roda; confirma só com o mouse
       if (e.code === 'KeyQ') { Roda.fechar(); return; }
@@ -197,6 +200,7 @@ const Jogo = (() => {
     atualizarBotoesModo();
   }
   function mudarPiloto() {
+    if (freio) return;
     if (autoPilot) { desligarPiloto(); Boosts.mostrar('piloto automático desligado'); return; }
     autoPilot = true; autoTravel = false; autoTravelT = 0; autoPegos = 0; autoZonaT = 0;
     autoTarget = Cosmos.fixoAtual() || proximoAlvo(Pprev || terra); autoBrakeT = 0; autoCancelWarp = false; autoAnelT = 0; autoPouco = false;
@@ -734,21 +738,21 @@ const Jogo = (() => {
   const EMERGE = .9; // s com o portal de saída abrindo, vazio, antes da nave irromper
   // roda de ações (tecla 1): por enquanto só o Portal — a viagem normal continua sendo a dobra, no propulsor
   function abrirRoda() {
-    if (!started || cena || pausadoMenu || Intro.ativa()) return;
-    const c = alvoPortal();
+    if (!started || cena || freio || pausadoMenu || Intro.ativa()) return;
+    const c = alvoPortal() || (hiper ? destinoDobra() : null);
     const ri = c && radarItens.find(r => r.corpo === c || (r.fixo && r.fixo === c.mesh.position)); // nome e cor do destino, mostrados na roda
-    const dica = Cena.coarse ? 'toque para ir' : 'clique para ir', espera = hiper ? 'saia da dobra primeiro' : '';
+    const dica = Cena.coarse ? 'toque para ir' : 'clique para ir', freia = hiper ? 'para a dobra → ' : '→ ';
     const ret = destinoRetorno(), est = { nome: 'Estação espacial', mesh: { position: Cosmos.estacao.position }, R: 150, saidaD: 1600 };
     const longe = (d, lim) => pos.distanceTo(d.mesh.position) > lim;
     Roda.abrir([
-      { nome: 'PORTAL', icone: '◎', destino: ri ? ri.nome : c ? c.nome : '', cor: ri ? ri.cor : '', ok: !!c && !hiper, dica,
-        sub: espera || (c ? '→ ' + c.nome : 'mire num mundo'), acao: () => portal(c) },
-      { nome: 'RETORNO', icone: '↺', destino: ret.nome, cor: '#9fe6ff', ok: !hiper && longe(ret, 20000), dica,
-        sub: espera || (longe(ret, 20000) ? '→ ' + ret.nome : 'você já está aqui'), acao: () => portal(ret) },
-      { nome: 'ALEATÓRIO', icone: '⚄', destino: '???', cor: '#ffd27a', ok: !hiper, dica,
-        sub: espera || 'salto às cegas', acao: () => { const s = sortearDestino(); if (s) { Boosts.mostrar('✦ salto às cegas · ' + s.nome); portal(s); } } },
-      { nome: 'ESTAÇÃO', icone: '✚', destino: 'Estação espacial', cor: '#e8f4ff', ok: !hiper && longe(est, 6000), dica,
-        sub: espera || (longe(est, 6000) ? '→ Estação espacial' : 'você já está aqui'), acao: () => portal(est) }]);
+      { nome: 'PORTAL', icone: '◎', destino: ri ? ri.nome : c ? c.nome : '', cor: ri ? ri.cor : '', ok: !!c, dica,
+        sub: c ? freia + c.nome : 'mire num mundo', acao: () => portal(c) },
+      { nome: 'RETORNO', icone: '↺', destino: ret.nome, cor: '#9fe6ff', ok: longe(ret, 20000), dica,
+        sub: longe(ret, 20000) ? freia + ret.nome : 'você já está aqui', acao: () => portal(ret) },
+      { nome: 'ALEATÓRIO', icone: '⚄', destino: '???', cor: '#ffd27a', ok: true, dica,
+        sub: hiper ? 'para a dobra e salta' : 'salto às cegas', acao: () => { const s = sortearDestino(); if (s) { Boosts.mostrar('✦ salto às cegas · ' + s.nome); portal(s); } } },
+      { nome: 'ESTAÇÃO', icone: '✚', destino: 'Estação espacial', cor: '#e8f4ff', ok: longe(est, 6000), dica,
+        sub: longe(est, 6000) ? freia + 'Estação espacial' : 'você já está aqui', acao: () => portal(est) }]);
     AudioFX.tick && AudioFX.tick();
   }
   function destinoRetorno() { return origemPortal || { nome: 'Terra', mesh: terra.mesh, R: terra.R, saidaD: terra.R * 1.6 + 1500 }; } // volta ao ponto de partida do último portal; sem portal anterior, à Terra
@@ -756,11 +760,25 @@ const Jogo = (() => {
     const lista = alvosPortal.filter(c => c.ativo !== false && pos.distanceTo(c.mesh.position) - c.R > c.R * 2.5 + 5000 && c !== Pprev);
     return lista.length ? lista[Math.floor(Math.random() * lista.length)] : null;
   }
-  function portal(c) {
-    if (!started || cena || hiper || pausadoMenu || Intro.ativa()) return;
-    c = c || alvoPortal(); if (!c) { Boosts.mostrar('mire num mundo e aperte 1 para abrir um portal'); return; }
+  function destinoDobra() { const d = Cosmos.alvoAtual(pos, nose); return (d && alvosPortal.find(a => a.ativo !== false && a.nome === d.nome)) || null; } // para onde a dobra está indo
+  // PORTAL EM DOBRA: 1) solta o propulsor e freia sozinha; 2) abaixo de 400 u/s a bolha estoura (saída normal da dobra); 3) um respiro e a cena do portal começa
+  function frearParaPortal(c) {
+    if (autoPilot) { autoPilot = autoTravel = autoLivre = false; autoTravelT = autoPegos = 0; autoTarget = null; atualizarBotoesModo(); } // sem desligarPiloto(): ele cortaria a dobra num tranco
+    freio = { c, fora: 0 }; olharLivre = false; curvaOn = false; vibra([30, 30, 30]);
+    Boosts.mostrar('fechando a dobra → portal para ' + c.nome + (Cena.coarse ? '' : ' · X cancela'));
+  }
+  function freioPasso(dt) {
+    keys = {}; down = false; mouseR = 0; tb = 0; if (Roda.aberta) Roda.fechar();
+    if (hiper || (freio.fora += dt) < .7) return; // espera a bolha terminar de se desfazer
+    const c = freio.c; freio = null;
+    if (pos.distanceTo(c.mesh.position) < c.R * 2.5 + 5000) Boosts.mostrar('você já está em ' + c.nome); else portal(c, 'espaço');
+  }
+  function portal(c, onde) {
+    if (!started || cena || freio || pausadoMenu || Intro.ativa()) return;
+    c = c || alvoPortal() || (hiper ? destinoDobra() : null); if (!c) { Boosts.mostrar('mire num mundo e aperte 1 para abrir um portal'); return; }
+    if (hiper) { frearParaPortal(c); return; }
     desligarPiloto();
-    origemPortal = { nome: 'Partida · ' + ((Pprev || terra).nome || 'espaço'), mesh: { position: pos.clone() }, R: 300, saidaD: 1800 }; // o portal de retorno volta para cá
+    origemPortal = { nome: 'Partida · ' + (onde || (Pprev || terra).nome || 'espaço'), mesh: { position: pos.clone() }, R: 300, saidaD: 1800 }; // o portal de retorno volta para cá
     const dir = V().copy(c.mesh.position).sub(pos).normalize(), up = V().copy(radial.lengthSq() > .5 ? radial : Ya);
     const T = 3.6, v0 = Math.min(Math.max(60, speed), 260), v1 = 380, D = v0 * T + (v1 - v0) * T / 3;
     const dn = up.dot(dir); if (dn < .3 && alt < D * 1.3) dir.addScaledVector(up, .3 - dn).normalize(); // não mergulha no chão do mundo atual
@@ -867,6 +885,7 @@ const Jogo = (() => {
     cam.position.copy(cnGP).lerp(cnP, w); cam.quaternion.copy(cnGQ).slerp(cnQ, w); cam.updateMatrixWorld();
   }
   function update(dt, t) {
+    if (freio && dt > 0) freioPasso(dt);
     if (cena && dt > 0) cenaPasso(dt); // cena do portal: dirige a nave (direção e velocidade); a física normal a move
     prev.copy(pos); yawAcc = 0; pitchAcc = 0; const qAntes = qAP.copy(q);
     const kf = (travado ? .45 : 1) * (miraT > 0 ? .35 : 1) * (hiper && speed > Config.cLuz ? .6 : 1); // acima da luz a nave mal "conversa" com a parede da bolha: só curvas suaves // em hipervelocidade a mira fica mais mansa; ao travar num planeta, mais ainda
@@ -958,6 +977,7 @@ const Jogo = (() => {
       speed < (livre ? Config.velMaxEspaco : Config.velMax) * .9 &&
       (pos.distanceTo(Aneis.lista[0].p) > 900 || speed < (wasBoost ? 115 : 88))) boost = true; // ar denso (Vênus...) segura a nave: não deixa cair abaixo de ~90
     else if (autoPilot && started && !hiper && !autoTravel && !zonaOn && alt > zonaDe(P) * .7) boost = true; // descendo até a zona: sem dobra (só viaja com autoTravel)
+    if (freio) boost = false; // parando para abrir o portal: nem turbo nem piloto automático empurram
     {
       const solto = started && !hiper && livre && !boost && !autoPilot && !Intro.ativa() && !cfg.fp;
       if (solto && !olharLivre) { // entrou no olhar livre: a vista parte de onde a câmera já está
@@ -1011,7 +1031,7 @@ const Jogo = (() => {
     espDia = esp.dia;
     boostSeg = (boost && livre && !hiper && !(curvaOn && curvaAng > .2) && (!autoPilot || autoTravel)) ? boostSeg + dt : 0; // a dobra só carrega depois que a curva alinha
     if (!hiper && boost && livre && boostSeg >= Config.warpCarga && Bolha.pronta) { /* só fecha a bolha com os 4 emissores no lugar */ hiper = true; speed = Math.max(speed, 400); AudioFX.warpIn(); vibra([70, 50, 160]); elFlash.style.opacity = .6; Boosts.mostrar('bolha de dobra formada'); }
-    const cancelarDobra = autoCancelWarp;
+    const cancelarDobra = autoCancelWarp || !!freio;
     Profundo.atualizar(dt, t, pos, 1 - esp.dia);
     for (const o of Profundo.objetos) if (o.tipo === 'mundoBN' && !cena) { // Miller e Mann têm superfície: dá para voar rente a eles, mas não atravessar
       dC.copy(pos).sub(o.pos); const d = dC.length(), lim = o.R + 90;
@@ -1048,10 +1068,10 @@ const Jogo = (() => {
       // indicador visual da dobra (para quem joga sem som): carga com o motivo, e em dobra a velocidade + túnel nas bordas
       if (hiper) {
         const C = Config.cLuz, b = speed / C, preso = boost && vLimAtual < C * .3 && speed >= vLimAtual * .97;
-        cabSt.dobRot = !boost ? 'SAINDO DA DOBRA' : preso ? 'POÇO GRAVITACIONAL · APONTE PARA FORA' : 'DOBRA ESPACIAL'; cabSt.dobF = 1;
+        cabSt.dobRot = freio ? 'FECHANDO A DOBRA · PORTAL' : !boost ? 'SAINDO DA DOBRA' : preso ? 'POÇO GRAVITACIONAL · APONTE PARA FORA' : 'DOBRA ESPACIAL'; cabSt.dobF = 1;
         Feedback.dobra({ modo: 'dobra', f: 1, dt, t: t * .001, k: Utils.clamp(Math.log(Math.max(1, speed / 400)) / Math.log(Config.warpVel / 400), 0, 1),
           meio: b < 1 ? b.toFixed(2).replace('.', ',') + 'c' : (b >= 10 ? Math.round(b) : b.toFixed(1).replace('.', ',')) + '×',
-          rotulo: !boost ? 'SAINDO DA DOBRA' : preso ? 'POÇO GRAVITACIONAL · APONTE PARA FORA' : 'EM DOBRA', cor: preso ? '#ffb040' : '#5fd8ff' });
+          rotulo: freio ? 'FECHANDO A DOBRA · PORTAL' : !boost ? 'SAINDO DA DOBRA' : preso ? 'POÇO GRAVITACIONAL · APONTE PARA FORA' : 'EM DOBRA', cor: preso ? '#ffb040' : '#5fd8ff' });
       } else if (fc >= 0 && (!autoPilot || autoTravel)) {
         const f = .5 * Bolha.forma + .5 * fc, alin = curvaOn && curvaAng > .2;
         cabSt.dobRot = alin ? 'ALINHANDO A NAVE' : Bolha.forma < .95 ? 'FORMANDO A BOLHA' : 'ENTRANDO EM DOBRA'; cabSt.dobF = f;
@@ -1344,7 +1364,7 @@ const Jogo = (() => {
     if (!pausadoMenu) update(started ? dt : 0, t);
     Debug.m1(); // pausado: tudo congela (a cena continua desenhada atrás do menu)
     if (cena && !pausadoMenu) cenaCamera(dt);
-    if (Cena.coarse && (btPortalT -= dt) < 0) { btPortalT = .3; elPortal.classList.toggle('on', started && !cena && !hiper && !!alvoPortal()); } // celular: o botão do portal acende com um mundo na mira // câmera de cinema por cima da câmera do jogo
+    if (Cena.coarse && (btPortalT -= dt) < 0) { btPortalT = .3; elPortal.classList.toggle('on', started && !cena && !freio && (hiper || !!alvoPortal())); } // celular: o botão do portal acende com um mundo na mira // câmera de cinema por cima da câmera do jogo
     Portal.atualizar(pausadoMenu ? 0 : dt, t * .001);
     Intro.camera(dt, t, { pos, q, nose, speed, hiper }); // título e vinheta de decolagem assumem a câmera até o jogo começar
     emaR += (dr * 1000 - emaR) * .05;

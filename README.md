@@ -383,7 +383,10 @@ A hipervelocidade agora é justificada por um **motor de dobra** (bolha de Alcub
 
 **1** abre a **roda de ações** no centro da tela (o voo continua). Por enquanto ela tem uma ação só, o **Portal**; a viagem
 normal continua sendo a dobra, no propulsor. Mova o mouse na direção da fatia e clique, ou aperte 1/Enter de novo para
-confirmar; Esc, Q ou o botão direito fecham. Sem um mundo no centro da tela (ou em dobra), a fatia aparece apagada com o motivo.
+confirmar; Esc, Q ou o botão direito fecham. Sem um mundo no centro da tela, a fatia aparece apagada com o motivo.
+
+**Em dobra** a roda também funciona (sem nada na mira, vale o destino da dobra): ao confirmar, a nave solta o propulsor, freia, a bolha
+estoura e a cena do portal começa sozinha. **X** desiste durante a freada.
 
 Portal: entram faixas de cinema, a interface some e aparece o título do destino. A câmera sai de trás da nave e gira até
 ficar **na frente** dela: a nave vem de frente, acelerando rumo ao portal. No último segundo a câmera para, a nave passa
