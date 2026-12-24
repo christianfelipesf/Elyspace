@@ -685,6 +685,7 @@ a nave se adaptou · hidrojato|the ship adapted · hydrojet|la nave se adaptó �
 a nave pegou o seu jeito de voar|the ship picked up your way of flying|la nave aprendió tu forma de volar
 a nave aprendeu|the ship learned|la nave aprendió
 água|water|agua
+raios|lightning|rayos
 poeira|dust|polvo
 calor|heat|calor
 frio|cold|frío

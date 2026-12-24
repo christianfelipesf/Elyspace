@@ -22,6 +22,8 @@ Ela também aprende o piloto. Com quem voa calmo, fica macia; com quem voa bravo
 
 Nas primeiras vezes em que é seguida, avisa. Depois para de avisar: apaga as luzes e espera passar.
 
+Ela não esquece. Lembra de cada mundo onde esteve e já chega pronta para ele. Se bate, passa a levantar o nariz mais cedo. O primeiro raio a apaga por um instante; do quarto em diante, ela deixa passar.
+
 Depois foi desativada. O relatório usa a palavra "perigosa" onze vezes e não explica nenhuma. Quem escreveu não trabalha mais lá.
 
 Agora foi religada. O motivo oficial cabe em uma palavra, entre aspas no original: testar o "Potencial".

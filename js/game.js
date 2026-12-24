@@ -75,13 +75,13 @@ const Jogo = (() => {
     if (f <= 0 || Math.abs(p) > 1.45) { nvOn = null; return; }
     if (autoPilot || miraT > 0 || curvaOn) { nvOn = k; pAlvo = p; } // quem guia é o piloto automático ou a mira
     else if (nvOn !== k || pitT > 0) { nvOn = k; pAlvo = Math.abs(p) < .1 ? 0 : p; }
-    const folga = clear < 90 && (k === terra || k.R && k.mesh && k.mesh.userData) && (Fundo.prof(k, n) > 0 || (k === terra ? Planetas.agua(n.x, n.y, n.z) : k.mesh.userData.rel && Planetas.aguaDe(k.mesh.userData.rel, n.x, n.y, n.z))) ? 9 : 26; // sobre líquido dá para voar rente
+    const folga = clear < 90 && (k === terra || k.R && k.mesh && k.mesh.userData) && (Fundo.prof(k, n) > 0 || (k === terra ? Planetas.agua(n.x, n.y, n.z) : k.mesh.userData.rel && Planetas.aguaDe(k.mesh.userData.rel, n.x, n.y, n.z))) ? 9 : 26 + 14 * Adapta.J.bate; // sobre líquido dá para voar rente
     let sobe = -9; nvT.copy(nose).addScaledVector(n, -nose.dot(n)).normalize(); // rumo sobre o chão
     for (const x of [speed * .6 + 20, speed * 1.3 + 40, speed * 2.2 + 60]) { nvD.copy(n).multiplyScalar(d).addScaledVector(nvT, x).normalize(); sobe = Math.max(sobe, Math.atan2(altura(nvD) + folga - d, x)); }
-    sobe = Math.min(sobe, 1); if (sobe > pAlvo && clear < (folga < 26 ? 20 : 60) && pAlvo < 0 && !pitT) pAlvo = 0; // chegou embaixo: segue reta
+    sobe = Math.min(sobe, 1); if (sobe > pAlvo && clear < (folga < 20 ? 20 : 60) && pAlvo < 0 && !pitT) pAlvo = 0; // chegou embaixo: segue reta
     const alvo = Math.max(pAlvo, sobe), e = alvo - p; if (e < 0 && pitT > 0) return; // o piloto está subindo o bico
     if (pitT > 0 && sobe <= p) return;
-    giro(Xa, Utils.clamp(e * 3, -.8, 1.8) * dt * f * Pouso.e.rampa); nose.set(0, 0, -1).applyQuaternion(q);
+    giro(Xa, Utils.clamp(e * 3, -.8, 1.8 * (1 + .4 * Adapta.J.bate)) * dt * f * Pouso.e.rampa); nose.set(0, 0, -1).applyQuaternion(q);
   }
   const bocaPerto = () => { const T = Fundo.tun; for (const v of [T.A, T.B]) if (nvT.copy(v).applyQuaternion(T.c.mesh.quaternion).dot(radial) > 1 - .5 * Math.pow(150 / T.c.R, 2)) return true; return false; };
   let ctlK = 1; // resposta do comando no mundo atual (Vênus pesada, Marte solta)
@@ -1370,7 +1370,7 @@ const Jogo = (() => {
     } else {
       // física arcade leve: subir cansa, mergulhar acelera; o ar puxa para o cruzeiro; o propulsor é forte
       const d = pd, grav = Fundo.em ? 0 : (6 + P.g * .6) * (P.R / d) * (P.R / d) * (1 - Utils.suave(P.R * 2, P.R * 5, alt));
-      speed += -radial.dot(nose) * grav * Fenomenos.fx.grav * (Boosts.tem('leve') ? .5 : 1) * dt;
+      speed += -radial.dot(nose) * grav * Fenomenos.fx.grav * Adapta.ganho('peso', -.35) * (Boosts.tem('leve') ? .5 : 1) * dt;
       speed += (40 - speed) * (.12 + 1.1 * Math.min(1, rho)) * Fenomenos.fx.arrasto * (boost ? .25 : 1) * dt;
       if (boost) speed += (45 + 60 * (1 - Math.min(1, rho))) * (Boosts.tem('nitro') ? 1.5 : 1) * dt;
       else if (livre && speed > 60) speed += (60 - speed) * Math.min(1, 1.6 * dt); // no espaço, sem o propulsor a nave volta logo à velocidade normal
@@ -1415,7 +1415,7 @@ const Jogo = (() => {
         const rs = superf(c, dirC) + 5;
         if (dd < rs) {
           pos.copy(c.mesh.position).addScaledVector(dirC, rs); pousado = true;
-          if (speed > 45) { Faiscas.estouro(pos, 40, .08, 14); speed = 45; if (impT <= 0) { impT = .6; timer -= 3 * Manhas.batida(-nose.dot(dirC)); AudioFX.bate(); Feedback.impacto(.8); } }
+          if (speed > 45) { Faiscas.estouro(pos, 40, .08, 14); speed = 45; if (impT <= 0) { impT = .6; timer -= 3 * Manhas.batida(-nose.dot(dirC)); Adapta.bateu(); AudioFX.bate(); Feedback.impacto(.8); } }
           else if (!boost) speed += (13 - speed) * Math.min(1, 2 * dt); // táxi no chão
           if (nose.dot(dirC) < .05) giro(Xa, 1.5 * dt); // o nariz sobe sozinho: não cava o chão
         }
@@ -1424,7 +1424,7 @@ const Jogo = (() => {
     if (P.luas && !cena && !hiper) for (const lu of P.luas) { // luas: chão de verdade, não se atravessa
       const m = lu.mesh; if (!m.visible || m.scale.x < .999) continue; const d = pos.distanceTo(m.position), rl = m.userData.rel; if (d > lu.r + Math.min(260, lu.r * 2)) continue;
       dirC.copy(pos).sub(m.position).multiplyScalar(1 / Math.max(d, 1e-3)); const rs = lu.r + Planetas.alturaDe(rl, dirC.x, dirC.y, dirC.z) + 8;
-      if (d < rs) { pos.copy(m.position).addScaledVector(dirC, rs); if (speed > 45) { Faiscas.estouro(pos, 30, .08, 12); speed = 45; Feedback.impacto(.5); } if (nose.dot(dirC) < .05) giro(Xa, 1.5 * dt); }
+      if (d < rs) { pos.copy(m.position).addScaledVector(dirC, rs); if (speed > 45) { Faiscas.estouro(pos, 30, .08, 12); speed = 45; Feedback.impacto(.5); Adapta.bateu(); } if (nose.dot(dirC) < .05) giro(Xa, 1.5 * dt); }
     }
     { // corpos pequenos: entra em órbita sozinha quando o piloto larga o comando; e a atracação na sede
       Absocorp.atualizar(dt, cam.position); const s = orbS; s.dt = dt; s.speed = speed; s.hiper = hiper; s.livre = olharLivre; s.P = P; s.cmd = Math.abs(yawAcc) + Math.abs(pitchAcc) > 1e-4; s.foguete = boostManual || autoPilot; s.fp = cfg.fp;
@@ -1556,7 +1556,7 @@ const Jogo = (() => {
     }
     { const c = ctS; c.parada = Pouso.parada; c.calmo = started && !hiper && !cena && !boost && !autoPilot && !freio && !Fundo.em && !pausadoMenu && !Roda.aberta && !Intro.ativa() && !Debug.testando && (Pouso.parada || Orbita.on || livre && !protOn); c.livre = olharLivre; c.fp = cfg.fp; c.agua = Pouso.e.agua; c.P = P; c.dia = espDia; c.rho = rho; { const cl = Clima.nivel(); c.chuva = Math.max(cl.chuva, cl.neve, Sensacoes.fx.chuva); } c.alerta = alNivel > 0; c.pad = Controle.rx || Controle.ry;
       Contempla.atualizar(pausadoMenu ? 0 : dt, c); if (olharLivre && Contempla.deriva > 1e-4) girarVista(Contempla.deriva * dt, 0); }
-    { const m = miS, cl = Clima.nivel(); m.dt = pausadoMenu || !started || Intro.ativa() || cena ? 0 : dt; m.t = t * .001; m.P = P; m.cen = cenTerra(); m.terraOn = Espaco.luz.terra; m.speed = speed; m.alt = alt; m.hs = m.dt && alt < 3000 && !P.sol ? pos.distanceTo(P.mesh.position) - superf(P, radial) : alt; m.rho = rho; m.dia = espDia; m.chuva = Math.max(cl.chuva, P === terra ? 0 : Sensacoes.fx.chuva); m.neve = cl.neve > .1; m.boost = boost; m.hiper = hiper; m.solo = Pouso.solo; m.parada = Pouso.parada; m.agua = Pouso.e.agua; m.mar = !!Fundo.em; m.trem = Pouso.e.trem; m.freando = Pouso.e.frear; m.fp = cfg.fp; m.best = best; m.voando = !Pouso.noChao; Miudezas.atualizar(m); Ambiente.atualizar(m); m.ctlYaw = ctlYaw; m.ctlPitch = ctlPitch; m.g = gCarga; m.auto = autoPilot || autoTravel; m.timer = timer; m.mexeu = !Contempla.hud; Gestos.atualizar(m); m.cena = !!cena; Observador.atualizar(m); m.calor = Math.max(calorAr, sunHeat); m.alerta = ondaP > 0 || alNivel > 1 && m.calor < .3; m.ventoF = Math.max(Aneis.ventoF, Ventania.estado.som * .9, rho > .05 && m.calor < .15 && !Fundo.em ? (turb - .22) * 2 : 0); /* tempestade dos gigantes: chega como turbulência */ m.po = Ventania.estado.po; m.real = pausadoMenu ? 0 : dt; m.fase = cena ? cena.fase : -1; m.corP = cena ? cena.cores[cena.fase === 2 ? 1 : 0] : 0; Adapta.atualizar(m); }
+    { const m = miS, cl = Clima.nivel(); m.dt = pausadoMenu || !started || Intro.ativa() || cena ? 0 : dt; m.t = t * .001; m.P = P; m.cen = cenTerra(); m.terraOn = Espaco.luz.terra; m.speed = speed; m.alt = alt; m.hs = m.dt && alt < 3000 && !P.sol ? pos.distanceTo(P.mesh.position) - superf(P, radial) : alt; m.rho = rho; m.dia = espDia; m.chuva = Math.max(cl.chuva, P === terra ? 0 : Sensacoes.fx.chuva); m.neve = cl.neve > .1; m.boost = boost; m.hiper = hiper; m.solo = Pouso.solo; m.parada = Pouso.parada; m.agua = Pouso.e.agua; m.mar = !!Fundo.em; m.trem = Pouso.e.trem; m.freando = Pouso.e.frear; m.fp = cfg.fp; m.best = best; m.voando = !Pouso.noChao; Miudezas.atualizar(m); Ambiente.atualizar(m); m.ctlYaw = ctlYaw; m.ctlPitch = ctlPitch; m.g = gCarga; m.auto = autoPilot || autoTravel; m.timer = timer; m.mexeu = !Contempla.hud; Gestos.atualizar(m); m.cena = !!cena; Observador.atualizar(m); m.calor = Math.max(calorAr, sunHeat); m.alerta = ondaP > 0 || alNivel > 1 && m.calor < .3; m.ventoF = Math.max(Aneis.ventoF, Ventania.estado.som * .9, rho > .05 && m.calor < .15 && !Fundo.em ? (turb - .22) * 2 : 0); /* tempestade dos gigantes: chega como turbulência */ m.po = Ventania.estado.po; m.real = pausadoMenu ? 0 : dt; m.tunel = Fundo.tunel; m.fase = cena ? cena.fase : -1; m.corP = cena ? cena.cores[cena.fase === 2 ? 1 : 0] : 0; Adapta.atualizar(m); }
     Detalhes.atualizar(dt, { pos, P, centro: P.mesh.position, superf, alt, solPos: Espaco.solPos, nose, ativo: started && !hiper && !Intro.ativa(), gravar: started && !hiper && !Intro.ativa(), mostrar: started && !hiper && alt < P.R * 1.5 && !Intro.ativa() });
     { const ctxR = hiper || vacNave ? 'espaco' : P === terra ? 'terra' : (P.sol || P.refl.r > P.refl.b * 1.1) ? 'quente' : 'frio'; // o que o metal reflete aqui
       Reflexo.atualizar(ctxR, cfg.fp ? cam.position : pos, [Heroi.grupo], hiper || Intro.ativa() || Vigia.alivio); }
