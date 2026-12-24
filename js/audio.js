@@ -554,6 +554,21 @@ const AudioFX = (() => {
       else if (tipo === 'sinal') { pip(busFx, t, 1180, 1180, .05, .012 + .022 * k, 'sine', .004); if (k > .7) pip(busFx, t + .08, 1570, 1570, .05, .02 * k, 'sine', .004); }
       else if (tipo === 'sino') for (let i = 0; i < Math.min(12, k || 1); i++) for (const [f, v, d] of [[330, 1, 2.6], [662, .5, 1.7], [990, .28, 1.1], [1390, .14, .7]]) pip(e, t + i * 1.7, f, f * .998, d, .02 * v, 'sine', .004);
       else if (tipo === 'fogos') { pip(e, t + .9, 85, 30, .5, .14, 'sine', .004); sopro(e, t + .9, B.marrom, .7, 700, 90, .6, .16, 'lowpass', .004); for (let i = 0; i < 9; i++) sopro(e, t + 1.9 + R0(i), B.branco, .02, 3800, 0, 1, .02, 'bandpass', .001); }
+      else if (tipo === 'estala') { sopro(e, t, B.branco, .03, rnd(1200, 3400), 0, 1.4, .05 * k, 'bandpass', .001); if (Math.random() < .3) pip(e, t + .02, rnd(300, 700), 180, .03, .03 * k, 'square', .001); }
+      else if (tipo === 'sos') [0, 0, 0, 1, 1, 1, 0, 0, 0].reduce((q, l) => { pip(e, q, 760, 760, l ? .22 : .08, .02 * k, 'sine', .004); return q + (l ? .34 : .18); }, t);
+      else if (tipo === 'boia') for (const [f, v, d] of [[520, 1, 1.8], [1210, .4, 1], [1890, .2, .5]]) pip(e, t, f, f * .997, d, .035 * v * k, 'sine', .003);
+      else if (tipo === 'range') pip(e, t, rnd(300, 380), rnd(420, 520), .5, .012 * k, 'sawtooth', .12);
+      else if (tipo === 'dados') for (let i = 0; i < 9; i++) { const f = 900 + Math.floor(Math.random() * 6) * 160; pip(e, t + i * .07, f, f, .05, .012 * k, 'square', .003); }
+      else if (tipo === 'zumbe') { pip(busFx, t, 55, 55.6, 5, .05 * k, 'sine', 1.8); pip(busFx, t, 82.5, 83, 5, .03 * k, 'sine', 2); }
+      else if (tipo === 'caixinha') [659, 784, 988, 880, 784, 659, 587, 659, 494, 587, 659].forEach((f, i) => { pip(busFx, t + i * .42, f, f, 1.1, .03 * k, 'sine', .004); pip(busFx, t + i * .42, f * 3, f * 3, .3, .006 * k, 'sine', .003); });
+      else if (tipo === 'macarico') sopro(e, t, B.rosa, 1.5, 700, 380, .7, .12 * k, 'bandpass', .08);
+      else if (tipo === 'buzina') { pip(e, t, 98, 97, 2.2, .022 * k, 'sawtooth', .25); pip(e, t, 147, 146, 2.2, .012 * k, 'sawtooth', .3); }
+      else if (tipo === 'trem') for (const d of [0, .9, 2.1]) for (const f of [311, 370, 466]) pip(e, t + d, f, f * .985, d === 2.1 ? 1.6 : .6, .007 * k, 'triangle', .12);
+      else if (tipo === 'sirene') for (let i = 0; i < 5; i++) pip(e, t + i * .8, i & 1 ? 780 : 560, i & 1 ? 560 : 780, .8, .006 * k, 'triangle', .05);
+      else if (tipo === 'transito') { pip(e, t, 420, 415, .16, .012 * k, 'square', .02); pip(e, t + .3, 420, 415, .34, .012 * k, 'square', .02); sopro(e, t, B.rosa, 3, 420, 260, .6, .03 * k, 'bandpass', 1); }
+      else if (tipo === 'uivo') sopro(e, t, B.rosa, 4.5, rnd(330, 460), rnd(520, 700), 7, .09 * k, 'bandpass', 1.6);
+      else if (tipo === 'gelo') { pip(e, t, rnd(1500, 2300), 240, .35, .03 * k, 'sine', .001); pip(e, t + .16, 900, 130, .5, .025 * k, 'sine', .002); }
+      else if (tipo === 'folhas') sopro(e, t, B.branco, 3.4, 2600, 3400, .5, .02 * k, 'bandpass', 1.3);
       else if (tipo === 'asa') for (let i = 0; i < 7; i++) sopro(e, t + i * .07, B.rosa, .05, 900, 500, .9, .05 * (1 - i * .1), 'bandpass', .01); },
     sintonia() { return true; },
     perfilDe,
