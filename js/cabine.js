@@ -17,6 +17,7 @@ const Cabine = (() => {
   const rr = (c, x, y, w, h, r) => { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); };
   const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 
+  let hudCalma = 1; // contemplando, o HUD do vidro se apaga e deixa a vista livre
   // ---------- cena
   const cena = new THREE.Scene(), cam = new THREE.PerspectiveCamera(72, 1, .02, 30), raiz = new THREE.Group(); cena.add(raiz);
   const cAmbDia = new THREE.Color(0xfff4e6), cAmbNoite = new THREE.Color(0x5a78b8), cAmbPoente = new THREE.Color(0xffa860), cAmbAlA = new THREE.Color(0xffb040), cAmbAlV = new THREE.Color(0xff4a3a);
@@ -365,7 +366,8 @@ float ris=sin(az*2.6+el*5.2+.6),fx=smoothstep(.93,1.,ris)*.05+smoothstep(.975,1.
     const dH = U.clamp(t - hudT, 0, .1); hudT = t;
     if (typeof st.vel === 'number') { velD += (st.vel - velD) * Math.min(1, 7 * dH); if (Math.abs(st.vel - velD) < .6) velD = st.vel; } else velD = 0;
     altD += (st.alt - altD) * Math.min(1, 7 * dH); if (Math.abs(st.alt - altD) < .6 || Math.abs(st.alt - altD) > 5e4) altD = st.alt;
-    const op = (1 - .55 * U.clamp(glare * 1.3, 0, 1)).toFixed(2); if (op !== hudOp) { hudOp = op; hud.material.color.setScalar(+op); hud.material.opacity = +op; }
+    hudCalma += ((Contempla.hud ? .06 : 1) - hudCalma) * (Contempla.hud ? .03 : .2);
+    const op = ((1 - .55 * U.clamp(glare * 1.3, 0, 1)) * hudCalma).toFixed(2); if (op !== hudOp) { hudOp = op; hud.material.color.setScalar(+op); hud.material.opacity = +op; }
     // reflexo fraquinho das duas telas no vidro (só à noite e no espaço: de dia o céu claro apaga)
     const rf = .07 * (1 - U.clamp(st.dia * 1.6, 0, 1));
     if (rf > .005) { c.save(); c.globalAlpha = rf; c.fillStyle = '#5fe0ff'; const rw = w * .13, rh = h * .06, ry0 = h * .575;

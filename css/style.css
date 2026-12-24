@@ -286,3 +286,9 @@ body.estudio > *:not(canvas):not(#estudio):not(#flash):not(script){opacity:0!imp
 #sem3d[hidden]{display:none}#sem3d b{font-size:20px}#sem3d p{max-width:46ch;margin:0;color:#b4c4d8}
 /* celular em pé: o aviso desce para não cobrir o placar e o relógio não encosta no quadro da esquerda */
 @media (orientation:portrait) and (max-width:600px){#alerta{top:calc(env(safe-area-inset-top,0px) + 168px)!important}#hudL{max-width:31vw;box-sizing:border-box}}
+
+/* contemplando a paisagem (contempla.js): a tela fica limpa; qualquer tecla ou toque traz tudo de volta */
+#hud,#tempo,#rank,#feed,#radar,#quick,#radioBtns,#alerta,#ar{transition:opacity .35s}
+body.calmo #hud,body.calmo #tempo,body.calmo #rank,body.calmo #feed,body.calmo #radar,body.calmo #quick,body.calmo #radioBtns,body.calmo #alerta,body.calmo #ar{opacity:0!important;transition:opacity 1.4s}
+body.calmo #b,body.calmo #tc{opacity:.28}
+@media (pointer:coarse){#hud,#tempo,#rank,#feed,#radar,#quick,#radioBtns,#alerta,#ar,body.calmo #hud,body.calmo #tempo,body.calmo #rank,body.calmo #feed,body.calmo #radar,body.calmo #quick,body.calmo #radioBtns,body.calmo #alerta,body.calmo #ar{transition:none}}

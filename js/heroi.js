@@ -110,6 +110,10 @@ void main(){
   const gChama = new THREE.LatheGeometry(pfl, 16); gChama.rotateX(Math.PI / 2); // bocal em z=0, ponta em +z (para trás da nave)
   const matsFogo = [];
   const volume = (geo, mat, x, y, z, sx, sy, sz) => { const m = new THREE.Mesh(geo, mat); m.renderOrder = 6; m.position.set(x, y, z); m.scale.set(sx, sy, sz); m.frustumCulled = false; matsFogo.push(mat); return m; };
+  // PILOTO e cúpula que abre: capacete, banco e poço escuro dentro do vidro (contempla.js diz para onde ele olha e quando abre)
+  const poco = new THREE.Mesh(new THREE.SphereGeometry(.27, 32, 14), new THREE.MeshLambertMaterial({ color: 0x0b0d12, fog: false })); poco.scale.set(.86, .3, 1.6); poco.position.set(0, .345, -.6); g.add(poco);
+  const piloto = new THREE.Group(), capa = new THREE.Mesh(new THREE.SphereGeometry(.085, 16, 12), new THREE.MeshLambertMaterial({ color: 0xe9edf2, fog: false })), viseira = new THREE.Mesh(new THREE.SphereGeometry(.087, 16, 8, Math.PI * 1.12, Math.PI * .76, Math.PI * .34, Math.PI * .3), new THREE.MeshLambertMaterial({ color: 0x1a2026, emissive: 0x3a2508, fog: false }));
+  piloto.add(capa, viseira); piloto.position.set(0, .412, -.56); piloto.scale.setScalar(.8); g.add(piloto); let brasa = 0;
   const luzes = [], motores = [], asas = [], quentes = [casco, painel, escuro, matAsaT, matDer, matNac], pintadas = [casco, matAsaT, matDer, matNac];
   // calor da reentrada: esquenta onde o ar bate (nariz e bordo de ataque das asas); o resto do casco mal muda de cor
   const uQn = { value: 0 }, uVN = { value: new THREE.Matrix4() }, mGi = new THREE.Matrix4();
@@ -244,7 +248,7 @@ roughnessFactor=mix(roughnessFactor,.96,sj);metalnessFactor*=1.-sj;
   const texGas = (() => { const c = document.createElement('canvas'); c.width = c.height = 32; const x2 = c.getContext('2d'), gr = x2.createRadialGradient(16, 16, 0, 16, 16, 16); gr.addColorStop(0, 'rgba(255,255,255,.9)'); gr.addColorStop(.5, 'rgba(235,242,255,.35)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); x2.fillStyle = gr; x2.fillRect(0, 0, 32, 32); return new THREE.CanvasTexture(c); })();
   const puffs = Array.from({ length: 28 }, () => { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: texGas, color: 0xeef4ff, transparent: true, depthWrite: false, fog: false, opacity: 0 })); sp.visible = false; g.add(sp); return { sp, v: new THREE.Vector3(), vida: 0 }; });
   let puffI = 0;
-  function soltaGas(p, dir) { const u = puffs[puffI = (puffI + 1) % puffs.length]; u.sp.position.copy(p).addScaledVector(dir, .04); u.v.copy(dir).multiplyScalar(5 + Math.random() * 2); u.vida = .32; u.sp.visible = true; }
+  function soltaGas(p, dir, vel, vida = .32, op = .7) { const u = puffs[puffI = (puffI + 1) % puffs.length]; u.sp.position.copy(p).addScaledVector(dir, .04); u.v.copy(dir).multiplyScalar(vel || 5 + Math.random() * 2); u.vida = u.dur = vida; u.op = op; u.sp.visible = true; }
   // ---- plasma de reentrada: bainha justa em volta do casco (com a onda de choque um pouco à frente do nariz) + esteira curta
   const gSph = new THREE.SphereGeometry(1, 28, 18); gSph.rotateX(Math.PI / 2);
   // logo da ABSOCORP: marca discreta nos dois lados da fuselagem, acima da raiz da asa. O pedaço acompanha a curva do casco
@@ -310,7 +314,8 @@ roughnessFactor=mix(roughnessFactor,.96,sj);metalnessFactor*=1.-sj;
     g,
     // eu: a nave leve do jogo (posição/rotação a copiar) · emp: empuxo 0..2 · t: segundos
     atualizar(eu, emp, t, q, jogo, calor, st) {
-      g.visible = true; cup.visible = aro.visible = !(st && st.dentro); g.position.copy(eu.position); g.quaternion.copy(eu.quaternion);
+      g.visible = true; cup.visible = aro.visible = poco.visible = piloto.visible = !(st && st.dentro); const jt = Contempla.jeito;
+      { const c = jt.cupula * jt.cupula * (3 - 2 * jt.cupula) * .75, cs = Math.cos(c), sn = Math.sin(c); cup.rotation.x = c; cup.position.set(0, .3 + .5 * sn, -.1 - .5 * cs); aro.rotation.x = Math.PI / 2 + c; aro.position.set(0, .22 + .5 * sn, -.1 - .5 * cs); piloto.rotation.set(jt.pit, jt.yaw, 0, 'YXZ'); piloto.position.y = .412 + .07 * jt.cupula; } g.position.copy(eu.position); g.quaternion.copy(eu.quaternion);
       const dt = Math.min(.1, Math.max(0, t - tAnt)); tAnt = t; uTp.value = t;
       // vac: 0 no ar, 1 no vácuo (com margem no jogo). As asas dobram/abrem em ~1,5 s com início e fim suaves.
       trem(st);
@@ -321,9 +326,9 @@ roughnessFactor=mix(roughnessFactor,.96,sj);metalnessFactor*=1.-sj;
       for (const c of canhoes) { c.can.visible = ak > .02; c.can.rotation.y = VARRE * vs; c.can.position.y = .02 - .14 * ak; c.can.scale.set(1, .3 + .7 * ak, .35 + .65 * ak); for (const p of c.portas) p.rotation.z = -p.l * 1.7 * ab; }
       for (const a of asas) {
         a.asa.rotation.y = -VARRE * vs; // no vácuo a asa varre para trás (no próprio plano, longe do casco); no ar ela abre
-        const rol = Utils.clamp(-inc * 1.1 + yaw * .25, -.6, .6) * a.s, prof = Utils.clamp(pit * .3, -.45, .45);
+        const rol = Utils.clamp(-inc * 1.1 + yaw * .25 + jt.ail, -.6, .6) * a.s, prof = Utils.clamp(pit * .3, -.45, .45);
         a.aileron.rotation.x += ((rol + prof) * ar - a.aileron.rotation.x) * Math.min(1, 10 * dt); // superfícies só trabalham no ar
-        a.flap.rotation.x += ((prof * .6 + (st && st.lento ? .35 : 0)) * ar - a.flap.rotation.x) * Math.min(1, 6 * dt);
+        a.flap.rotation.x += ((prof * .6 + (st && st.lento ? .35 : 0) + jt.flap) * ar - a.flap.rotation.x) * Math.min(1, 6 * dt);
       }
       // ω da nave (referencial dela), para os bicos de manobra
       if (dt > 0) { qW.copy(qAnt).invert().multiply(eu.quaternion); const sw = Math.sqrt(Math.max(0, 1 - qW.w * qW.w)); const ang = 2 * Math.acos(Utils.clamp(Math.abs(qW.w), -1, 1)); if (sw > 1e-6) wL.set(qW.x, qW.y, qW.z).multiplyScalar((qW.w < 0 ? -1 : 1) * ang / sw / dt); else wL.set(0, 0, 0); wS.lerp(wL, Math.min(1, 12 * dt)); }
@@ -333,7 +338,7 @@ roughnessFactor=mix(roughnessFactor,.96,sj);metalnessFactor*=1.-sj;
         if (fz > .16 && b.t <= 0) { b.t = .1 + Math.random() * .05; soltaGas(b.r, vR.multiplyScalar(-1 / fz)); }
       }
       for (const u of puffs) if (u.vida > 0) {
-        u.vida -= dt; const k = 1 - u.vida / .32; u.sp.position.addScaledVector(u.v, dt); u.sp.scale.setScalar(.08 + k * .55); u.sp.material.opacity = .7 * (1 - k) * (1 - k);
+        u.vida -= dt; const k = 1 - u.vida / u.dur; u.sp.position.addScaledVector(u.v, dt); u.sp.scale.setScalar(.08 + k * .55); u.sp.material.opacity = u.op * (1 - k) * (1 - k);
         if (u.vida <= 0) u.sp.visible = false;
       }
       for (const mt of matsFogo) mt.uniforms.uT.value = t;
@@ -358,12 +363,14 @@ roughnessFactor=mix(roughnessFactor,.96,sj);metalnessFactor*=1.-sj;
         m.nuc.material.uniforms.uI.value = 1.7 * ik; m.fora.material.uniforms.uI.value = 1.3 * ik; m.halo.material.uniforms.uI.value = .5 * ik;
         m.nuc.material.uniforms.uDia.value = emp > .8 ? 1 : 0;
         m.brilho.scale.setScalar(.2 + emp * .55); m.brilho.material.opacity = Math.min(.4, emp * .35); // só o calor do jato, sem bola de luz parada
-        m.miolo.material.color.setRGB(Math.min(1, .08 + ik * .9), Math.min(1, .03 + ik * .45), ik * .12); // câmara aquece com o empuxo
+        brasa = Math.max(ik * .8, brasa - dt / 36); const ib = Math.max(ik, brasa * brasa); m.miolo.material.color.setRGB(Math.min(1, .08 + ib * .9), Math.min(1, .03 + (ik > ib - .01 ? ik * .45 : ib * .22)), ik * .12); // desligado, o metal continua em brasa e esfria devagar
+        // câmara aquece com o empuxo
       }
       const on2 = (calor || 0) > .03; esteira.visible = on2; bainha.visible = on2 && !(st && st.dentro); // de dentro, quem mostra o plasma é o vidro da cabine
       if (on2) { bainha.material.uniforms.uI.value = Math.min(1.2, calor * 1.5); esteira.material.uniforms.uI.value = calor * 1.3; esteira.scale.set(.62, .62, (1.2 + 3.8 * calor) * (1 + .06 * Math.sin(t * 29))); }
       // navegação: fixas · estroboscópio: dois clarões de 60 ms a cada 1,2 s · farol: um pulso vermelho por segundo
-      const ct = t % 1.2, flash = ct < .06 || (ct > .16 && ct < .22), bt = t % 1, bk = bt < .12 ? 1 : Math.max(0, 1 - (bt - .12) * 6);
+      const ct = t % 1.2, flash = jt.pisca > 0 ? t % .3 < .11 : !jt.dorme && (ct < .06 || (ct > .16 && ct < .22)), bt = t % (jt.dorme ? 2.6 : 1), // parada há um tempo: o estroboscópio apaga e o farol pulsa devagar
+        bk = bt < .12 ? 1 : Math.max(0, 1 - (bt - .12) * 6);
       for (const l of luzes) {
         if (l.tipo === 'strobe') { l.m.visible = flash; l.h.visible = flash; l.h.scale.setScalar(.9); }
         else if (l.tipo === 'beacon') { l.h.material.opacity = bk; l.h.scale.setScalar(.22 + .3 * bk); l.m.material.color.setRGB(.35 + .65 * bk, .07 + .12 * bk, .05); }
@@ -373,7 +380,7 @@ roughnessFactor=mix(roughnessFactor,.96,sj);metalnessFactor*=1.-sj;
       rim.position.set(8, 3, 14).applyQuaternion(q).add(eu.position); rim.target.position.copy(eu.position);
       if (st && st.corP) { refl.color.copy(st.corP); refl.intensity += ((jogo ? st.kP : 0) - refl.intensity) * .1; refl.position.copy(eu.position).addScaledVector(st.upP, -10); refl.target.position.copy(eu.position); } else refl.intensity = 0;
     },
-    grupo: g, pintadas, sujar(k, c) { uSuj.value = k; uSujC.value.copy(c); }, CORES, ACABAMENTOS, pintar, acabar, get cor() { return corAtual; }, get acab() { return acabAtual; }, armar(on) { armaOn = on; },
+    grupo: g, gas: soltaGas, pintadas, sujar(k, c) { uSuj.value = k; uSujC.value.copy(c); }, CORES, ACABAMENTOS, pintar, acabar, get cor() { return corAtual; }, get acab() { return acabAtual; }, armar(on) { armaOn = on; },
     estudio(on) { if (!Cena.cru) for (const m of pintadas) m.envMap = on ? Reflexo.PRONTOS.oficina : Reflexo.atual; // no espaço quase não há o que refletir: a oficina empresta as lâmpadas dela para o metal aparecer
       chave.intensity = on ? Cena.cru ? .45 : .3 : 0; }, // luz de apoio para escolher a cor mesmo sem Sol
     boca(k, out) { const b = canhoes[k].boca; b.updateWorldMatrix(true, false); return out.setFromMatrixPosition(b.matrixWorld); }, // de onde sai o laser
