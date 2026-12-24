@@ -71,7 +71,7 @@ const Jogo = (() => {
     lookQ.multiply(qLv.setFromAxisAngle(Ya, ay)).multiply(qLv.setFromAxisAngle(Xa, ap)).normalize();
     if (curvaOn) { curvaDir.set(0, 0, -1).applyQuaternion(lookQ); curvaUp.set(0, 1, 0).applyQuaternion(lookQ); }
   }
-  const orbS = { pos, prev, q, lookQ, camQ, nose, qIni: new THREE.Quaternion(), vibra: x => vibra(x), corte() { bank = 0; fpInit = false; trilhaReset(); } };
+  const sujSt = {}, orbS = { pos, prev, q, lookQ, camQ, nose, qIni: new THREE.Quaternion(), vibra: x => vibra(x), corte() { bank = 0; fpInit = false; trilhaReset(); } };
   const giro = (ax, a) => { qd.setFromAxisAngle(ax, a); q.multiply(qd).normalize(); };
   // NIVELAR: rente a um corpo (planeta, lua, Miller, Mann) a nave guarda a inclinação que o piloto escolheu em relação ao CHÃO dele; perto de zero, voa reta.
   // Só levanta o bico o que o relevo à frente pede, e volta sozinha. (Antes o bico subia sem parar abaixo de 90 u, até ficar na vertical.)
@@ -334,13 +334,26 @@ const Jogo = (() => {
     Heroi.atualizar(Terreno.eu, .1, ultimoT * .001, Terreno.eu.quaternion, true, 0, Object.assign({}, heroiSt, { dentro: false })); if (estPint) Heroi.estudio(true);
     cam.fov = 50; cam.near = Math.min(cam.near, .5); cam.updateProjectionMatrix();
     let yaw = modo === 'foto' ? .7 : 0; if (estPint) { const s = tmp.copy(pos).sub(Absocorp.sede.mesh.position), u = upEst(), f = tmp2.copy(nose).addScaledVector(u, -nose.dot(u)).normalize(); yaw = Math.atan2(s.dot(tmp3.crossVectors(f, u)), -s.dot(f)) + .35; } // a sede fica ao fundo
-    Estudio.abrir(modo, { yaw, pit: .28, dist: estPint ? Math.min(26, 13 * Math.max(1, 1.15 / cam.aspect)) : Cena.coarse ? 13 : 11 });
+    Estudio.abrir(modo, { yaw, pit: estPint ? .5 : .28, dist: estPint ? Math.min(46, 21 * Math.max(1, 1.15 / cam.aspect)) : Cena.coarse ? 13 : 11 });
   }
   const upE = V(), upEst = () => alt < 3000 && !vacNave ? upE.copy(radial) : upE.set(0, 1, 0).applyQuaternion(q);
   const chaoEst = p => { if (!Pprev || Pprev.vazio) return; dirC.copy(p).sub(Pprev.mesh.position); const d = dirC.length(); dirC.multiplyScalar(1 / d); const m = superf(Pprev, dirC) + 1.2; if (d < m) p.copy(Pprev.mesh.position).addScaledVector(dirC, m); };
+  // PINTURA: o jogo está parado, mas a nave não: ela termina de descer no berço, as garras fecham, a proteção recolhe as peças, o motor baixa e os lasers trabalham
+  let tDoca = 0, docaK = 0, docaV = false; const stDoca = {}, cD = V(), cU = V(), qD = new THREE.Quaternion();
+  function docaViva(dr, t) {
+    tDoca += dr; const eu = Terreno.eu, h = 7 * Math.pow(1 - Math.min(1, tDoca / 2), 2.2); eu.position.copy(pos).addScaledVector(cU.set(0, 1, 0).applyQuaternion(q), h); eu.quaternion.copy(q).multiply(qD.setFromAxisAngle(Za, Math.sin(tDoca * 2.4) * .012 * h)); eu.visible = true;
+    Absocorp.garras(Utils.suave(1.2, 2.2, tDoca)); const b = { dt: Math.min(dr, .05), t: t * .001, pos: eu.position, q: eu.quaternion, nose, carga: -1, hiper: false, frac: 0, fp: false, cam }; prot.atualizar(b); Bolha.atualizar(b);
+    Heroi.atualizar(eu, h > .05 ? .15 + h * .09 : .03, t * .001, eu.quaternion, true, 0, Object.assign(stDoca, heroiSt, { dentro: false, vac: 1, yaw: 0, pitch: 0, bank: 0 })); Heroi.estudio(true); if (tDoca > 2.2) Casco.consertar(b.dt, b.t);
+  }
+  // nave presa, com o jogo andando: a câmera olha a doca de cima e de longe, balançando devagar; ao soltar, volta para trás da nave
+  function docaCam(dt, t) {
+    if (Orbita.presa && !cfg.fp) docaK = 1; else docaK = cfg.fp || !Orbita.saindo && docaK < .01 ? 0 : Math.max(0, docaK - dt / 1.8);
+    if (!(docaK > 0)) { if (docaV) { docaV = false; Absocorp.abrirVista(null); } return; } const k = docaK * docaK * (3 - 2 * docaK), a = .55 + .35 * Math.sin(t * .00012); cU.set(0, 1, 0).applyQuaternion(q); cD.set(Math.sin(a) * 25, 13, Math.cos(a) * 25).multiplyScalar(Math.min(1.7, Math.max(1, 1.1 / cam.aspect))).applyQuaternion(q).add(pos);
+    qD.setFromRotationMatrix(m4.lookAt(cD, pos, cU)); cam.position.lerp(cD, k); cam.quaternion.slerp(qD, k); docaV = true; Absocorp.abrirVista(cam.position);
+  }
   function abrirPintura() { abrirPausa(); if (pausadoMenu) entrarEstudio('pintura'); }
-  function irPintar() { if (Orbita.presa) { abrirPintura(); return; } if (Orbita.atracando) return; desligarPiloto(); Orbita.atracar(pos, abrirPintura); } // a nave encaixa na doca da sede e a pintura abre
-  Estudio.ligar({ foto: pedirFoto, jato() { AudioFX.pausar(false); AudioFX.jato(); vibra(40); }, fechou() { cfg.fp = camAnt.fp; Terreno.eu.visible = !cfg.fp; Heroi.estudio(false); cam.position.copy(camAnt.p); cam.quaternion.copy(camAnt.q); cam.fov = camAnt.fov; cam.near = camAnt.near; cam.updateProjectionMatrix(); luzDoca = 0; Absocorp.luzes(0); fecharPausa(); if (Orbita.presa) Boosts.mostrar('nave presa na doca · foguete para soltar'); } });
+  function irPintar() { if (Orbita.presa) { abrirPintura(); return; } if (Orbita.atracando) return; desligarPiloto(); tDoca = 0; Orbita.atracar(pos, abrirPintura); } // a nave encaixa na doca da sede e a pintura abre
+  Estudio.ligar({ foto: pedirFoto, jato() { AudioFX.pausar(false); AudioFX.jato(); vibra(40); }, fechou() { cfg.fp = camAnt.fp; Terreno.eu.visible = !cfg.fp; Heroi.estudio(false); cam.position.copy(camAnt.p); cam.quaternion.copy(camAnt.q); cam.fov = camAnt.fov; cam.near = camAnt.near; cam.updateProjectionMatrix(); luzDoca = 0; Absocorp.luzes(0); docaV = true; fecharPausa(); if (Orbita.presa) Boosts.mostrar('nave presa na doca · foguete para soltar'); } });
   $('pFoto').onclick = () => { if (pausadoMenu) entrarEstudio('foto'); };
   const chipSede = document.createElement('button'); chipSede.id = 'chipSede'; chipSede.className = 'tbtn'; const rotSede = () => { const h = (Controle.ativo ? `<b>${Controle.ps ? '○' : 'B'}</b> ` : Cena.coarse ? '<i>◐</i> ' : '<b>E</b> ') + 'Pintar a nave'; if (h !== chipSede._h) chipSede.innerHTML = chipSede._h = h; }; rotSede(); document.body.appendChild(chipSede); chipSede.onclick = e => { e.stopPropagation(); irPintar(); };
   $('pMenu').onclick = () => { guardarPartida(); location.reload(); }; // volta ao menu principal; Continuar retoma daqui
@@ -403,12 +416,12 @@ const Jogo = (() => {
   // PARTIDA SALVA: posição relativa ao mundo mais próximo (os planetas andam), anéis, tempo e se estava pousada
   function guardarPartida() {
     if (!started || cena || Debug.testando) return; const P = Pprev || terra, c = P.mesh.position;
-    Menu.salvar({ esc: Config.escMundo, corpo: P.nome, r: [pos.x - c.x, pos.y - c.y, pos.z - c.z], q: q.toArray(), speed: Math.min(speed, Config.velMax), count, timer: Math.max(15, timer), combo, chao: Pouso.solo, agua: Pouso.e.agua, vis: [...visitados], mapa: Mapa.guardar(), armas: Armas.guardar(), mundos: Armas.guardarNovos(), rot: P.nome });
+    Menu.salvar({ esc: Config.escMundo, corpo: P.nome, r: [pos.x - c.x, pos.y - c.y, pos.z - c.z], q: q.toArray(), speed: Math.min(speed, Config.velMax), count, timer: Math.max(15, timer), combo, chao: Pouso.solo, agua: Pouso.e.agua, vis: [...visitados], mapa: Mapa.guardar(), armas: Armas.guardar(), mundos: Armas.guardarNovos(), suj: Casco.guardar(), rot: P.nome });
   }
   setInterval(() => { if (!pausadoMenu && !document.hidden) guardarPartida(); }, 6000); addEventListener('pagehide', guardarPartida);
   let ancora = null;
   function carregarPartida(p) {
-    Armas.carregarNovos(p.mundos, Config.escMundo / (p.esc || 1)); Armas.carregar(p.armas); Cosmos.posicionar();
+    Armas.carregarNovos(p.mundos, Config.escMundo / (p.esc || 1)); Armas.carregar(p.armas); Casco.carregar(p.suj); Cosmos.posicionar();
     const P = corpos.find(c => c.nome === p.corpo && c.ativo !== false); if (!P && !(p.armas && p.armas.length)) return false;
     if (P) { Planetas.garantir(P.mesh);
         pos.fromArray(p.r); if ((p.esc || 1) !== Config.escMundo) { const l = pos.length(); pos.setLength(l + P.R * (1 - (p.esc || 1) / Config.escMundo)); } pos.add(P.mesh.position); /* partida da escala antiga: mesma altura no mundo maior */ q.fromArray(p.q).normalize(); nose.set(0, 0, -1).applyQuaternion(q); radial.copy(pos).sub(P.mesh.position).normalize(); }
@@ -1514,12 +1527,12 @@ const Jogo = (() => {
     if (cena && dt > 0) cenaTrilho(); // a nave segue o trilho da cena antes de ser desenhada
     Pouso.quadro(dt, speed); { const e = Pouso.e; heroiSt.trem = e.trem; heroiSt.boia = e.boia; heroiSt.giro = e.giro; heroiSt.comp = e.comp; heroiSt.leme = Pouso.solo ? e.dir : 0; }
     const oculta = naveOculta(); if (oculta) trilhaReset();
-    atualizarCamera(dt); trilha(dt, boost || Fenomenos.fx.esticar > .3, hiper, rho);
+    atualizarCamera(dt); docaCam(dt, t); trilha(dt, boost || Fenomenos.fx.esticar > .3, hiper, rho);
     const cargaAtual = hiper ? 1 : (boost && livre ? Utils.clamp(boostSeg / Config.warpCarga, 0, 1) : 0);
     // passagem de bastão entre as duas bolhas: nunca abrem juntas. A dobra só começa a formar depois que a proteção recolheu todas as peças,
     // e a proteção só reabre depois que a bolha de dobra se desfez por completo
     const cargaW = !hiper && boost && livre && (!autoPilot || autoTravel) ? Math.max(.02, cargaAtual) : -1;
-    prot.atualizar({ dt, t: t * .001, pos, q: Terreno.eu.quaternion, nose, carga: -1, hiper: protOn && !oculta && !hiper && cargaW < 0 && Bolha.modo === 'parado', frac: .25, fp: cfg.fp, cam }); // campo de proteção (bolha própria)
+    prot.atualizar({ dt, t: t * .001, pos, q: Terreno.eu.quaternion, nose, carga: -1, hiper: protOn && !Orbita.atracando && !oculta && !hiper && cargaW < 0 && Bolha.modo === 'parado', frac: .25, fp: cfg.fp, cam }); // campo de proteção (bolha própria)
     Bolha.atualizar({ dt, t: t * .001, pos, q: Terreno.eu.quaternion, nose, carga: prot.modo === 'parado' ? cargaW : -1, /* peças ficam fora enquanto segura (mesmo alinhando a curva): não abrem e fecham sem parar */ hiper, frac: hiper ? Utils.clamp(Math.log(Math.max(1, speed / 400)) / Math.log(Config.warpVel / 400), 0, 1) : 0, fp: cfg.fp, cam });
     if (Terreno.atualizar) Terreno.atualizar(t * .001, { boost, hiper, carga: cargaAtual, calor, frac: hiper ? Utils.clamp(speed / Config.warpVel, 0, 1) : Utils.clamp(speed / Config.velMaxEspaco, 0, 1) });
     if (!Intro.ativa()) { // a nave do jogo é a mesma da abertura (Heroi); o casco leve só fica de reserva
@@ -1528,7 +1541,8 @@ const Jogo = (() => {
       tmp3.copy(Espaco.solPos).sub(pos).normalize(); heroiSt.corP = P.refl; heroiSt.upP = radial; heroiSt.kP = P.sol || hiper ? 0 : .55 * Utils.clamp(1 - alt / (P.R * .8), 0, 1) * Utils.clamp(radial.dot(tmp3) * 1.6 + .25, 0, 1);
       if (cena && cena.abriu) { const C = cena, G = C.fase === 0 ? C.portalP : C.saida; corPt.set(C.cores[C.fase === 2 ? 1 : 0]); heroiSt.corP = corPt; if (C.fase === 1) upPt.copy(C.dir2).negate(); else upPt.copy(pos).sub(G).normalize(); heroiSt.upP = upPt; heroiSt.kP = C.fase === 1 ? 2.4 : 2.6 * Utils.clamp(1 - pos.distanceTo(G) / 420, 0, 1); } // a luz do portal pinta a nave
       heroiSt.dentro = cfg.fp ? trocaT < TROCA * .25 : trocaT > TROCA * .75; Terreno.eu.visible = !cfg.fp || trocaT > TROCA * .15;
-      Heroi.atualizar(cfg.fp && trocaT <= 0 ? poseCab : Terreno.eu, hiper ? .12 : Pouso.parada ? .03 : boost || Pouso.e.auto ? 1.3 : .3 + Utils.clamp(speed / 160, 0, .45), t * .001, Terreno.eu.quaternion, true, Math.max(calor, Sensacoes.fx.calorCasco), heroiSt);
+      Heroi.atualizar(cfg.fp && trocaT <= 0 ? poseCab : Terreno.eu, hiper ? .12 : Pouso.parada || Orbita.presa ? .03 : boost || Pouso.e.auto ? 1.3 : .3 + Utils.clamp(speed / 160, 0, .45), t * .001, Terreno.eu.quaternion, true, Math.max(calor, Sensacoes.fx.calorCasco), heroiSt);
+      if (started && !cena) { const cl = Clima.nivel(); sujSt.P = P; sujSt.rho = rho; sujSt.alt = alt; sujSt.speed = Pouso.parada ? 0 : speed; sujSt.calor = calor; sujSt.chuva = Math.max(cl.chuva, Sensacoes.fx.chuva); sujSt.mar = !!Fundo.em; sujSt.hiper = hiper; Casco.sujar(dt, sujSt); if (Orbita.presa) Casco.consertar(dt, t * .001); else Casco.apagar(); }
       if (oculta) { Heroi.ocultar(); Terreno.eu.visible = false; } // depois de Heroi.atualizar, que sempre religa a nave
     }
     Detalhes.atualizar(dt, { pos, P, centro: P.mesh.position, superf, alt, solPos: Espaco.solPos, nose, ativo: started && !hiper && !Intro.ativa(), gravar: started && !hiper && !Intro.ativa(), mostrar: started && !hiper && alt < P.R * 1.5 && !Intro.ativa() });
@@ -1649,7 +1663,7 @@ const Jogo = (() => {
     if (!pausadoMenu) update(started ? dt : 0, t);
     Debug.m1(); // pausado: tudo congela (a cena continua desenhada atrás do menu)
     if (cena && !pausadoMenu) cenaCamera(dt);
-    if (Estudio.on) { if (Controle.ativo) Estudio.girar(Controle.rx * dt * 2, Controle.ry * dt * 1.5); Estudio.camera(cam, pos, nose, upEst(), chaoEst, dr); }
+    if (Estudio.on) { if (Controle.ativo) Estudio.girar(Controle.rx * dt * 2, Controle.ry * dt * 1.5); if (estPint) docaViva(dr, t); Estudio.camera(cam, pos, nose, upEst(), chaoEst, dr); if (estPint) Absocorp.abrirVista(cam.position); }
     { const s = started && !cena && !hiper && !pausadoMenu && !Intro.ativa() && (!Orbita.atracando || Orbita.presa) && Absocorp.sede.mesh.position.distanceToSquared(pos) < 2.6e6; if (s !== sedeOn) { sedeOn = s; chipSede.classList.toggle('on', s); } if (s) rotSede(); }
     if (Cena.coarse && (btPortalT -= dt) < 0) { btPortalT = .3; elPortal.classList.toggle('on', started && !cena && !freio && (hiper || !!alvoPortal())); elArmas.classList.toggle('on', started && !cena && !freio && !hiper && !Pouso.noChao && !Fundo.em && !!Armas.mirar(pos, dirMira())); } // celular: o botão do portal acende com um mundo na mira // câmera de cinema por cima da câmera do jogo
     Portal.atualizar(pausadoMenu ? 0 : dt, t * .001);

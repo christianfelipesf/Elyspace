@@ -80,6 +80,11 @@ const Absocorp = (() => {
     p.quaternion.setFromUnitVectors(new THREE.Vector3(0, -1, 0), new THREE.Vector3(-x, -y, -z).normalize());
     por(cil(.7, 1.5, 2, 14), piso, 0, 0, 0, p); por(new THREE.CircleGeometry(1.35, 18).rotateX(Math.PI / 2), lampada, 0, -1.02, 0, p);
     const h = Math.hypot(x, y, z), c = por(new THREE.CylinderGeometry(1.35, 5.2, h, 28, 1, true), feixeM, 0, -1 - h / 2, 0, p); c.visible = false; c.renderOrder = 6; feixes.push(c); }
+  // torres de solda, no meio dos postes: o cano aponta para +z do próprio grupo (casco.js mira e desenha o laser)
+  const torres = [[-12.6, 5, -13.6], [12.6, 5, -13.6], [-12.6, 6, 13.6], [12.6, 6, 13.6], [0, 8, 14.4]].map(([x, y, z]) => { const p = new THREE.Group(); p.position.set(x, y, z); dk.add(p); por(new THREE.SphereGeometry(.62, 16, 12), piso, 0, 0, 0, p); por(cil(.16, .26, 1.5, 10).rotateX(Math.PI / 2), piso, 0, 0, .75, p); por(cil(.2, .2, .18, 10).rotateX(Math.PI / 2), faixa, 0, 0, 1.45, p); return p; });
+  // o poste entre a câmera e a nave sai da frente (lâmpada, feixe e torre juntos)
+  const postes = dk.children.filter(o => Math.hypot(o.position.x, o.position.z) > 12 && o.position.z < 20), cL = new THREE.Vector3();
+  const abrirVista = cam => { if (cam) cL.copy(cam).applyMatrix4(mInv.copy(dk.matrixWorld).invert()); for (const o of postes) o.visible = !cam || Math.hypot(o.position.x - cL.x, o.position.z - cL.z) > 13; }, mInv = new THREE.Matrix4();
   dk.updateMatrixWorld(true); { const inv = dk.matrixWorld.clone().invert(), m = new THREE.Matrix4(), nm = new THREE.Matrix3(); // grava em cada peça onde ela fica na doca
     dk.traverse(o => { if (o.material !== piso) return; m.multiplyMatrices(inv, o.matrixWorld); nm.getNormalMatrix(m); o.geometry.setAttribute('dP', o.geometry.attributes.position.clone().applyMatrix4(m)); o.geometry.setAttribute('dN', o.geometry.attributes.normal.clone().applyNormalMatrix(nm)); }); }
   let luzK = -1; const cascoA = casco.color.clone();
@@ -96,5 +101,5 @@ const Absocorp = (() => {
     w.copy(camPos).sub(olho.getWorldPosition(oP)).normalize().applyQuaternion(qi.copy(g.quaternion).conjugate()); q.setFromUnitVectors(Z, w); olho.quaternion.slerp(q, Math.min(1, dt * 1.2)); // atrasado de propósito: dá para ver que ele se vira
   }
   atualizar(0, new THREE.Vector3());
-  return { atualizar, marca, g, DOCA, garras, luzes, get luz() { return luzK; }, sede: { nome: 'ABSOCORP', mesh: { position: g.position }, R: RAIO, sol: true, estrela: true, saidaD: 1200 } };
+  return { atualizar, marca, g, DOCA, doca: dk, torres, abrirVista, garras, luzes, get luz() { return luzK; }, sede: { nome: 'ABSOCORP', mesh: { position: g.position }, R: RAIO, sol: true, estrela: true, saidaD: 1200 } };
 })();

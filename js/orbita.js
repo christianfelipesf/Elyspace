@@ -62,5 +62,5 @@ const Orbita = (() => {
     if (doca.f === 2 && !doca.t) { s.camQ.copy(s.q); s.prev.copy(s.pos); } s.lookQ.copy(s.camQ); qFim.copy(s.q); return v;
   }
   function cancelar() { doca.f = 0; Absocorp.garras(0); Absocorp.luzes(0); }
-  return { passo, atracar, cancelar, zerar() { cancelar(); largar(); }, get atracando() { return doca.f; }, get presa() { return doca.f === 3; }, get on() { return o.on; }, get corpo() { return o.a && o.a.nome; } };
+  return { passo, atracar, cancelar, zerar() { cancelar(); largar(); }, get atracando() { return doca.f; }, get presa() { return doca.f === 3; }, get saindo() { return doca.f > 3; }, get on() { return o.on; }, get corpo() { return o.a && o.a.nome; } };
 })();

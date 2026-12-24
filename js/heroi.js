@@ -124,7 +124,8 @@ if(uQn>.001){float ax=abs(vNv.x),bo=exp(-max(vNv.z+.8-ax*.32,0.)*4.5)*smoothstep
   const ACAB = { // [tipo, metal, aspereza, variação, reflexo, relevo]
     original: [0, 0, 0, 0, 1, 1], plastico: [1, 0, .1, .04, 1.5, .1], fosca: [2, 0, .92, .1, .3, .6], metalica: [3, .72, .27, .2, 1.5, .5], perolada: [4, .4, .2, .1, 1.5, .3],
     escovada: [5, 1, .4, .25, 1.7, .8], cromada: [6, 1, .045, .05, 1.6, .2], carbono: [7, .3, .22, .08, 1.3, .3], camuflada: [8, 0, .85, .15, .4, .8], magma: [9, 0, .95, .1, .3, 1] };
-  const FS_AC = `uniform vec4 uAc;uniform float uTp;uniform vec3 uTom;varying vec3 vLp,vLn;
+  const uSuj = { value: 0 }, uSujC = { value: new THREE.Color(0x5a4836) };
+  const FS_AC = `uniform float uSuj;uniform vec3 uSujC;uniform vec4 uAc;uniform float uTp;uniform vec3 uTom;varying vec3 vLp,vLn;
 float aH(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
 float aN(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(aH(i),aH(i+vec3(1,0,0)),f.x),mix(aH(i+vec3(0,1,0)),aH(i+vec3(1,1,0)),f.x),f.y),mix(mix(aH(i+vec3(0,0,1)),aH(i+vec3(1,0,1)),f.x),mix(aH(i+vec3(0,1,1)),aH(i+vec3(1,1,1)),f.x),f.y),f.z);}
 void acabar(inout vec3 c,inout vec3 e,vec3 n,vec3 v,float luz){float t=uAc.x,d=clamp(dot(n,v),0.,1.),fw=max(length(fwidth(vLp)),1e-5);vec3 r=reflect(-v,n);
@@ -138,14 +139,22 @@ else if(t<7.5){vec3 a=abs(vLn);vec2 q=(a.y>a.x&&a.y>a.z?vLp.xz:a.x>a.z?vLp.zy:vL
 else if(t<8.5){vec3 q=vec3(vLp.x,vLp.y*.6,vLp.z)*2.3;float a=aN(q)+.4*aN(q*2.7+7.),b=aN(q*1.3+21.)+.4*aN(q*3.1+3.);c*=a>.82?.42:b>.8?1.75:1.;c=mix(c,vec3(dot(c,vec3(.33))),.2);}
 else{vec3 q=vLp*2.3;q+=.35*vec3(aN(q*2.),aN(q*2.+5.),aN(q*2.+9.));float a=abs(aN(q)-.5),b=abs(aN(q*1.9+11.)-.5),k=smoothstep(.045,0.,a)+.6*smoothstep(.04,0.,b);vec3 m=uTom/max(max(uTom.r,uTom.g),max(uTom.b,.05));c=vec3(.05,.045,.045)*(.6+.9*aN(vLp*22.));e+=(mix(m,vec3(1.,.95,.8),k*k*.45)*k*1.5+m*.35*smoothstep(.16,0.,a))*(.75+.25*sin(uTp*1.3+aN(vLp*1.5)*9.));}
 c=max(c,0.);}
+// sujeira: película de pó riscada no sentido do vento, depois crosta e, no pior caso, manchas de fuligem. Devolve quanto cobre
+float sujar(inout vec3 c){float n=.5*aN(vLp*vec3(6.,6.,1.6)+3.)+.32*aN(vLp*vec3(19.,19.,3.))+.18*aN(vLp*43.),f=clamp(uSuj*(.55+.65*smoothstep(.2,.8,n)),0.,1.);
+c=mix(c,uSujC*(.7+.5*n),f*.86);float g=smoothstep(.38,.85,.6*aN(vLp*vec3(2.6,2.6,.9)+17.)+.4*aN(vLp*vec3(15.,15.,2.5)+5.))*smoothstep(.35,1.,uSuj);c*=1.-.72*g;return max(f,g);}
 `;
-  for (const mt of pintadas) { const calor = mt.onBeforeCompile; mt.onBeforeCompile = sh => { calor(sh); Object.assign(sh.uniforms, { uAc, uTp, uTom });
+  for (const mt of pintadas) { const calor = mt.onBeforeCompile; mt.onBeforeCompile = sh => { calor(sh); Object.assign(sh.uniforms, { uAc, uTp, uTom, uSuj, uSujC });
     sh.vertexShader = 'varying vec3 vLp,vLn;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvLp=position;vLn=normal;');
     sh.fragmentShader = FS_AC + sh.fragmentShader.replace('#include <emissivemap_fragment>', `if(uAc.x>.5){
 #ifdef STANDARD
 float vr=roughnessFactor/max(roughness,.01)-.33;roughnessFactor=clamp(uAc.z+vr*uAc.w,.03,1.);metalnessFactor=uAc.y;acabar(diffuseColor.rgb,totalEmissiveRadiance,normal,normalize(vViewPosition),0.);
 #else
 acabar(diffuseColor.rgb,totalEmissiveRadiance,normal,normalize(vViewPosition),1.);
+#endif
+}
+if(uSuj>.004){float sj=sujar(diffuseColor.rgb);totalEmissiveRadiance*=1.-.8*sj;
+#ifdef STANDARD
+roughnessFactor=mix(roughnessFactor,.96,sj);metalnessFactor*=1.-sj;
 #endif
 }
 #include <emissivemap_fragment>`); };
@@ -359,12 +368,12 @@ acabar(diffuseColor.rgb,totalEmissiveRadiance,normal,normalize(vViewPosition),1.
         if (l.tipo === 'strobe') { l.m.visible = flash; l.h.visible = flash; l.h.scale.setScalar(.9); }
         else if (l.tipo === 'beacon') { l.h.material.opacity = bk; l.h.scale.setScalar(.22 + .3 * bk); l.m.material.color.setRGB(.35 + .65 * bk, .07 + .12 * bk, .05); }
       }
-      chave.intensity += ((jogo ? 0 : 2.3) - chave.intensity) * .06; rim.intensity += ((jogo ? .9 : 1.9) - rim.intensity) * .06; // no jogo só o Sol real ilumina; o contraluz ciano segue de leve
+      chave.intensity += ((jogo ? Cena.ultra ? .75 * vs : 0 : 2.3) - chave.intensity) * .06; rim.intensity += ((jogo ? .9 : 1.9) - rim.intensity) * .06; // no jogo só o Sol real ilumina; o contraluz ciano segue de leve, e no ultra uma luz fraca no vácuo não deixa a nave sumir contra o preto
       chave.position.set(-9, 11, -7).applyQuaternion(q).add(eu.position); chave.target.position.copy(eu.position);
       rim.position.set(8, 3, 14).applyQuaternion(q).add(eu.position); rim.target.position.copy(eu.position);
       if (st && st.corP) { refl.color.copy(st.corP); refl.intensity += ((jogo ? st.kP : 0) - refl.intensity) * .1; refl.position.copy(eu.position).addScaledVector(st.upP, -10); refl.target.position.copy(eu.position); } else refl.intensity = 0;
     },
-    grupo: g, CORES, ACABAMENTOS, pintar, acabar, get cor() { return corAtual; }, get acab() { return acabAtual; }, armar(on) { armaOn = on; },
+    grupo: g, pintadas, sujar(k, c) { uSuj.value = k; uSujC.value.copy(c); }, CORES, ACABAMENTOS, pintar, acabar, get cor() { return corAtual; }, get acab() { return acabAtual; }, armar(on) { armaOn = on; },
     estudio(on) { if (!Cena.cru) for (const m of pintadas) m.envMap = on ? Reflexo.PRONTOS.oficina : Reflexo.atual; // no espaço quase não há o que refletir: a oficina empresta as lâmpadas dela para o metal aparecer
       chave.intensity = on ? Cena.cru ? .45 : .3 : 0; }, // luz de apoio para escolher a cor mesmo sem Sol
     boca(k, out) { const b = canhoes[k].boca; b.updateWorldMatrix(true, false); return out.setFromMatrixPosition(b.matrixWorld); }, // de onde sai o laser
