@@ -17,7 +17,7 @@ const Intro = (() => {
     if (espera) dt = 0; tt += dt; const k = Utils.suave(0, DUR, tt), emp = c.speed > 1 ? .4 : .06 + .5 * Utils.suave(.6, DUR, tt);
     if (!hudOk && tt > DUR * .55) { hudOk = true; const b = document.body; b.classList.remove('titulo'); b.classList.add('entrando'); setTimeout(() => b.classList.remove('entrando'), 1700); }
     if (!somOk && tt > .5) { somOk = true; try { AudioFX.warpIn(); } catch (_) {} }
-    eu.position.copy(c.pos); Heroi.atualizar(eu, emp, ts, c.q, false, 0, c.st);
+    eu.position.copy(c.pos); Heroi.atualizar(eu, emp, ts, c.q, true, 0, c.st); // mesma luz do voo: a de estúdio clareava também a pista, e o chão escurecia de repente na decolagem
     up.set(0, 1, 0).applyQuaternion(c.q);
     const a = 2.5 * (1 - k), d = 9.5 + (13 + Math.min((c.speed || 0) * .05, 8) - 9.5) * k; // da frente, de lado, até atrás da nave
     off.set(Math.sin(a) * d, 1.3 + 2.2 * k, Math.cos(a) * d).applyQuaternion(c.q); cam.position.copy(c.pos).add(off);

@@ -1,7 +1,10 @@
 'use strict';
 /* Decodifica as texturas fora da linha do jogo (sem travar): cada camada vira cor+altura (RGBA) e relevo (RG). */
 onmessage = async ({ data: { n, lado, base, de } }) => {
-  const ler = async (url, w, h) => { const r = await fetch(url); if (!r.ok) throw Error(url + ' ' + r.status); const b = await createImageBitmap(await r.blob()), c = new OffscreenCanvas(w, h), g = c.getContext('2d', { willReadFrequently: true }); g.imageSmoothingQuality = 'high'; return { b, g }; };
+  // guardadas no navegador (Cache API): o GitHub Pages só deixa valer 10 minutos, e cada publicação fazia baixar tudo de novo. Trocou alguma imagem em img/pbr? Suba o número.
+  const NOME = 'ely-pbr-1'; let g0 = null; try { g0 = await caches.open(NOME); for (const k of await caches.keys()) if (k.startsWith('ely-pbr-') && k !== NOME) await caches.delete(k); if ((await g0.keys()).length >= n * 2) postMessage({ salvas: true }); } catch (_) { g0 = null; }
+  const pegar = async url => { let r = null; if (g0) try { r = await g0.match(url); } catch (_) {} if (r) return r; r = await fetch(url); if (!r.ok) throw Error(url + ' ' + r.status); if (g0) try { await g0.put(url, r.clone()); } catch (_) {} return r; };
+  const ler = async (url, w, h) => { const r = await pegar(url), b = await createImageBitmap(await r.blob()), c = new OffscreenCanvas(w, h), g = c.getContext('2d', { willReadFrequently: true }); g.imageSmoothingQuality = 'high'; return { b, g }; };
   try {
     for (let i = de; i < n; i++) {
       const id = String(i).padStart(2, '0'), L = lado, S = b => b.width / 1024;

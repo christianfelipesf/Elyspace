@@ -827,6 +827,9 @@ Três pilotos já tentaram. Complete os anéis antes que o tempo acabe.|Three pi
 Naves que passam perto têm som, sirene e vibração|Ships passing nearby have sound, sirens and vibration|Las naves que pasan cerca tienen sonido, sirena y vibración
 Confirmar: apaga a partida atual|Confirm: erases the current game|Confirmar: borra la partida actual
 Preparando o voo|Preparing the flight|Preparando el vuelo
+Abrindo as texturas do Ultra|Opening Ultra textures|Abriendo las texturas de Ultra
+As texturas do Ultra baixam uma vez só|Ultra textures download only once|Las texturas de Ultra se descargan una sola vez
+A resolução não cai mais durante o voo|Resolution no longer drops in flight|La resolución ya no baja en vuelo
 ▲ ATENÇÃO|▲ WARNING|▲ ATENCIÓN
 ● SISTEMAS NORMAIS|● SYSTEMS NORMAL|● SISTEMAS NORMALES
 × luz|× light|× luz

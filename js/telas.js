@@ -45,10 +45,11 @@ const Telas = (() => {
   // carregamento do Ultra: o jogo só abre com as texturas prontas; sem internet, dá para tentar de novo ou jogar sem elas
   // da partida escolhida ao primeiro voo: a tela aparece no toque e só sai quando o 3D já está correndo solto (o primeiro desenho monta tudo e trava)
   let prep = false; function preparar(fn) { const c = $('carga'); prep = true; $('gT').textContent = 'Preparando o voo'; $('gB').removeAttribute('value'); $('gP').textContent = ''; $('gO').hidden = true; c.hidden = false; Intro.segurar(true);
-    let n = 0, bons = 0, ant = 0, t0 = 0; const passo = () => { const t = performance.now(); if (++n === 3) { try { fn(); } catch (e) { prep = false; c.hidden = true; Intro.segurar(false); throw e; } t0 = performance.now(); } else if (n > 5) { bons = t - ant < 70 ? bons + 1 : 0; if (bons >= 4 || t - t0 > 9000) { prep = false; c.hidden = true; Intro.segurar(false); return; } } ant = t; requestAnimationFrame(passo); }; requestAnimationFrame(passo); }
-  let gT = 0; function carregar(fn) { const c = $('carga'); $('gT').textContent = 'Baixando as texturas do Ultra'; let v = -1, u = performance.now(); c.hidden = false; $('gO').hidden = true;
+    let n = 0, bons = 0, ant = 0, t0 = 0; const passo = () => { const t = performance.now(); if (++n === 3) { prep = false; try { fn(); } catch (e) { c.hidden = true; Intro.segurar(false); throw e; } prep = true; t0 = performance.now(); } else if (n > 5) { bons = t - ant < 70 ? bons + 1 : 0; if ((bons >= 4 && t - t0 > (Cena.ultra ? 1500 : 300)) || t - t0 > 9000) { prep = false; c.hidden = true; Intro.segurar(false); return; } } ant = t; requestAnimationFrame(passo); }; requestAnimationFrame(passo); }
+  const titulo = () => Pbr.salvas() ? 'Abrindo as texturas do Ultra' : 'Baixando as texturas do Ultra';
+  let gT = 0; function carregar(fn) { const c = $('carga'); $('gT').textContent = titulo(); let v = -1, u = performance.now(); c.hidden = false; $('gO').hidden = true;
     const fim = () => { clearInterval(gT); gT = 0; c.hidden = true; fn(); };
-    const ver = () => { const agora = performance.now(); Pbr.passo(Math.min(.1, (agora - u) / 1000)); u = agora; const p = Pbr.pct(), er = !!Pbr.erro(); if (p !== v) { v = p; $('gB').value = p; $('gP').textContent = p + '%'; } if (er === $('gO').hidden) { $('gO').hidden = !er; $('gT').textContent = er ? 'As texturas não baixaram' : 'Baixando as texturas do Ultra'; if (er) focar(c); } if (!Pbr.falta()) { Pbr.pronta(); fim(); } };
+    const ver = () => { const agora = performance.now(); Pbr.passo(Math.min(.1, (agora - u) / 1000)); u = agora; const p = Pbr.pct(), er = !!Pbr.erro(); if (p !== v) { v = p; $('gB').value = p; $('gP').textContent = p + '%'; } if (er === $('gO').hidden) { $('gO').hidden = !er; $('gT').textContent = er ? 'As texturas não baixaram' : titulo(); if (er) focar(c); } if (!Pbr.falta()) { Pbr.pronta(); fim(); } };
     $('gDeNovo').onclick = () => { Pbr.tentar(); ver(); }; $('gSem').onclick = () => { Pbr.desistir(); fim(); }; gT = setInterval(ver, 60); ver(); }
   $('tVolta').onclick = () => { if (!voltar()) ac.fechar(); };
   for (const [b, t] of [['pSalvos', 'salvos'], ['pConfig', 'config'], ['pConq', 'conquistas']]) $(b).onclick = () => mostrar(t);
@@ -68,5 +69,5 @@ const Telas = (() => {
     const sair = novoMapa => { clearTimeout(fT); fim.classList.remove('on'); document.body.classList.remove('pausado'); setTimeout(() => { fim.hidden = true; }, 700); fn(novoMapa); };
     $('fSegue').onclick = () => sair(false); $('fNovo').onclick = () => sair(true); passo();
   }
-  return { ligar(a) { ac = a; }, abrir(n) { foco = document.activeElement; raiz = n; mostrar(n); }, fechar, voltar, final, carregar, preparar, get carregando() { return !!gT || prep; }, atual: () => tela, get noFinal() { return !fim.hidden; } };
+  return { ligar(a) { ac = a; }, abrir(n) { foco = document.activeElement; raiz = n; mostrar(n); }, fechar, voltar, final, carregar, preparar, get preparando() { return prep; }, get carregando() { return !!gT || prep; }, atual: () => tela, get noFinal() { return !fim.hidden; } };
 })();

@@ -387,7 +387,7 @@ Ninguém existe por causa do jogador. Cada mundo tem portos, e cargueiros e ôni
 - **Corridas e brigas** têm lugar fixo no mundo. A patrulha persegue o contrabandista e só vem até o jogador se ele bater ou destruir um mundo. Ninguém machuca a nave.
 - **Quem passa a missão** chega voando e para ao lado da nave na base (`visitar`, `retrato`; nomes e falas em `DONOS`, `js/missoes.js`).
 - **Passagem** (`js/passagem.js`): as naves mais próximas têm motor contínuo com efeito Doppler; no ponto mais perto vêm vento, tremida e vibração (no celular e no controle). Viatura em ação tem sirene.
-- **Seta**: durante a coleta aponta o próximo anel; para a base ou outro mundo escondido pela curvatura, aponta o horizonte (`horizonte`), nunca o chão.
+- **Seta**: aponta o próximo anel, só quando ele está fora da tela (sem anéis, a base pelo horizonte). A **mira** da base só aparece a menos de 1,2 km dela, e a do próximo mundo só no espaço. É posicionada depois da câmera do quadro (`Missoes.sinal`): antes disso tremia.
 - **Ajuda da primeira missão**: `licao` em `js/missoes.js`; cada lição some quando a pessoa faz, e não volta depois da primeira entrega.
 
 ## Radar do espaço e mira assistida
@@ -478,7 +478,7 @@ Até 20 bots (menos no celular), com habilidade e ousadia diferentes:
 
 ## Desempenho
 
-O jogo ajusta a resolução sozinho conforme o FPS (de 0,5 a 1,75 do pixel do aparelho) e reduz as nuvens quando está pesado. Dicas:
+A resolução é fixa: 100% no PC, o máximo do nível no celular. Quem quiser liga a **resolução dinâmica** nas configurações (0,5 a 1,75 do pixel do aparelho). O jogo reduz as nuvens quando está pesado. Dicas:
 
 - No celular o antialiasing fica desligado e as nuvens usam menos puffs.
 - Em máquinas fracas, reduza `NC` e `MAXI` em `nuvens3D` (`js/planetas.js`), `GW` (malha da Terra) e `RAIO`/`MAXI` em `js/paisagem.js`.
@@ -565,6 +565,7 @@ Liga sozinho em PC com 8+ núcleos, WebGL2 e placa de vídeo que não seja de so
 - **Câmera realista** (`js/brilho.js`): exposição que se adapta à luz, curva e cores de filme, rastro de movimento (a nave fica nítida), grão, cantos levemente escuros e lente mais fechada. Botão na pausa.
 - **Astros** (`js/astros.js`): Sol, estrelas de outros sistemas, buraco negro, quasar, pulsar e anã branca iluminam a nave e ofuscam a câmera, cada um com sua cor e força.
 - **Emissão de luz** (`js/emissao.js`): jato, plasma, luzes de navegação, pilotos e anéis iluminam chão, prédios, árvores e a própria nave; o Sol ilumina conforme a distância e o clarão some atrás de prédio, morro ou nave.
+- **Guardadas no navegador** (Cache API, `ely-pbr-1` em `js/pbr-worker.js`): baixam uma vez só; ao trocar uma imagem, suba o número. Vigia e brilho só medem o FPS depois de 4 s de voo: o menu desenha a 4 FPS de propósito e desligava os efeitos.
 - **Materiais fotográficos** (`js/pbr.js`, `img/pbr`): 16 materiais PBR feitos de fotos reais (cor, altura e relevo) no chão da Terra e dos mundos rochosos, nas pedras, ruas, prédios e troncos. Fotos de [Poly Haven](https://polyhaven.com), licença CC0. São 11 MB, baixados só no ultra, com o progresso na tela.
 - **Cidades** (`js/planetas.js` + `js/paisagem.js`): quarteirões com asfalto, faixas, meio-fio, calçada, praças e postes, na mesma grade dos prédios; vidros refletem o céu.
 - **Mundos com relevo** (`js/mundos.js`): planetas rochosos, anões, luas, Miller e Mann têm montanhas, vales, rios e crateras na malha (a colisão usa o mesmo relevo). Os conhecidos são fixos, com os seus marcos (Monte Olimpo, mares da Lua...). Os outros são sorteados pela semente: tipo, cores, vegetação, céu, nuvens, anéis, vento, gravidade e clima (chuva, chuva colorida, granizo, neve, cinzas, brasas, diamantes, vidro, areia, esporos, pétalas). A mesma semente dá sempre o mesmo mundo. A malha completa é feita em segundo plano (Worker), só perto do mundo.
