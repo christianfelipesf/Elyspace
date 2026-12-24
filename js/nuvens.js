@@ -59,8 +59,9 @@ void main(){vec3 dA=normalize(vec3((vUv*2.-1.)*uP.xy,-1.)),d=aber(dA,uRel.xyz,-u
 float rc=sqrt(c),t0=max(e.x,0.),t1=e.y; // trecho do raio dentro da camada
 if(rc<uCs.y)t0=max(i.y,0.);else if(i.x>0.&&i.x<1e8)t1=min(t1,i.x);
 if(g.x>0.&&g.x<1e8)t1=min(t1,g.x);
+if(t1<=t0||t0>=6e4){oC=vec4(0.);oD=vec4(6e4,6e4,6e4,1.);return;} // este raio nem passa pela camada: é céu limpo. Buscar o quadro anterior aqui (sem distância certa) copiava nuvem para o espaço ao girar a câmera
 vec4 cor=vec4(0.);float dm=0.,w=0.,ini=0.,fim=0.;
-if(t1>t0&&t0<6e4){vec3 dl=uGi*d,ol=-(uGi*uCen),sl=uGi*uSolC;float len=t1-t0,j=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))+uQ*.618034),tr=1.;
+{vec3 dl=uGi*d,ol=-(uGi*uCen),sl=uGi*uSolC;float len=t1-t0,j=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))+uQ*.618034),tr=1.;
  // passo: curto perto, cresce com a distância; K garante que o raio chega sempre ao fim da camada (nada "nasce" quando a nave avança)
  const float A=11.,B=.02;float q0=max(t0,A/B),q1=max(t1,A/B),N=(min(t1,A/B)-min(t0,A/B))/A+log(q1/q0)/B,K=max(1.,N/84.),t=t0,vaz=0.;
  #define PASSO(x) min(max(A,(x)*B)*K,max(len/20.,A))
