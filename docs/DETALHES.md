@@ -64,6 +64,50 @@ Os **indicadores visuais** aparecem sempre, com ou sem som: tremida de câmera e
 - Boosts aparecem a cada 5 anéis (ímã, ponto duplo, etc.).
 - Com a nave livre no espaço, **segure o foguete por 1 s** para entrar em hipervelocidade. Ela só dura **enquanto você segura**: soltou, a nave freia suave até a velocidade normal (sem o foguete, no espaço a nave volta logo ao cruzeiro). Mire com `T` e chegue perto de um mundo: a nave freia sozinha. Visitar um mundo novo dá bônus (+5; o Sol dá +10).
 
+## Manhas de pilotagem (o jogo não conta)
+
+Ficam em `js/manhas.js`. Nada aparece escrito na tela: é para sentir voando.
+
+**Voo**
+1. Efeito solo: rente ao chão ou ao mar a nave ganha velocidade.
+2. Um rasante longo guarda energia: subir logo depois dá um impulso.
+3. Térmicas: de dia, sobre terra firme, há colunas de ar quente em que subir cansa menos.
+4. Na Terra, o vento empurra quem vai com ele e segura quem vai contra.
+5. Curva fechada gasta velocidade.
+6. Endireitar logo depois de uma curva forte devolve parte dela.
+7. Motor descansado: após uns segundos sem foguete, o primeiro empurrão é mais forte.
+8. Atrás de um rival o ar já vem aberto (vácuo): dá para pegar embalo.
+9. Passar raspando num rival rende +1,5 s (uma vez a cada 20 s).
+10. Balançar as asas (esquerda, direita, esquerda, direita) perto de um rival: ele responde.
+11. Escapar de um redemoinho ou tornado joga a nave para fora com velocidade.
+12. No vácuo, o foguete rende mais perto de um mundo do que longe.
+13. A chuva esfria o casco num mergulho rápido.
+14. Bater de raspão custa menos tempo do que bater de frente.
+
+**Anéis**
+
+15. A borda perdoa: até 10% para fora do aro ainda vale.
+16. Raspar no aro dá um tinido.
+17. Anel que fechou no último instante (0,2 s) ainda vale.
+18. Combo de 10 ou mais cai pela metade no primeiro erro sem custo, em vez de zerar (uma vez a cada 30 s).
+19. Voando direto para o próximo anel, o combo demora mais para expirar.
+20. Dois erros seguidos: os próximos anéis nascem maiores, e voltam ao normal conforme você acerta.
+21. Três PERFEITOS seguidos: impulso e +2 s.
+
+**Relógio**
+
+22. Folga de 2,5 s ao decolar, sair da dobra ou do portal.
+23. Os últimos 3 segundos correm mais devagar.
+24. Anel pego com menos de 2 s no relógio dá +2 s.
+25. Parada no chão, a nave recupera tempo devagar, até 30 s.
+
+**Dobra e chão**
+
+26. Soltou o foguete sem querer durante a carga? Apertar de novo em 0,7 s continua de onde estava.
+27. Até 25 s depois de uma dobra a bolha ainda está quente e a próxima carrega mais rápido.
+28. A nave corre mais no asfalto do que na terra.
+29. No gelo ela freia mal e escorrega.
+
 ## Radar do espaço e mira assistida
 No espaço tudo é longe e pequeno, então o HUD marca **todos os lugares exploráveis**: Sol ☀, Mercúrio, Vênus, Terra, Lua ☾, Marte, Júpiter, Saturno, Urano, Netuno, os planetas anões Ceres, Plutão e Éris ◌, o cinturão de asteroides e o de Kuiper ⁂, a estação espacial ✚ e os cometas de gelo ☄ (estes dois só perto da Terra).
 - Cada marcador mostra **ícone, nome e distância** (em km). Fora da tela vira uma **seta na borda** apontando para onde virar (só os mais próximos, para não poluir).
