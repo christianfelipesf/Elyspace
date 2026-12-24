@@ -674,6 +674,127 @@ Eu também te vejo|I see you too|Yo también te veo
 encare quem te segue|face the one who follows you|mira de frente a quien te sigue
 Mapeador nº 4418|Mapper no. 4418|Cartógrafo n.º 4418
 termine o mapa|finish the map|termina el mapa
+Missão|Mission|Misión
+Missões|Missions|Misiones
+MISSÃO|MISSION|MISIÓN
+Aceitar missão|Accept mission|Aceptar misión
+Área da missão|Mission area|Área de la misión
+você|you|tú
+faltam|left:|faltan
+Siga os anéis até o outro lado do planeta e pouse na base.|Follow the rings to the other side of the planet and land at the base.|Sigue los anillos hasta el otro lado del planeta y aterriza en la base.
+Os anéis fazem o caminho. Uma coluna de luz marca a base.|The rings are the path. A column of light marks the base.|Los anillos marcan el camino. Una columna de luz señala la base.
+Primeira viagem: chegue à Lua, siga os anéis e pouse na base.|First trip: reach the Moon, follow the rings and land at the base.|Primer viaje: llega a la Luna, sigue los anillos y aterriza en la base.
+Suba até o espaço, aponte para a Lua e segure o foguete.|Climb to space, point at the Moon and hold the rocket.|Sube hasta el espacio, apunta a la Luna y mantén el cohete.
+Colete os anéis nas nuvens de ácido e leve a nave até a base.|Collect the rings in the acid clouds and bring the ship to the base.|Recoge los anillos en las nubes de ácido y lleva la nave a la base.
+O ácido ataca o motor. Se ele falhar, siga assim mesmo: a base conserta.|Acid eats the engine. If it fails, keep going: the base repairs it.|El ácido ataca el motor. Si falla, sigue igual: la base lo repara.
+Corrida: complete os anéis antes que o tempo da missão acabe.|Race: finish the rings before the mission clock runs out.|Carrera: completa los anillos antes de que acabe el tiempo de la misión.
+Na base, a nave recebe a blindagem para o Sol.|At the base, the ship gets its shielding for the Sun.|En la base, la nave recibe el blindaje para el Sol.
+Colete os anéis rente ao Sol e saia de lá.|Collect the rings close to the Sun and get out.|Recoge los anillos a ras del Sol y sal de allí.
+Não há base. Quando os anéis acabarem, suba sem olhar para trás.|There is no base. When the rings run out, climb and don't look back.|No hay base. Cuando se acaben los anillos, sube sin mirar atrás.
+Voo rasante: os anéis estão rente ao chão.|Low flight: the rings are close to the ground.|Vuelo rasante: los anillos están a ras del suelo.
+Perto do chão o ar segura a nave. Mantenha o nariz firme.|Near the ground the air holds the ship. Keep the nose steady.|Cerca del suelo el aire sostiene la nave. Mantén el morro firme.
+Atravesse a tempestade e pouse na plataforma.|Cross the storm and land on the platform.|Atraviesa la tormenta y aterriza en la plataforma.
+Os instrumentos vão falhar: sem seta e sem radar. Siga a luz dos anéis.|Instruments will fail: no arrow, no radar. Follow the light of the rings.|Los instrumentos fallarán: sin flecha ni radar. Sigue la luz de los anillos.
+Voo planado: o motor fica desligado até o último anel.|Gliding: the engine stays off until the last ring.|Planeo: el motor queda apagado hasta el último anillo.
+Descer dá velocidade, subir gasta. Cada anel empurra a nave.|Diving gains speed, climbing spends it. Each ring pushes the ship.|Bajar da velocidad, subir la gasta. Cada anillo empuja la nave.
+O gelo vai prender os comandos. Colete os anéis e pouse.|Ice will lock the controls. Collect the rings and land.|El hielo trabará los mandos. Recoge los anillos y aterriza.
+Cada anel derrete o gelo. Não demore entre um e outro.|Each ring melts the ice. Don't take long between them.|Cada anillo derrite el hielo. No tardes entre uno y otro.
+Leve a carga até a base sem quebrar.|Bring the cargo to the base unbroken.|Lleva la carga a la base sin romperla.
+A nave está pesada e o vento é forte. Três erros e a carga se perde.|The ship is heavy and the wind is strong. Three mistakes and the cargo is lost.|La nave pesa y el viento es fuerte. Tres errores y la carga se pierde.
+Precisão: só conta o anel atravessado perto do centro.|Precision: only rings crossed near the center count.|Precisión: solo cuenta el anillo cruzado cerca del centro.
+Vá devagar. Aqui ninguém tem pressa.|Go slow. Nobody is in a hurry here.|Ve despacio. Aquí nadie tiene prisa.
+Outra estrela. Pegue os anéis em sequência.|Another star. Take the rings in sequence.|Otra estrella. Toma los anillos en secuencia.
+Cada erro desconta quatro anéis.|Each mistake costs four rings.|Cada error descuenta cuatro anillos.
+O último lugar do mapa. Colete os anéis na borda do buraco negro.|The last place on the map. Collect the rings at the edge of the black hole.|El último lugar del mapa. Recoge los anillos al borde del agujero negro.
+Não há base. Não há volta.|There is no base. There is no way back.|No hay base. No hay vuelta.
+motor falhando · siga até a base|engine failing · keep going to the base|motor fallando · sigue hasta la base
+anéis rente ao chão|rings close to the ground|anillos a ras del suelo
+sem instrumentos · siga a luz|no instruments · follow the light|sin instrumentos · sigue la luz
+motor desligado · desça para acelerar|engine off · dive to speed up|motor apagado · baja para acelerar
+cada anel derrete o gelo|each ring melts the ice|cada anillo derrite el hielo
+passe perto do centro|pass near the center|pasa cerca del centro
+não erre a sequência|don't break the sequence|no rompas la secuencia
+siga os anéis|follow the rings|sigue los anillos
+missão concluída|mission complete|misión cumplida
+ERUPÇÃO SOLAR · SUBA AGORA|SOLAR ERUPTION · CLIMB NOW|ERUPCIÓN SOLAR · SUBE YA
+coleta completa|collection complete|recolección completa
+anéis completos · pouse na base|rings complete · land at the base|anillos completos · aterriza en la base
+a onda vem aí · pouse antes dela|the wave is coming · land before it|viene la onda · aterriza antes
+a onda passou · metade dos anéis|the wave hit · half the rings|pasó la onda · la mitad de los anillos
+mais perto do centro|closer to the center|más cerca del centro
+PANE NO MOTOR|ENGINE FAILURE|FALLO DE MOTOR
+sequência quebrada · -4 anéis|sequence broken · -4 rings|secuencia rota · -4 anillos
+a carga quebrou · metade dos anéis|the cargo broke · half the rings|la carga se rompió · la mitad de los anillos
+a carga não aguenta outra|the cargo can't take another one|la carga no aguanta otra
+cuidado com a carga|careful with the cargo|cuidado con la carga
+motor danificado · pouse na base para consertar|engine damaged · land at the base to repair|motor dañado · aterriza en la base para repararlo
+não existe mais · missão cancelada|is gone · mission canceled|ya no existe · misión cancelada
+tempo da missão esgotado · metade dos anéis|mission time ran out · half the rings|tiempo de la misión agotado · la mitad de los anillos
+a erupção alcançou a nave · metade dos anéis|the eruption caught the ship · half the rings|la erupción alcanzó la nave · la mitad de los anillos
+segure firme: a nave decola sozinha|hold on: the ship takes off by itself|sujétate: la nave despega sola
+segure o foguete para decolar|hold the rocket to take off|mantén el cohete para despegar
+passe por dentro dos anéis|fly through the rings|pasa por dentro de los anillos
+a seta mostra o próximo anel|the arrow shows the next ring|la flecha muestra el próximo anillo
+os anéis levam até a base|the rings lead to the base|los anillos llevan a la base
+Pouse na base|Land at the base|Aterriza en la base
+freando|braking|frenando
+a base fica a|the base is|la base está a
+aperte B para pousar|press B to land|pulsa B para aterrizar
+toque em ⤓ para pousar|tap ⤓ to land|toca ⤓ para aterrizar
+aperte G para pousar|press G to land|pulsa G para aterrizar
+siga a coluna de luz|follow the column of light|sigue la columna de luz
+Suba!|Climb!|¡Sube!
+fuja da erupção|escape the eruption|huye de la erupción
+só falta entrar|all that's left is to go in|solo falta entrar
+Rumo a|Heading to|Rumbo a
+segure o foguete até chegar|hold the rocket until you arrive|mantén el cohete hasta llegar
+desça até a zona dos anéis|descend to the ring zone|baja hasta la zona de los anillos
+suba até o espaço|climb to space|sube hasta el espacio
+aponte para o sinal e segure o foguete|point at the marker and hold the rocket|apunta a la señal y mantén el cohete
+Baixando as texturas do Ultra|Downloading Ultra textures|Descargando las texturas de Ultra
+As texturas não baixaram|The textures didn't download|Las texturas no se descargaron
+Tentar de novo|Try again|Intentar de nuevo
+Jogar sem elas|Play without them|Jugar sin ellas
+O Abismo não apaga nada.|The Abyss erases nothing.|El Abismo no borra nada.
+Ele guarda.|It keeps.|Lo guarda.
+Treze mundos. Uma linha reta.|Thirteen worlds. One straight line.|Trece mundos. Una línea recta.
+Faltava uma medida:|One measurement was missing:|Faltaba una medida:
+quem entra sabendo que não há volta.|who goes in knowing there is no way back.|quién entra sabiendo que no hay vuelta.
+Acorde na pista.|Wake up on the runway.|Despierta en la pista.
+Primeira entrega|First delivery|Primera entrega
+conclua uma missão|complete a mission|completa una misión
+Meio caminho|Halfway|A mitad de camino
+conclua sete missões|complete seven missions|completa siete misiones
+Além do horizonte|Beyond the horizon|Más allá del horizonte
+conclua a última missão|complete the last mission|completa la última misión
+Treze mundos|Thirteen worlds|Trece mundos
+Campanha: da pista da Terra ao Abismo, de base em base|Campaign: from Earth's runway to the Abyss, base by base|Campaña: de la pista de la Tierra al Abismo, de base en base
+Cada mundo muda o jeito de voar|Each world changes the way you fly|Cada mundo cambia la forma de volar
+Coisas acontecem em volta enquanto você coleta os anéis|Things happen around you while you collect the rings|Pasan cosas a tu alrededor mientras recoges los anillos
+O mapa da missão mostra a área de agora|The mission map shows the current area|El mapa de la misión muestra el área actual
+O Sol ficou mais fácil|The Sun got easier|El Sol es más fácil
+No Ultra, o jogo abre com as texturas prontas|In Ultra, the game opens with textures ready|En Ultra, el juego abre con las texturas listas
+Música melancólica nas viagens e trilha de batalha|Melancholic music on trips and a battle theme|Música melancólica en los viajes y tema de batalla
+Sol · DIFÍCIL — calor e vento solar, anéis grandes|Sun · HARD — heat and solar wind, big rings|Sol · DIFÍCIL — calor y viento solar, anillos grandes
+As corporações pararam de responder ao rádio.|The corporations stopped answering the radio.|Las corporaciones dejaron de responder a la radio.
+Ceres explodiu. Ninguém assumiu.|Ceres blew up. Nobody claimed it.|Ceres explotó. Nadie lo reivindicó.
+O Sol mudou de cor desde a erupção.|The Sun has changed color since the eruption.|El Sol cambió de color desde la erupción.
+Um mundo novo está nascendo perto daqui.|A new world is being born nearby.|Un mundo nuevo está naciendo cerca de aquí.
+A lua sem nome virou poeira.|The nameless moon turned to dust.|La luna sin nombre se volvió polvo.
+Éris sumiu do mapa. No lugar há um vazio que puxa.|Eris is gone from the map. In its place, a void that pulls.|Eris desapareció del mapa. En su lugar hay un vacío que atrae.
+A frota de Netuno não voltou.|The Neptune fleet did not return.|La flota de Neptuno no volvió.
+O Sol está mais fraco.|The Sun is weaker.|El Sol está más débil.
+Vega virou supernova. Resta um lugar.|Vega went supernova. One place remains.|Vega se volvió supernova. Queda un lugar.
+As armas são suas agora.|The weapons are yours now.|Las armas son tuyas ahora.
+termine a campanha|finish the campaign|termina la campaña
+A galáxia muda conforme você avança|The galaxy changes as you advance|La galaxia cambia a medida que avanzas
+As armas viraram o prêmio do fim da campanha|Weapons are now the reward for finishing the campaign|Las armas son ahora el premio por terminar la campaña
+PATRULHA · voe com calma|PATROL · fly calmly|PATRULLA · vuela con calma
+patrulha · pode seguir|patrol · you may go|patrulla · puedes seguir
+Patrulha, contrabandistas, naves de outros povos, brigas e corridas|Patrols, smugglers, alien ships, fights and races|Patrullas, contrabandistas, naves de otros pueblos, peleas y carreras
+CORRIDA · termine na frente|RACE · finish in front|CARRERA · termina delante
+VOCÊ VENCEU A CORRIDA|YOU WON THE RACE|GANASTE LA CARRERA
+fim da corrida|race over|fin de la carrera
 ▲ ATENÇÃO|▲ WARNING|▲ ATENCIÓN
 ● SISTEMAS NORMAIS|● SYSTEMS NORMAL|● SISTEMAS NORMALES
 × luz|× light|× luz

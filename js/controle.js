@@ -9,7 +9,7 @@ const Controle = (() => {
   let ac = null, ant = [], preso = false, rodando = false, repT = 0, dirAnt = '', idx = -1;
   const morto = v => { const a = Math.abs(v); return a < .14 ? 0 : Math.sign(v) * Math.pow((a - .14) / .86, 1.6); }; // fino no centro
   const pegar = () => { try { const l = [...navigator.getGamepads()].filter(g => g && g.connected); return l.find(g => g.index === idx) || l[0] || null; } catch (_) { return null; } };
-  const painel = () => ['final', 'estudio', 'pausa', 'menu'].map(i => document.getElementById(i)).find(e => e && (e.id === 'menu' ? Menu.aberto : e.id === 'final' ? !e.hidden : e.style.display !== 'none')) || null;
+  const painel = () => ['carga', 'final', 'estudio', 'pausa', 'menu'].map(i => document.getElementById(i)).find(e => e && (e.id === 'menu' ? Menu.aberto : e.id === 'final' || e.id === 'carga' ? !e.hidden : e.style.display !== 'none')) || null;
   function focar(raiz, dir) { // vai para o botão mais próximo naquela direção
     const l = [...raiz.querySelectorAll('button,input,a')].filter(b => !b.disabled && b.getClientRects().length), f = document.activeElement;
     document.body.classList.add('pad'); if (!l.length) return; if (!l.includes(f)) { l[0].focus(); return; } if (!dir) return;

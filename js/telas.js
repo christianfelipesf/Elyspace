@@ -6,7 +6,7 @@
    Nada aqui roda por quadro: só no toque. Com um menu aberto o painel do jogo some (body.pausado).
    ============================================================ */
 const Telas = (() => {
-  const $ = id => document.getElementById(id), el = $('pausa'), N = 3, TIT = { pausa: 'Pausado', config: 'Configurações', salvos: 'Partidas salvas', conquistas: 'Conquistas', novidades: 'Novidades', creditos: 'Créditos' };
+  const $ = id => document.getElementById(id), el = $('pausa'), N = 3, TIT = { missao: 'Missão', pausa: 'Pausado', config: 'Configurações', salvos: 'Partidas salvas', conquistas: 'Conquistas', novidades: 'Novidades', creditos: 'Créditos' };
   let ac = {}, tela = '', raiz = '', foco = null;
   const ler = i => { try { const p = JSON.parse(localStorage.getItem('elySlot' + i)); return p && p.v === 1 && Array.isArray(p.r) && p.r.concat(p.q).every(Number.isFinite) ? p : null; } catch (_) { return null; } };
   const novo = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt !== undefined) e.textContent = txt; return e; };
@@ -33,14 +33,20 @@ const Telas = (() => {
   const focaveis = r => [...r.querySelectorAll('button,input,a')].filter(b => !b.disabled && b.getClientRects().length);
   const focar = r => { if (Cena.coarse && !Controle.ativo) return; const f = focaveis(r)[0]; if (f) f.focus({ preventScroll: true }); };
   function mostrar(n) {
-    tela = n; el.style.display = 'flex'; el.className = 't-' + n; document.body.classList.add('pausado'); $('tTit').textContent = TIT[n]; $('tVolta').style.display = n === 'pausa' ? 'none' : '';
+    tela = n; el.style.display = 'flex'; el.className = 't-' + n; document.body.classList.add('pausado'); $('tTit').textContent = TIT[n]; $('tVolta').style.display = n === 'pausa' || n === 'missao' ? 'none' : '';
     for (const s of el.querySelectorAll('[data-tela]')) s.hidden = s.dataset.tela !== n;
-    if (n === 'pausa') $('pObj').textContent = ac.objetivo(); else if (n === 'config') { aba('video'); ac.config(); } else if (n === 'salvos') { $('tSalvosInfo').textContent = ''; salvos(); } else if (n === 'conquistas') conquistas(); $('tCorpo').scrollTop = 0;
+    if (n === 'pausa') { $('pObj').textContent = ac.objetivo(); const m = ac.temMissao(); $('pMapa').hidden = !m; if (m) Missoes.mapa($('pMapa')); } else if (n === 'missao') { const m = ac.missao(); $('tMisN').textContent = m.num + '/' + Missoes.N; $('tMisT').textContent = m.nome; $('tMisO').textContent = m.ordem; $('tMisD').textContent = m.nota; $('tMisJ').textContent = m.noticia; $('tMisJ').hidden = !m.noticia; Missoes.mapa($('tMapa')); } else if (n === 'config') { aba('video'); ac.config(); } else if (n === 'salvos') { $('tSalvosInfo').textContent = ''; salvos(); } else if (n === 'conquistas') conquistas(); $('tCorpo').scrollTop = 0;
     focar(el.querySelector('[data-tela="' + n + '"]'));
   }
   function fechar() { if (!tela) return; tela = raiz = ''; el.style.display = 'none'; document.body.classList.remove('pausado'); if (foco && foco.isConnected && !Cena.coarse) foco.focus({ preventScroll: true }); foco = null; }
   // devolve true se só voltou um nível (a pausa continua aberta)
   const voltar = () => { if (tela && tela !== raiz) { mostrar(raiz); return true; } return false; };
+  $('tMisVai').onclick = () => ac.fechar();
+  // carregamento do Ultra: o jogo só abre com as texturas prontas; sem internet, dá para tentar de novo ou jogar sem elas
+  let gT = 0; function carregar(fn) { const c = $('carga'); let v = -1, u = performance.now(); c.hidden = false; $('gO').hidden = true;
+    const fim = () => { clearInterval(gT); gT = 0; c.hidden = true; fn(); };
+    const ver = () => { const agora = performance.now(); Pbr.passo(Math.min(.1, (agora - u) / 1000)); u = agora; const p = Pbr.pct(), er = !!Pbr.erro(); if (p !== v) { v = p; $('gB').value = p; $('gP').textContent = p + '%'; } if (er === $('gO').hidden) { $('gO').hidden = !er; $('gT').textContent = er ? 'As texturas não baixaram' : 'Baixando as texturas do Ultra'; if (er) focar(c); } if (!Pbr.falta()) { Pbr.pronta(); fim(); } };
+    $('gDeNovo').onclick = () => { Pbr.tentar(); ver(); }; $('gSem').onclick = () => { Pbr.desistir(); fim(); }; gT = setInterval(ver, 60); ver(); }
   $('tVolta').onclick = () => { if (!voltar()) ac.fechar(); };
   for (const [b, t] of [['pSalvos', 'salvos'], ['pConfig', 'config'], ['pConq', 'conquistas']]) $(b).onclick = () => mostrar(t);
   // setas sobem e descem pela lista; nos controles deslizantes, esquerda e direita mudam o valor
@@ -51,13 +57,13 @@ const Telas = (() => {
 
   // ---------- O FINAL: o mapa está completo (a história está em HISTORIA.md)
   const fim = $('final'); let fT = 0;
-  function final(num, lugares, fn) {
-    const L = ['O mapa está completo.', lugares + ' lugares. Todos têm nome.', 'Os anéis nunca foram um jogo.', 'Eles mediam você.', 'Cada curva. Cada dúvida. Cada desvio só para olhar.', 'A coleta terminou.', 'Obrigado, mapeador nº ' + num + '.', 'As cores serão apagadas para o próximo.'];
-    const p = $('fTexto'), op = $('fOpcoes'); let i = -1; fim.hidden = false; op.hidden = true; $('fCred').hidden = true; document.body.classList.add('pausado'); Musica.cena('final'); requestAnimationFrame(() => fim.classList.add('on'));
+  function final(num, lugares, fn, campanha) {
+    const L = campanha ? ['O Abismo não apaga nada.', 'Ele guarda.', 'Treze mundos. Uma linha reta.', 'Os anéis nunca foram um jogo.', 'Eles mediam você.', 'Faltava uma medida:', 'quem entra sabendo que não há volta.', 'Obrigado, mapeador nº ' + num + '.', 'As armas são suas agora.', 'Acorde na pista.'] : ['O mapa está completo.', lugares + ' lugares. Todos têm nome.', 'Os anéis nunca foram um jogo.', 'Eles mediam você.', 'Cada curva. Cada dúvida. Cada desvio só para olhar.', 'A coleta terminou.', 'Obrigado, mapeador nº ' + num + '.', 'As cores serão apagadas para o próximo.'];
+    const p = $('fTexto'), op = $('fOpcoes'); let i = -1; fim.hidden = false; op.hidden = true; $('fCred').hidden = true; document.body.classList.add('pausado'); Musica.pausar(false); Musica.cena('final'); requestAnimationFrame(() => fim.classList.add('on'));
     const passo = () => { clearTimeout(fT); if (++i < L.length) { p.classList.remove('on'); fT = setTimeout(() => { p.textContent = L[i]; p.classList.add('on'); fT = setTimeout(passo, 4600); }, i ? 900 : 2200); } else if (i === L.length) { p.classList.remove('on'); fT = setTimeout(() => { p.textContent = ''; $('fCred').hidden = false; op.hidden = false; focar(op); }, 900); } };
     fim.onclick = e => { if (!e.target.closest('button,a') && i >= 0 && i < L.length && p.classList.contains('on')) passo(); };
     const sair = novoMapa => { clearTimeout(fT); fim.classList.remove('on'); document.body.classList.remove('pausado'); setTimeout(() => { fim.hidden = true; }, 700); fn(novoMapa); };
     $('fSegue').onclick = () => sair(false); $('fNovo').onclick = () => sair(true); passo();
   }
-  return { ligar(a) { ac = a; }, abrir(n) { foco = document.activeElement; raiz = n; mostrar(n); }, fechar, voltar, final, atual: () => tela, get noFinal() { return !fim.hidden; } };
+  return { ligar(a) { ac = a; }, abrir(n) { foco = document.activeElement; raiz = n; mostrar(n); }, fechar, voltar, final, carregar, get carregando() { return !!gT; }, atual: () => tela, get noFinal() { return !fim.hidden; } };
 })();

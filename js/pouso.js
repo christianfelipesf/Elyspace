@@ -12,7 +12,7 @@ const Pouso = (() => {
   const e = { modo: 'voo', auto: false, frear: false, trem: 0, boia: 0, agua: false, giro: 0, dir: 0, comp: 0, vs: 0, tM: 0, rampa: 1, parada: false, procura: 0 };
   const d = V(), f = V(), n = V(), nA = V(), a = V(), b = V(), c = V(), u = V(), lado = V(), m = new THREE.Matrix4(), qd = new THREE.Quaternion(), Z0 = V();
   let compV = 0, nOk = false, obst = 0, obstT = 0, tempo = 0, aviso = 0;
-  const ehAgua = (P, p) => P.nome === 'Terra' ? Planetas.agua(p.x, p.y, p.z) : P.mesh.userData && P.mesh.userData.rel ? Planetas.aguaDe(P.mesh.userData.rel, p.x, p.y, p.z) : P.tipo === 'gas' && P.nome !== 'Vênus' || Fundo.gelado(P); // nos gigantes gasosos ela boia nas nuvens
+  const ehAgua = (P, p) => Missoes.naBase(P, p) ? false : P.nome === 'Terra' ? Planetas.agua(p.x, p.y, p.z) : P.mesh.userData && P.mesh.userData.rel ? Planetas.aguaDe(P.mesh.userData.rel, p.x, p.y, p.z) : P.tipo === 'gas' && P.nome !== 'Vênus' || Fundo.gelado(P); // nos gigantes gasosos ela boia nas nuvens
   // ---------- respingos e poeira (posições relativas a uma âncora: longe da origem o float32 não treme)
   const NP = Cena.coarse ? 60 : 140, pp = new Float32Array(NP * 3).fill(-1e5), pc = new Float32Array(NP * 3), pv = Array.from({ length: NP }, () => V()), vida = new Float32Array(NP), G = new THREE.BufferGeometry();
   G.setAttribute('position', new THREE.BufferAttribute(pp, 3)); G.setAttribute('color', new THREE.BufferAttribute(pc, 3));
@@ -61,11 +61,13 @@ const Pouso = (() => {
   function descer(S) {
     const { dt, P } = S, cen = centro(S); f.copy(S.nose).addScaledVector(u, -S.nose.dot(u)); if (f.lengthSq() < 1e-4) f.set(0, 1, 0).applyQuaternion(S.q).addScaledVector(u, -a.set(0, 1, 0).applyQuaternion(S.q).dot(u)); f.normalize(); lado.crossVectors(f, u);
     if (S.boost && e.tM > .4) { mudar('subindo'); mostrar('pouso cancelado'); return; }
+    // base da missão por perto: vira para ela, segura a altura no caminho e desce em cima da plataforma
+    const bA = Missoes.alvoPouso(S.pos); let dB = 0, piB = 0; if (bA) { a.copy(bA).sub(S.pos); a.addScaledVector(u, -a.dot(u)); dB = a.length(); if (dB > 14) { a.multiplyScalar(1 / dB); if (a.dot(f) < -.8) a.addScaledVector(lado, .8).normalize(); f.lerp(a, .4).normalize(); lado.crossVectors(f, u); } piB = Math.max(0, (dB - 26) * .5); }
     // lugar ocupado (árvore, prédio, cidade): segura a altura e segue até achar um livre
-    if ((obstT -= dt) < 0) { obstT = .12; const p = S.altS < 140 && !ehAgua(P, d) ? Math.max(P.nome === 'Terra' && Planetas.cidade(d.x, d.y, d.z) > .1 ? 130 : 0, Paisagem.obstaculo(deslocado(S, 5 + S.altS * .5, 0, c), 9 + S.altS * .06, P.R) ? 24 : 0) : 0; obst = p; }
-    const segura = obst && S.altS < obst + 15 && e.procura < 25; e.procura = segura ? e.procura + dt : Math.max(0, e.procura - dt * .2); if (segura && tempo - aviso > 6 && obst > 30) { aviso = tempo; mostrar('procurando um lugar livre'); }
-    const vA = segura ? 36 : Utils.clamp(7 + S.altS * .5, 7, 95); S.speed += Utils.clamp(vA - S.speed, -42 * dt, 20 * dt);
-    const vs = segura ? Utils.clamp((S.altS - obst) * .8, -22, 12) : Utils.clamp(S.altS * .5, 1.1, 130); e.vs += (vs - e.vs) * Math.min(1, 2.6 * dt);
+    if (!bA && (obstT -= dt) < 0) { obstT = .12; const p = S.altS < 140 && !ehAgua(P, d) ? Math.max(P.nome === 'Terra' && Planetas.cidade(d.x, d.y, d.z) > .1 ? 130 : 0, Paisagem.obstaculo(deslocado(S, 5 + S.altS * .5, 0, c), 9 + S.altS * .06, P.R) ? 24 : 0) : 0; obst = p; }
+    if (bA) obst = 0; const segura = obst && S.altS < obst + 15 && e.procura < 25; e.procura = segura ? e.procura + dt : Math.max(0, e.procura - dt * .2); if (segura && tempo - aviso > 6 && obst > 30) { aviso = tempo; mostrar('procurando um lugar livre'); }
+    const vA = segura ? 36 : bA ? Utils.clamp(5 + dB * .22, 6, 110) : Utils.clamp(7 + S.altS * .5, 7, 95); S.speed += Utils.clamp(vA - S.speed, -42 * dt, 20 * dt);
+    const vs = bA && piB ? Utils.clamp((S.altS - piB) * .7, -26, 130) : segura ? Utils.clamp((S.altS - obst) * .8, -22, 12) : Utils.clamp(S.altS * .5, 1.1, 130); e.vs += (vs - e.vs) * Math.min(1, 2.6 * dt);
     S.pos.addScaledVector(f, S.speed * dt).addScaledVector(u, -e.vs * dt).addScaledVector(P.v, dt);
     nivela(S, u, segura ? .03 : S.altS < 20 ? .07 : -.05, Math.min(1, 2.4 * dt));
     d.copy(S.pos).sub(cen); const r = d.length(); d.multiplyScalar(1 / r); e.agua = ehAgua(P, d); const h = r - S.superf(P, d) - (e.agua ? H_BOIA : H_RODA);

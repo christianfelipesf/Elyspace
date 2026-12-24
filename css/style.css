@@ -311,3 +311,25 @@ body.pausado #menu :is(.mEsq,#mPe){visibility:hidden}#pausa .pbtn+.pseg{margin-t
 @media (pointer:coarse) and (max-height:480px){#rank{top:calc(env(safe-area-inset-top,0px) + 80px)!important}#feed{bottom:calc(env(safe-area-inset-bottom,0px) + 118px)!important}}
 @media (pointer:coarse){#feed{font-size:10px!important}#pips>div:last-child{width:92px!important}}
 @media (pointer:coarse) and (max-height:480px){#alerta{top:calc(env(safe-area-inset-top,0px) + 86px)}#fen{top:calc(env(safe-area-inset-top,0px) + 116px)}}
+
+/* ---------- MISSÕES: linha do painel, tela da missão, faixas de cinema e carregamento do Ultra ---------- */
+#missao{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 46px);transform:translateX(-50%);z-index:3;pointer-events:none;text-align:center;max-width:min(420px,60vw);color:#fff;font:500 13px/1.35 system-ui,sans-serif;text-shadow:0 0 4px #000,0 1px 2px #000}
+#missao b{display:block;color:#ffc64a;font-size:14px;font-variant-numeric:tabular-nums}#missao span:empty{display:none}#missao[hidden]{display:none}
+body.clean #missao{display:none}body.fp #missao{top:calc(env(safe-area-inset-top,0px) + 12px)}
+.rmk.missao{--c:#ffc64a!important}.rmk.missao i{border-width:2px}.rmk.missao b{border-color:#ffc64a}
+.mapaM{display:block;width:100%;max-width:520px;margin:4px auto 14px;aspect-ratio:640/270}.mapaM[hidden]{display:none}
+#pausa.t-missao #tTit{color:#ffc64a}#tMisN{margin:0;color:#a9bccf;font-size:14px}#tMisT{margin:2px 0 10px;font-size:30px;line-height:1.1}#tMisO{margin:0 0 6px;font-size:17px;line-height:1.4}#tMisD{margin:0 0 12px;color:#c4d3e2;font-size:14px;line-height:1.45}
+#tMisVai{width:100%;min-height:50px;border:0;border-radius:4px;background:#ffc64a;color:#1a1305;font:600 16px/1.2 system-ui,sans-serif;cursor:pointer}
+body.filme #cenaUI :is(.lbT,.lbB){height:7vh}
+body.filme :is(#hud,#rank,#feed,#pips,#radar,#ar,#quick,#radioBtns,#tempo){opacity:0!important;transition:opacity .6s}
+#carga{position:fixed;inset:0;z-index:40;display:flex;align-items:center;justify-content:center;padding:24px;background:#050919e6;color:#fff;text-align:center;font-family:system-ui,sans-serif}#carga[hidden]{display:none}
+#carga>div{width:min(420px,86vw)}#gT{margin:0 0 18px;font-size:19px;font-weight:600}#gP{margin:12px 0 0;color:#a9bccf;font-variant-numeric:tabular-nums}
+#gB{appearance:none;-webkit-appearance:none;display:block;width:100%;height:8px;border:0;border-radius:4px;background:#ffffff26;overflow:hidden}#gB::-webkit-progress-bar{background:#ffffff26}#gB::-webkit-progress-value{background:#44ddff;transition:width .2s}#gB::-moz-progress-bar{background:#44ddff}
+#gO{display:flex;gap:10px;justify-content:center;margin-top:18px}#gO[hidden]{display:none}#gO button{min-height:46px;padding:10px 18px;border:1px solid #ffffff2e;border-radius:4px;background:#ffffff10;color:#fff;font:500 15px/1.2 system-ui,sans-serif;cursor:pointer}
+body:has(#carga:not([hidden])) #pbrChip{display:none!important}
+@media (max-height:480px) and (orientation:landscape){#pausa [data-tela=missao]:not([hidden]){display:grid;grid-template-columns:1fr 1.15fr;column-gap:20px;align-items:center}[data-tela=missao] :is(#tMisN,#tMisT,#tMisO,#tMisD){grid-column:1}#tMapa{grid-column:2;grid-row:1/5;margin:0}#tMisVai{grid-column:1/3;min-height:44px;margin-top:6px}#tMisT{font-size:24px;margin-bottom:4px}#tMisO{font-size:15px}}
+@media (pointer:coarse){#missao{max-width:44vw;font-size:12px}}
+@media (pointer:coarse) and (orientation:portrait){#missao{top:calc(env(safe-area-inset-top,0px) + 262px);max-width:80vw}}
+@media (pointer:coarse) and (max-height:480px){#missao{top:calc(env(safe-area-inset-top,0px) + 142px)}}
+#tMisJ{margin:0 0 12px;padding:8px 12px;border-left:3px solid #ff8a5a;background:#ff8a5a1c;color:#ffd9c7;font-size:14px;line-height:1.4}#tMisJ[hidden]{display:none}@media (max-height:480px) and (orientation:landscape){#tMisJ{grid-column:1;padding:5px 10px;margin:0;font-size:13px}#tMapa{grid-row:1/6!important}}
+@media (pointer:coarse) and (orientation:portrait) and (max-width:900px){body.fp #missao{top:calc(env(safe-area-inset-top,0px) + 72px)}}

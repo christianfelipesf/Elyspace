@@ -7,7 +7,7 @@
    ============================================================ */
 const Pbr = (() => {
   const u = { uPa: { value: null }, uPn: { value: null }, uPbr: { value: 0 } };
-  if (!Cena.ultra || !Cena.ren.capabilities.isWebGL2) return { u, GLSL: '', passo() {}, info: () => 'desligado', C: {} };
+  if (!Cena.ultra || !Cena.ren.capabilities.isWebGL2) return { u, GLSL: '', passo() {}, falta: () => false, info: () => 'desligado', C: {} };
   const C = { GRAMA: 0, SECO: 1, ROCHA: 2, CASCALHO: 3, AREIA: 4, ONDAS: 5, NEVE: 6, ROCHA2: 7, MARTE: 8, QUEIMADO: 9, ASFALTO: 10, CALCADA: 11, CONCRETO: 12, CASCA: 13, BARRO: 14, SOLO: 15 }, NC = 16;
   // p: ponto (u) · w: peso de cada plano (triplanar) · dx,dy: derivadas de p. Acumula em gA (cor), gN (inclinação), gH (altura), gW (peso)
   const GLSL = `
@@ -21,7 +21,7 @@ if(w.y>.04){a=textureGrad(uPa,vec3(p.xz,l),dx.xz,dy.xz);n=textureGrad(uPn,vec3(p
 if(w.z>.04){a=textureGrad(uPa,vec3(p.xy,l),dx.xy,dy.xy);n=textureGrad(uPn,vec3(p.xy,l),dx.xy,dy.xy).rg*2.-1.;m=w.z*k;gA+=a.rgb*2.*m;gH+=a.a*m;gN+=vec3(n.x,-n.y,0.)*m;gW+=m;}}
 float brilhoPbr(vec3 N,vec3 V,vec3 L,float r){vec3 H=normalize(L+V);float a=r*r,a2=a*a,nh=max(dot(N,H),0.),d=nh*nh*(a2-1.)+1.;return min(a2/(3.14*d*d)*.25*(.04+.96*pow(1.-max(dot(H,V),0.),5.)),1.5);}
 `;
-  const { ren } = Cena, gl = ren.getContext(), L = Cena.coarse ? 512 : 1024, st = ren.state, chegou = []; let tA = null, tN = null, n = 0, fim = false, erro = '', comecou = false;
+  const { ren } = Cena, gl = ren.getContext(), L = Cena.coarse ? 512 : 1024, st = ren.state, chegou = []; let tA = null, tN = null, n = 0, fim = false, erro = '', comecou = false, desistiu = false;
   const cria = (fmt, tex) => { const t = gl.createTexture(), T = gl.TEXTURE_2D_ARRAY; st.activeTexture(gl.TEXTURE0); st.bindTexture(T, t); gl.texStorage3D(T, Math.log2(L) + 1, fmt, L, L, NC);
     gl.texParameteri(T, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(T, gl.TEXTURE_MAG_FILTER, gl.LINEAR); gl.texParameteri(T, gl.TEXTURE_WRAP_S, gl.REPEAT); gl.texParameteri(T, gl.TEXTURE_WRAP_T, gl.REPEAT);
     const an = gl.getExtension('EXT_texture_filter_anisotropic'); if (an) gl.texParameterf(T, an.TEXTURE_MAX_ANISOTROPY_EXT, Math.min(8, ren.capabilities.getMaxAnisotropy()));
@@ -33,7 +33,7 @@ float brilhoPbr(vec3 N,vec3 V,vec3 L,float r){vec3 H=normalize(L+V);float a=r*r,
   const pct = () => Math.round(veio / NC * 100), falha = e => { erro = String(e); console.warn('texturas:', erro); aviso('Texturas não baixaram · tentar de novo', true); };
   function abrir() { comecou = true; t0 = performance.now(); try {
     if (typeof OffscreenCanvas === 'undefined') throw Error('sem OffscreenCanvas');
-    const w = new Worker('js/pbr-worker.js?v=222'); w.onmessage = ({ data: d }) => { if (d.erro) { w.terminate(); falha(d.erro); } else if (d.fim) { w.terminate(); if (chip) { aviso('Texturas prontas'); setTimeout(() => { chip.remove(); chip = null; }, 1800); } } else { chegou.push(d); veio++; if (chip || performance.now() - t0 > 800) aviso('Baixando texturas · ' + pct() + '%'); } }; w.onerror = e => falha('worker ' + (e.message || ''));
+    const w = new Worker('js/pbr-worker.js?v=223'); w.onmessage = ({ data: d }) => { if (d.erro) { w.terminate(); falha(d.erro); } else if (d.fim) { w.terminate(); if (chip) { aviso('Texturas prontas'); setTimeout(() => { if (chip) chip.remove(); chip = null; }, 1800); } } else { chegou.push(d); veio++; if (chip || performance.now() - t0 > 800) aviso('Baixando texturas · ' + pct() + '%'); } }; w.onerror = e => falha('worker ' + (e.message || ''));
     w.postMessage({ n: NC, de: veio, lado: L, base: new URL('img/pbr/', location.href).href });
   } catch (e) { erro = String(e); } } // navegador sem suporte: fica o visual simples, sem aviso
   // uma camada por quadro para a placa; no fim, os níveis menores (mipmaps) e a entrada suave
@@ -51,5 +51,6 @@ float brilhoPbr(vec3 N,vec3 V,vec3 L,float r){vec3 H=normalize(L+V);float a=r*r,
   }
   // teste do aparelho: compara com e sem
   function testar() { const v = u.uPbr.value; if (!v) return null; const a = fim; fim = false; n = NC - 1; u.uPbr.value = 0; return () => { fim = a; n = NC; u.uPbr.value = v; }; }
-  return { u, GLSL, C, passo, testar, info: () => erro || (fim ? 'ok' : n + '/' + NC) };
+  // tela de carregamento: falta() enquanto não estiver tudo na placa; erro() quando não deu
+  return { u, GLSL, C, passo, testar, falta: () => !fim && !desistiu, pct: () => fim ? 100 : Math.min(99, Math.round((veio + n) / NC / 2 * 100)), erro: () => erro, desistir() { desistiu = true; }, tentar() { erro = ''; if (comecou) abrir(); }, pronta() { u.uPbr.value = 1; if (chip) { chip.remove(); chip = null; } }, info: () => erro || (fim ? 'ok' : n + '/' + NC) };
 })();

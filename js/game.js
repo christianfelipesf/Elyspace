@@ -21,7 +21,7 @@ const Jogo = (() => {
   for (const c of corpos) c.sky = new THREE.Color(c === terra ? 0x9ad0f0 : (c.atmoCor || 0x88aadd)).lerp(new THREE.Color(0xffffff), c === terra ? 0 : .25);
   for (const c of corpos) c.refl = new THREE.Color(c === terra ? 0x5c9be0 : c.atmoCor && c.rho0 > 0 ? c.atmoCor : 0x9a9a9a); // cor que o mundo reflete na nave por baixo
   Aneis.corpos = corpos; Aneis.solo = (c, d) => superf(c, d);
-  const superf = (c, d) => Fundo.em === c ? Fundo.leito(c, d) : c === terra ? c.R + Planetas.alturaMalha(d.x, d.y, d.z) * (c.K || 1) : c.mesh.userData && c.mesh.userData.rel ? c.R + Planetas.alturaDe(c.mesh.userData.rel, d.x, d.y, d.z) * (c.K || 1) : c.R; // d = direção unitária
+  const superf = (c, d) => Missoes.piso(c, d, chaoDe(c, d)), chaoDe = (c, d) => Fundo.em === c ? Fundo.leito(c, d) : c === terra ? c.R + Planetas.alturaMalha(d.x, d.y, d.z) * (c.K || 1) : c.mesh.userData && c.mesh.userData.rel ? c.R + Planetas.alturaDe(c.mesh.userData.rel, d.x, d.y, d.z) * (c.K || 1) : c.R; // d = direção unitária
   // PONTO DE PARTIDA: a cabeceira do aeroporto com a melhor luz agora (Sol alto e de lado), com o rumo da pista
   const spawnDir = V(1, 0, 0), spawnRumo = V(0, 0, -1);
   function escolherSpawn() { const p = Pista.escolher(tmp.copy(Espaco.solPos).sub(CE).normalize()); Pista.ponto(p, -186, spawnDir); spawnRumo.fromArray(p.h); }
@@ -275,6 +275,7 @@ const Jogo = (() => {
   const vibra = ms => { if (cfg.vibra) Controle.vibrar(ms); if (Cena.coarse && cfg.vibra && navigator.vibrate) try { navigator.vibrate(ms); } catch (_) {} };
   const pc = v => Math.round(v * 100) + '%', volumes = () => { AudioFX.volume(cfg.vol, cfg.volR); Musica.volume(cfg.volM, cfg.vol, cfg.mudo); };
   for (const [id, k] of [['cVol', 'vol'], ['cVolM', 'volM'], ['cVolR', 'volR'], ['cSens', 'sens']]) { $(id).value = cfg[k]; $(id + 'V').textContent = pc(cfg[k]); $(id).oninput = e => { cfg[k] = +e.target.value; $(id + 'V').textContent = pc(cfg[k]); if (k !== 'sens') volumes(); }; $(id).onchange = () => salvarCfg(); }
+  Missoes.ligada(!cfg.semMissao); $('cMis').checked = !cfg.semMissao; $('cMis').onchange = e => { cfg.semMissao = !e.target.checked; Missoes.ligada(e.target.checked); salvarCfg(); };
   $('cInv').checked = cfg.inv; $('cInv').onchange = e => { cfg.inv = e.target.checked; salvarCfg(); };
   function aplicarCfg() {
     AudioFX.mutar(cfg.mudo); volumes(); Feedback.modo(true); // efeitos visuais sempre, com ou sem som
@@ -306,12 +307,12 @@ const Jogo = (() => {
     if (!started || pausadoMenu || Intro.fase() !== 'pronto') return;
     pausadoMenu = true; tPausa = performance.now(); keys = {}; down = false; mouseR = 0; tb = 0;
     sairLock = true; try { document.exitPointerLock(); } catch (_) {}
-    AudioFX.pausar(true); guardarPartida(); painel(false);
+    AudioFX.pausar(true); Musica.pausar(true); guardarPartida(); painel(false);
   }
   function fecharPausa() {
     if (!pausadoMenu) { Telas.fechar(); return; }
     pausadoMenu = false; Telas.fechar(); keys = {};
-    AudioFX.pausar(false); travarMouse();
+    AudioFX.pausar(false); Musica.pausar(false); travarMouse();
   }
   document.addEventListener('pointerlockchange', () => {
     if (document.pointerLockElement) { if (pausadoMenu) { sairLock = true; try { document.exitPointerLock(); } catch (_) {} } return; } // menu aberto: o cursor tem de ficar solto
@@ -409,7 +410,7 @@ const Jogo = (() => {
   function guardarPartida() { const p = travaSalvar || Debug.testando ? null : partidaAgora(); if (p) Menu.salvar(p); }
   function partidaAgora() {
     if (!started || cena) return null; const E = Fenomenos.estado.uni && Fenomenos.estado.casa, P = E ? E.P : Pprev || terra, c = P.mesh.position; // noutro universo guarda o lugar de casa por onde entrou
-    return { fim: fimVisto, esc: Config.escMundo, corpo: P.nome, r: E ? E.r.toArray() : [pos.x - c.x, pos.y - c.y, pos.z - c.z], q: q.toArray(), speed: Math.min(speed, Config.velMax), count, timer: Math.max(15, timer), combo, chao: !E && Pouso.solo, agua: !E && Pouso.e.agua, vis: [...visitados], mapa: Mapa.guardar(), armas: Armas.guardar(), mundos: Armas.guardarNovos(), suj: Casco.guardar(), rot: P.nome };
+    return { fim: fimVisto, esc: Config.escMundo, corpo: P.nome, r: E ? E.r.toArray() : [pos.x - c.x, pos.y - c.y, pos.z - c.z], q: q.toArray(), speed: Math.min(speed, Config.velMax), count, timer: Math.max(15, timer), combo, chao: !E && Pouso.solo, agua: !E && Pouso.e.agua, vis: [...visitados], mapa: Mapa.guardar(), missoes: Missoes.guardar(), armas: Armas.guardar(), mundos: Armas.guardarNovos(), suj: Casco.guardar(), rot: P.nome };
   }
   setInterval(() => { if (!pausadoMenu && !document.hidden) guardarPartida(); }, 6000); addEventListener('pagehide', guardarPartida);
   let ancora = null;
@@ -419,15 +420,17 @@ const Jogo = (() => {
     const P = corpos.find(c => c.nome === p.corpo && c.ativo !== false); if (!P && !(p.armas && p.armas.length)) return false;
     if (P) { Planetas.garantir(P.mesh);
         pos.fromArray(p.r); if ((p.esc || 1) !== Config.escMundo) { const l = pos.length(); pos.setLength(l + P.R * (1 - (p.esc || 1) / Config.escMundo)); } pos.add(P.mesh.position); /* partida da escala antiga: mesma altura no mundo maior */ q.fromArray(p.q).normalize(); nose.set(0, 0, -1).applyQuaternion(q); radial.copy(pos).sub(P.mesh.position).normalize(); }
-    count = p.count | 0; timer = +p.timer || 30; combo = p.combo | 0; $('n').textContent = count; Aneis.nivel = Math.floor(count / 10); Aneis.fac = Math.max(.5, 1 - Aneis.nivel * .06); for (const n of p.vis || []) visitados.add(n); Mapa.carregar(p.mapa, p.vis);
+    Missoes.carregar(p.missoes); count = p.count | 0; timer = +p.timer || 30; combo = p.combo | 0; $('n').textContent = count; dificuldade(); for (const n of p.vis || []) visitados.add(n); Mapa.carregar(p.mapa, p.vis);
     if (!P) { nascerNoEspaco(); return true; } // o mundo onde a nave estava foi destruído
     const mi = superf(P, radial); if (p.chao) { speed = 0; Pouso.assentar(p.agua); } else { Pouso.sair(); Pouso.e.trem = Pouso.e.boia = 0; speed = Math.max(40, +p.speed || 40); if (pos.distanceTo(P.mesh.position) < mi + 50) pos.copy(P.mesh.position).addScaledVector(radial, mi + 50); }
     vel.copy(nose).multiplyScalar(speed); prev.copy(pos); Pprev = null; camQ.copy(q); fpInit = false; trilhaReset(); Aneis.reiniciar(pos, nose); ancora = P === terra ? null : { P, r: pos.clone().sub(P.mesh.position) }; return true;
   }
   const iniciar = salva => {
-    if (started || pausadoMenu || Intro.fase() !== 'titulo') return;
-    if (!(salva && carregarPartida(salva))) respawn();
-    AudioFX.destravar(); manterTela(); travarMouse();
+    if (started || pausadoMenu || Intro.fase() !== 'titulo' || Telas.carregando) return;
+    AudioFX.destravar(); manterTela();
+    if (Pbr.falta()) { Telas.carregar(() => iniciar(salva)); return; } // Ultra: só abre com as texturas no lugar
+    if (!(salva && carregarPartida(salva))) { Missoes.recomecar(); respawn(); } dificuldade();
+    travarMouse();
     Menu.fechar(); Telas.fechar();
     Intro.iniciar(() => {
       const assumir = () => { // assume a nave e a resolução no MESMO quadro em que a intro termina: nada some, nada é recriado
@@ -436,7 +439,7 @@ const Jogo = (() => {
       };
       prev.copy(pos); Pprev = null; trilhaReset();
       camQ.copy(q); fpInit = false; started = true;
-      const vt = Vigia.volta(); if (vt && Date.now() - vt.t < 600000) { count = vt.count | 0; timer = +vt.timer || 30; combo = vt.combo | 0; $('n').textContent = count; Aneis.nivel = Math.floor(count / 10); Aneis.fac = Math.max(.5, 1 - Aneis.nivel * .06); } // o gráfico mudou no meio da partida: continua com os mesmos anéis
+      const vt = Vigia.volta(); if (vt && Date.now() - vt.t < 600000) { count = vt.count | 0; timer = +vt.timer || 30; combo = vt.combo | 0; $('n').textContent = count; dificuldade(); } // o gráfico mudou no meio da partida: continua com os mesmos anéis
       assumir();
       let visto = false; try { visto = !!localStorage.getItem('ely_dica'); localStorage.setItem('ely_dica', '1'); } catch (_) {}
       if (!visto) { Boosts.mostrar(Cena.coarse ? 'arraste para guiar · ▲ foguete · ⤓ pousa' : 'mouse guia · ESPAÇO foguete · CTRL pousa'); setTimeout(() => Boosts.mostrar('atravesse os anéis para ganhar tempo'), 3200); }
@@ -447,7 +450,8 @@ const Jogo = (() => {
   const mapaCompleto = () => Mapa.faltam().every(perdido);
   const lugares = () => Mapa.total - Mapa.faltam().filter(perdido).length, feitosN = () => Mapa.total - Mapa.faltam().length;
   Telas.ligar({ jogando: () => started, partida: partidaAgora, fechar: fecharPausa, travar() { travaSalvar = true; },
-    objetivo: () => mapaCompleto() ? (fimVisto ? 'Mapa completo' : 'Mapa completo · volte à sede da ABSOCORP') : 'Mapa: ' + feitosN() + '/' + lugares() + ' lugares descobertos',
+    missao: () => Missoes.ordem(), temMissao: () => Missoes.on,
+    objetivo: () => Missoes.on ? 'Missão ' + (Missoes.i + 1) + '/' + Missoes.N + ' · ' + Missoes.ordem().ordem : mapaCompleto() ? (fimVisto ? 'Mapa completo' : 'Mapa completo · volte à sede da ABSOCORP') : 'Mapa: ' + feitosN() + '/' + lugares() + ' lugares descobertos',
     config() { $('cDbg').checked = Debug.on; $('cClean').checked = cleanMode; grafInfo(); resInfo(); raiosInfo(); camInfo(); },
     carregar(p) { if (!started) { iniciar(p); return; } travaSalvar = true; try { localStorage.setItem('elyPartida', JSON.stringify(p)); sessionStorage.setItem('elyCarregar', '1'); } catch (_) {} location.reload(); } }); // os mundos são montados no início: trocar de partida recarrega
   function verFinal() { // com o mapa completo, a sede encerra a coleta
@@ -455,10 +459,18 @@ const Jogo = (() => {
     fimVisto = true; pausadoMenu = true; keys = {}; down = false; tb = 0; sairLock = true; try { document.exitPointerLock(); } catch (_) {} AudioFX.pausar(true); Conquistas.marcar('fim');
     Telas.final(4418 + n, lugares(), novo => { if (novo) { Mapa.carregar({ f: [] }); visitados.clear(); mapAviso.clear(); fimVisto = false; } pausadoMenu = false; AudioFX.pausar(false); travarMouse(); guardarPartida(); });
   }
+  // campanha: a tela da missão abre no chão da base (e no começo); o fim é atravessar o horizonte do Abismo
+  const mzS = { pos, nose, radial, cam, sol: V(), flash: k => { elFlash.style.opacity = k; }, vibra: x => vibra(x) };
+  Missoes.ligar({ terra, corpos, superf, vibra: x => vibra(x), guardar: () => guardarPartida(), manual() { desligarPiloto(); }, abrir() { if (pausadoMenu || !started) return; pausadoMenu = true; tPausa = performance.now(); keys = {}; down = false; mouseR = 0; tb = 0; sairLock = !!document.pointerLockElement; try { document.exitPointerLock(); } catch (_) {} AudioFX.pausar(true); Musica.pausar(true); guardarPartida(); Telas.abrir('missao'); } });
+  function finalAbismo() {
+    let n = 0; try { n = +localStorage.getItem('elyFim') || 0; localStorage.setItem('elyFim', n + 1); } catch (_) {} Missoes.fim(); try { localStorage.setItem('elyArsenal', '1'); } catch (_) {} respawn(); guardarPartida();
+    pausadoMenu = true; keys = {}; down = false; tb = 0; sairLock = true; try { document.exitPointerLock(); } catch (_) {} AudioFX.pausar(true);
+    Telas.final(4418 + n, 0, novo => { if (novo) { Mapa.carregar({ f: [] }); visitados.clear(); mapAviso.clear(); fimVisto = false; Missoes.recomecar(); Missoes.atrasar(2); } pausadoMenu = false; AudioFX.pausar(false); travarMouse(); guardarPartida(); }, 1);
+  }
   let avisoFim = false;
   setInterval(() => { // trilha, conquistas e final: de 2 em 2 s, fora do quadro
     if (!started || pausadoMenu || document.hidden || Debug.testando || Intro.ativa()) return; const P = Pprev || terra, uni = !!Fenomenos.estado.uni, tudo = mapaCompleto(), a = pos.distanceTo(P.mesh.position) - P.R;
-    Musica.cena(hiper ? 'dobra' : uni ? 'estranho' : alNivel === 2 ? 'perigo' : a > Math.max((P.atmoR || P.R) - P.R, P.R * .15) ? 'espaco' : 'mundo'); Musica.abaixar(cfg.fp && AudioFX.radioInfo().on ? .25 : 1);
+    Musica.cena(hiper ? 'dobra' : !uni && Missoes.trilha ? Missoes.trilha : uni ? 'estranho' : alNivel === 2 ? 'perigo' : a > Math.max((P.atmoR || P.R) - P.R, P.R * .15) ? (Date.now() / 180000 & 1 ? 'melancolia' : 'espaco') : 'mundo'); Musica.abaixar(cfg.fp && AudioFX.radioInfo().on ? .25 : 1);
     Conquistas.ver({ dt: 2, best, combo, hiper, uni, completo: tudo, mapa: Mapa.guardar().f, fp: cfg.fp, solo: Pouso.solo && !Pouso.e.agua, corpo: P.nome });
     if (tudo && !fimVisto) { if (!avisoFim) { avisoFim = true; setTimeout(() => Boosts.mostrar('mapa completo · volte à sede da ABSOCORP'), 3500); } verFinal(); }
   }, 2000);
@@ -616,17 +628,19 @@ const Jogo = (() => {
     count += n; if (count > best) { best = count; Detalhes.recorde(); $('rec').textContent = best; try { localStorage.setItem('elytraBest', best); } catch (_) {} }
     $('n').textContent = count; Boosts.mostrar(txt); AudioFX.nivel();
   }
+  // na campanha a dificuldade vem da missão; no voo livre, da pontuação
+  function dificuldade() { const m = Missoes.dificuldade(); Aneis.nivel = m ? m.nivel : Math.floor(count / 10); Aneis.fac = m ? m.fac : Math.max(.5, 1 - Aneis.nivel * .06); }
   function aoAtravessar(r, frac) {
-    const nivel0 = Math.floor(count / 10), tr = r.tier, pts = Math.round(Aneis.PTS[tr] * Boosts.usarX2() * Fenomenos.fx.aneis), antes = count, perfeito = frac < .12; // centro de verdade: raro
+    const nivel0 = Aneis.nivel, tr = r.tier, pts = Math.round(Aneis.PTS[tr] * Boosts.usarX2() * Fenomenos.fx.aneis), antes = count, perfeito = frac < .12; // centro de verdade: raro
     combo = comboT > 0 ? combo + 1 : 1; comboT = 5; if (autoPilot) autoPegos++;
     timer = Math.min(40, timer + Math.max(2.5, 6 - nivel0 * .35) * (1 + .3 * tr) + (perfeito ? 1.5 : 0) + Manhas.salva(timer) + Manhas.acertou(perfeito, frac)); // anel difícil dá mais tempo; no centro, mais ainda
     count += pts + (combo % 5 === 0 ? 1 : 0) + (perfeito ? 1 : 0);
     vibra(perfeito ? 35 : 18); Feedback.acerto(Aneis.CSS[r.ci], pts + (perfeito ? 1 : 0), perfeito, combo);
     if (perfeito) Boosts.mostrar('PERFEITO · +' + (pts + 1)); else if (combo % 10 === 0) Boosts.mostrar('combo ×' + combo); // banner só no raro
-    Aneis.nivel = Math.floor(count / 10); Aneis.fac = Math.max(.5, 1 - Aneis.nivel * .06);
+    dificuldade();
     speed = Math.min(speed + 14, Boosts.tem('nitro') ? Config.velMaxEspaco : Config.velMax);
     for (let k = 0; k < 2; k++) { tmp.set(Math.random() - .5, Math.random() - .5, Math.random() - .5).multiplyScalar(60).add(r.p); Faiscas.estouro(tmp, 16, Math.random(), 22); }
-    AudioFX.anel(combo);
+    AudioFX.anel(combo); Missoes.anel(frac);
     if (Math.floor(count / 10) > Math.floor(antes / 10)) { AudioFX.nivel(); Boosts.mostrar('nível ' + (1 + Math.floor(count / 10))); }
     if (Math.floor(count / Config.aneisParaBoost) > Math.floor(antes / Config.aneisParaBoost)) { Boosts.sortear(); Feedback.boost(); Faiscas.estouro(r.p, 40, Math.random(), 30); }
     if (count > best) { best = count; Detalhes.recorde(); $('rec').textContent = best; try { localStorage.setItem('elytraBest', best); } catch (_) {} }
@@ -639,14 +653,16 @@ const Jogo = (() => {
   function errou(txt, custo, r) {
     if (custo) timer -= custo;
     combo = Manhas.errou(combo, !custo); comboT = combo ? 6 : 0; atrasT = 0; Boosts.mostrar(txt); AudioFX.bate(); vibra(custo ? [40, 30, 40] : 25);
-    Feedback.erro(custo);
+    Feedback.erro(custo); Missoes.errou();
     if (r) Faiscas.estouro(r.p, 14, .0, 14);
     Aneis.recuperar(pos, nose, vel, speed);
   }
   let fimP = null; // o recomeço espera o começo do próximo quadro: no meio dele a nave ia para a Terra ainda presa ao chão do mundo anterior, e era jogada longe
   function fim(msg) {
     AudioFX.falha(); Feedback.impacto(1); Boosts.mostrar((msg || 'tempo esgotado') + ' · ' + count + ' anéis');
-    Manhas.zerar(); count = 0; $('n').textContent = 0; timer = 30; combo = 0; Aneis.nivel = 0; Aneis.fac = 1;
+    Manhas.zerar(); count = 0; $('n').textContent = 0; timer = 30; combo = 0; dificuldade();
+    const mf = Missoes.falhou(!!msg); if (mf === 2) { const o = Profundo.porNome.Abismo; tmp.copy(pos).sub(o.pos).normalize(); pos.copy(o.pos).addScaledVector(tmp, o.Rh * 12); prev.copy(pos); vG.set(0, 0, 0); hiper = false; speed = 60; Pprev = null; trilhaReset(); olhar(tmp.negate().addScaledVector(Ya, .3).normalize(), Ya, q); camQ.copy(q); lookQ.copy(q); fpInit = false; nose.set(0, 0, -1).applyQuaternion(q); vel.copy(nose).multiplyScalar(speed); }
+    if (mf) { Aneis.reiniciar(pos, vel); return; } // na campanha ninguém volta para o começo: perde metade dos anéis da missão
     if (!msg && Pprev && Pprev.sol) { Aneis.reiniciar(pos, vel); return; } // no Sol o tempo voa e a viagem é longa: perde os pontos, mas continua lá
     respawn();
   }
@@ -660,6 +676,7 @@ const Jogo = (() => {
   const AUTO_META = 60, AUTO_META_SOL = 48, AUTO_MAX = 900, AUTO_TEMPO_SAIDA = 32, AUTO_TEMPO_MIN = 9;
   // PRÓXIMO DESTINO: perto ganha, mundo ainda não visitado ganha muito (dá +8 s e pontos), o Sol só de vez em quando.
   function proximoAlvo(aqui) {
+    if (Missoes.viajando) { const m = Missoes.destino(); if (m && m.pl !== aqui) { Cosmos.fixar(m); return m; } }
     let melhor = null, mk = 1e300;
     for (const d of Cosmos.destinos) {
       if (!d.pl || d.pl === aqui || d.pl.ativo === false) continue;
@@ -758,7 +775,7 @@ const Jogo = (() => {
   const css = c => '#' + new THREE.Color(c).getHexString();
   for (const c of corpos) {
     if (c === terra) novoItem({ corpo: c, nome: 'Terra', icone: '◉', cor: '#7fd0ff', cls: 'mundo', desc: 'casa' });
-    else if (c.sol) novoItem({ corpo: c, nome: 'Sol', icone: '☀', cor: '#ffc24a', cls: 'mundo sol', desc: 'difícil' });
+    else if (c.sol) novoItem({ corpo: c, nome: 'Sol', icone: '☀', cor: '#ffc24a', cls: 'mundo sol', desc: '' });
     else if (c.nome === 'Lua') novoItem({ corpo: c, nome: 'Lua', icone: '☾', cor: '#dfe6ee', cls: 'mundo' });
     else novoItem({ corpo: c, nome: c.nome, icone: ANOES[c.nome] ? '◌' : '●', cor: css(c.atmoCor || 0x88aadd).replace('#000000', '#9ab'), cls: 'mundo' + (ANOES[c.nome] ? ' anao' : ''), desc: ANOES[c.nome] ? 'planeta anão' : '' });
   }
@@ -772,6 +789,7 @@ const Jogo = (() => {
   for (const b of Bots.bots) novoItem({ bot: b, fixo: b.pos, nome: b.nome + ' · ' + b.corp, icone: '◆', cor: css(b.cor), cls: 'area nave' }); // naves das outras corporações
   for (const cm of Fenomenos.cometas) novoItem({ fixo: cm.p, nome: 'Cometa de gelo', icone: '☄', cor: '#9fe6ff', cls: 'area', perto: 900000 });
   novoItem({ casa: 1, tipoB: 1, fixo: V(), nome: 'CASA', icone: '⌂', cor: '#8fe6ff', cls: 'mundo' }); novoItem({ tipoB: 2, fixo: V(), nome: 'Buraco de minhoca', icone: '◎', cor: '#c9a8ff', cls: 'area' });
+  novoItem({ missao: 1, fixo: Missoes.base.p, nome: 'Área da missão', icone: '⌂', cor: '#ffc64a', cls: 'mundo' });
   let uniR = null, rkF = false; const rL = V(), rA = V();
   const rF = V(), tmpFw = V();
   let radarQ = 0;
@@ -780,7 +798,7 @@ const Jogo = (() => {
     const noEspaco = started && !Intro.ativa() && (livre || hiper || alt > P.R * .6);
     radarEl.style.display = noEspaco ? '' : 'none';
     if (!noEspaco) return false;
-    if (Mapa.semSinal) { radarEl.style.display = 'none'; return true; } // mundo não mapeado: aqui o radar não funciona
+    if (Mapa.semSinal || Missoes.fx.cego) { radarEl.style.display = 'none'; return true; } // mundo não mapeado: aqui o radar não funciona
     const W = innerWidth, H = innerHeight, peq = W < 640 || H < 480, ocupados = [];
     radarEl.classList.toggle('peq', peq);
     const uni = Fenomenos.estado.uni, wh = Fenomenos.estado.wh; if (uni !== uniR) { uniR = uni; for (const it of radarItens) { it.oculto = undefined; it.nmA = null; it.nmT = 0; } } // outro universo: outros nomes, tudo cinza menos a porta de casa
@@ -797,7 +815,7 @@ const Jogo = (() => {
     let nBorda = 0, nNaves = 0;
     for (const it of radarItens) {
       let mostra = true; if (it.tipoB && (!wh || (wh.tipo === 'volta') !== !!it.casa)) mostra = false; if (uni && !it.tipoB && !it.corpo && !it.sis) mostra = false;
-      if (it.corpo && it.corpo === P && alt < P.R * 2.5) mostra = false; // já está nele
+      if (it.missao && !Missoes.baseVista) mostra = false; if (it.corpo && it.corpo === P && alt < P.R * 2.5) mostra = false; // já está nele
       if (it.corpo && it.corpo.ativo === false) mostra = false; // planeta de outro sistema: invisível daqui
       if (it.sis && it.d < it.sis.rEst * 3) mostra = false; // já está na estrela
       if (it.bot && (it.bot.labOn || it.d > 400000 || ++nNaves > (peq ? 2 : 4))) mostra = false; // só as mais próximas; quem já tem etiqueta na tela não repete
@@ -807,7 +825,7 @@ const Jogo = (() => {
       if (!mostra) { if (it.on) { it.el.style.display = 'none'; it.on = false; } continue; }
       Relat.aberrar(tmp.copy(it.p), cam.position); rF.copy(tmp).sub(cam.position); const atras = rF.dot(tmpFw.set(0, 0, -1).applyQuaternion(cam.quaternion)) < 0; tmp.project(cam); let mx = tmp.x, my = tmp.y; // 'atrás' pelo produto escalar: objetos além do alcance da câmera (z > 1) continuam na frente; posição aparente (aberração abaixo da luz)
       if (atras) { mx = -mx; my = -my; }
-      const mirado = it.corpo && it.corpo === miraC, alvo = it.casa || alvoFixo && it.corpo && alvoFixo.pl === it.corpo;
+      const mirado = it.corpo && it.corpo === miraC, daMissao = it.missao || it.corpo && it.corpo === Missoes.corpo || it.fixo && it.fixo === Missoes.ponto, alvo = it.casa || daMissao || alvoFixo && it.corpo && alvoFixo.pl === it.corpo;
       const vis = !atras && Math.abs(mx) < .96 && Math.abs(my) < .94;
       if (!vis && it.bot) { if (it.on) { it.el.style.display = 'none'; it.on = false; } continue; }
       if (!vis && !mirado && !alvo && !it.tipoB && nBorda >= (peq ? 3 : 5)) { if (it.on) { it.el.style.display = 'none'; it.on = false; } continue; } // na borda só os mais próximos
@@ -819,10 +837,10 @@ const Jogo = (() => {
       // rótulo só se não colar em outro (o mais perto fica com o nome; o resto vira só o ícone)
       let livreTxt = true; for (const o of ocupados) if (Math.abs(o[0] - sx) < 70 && Math.abs(o[1] - sy) < 16) { livreTxt = false; break; }
       if (livreTxt || mirado || alvo) ocupados.push([sx, sy]);
-      const cls = 'rmk ' + (it.cls || '') + (vis ? '' : ' borda') + (mirado ? ' mirado' : '') + (alvo ? ' alvo' : '') + (livreTxt || mirado || alvo ? '' : ' mudo') + (esq ? ' esq' : '');
+      const cls = 'rmk ' + (it.cls || '') + (vis ? '' : ' borda') + (mirado ? ' mirado' : '') + (alvo ? ' alvo' : '') + (daMissao ? ' missao' : '') + (livreTxt || mirado || alvo ? '' : ' mudo') + (esq ? ' esq' : '');
       if (cls !== it.clsA) { it.el.className = cls; it.clsA = cls; }
-      if (it.oculto !== false && (!it.nmT || agora > it.nmT)) { it.nmT = agora + .5; const oc = !Mapa.conhecido(it.nome); if (oc !== it.oculto) { it.oculto = oc; it.el.style.setProperty('--c', oc ? CINZA : it.cor); } const nm = it.nome; if (nm !== it.nmA) it.nm.textContent = it.nmA = nm; it.txt = ''; } // não mapeado: cinza
-      if (it.txt === '' || (radarQ & 7) === 0 || mirado !== it.mirA) { const txt = (mirado ? 'MIRADO · ' : '') + fmtKm(it.d) + (mirado || alvo && !it.casa ? ' · luz/rádio ' + fmtLuz(it.d) : '') + (it.desc && (mirado || alvo) && !it.oculto ? ' · ' + it.desc : '');
+      if (it.oculto !== false && (!it.nmT || agora > it.nmT)) { it.nmT = agora + .5; const oc = !it.missao && !Mapa.conhecido(it.nome); if (oc !== it.oculto) { it.oculto = oc; it.el.style.setProperty('--c', oc ? CINZA : it.cor); } const nm = it.nome; if (nm !== it.nmA) it.nm.textContent = it.nmA = nm; it.txt = ''; } // não mapeado: cinza
+      if (it.txt === '' || (radarQ & 7) === 0 || mirado !== it.mirA) { const txt = (mirado ? 'MIRADO · ' : daMissao && !it.missao ? 'MISSÃO · ' : '') + fmtKm(it.d) + (mirado || alvo && !it.casa ? ' · luz/rádio ' + fmtLuz(it.d) : '') + (it.desc && (mirado || alvo) && !it.oculto ? ' · ' + it.desc : '');
       if (txt !== it.txt) { it.ds.textContent = txt; it.txt = txt; } }
       it.mirA = mirado;
       it.el.style.transform = 'translate(' + sx.toFixed(1) + 'px,' + sy.toFixed(1) + 'px)' + (esq ? ' translateX(calc(-100% + 18px))' : '');
@@ -894,7 +912,7 @@ const Jogo = (() => {
         sub: fora ? 'só há portal para casa' : hiper ? 'para a dobra e salta' : 'salto às cegas', acao: () => { const s = sortearDestino(); if (s) { Boosts.mostrar('✦ salto às cegas · ' + s.nome); portal(s); } } },
       { nome: 'ESTAÇÃO', icone: '✚', destino: 'Estação espacial', cor: '#e8f4ff', ok: !fora && Cosmos.estacaoViva && longe(est, 6000), dica,
         sub: fora ? 'só há portal para casa' : !Cosmos.estacaoViva ? 'destruída' : longe(est, 6000) ? freia + 'Estação espacial' : 'você já está aqui', acao: () => portal(est) },
-      { nome: 'ARMAS', icone: '✺', destino: '', cor: '#ff8a4a', ok: true, dica, sub: Cena.coarse || Controle.ativo ? 'destruir' : 'tecla 3', acao: abrirArmas },
+      { nome: 'ARMAS', icone: '✺', destino: '', cor: '#ff8a4a', ok: armasOk(), trava: !armasOk(), dica, sub: !armasOk() ? 'termine a campanha' : Cena.coarse || Controle.ativo ? 'destruir' : 'tecla 3', acao: abrirArmas },
       sedeOn ? { nome: 'PINTURA', icone: '◐', destino: '', cor: '#b98cff', ok: true, dica, sub: 'cor e material', acao: irPintar } : null]);
     AudioFX.tick && AudioFX.tick();
   }
@@ -907,7 +925,10 @@ const Jogo = (() => {
     q.slerp(qd, k); nose.set(0, 0, -1).applyQuaternion(q).normalize(); if (olharLivre) lookQ.slerp(qd, k);
   }
   let avisoTun = false, rodaArmas = false, keys3 = false; const elArmas = $('barmas');
+  // as armas são o prêmio do fim da campanha: antes dela, destruir um mundo quebraria a linha das missões
+  const armasOk = () => { if (Missoes.st.zerou) return true; try { return !!cfg.semMissao && !!localStorage.getItem('elyArsenal'); } catch (_) { return false; } };
   function abrirArmas() {
+    if (!armasOk()) { if (started) Boosts.mostrar('armas · termine a campanha'); return; }
     if (!started || cena || freio || pausadoMenu || Intro.ativa()) return;
     const fora = !!Fenomenos.estado.uni; // noutro universo nada dispara: os corpos são os mesmos, e o estrago apareceria no universo do jogador
     const r = !fora && !hiper && !Pouso.noChao && !Fundo.em && Armas.mirar(pos, dirMira()), nome = r ? r.nome : '', off = fora ? 'só no seu universo' : hiper ? 'saia da dobra' : Fundo.em ? 'saia daqui primeiro' : Pouso.noChao ? 'decole primeiro' : 'chegue perto de um corpo';
@@ -923,7 +944,7 @@ const Jogo = (() => {
   }
   function atirar(r, modo) {
     if (!started || cena || hiper || Fenomenos.estado.uni || !Armas.disparar(r, modo, pos)) return;
-    tiroR = r; tiroT = 2.6; curvaOn = false; desligarPiloto(); vibra(modo ? 30 : [20, 20, 60]); Feedback.impacto(.15);
+    tiroR = r; tiroT = 2.6; curvaOn = false; desligarPiloto(); vibra(modo ? 30 : [20, 20, 60]); Feedback.impacto(.15); Povo.alertar(45);
     if (r.tipo === 'terra') terra.morre = true; else if (r.corpo) r.corpo.morre = true;
   }
   const tirar = (l, f) => { for (let i = l.length - 1; i >= 0; i--) if (f(l[i])) l.splice(i, 1); };
@@ -1156,7 +1177,7 @@ const Jogo = (() => {
     if (freio && dt > 0) freioPasso(dt);
     if (cena && dt > 0) cenaPasso(dt); // cena do portal: dirige a nave (direção e velocidade); a física normal a move
     prev.copy(pos); yawAcc = 0; pitchAcc = 0; const qAntes = qAP.copy(q); orbS.qIni.copy(q);
-    const kf = (travado ? .45 : 1) * (miraT > 0 ? .35 : 1) * (hiper && speed > Config.cLuz ? .6 : 1); // acima da luz a nave mal "conversa" com a parede da bolha: só curvas suaves // em hipervelocidade a mira fica mais mansa; ao travar num planeta, mais ainda
+    const kf = Missoes.fx.leme * (travado ? .45 : 1) * (miraT > 0 ? .35 : 1) * (hiper && speed > Config.cLuz ? .6 : 1); // acima da luz a nave mal "conversa" com a parede da bolha: só curvas suaves // em hipervelocidade a mira fica mais mansa; ao travar num planeta, mais ainda
     nose.set(0, 0, -1).applyQuaternion(q);
     if (autoPilot && started && !Pouso.noChao) {
       const Pa = Pprev || terra;
@@ -1166,7 +1187,7 @@ const Jogo = (() => {
         // parte quando bate a meta E o relógio está cheio; só desiste se ficar MUITO tempo na zona sem conseguir,
         // ou se o mundo não tiver zona alcançável
         const longe = !zonaOn && alt > zonaDe(Pa) * 1.7; // ligado no espaço aberto: não fica vagando, parte já para o destino
-        const cumpriu = autoPegos >= meta || autoTravelT > AUTO_MAX;
+        const cumpriu = autoPegos >= meta || autoTravelT > AUTO_MAX || (Missoes.viajando && Missoes.corpo !== Pa);
         if (cumpriu && timer < AUTO_TEMPO_SAIDA && zonaOn && !autoPouco) { autoPouco = true; Boosts.mostrar('piloto automático · meta batida · enchendo o relógio antes de partir'); }
         if (((cumpriu && (timer >= AUTO_TEMPO_SAIDA || !zonaOn)) || autoZonaT > 90 || longe) && autoTarget) {
           if (autoTarget.pl === Pa) autoTarget = proximoAlvo(Pa);
@@ -1225,13 +1246,13 @@ const Jogo = (() => {
       if (kD) pitch(1.2 * inv() * kf * dt);
     }
     const boostManual = !!(keys.Space || keys.ShiftLeft || keys.ShiftRight || mouseR || tb || (Controle.turbo && !freio)), turbo = Boosts.tem('turbo');
-    let boost = boostManual || turbo;
+    let boost = (boostManual || turbo) && !Missoes.fx.semTurbo;
     if (Pouso.noChao) autoBrakeT = 0;
     if (autoBrakeT > 0) {
       if (!autoPilot && !boostManual && !turbo && !hiper) speed += (Config.velBase - speed) * Math.min(1, 4 * dt);
       autoBrakeT = Math.max(0, autoBrakeT - dt);
     }
-    if (fimP) { const m = fimP; fimP = null; fim(m === '-' ? '' : m); }
+    if (fimP) { const m = fimP; fimP = null; if (m === '@abismo') finalAbismo(); else fim(m === '-' ? '' : m); }
     // mundo mais próximo: ar, céu, altitude, "para cima" local
     let P = vazio, pa = 1e18, pd = 1;
     for (const c of corpos) { const d = pos.distanceTo(c.mesh.position), al = d - c.R; altRs[c.nome] = Math.max(0, al) / Math.max(1, c.R); if (al < pa) { pa = al; P = c; pd = d; } }
@@ -1249,7 +1270,7 @@ const Jogo = (() => {
     radial.copy(pos).sub(P.mesh.position).multiplyScalar(1 / Math.max(1, pd));
     const rho = P.rho0 * Math.exp(-alt / P.H);
     if (Fundo.em && (hiper || cena || Fundo.em.morre || Pouso.noChao || pos.distanceTo(Fundo.em.mesh.position) > Fundo.em.R + 60)) Fundo.sair();
-    const livre = !Fundo.em && !Orbita.atracando && rho < .01 && alt > (escudo ? 500 : Math.max(700, Math.min(P.R * .25, 1800)));
+    const livre = !Fundo.em && !Orbita.atracando && !(Missoes.fx.zona && alt > 0 && !hiper && (!P.sol || alt < 3000)) && rho < .01 && alt > (escudo ? 500 : Math.max(700, Math.min(P.R * .25, 1800)));
     autoLivre = livre;
     { // VÁCUO para a nave se transformar (asas, motor, RCS): com margem dos dois lados para não ficar abrindo e fechando na fronteira
       const thr = Math.max(700, Math.min(P.R * .25, 1800));
@@ -1262,7 +1283,7 @@ const Jogo = (() => {
       (pos.distanceTo(Aneis.lista[0].p) > 900 || speed < (wasBoost ? 115 : 88))) boost = true; // ar denso (Vênus...) segura a nave: não deixa cair abaixo de ~90
     else if (autoPilot && started && !hiper && !autoTravel && !zonaOn && alt > zonaDe(P) * .7) boost = true; // descendo até a zona: sem dobra (só viaja com autoTravel)
     if (Pouso.noChao) boost = boostManual || (autoPilot && !Pouso.descendo);
-    if (freio) boost = false; // parando para abrir o portal: nem turbo nem piloto automático empurram
+    if (Missoes.fx.semTurbo) boost = false; if (freio) boost = false; // parando para abrir o portal: nem turbo nem piloto automático empurram
     {
       const solto = started && !hiper && (livre || Pouso.parada || Orbita.on) && !boost && !autoPilot && !Intro.ativa() && !cfg.fp;
       if (solto && !olharLivre && !cena) { // na cena do portal não: guardaria a mira de antes da viagem e a câmera chegava virada
@@ -1340,7 +1361,7 @@ const Jogo = (() => {
       if (fG.lengthSq() > 0 || vG.lengthSq() > .01) { vG.addScaledVector(fG, dt).multiplyScalar(Math.exp(-.2 * dt)); pos.addScaledVector(vG, dt); }
       feixeT -= dt; if (Profundo.estado.feixe && feixeT <= 0 && protK > .6) { feixeT = 1.6; Boosts.mostrar('a proteção absorveu o feixe do pulsar'); } else if (Profundo.estado.feixe && feixeT <= 0) { feixeT = 1.6; elFlash.style.opacity = .5; vibra(30); timer -= .6; Boosts.mostrar('FEIXE DO PULSAR · radiação'); }
     } else vG.set(0, 0, 0);
-    if (started && !cena) { const bn = Profundo.engolido(pos); if (bn) { elFlash.style.opacity = 1; vG.set(0, 0, 0); fimP = 'engolido por ' + bn.nome + ' · cruzou o horizonte de eventos'; } } // vale também em dobra
+    if (started && !cena) { const bn = Profundo.engolido(pos); if (bn && Missoes.engolida(bn)) { hiper = false; vG.set(0, 0, 0); fimP = '@abismo'; } else if (bn) { elFlash.style.opacity = 1; vG.set(0, 0, 0); fimP = 'engolido por ' + bn.nome + ' · cruzou o horizonte de eventos'; } } // vale também em dobra
     const cz = Cosmos.atualizar(dt, t, { pos, dir: nose, camPos: cam.position, boost, boostSeg, cancelar: cancelarDobra, altM: 0, hiper, vel: speed, dia: esp.dia, atm: 1 - esp.espacial });
     if (ancora) { pos.copy(ancora.P.mesh.position).add(ancora.r); prev.copy(pos); trilhaReset(); Aneis.reiniciar(pos, nose); ancora = null; } // o céu gira no 1º quadro depois de carregar: a nave vai junto com o mundo
     autoCancelWarp = false;
@@ -1353,7 +1374,7 @@ const Jogo = (() => {
     alinharTiro(dt); mirarAssistido(dt, P, alt, livre);
     if (dt > 0) { Manhas.tick(dt, Pouso.noChao || !!cena || hiper || !started, hiper); if (started) Manhas.aceno(dt, ctlYaw, pos, Bots.bots); if (Pouso.parada && !autoPilot && started) timer = Manhas.descanso(timer, dt); }
     if (started && !hiper && !cena && !Pouso.noChao && !(livre && !boost)) { // relógio (parado no chão): cada anel dá tempo; sem tempo, recomeça (no espaço sem o propulsor ele para)
-      if (!Debug.testando && !Fundo.em && !Orbita.on && !Orbita.atracando) timer -= dt * Manhas.taxa(timer) * (1 + sunHeat * 1.6 * (1 - protK) * Adapta.ganho('calor', -.3)) * Fenomenos.fx.dil * Profundo.tempoK(pos); impT -= dt; comboT = Math.max(0, comboT - dt * Manhas.ritmo(Aneis.lista[0], pos, nose) * Fenomenos.fx.dil); if (!comboT) combo = 0;
+      if (!Debug.testando && !Fundo.em && !Orbita.on && !Orbita.atracando) timer -= dt * Manhas.taxa(timer) * Missoes.fx.relogio * (1 + sunHeat * Missoes.fx.calor * (1 - protK) * Adapta.ganho('calor', -.3)) * Fenomenos.fx.dil * Profundo.tempoK(pos); impT -= dt; comboT = Math.max(0, comboT - dt * Manhas.ritmo(Aneis.lista[0], pos, nose) * Fenomenos.fx.dil); if (!comboT) combo = 0;
       if (timer < 8 && timer > 0) { tickT -= dt; if (tickT <= 0) { tickT = timer < 4 ? .4 : .8; AudioFX.tick(); Feedback.tique(timer < 4); } }
       if (timer <= 0) fimP = fimP || '-';
     }
@@ -1403,8 +1424,8 @@ const Jogo = (() => {
       // física arcade leve: subir cansa, mergulhar acelera; o ar puxa para o cruzeiro; o propulsor é forte
       const d = pd, grav = Fundo.em ? 0 : (6 + P.g * .6) * (P.R / d) * (P.R / d) * (1 - Utils.suave(P.R * 2, P.R * 5, alt));
       speed += -radial.dot(nose) * grav * Fenomenos.fx.grav * Adapta.ganho('peso', -.35) * (Boosts.tem('leve') ? .5 : 1) * dt;
-      speed += (40 - speed) * (.12 + 1.1 * Math.min(1, rho)) * Fenomenos.fx.arrasto * (boost ? .25 : 1) * dt;
-      if (boost) speed += (45 + 60 * (1 - Math.min(1, rho))) * (Boosts.tem('nitro') ? 1.5 : 1) * dt;
+      speed += (Missoes.fx.base - speed) * (.12 + 1.1 * Math.min(1, rho)) * Fenomenos.fx.arrasto * (boost ? .25 : 1) * dt;
+      if (boost) speed += Missoes.fx.motor * (45 + 60 * (1 - Math.min(1, rho))) * (Boosts.tem('nitro') ? 1.5 : 1) * dt;
       else if (livre && speed > 60) speed += (60 - speed) * Math.min(1, 1.6 * dt); // no espaço, sem o propulsor a nave volta logo à velocidade normal
       if (!Fundo.em && started && !Orbita.on && !Orbita.atracando && !Intro.ativa() && !P.sol) { // manhas de pilotagem: manhas.js
         const m = mnS; m.dt = dt; m.P = P; m.h = pd - superf(P, radial); m.alt = alt; m.speed = speed; m.boost = boost; m.livre = livre; m.rho = rho; m.grav = grav; m.w = Math.hypot(ctlYaw, ctlPitch); m.auto = autoPilot; m.sol = tmp3.copy(Espaco.solPos).sub(pos).normalize();
@@ -1420,7 +1441,7 @@ const Jogo = (() => {
       } else nvOn = null;
       pos.addScaledVector(nose, speed * dt); if (Fundo.em && !Fundo.tunel) pos.addScaledVector(Mergulho.extra, dt);
       pos.addScaledVector(P.v, dt * (1 - Utils.suave(Math.max(P.R, 6000), Math.max(P.R * 2.5, 14000), alt))); // acompanha o mundo em órbita
-      Aneis.vento(P, t, nose, radial, vtmp); // rajadas laterais: Marte, Júpiter, Netuno...
+      Aneis.ventoX = Missoes.fx.vento; Aneis.vento(P, t, nose, radial, vtmp); // rajadas laterais: Marte, Júpiter, Netuno...
       const kV = 1 - Utils.suave(P.R * .6, P.R * 2, alt);
       if (vtmp.lengthSq() > 0 && kV > .05) { pos.addScaledVector(vtmp, dt * kV * Adapta.ganho('vento', -.4)); Aneis.ventoF *= Math.min(1, kV * 1.5); }
       else Aneis.ventoF = 0; // longe do mundo não há vento (a borda lateral acendia a milhões de km do Sol)
@@ -1447,7 +1468,7 @@ const Jogo = (() => {
         const rs = superf(c, dirC) + 5;
         if (dd < rs) {
           pos.copy(c.mesh.position).addScaledVector(dirC, rs); pousado = true;
-          if (speed > 45) { Faiscas.estouro(pos, 40, .08, 14); speed = 45; if (impT <= 0) { impT = .6; timer -= 3 * Manhas.batida(-nose.dot(dirC)); Adapta.bateu(); AudioFX.bate(); Feedback.impacto(.8); } }
+          if (speed > 45) { Faiscas.estouro(pos, 40, .08, 14); speed = 45; if (impT <= 0) { impT = .6; timer -= 3 * Manhas.batida(-nose.dot(dirC)); Adapta.bateu(); Missoes.bateu(); Povo.alertar(); AudioFX.bate(); Feedback.impacto(.8); } }
           else if (!boost) speed += (13 - speed) * Math.min(1, 2 * dt); // táxi no chão
           if (nose.dot(dirC) < .05) giro(Xa, 1.5 * dt); // o nariz sobe sozinho: não cava o chão
         }
@@ -1535,12 +1556,12 @@ const Jogo = (() => {
     if (Debug.on) { const S = Debug.S; S.alt = alt; S.rho = rho; S.boost = boost; S.planeta = P.nome; S.calor = calor; S.turb = typeof turb === 'number' ? turb : 0; if (boost !== wasBoost) Debug.ev(boost ? 'boost ON' : 'boost off'); if (hiper !== !!Debug._h) { Debug._h = hiper; Debug.ev(hiper ? 'dobra ON' : 'dobra off'); } }
     wasBoost = boost;
     // anéis
-    const aneis = Aneis.lista;
+    const aneis = Aneis.lista, cego = Missoes.fx.cego;
     Aneis.marcar(); Aneis.atualizar(t); if (Pouso.noChao) for (const o of aneis) o.m.visible = false; // no chão não há anéis: a cadeia nasce à frente quando ela sai
     // zona de anéis: só existem perto de um mundo. No espaço aberto e na hiperviagem eles somem (em sequência) e
     // voltam ao entrar na zona de outro mundo, então explorar não gera anéis em lugar nenhum.
     const Z = Utils.clamp(P.R * 1.2, 1800, 6000);
-    if (hiper || Pouso.noChao || Fundo.em) zonaOn = false; else if (!zonaOn && alt < Z) zonaOn = true; else if (zonaOn && alt > Z * 1.25) zonaOn = false;
+    if (hiper || Pouso.noChao || Fundo.em) zonaOn = false; else if (Missoes.fx.zona) zonaOn = true; else if (!zonaOn && alt < Z) zonaOn = true; else if (zonaOn && alt > Z * 1.25) zonaOn = false;
     if (Pouso.noChao) atrasT = 0;
     else if (!zonaOn) { if (aneis.length) Aneis.apagarTudo(); atrasT = 0; }
     else if (!aneis.length && !Aneis.apagando()) Aneis.recuperar(pos, nose, vel, speed);
@@ -1552,7 +1573,7 @@ const Jogo = (() => {
         // cruzou o plano do anel pelo SEU movimento (o mundo do anel pode estar andando)
         const dN = tmp.copy(pos).sub(r.p).dot(r.d), dP = tmp2.copy(prev).sub(r.p).add(r.dp).dot(r.d);
         if ((dP < 0) !== (dN < 0)) {
-          const f = dP / (dP - dN), dist = tmp.copy(prev).sub(tmp2.copy(r.p).sub(r.dp)).lerp(tmp3.copy(pos).sub(r.p), f).length(), raio = RR * Aneis.raioFator(r, nose) * (Boosts.tem('ima') ? 1.8 : 1);
+          const f = dP / (dP - dN), dist = tmp.copy(prev).sub(tmp2.copy(r.p).sub(r.dp)).lerp(tmp3.copy(pos).sub(r.p), f).length(), raio = RR * Aneis.raioFator(r, nose) * (Boosts.tem('ima') ? 1.8 : Missoes.fx.ima);
           if (Manhas.passa(dist, raio)) { if (Manhas.aberto(r) || autoPilot) aoAtravessar(r, dist / raio); else errou('ANEL FECHADO · -2s', 2, r); }
           else errou('PASSOU BATIDO · anéis renovados', 0, r);
         } else { // ficou para trás sem cruzar (curva larga, meia-volta): também conta como errado, sem precisar voltar
@@ -1562,6 +1583,7 @@ const Jogo = (() => {
         }
       }
     }
+    { const m = mzS; m.dt = pausadoMenu ? 0 : dt; m.t = t * .001; m.P = P; m.alt = alt; m.hiper = hiper; m.livre = livre; m.speed = speed; m.parada = Pouso.parada; m.solo = Pouso.solo; m.noChao = Pouso.noChao; m.started = started && !Intro.ativa() && !Debug.testando; m.uni = !!Fenomenos.estado.uni; m.cena = !!cena; m.sol.copy(Espaco.solPos).sub(pos).normalize(); Missoes.quadro(m); Cenas.quadro(m, m.dt); m.superf = superf; m.boost = boost; m.mar = !!Fundo.em; Povo.quadro(m, m.dt); if (Missoes.fx.giro && olharLivre && m.dt) girarVista(Missoes.fx.giro * dt, 0); }
     Boosts.atualizar(dt, count);
     Alienigenas.atualizar(dt, t, { pos, nose, alt, hiper, started });
     { const f = !!Fenomenos.estado.uni; if (f !== rkF) { rkF = f; Bots.ausentes(f); rankEl.style.visibility = f ? 'hidden' : ''; } } Bots.atualizar(dt, t, pos); if ((++rk & 15) === 0) { const peq = innerHeight < 480 || innerWidth < 640; rankEl.style.fontSize = peq ? '10px' : '12px'; rankEl.style.top = 'calc(env(safe-area-inset-top,0px) + ' + (peq ? 88 : 118) + 'px)'; const h = Bots.placar(count, peq ? 4 : 6); if (h !== rankH) { rankH = h; rankEl.innerHTML = h; } }
@@ -1632,8 +1654,8 @@ const Jogo = (() => {
       cabSt.modo = emDobra ? 'DOBRA' : carregando ? 'CARGA DOBRA' : boost ? 'PROPULSOR' : pousado ? 'SOLO' : 'VOO';
       cabSt.cor = emDobra ? '#ffb040' : carregando ? '#ffd740' : '#44ddff';
       cabSt.alvoCinza = !!al && !Mapa.conhecido(al.nome); cabSt.alvoNome = al && !Mapa.semSinal ? al.nome : ''; cabSt.alvoDist = al ? pos.distanceTo(al.pos) / 1000 : -1; cabSt.alvoPos = al ? al.pos : null;
-      cabSt.noChao = Pouso.noChao; cabSt.aneis = hiper || Pouso.noChao ? cabNenhum : aneis; cabSt.anelCSS = Aneis.CSS; cabSt.anelNome = aneis[0] ? Aneis.NOMES[aneis[0].tier] : '';
-      if (aneis[0] && !hiper && !Pouso.noChao) { cabSt.anelOk = true; cabSt.anelDist = pos.distanceTo(aneis[0].p); cabSt.anelCor = Aneis.CSS[aneis[0].tier]; } else cabSt.anelOk = false;
+      cabSt.noChao = Pouso.noChao; cabSt.aneis = hiper || Pouso.noChao || cego ? cabNenhum : aneis; cabSt.anelCSS = Aneis.CSS; cabSt.anelNome = aneis[0] ? Aneis.NOMES[aneis[0].tier] : '';
+      if (aneis[0] && !hiper && !Pouso.noChao && !cego) { cabSt.anelOk = true; cabSt.anelDist = pos.distanceTo(aneis[0].p); cabSt.anelCor = Aneis.CSS[aneis[0].tier]; } else cabSt.anelOk = false;
       cabSt.barra = emDobra ? Utils.clamp(speed / Config.warpVel, 0, 1) : carregando ? cargaAtual : Utils.clamp(speed / Config.velMaxEspaco, 0, 1);
       cabSt.rotulo = emDobra ? 'VELOCIDADE DA DOBRA' : carregando ? 'CARGA DA DOBRA' : 'VELOCIDADE';
       Cabine.atualizar(dt, t * .001, cabSt);
@@ -1647,8 +1669,8 @@ const Jogo = (() => {
     setT($('mec'), mt); $('mec').style.color = rh ? Aneis.CSS[rh.ci] : '';
     setT(elZone, Mapa.semSinal ? 'SEM SINAL' + (Mapa.pct < 0 ? '' : ' · dados ' + Mapa.pct + '%') : (rh ? Aneis.NOMES[rh.tier] + ' · ' : '') + (hiper ? 'hipervelocidade' : sunHeat > .05 ? 'CALOR SOLAR · Sol' : calor > .45 ? 'REENTRADA · ' + P.nome : pousado ? P.nome + ' · solo'
       : rho > .02 ? P.nome + ' · atmosfera' : alt < P.R * 2.5 ? 'gravidade ' + P.nome : 'espaço'));
-    if (HudGL.on && !(aneis[0] && !cfg.fp && !Pouso.noChao)) HudGL.seta(false); else if (!HudGL.on) arEl.style.display = aneis[0] && !cfg.fp && !Pouso.noChao ? '' : 'none'; // sem anéis (espaço aberto), sem seta; em 1ª pessoa quem indica é o HUD da cabine
-    if (aneis[0] && !Pouso.noChao) {
+    if (HudGL.on && !(aneis[0] && !cego && !cfg.fp && !Pouso.noChao)) HudGL.seta(false); else if (!HudGL.on) arEl.style.display = aneis[0] && !cego && !cfg.fp && !Pouso.noChao ? '' : 'none'; // sem anéis (espaço aberto), sem seta; em 1ª pessoa quem indica é o HUD da cabine
+    if (aneis[0] && !Pouso.noChao && !cego) {
       if (!cfg.fp) {
       const v = aneis[0].p.clone().project(cam);
       let sx = v.x, sy = v.y; const atras = v.z > 1;
@@ -1665,11 +1687,12 @@ const Jogo = (() => {
   const cabSt = { portal: 0, portalCor: new THREE.Color() }, cabNenhum = [], tmpP = V(), corposSol = corpos.filter(c => !c.sol);
   Feedback.aoTremer(a => Cabine.tremer(a));
   const vSol = V(), vFr = V(); let luzAmb = .36, luzBase = 1.15;
+  const SOL_VELHO = new THREE.Color(1, .36, .14);
   function solNaTela() { // ultra: onde está na tela o astro que ilumina este lugar (raios de luz e clarão); 0 quando está atrás ou fora
     const A = Astros.escolher(cam.position); Astros.acender();
     if (A !== Astros.lista[0]) Cena.solReal.position.copy(A.pos).sub(cam.position).normalize().multiplyScalar(10000).add(cam.position); // em outro sistema a luz na nave vem da estrela de lá (o Sol já é posto por space.js)
     { const k = Armas.fatorLuz(A) * Fundo.luz * (estPint && Estudio.on ? .55 : 1); Cena.solReal.intensity = luzBase * k; Cena.amb.intensity = luzAmb * Utils.clamp(k, .22, 1.8); }
-    Cena.solReal.color.copy(A.cor);
+    Cena.solReal.color.copy(A.cor); if (Missoes.fx.velho && A === Astros.lista[0]) Cena.solReal.color.lerp(SOL_VELHO, Missoes.fx.velho * .5); // na campanha o Sol envelhece
     if (estPint && Estudio.on) { // na doca quem ilumina a nave são os refletores: acendem ao abrir a pintura
       luzDoca = Math.min(1, luzDoca + .02); const k = Utils.suave(0, 1, luzDoca); Absocorp.luzes(k); tmp.set(.35, 1, -.25).applyQuaternion(q); Cena.solReal.position.copy(cam.position).sub(pos).normalize().multiplyScalar(.75).add(tmp).multiplyScalar(10000).add(pos); Cena.solReal.target.position.copy(pos); Cena.solReal.color.setRGB(1, .95, .88); Cena.solReal.intensity = luzBase * (.3 + .5 * k); Cena.amb.intensity = luzAmb * (1 + .8 * k); }
     if (!Cena.ultra) return; vSol.copy(A.pos).sub(cam.position); const f = vSol.normalize().dot(vFr.set(0, 0, -1).applyQuaternion(cam.quaternion));

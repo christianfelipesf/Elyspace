@@ -102,3 +102,11 @@ Você é o mapeador nº 4418.
 Existem vinte pilotos no céu. O próximo mapeador vai contar vinte e um.
 
 (No jogo, isto acontece ao voltar à sede com o mapa completo. Começar um novo mapa apaga as cores, e o nº 4418 passa a voar entre os outros.)
+
+## A campanha
+
+Treze missões, uma por mundo, sempre em linha reta e sempre para mais longe. Enquanto isso a galáxia muda: Ceres explode, a lua sem nome vira poeira, Éris some, o Sol enfraquece, Vega morre. Ninguém assume nada. O rádio das corporações já estava mudo na segunda entrega.
+
+A última medida é o Abismo. Faltava saber quem entra sabendo que não há volta.
+
+Depois disso o piloto acorda na pista, e as armas são dele.
