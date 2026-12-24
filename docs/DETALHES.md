@@ -381,7 +381,12 @@ Da pista da Terra ao Abismo, em linha reta: chegar ao mundo, seguir os anéis at
 - **Ultra**: o jogo abre depois de baixar as texturas; se falhar, dá para tentar de novo ou jogar sem elas.
 
 ## Quem vive por aí — `js/povo.js`
-Seis cascos (viatura, cargueiro, corredor, disco, foice, agulha), cada nave com a própria cabeça: curiosas voam ao lado, tímidas desviam, o contrabandista foge baixo e a patrulha o persegue. Naves de povos diferentes brigam até uma fugir com fumaça ou a patrulha apartar. Corridas passam pela nave: ficar junto e terminar na frente vence. Bater ou destruir um mundo chama a patrulha, que só escolta até o piloto desacelerar. Ninguém machuca a nave.
+Ninguém existe por causa do jogador. Cada mundo tem portos, e cargueiros e ônibus vão de um a outro, descem, esperam e voltam: a posição é função do relógio, com ou sem alguém olhando.
+- **Quem mora onde** (`GENTE`): na Terra só naves da Terra (visitante é raro); na Lua e em Marte passa um ou outro; longe do Sol há mais; em outra estrela quase todos são de lá.
+- **Rodovia**: anel de balizas com quatro faixas acima da Lua, de Júpiter, Urano, Netuno, Plutão e dos mundos de outras estrelas. Passa por cima da base da missão.
+- **Corridas e brigas** têm lugar fixo no mundo. A patrulha persegue o contrabandista e só vem até o jogador se ele bater ou destruir um mundo. Ninguém machuca a nave.
+- **Quem passa a missão** chega voando e para ao lado da nave na base (`visitar`, `retrato`; nomes e falas em `DONOS`, `js/missoes.js`).
+- **Ajuda da primeira missão**: `licao` em `js/missoes.js`; cada lição some quando a pessoa faz, e não volta depois da primeira entrega.
 
 ## Radar do espaço e mira assistida
 No espaço tudo é longe e pequeno, então o HUD marca **todos os lugares exploráveis**: Sol ☀, Mercúrio, Vênus, Terra, Lua ☾, Marte, Júpiter, Saturno, Urano, Netuno, os planetas anões Ceres, Plutão e Éris ◌, o cinturão de asteroides e o de Kuiper ⁂, a estação espacial ✚ e os cometas de gelo ☄ (estes dois só perto da Terra).

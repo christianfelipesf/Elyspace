@@ -25,6 +25,11 @@ const Missoes = (() => {
     { m: 'Trappist', n: 16, tipo: 'sequencia', cena: ['lua', .95], volta: 100, ordem: 'Outra estrela. Pegue os anéis em sequência.', nota: 'Cada erro desconta quatro anéis.' },
     { m: 'Abismo', n: 18, tipo: 'abismo', cena: ['naufragio', 0], ordem: 'O último lugar do mapa. Colete os anéis na borda do buraco negro.', nota: 'Não há base. Não há volta.' },
   ], N = LISTA.length, PRECISO = .5;
+  // quem passa a missão: gente e outros povos. Sem dono, a ordem vem da base
+  const DONOS = { iara: { nome: 'Iara, pilota de carga', povo: 'humano', forma: 'cargueiro', cor: 0xb8682f, pele: '#9a6544', cabelo: '#1f1512', longo: 1, idade: .7, cicatriz: 1 }, dario: { nome: 'Dario, piloto da ABSOCORP', povo: 'humano', forma: 'corredor', cor: 0x8b98a6, pele: '#c99b7c', cabelo: '#4a3a2c', barba: .55, idade: .5, olho: '#4d5f6b', absocorp: 1 },
+    nara: { nome: 'Nara, controle da ABSOCORP', povo: 'humano', forma: '', cor: 0x3f7fc4, pele: '#6e4630', cabelo: '#15110f', fino: 4, idade: .6, fone: 1, absocorp: 1 }, renato: { nome: 'Renato, engenheiro da ABSOCORP', povo: 'humano', forma: 'onibus', cor: 0x9aa6b2, pele: '#b98a6c', cabelo: '#6a6a6c', grisalho: 1, barba: .35, idade: .95, olho: '#46515a', absocorp: 1 },
+    oum: { nome: 'Oum, do povo dos discos', povo: 'disco', forma: 'disco', cor: 0xb8e0d8 }, ssil: { nome: 'Ssil, do povo das foices', povo: 'foice', forma: 'foice', cor: 0x9a7ad0 }, vey: { nome: 'Vey, do povo das agulhas', povo: 'agulha', forma: 'agulha', cor: 0xd8e2ec } };
+  for (const [i, d, fala] of [[0, 'nara'], [1, 'iara', 'Minha carga está parada na Lua. Siga os anéis e abra o caminho até a base.'], [2, 'renato'], [3, 'dario', 'Três pilotos já tentaram. Complete os anéis antes que o tempo acabe.'], [5, 'renato'], [6, 'oum', 'Perdemos uma plataforma nesta tempestade. Siga os anéis e pouse nela.'], [8, 'ssil', 'Aqui o gelo agarra tudo. Pegue os anéis antes que ele segure você.'], [9, 'iara', 'Só confio em você. Leve a carga até a base sem quebrar.'], [10, 'vey', 'Meu povo mede duas vezes. Passe pelo centro de cada anel.'], [11, 'oum', 'Esta é a nossa estrela. Pegue os anéis em sequência.']]) { LISTA[i].de = DONOS[d]; if (fala) LISTA[i].ordem = fala; }
   // a galáxia muda enquanto a campanha anda. ao chegar na missão i: noticia (na tela da missão) e o que acontece de verdade no mapa
   // fim: mundo destruído (modo 0 explode, 1 engolido) · nasce: um mundo novo perto da nave. O Sol também envelhece a partir de Marte (fx.velho)
   const EVENTOS = [
@@ -111,7 +116,7 @@ const Missoes = (() => {
     cenaOk = false; Cenas.limpar(); if (!S.solo) Aneis.apagarTudo(); if (S.started && !S.solo) diz(REGRA[m.tipo] || m.ordem);
   }
   function concluir() {
-    const m = M(), nm = nomeDe(m.m); st.i++; st.f = 'viajar'; st.n = 0; st.t = 0; st.vida = 3; st.pane = false; st.dano = 0; AudioFX.nivel(); AudioFX.encaixe && AudioFX.encaixe(1, true); diz('missão concluída · ' + nm); ac.vibra([40, 60, 120]); Conquistas.marcar('missao1'); if (st.i >= 7) Conquistas.marcar('missao7'); abrirT = S.parada ? 6 : 3; if (S.parada) Cenas.faixas(abrirT); ac.guardar();
+    const m = M(), nm = nomeDe(m.m); st.i++; st.f = 'viajar'; st.n = 0; st.t = 0; st.vida = 3; st.pane = false; st.dano = 0; AudioFX.nivel(); AudioFX.encaixe && AudioFX.encaixe(1, true); diz('missão concluída · ' + nm); ac.vibra([40, 60, 120]); if (S.parada) Povo.visitar(M().de); aprendeu(); Conquistas.marcar('missao1'); if (st.i >= 7) Conquistas.marcar('missao7'); abrirT = S.parada ? 6 : 3; if (S.parada) Cenas.faixas(abrirT); ac.guardar();
   }
   function passarAneis() { const m = M(); AudioFX.nivel();
     if (m.tipo === 'sol') { ac.manual(); st.f = 'fuga'; st.t = 0; Cenas.comecar('erupcao', S, corpo); diz('ERUPÇÃO SOLAR · SUBA AGORA'); Feedback.impacto(1); ac.vibra([80, 40, 160]); }
@@ -163,8 +168,8 @@ const Missoes = (() => {
     const ve = !s.hiper && !s.cena && !s.parada && !fx.cego && voando && (st.f === 'aneis' ? st.i < 3 && base.c === corpo : true) && st.f !== 'fuga'; let al = null;
     if (ve) { if ((st.f === 'pousar' || st.f === 'aneis') && base.c) al = b.copy(base.p).addScaledVector(base.d, 30); else { const d = destino(); if (d) al = b.copy(d.pos); } } if (al) guia.por(s.cam, al); else guia.s.visible = false;
     // ---- abre a tela da missão: no começo e ao chegar numa base
-    if (st.lida < st.i && !s.cena) { if (s.parada && st.i) fx.giro = .3; abrirT -= dt; if (abrirT <= 0) { st.lida = st.i; ac.abrir(); return; } }
-    if ((painelT -= dt) <= 0) { painelT = .5; escrever(texto()); }
+    if (st.lida < st.i && !s.cena) { if (s.parada && st.i && !Povo.vis) fx.giro = .3; abrirT -= dt; if (abrirT <= 0) { st.lida = st.i; ac.abrir(); return; } }
+    estudar(s); if ((painelT -= dt) <= 0) { painelT = .5; escrever(texto()); }
   }
   let tentou = 0;
   function acontece(e) {
@@ -182,9 +187,17 @@ const Missoes = (() => {
 
   // ---------- TEXTO do painel: muda poucas vezes por minuto
   const elM = $('missao'), t1 = elM.children[0], t2 = elM.children[1]; let antes = null;
-  function escrever(l) { const k = l ? l.join('|') : ''; if (k === antes) return; antes = k; elM.hidden = !l; if (l) { t1.textContent = l[0]; t2.textContent = l[1]; } }
+  function escrever(l) { const k = l ? l.join('|') : ''; if (k === antes) return; antes = k; elM.hidden = !l; if (l) { elM.classList.toggle('aula', !!l[2]); t1.textContent = l[0]; t2.textContent = l[1]; } }
   const km = u => { const k = u / Config.kmU / 1; return k >= 1000 ? (k / 1000).toFixed(1).replace('.', ',') + ' mil km' : Math.max(10, Math.round(k / 50) * 50) + ' km'; };
+  // primeira missão: uma lição por vez, no mesmo painel, maior. Some quando a pessoa faz (ou depois de 16 s) e não volta mais
+  const aula = { ok: false, virou: 0, foguete: 0, t: 0, ant: new THREE.Vector3(), eixo: new THREE.Vector3() }; try { aula.ok = !!localStorage.getItem('elyAula'); } catch (_) {}
+  function aprendeu() { if (aula.ok) return; aula.ok = true; try { localStorage.setItem('elyAula', '1'); } catch (_) {} }
+  function estudar(s) { if (aula.ok || st.i || st.f !== 'aneis' || s.noChao || !(s.dt > 0)) return; aula.t += s.dt; if (aula.virou < .5) { if (aula.ant.lengthSq() && s.livreMao) aula.virou += aula.ant.angleTo(s.nose); if (aula.t > 16) aula.virou = 1; if (aula.virou >= .5) { aula.t = 0; painelT = 0; } } else if (aula.foguete < 1.2) { if (s.boost && s.livreMao) aula.foguete += s.dt; if (aula.t > 16) aula.foguete = 2; if (aula.foguete >= 1.2) { aula.t = 0; painelT = 0; } } aula.ant.copy(s.nose); }
+  function licao() { const T = Cena.coarse, G = typeof Controle !== 'undefined' && Controle.ativo; if (aula.ok || st.i || S.noChao) return null;
+    if (st.f === 'aneis') { if (aula.virou < .5) return G ? 'Use o analógico esquerdo para virar' : T ? 'Arraste o dedo na tela para virar' : 'Mova o mouse ou use WASD para virar'; if (aula.foguete < 1.2) return G ? 'Segure A para acelerar' : T ? 'Segure ▲ para acelerar' : 'Segure ESPAÇO para acelerar'; if (st.n < 2) return 'Passe por dentro dos anéis'; if (aula.t < 8) return 'Siga a seta: ela aponta o próximo anel'; }
+    else if (st.f === 'pousar' && dBase < 2400) return G ? 'Aperte B para pousar' : T ? 'Toque em ⤓ para pousar' : 'Aperte G para pousar'; return null; }
   function texto() {
+    const li = licao(); if (li) return [li, st.f === 'aneis' ? 'anéis ' + st.n + '/' + M().n : 'a nave desce sozinha até a base', 1];
     const m = M(), nm = nomeDe(m.m), T = Cena.coarse, G = typeof Controle !== 'undefined' && Controle.ativo, guiar = st.i < 3; let q = '', d = '';
     if (st.f === 'aneis') { q = nm + ' · ' + st.n + '/' + m.n + (m.t ? ' · ' + Math.max(0, Math.ceil((m.t - st.t) / 5) * 5) + ' s' : m.tipo === 'carga' ? ' · ' + '◆'.repeat(st.vida) : '');
       d = S.solo && !S.parada ? 'segure firme: a nave decola sozinha' : S.solo ? 'segure o foguete para decolar' : st.pane ? REGRA.pane : guiar ? st.n < 2 ? 'passe por dentro dos anéis' : st.n < 6 ? 'a seta mostra o próximo anel' : 'os anéis levam até a base' : m.tipo === 'corrida' || m.tipo === 'carga' || m.tipo === 'sol' ? '' : REGRA[m.tipo] || ''; }
@@ -221,7 +234,7 @@ const Missoes = (() => {
     get trilha() { if (!vivo || st.f === 'viajar') return null; if (st.f === 'fuga') return 'perigo'; const k = Cenas.tipo; return k === 'guerra' || k === 'meteoros' ? 'guerra' : k === 'lua' && Cenas.luaT > 5 ? 'melancolia' : M().tipo === 'abismo' || M().tipo === 'precisao' ? 'melancolia' : null; },
     engolida: o => vivo && M().tipo === 'abismo' && st.f === 'mergulho' && o.nome === 'Abismo', fim() { Cenas.limpar(); st.zerou = true; st.i = N - 1; st.f = 'viajar'; st.n = 0; Conquistas.marcar('campanha'); },
     dificuldade: () => vivo || on() ? { nivel: Math.min(6, st.i * .5), fac: Math.max(.74, 1 - st.i * .02) } : null,
-    ordem: () => { const m = M(); return { num: st.i + 1, nome: nomeDe(m.m), ordem: m.ordem, nota: m.nota, n: m.n, noticia: (EVENTOS.find(e => e.i === st.i) || {}).noticia || '' }; },
+    ordem: () => { const m = M(); return { num: st.i + 1, nome: nomeDe(m.m), ordem: m.ordem, nota: m.nota, n: m.n, de: m.de || null, noticia: (EVENTOS.find(e => e.i === st.i) || {}).noticia || '' }; },
     recomecar() { st = novo(); corpo = null; base.c = null; abrirT = 0; Cenas.limpar(); }, atrasar(s) { abrirT = s; },
     guardar: () => ({ i: st.i, f: st.f === 'fuga' ? 'aneis' : st.f, n: st.n, vida: st.vida, pane: st.pane, dano: st.dano, zerou: st.zerou, ev: st.ev, b: base.c ? [base.c.nome, base.d.x, base.d.y, base.d.z, st.base === st.i ? 1 : 0] : null }),
     carregar(p) { st = novo(); corpo = null; base.c = null; abrirT = 1; if (!p) return; Object.assign(st, { i: clamp(p.i | 0, 0, N - 1), f: ['aneis', 'pousar', 'mergulho'].includes(p.f) ? p.f : 'viajar', n: p.n | 0, vida: p.vida || 3, pane: !!p.pane, dano: +p.dano || 0, zerou: !!p.zerou, ev: p.ev | 0 }); st.lida = st.i; // a missão já foi lida: não abre de novo ao carregar
