@@ -44,7 +44,8 @@ const Observador = (() => {
   }
 
   function atualizar(m) {
-    const dt = m.dt; if (!dt) return;
+    const dt = m.dt; if (m.cena) { S.fase = 0; S.t = 0; S.chega = rnd(7, 15); S.sT = S.luz = 0; nave.visible = brilho.visible = sombra.visible = false; ant.copy(m.pos); return; } if (!dt) return; // na animação do portal ela não está: chega depois
+   
     f.set(0, 0, -1).applyQuaternion(cam.quaternion); r.set(1, 0, 0).applyQuaternion(cam.quaternion); u.set(0, 1, 0).applyQuaternion(cam.quaternion); up.copy(m.radial);
     const salto = tem && ant.distanceTo(m.pos) > m.speed * dt * 4 + 3000; ant.copy(m.pos); tem = true;
     if (m.hiper || salto) { if (m.hiper || S.fase) { S.fase = 0; S.t = 0; S.chega = rnd(7, 15); } nave.visible = brilho.visible = sombra.visible = false; S.sT = S.luz = 0; if (m.hiper) return; }
