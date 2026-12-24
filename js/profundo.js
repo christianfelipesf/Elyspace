@@ -52,8 +52,12 @@ const Profundo = (() => {
     o.pos = o.pos.clone(); o.g.frustumCulled = false; grupo.add(o.g); o.d = 1e18; o.sis = { rEst: o.chegada / 3, nome: o.nome, descoberto: false, ativo: true };
     // ponto de luz: de longe o objeto nunca some (tamanho angular mínimo); some ao chegar perto, quando o objeto de verdade já aparece
     o.ponto = sprite(texBrilho([255, 255, 255]), new THREE.Color(o.cor), 1, .9); o.ponto.renderOrder = 4; grupo.add(o.ponto);
+    o.ver = VER[o.tipo] ? VER[o.tipo] * (o.Rh || o.R) : o.R * 4; // até onde se vê a forma dele
+    const meus = [...(o.mats || []), ...[o.nucleo, o.halo, o.fx, o.fy].filter(Boolean).map(x => x.material)], ja = new Set(); o.soltos = []; // partes sem ajuste próprio por quadro: apagam junto
+    if (o.tipo !== 'mundoBN') o.g.traverse(x => { const m = x.material; if (!m || ja.has(m) || meus.includes(m)) return; ja.add(m); if (m.isShaderMaterial) { if (o.tipo === 'pulsar' && m.uniforms.uC1 && m.uniforms.uA && m !== o.mb && !(o.shell && o.shell.material === m)) o.soltos.push({ u: m.uniforms.uA, b: m.uniforms.uA.value }); } else if (m.transparent) o.soltos.push({ m, b: m.opacity }); });
     objs.push(o); return o;
   }
+  const VER = { mundoBN: 90, mega: 14, buraco: 170, quasar: 420, pulsar: 3.2, globular: 5 }; // em raios do objeto
   const polar = (grau, raioM, yM) => new THREE.Vector3(Math.cos(grau * Math.PI / 180) * raioM * 1e6, yM * 1e6, Math.sin(grau * Math.PI / 180) * raioM * 1e6);
   const sprite = (mapa, cor, esc, op, aditivo) => { const s = new THREE.Sprite(pronto(new THREE.SpriteMaterial({ map: mapa, color: cor, transparent: true, depthWrite: false, fog: false, opacity: op, blending: aditivo === false ? THREE.NormalBlending : THREE.AdditiveBlending }))); s.scale.set(esc, esc, 1); return s; };
 
@@ -203,24 +207,25 @@ float jan=step(.72,h(i))*pn*step(.55,f.y)*(.6+.4*sin(uT*.7+h(i)*30.));vec3 c=m+v
     estado.feixe = false; estado.perto = null; const ts = t * .001; Discos.uT.value = ts % 7200;
     for (const o of objs) {
       if (o.tipo === 'mundoBN') { orbitaBN(o, dt); o.solU.value.copy(o.bn.pos).sub(o.pos).normalize(); }
-      const d = colocar(o, cam); o.g.visible = vis > .03;
-      o.ponto.visible = vis > .03; o.ponto.position.copy(o.g.position); o.ponto.scale.setScalar(Math.min(d, L) * .03); o.ponto.material.opacity = .9 * vis * (1 - Utils.suave(o.R * 1.5, o.R * 5, d));
+      const d = colocar(o, cam), pe = 1 - Utils.suave(o.ver * .6, o.ver, d), v = vis * pe; o.g.visible = v > .01; // de longe só um ponto de luz, como qualquer astro: a forma, os feixes e o giro aparecem na chegada
+      o.ponto.visible = vis > .03; o.ponto.position.copy(o.g.position); o.ponto.scale.setScalar(Math.min(d, L) * .016); o.ponto.material.opacity = .9 * vis * (1 - .999 * Utils.suave(.2, 1, pe));
       if (!o.g.visible) continue;
-      if (o.mats) for (const m of o.mats) m.opacity = (o.tipo === 'escura' ? .5 * (1 - Utils.suave(5, 11, d / o.R)) : .24) * vis * Math.min(1, d / (o.R * .2) + .35); // a escura só aparece de perto: de longe virava uma bola preta por cima das estrelas e do clarão do Sol
-      if (o.shell) { o.shell.material.uniforms.uT.value = ts; o.shell.material.uniforms.uA.value = vis * (o.shellK || 1); o.shell.rotation.y += dt * .01; if (o.shell2) { o.shell2.material.uniforms.uT.value = ts + 5; o.shell2.material.uniforms.uA.value = vis; } }
+      for (const m of o.soltos) { if (m.u) m.u.value = m.b * pe; else m.m.opacity = m.b * pe; }
+      if (o.mats) for (const m of o.mats) m.opacity = (o.tipo === 'escura' ? .5 * (1 - Utils.suave(5, 11, d / o.R)) : .24) * v * Math.min(1, d / (o.R * .2) + .35); // a escura só aparece de perto: de longe virava uma bola preta por cima das estrelas e do clarão do Sol
+      if (o.shell) { o.shell.material.uniforms.uT.value = ts; o.shell.material.uniforms.uA.value = v * (o.shellK || 1); o.shell.rotation.y += dt * .01; if (o.shell2) { o.shell2.material.uniforms.uT.value = ts + 5; o.shell2.material.uniforms.uA.value = v; } }
       if (o.tipo === 'pulsar') {
         o.spin.rotation.y += dt * 3.4; // um giro a cada ~1,8 s
         _b.set(0, 1, 0).applyQuaternion(o.tilt.getWorldQuaternion(_c4)); // eixo do feixe, no mundo
         const e = _a.copy(cam).sub(o.pos); const dd = e.length() || 1; const al = Math.abs(_b.dot(e) / dd);
-        const pul = Math.pow(al, 18); o.nucleo.material.opacity = Math.min(1, (.55 + 1.6 * pul)) * vis; o.nucleo.scale.setScalar(o.R * (.1 + .35 * pul)); o.halo.material.opacity = (.35 + .5 * pul) * vis; o.fx.material.opacity = o.fy.material.opacity = (.35 + .65 * pul) * vis; o.mb.uniforms.uA.value = vis * (Cena.ultra ? 1.5 : 1); o.mb.uniforms.uP.value = pul * 1.5;
+        const pul = Math.pow(al, 18); o.nucleo.material.opacity = Math.min(1, (.55 + 1.6 * pul)) * v; o.nucleo.scale.setScalar(o.R * (.1 + .35 * pul)); o.halo.material.opacity = (.35 + .5 * pul) * v; o.fx.material.opacity = o.fy.material.opacity = (.35 + .65 * pul) * v; o.mb.uniforms.uA.value = v * (Cena.ultra ? 1.5 : 1); o.mb.uniforms.uP.value = pul * 1.5;
         const along = Math.abs(_b.dot(e)), perp = Math.sqrt(Math.max(0, dd * dd - along * along));
         if (dd < o.LB && perp < along * .05 + 3000) { estado.feixe = true; }
       }
       if (o.tipo === 'buraco') {
-        o.disco.material.uniforms.uT.value = ts; o.disco.material.uniforms.uA.value = vis; o.disco.material.uniforms.uB.value = HDR; o.halo.material.opacity = .55 * vis;
+        o.disco.material.uniforms.uT.value = ts; o.disco.material.uniforms.uA.value = v; o.disco.material.uniforms.uB.value = HDR; o.halo.material.opacity = .55 * v;
       }
       if (o.tipo === 'mega') { o.malha.rotation.y += dt * .015; o.malha.material.uniforms.uT.value = ts; }
-      if (o.tipo === 'quasar') { o.nucleo.material.opacity = (.85 + .15 * Math.sin(ts * 3)) * vis; o.mj.uniforms.uA.value = vis * (Cena.ultra ? 1.5 : 1) * (.9 + .1 * Math.sin(ts * 2)); o.disco.material.uniforms.uA.value = vis * HDR; }
+      if (o.tipo === 'quasar') { o.nucleo.material.opacity = (.85 + .15 * Math.sin(ts * 3)) * v; o.mj.uniforms.uA.value = v * (Cena.ultra ? 1.5 : 1) * (.9 + .1 * Math.sin(ts * 2)); o.disco.material.uniforms.uA.value = v * HDR; }
       if (d < o.R * 3 && (!estado.perto || d / o.R < estado.perto.d / estado.perto.R)) estado.perto = o;
     }
   }

@@ -10,13 +10,13 @@ const Nuances = (() => {
   const V = () => new THREE.Vector3(), { clamp, suave } = Utils, R = Math.random, rnd = (a, b) => a + R() * (b - a), a = V(), b = V(), sol = V(), qi = new THREE.Quaternion(), C = h => new THREE.Color(h);
   const o = { yaw: 0, pit: 0, rol: 0, flap: 0, ail: 0, chama: 1, luzes: 1, est: 1, ouvido: 0, verde: 0 }; // lidos por heroi, space e audio
   // ---------- CÉU: chamado por space.js depois de escolher as cores do domo
-  const DIAS = [0xff8033, 0xff5f45, 0xffa040, 0xff5a78, 0xd06cff].map(C), MOLHADO = C(0xff3a2c), MARTE = C(0x5fa8ff), AZUL = C(0x0c2f8a), LUAR = C(0x0a1226), CIDADE = C(0x5c3208), AREIA = C(0xecd3a0), VERDE = C(0x4a6a58);
+  const DIAS = [0xff8033, 0xff5f45, 0xffa040, 0xff5a78, 0xd06cff].map(C), MOLHADO = C(0xff3a2c), AZUL = C(0x0c2f8a), LUAR = C(0x0a1226), CIDADE = C(0x5c3208), AREIA = C(0xecd3a0), VERDE = C(0x4a6a58);
   let poente = 0, chovido = 0, lua = 0, cid = 0, des = 0, mar = false, eAnt = 1; const crep = C(DIAS[0]);
   function ceu(u, corpo, sdc, clima, fundo) { // u: uniforms do domo · fundo: a cor atrás dele, que aparece quando a nave sobe
     const e = corpo.up.dot(sdc), P = pS && pS.P, terra = !!corpo.terra, tw = Math.exp(-Math.pow(e / .13, 2)), noite = clamp(-e * 5, 0, 1), limpo = 1 - clamp(clima * 2, 0, 1);
-    crep.copy(P && P.nome === 'Marte' ? MARTE : DIAS[poente]); if (terra) crep.lerp(MOLHADO, .7 * chovido); u.uCrep.value.copy(crep); u.uCV.value = 0; u.uMa.value = P && P.nome === 'Marte' ? suave(1100, 250, pS.alt) : 0; if (!terra) return;
+    crep.copy(terra ? DIAS[poente] : Matizes.crep(P, corpo.cor)); if (terra) { Matizes.tarde(crep, corpo, sdc); crep.lerp(MOLHADO, .7 * chovido); } u.uCrep.value.copy(crep); u.uCV.value = u.uAg.value = u.uRl.value.w = 0; Matizes.solV = 0; u.uMa.value = P && P.nome === 'Marte' ? suave(1100, 250, pS.alt) : 0; if (!terra) return;
     u.uHor.value.lerp(crep, .16 * tw * limpo); { const k = Math.exp(-Math.pow((e + .13) / .1, 2)) * limpo; u.uTop.value.lerp(AZUL, .55 * k); fundo.lerp(AZUL, .6 * k * u.uA.value); } // hora azul: o Sol já se foi, o alto ainda não
-    u.uCV.value = suave(.06, -.02, e) * suave(-.24, -.12, e) * limpo;
+    Matizes.ceu(u, e, limpo, pS ? pS.rho : 0); u.uCV.value = suave(.06, -.02, e) * suave(-.24, -.12, e) * limpo;
     for (const c of [u.uTop.value, u.uHor.value]) { c.r += LUAR.r * lua * noite * 2.2; c.g += LUAR.g * lua * noite * 2.2; c.b += LUAR.b * lua * noite * 2.2; }
     const ci = cid * noite * 1.6; u.uHor.value.r += CIDADE.r * ci; u.uHor.value.g += CIDADE.g * ci; u.uHor.value.b += CIDADE.b * ci;
     const d = clamp(e * 3, 0, 1); u.uHor.value.lerp(AREIA, .3 * des * d * limpo); if (clima > .6) u.uHor.value.lerp(VERDE, (clima - .6) * .7 * d); // horizonte de areia no deserto; esverdeado na tempestade forte
@@ -74,5 +74,5 @@ const Nuances = (() => {
     pS = s; const dt = s.dt; if (!(dt > 0)) return; qi.copy(s.q).conjugate(); sol.copy(s.solPos).sub(s.pos).normalize(); const frio = s.neve || s.P.tipo === 'gelo' || s.terra && Math.abs(s.radial.y) > .72;
     lugar(dt, s); nave(dt, s, frio); piloto(dt, s, frio); som(dt, s);
   }
-  return Object.assign(o, { atualizar, ceu, _: () => ({ poente, chovido: +chovido.toFixed(2), lua: +lua.toFixed(2), cid: +cid.toFixed(2), des: +des.toFixed(2), mar, frio: +frioT.toFixed(1), gelo: +geloT.toFixed(1), tapa: +tapa.toFixed(1), rolN }), _poente(i) { poente = i; } });
+  return Object.assign(o, { atualizar, ceu, _des: () => des, _: () => ({ poente, chovido: +chovido.toFixed(2), lua: +lua.toFixed(2), cid: +cid.toFixed(2), des: +des.toFixed(2), mar, frio: +frioT.toFixed(1), gelo: +geloT.toFixed(1), tapa: +tapa.toFixed(1), rolN }), _poente(i) { poente = i; } });
 })();

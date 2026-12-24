@@ -325,6 +325,54 @@ Fica em `js/nuances.js`. Também não acrescenta objetos: só cor, luz, gesto e 
 28. Ondas, voando baixo e devagar sobre o mar ou boiando.
 29. Quando a chuva acaba, a tempestade vai embora trovejando ao longe.
 
+### Mais nuances
+
+Ficam em `js/matizes.js`, também sem nenhum objeto.
+
+**O céu**
+30. Cada mundo com ar tem a sua cor de crepúsculo: Vênus âmbar, Júpiter pêssego, Saturno dourado, Urano verde-água, Netuno violeta.
+31. De noite, uma linha verde fraca brilha acima do horizonte.
+32. Relâmpago de calor: em noites secas, uma tempestade distante demais para se ouvir.
+33. O Sol fica vermelho perto do horizonte.
+34. E fosco no meio da poeira.
+35. A manhã é mais pálida que a tarde.
+36. No polo o ar é seco e se vê mais longe.
+37. No deserto, ao meio-dia, a distância embaça.
+
+**A nave**
+
+38. Depois de uns segundos parada, a primeira chama sai azul.
+39. Ao partir, os bicos dão uma volta de teste.
+40. As asas pesam em mundos grandes e sobem nos pequenos.
+41. Voando na chuva, a água escorre das asas.
+42. Parada ao amanhecer, pinga orvalho.
+
+**A vista de fora**
+
+43. O foguete dá um tranco na lente.
+44. De perto, no espaço, o mundo parece maior.
+45. Voando baixo e devagar, a vista se fecha um pouco.
+
+**O piloto**
+
+46. Pousado em outro mundo, procura a Terra no céu.
+47. De noite, olha para a Lua.
+48. Confere o relógio quando faltam 6 s.
+49. A cabeça pesa em mundos grandes.
+50. Dá para ver que ele respira.
+51. Pousado ao nascer do Sol, assiste.
+52. Na dobra, encosta no banco.
+
+**O som**
+
+53. Cigarras com o Sol a pino.
+54. Coro de pássaros no instante em que o Sol nasce.
+55. Sapos depois da chuva, à noite.
+56. Em Vênus, o casco geme com a pressão.
+57. Em Marte, um vento fino e distante.
+58. Parado no vazio por um tempo, ouve-se o próprio coração.
+59. Debaixo do mar, um canto ao longe.
+
 ## Radar do espaço e mira assistida
 No espaço tudo é longe e pequeno, então o HUD marca **todos os lugares exploráveis**: Sol ☀, Mercúrio, Vênus, Terra, Lua ☾, Marte, Júpiter, Saturno, Urano, Netuno, os planetas anões Ceres, Plutão e Éris ◌, o cinturão de asteroides e o de Kuiper ⁂, a estação espacial ✚ e os cometas de gelo ☄ (estes dois só perto da Terra).
 - Cada marcador mostra **ícone, nome e distância** (em km). Fora da tela vira uma **seta na borda** apontando para onde virar (só os mais próximos, para não poluir).
@@ -768,6 +816,9 @@ Versão nova: acrescente uma entrada no começo de `NOTAS`. Fotos do slider: `FO
 - **Errante**: rios de luz e povoados na superfície (`uBr` no shader dos mundos).
 
 ## Espaço profundo (js/profundo.js)
+
+- **De longe, só um ponto**: nebulosas, pulsar, quasar e buraco negro só mostram forma, feixes e giro perto da chegada (`VER`, em raios do objeto).
+- Em mundos deformados pela gravidade não há nuvens: a camada é redonda e o chão a atravessaria.
 
 Objetos muito além dos sistemas (a 600 M – 2,6 G u), todos destinos da dobra (T cicla), alvos do portal e marcadores no radar:
 **Berçário Aurora** (nebulosa de emissão) · **Saco de Carvão** (nebulosa escura) · **Pulsar da Garra** (remanescente de supernova
