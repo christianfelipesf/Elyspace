@@ -428,6 +428,8 @@ const Cosmos = (() => {
   const estOrb = { r: Config.terraR + 1080, eixo: new THREE.Vector3(.35, 1, .1).normalize(), ang: 2.1, vel: .038 };
   const telOrb = { r: Config.terraR + 1220, eixo: new THREE.Vector3(-.2, 1, .25).normalize(), ang: 4.4, vel: .034 };
   const _orbA = new THREE.Vector3(), _orbB = new THREE.Vector3();
+  // corpos pequenos em que a nave pode entrar em órbita (orbita.js)
+  const inteiro = () => estacao.visible, pequenos = [{ nome: 'Estação espacial', pos: estacao.position, R: 28, min: 75, alc: 420, vivo: inteiro }, { nome: 'Telescópio espacial', pos: telescopio.position, R: 6, min: 30, alc: 260, vivo: inteiro }, ...satelites.map(s => ({ nome: 'Satélite', pos: s.g.position, R: 5, min: 26, alc: 220, vivo: inteiro }))];
   function posOrbita(o, out) { // ponto na órbita circular inclinada (eixo = normal do plano) ao redor da Terra
     _orbA.set(1, 0, 0).addScaledVector(o.eixo, -o.eixo.x).normalize(); _orbB.crossVectors(o.eixo, _orbA);
     if (soltos) { if (o.solta === undefined) o.solta = o.ang - o.vel * soltos.t; const a = o.solta, k = o.ang - a; return out.copy(CENTRO).addScaledVector(_orbA, (Math.cos(a) - k * Math.sin(a)) * o.r).addScaledVector(_orbB, (Math.sin(a) + k * Math.cos(a)) * o.r); }
@@ -749,5 +751,5 @@ const Cosmos = (() => {
   }
   const espacoK = () => { let m = 0; for (const s of sistemas) m = Math.max(m, s.k || 0); return 1 - m; }; // 1 entre sistemas, 0 dentro de um
   const noSolar = () => !(sysLocal.k <= .02); // dentro do Sistema Solar nada de naves estranhas surgindo
-  return { posicionar, nascer, raioEstacao: () => estacao.position.distanceTo(CENTRO), semTerra, get estacaoViva() { return !(soltos && soltos.modo === 2); }, espacoK, ceuNaCamara, estacao, campos, sol, ciclar, destinos, fixar: d => (fixo = d), alvoAtual: escolherAlvo, fixoAtual: () => fixo, atualizar, contagem, sistemas, visAlvo, pontuar, velAproximacao, noSolar, CENTRO, corpoProximo, aquecimento };
+  return { posicionar, nascer, raioEstacao: () => estacao.position.distanceTo(CENTRO), semTerra, get estacaoViva() { return !(soltos && soltos.modo === 2); }, espacoK, ceuNaCamara, estacao, campos, sol, ciclar, destinos, fixar: d => (fixo = d), alvoAtual: escolherAlvo, fixoAtual: () => fixo, atualizar, contagem, sistemas, visAlvo, pontuar, velAproximacao, noSolar, pequenos, CENTRO, corpoProximo, aquecimento };
 })();

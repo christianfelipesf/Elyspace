@@ -53,16 +53,39 @@ const Absocorp = (() => {
   const olho = new THREE.Mesh(new THREE.SphereGeometry(9.5, 28, 18), mt(new THREE.MeshBasicMaterial({ transparent: true, fog: false, map: (() => { const cv = document.createElement('canvas'); cv.width = 256; cv.height = 128; const c = cv.getContext('2d'); c.fillStyle = '#14121c'; c.fillRect(0, 0, 256, 128);
     for (const [r, k] of [[25, '#2b0066'], [21, '#7a35d8'], [9, '#05000c']]) { c.fillStyle = k; c.beginPath(); c.arc(64, 64, r, 0, 7); c.fill(); } return new THREE.CanvasTexture(cv); })() })));
   olho.position.set(0, 0, 28); g.add(olho); // a íris (u = .25) aponta para +z
+  // DOCA: plataforma acima do anel, do lado oposto à cúpula. A nave entra de um lado e sai do outro (eixo x); braço, berço com quatro garras e seis refletores apontados para ela
+  const DOCA = new THREE.Vector3(0, 66, -74), dk = new THREE.Group(), garra = [], feixes = [], faixa = mt(new THREE.MeshBasicMaterial({ color: 0x7a4fd0, transparent: true, fog: false }));
+  const lampada = new THREE.MeshBasicMaterial({ color: 0x6a5a48, fog: false }), feixeM = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: false, blending: THREE.AdditiveBlending, uniforms: { uK: { value: 0 } },
+    vertexShader: 'varying float vH;varying vec3 vN,vV;void main(){vH=uv.y;vec4 m=modelViewMatrix*vec4(position,1.);vN=normalMatrix*normal;vV=-m.xyz;gl_Position=projectionMatrix*m;}',
+    fragmentShader: 'precision highp float;uniform float uK;varying float vH;varying vec3 vN,vV;void main(){float b=abs(dot(normalize(vN),normalize(vV)));gl_FragColor=vec4(vec3(1.,.93,.82)*uK*.34*b*b*(.16+.84*vH*vH)*smoothstep(0.,.12,vH),1.);}' });
+  const piso = mt(new THREE.MeshLambertMaterial({ color: 0xe6e9ef, transparent: true, fog: false })); // tudo branco
+  dk.position.copy(DOCA); g.add(dk);
+  por(new THREE.BoxGeometry(5, 5, 48), piso, 0, -8, 36, dk); por(new THREE.BoxGeometry(2, 2, 46), piso, 0, -3.8, 38, dk); // braço até a torre
+  por(new THREE.BoxGeometry(24, 1.6, 26), piso, 0, -5.2, 0, dk); por(new THREE.BoxGeometry(17, 2.2, 19), piso, 0, -6.6, 0, dk); por(cil(1.1, 2.4, 3, 16), piso, 0, -3, 0, dk); por(cil(1.7, 1.2, .5, 16), piso, 0, -1.35, 0, dk);
+  for (const s of [-1, 1]) { por(new THREE.BoxGeometry(24, .25, .7), faixa, 0, -4.3, s * 11.4, dk); por(new THREE.BoxGeometry(.7, .25, 22), faixa, s * 11.4, -4.3, 0, dk); }
+  for (const x of [-1, 1]) for (const z of [-1, 1]) { const p = new THREE.Group(); p.position.set(x * 3.1, -4.4, z * 3.1); p.rotation.y = Math.atan2(x, z); dk.add(p); por(cil(.16, .3, 3.2, 8), piso, 0, 1.6, 0, p); por(new THREE.BoxGeometry(.6, .16, 1.9), piso, 0, 3.25, -.8, p); por(new THREE.BoxGeometry(.62, .1, .3), faixa, 0, 3.36, -.2, p); garra.push(p); }
+  for (const [x, y, z] of [[-13, 11, -14], [13, 11, -14], [-13, 11, 14], [13, 11, 14], [0, 15, 15], [0, 13, -15]]) { // postes finos e refletores
+    por(cil(.35, .5, y + 5, 8), piso, x, (y - 5) / 2, z, dk); por(new THREE.BoxGeometry(Math.abs(x) > 1 ? 3 : 1, .8, 3.4), piso, x * .92, -5.2, z * .93, dk);
+    const p = new THREE.Group(); p.position.set(x, y, z); dk.add(p); // aponta para a nave
+    p.quaternion.setFromUnitVectors(new THREE.Vector3(0, -1, 0), new THREE.Vector3(-x, -y, -z).normalize());
+    por(cil(.7, 1.5, 2, 14), piso, 0, 0, 0, p); por(new THREE.CircleGeometry(1.35, 18).rotateX(Math.PI / 2), lampada, 0, -1.02, 0, p);
+    const h = Math.hypot(x, y, z), c = por(new THREE.CylinderGeometry(1.35, 5.2, h, 28, 1, true), feixeM, 0, -1 - h / 2, 0, p); c.visible = false; c.renderOrder = 6; feixes.push(c); }
+  { const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, fog: false, blending: THREE.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -2, uniforms: feixeM.uniforms, vertexShader: 'varying vec2 vU;void main(){vU=uv-.5;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+      fragmentShader: 'precision highp float;uniform float uK;varying vec2 vU;void main(){float r=length(vU)*2.,l=0.;for(int i=0;i<6;i++){float a=float(i)*1.0472+.4;l+=smoothstep(.62,.2,length(vU*2.-vec2(cos(a),sin(a))*.3));}gl_FragColor=vec4(vec3(1.,.93,.82)*uK*(l*.02+.03*smoothstep(1.,.2,r)),1.);}' });
+    const c = por(new THREE.PlaneGeometry(23, 25).rotateX(-Math.PI / 2), m, 0, -4.37, 0, dk); c.visible = false; c.renderOrder = 5; feixes.push(c); } // manchas de luz no piso
+  let luzK = -1; const brancoA = new THREE.Color(0xe6e9ef), brancoB = new THREE.Color(0x80838a), claro = new THREE.Color(0x9a9da4); // com os refletores acesos a luz é ~3× maior: a tinta desce para o branco não estourar
+  const garras = k => { for (const p of garra) p.rotation.x = .95 * (1 - k); }; garras(0);
+  const luzes = k => { if (k === luzK) return; luzK = k; feixeM.uniforms.uK.value = k; for (const c of feixes) c.visible = k > .01; piso.color.copy(brancoA).lerp(brancoB, k); piso.emissive.copy(claro).multiplyScalar(1 - .85 * k); lampada.color.setRGB(.2 + 1.6 * k, .18 + 1.45 * k, .16 + 1.2 * k); }; luzes(0);
   Cosmos.estacao.parent.add(g);
   const DIST = 29000; let ang = .55;
   const q = new THREE.Quaternion(), qi = new THREE.Quaternion(), w = new THREE.Vector3(), oP = new THREE.Vector3(), Z = new THREE.Vector3(0, 0, 1);
   function atualizar(dt, camPos) {
     ang += dt * .0004; g.position.set(Math.cos(ang) * .82, .57, Math.sin(ang) * .82).multiplyScalar(DIST).add(Cosmos.CENTRO); // ~35° acima do horizonte de quem sai da pista, sempre em pé
     const vis = Cosmos.estacao.visible ? Cosmos.estacao.children[0].material.opacity : 0; g.visible = vis > .02; if (!g.visible) return;
-    for (const m of mats) m.opacity = vis;
+    for (const m of mats) m.opacity = vis; dk.visible = g.position.distanceToSquared(camPos) < 1.4e8;
     g.lookAt(Cosmos.CENTRO); g.updateMatrixWorld(); roda.rotation.y += dt * .05; // de frente para a Terra
     w.copy(camPos).sub(olho.getWorldPosition(oP)).normalize().applyQuaternion(qi.copy(g.quaternion).conjugate()); q.setFromUnitVectors(Z, w); olho.quaternion.slerp(q, Math.min(1, dt * 1.2)); // atrasado de propósito: dá para ver que ele se vira
   }
   atualizar(0, new THREE.Vector3());
-  return { atualizar, marca, sede: { nome: 'ABSOCORP', mesh: { position: g.position }, R: RAIO, sol: true, estrela: true, saidaD: 1200 } };
+  return { atualizar, marca, g, DOCA, garras, luzes, get luz() { return luzK; }, sede: { nome: 'ABSOCORP', mesh: { position: g.position }, R: RAIO, sol: true, estrela: true, saidaD: 1200 } };
 })();
