@@ -30,7 +30,7 @@ const Reflexo = (() => {
   if (!Cena.cru) PRONTOS.oficina = pintar('#8d96a8', '#515868', '#1b1e26', '#0a0b0f', .6, false, true); // só para a tela de pintura
   pm.dispose();
   // ULTRA: cubo dinâmico
-  let rtC = null, camC = null, face = 0, cheio = false;
+  let rtC = null, camC = null, face = 0, cheio = false, voltas = 0;
   if (Cena.ultra) {
     rtC = new THREE.WebGLCubeRenderTarget(256, { format: THREE.RGBAFormat, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter });
     camC = new THREE.CubeCamera(1, Config.camLonge, rtC); scene.add(camC);
@@ -68,7 +68,7 @@ const Reflexo = (() => {
     const au = scene.matrixWorldAutoUpdate; scene.matrixWorldAutoUpdate = false; // as posições do quadro anterior bastam para um reflexo borrado
     ren.setRenderTarget(rtC, face); ren.render(scene, camC.children[face]); ren.setRenderTarget(rt0); scene.matrixWorldAutoUpdate = au;
     if (esconder) esconder.forEach((o, i) => { o.visible = vis[i]; });
-    face = (face + 1) % 6; if (face === 0 && !cheio) { cheio = true; aplicar(rtC.texture); }
+    face = (face + 1) % 6; if (face === 0) { if (!cheio || ++voltas % 2 === 0) rtC.texture.needsPMREMUpdate = true; /* sem isto o metal ficava refletindo para sempre o lugar da decolagem */ if (!cheio) { cheio = true; aplicar(rtC.texture); } }
   }
   return { get atual() { return atual || PRONTOS.terra; }, usar, material, TIPOS, atualizar, PRONTOS, get dinamico() { return !!rtC; } };
 })();
