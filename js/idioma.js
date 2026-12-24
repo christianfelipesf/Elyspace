@@ -642,6 +642,17 @@ buraco de minhoca à frente|wormhole ahead|agujero de gusano al frente
 buraco de minhoca|wormhole|agujero de gusano
 UNIVERSO|UNIVERSE|UNIVERSO
 NEGATIVO|NEGATIVE|NEGATIVO
+gravidade invertida|inverted gravity|gravedad invertida
+quase sem gravidade|almost no gravity|casi sin gravedad
+gravidade pesada|heavy gravity|gravedad pesada
+o tempo parou|time has stopped|el tiempo se detuvo
+o tempo é lento|time is slow|el tiempo es lento
+o tempo corre|time rushes|el tiempo corre
+ar sem atrito|frictionless air|aire sin fricción
+ar grosso|thick air|aire espeso
+anéis ×2|rings ×2|anillos ×2
+anéis ×3|rings ×3|anillos ×3
+anéis ×5|rings ×5|anillos ×5
 o tempo anda para trás|time runs backwards|el tiempo corre hacia atrás
 ESPELHO|MIRROR|ESPEJO
 gravidade invertida: mundos empurram|inverted gravity: worlds push|gravedad invertida: los mundos empujan
