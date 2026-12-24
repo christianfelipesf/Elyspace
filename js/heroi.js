@@ -315,7 +315,7 @@ roughnessFactor=mix(roughnessFactor,.96,sj);metalnessFactor*=1.-sj;
     // eu: a nave leve do jogo (posição/rotação a copiar) · emp: empuxo 0..2 · t: segundos
     atualizar(eu, emp, t, q, jogo, calor, st) {
       g.visible = true; cup.visible = aro.visible = poco.visible = piloto.visible = !(st && st.dentro); const jt = Contempla.jeito;
-      { const c = jt.cupula * jt.cupula * (3 - 2 * jt.cupula) * .75, cs = Math.cos(c), sn = Math.sin(c); cup.rotation.x = c; cup.position.set(0, .3 + .5 * sn, -.1 - .5 * cs); aro.rotation.x = Math.PI / 2 + c; aro.position.set(0, .22 + .5 * sn, -.1 - .5 * cs); piloto.rotation.set(jt.pit + Gestos.pit, jt.yaw + Gestos.yaw, Gestos.rol, 'YXZ'); piloto.position.y = .412 + .07 * jt.cupula; } g.position.copy(eu.position); g.quaternion.copy(eu.quaternion);
+      { const c = jt.cupula * jt.cupula * (3 - 2 * jt.cupula) * .75, cs = Math.cos(c), sn = Math.sin(c); cup.rotation.x = c; cup.position.set(0, .3 + .5 * sn, -.1 - .5 * cs); aro.rotation.x = Math.PI / 2 + c; aro.position.set(0, .22 + .5 * sn, -.1 - .5 * cs); piloto.rotation.set(jt.pit + Gestos.pit, jt.yaw + Gestos.yaw, Gestos.rol, 'YXZ'); piloto.position.y = .412 + .07 * jt.cupula; piloto.position.z = -.56 + Gestos.z; } g.position.copy(eu.position); g.quaternion.copy(eu.quaternion);
       const dt = Math.min(.1, Math.max(0, t - tAnt)); tAnt = t; uTp.value = t;
       // vac: 0 no ar, 1 no vácuo (com margem no jogo). As asas dobram/abrem em ~1,5 s com início e fim suaves.
       trem(st);
@@ -326,7 +326,7 @@ roughnessFactor=mix(roughnessFactor,.96,sj);metalnessFactor*=1.-sj;
       for (const c of canhoes) { c.can.visible = ak > .02; c.can.rotation.y = VARRE * vs; c.can.position.y = .02 - .14 * ak; c.can.scale.set(1, .3 + .7 * ak, .35 + .65 * ak); for (const p of c.portas) p.rotation.z = -p.l * 1.7 * ab; }
       for (const a of asas) {
         a.asa.rotation.y = -VARRE * vs; // no vácuo a asa varre para trás (no próprio plano, longe do casco); no ar ela abre
-        const rol = Utils.clamp(-inc * 1.1 + yaw * .25 + jt.ail, -.6, .6) * a.s, prof = Utils.clamp(pit * .3, -.45, .45);
+        const rol = Utils.clamp(-inc * 1.1 + yaw * .25 + jt.ail, -.6, .6) + Gestos.ail * a.s, prof = Utils.clamp(pit * .3, -.45, .45);
         a.asa.rotation.z += (Utils.clamp((((st && st.g) || 1) - 1) * .028, 0, .13) * ar - a.asa.rotation.z) * Math.min(1, 5 * dt); a.asa.rotation.z += (Gestos.asa - (a.gz || 0)); a.gz = Gestos.asa; // a asa verga com a força da curva
         a.aileron.rotation.x += ((rol + prof) * ar - a.aileron.rotation.x) * Math.min(1, 10 * dt); // superfícies só trabalham no ar
         a.flap.rotation.x += ((prof * .6 + (st && st.lento ? .35 : 0) + jt.flap) * ar - a.flap.rotation.x) * Math.min(1, 6 * dt);
@@ -357,7 +357,7 @@ roughnessFactor=mix(roughnessFactor,.96,sj);metalnessFactor*=1.-sj;
         m.carda.rotation.x += (Utils.clamp(-pit * .1, -.16, .16) - m.carda.rotation.x) * Math.min(1, 8 * dt);
         m.carda.rotation.y += (Utils.clamp(yaw * .1, -.16, .16) - m.carda.rotation.y) * Math.min(1, 8 * dt);
         // no VÁCUO o jato se abre (sem ar em volta para apertá-lo), fica mais curto e azul-violeta, sem fogo laranja
-        const lx = 1 + .7 * vs, lz = 1 - .3 * vs;
+        const lx = 1 + .7 * vs, lz = (1 - .3 * vs) * (1 + Gestos.dif * (i ? -1 : 1)); // na curva, o motor de fora empurra mais
         m.nuc.scale.set(.1 * lx, .1 * lx, (.35 + 1.5 * emp) * jj * lz); m.fora.scale.set(.17 * lx, .17 * lx, (.7 + 2.4 * emp) * jj * lz); m.halo.scale.set(.27 * lx * 1.2, .27 * lx * 1.2, (.9 + 3.2 * emp) * jj * lz);
         for (const [mm, k] of [[m.nuc, 0], [m.fora, 1], [m.halo, 2]]) { mm.material.uniforms.uC1.value.copy(COR_AR[k][0]).lerp(COR_VAC[k][0], vs); mm.material.uniforms.uC2.value.copy(COR_AR[k][1]).lerp(COR_VAC[k][1], vs); }
         m.brilho.material.color.copy(BR_AR).lerp(BR_VAC, vs);
@@ -370,11 +370,12 @@ roughnessFactor=mix(roughnessFactor,.96,sj);metalnessFactor*=1.-sj;
       const on2 = (calor || 0) > .03; esteira.visible = on2; bainha.visible = on2 && !(st && st.dentro); // de dentro, quem mostra o plasma é o vidro da cabine
       if (on2) { bainha.material.uniforms.uI.value = Math.min(1.2, calor * 1.5); esteira.material.uniforms.uI.value = calor * 1.3; esteira.scale.set(.62, .62, (1.2 + 3.8 * calor) * (1 + .06 * Math.sin(t * 29))); }
       // navegação: fixas · estroboscópio: dois clarões de 60 ms a cada 1,2 s · farol: um pulso vermelho por segundo
-      const ct = t % 1.2, flash = jt.pisca > 0 ? t % .3 < .11 : !jt.dorme && (ct < .06 || (ct > .16 && ct < .22)), bt = t % (jt.dorme ? 2.6 : 1), // parada há um tempo: o estroboscópio apaga e o farol pulsa devagar
+      const ct = t % 1.2, flash = jt.pisca > 0 ? t % .3 < .11 : !jt.dorme && (ct < .06 || (ct > .16 && ct < .22)), bt = t % (jt.dorme ? 2.6 : Gestos.pressa ? .5 : 1), // parada há um tempo: o estroboscópio apaga e o farol pulsa devagar
         bk = bt < .12 ? 1 : Math.max(0, 1 - (bt - .12) * 6);
       for (const l of luzes) {
         if (l.tipo === 'strobe') { l.m.visible = flash; l.h.visible = flash; l.h.scale.setScalar(.9); }
         else if (l.tipo === 'beacon') { l.h.material.opacity = bk; l.h.scale.setScalar(.22 + .3 * bk); l.m.material.color.setRGB(.35 + .65 * bk, .07 + .12 * bk, .05); }
+        else if (l.h) { l.s0 = l.s0 || l.h.scale.x; l.h.scale.setScalar(l.s0 * Gestos.luz); }
       }
       chave.intensity += ((jogo ? Cena.ultra ? .75 * vs : 0 : 2.3) - chave.intensity) * .06; rim.intensity += ((jogo ? .9 : 1.9) - rim.intensity) * .06; // no jogo só o Sol real ilumina; o contraluz ciano segue de leve, e no ultra uma luz fraca no vácuo não deixa a nave sumir contra o preto
       chave.position.set(-9, 11, -7).applyQuaternion(q).add(eu.position); chave.target.position.copy(eu.position);

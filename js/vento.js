@@ -14,7 +14,7 @@ float a0(vec3 p){return dot(p,uVD);}float b0(vec3 p){return dot(p,cross(uVD,vec3
 vec3 vento(vec3 Pv,vec3 up){vec3 d=normalize(uVD-up*dot(uVD,up));float g=rajada(Pv),o=sin(uVT*3.1+dot(Pv,vec3(.31,.27,.23)))*.5+sin(uVT*5.3+dot(Pv,vec3(-.6,.5,.7)))*.25;float reg=.45+1.1*nV(vec2(a0(Pv),b0(Pv))*.0045+uVT*.012);return reg*(d*(g*g*1.7+.08)+cross(up,d)*o*.16+d*o*.12)*uVF;}`;
   // FORÇA: brisa, vento e ventania se alternam em ~1 min (soma de ondas lentas); cada região também tem a sua (reg). A direção gira devagar.
   let rel = Math.random() * 500, giro = 0; const EIXO = new THREE.Vector3(.21, .93, -.3).normalize();
-  function atualizar(dt, chuva, nave, sopro) { rel += dt; const o = .5 + .3 * Math.sin(rel * .11) + .24 * Math.sin(rel * .047 + 1.3) + .14 * Math.sin(rel * .31 + 4), alvo = Math.min(1.5, Math.max(.12, o) * 1.05 + chuva * .8);
+  function atualizar(dt, chuva, nave, sopro) { rel += dt; const o = .5 + .3 * Math.sin(rel * .11) + .24 * Math.sin(rel * .047 + 1.3) + .14 * Math.sin(rel * .31 + 4), alvo = Math.min(1.5, Math.max(.12, o) * 1.05 * Gestos.vento + chuva * .8);
     u.uVT.value = (u.uVT.value + dt * (.7 + alvo * .7)) % 10000; u.uVF.value += (alvo - u.uVF.value) * Math.min(1, dt * .7); const g = Math.sin(rel * .023) * .02 * dt; giro += g; u.uVD.value.applyAxisAngle(EIXO, g).normalize(); u.uVN.value.set(nave.x, nave.y, nave.z, sopro); }
   return { u, GLSL, atualizar };
 })();

@@ -102,7 +102,7 @@ const Contempla = (() => {
     const dv = s.livre && !s.fp && !fixo && semOlhar > 10 && quieto > 7 ? .03 : 0; o.deriva += (dv - o.deriva) * Math.min(1, dt * (dv ? .5 : 8));
     if (!s.parada && s.livre && s.rho < .01) { gasT -= dt; if (gasT <= 0) { gasT = rnd(13, 30); const l = R() < .5 ? 1 : -1; for (let i = 0; i < 3; i++) Heroi.gas(b.set(.5 * l, .05, .25), a.set(l, rnd(-.15, .15), rnd(-.15, .15)).normalize(), rnd(3, 5), .4); AudioFX.miudo('gas', l); } } // correção de posição
     passaros(dt, dia && s.parada && parT > 8 && gestoT > 5 && s.chuva < .05 && !s.fp);
-    vagalumes(dt, arBom && noite && s.parada && !s.agua, s);
+    vagalumes(dt, arBom && noite && s.parada && !s.agua && !(Gestos.silencio > 6), s); // barulho apaga todos por uns segundos
     ceu(dt, s, noite, o.k);
     if (s.parada && arBom && !(Gestos.silencio > 0)) { somT -= dt; if (somT <= 0) { if (s.dia < .12 && !s.agua) { AudioFX.miudo('grilo'); somT = rnd(1.1, 3.6); } else if (s.dia > .3 && s.chuva < .1) { AudioFX.miudo(s.agua ? 'gaivota' : 'pio'); somT = rnd(4, 13); } else somT = 3; } }
     if (s.parada && s.agua && terra) { peixeT -= dt; if (peixeT <= 0) { peixeT = rnd(8, 22); const g = R() * 6.283; a.set(Math.cos(g), 0, Math.sin(g)).addScaledVector(s.radial, -a.dot(s.radial)).normalize(); b.copy(s.pos).addScaledVector(a, rnd(9, 26)).addScaledVector(s.radial, -1); Pouso.espirro(b, s.radial, 7); AudioFX.miudo('plop'); } }
