@@ -10,7 +10,7 @@ const Mapa = (() => {
   const POR_S_ESTRELA = 4; // % de dados por segundo perto de uma estrela
   let feitos = new Set(SEMPRE), prog = {}, todos = [], aqui = null, coleta = false, fora = false; // fora: em outro universo nada foi mapeado, e nada do que se vê lá conta aqui
   const conhecido = n => !n || !(fora && todos.includes(n)) && conhecidoCasa(n), conhecidoCasa = n => feitos.has(n) || !todos.includes(n);
-  return { conhecido,
+  return { conhecido, get total() { return todos.length; }, faltam: () => todos.filter(n => !conhecidoCasa(n)),
     registrar(l) { todos = [...new Set(l.filter(Boolean))]; },
     // n: lugar não mapeado onde a nave está (ou null). dentro: já entrou na atmosfera — o mundo é descoberto na hora.
     // Estrela e objeto distante não têm onde entrar: coletam dados só por estar perto. Devolve o nome quando acaba de ser descoberto

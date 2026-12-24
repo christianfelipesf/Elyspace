@@ -1,0 +1,63 @@
+'use strict';
+/* ============================================================
+   MÓDULO: Telas — tudo que é menu por cima do jogo: pausa, configurações, salvamentos, conquistas, novidades, créditos e o final.
+   Uma tela por vez dentro de #pausa. O menu principal e a pausa abrem as mesmas telas; voltar() sobe um nível.
+   Salvamentos: a partida automática ('elyPartida', do Menu) mais três espaços do jogador ('elySlot1' a '3').
+   Nada aqui roda por quadro: só no toque. Com um menu aberto o painel do jogo some (body.pausado).
+   ============================================================ */
+const Telas = (() => {
+  const $ = id => document.getElementById(id), el = $('pausa'), N = 3, TIT = { pausa: 'Pausado', config: 'Configurações', salvos: 'Partidas salvas', conquistas: 'Conquistas', novidades: 'Novidades', creditos: 'Créditos' };
+  let ac = {}, tela = '', raiz = '', foco = null;
+  const ler = i => { try { const p = JSON.parse(localStorage.getItem('elySlot' + i)); return p && p.v === 1 && Array.isArray(p.r) && p.r.concat(p.q).every(Number.isFinite) ? p : null; } catch (_) { return null; } };
+  const novo = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt !== undefined) e.textContent = txt; return e; };
+  // botão que pede um segundo toque: nada se perde por engano
+  function confirmar(b, aviso, fn) { const rot = b.textContent; let t = 0; b.onclick = () => { if (t) { clearTimeout(t); t = 0; fn(); return; } b.textContent = aviso; b.classList.add('certeza'); t = setTimeout(() => { t = 0; b.textContent = rot; b.classList.remove('certeza'); }, 3500); }; }
+  const quando = ms => ms ? new Date(ms).toLocaleString(Idioma.lang === 'pt' ? 'pt-BR' : Idioma.lang, { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '';
+  function salvos() {
+    const L = $('tSalvos'); L.textContent = '';
+    const linha = (nome, p, acoes) => { const d = novo('div', 'vaga'), t = novo('div'); t.append(novo('b', '', nome)); t.append(novo('small', '', p ? (p.rot || p.corpo) + ' · ' + p.count + (p.count === 1 ? ' anel' : ' anéis') : 'vazio')); if (p && p.quando) t.append(novo('small', '', quando(p.quando))); const b = novo('div', 'acoes'); b.append(...acoes); d.append(t, b); L.append(d); };
+    const bt = (txt, fn) => { const b = novo('button', 'tbtn', txt); if (fn) b.onclick = fn; return b; };
+    const carregar = p => { const b = bt('Carregar'); if (ac.jogando()) confirmar(b, 'Sair desta partida?', () => ac.carregar(p)); else b.onclick = () => ac.carregar(p); return b; };
+    const a = Menu.ler(); linha('Automática', a, a && !ac.jogando() ? [carregar(a)] : []);
+    for (let i = 1; i <= N; i++) { const p = ler(i), l = [];
+      if (ac.jogando()) { const gravar = () => { const s = ac.partida(); let ok = false; if (s) try { localStorage.setItem('elySlot' + i, JSON.stringify(Object.assign({ v: 1, quando: Date.now() }, s))); ok = true; } catch (_) {} salvos(); $('tSalvosInfo').textContent = ok ? 'Partida salva.' : 'Não deu para salvar agora.'; focar(L); }, b = bt('Salvar aqui'); if (p) confirmar(b, 'Substituir?', gravar); else b.onclick = gravar; l.push(b); }
+      if (p) { l.push(carregar(p)); const x = bt('Apagar'); confirmar(x, 'Apagar mesmo?', () => { try { localStorage.removeItem('elySlot' + i); } catch (_) {} salvos(); focar(L); }); l.push(x); }
+      linha('Espaço ' + i, p, l); }
+  }
+  function conquistas() {
+    const L = $('tConq'); L.textContent = ''; $('tConqN').textContent = Conquistas.feitas + '/' + Conquistas.total;
+    for (const [id, [nome, como, , seg]] of Object.entries(Conquistas.LISTA)) { const ok = Conquistas.tem(id), d = novo('div', 'cq' + (ok ? ' ok' : '')); d.append(novo('i', '', ok ? '★' : '☆'), novo('b', '', ok || !seg ? nome : 'Segredo'), novo('small', '', ok || !seg ? como : 'continue voando')); L.append(d); }
+  }
+  function aba(n) { for (const b of el.querySelectorAll('#abas button')) { const v = b.dataset.aba === n; b.classList.toggle('on', v); b.setAttribute('aria-selected', v); } for (const p of el.querySelectorAll('[data-painel]')) p.hidden = p.dataset.painel !== n; $('tCorpo').scrollTop = 0; }
+  for (const b of el.querySelectorAll('#abas button')) b.onclick = () => aba(b.dataset.aba);
+  const focaveis = r => [...r.querySelectorAll('button,input,a')].filter(b => !b.disabled && b.getClientRects().length);
+  const focar = r => { if (Cena.coarse && !Controle.ativo) return; const f = focaveis(r)[0]; if (f) f.focus({ preventScroll: true }); };
+  function mostrar(n) {
+    tela = n; el.style.display = 'flex'; el.className = 't-' + n; document.body.classList.add('pausado'); $('tTit').textContent = TIT[n]; $('tVolta').style.display = n === 'pausa' ? 'none' : '';
+    for (const s of el.querySelectorAll('[data-tela]')) s.hidden = s.dataset.tela !== n;
+    if (n === 'pausa') $('pObj').textContent = ac.objetivo(); else if (n === 'config') { aba('video'); ac.config(); } else if (n === 'salvos') { $('tSalvosInfo').textContent = ''; salvos(); } else if (n === 'conquistas') conquistas(); $('tCorpo').scrollTop = 0;
+    focar(el.querySelector('[data-tela="' + n + '"]'));
+  }
+  function fechar() { if (!tela) return; tela = raiz = ''; el.style.display = 'none'; document.body.classList.remove('pausado'); if (foco && foco.isConnected && !Cena.coarse) foco.focus({ preventScroll: true }); foco = null; }
+  // devolve true se só voltou um nível (a pausa continua aberta)
+  const voltar = () => { if (tela && tela !== raiz) { mostrar(raiz); return true; } return false; };
+  $('tVolta').onclick = () => { if (!voltar()) ac.fechar(); };
+  for (const [b, t] of [['pSalvos', 'salvos'], ['pConfig', 'config'], ['pConq', 'conquistas']]) $(b).onclick = () => mostrar(t);
+  // setas sobem e descem pela lista; nos controles deslizantes, esquerda e direita mudam o valor
+  addEventListener('keydown', e => { if (!tela || !/^Arrow(Up|Down)$/.test(e.code)) return; e.preventDefault(); const l = focaveis(el), i = l.indexOf(document.activeElement), d = e.code === 'ArrowDown' ? 1 : -1; if (l.length) l[(i + d + l.length) % l.length].focus(); });
+  // apaga o que foi jogado e deixa as preferências do aparelho (gráficos, som, idioma)
+  const FICA = ['elytraCfg', 'elytraRadio', 'elyLang', 'elyGrafico', 'elyAutoNivel', 'elyRes', 'elyResInutil', 'elyCam', 'elyRaios', 'elyDebug', 'elyDebugHit', 'elyBoot'];
+  confirmar($('cApagar'), 'Apaga tudo, sem volta. Tocar de novo', () => { ac.travar(); try { for (const k of Object.keys(localStorage)) if (k.startsWith('ely') && !FICA.includes(k)) localStorage.removeItem(k); } catch (_) {} location.reload(); });
+
+  // ---------- O FINAL: o mapa está completo (a história está em HISTORIA.md)
+  const fim = $('final'); let fT = 0;
+  function final(num, lugares, fn) {
+    const L = ['O mapa está completo.', lugares + ' lugares. Todos têm nome.', 'Os anéis nunca foram um jogo.', 'Eles mediam você.', 'Cada curva. Cada dúvida. Cada desvio só para olhar.', 'A coleta terminou.', 'Obrigado, mapeador nº ' + num + '.', 'As cores serão apagadas para o próximo.'];
+    const p = $('fTexto'), op = $('fOpcoes'); let i = -1; fim.hidden = false; op.hidden = true; $('fCred').hidden = true; document.body.classList.add('pausado'); Musica.cena('final'); requestAnimationFrame(() => fim.classList.add('on'));
+    const passo = () => { clearTimeout(fT); if (++i < L.length) { p.classList.remove('on'); fT = setTimeout(() => { p.textContent = L[i]; p.classList.add('on'); fT = setTimeout(passo, 4600); }, i ? 900 : 2200); } else if (i === L.length) { p.classList.remove('on'); fT = setTimeout(() => { p.textContent = ''; $('fCred').hidden = false; op.hidden = false; focar(op); }, 900); } };
+    fim.onclick = e => { if (!e.target.closest('button,a') && i >= 0 && i < L.length && p.classList.contains('on')) passo(); };
+    const sair = novoMapa => { clearTimeout(fT); fim.classList.remove('on'); document.body.classList.remove('pausado'); setTimeout(() => { fim.hidden = true; }, 700); fn(novoMapa); };
+    $('fSegue').onclick = () => sair(false); $('fNovo').onclick = () => sair(true); passo();
+  }
+  return { ligar(a) { ac = a; }, abrir(n) { foco = document.activeElement; raiz = n; mostrar(n); }, fechar, voltar, final, atual: () => tela, get noFinal() { return !fim.hidden; } };
+})();

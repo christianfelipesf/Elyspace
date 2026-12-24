@@ -42,7 +42,7 @@ const Jogo = (() => {
   const setT = (el, t) => { if (el._t !== t) { el._t = t; el.textContent = t; } }; // evita reflow do DOM quando nada mudou
   const vtmp = V(), tmp2 = V(), tmp3 = V(), rV = V(), qB2 = new THREE.Quaternion(); let fitaE = null, fitaD = null, vacNave = 0; const heroiSt = { vac: 0, yaw: 0, pitch: 0, bank: 0, lento: false }; let avisoP = null, sunHeat = 0, perigoK = 0, perigoNome = '', protK = 0, protOn = false, ondaP = 0, ondaBip = 0, perigoPos = null, zonaOn = false, atrasT = 0;
   // ---- preferências (salvas no aparelho)
-  const cfg = Object.assign({ fp: false, mudo: false, visuais: false, vibra: true },
+  const cfg = Object.assign({ fp: false, mudo: false, visuais: false, vibra: true, vol: 1, volM: .55, volR: .8, sens: 1, inv: false }, // vol/volM/volR: geral, música, rádio · sens/inv: comandos
     (() => { try { return JSON.parse(localStorage.getItem('elytraCfg') || '{}'); } catch (_) { return {}; } })());
   const salvarCfg = () => { try { localStorage.setItem('elytraCfg', JSON.stringify(cfg)); } catch (_) {} };
   try { best = +localStorage.getItem('elytraBest') || 0; } catch (_) {}
@@ -96,13 +96,14 @@ const Jogo = (() => {
   }
   // 1ª PESSOA: o mouse/dedo vira a CABEÇA do piloto dentro da cabine; quem vira a nave é o manche (WASD, clique segurado ou o lado esquerdo da tela)
   let cabY = 0, cabP = 0, cabYs = 0, cabPs = 0, cabParada = 0, cabToque = false; const REPOUSO = -.05, cabQ = new THREE.Quaternion(), cabecaQ = new THREE.Quaternion(), eCab = new THREE.Euler(0, 0, 0, 'YXZ');
-  const virarCabeca = (dx, dy, s) => { if (!dx && !dy) return; cabY = Utils.clamp(cabY - dx * s, -2.5, 2.5); cabP = Utils.clamp(cabP - dy * s, -1.25, 1.3); cabParada = 0; };
+  const virarCabeca = (dx, dy, s) => { if (!dx && !dy) return; s *= cfg.sens; cabY = Utils.clamp(cabY - dx * s, -2.5, 2.5); cabP = Utils.clamp(cabP - dy * s, -1.25, 1.3); cabParada = 0; };
   const fovCab = () => Utils.clamp(2 * Math.atan(.54 / cam.aspect) * 57.296, 74, 94); // celular em pé: abre o campo de visão para caber o HUD e as telas
   const cabecaFrente = () => { cabY = cabP = 0; };
   // trocar de vista é um movimento de câmera: ela voa de trás da nave para dentro da cabine (e volta) sem perder o rumo
   const OLHO = new THREE.Vector3(0, .7, -.85), TROCA = .8; let trocaT = 0; const trocaP = V(), trocaQ = new THREE.Quaternion(), trocaA = V(), poseCab = { position: V(), quaternion: cabQ };
   function trocarVista() { man.on = false; man.x = man.y = man.sx = man.sy = 0; cabecaFrente(); cabYs = cabPs = 0; if (!started || cena) return; qLv.copy(q).conjugate(); trocaP.copy(cam.position).sub(pos).applyQuaternion(qLv); trocaQ.copy(qLv).multiply(cam.quaternion); trocaT = TROCA; }
-  const guiar = (dx, dy, s) => {
+  const inv = () => cfg.inv ? -1 : 1, guiar = (dx, dy, s) => {
+    s *= cfg.sens; if (!olharLivre) dy *= inv();
     if (olharLivre || curvaOn) { girarVista(-dx * s, -dy * s); return; } // na curva, o mouse continua mirando: a nave segue a mira
     const f = (travado ? .45 : 1) * (miraT > 0 ? .35 : 1); yaw(-dx * s * f); pitch(-dy * s * f);
   };
@@ -137,11 +138,12 @@ const Jogo = (() => {
   addEventListener('contextmenu', e => e.preventDefault());
   addEventListener('keydown', e => {
     if (e.code === 'Escape' && Roda.aberta) { Roda.fechar(); return; }
-    if (e.code === 'Escape' && !started) { if ($('cfg').style.display !== 'none') opcoes(false); else fecharPausa(); return; }
+    if (Telas.noFinal) return;
+    if (e.code === 'Escape' && !started) { if (!Telas.voltar()) fecharPausa(); return; }
     if (Estudio.on) { if (e.code === 'Escape' && !e.repeat) Estudio.fechar(); return; }
     if (sedeOn && e.code === 'KeyE' && !e.repeat && !pausadoMenu && !cena) { irPintar(); return; }
-    if (e.code === 'Escape') { if (pausadoMenu) { if (performance.now() - tPausa > 350) fecharPausa(); } else if ($('cfg').style.display !== 'none') opcoes(false); else abrirPausa(); return; }
-    if (pausadoMenu && !e.repeat && (e.code === 'Enter' || e.code === 'NumpadEnter') && $('cfg').style.display === 'none') { fecharPausa(); return; } // Enter continua
+    if (e.code === 'Escape') { if (pausadoMenu) { if (performance.now() - tPausa > 350 && !Telas.voltar()) fecharPausa(); } else abrirPausa(); return; }
+    if (pausadoMenu && !e.repeat && (e.code === 'Enter' || e.code === 'NumpadEnter') && Telas.atual() === 'pausa' && document.activeElement === document.body) { fecharPausa(); return; } // Enter continua
     if (cena && !pausadoMenu && e.code === 'KeyR' && !e.repeat) { respawn(); return; }
     if (pausadoMenu || cena) return; // pausado: só o Esc conta; na cena do portal, também Espaço (pula) e R (recomeça)
     if (freio && e.code !== 'KeyR') { if (e.code === 'KeyX' && !e.repeat) { freio = null; Boosts.mostrar('portal cancelado'); } if (e.code === 'Space') e.preventDefault(); return; } // parando para o portal: X desiste
@@ -168,7 +170,7 @@ const Jogo = (() => {
       if (e.code === 'KeyZ') radioAuto();
       if (e.code === 'KeyQ' || e.code === 'KeyE') radioTecla(e.code === 'KeyE' ? 1 : -1);
     }
-    if (e.code === 'KeyO') opcoes($('cfg').style.display === 'none'); });
+    if (e.code === 'KeyO') { if (started) { abrirPausa(); if (pausadoMenu) Telas.abrir('config'); } else if (!Telas.atual()) painel(true); } });
   addEventListener('keyup', e => { if (/^(Digit|Numpad)[13]$/.test(e.code) && Roda.aberta && !Cena.coarse && !(rodaArmas && !/3$/.test(e.code) && keys3)) Roda.fechar(); if (/3$/.test(e.code)) keys3 = false; keys[e.code] = 0; if (e.code === 'KeyQ' || e.code === 'KeyE') radioSolta(); });
   // ---- rádio da cabine: F liga/desliga · Q/E procura a estação anterior/seguinte (segure para varrer o dial) · Z automático
   let radioHold = null, radioVarre = false;
@@ -187,7 +189,7 @@ const Jogo = (() => {
   function guiarMan(dt) {
     const k = Math.min(1, 12 * dt), l = Math.hypot(man.x, man.y), f = l < .1 ? 0 : (l - .1) / .9 / l * (.3 + .7 * l); // zona morta no centro e resposta fina no começo
     man.sx += (man.x * f - man.sx) * k; man.sy += (man.y * f - man.sy) * k; const a = (travado ? .6 : 1) * (miraT > 0 ? .5 : 1);
-    if (Math.abs(man.sx) > .002) yaw(-man.sx * 1.7 * a * dt); if (Math.abs(man.sy) > .002) pitch(-man.sy * 1.3 * a * dt);
+    if (Math.abs(man.sx) > .002) yaw(-man.sx * 1.7 * a * cfg.sens * dt); if (Math.abs(man.sy) > .002) pitch(-man.sy * 1.3 * a * cfg.sens * inv() * dt);
   }
   let sid = null, slt = null, hid = null, hlt = null, hT = 0; // sid: dedo que pilota · hid: dedo que vira a cabeça (1ª pessoa, lado direito)
   const ehBotao = t => t.target && t.target.closest && t.target.closest('.tbtn');
@@ -201,7 +203,7 @@ const Jogo = (() => {
   const alvoT = () => { const a = Cosmos.ciclar(pos); Boosts.mostrar(a ? 'alvo da dobra: ' + a.nome : 'sem alvo'); };
   function atualizarBotoesModo() {
     document.body.classList.toggle('clean', cleanMode);
-    for (const id of ['bc', 'bcDesk']) { const b = $(id); b.classList.toggle('on', cleanMode); b.setAttribute('aria-pressed', String(cleanMode)); }
+    { const b = $('bcDesk'); b.classList.toggle('on', cleanMode); b.setAttribute('aria-pressed', String(cleanMode)); $('cClean').checked = cleanMode; }
     for (const id of ['bp', 'bpDesk']) { const b = $(id); b.classList.toggle('on', autoPilot); b.setAttribute('aria-pressed', String(autoPilot)); }
   }
   // Ctrl com o W apertado é o atalho de fechar a aba, e o navegador não deixa bloquear: por 2 s ele pede confirmação antes
@@ -231,7 +233,7 @@ const Jogo = (() => {
     autoTarget = Cosmos.fixoAtual() || proximoAlvo(Pprev || terra); autoBrakeT = 0; autoCancelWarp = false; autoAnelT = 0; autoPouco = false;
     atualizarBotoesModo(); Boosts.mostrar('piloto automático ligado · P desliga');
   }
-  $('bc').onclick = $('bcDesk').onclick = mudarClean;
+  $('bcDesk').onclick = $('cClean').onchange = mudarClean;
   // FOTO: no fim do próximo quadro a cena 3D é desenhada de novo numa resolução bem maior que a da tela (sem HUD, sem cabine) e salva em PNG
   let fotoPedida = false;
   const pedirFoto = () => { fotoPedida = true; };
@@ -256,7 +258,7 @@ const Jogo = (() => {
       ok = true;
     } catch (_) { ok = false; }
     Traco.amostrar(1); ren.setPixelRatio(pr0); Brilho.render(scene, cam); // volta ao normal e redesenha este quadro
-    elFlash.style.opacity = .35; Boosts.mostrar(ok ? 'foto salva · ' + Math.round(sz.x * k) + '×' + Math.round(sz.y * k) : 'não deu para salvar a foto');
+    elFlash.style.opacity = .35; if (ok) Conquistas.marcar('foto'); Boosts.mostrar(ok ? 'foto salva · ' + Math.round(sz.x * k) + '×' + Math.round(sz.y * k) : 'não deu para salvar a foto');
   }
   $('bp').onclick = $('bpDesk').onclick = () => { if (started) mudarPiloto(); };
   $('bt').onclick = () => { if (started) alvoT(); };
@@ -271,17 +273,18 @@ const Jogo = (() => {
   document.addEventListener('visibilitychange', () => { if (!document.hidden && pausadoMenu && document.pointerLockElement) { sairLock = true; try { document.exitPointerLock(); } catch (_) {} } if (!document.hidden && started) manterTela(); AudioFX.pausar(document.hidden); }); // sair da aba: o som para e o jogo congela (o quadro não roda em aba oculta)
   addEventListener('pagehide', () => AudioFX.pausar(true)); addEventListener('pageshow', () => AudioFX.pausar(document.hidden));
   const vibra = ms => { if (cfg.vibra) Controle.vibrar(ms); if (Cena.coarse && cfg.vibra && navigator.vibrate) try { navigator.vibrate(ms); } catch (_) {} };
+  const pc = v => Math.round(v * 100) + '%', volumes = () => { AudioFX.volume(cfg.vol, cfg.volR); Musica.volume(cfg.volM, cfg.vol, cfg.mudo); };
+  for (const [id, k] of [['cVol', 'vol'], ['cVolM', 'volM'], ['cVolR', 'volR'], ['cSens', 'sens']]) { $(id).value = cfg[k]; $(id + 'V').textContent = pc(cfg[k]); $(id).oninput = e => { cfg[k] = +e.target.value; $(id + 'V').textContent = pc(cfg[k]); if (k !== 'sens') volumes(); }; $(id).onchange = () => salvarCfg(); }
+  $('cInv').checked = cfg.inv; $('cInv').onchange = e => { cfg.inv = e.target.checked; salvarCfg(); };
   function aplicarCfg() {
-    AudioFX.mutar(cfg.mudo); Feedback.modo(true); // efeitos visuais sempre, com ou sem som
+    AudioFX.mutar(cfg.mudo); volumes(); Feedback.modo(true); // efeitos visuais sempre, com ou sem som
     Cabine.ligar(cfg.fp); document.body.classList.toggle('fp', cfg.fp); // layout enxuto em primeira pessoa (o cockpit mostra velocidade/local)
-    $('bs').innerHTML = (cfg.mudo ? '🔇' : '🔊') + ' <span>Som</span>'; $('bv').classList.toggle('on', cfg.fp);
-    $('cFp').checked = cfg.fp; $('cSom').checked = !cfg.mudo; $('cVis').checked = cfg.visuais;
+    $('cFp').checked = cfg.fp; $('cSom').checked = !cfg.mudo;
     $('cVib').checked = cfg.vibra; salvarCfg();
   }
   const mudarFp = () => { if (cena) return; cfg.fp = !cfg.fp; aplicarCfg(); trocarVista(); Boosts.mostrar(!cfg.fp ? 'terceira pessoa' : Cena.coarse ? 'cabine · manche à esquerda · à direita, olhe em volta' : 'cabine · mouse vira a cabeça · WASD ou clique segurado pilota · B olha para a frente'); };
   const mudarSom = () => { cfg.mudo = !cfg.mudo; aplicarCfg(); Boosts.mostrar(cfg.mudo ? 'sem som' : 'som ligado'); };
-  const opcoes = on => { $('cfg').style.display = on ? 'flex' : 'none'; if (on) $('cDbg').checked = Debug.on; if (on) { sairLock = true; try { document.exitPointerLock(); } catch (_) {} } };
-  $('bv').onclick = mudarFp; $('bs').onclick = mudarSom; $('bo').onclick = () => { if (started) abrirPausa(); else opcoes($('cfg').style.display === 'none'); };
+  $('bo').onclick = () => { if (started) abrirPausa(); };
   // ---------- MENU DE PAUSA (Esc) com gráficos Auto / Ultra / Médio / Desempenho ----------
   // Com o mouse preso (pointer lock) o navegador usa o Esc para soltá-lo e não manda a tecla: perder a trava no meio do
   // jogo também abre a pausa. Trocar o nível recarrega o jogo (estrelas, planetas e efeitos são montados no início).
@@ -296,32 +299,31 @@ const Jogo = (() => {
     $('pGrafInfo').textContent = msg || ((Cena.modo === 'auto' ? 'Auto: usando ' + NOME_G[Cena.nivel] + ' — verifica o FPS e escolhe o melhor para este aparelho.' : 'Fixo em ' + NOME_G[Cena.nivel] + '.') + ' Agora: ~' + fps + ' FPS.');
   }
   function painel(menu) { // o mesmo painel serve à pausa e às Opções do menu principal
-    $('pausa').classList.toggle('opc', menu); document.querySelector('#pausa .pt').textContent = menu ? 'OPÇÕES' : 'PAUSADO'; $('pCont').textContent = menu ? '← Voltar' : '▶ Continuar';
-    $('pausa').style.display = 'flex'; grafInfo(); resInfo(); raiosInfo(); camInfo(); if (!Cena.coarse) $('pCont').focus({ preventScroll: true });
+    Telas.abrir(menu ? 'config' : 'pausa');
   }
   function abrirPausa() {
     Roda.fechar();
     if (!started || pausadoMenu || Intro.fase() !== 'pronto') return;
     pausadoMenu = true; tPausa = performance.now(); keys = {}; down = false; mouseR = 0; tb = 0;
     sairLock = true; try { document.exitPointerLock(); } catch (_) {}
-    AudioFX.pausar(true); painel(false); guardarPartida();
+    AudioFX.pausar(true); guardarPartida(); painel(false);
   }
   function fecharPausa() {
-    if (!pausadoMenu) { if (!started) { $('pausa').style.display = 'none'; $('cfg').style.display = 'none'; if (!Cena.coarse) $('mOpcoes').focus({ preventScroll: true }); } return; }
-    pausadoMenu = false; $('pausa').style.display = 'none'; $('cfg').style.display = 'none'; keys = {};
+    if (!pausadoMenu) { Telas.fechar(); return; }
+    pausadoMenu = false; Telas.fechar(); keys = {};
     AudioFX.pausar(false); travarMouse();
   }
   document.addEventListener('pointerlockchange', () => {
     if (document.pointerLockElement) { if (pausadoMenu) { sairLock = true; try { document.exitPointerLock(); } catch (_) {} } return; } // menu aberto: o cursor tem de ficar solto
     if (Roda.aberta) { Roda.fechar(); return; } // Esc com a roda aberta: só fecha a roda (clique de novo prende o mouse)
     if (sairLock) { sairLock = false; return; } // fomos nós que soltamos (menu, opções)
-    if (started && !pausadoMenu && Intro.fase() === 'pronto' && $('cfg').style.display === 'none') abrirPausa();
+    if (started && !pausadoMenu && Intro.fase() === 'pronto') abrirPausa();
   });
   $('pCont').onclick = fecharPausa;
   // ESTÚDIO: câmera livre em volta da nave com o jogo congelado (foto, pela pausa; pintura, ao lado da sede)
   const camAnt = { p: V(), q: new THREE.Quaternion(), fov: 60, near: 1, fp: false }; let sedeOn = false, estPint = false, luzDoca = 0;
   function entrarEstudio(modo) {
-    camAnt.p.copy(cam.position); camAnt.q.copy(cam.quaternion); camAnt.fov = cam.fov; camAnt.near = cam.near; camAnt.fp = cfg.fp; estPint = modo === 'pintura'; $('pausa').style.display = 'none';
+    camAnt.p.copy(cam.position); camAnt.q.copy(cam.quaternion); camAnt.fov = cam.fov; camAnt.near = cam.near; camAnt.fp = cfg.fp; estPint = modo === 'pintura'; Telas.fechar();
     if (cfg.fp) cfg.fp = false; Terreno.eu.visible = true; Terreno.corpoLeve.visible = false;
     Heroi.atualizar(Terreno.eu, .1, ultimoT * .001, Terreno.eu.quaternion, true, 0, Object.assign({}, heroiSt, { dentro: false })); if (estPint) Heroi.estudio(true);
     cam.fov = 50; cam.near = Math.min(cam.near, .5); cam.updateProjectionMatrix();
@@ -345,11 +347,10 @@ const Jogo = (() => {
   }
   function abrirPintura() { abrirPausa(); if (pausadoMenu) entrarEstudio('pintura'); }
   function irPintar() { if (Orbita.presa) { abrirPintura(); return; } if (Orbita.atracando) return; desligarPiloto(); tDoca = 0; Orbita.atracar(pos, abrirPintura); } // a nave encaixa na doca da sede e a pintura abre
-  Estudio.ligar({ foto: pedirFoto, jato() { AudioFX.pausar(false); AudioFX.jato(); vibra(40); }, fechou() { cfg.fp = camAnt.fp; Terreno.eu.visible = !cfg.fp; Heroi.estudio(false); cam.position.copy(camAnt.p); cam.quaternion.copy(camAnt.q); cam.fov = camAnt.fov; cam.near = camAnt.near; cam.updateProjectionMatrix(); luzDoca = 0; Absocorp.luzes(0); docaV = true; fecharPausa(); if (Orbita.presa) Boosts.mostrar('nave presa na doca · foguete para soltar'); } });
+  Estudio.ligar({ foto: pedirFoto, jato() { AudioFX.pausar(false); AudioFX.jato(); vibra(40); Conquistas.marcar('cor'); }, fechou() { cfg.fp = camAnt.fp; Terreno.eu.visible = !cfg.fp; Heroi.estudio(false); cam.position.copy(camAnt.p); cam.quaternion.copy(camAnt.q); cam.fov = camAnt.fov; cam.near = camAnt.near; cam.updateProjectionMatrix(); luzDoca = 0; Absocorp.luzes(0); docaV = true; fecharPausa(); if (Orbita.presa) Boosts.mostrar('nave presa na doca · foguete para soltar'); } });
   $('pFoto').onclick = () => { if (pausadoMenu) entrarEstudio('foto'); };
   const chipSede = document.createElement('button'); chipSede.id = 'chipSede'; chipSede.className = 'tbtn'; const rotSede = () => { const h = (Controle.ativo ? `<b>${Controle.ps ? '○' : 'B'}</b> ` : Cena.coarse ? '<i>◐</i> ' : '<b>E</b> ') + 'Pintar a nave'; if (h !== chipSede._h) chipSede.innerHTML = chipSede._h = h; }; rotSede(); document.body.appendChild(chipSede); chipSede.onclick = e => { e.stopPropagation(); irPintar(); };
   $('pMenu').onclick = () => { guardarPartida(); location.reload(); }; // volta ao menu principal; Continuar retoma daqui
-  $('pOpc').onclick = () => opcoes(true);
   $('pausa').addEventListener('mousedown', e => e.stopPropagation());
   document.querySelectorAll('#pGraf button').forEach(b => b.onclick = () => {
     const g = b.dataset.g, av = Vigia.confirmar(g); if (av) { grafInfo(av); return; } lsSet('elyGrafico', g);
@@ -384,35 +385,36 @@ const Jogo = (() => {
     recuperar() { teto = 9; tUp = 0; Espaco.nuvensQ(1); Brilho.religar(); }, // a resolução sobe aos poucos, como sempre
   });
   { const a = Vigia.aviso(); if (a) setTimeout(() => Boosts.mostrar(a), 1200); }
-  $('cFecha').onclick = () => opcoes(false);
   $('cFp').onchange = e => { if (cena) { e.target.checked = cfg.fp; return; } cfg.fp = e.target.checked; aplicarCfg(); trocarVista(); };
   $('cSom').onchange = e => { cfg.mudo = !e.target.checked; aplicarCfg(); };
-  $('cVis').onchange = e => { cfg.visuais = e.target.checked; aplicarCfg(); };
   $('cDbg').onchange = e => Debug.ligar(e.target.checked);
   // teste do aparelho (teste.js): o piloto voa sozinho perto da Terra e o tempo da partida fica parado
   let tstTempo = 0, tstPiloto = false, tstPts = null;
   $('cTeste').onclick = () => Teste.rodar();
   Debug.controle = {
     pronto: () => started && !cena && Intro.fase() === 'pronto',
-    comecar() { tstTempo = timer; tstPts = { count, best, combo, nivel: Aneis.nivel, fac: Aneis.fac }; fecharPausa(); $('cfg').style.display = 'none'; keys = {}; down = false; tb = 0; tstPiloto = autoPilot; if (!autoPilot) mudarPiloto(); },
+    comecar() { tstTempo = timer; tstPts = { count, best, combo, nivel: Aneis.nivel, fac: Aneis.fac }; fecharPausa(); keys = {}; down = false; tb = 0; tstPiloto = autoPilot; if (!autoPilot) mudarPiloto(); },
     manter() { timer = tstTempo; autoPegos = 0; autoZonaT = 0; autoTravel = false; },
     terminar() { timer = Math.max(tstTempo, 10); if (autoPilot && !tstPiloto) desligarPiloto(); abrirPausa();
       if (tstPts) { ({ count, best, combo } = tstPts); Aneis.nivel = tstPts.nivel; Aneis.fac = tstPts.fac; $('n').textContent = count; $('rec').textContent = best; try { localStorage.setItem('elytraBest', best); } catch (_) {} } }, // os anéis do piloto não contam ponto nem recorde
   };
-  Controle.ligar({ sede: () => sedeOn && !pausadoMenu && !cena, pintar: irPintar, cena: () => !!cena, pular: pularCena, pausa: () => { if (started) abrirPausa(); }, voltar: () => { if (Estudio.on) Estudio.fechar(); else if ($('cfg').style.display !== 'none') opcoes(false); else if ($('pausa').style.display !== 'none') fecharPausa(); },
+  Controle.ligar({ sede: () => sedeOn && !pausadoMenu && !cena, pintar: irPintar, cena: () => !!cena, pular: pularCena, pausa: () => { if (started) abrirPausa(); }, voltar: () => { if (Estudio.on) Estudio.fechar(); else if (Telas.atual() && !Telas.voltar()) fecharPausa(); },
     pouso: () => { if (freio) { freio = null; Boosts.mostrar('portal cancelado'); } else pedirPouso(); }, roda: abrirRoda, armas: abrirArmas, vista: () => { if (started) mudarFp(); }, alvo: () => { if (started) alvoT(); }, piloto: () => { if (started) mudarPiloto(); }, clean: mudarClean, frente: () => { if (!Contempla.saudar()) cabecaFrente(); }, /* L3 com a nave parada: ela responde */
     radio: () => { if (started) radioAlternar(); }, foto: () => { if (started) pedirFoto(); }, estacao: d => radioBt(d) });
   $('cVib').onchange = e => { cfg.vibra = e.target.checked; aplicarCfg(); };
   aplicarCfg();
   // início: o toque dispara a vinheta de decolagem (Intro); ao terminar, o jogo começa de verdade
   // PARTIDA SALVA: posição relativa ao mundo mais próximo (os planetas andam), anéis, tempo e se estava pousada
-  function guardarPartida() {
-    if (!started || cena || Debug.testando) return; const E = Fenomenos.estado.uni && Fenomenos.estado.casa, P = E ? E.P : Pprev || terra, c = P.mesh.position; // noutro universo guarda o lugar de casa por onde entrou
-    Menu.salvar({ esc: Config.escMundo, corpo: P.nome, r: E ? E.r.toArray() : [pos.x - c.x, pos.y - c.y, pos.z - c.z], q: q.toArray(), speed: Math.min(speed, Config.velMax), count, timer: Math.max(15, timer), combo, chao: !E && Pouso.solo, agua: !E && Pouso.e.agua, vis: [...visitados], mapa: Mapa.guardar(), armas: Armas.guardar(), mundos: Armas.guardarNovos(), suj: Casco.guardar(), rot: P.nome });
+  let travaSalvar = false, fimVisto = false; // travaSalvar: vai recarregar com outra partida, nada pode ser gravado por cima
+  function guardarPartida() { const p = travaSalvar || Debug.testando ? null : partidaAgora(); if (p) Menu.salvar(p); }
+  function partidaAgora() {
+    if (!started || cena) return null; const E = Fenomenos.estado.uni && Fenomenos.estado.casa, P = E ? E.P : Pprev || terra, c = P.mesh.position; // noutro universo guarda o lugar de casa por onde entrou
+    return { fim: fimVisto, esc: Config.escMundo, corpo: P.nome, r: E ? E.r.toArray() : [pos.x - c.x, pos.y - c.y, pos.z - c.z], q: q.toArray(), speed: Math.min(speed, Config.velMax), count, timer: Math.max(15, timer), combo, chao: !E && Pouso.solo, agua: !E && Pouso.e.agua, vis: [...visitados], mapa: Mapa.guardar(), armas: Armas.guardar(), mundos: Armas.guardarNovos(), suj: Casco.guardar(), rot: P.nome };
   }
   setInterval(() => { if (!pausadoMenu && !document.hidden) guardarPartida(); }, 6000); addEventListener('pagehide', guardarPartida);
   let ancora = null;
   function carregarPartida(p) {
+    fimVisto = !!p.fim;
     Armas.carregarNovos(p.mundos, Config.escMundo / (p.esc || 1)); Armas.carregar(p.armas); Casco.carregar(p.suj); Cosmos.posicionar();
     const P = corpos.find(c => c.nome === p.corpo && c.ativo !== false); if (!P && !(p.armas && p.armas.length)) return false;
     if (P) { Planetas.garantir(P.mesh);
@@ -426,7 +428,7 @@ const Jogo = (() => {
     if (started || pausadoMenu || Intro.fase() !== 'titulo') return;
     if (!(salva && carregarPartida(salva))) respawn();
     AudioFX.destravar(); manterTela(); travarMouse();
-    Menu.fechar(); $('pausa').style.display = 'none'; $('cfg').style.display = 'none';
+    Menu.fechar(); Telas.fechar();
     Intro.iniciar(() => {
       const assumir = () => { // assume a nave e a resolução no MESMO quadro em que a intro termina: nada some, nada é recriado
         pr = ren.getPixelRatio(); ema = 16.7; tAdj = ultimoT + 3000; tUp = ultimoT + 10000; Terreno.eu.visible = !cfg.fp; Terreno.corpoLeve.visible = false;
@@ -440,7 +442,28 @@ const Jogo = (() => {
       if (!visto) { Boosts.mostrar(Cena.coarse ? 'arraste para guiar · ▲ foguete · ⤓ pousa' : 'mouse guia · ESPAÇO foguete · CTRL pousa'); setTimeout(() => Boosts.mostrar('atravesse os anéis para ganhar tempo'), 3200); }
     });
   };
-  Menu.ligar({ comecar: iniciar, opcoes: () => painel(true), tela: () => $('bf').onclick() });
+  // OBJETIVO: descobrir todos os lugares e voltar à sede. O que foi destruído não pode mais ser descoberto, então não conta.
+  const perdido = n => Armas.regs.some(r => r.morre && r.nome === n);
+  const mapaCompleto = () => Mapa.faltam().every(perdido);
+  const lugares = () => Mapa.total - Mapa.faltam().filter(perdido).length, feitosN = () => Mapa.total - Mapa.faltam().length;
+  Telas.ligar({ jogando: () => started, partida: partidaAgora, fechar: fecharPausa, travar() { travaSalvar = true; },
+    objetivo: () => mapaCompleto() ? (fimVisto ? 'Mapa completo' : 'Mapa completo · volte à sede da ABSOCORP') : 'Mapa: ' + feitosN() + '/' + lugares() + ' lugares descobertos',
+    config() { $('cDbg').checked = Debug.on; $('cClean').checked = cleanMode; grafInfo(); resInfo(); raiosInfo(); camInfo(); },
+    carregar(p) { if (!started) { iniciar(p); return; } travaSalvar = true; try { localStorage.setItem('elyPartida', JSON.stringify(p)); sessionStorage.setItem('elyCarregar', '1'); } catch (_) {} location.reload(); } }); // os mundos são montados no início: trocar de partida recarrega
+  function verFinal() { // com o mapa completo, a sede encerra a coleta
+    if (fimVisto || !sedeOn || cena || hiper || !mapaCompleto()) return; let n = 0; try { n = +localStorage.getItem('elyFim') || 0; localStorage.setItem('elyFim', n + 1); } catch (_) {}
+    fimVisto = true; pausadoMenu = true; keys = {}; down = false; tb = 0; sairLock = true; try { document.exitPointerLock(); } catch (_) {} AudioFX.pausar(true); Conquistas.marcar('fim');
+    Telas.final(4418 + n, lugares(), novo => { if (novo) { Mapa.carregar({ f: [] }); visitados.clear(); mapAviso.clear(); fimVisto = false; } pausadoMenu = false; AudioFX.pausar(false); travarMouse(); guardarPartida(); });
+  }
+  let avisoFim = false;
+  setInterval(() => { // trilha, conquistas e final: de 2 em 2 s, fora do quadro
+    if (!started || pausadoMenu || document.hidden || Debug.testando || Intro.ativa()) return; const P = Pprev || terra, uni = !!Fenomenos.estado.uni, tudo = mapaCompleto(), a = pos.distanceTo(P.mesh.position) - P.R;
+    Musica.cena(hiper ? 'dobra' : uni ? 'estranho' : alNivel === 2 ? 'perigo' : a > Math.max((P.atmoR || P.R) - P.R, P.R * .15) ? 'espaco' : 'mundo'); Musica.abaixar(cfg.fp && AudioFX.radioInfo().on ? .25 : 1);
+    Conquistas.ver({ dt: 2, best, combo, hiper, uni, completo: tudo, mapa: Mapa.guardar().f, fp: cfg.fp, solo: Pouso.solo && !Pouso.e.agua, corpo: P.nome });
+    if (tudo && !fimVisto) { if (!avisoFim) { avisoFim = true; setTimeout(() => Boosts.mostrar('mapa completo · volte à sede da ABSOCORP'), 3500); } verFinal(); }
+  }, 2000);
+  Menu.ligar({ comecar: iniciar, tela: t => Telas.abrir(t) });
+  try { if (sessionStorage.getItem('elyCarregar')) { sessionStorage.removeItem('elyCarregar'); const p = Menu.ler(); if (p) iniciar(p); } } catch (_) {}
   // aba em segundo plano / app minimizado: abre a pausa
   const pausar = () => {
     if (!started || pausadoMenu || Intro.fase() !== 'pronto') return; // já no menu de pausa: continua nele (sem a tela de abertura por baixo)
@@ -1055,7 +1078,7 @@ const Jogo = (() => {
     Portal.tunel.abrir(C.saida, C.dir2, C.up2, C.cores, C.imgA);
   }
   function sairDoTunel() {
-    const C = cena, c = C.c; C.fase = 2; C.t = Math.max(C.t, C.T2); Portal.tunel.fechar(); elFlash.style.opacity = .75;
+    const C = cena, c = C.c; Conquistas.marcar('portal'); C.fase = 2; C.t = Math.max(C.t, C.T2); Portal.tunel.fechar(); elFlash.style.opacity = .75;
     Portal.B.abrir(C.saida, C.fora, C.cores[1], 30, C.ep, { up: C.up2, cor2: C.cores[0], img: C.imgB, adianta: .3 });
     pos.copy(C.saida).addScaledVector(C.dir2, alongSaida(C.t - C.T2 - EMERGE)); prev.copy(pos); trilhaReset(); speed = 150; vel.copy(nose).multiplyScalar(speed); Aneis.reiniciar(pos, vel);
     if (c !== terra && c.nome && !Fenomenos.estado.uni && !visitados.has(c.nome)) { visitados.add(c.nome); bonus(c.nome + ' · +' + (c.sol ? 10 : 5), c.sol ? 10 : 5); timer = Math.min(40, timer + 8); }
@@ -1190,7 +1213,7 @@ const Jogo = (() => {
     if (pX || pY) desligarPiloto();
     if (olharLivre || curvaOn) { const vx = pX || Controle.rx, vy = pY || Controle.ry; if (vx || vy) girarVista(-vx * 2 * dt, -vy * 1.5 * dt); }
     else {
-      const a = (travado ? .6 : 1) * (miraT > 0 ? .5 : 1) * kf * dt; if (pX) yaw(-pX * 1.7 * a); if (pY) pitch(-pY * 1.3 * a);
+      const a = (travado ? .6 : 1) * (miraT > 0 ? .5 : 1) * kf * dt; if (pX) yaw(-pX * 1.7 * a * cfg.sens); if (pY) pitch(-pY * 1.3 * a * cfg.sens * inv());
       if (cfg.fp && (Controle.rx || Controle.ry)) virarCabeca(Controle.rx * 2.4 * dt, Controle.ry * 1.7 * dt, 1);
     }
     if (olharLivre || curvaOn) girarVista(((kL ? 1 : 0) - (kR ? 1 : 0)) * 1.6 * dt, ((kD ? 1 : 0) - (kU ? 1 : 0)) * 1.2 * dt);
@@ -1198,8 +1221,8 @@ const Jogo = (() => {
       if (cfg.fp && (man.on || Math.abs(man.sx) + Math.abs(man.sy) > .004)) guiarMan(kf * dt);
       if (kL) yaw(1.6 * kf * dt);
       if (kR) yaw(-1.6 * kf * dt);
-      if (kU) pitch(-1.2 * kf * dt);
-      if (kD) pitch(1.2 * kf * dt);
+      if (kU) pitch(-1.2 * inv() * kf * dt);
+      if (kD) pitch(1.2 * inv() * kf * dt);
     }
     const boostManual = !!(keys.Space || keys.ShiftLeft || keys.ShiftRight || mouseR || tb || (Controle.turbo && !freio)), turbo = Boosts.tem('turbo');
     let boost = boostManual || turbo;

@@ -9,9 +9,9 @@ const Controle = (() => {
   let ac = null, ant = [], preso = false, rodando = false, repT = 0, dirAnt = '', idx = -1;
   const morto = v => { const a = Math.abs(v); return a < .14 ? 0 : Math.sign(v) * Math.pow((a - .14) / .86, 1.6); }; // fino no centro
   const pegar = () => { try { const l = [...navigator.getGamepads()].filter(g => g && g.connected); return l.find(g => g.index === idx) || l[0] || null; } catch (_) { return null; } };
-  const painel = () => ['estudio', 'cfg', 'pausa', 'menu'].map(i => document.getElementById(i)).find(e => e && (e.id === 'menu' ? Menu.aberto : e.style.display !== 'none')) || null;
+  const painel = () => ['final', 'estudio', 'pausa', 'menu'].map(i => document.getElementById(i)).find(e => e && (e.id === 'menu' ? Menu.aberto : e.id === 'final' ? !e.hidden : e.style.display !== 'none')) || null;
   function focar(raiz, dir) { // vai para o botão mais próximo naquela direção
-    const l = [...raiz.querySelectorAll('button,input')].filter(b => !b.disabled && b.getClientRects().length), f = document.activeElement;
+    const l = [...raiz.querySelectorAll('button,input,a')].filter(b => !b.disabled && b.getClientRects().length), f = document.activeElement;
     document.body.classList.add('pad'); if (!l.length) return; if (!l.includes(f)) { l[0].focus(); return; } if (!dir) return;
     const r0 = f.getBoundingClientRect(), x0 = r0.left + r0.width / 2, y0 = r0.top + r0.height / 2, v = dir === 'c' || dir === 'b', s = dir === 'b' || dir === 'd' ? 1 : -1; let m = null, mk = 1e9;
     for (const b of l) { if (b === f) continue; const r = b.getBoundingClientRect(), dx = r.left + r.width / 2 - x0, dy = r.top + r.height / 2 - y0, fr = (v ? dy : dx) * s, la = Math.abs(v ? dx : dy); if (fr < 4) continue; const k = fr + la * 2.2; if (k < mk) { mk = k; m = b; } }
@@ -25,7 +25,7 @@ const Controle = (() => {
     if (lx || ly || rx || ry || agora.some(Boolean)) S.ativo = true;
     if (P) {
       const d = b(12) || ax(1) < -.6 ? 'c' : b(13) || ax(1) > .6 ? 'b' : b(14) || ax(0) < -.6 ? 'e' : b(15) || ax(0) > .6 ? 'd' : '';
-      if (d && (d !== dirAnt || t > repT)) { repT = t + (d !== dirAnt ? 380 : 140); focar(P, d); } dirAnt = d;
+      if (d && (d !== dirAnt || t > repT)) { repT = t + (d !== dirAnt ? 380 : 140); { const f = document.activeElement; if (f && f.type === 'range' && (d === 'e' || d === 'd')) { d === 'd' ? f.stepUp() : f.stepDown(); f.dispatchEvent(new Event('input')); f.dispatchEvent(new Event('change')); } else focar(P, d); } } dirAnt = d;
       if (ap(0)) { const f = document.activeElement; if (P.contains(f) && f.click) f.click(); else focar(P, ''); }
       else if (ap(1) || (ap(9) && P.id !== 'menu')) ac.voltar();
       preso = true; S.x = S.y = S.rx = S.ry = 0; S.turbo = S.freio = false; if (P.id === 'estudio') { S.rx = rx; S.ry = ry; }
