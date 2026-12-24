@@ -21,7 +21,7 @@ const Adapta = (() => {
   const salvar = () => { sujo = false; salvoT = 0; try { localStorage.setItem('elyAdapta', JSON.stringify(n)); localStorage.setItem('elyJeito', JSON.stringify(J)); } catch (_) {} };
   // m: o estado do quadro (miS, em game.js) com calor, alerta, vento e pó
   function atualizar(m) {
-    if (m.fase >= 0 && m.real) { // portal: recolhe as asas para passar e abre na saída, com a cor do anel
+    if (m.fase >= 0 && m.real) { Raios.naNave(null); // portal: recolhe as asas para passar e abre na saída, com a cor do anel
       const d = m.real; forma.varre += ((m.fase < 2 ? 1 : 0) - forma.varre) * Math.min(1, d * 2.2); COR.portal.set(m.corP); forma.luz.lerp(COR.portal, Math.min(1, d * 6)); forma.k += (1 - forma.k) * Math.min(1, d * 3); forma.apaga = 0; return; }
     const dt = m.dt; if (!dt) return; const ar = m.rho > .05 && !m.hiper, P = m.P;
     agora.agua = m.mar ? 1 : 0; agora.calor = lim(m.calor * 1.6, 0, 1); agora.vento = !m.hiper && !m.mar && !m.parada ? lim(m.ventoF, 0, 1) : 0; agora.po = !m.hiper && !m.mar ? lim(m.po * 1.5, 0, 1) : 0; agora.frio = !m.mar && !m.hiper && agora.calor < .1 && (P.tipo === 'gelo' && m.alt < P.R * .3 || ar && m.neve) ? 1 : 0;
@@ -35,7 +35,7 @@ const Adapta = (() => {
     forma.arco += (((agora.vento > .3 ? -.05 : 0) + Math.max(m.speed < 45 && ar && !agora.calor ? .035 : 0, .06 * agora.peso)) * baixo - forma.arco) * s; // devagar, arqueia para sustentar; na rajada, abaixa as pontas
     const o = Observador._.S, ve = !m.mar && (o.fase === 2 || o.fase === 3 || o.fase === 5); if (ve && !visto) { J.visto++; sujo = true; } visto = ve ? visto + dt : 0; const esconde = J.visto > 3; forma.apaga += ((ve && esconde && visto > .4 ? 1 : choque > 0 && choque % .22 > .08 ? 1 : 0) - forma.apaga) * Math.min(1, dt * (choque > 0 ? 40 : 6));
     if (m.bn > .02) COR.buraco.setRGB(1, .8, .6).lerp(FUNDO, Math.min(1, m.bn * 1.25)); // perto do horizonte a luz dela puxa para o vermelho e o pulso fica lento
-    const c = descarga > 0 ? 'descarga' : m.bn > .02 ? 'buraco' : m.alerta ? 'perigo' : visto > 0 && !esconde && visto < 2.4 ? 'olhar' : forma.apaga > .1 ? '' : soT > 0 ? 'so' : agora.calor > .2 ? 'calor' : rotaT > 0 ? 'rota' : agora.frio ? 'frio' : forma.noite > .3 ? 'noite' : ''; if (c) forma.luz.lerp(COR[c], Math.min(1, dt * (c === 'descarga' ? 40 : c === 'olhar' ? 9 : 4)));
+    const c = descarga > 0 ? 'descarga' : m.bn > .02 ? 'buraco' : m.alerta ? 'perigo' : visto > 0 && !esconde && visto < 2.4 ? 'olhar' : forma.apaga > .1 ? '' : soT > 0 ? 'so' : agora.calor > .2 ? 'calor' : rotaT > 0 ? 'rota' : m.tunel ? 'noite' : agora.frio ? 'frio' : forma.noite > .3 ? 'noite' : ''; if (c) forma.luz.lerp(COR[c], Math.min(1, dt * (c === 'descarga' ? 40 : c === 'olhar' ? 9 : 4)));
     forma.k += ((c ? c === 'calor' ? lim(agora.calor * 1.4, .4, 1) : c === 'noite' ? .4 : 1 : 0) - forma.k) * Math.min(1, dt * (c === 'descarga' ? 40 : 4)); forma.ritmo += ((c === 'buraco' ? 1.4 - 1.25 * m.bn : m.alerta || c === 'rota' ? 2.4 : c === 'frio' ? .5 : 1) - forma.ritmo) * Math.min(1, dt);
   }
   // aprende o jeito de voar e a dobra
@@ -53,7 +53,7 @@ const Adapta = (() => {
   }
   // tempestade: de vez em quando um raio acerta a nave (nunca duas vezes em menos de 50 s)
   function raios(m, dt) {
-    choque = Math.max(0, choque - dt); descarga = Math.max(0, descarga - dt); if (m.solo || m.mar || m.auto || m.hiper || m.rho < .3 || m.alt > 420 || Raios.u.uTemp.value < .45) return;
+    choque = Math.max(0, choque - dt); descarga = Math.max(0, descarga - dt); if (m.solo || m.mar || m.auto || m.hiper || m.rho < .1 || m.alt > 420 || Raios.u.uTemp.value < .45) { Raios.naNave(null); return; } // saiu da tempestade: o raio armado não vai atrás
     if ((raioProx -= dt) < 0) { raioProx = 50 + Math.random() * 70; Raios.naNave({ pos: m.pos, f: () => acertou(m) }); }
   }
   function acertou(m) {
