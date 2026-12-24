@@ -342,7 +342,7 @@ const Jogo = (() => {
   function irPintar() { if (Orbita.presa) { abrirPintura(); return; } if (Orbita.atracando) return; desligarPiloto(); Orbita.atracar(pos, abrirPintura); } // a nave encaixa na doca da sede e a pintura abre
   Estudio.ligar({ foto: pedirFoto, jato() { AudioFX.pausar(false); AudioFX.jato(); vibra(40); }, fechou() { cfg.fp = camAnt.fp; Terreno.eu.visible = !cfg.fp; Heroi.estudio(false); cam.position.copy(camAnt.p); cam.quaternion.copy(camAnt.q); cam.fov = camAnt.fov; cam.near = camAnt.near; cam.updateProjectionMatrix(); luzDoca = 0; Absocorp.luzes(0); fecharPausa(); if (Orbita.presa) Boosts.mostrar('nave presa na doca · foguete para soltar'); } });
   $('pFoto').onclick = () => { if (pausadoMenu) entrarEstudio('foto'); };
-  const chipSede = document.createElement('button'); chipSede.id = 'chipSede'; chipSede.className = 'tbtn'; chipSede.innerHTML = Cena.coarse ? 'Pintar a nave' : '<b>E</b> Pintar a nave'; document.body.appendChild(chipSede); chipSede.onclick = e => { e.stopPropagation(); irPintar(); };
+  const chipSede = document.createElement('button'); chipSede.id = 'chipSede'; chipSede.className = 'tbtn'; const rotSede = () => { const h = (Controle.ativo ? `<b>${Controle.ps ? '○' : 'B'}</b> ` : Cena.coarse ? '<i>◐</i> ' : '<b>E</b> ') + 'Pintar a nave'; if (h !== chipSede._h) chipSede.innerHTML = chipSede._h = h; }; rotSede(); document.body.appendChild(chipSede); chipSede.onclick = e => { e.stopPropagation(); irPintar(); };
   $('pMenu').onclick = () => { guardarPartida(); location.reload(); }; // volta ao menu principal; Continuar retoma daqui
   $('pOpc').onclick = () => opcoes(true);
   $('pausa').addEventListener('mousedown', e => e.stopPropagation());
@@ -394,7 +394,7 @@ const Jogo = (() => {
     terminar() { timer = Math.max(tstTempo, 10); if (autoPilot && !tstPiloto) desligarPiloto(); abrirPausa();
       if (tstPts) { ({ count, best, combo } = tstPts); Aneis.nivel = tstPts.nivel; Aneis.fac = tstPts.fac; $('n').textContent = count; $('rec').textContent = best; try { localStorage.setItem('elytraBest', best); } catch (_) {} } }, // os anéis do piloto não contam ponto nem recorde
   };
-  Controle.ligar({ cena: () => !!cena, pular: pularCena, pausa: () => { if (started) abrirPausa(); }, voltar: () => { if (Estudio.on) Estudio.fechar(); else if ($('cfg').style.display !== 'none') opcoes(false); else if ($('pausa').style.display !== 'none') fecharPausa(); },
+  Controle.ligar({ sede: () => sedeOn && !pausadoMenu && !cena, pintar: irPintar, cena: () => !!cena, pular: pularCena, pausa: () => { if (started) abrirPausa(); }, voltar: () => { if (Estudio.on) Estudio.fechar(); else if ($('cfg').style.display !== 'none') opcoes(false); else if ($('pausa').style.display !== 'none') fecharPausa(); },
     pouso: () => { if (freio) { freio = null; Boosts.mostrar('portal cancelado'); } else pedirPouso(); }, roda: abrirRoda, armas: abrirArmas, vista: () => { if (started) mudarFp(); }, alvo: () => { if (started) alvoT(); }, piloto: () => { if (started) mudarPiloto(); }, clean: mudarClean, frente: cabecaFrente,
     radio: () => { if (started) radioAlternar(); }, foto: () => { if (started) pedirFoto(); }, estacao: d => radioBt(d) });
   $('cVib').onchange = e => { cfg.vibra = e.target.checked; aplicarCfg(); };
@@ -1611,7 +1611,7 @@ const Jogo = (() => {
     { const k = Armas.fatorLuz(A) * Fundo.luz * (estPint && Estudio.on ? .55 : 1); Cena.solReal.intensity = luzBase * k; Cena.amb.intensity = luzAmb * Utils.clamp(k, .22, 1.8); }
     Cena.solReal.color.copy(A.cor);
     if (estPint && Estudio.on) { // na doca quem ilumina a nave são os refletores: acendem ao abrir a pintura
-      luzDoca = Math.min(1, luzDoca + .02); const k = Utils.suave(0, 1, luzDoca); Absocorp.luzes(k); tmp.set(.35, 1, -.25).applyQuaternion(q); Cena.solReal.position.copy(cam.position).sub(pos).normalize().multiplyScalar(.75).add(tmp).multiplyScalar(10000).add(pos); Cena.solReal.target.position.copy(pos); Cena.solReal.color.setRGB(1, .95, .88); Cena.solReal.intensity = luzBase * (.3 + .75 * k); Cena.amb.intensity = luzAmb * (1 + 1.2 * k); }
+      luzDoca = Math.min(1, luzDoca + .02); const k = Utils.suave(0, 1, luzDoca); Absocorp.luzes(k); tmp.set(.35, 1, -.25).applyQuaternion(q); Cena.solReal.position.copy(cam.position).sub(pos).normalize().multiplyScalar(.75).add(tmp).multiplyScalar(10000).add(pos); Cena.solReal.target.position.copy(pos); Cena.solReal.color.setRGB(1, .95, .88); Cena.solReal.intensity = luzBase * (.3 + .5 * k); Cena.amb.intensity = luzAmb * (1 + .8 * k); }
     if (!Cena.ultra) return; vSol.copy(A.pos).sub(cam.position); const f = vSol.normalize().dot(vFr.set(0, 0, -1).applyQuaternion(cam.quaternion));
     if (f < .2) { Brilho.sol(0, 0, 0); return; } // na dobra também: o Sol não apaga porque a nave corre
     let vis = 1; // um mundo na frente apaga o clarão (bem na borda, aos poucos)
@@ -1650,7 +1650,7 @@ const Jogo = (() => {
     Debug.m1(); // pausado: tudo congela (a cena continua desenhada atrás do menu)
     if (cena && !pausadoMenu) cenaCamera(dt);
     if (Estudio.on) { if (Controle.ativo) Estudio.girar(Controle.rx * dt * 2, Controle.ry * dt * 1.5); Estudio.camera(cam, pos, nose, upEst(), chaoEst, dr); }
-    { const s = started && !cena && !hiper && !pausadoMenu && !Intro.ativa() && (!Orbita.atracando || Orbita.presa) && Absocorp.sede.mesh.position.distanceToSquared(pos) < 2.6e6; if (s !== sedeOn) { sedeOn = s; chipSede.classList.toggle('on', s); } }
+    { const s = started && !cena && !hiper && !pausadoMenu && !Intro.ativa() && (!Orbita.atracando || Orbita.presa) && Absocorp.sede.mesh.position.distanceToSquared(pos) < 2.6e6; if (s !== sedeOn) { sedeOn = s; chipSede.classList.toggle('on', s); } if (s) rotSede(); }
     if (Cena.coarse && (btPortalT -= dt) < 0) { btPortalT = .3; elPortal.classList.toggle('on', started && !cena && !freio && (hiper || !!alvoPortal())); elArmas.classList.toggle('on', started && !cena && !freio && !hiper && !Pouso.noChao && !Fundo.em && !!Armas.mirar(pos, dirMira())); } // celular: o botão do portal acende com um mundo na mira // câmera de cinema por cima da câmera do jogo
     Portal.atualizar(pausadoMenu ? 0 : dt, t * .001);
     Pista.atualizar(t * .001, cam.position, cenTerra(), Planetas.uSol.value); Intro.camera(dt, t, { pos, q, nose, speed, st: heroiSt }); // título e vinheta de decolagem assumem a câmera até o jogo começar
