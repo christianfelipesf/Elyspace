@@ -815,6 +815,15 @@ Versão nova: acrescente uma entrada no começo de `NOTAS`. Fotos do slider: `FO
 - **Encontros na dobra**: nave gigante que cruza, pedido de socorro (sair da dobra e recolher a cápsula, +25) e anomalia que rompe a bolha e deixa uma fenda para atravessar (+15). Só fora do Sistema Solar, um a cada 3 a 7 min de dobra (somados entre viagens). Os alienígenas (js/alienigenas.js) também: só fora dele, um a cada 6 a 14 min.
 - **Errante**: rios de luz e povoados na superfície (`uBr` no shader dos mundos).
 
+## Menus, partidas, conquistas, final e trilha
+
+- **Telas** (`js/telas.js`): pausa, configurações (Vídeo, Áudio, Controles, Jogo), partidas salvas, conquistas, novidades e créditos. O menu principal e a pausa usam as mesmas. Com um menu aberto, o painel do jogo sai da tela.
+- **Partidas**: a automática (`elyPartida`) e três espaços (`elySlot1` a `3`). Carregar no meio do voo recarrega a página, porque os mundos são montados no início.
+- **Apagar progresso** remove tudo que começa com `ely`, menos as preferências (lista `FICA`).
+- **Conquistas** (`js/conquistas.js`): 30, verificadas a cada 2 s. Para criar outra: uma linha em `LISTA` e a tradução em `js/idioma.js`.
+- **Objetivo**: descobrir todos os lugares (o que foi destruído não conta) e voltar à sede. Depois do final dá para seguir voando ou recomeçar o mapa; quem terminou aparece entre os rivais como Nº 4418.
+- **Trilha** (`js/musica.js`): composta na hora, em ré menor, com uma cena para menu, espaço, mundo, dobra, perigo, outro universo e final. Baixa quando o rádio da cabine está ligado.
+
 ## Espaço profundo (js/profundo.js)
 
 - **De longe, só um ponto**: nebulosas, pulsar, quasar e buraco negro só mostram forma, feixes e giro perto da chegada (`VER`, em raios do objeto).

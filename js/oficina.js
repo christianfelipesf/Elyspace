@@ -29,5 +29,5 @@ const Oficina = (() => {
     marcar('aneis', st.best); const f = st.mapa; marcar('mundos', f.filter(n => !DADOS.includes(n)).length); marcar('solar', SOLAR.filter(n => f.includes(n)).length); if (f.includes('Marte')) marcar('marte'); if (f.includes('Netuno')) marcar('netuno');
     if (novos.length && (tAviso -= dt) <= 0) { Boosts.mostrar(novos.length > 1 ? novos.length + ' pinturas liberadas na ABSOCORP' : 'pintura liberada na ABSOCORP · ' + novos[0]); novos = []; }
   }
-  return { REGRAS, livre, falta, marcar, ver };
+  return { REGRAS, tem, livre, falta, marcar, ver };
 })();

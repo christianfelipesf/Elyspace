@@ -100,3 +100,5 @@ Não há fim. Quando o último mundo recebe o nome, o mapa está completo e a co
 Você é o mapeador nº 4418.
 
 Existem vinte pilotos no céu. O próximo mapeador vai contar vinte e um.
+
+(No jogo, isto acontece ao voltar à sede com o mapa completo. Começar um novo mapa apaga as cores, e o nº 4418 passa a voar entre os outros.)

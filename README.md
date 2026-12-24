@@ -42,3 +42,5 @@ Abra `http://localhost:8000`. É só HTML, CSS e JavaScript; o Three.js já est�
 - [Texto da página no itch.io](docs/itch.md)
 
 Feito com [Three.js](https://threejs.org/) (MIT). Texturas do modo Ultra: [Poly Haven](https://polyhaven.com) (CC0).
+
+Criado por [Christian Felipe](https://sobrechr.web.app/). Todos os direitos reservados; veja [LICENSE](LICENSE).

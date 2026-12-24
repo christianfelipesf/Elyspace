@@ -16,7 +16,8 @@ const AudioFX = (() => {
   const clamp = (v, a, b) => v < a ? a : v > b ? b : v, rnd = (a, b) => a + Math.random() * (b - a), lerp = (a, b, t) => a + (b - a) * t;
   const sgn = v => v < 0 ? -1 : 1, suave = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
   const PEN = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24];
-  let ctx = null, pausado = false, mudo = false, pronto = false, fp = false, acc = 0, tAnt = 0;
+  let ctx = null, pausado = false, mudo = false, geral = 1, pronto = false, fp = false, acc = 0, tAnt = 0;
+  const nivelG = () => mudo ? 0 : .85 * geral * geral;
   let mg, comp, revIn, busExt, extLP, extG, busCab, cabG, busFx, busRadio, radioG;
   const B = {}; // buffers de ruído
   const N = {}; // nós das camadas contínuas
@@ -251,7 +252,7 @@ const AudioFX = (() => {
   // ---------- grafo contínuo ----------
   function iniciar() {
     B.branco = mkBuf('branco', 3); B.rosa = mkBuf('rosa', 4); B.marrom = mkBuf('marrom', 4); B.chuva = mkBuf('chuva', 4); B.estalo = mkBuf('estalo', 4);
-    mg = G(mudo ? 0 : .85); comp = ctx.createDynamicsCompressor(); comp.threshold.value = -16; comp.knee.value = 14; comp.ratio.value = 4; comp.attack.value = .004; comp.release.value = .22; ligar(mg, comp, ctx.destination);
+    mg = G(nivelG()); comp = ctx.createDynamicsCompressor(); comp.threshold.value = -16; comp.knee.value = 14; comp.ratio.value = 4; comp.attack.value = .004; comp.release.value = .22; ligar(mg, comp, ctx.destination);
     revIn = G(1); const conv = ctx.createConvolver(); conv.buffer = mkIR(2.4); ligar(revIn, conv, G(.5), mg);
     busExt = G(1); extLP = bq('lowpass', 20000, .6); extG = G(1); ligar(busExt, extLP, extG, mg);
     busCab = G(1); cabG = G(0); ligar(busCab, cabG, mg);
@@ -469,7 +470,8 @@ const AudioFX = (() => {
   Object.assign(api, {
     destravar() { pronta(); },
     pausar(v) { pausado = !!v; if (!ctx || ctx.startRendering) return; try { const p = v ? ctx.suspend() : ctx.resume(); if (p && p.catch) p.catch(() => {}); } catch (_) {} }, // aba em segundo plano: silêncio total
-    mutar(v) { mudo = !!v; if (mg) mg.gain.setTargetAtTime(mudo ? 0 : .85, ctx.currentTime, .03); },
+    mutar(v) { mudo = !!v; if (mg) mg.gain.setTargetAtTime(nivelG(), ctx.currentTime, .03); },
+    volume(g, r) { geral = g; R.volume = r / .8; if (mg) mg.gain.setTargetAtTime(nivelG(), ctx.currentTime, .05); }, // 0 a 1
     get mudo() { return mudo; },
     atualizar, pancada,
     carga(f) { cargaV = f; },                              // f<0 desligado; 0..1 sobe até a dobra (aplicado em atualizar)

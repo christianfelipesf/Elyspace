@@ -12,6 +12,7 @@ const Bots = (() => {
     ['ASTRA', .7, .55, 0xff8f6a], ['BOLT', .55, .7, 0xb6ff4a], ['CYRA', .8, .35, 0x4affb4], ['DRAKO', .9, .85, 0xff4a8f],
     ['ECHO', .6, .25, 0x8fa8ff], ['FENIX', .85, .95, 0xffa04a], ['GAIA', .66, .15, 0x7affc8], ['HALO', .74, .4, 0xe0e0ff],
     ['IRIS', .52, .5, 0xff9ae0], ['JUNO', .78, .65, 0x6ae0ff], ['KIRA', .69, .3, 0xd4ff6a], ['LUMA', .95, .75, 0xffd0a0]].slice(0, Cena.coarse ? 14 : 20);
+  { let n = 0; try { n = +localStorage.getItem('elyFim') || 0; } catch (_) {} if (n) DEF.push(['Nº ' + (4417 + n), .93, .5, 0]); } // quem terminou o mapa continua voando
   // os pilotos trabalham para outras corporações; a cor da nave é a da empresa
   const CORPS = [['ORVANTA', 0xff9a3c], ['KHELDRA', 0x5dff8f], ['NUMIR', 0xff5fa8], ['TESSERO', 0x5ad7ff]];
   DEF.forEach((d, i) => { d[4] = CORPS[i % 4][0]; d[3] = CORPS[i % 4][1]; });
