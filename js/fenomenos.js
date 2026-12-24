@@ -35,15 +35,13 @@ const Fenomenos = (() => {
     if (cor && el._c !== cor) { el._c = cor; el.style.borderColor = cor; el.style.color = cor; }
   }
   const ov = (css, z) => { const d = document.createElement('div'); if (z !== 7) Utils.soVisivel(d); d.style.cssText = 'position:fixed;inset:0;pointer-events:none;opacity:0;z-index:' + z + ';' + css; document.body.appendChild(d); return d; };
-  const ovFlash = ov('background:#fff', 7), ovTint = HudGL.on ? HudGL.camada('tinta') : ov('mix-blend-mode:soft-light', 1), ovVento = HudGL.on ? HudGL.camada('vento') : ov('', 2);
+  const ovFlash = ov('background:#fff', 7), ovVento = HudGL.on ? HudGL.camada('vento') : ov('', 2);
   ovVento.innerHTML = '<div style="position:absolute;inset:0;background:radial-gradient(ellipse at center,transparent 55%,rgba(255,140,40,.4) 160%)"></div>' +
     '<div style="position:absolute;left:0;top:0;bottom:0;width:22%;background:radial-gradient(ellipse 100% 60% at 0% 50%,rgba(255,176,80,.42),rgba(255,160,70,.16) 45%,transparent 100%);opacity:0"></div>' +
     '<div style="position:absolute;right:0;top:0;bottom:0;width:22%;background:radial-gradient(ellipse 100% 60% at 100% 50%,rgba(255,176,80,.42),rgba(255,160,70,.16) 45%,transparent 100%);opacity:0"></div>';
   const ventoL = HudGL.on ? HudGL.camada('ventoL') : ovVento.children[1], ventoR = HudGL.on ? HudGL.camada('ventoR') : ovVento.children[2];
   const somefl = () => { if (!ovFlash.getAnimations().length) ovFlash.style.display = 'none'; }; ovFlash.style.display = 'none'; // invisível não fica por cima do jogo
   const piscaTela = (dur, pico = .95) => { try { ovFlash.style.display = ''; ovFlash.animate([{ opacity: 0 }, { opacity: pico, offset: .25 }, { opacity: 0 }], { duration: dur, easing: 'ease-out' }).onfinish = somefl; } catch (_) {} };
-  const sobeTela = dur => { try { ovFlash.style.display = ''; ovFlash.getAnimations().forEach(a => a.cancel()); ovFlash.style.opacity = 0; ovFlash.animate([{ opacity: 0 }, { opacity: .95 }], { duration: dur, easing: 'ease-in', fill: 'forwards' }).onfinish = () => { }; } catch (_) { } };
-  const desceTela = dur => { try { ovFlash.style.display = ''; ovFlash.getAnimations().forEach(a => a.cancel()); ovFlash.animate([{ opacity: .95 }, { opacity: 0 }], { duration: dur, easing: 'ease-out' }).onfinish = somefl; } catch (_) { } };
 
   function glowTex(cor) {
     const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), r = g.createRadialGradient(32, 32, 0, 32, 32, 32);
@@ -65,19 +63,6 @@ const Fenomenos = (() => {
   };
 
   // ============ BURACO DE MINHOCA ============
-  const whMat = new THREE.ShaderMaterial({
-    uniforms: { uT: { value: 0 }, uA: { value: 1 } }, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, fog: false,
-    vertexShader: 'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',
-    fragmentShader: 'varying vec2 vUv;uniform float uT,uA;void main(){vec2 p=vUv*2.0-1.0;float r=length(p);if(r>1.0)discard;float a=atan(p.y,p.x);' +
-      'float tw=uT*1.6+(1.0-r)*7.0;vec2 q=vec2(cos(a+tw),sin(a+tw))*pow(r,.55);' + // distorção simples do "fundo": torção que cresce para o centro
-      'float s=fract(sin(dot(floor(q*9.0),vec2(12.9898,78.233)))*43758.5453);float star=smoothstep(.92,1.0,s);' +
-      'float band=.5+.5*sin(a*3.0+tw*1.7+r*14.0);float core=smoothstep(.0,.55,r);' +
-      'float rim=smoothstep(.62,.9,r)*(1.0-smoothstep(.94,1.0,r));' +
-      'vec3 c=mix(vec3(.45,.2,1.0),vec3(.2,.9,1.0),band)*(rim*1.6+(1.0-core)*.3+.12);c+=vec3(star)*(1.0-core)*.9;' +
-      'float al=(rim*.85+(1.0-core)*.6+.15*band*core)*(1.0-smoothstep(.96,1.0,r))*uA;gl_FragColor=vec4(c,al);}',
-  });
-  const whDisco = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), whMat), whHalo = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex('rgba(140,90,255,.8)'), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
-  const whGrp = new THREE.Group(); whGrp.add(whHalo, whDisco); whGrp.visible = false; grupo.add(whGrp);
   const NWP = coarse ? 28 : 44, wpPos = new Float32Array(NWP * 3), wpCor = new Float32Array(NWP * 3), wpSeed = [];
   for (let i = 0; i < NWP; i++) wpSeed.push({ a: Math.random() * 6.283, f: Math.random(), v: rnd(.35, .8), o: rnd(-.12, .12) });
   const wpG = new THREE.BufferGeometry(); wpG.setAttribute('position', new THREE.BufferAttribute(wpPos, 3)); wpG.setAttribute('color', new THREE.BufferAttribute(wpCor, 3));
@@ -85,34 +70,33 @@ const Fenomenos = (() => {
   wpPts.frustumCulled = false; wpPts.visible = false; grupo.add(wpPts);
   const dirU = V(), dirV = V();
 
-  function criaWormhole(centro, R, dirNormal, vida) {
-    S.wh = { p: centro.clone(), R, n: dirNormal.clone().normalize(), vida, t: 0, abre: 0 };
-    whGrp.position.copy(S.wh.p);
-    whGrp.quaternion.setFromUnitVectors(tA.set(0, 0, 1), S.wh.n);
-    whGrp.visible = wpPts.visible = true;
-    AudioFX.wormhole && AudioFX.wormhole('surge');
-    Boosts.mostrar('buraco de minhoca à frente');
+  // o destino já nasce decidido: a cor e o céu dentro do buraco (universos.js) contam qual é
+  function sorteiaTipo() { const r = Math.random(); return r < .3 ? 'casa' : r < .8 ? pick(BOLSOES).nome : r < .92 && Cosmos.sistemas.some(x => x.estrela) ? 'sistema' : 'dano'; }
+  function criaWormhole(centro, R, dirNormal, vida, tipo) {
+    if (!tipo) do tipo = S.uni ? 'volta' : sorteiaTipo(); while (tipo === ultTipo && tipo !== 'volta'); if (tipo !== 'volta') ultTipo = tipo;
+    S.wh = { p: centro.clone(), R, n: dirNormal.clone().normalize(), vida, t: 0, abre: 0, tipo }; wpPts.visible = true; Universos.buraco.abrir(S.wh.p, tipo === 'volta' ? 'casa' : tipo); corW.set(cores(tipo)[1]);
+    AudioFX.wormhole && AudioFX.wormhole('surge'); if (tipo !== 'volta') Boosts.mostrar('buraco de minhoca à frente');
   }
-  function fechaWormhole() { S.wh = null; whGrp.visible = wpPts.visible = false; }
+  let ultTipo = ''; const corW = new THREE.Color(), cores = t => Universos.T[t === 'volta' ? 'casa' : t].c;
+  function fechaWormhole() { S.wh = null; wpPts.visible = false; Universos.buraco.fechar(); }
 
   function atualizaWormhole(dt, t, s) {
     const w = S.wh; if (!w) return;
     w.t += dt; w.abre = Math.min(1, w.abre + dt / .9);
     const resto = w.vida - w.t, fecha = clamp(resto / 1.6, 0, 1), esc = w.R * w.abre * fecha * (1 + .035 * Math.sin(t * .006));
-    whGrp.scale.setScalar(Math.max(esc, 1e-3)); whHalo.scale.set(3.4, 3.4, 1); whMat.uniforms.uT.value = t * .001;
-    // poucas partículas direcionais: espiralam para dentro do disco
-    dirU.set(1, 0, 0).applyQuaternion(whGrp.quaternion); dirV.set(0, 1, 0).applyQuaternion(whGrp.quaternion);
+    Universos.buraco.passo(esc, fecha);
+    dirU.set(0, 1, 0).cross(w.n); if (dirU.lengthSq() < .01) dirU.set(1, 0, 0); dirU.normalize(); dirV.crossVectors(w.n, dirU); // poucas partículas: espiralam para dentro
     for (let i = 0; i < NWP; i++) {
       const o = wpSeed[i]; o.f -= dt * o.v; if (o.f <= 0) { o.f += 1; o.a = Math.random() * 6.283; }
       const rho = (.15 + o.f * 1.6) * esc, a = o.a + (1 - o.f) * 2.4, k = i * 3;
       wpPos[k] = w.p.x + (dirU.x * Math.cos(a) + dirV.x * Math.sin(a)) * rho + w.n.x * o.o * esc;
       wpPos[k + 1] = w.p.y + (dirU.y * Math.cos(a) + dirV.y * Math.sin(a)) * rho + w.n.y * o.o * esc;
       wpPos[k + 2] = w.p.z + (dirU.z * Math.cos(a) + dirV.z * Math.sin(a)) * rho + w.n.z * o.o * esc;
-      const br = (1 - o.f) * .9 * fecha; wpCor[k] = .55 * br + .2; wpCor[k + 1] = .45 * br + .1; wpCor[k + 2] = br + .2;
+      const br = (1 - o.f) * .9 * fecha; wpCor[k] = corW.r * br; wpCor[k + 1] = corW.g * br; wpCor[k + 2] = corW.b * br;
     }
     wpG.attributes.position.needsUpdate = wpG.attributes.color.needsUpdate = true;
-    whMat.uniforms.uA.value = (.2 + .8 * (1 - s.dia)) ;
     const d = s.pos.distanceTo(w.p);
+    if (!s.hiper && d < w.R * 5) { const f = suave(w.R * 5, w.R * 1.2, d); fx.push.copy(w.p).sub(s.pos).multiplyScalar(45 * f / Math.max(d, 1)); fx.esticar = Math.max(fx.esticar, .7 * f); } // perto dele o espaço puxa e a vista estica
     if (resto <= 0 || d > Math.max(60000, w.dist0 * 3 || 0)) fechaWormhole();
   }
 
@@ -131,25 +115,24 @@ const Fenomenos = (() => {
     { nome: 'PLUMA', regra: 'gravidade ¼ e quase sem arrasto', grav: .25, arrasto: .35, aneis: 1, cor: '#44ddff' },
     { nome: 'OURO', regra: 'anéis ×3, gravidade ×1,6', grav: 1.6, arrasto: 1, aneis: 3, cor: '#ffd740' },
     { nome: 'MELAÇO', regra: 'arrasto ×2,6, anéis ×2', grav: 1, arrasto: 2.6, aneis: 2, cor: '#ff8a1f' },
+    { nome: 'NEGATIVO', regra: 'o tempo anda para trás', grav: 1, arrasto: 1, aneis: 1, tempo: -.5, cor: '#e8edf2' },
   ];
   function entraUniverso(def) {
-    S.uni = def; S.uniT = coarse ? 60 : 75;
+    S.uni = def; S.uniT = 75; S.volta = 22;
     fx.grav = def.grav; fx.arrasto = def.arrasto; fx.aneis = def.aneis;
-    ovTint.style.background = def.cor; ovTint.style.opacity = HudGL.on ? .14 : .6; // celular: cor simples no lugar da mistura
     Boosts.mostrar('UNIVERSO ' + def.nome + ' · ' + def.regra);
     try { if (AudioFX.radioInfo().on) AudioFX.radioProcurar(1); } catch (_) { } // outra sintonia do rádio neste bolsão
   }
   function saiUniverso(msg) {
     if (!S.uni) return;
-    S.uni = null; S.uniT = 0; fx.grav = fx.arrasto = fx.aneis = 1; ovTint.style.opacity = 0;
+    S.uni = null; S.uniT = 0; fx.grav = fx.arrasto = fx.aneis = 1;
     if (msg) Boosts.mostrar(msg);
     try { if (AudioFX.radioInfo().on) AudioFX.radioProcurar(-1); } catch (_) { }
   }
 
   // Resolve o que a travessia faz: saída com vetor alterado, bolsão de universo, outro sistema estelar ou dano leve.
   function executaSalto(s) {
-    const r = Math.random(), remotos = Cosmos.sistemas.filter(x => x.estrela);
-    const tipo = r < .46 ? 'vetor' : r < .70 ? 'universo' : r < .84 && remotos.length ? 'sistema' : 'dano';
+    const remotos = Cosmos.sistemas.filter(x => x.estrela), qual = S.vai, uni = BOLSOES.find(b => b.nome === qual), tipo = uni ? 'universo' : qual;
     const mult = s.hiper ? 1.7 : 1, nose = s.nose;
     let dest = null, dir = null;
     if (tipo === 'sistema') {
@@ -177,15 +160,13 @@ const Fenomenos = (() => {
     }
     s.pos.copy(dest); fx.salto = true;
     somaGiro(qT.setFromUnitVectors(nose, dir));
-    if (tipo === 'universo') entraUniverso(pick(BOLSOES));
+    if (uni) entraUniverso(uni); else if (tipo === 'volta') saiUniverso('de volta ao universo de origem');
     else if (tipo === 'sistema') Boosts.mostrar('saída em outro sistema estelar');
     else if (tipo === 'dano') { fx.dano = 2; Boosts.mostrar('travessia turbulenta'); Feedback.flash('#ff3b3b', .5); }
-    else Boosts.mostrar('saída com vetor alterado');
     Feedback.tremer(1.5); Faiscas.estouro(s.pos, 30, .75, 32);
     AudioFX.wormhole && AudioFX.wormhole('sai');
-    descendo = true; desceTela(700);
+    piscaTela(650, .75);
   }
-  let descendo = false;
 
   function spawnWormhole(s) {
     if (s.hiper && s.speed > 1500) { // na rota de hipervelocidade: perto da linha de voo, dá para desviar ou entrar
@@ -200,6 +181,17 @@ const Fenomenos = (() => {
       criaWormhole(tC, rnd(260, 420), tD.copy(s.pos).sub(tC), 50); S.wh.dist0 = dist; return true;
     }
     return false;
+  }
+
+  function spawnVolta(s) { // a porta de casa abre à frente uns 20 s depois
+    for (let i = 0; i < 6; i++) { tA.set(Math.random() - .5, Math.random() - .5, Math.random() - .5).normalize(); const dist = clamp(s.speed * 9, 1500, s.hiper ? 60000 : 3200); tC.copy(s.pos).addScaledVector(s.nose, dist).addScaledVector(tA, dist * .12); if (livreDeCorpos(tC, s.corpos)) { criaWormhole(tC, clamp(dist * .09, 200, 1800), tD.copy(s.pos).sub(tC), 40, 'volta'); S.wh.dist0 = dist; return true; } }
+    return false;
+  }
+  const p0 = V(), eixo = V();
+  function entrar(s) {
+    S.vai = S.wh.tipo; S.trans = S.transMax = S.vai === 'dano' ? 2.4 : S.vai === 'volta' || s.hiper ? 2.6 : 3.4; p0.copy(s.pos); eixo.copy(s.nose); fechaWormhole(); Aneis.apagarTudo();
+    tA.set(0, 1, 0); if (Math.abs(tA.dot(eixo)) > .95) tA.set(1, 0, 0); tA.addScaledVector(eixo, -tA.dot(eixo)).normalize(); Portal.tunel.abrir(p0, eixo, tA, cores(S.vai), null);
+    piscaTela(320, .6); Feedback.tremer(1.2); AudioFX.wormhole && AudioFX.wormhole('entra');
   }
 
   // ============ ESTILINGUE (assistência gravitacional) ============
@@ -488,7 +480,7 @@ const Fenomenos = (() => {
     lorentz = Math.sqrt(Math.max(0, 1 - b * b));
     const P = s.P, prox = P && P.nome !== 'Terra' && s.alt >= 0 ? suave(.45, .04, s.alt / P.R) * (P.sol ? 1 : clamp((P.g || 1) / 10, .3, 1)) : 0;
     const alvo = Math.min(lorentz, 1 - .22 * prox);
-    S.dil = s.hiper ? alvo : S.dil + (alvo - S.dil) * Math.min(1, 1.5 * dt); fx.dil = S.dil; // Lorentz é instantâneo
+    S.dil = s.hiper ? alvo : S.dil + (alvo - S.dil) * Math.min(1, 1.5 * dt); fx.dil = S.trans > 0 ? 0 : S.dil * (S.uni && S.uni.tempo || 1); // na travessia o cronômetro para; no NEGATIVO ele volta
   }
 
   // ---------------- laço principal ----------------
@@ -497,25 +489,27 @@ const Fenomenos = (() => {
     if (!cometas.length) { for (let i = 0; i < NCOM; i++) cometas.push(novoCometa()); }
     const vis = 1 - s.dia;
     cometasAtualiza(dt, s, vis);
+    Universos.atualizar(dt, S.uni ? S.uni.nome : '', S.uniT, s.dia, S.trans > 0);
     if (!s.started || dt <= 0) { return fx; }
     S.tVivo += dt;
     // universo alternativo: cronômetro e retorno
-    if (S.uni) { S.uniT -= dt; if (S.uniT <= 0) { saiUniverso('de volta ao universo de origem'); piscaTela(500, .5); } }
+    if (S.uni && !S.trans) { S.uniT -= dt; if (S.volta > 0 && (S.volta -= dt) <= 0 && !S.wh) { if (!spawnVolta(s)) S.volta = 4; } if (S.uniT <= 0) { if (S.wh && S.wh.tipo === 'volta') fechaWormhole(); saiUniverso('de volta ao universo de origem'); piscaTela(500, .5); } }
     // buraco de minhoca: aparece em rota de hipervelocidade ou perto de mundos massivos, sempre com tempo de espera
-    if (!S.wh && !S.trans) {
+    if (!S.wh && !S.trans && !S.uni) {
       S.whCd -= dt;
       if (S.whCd <= 0) S.whCd = spawnWormhole(s) ? (coarse ? rnd(45, 90) : rnd(35, 70)) : 3;
     }
     if (S.wh) {
       atualizaWormhole(dt, t, s);
       if (S.wh && !S.trans && distSeg(s.prev, s.pos, S.wh.p) < S.wh.R * .85 * S.wh.abre) { // cruzou
-        S.trans = .5; S.transTipo = 'whi'; sobeTela(450); Feedback.tremer(1.2); AudioFX.wormhole && AudioFX.wormhole('entra');
+        entrar(s);
       }
     }
-    if (S.trans > 0) {
-      S.trans -= dt;
-      if (S.wh) { tA.copy(S.wh.p).sub(s.pos).normalize(); s.pos.addScaledVector(tA, 60 * dt * Math.min(1, s.speed / 100)); } // leve puxão para o centro
-      if (S.trans <= 0) { S.trans = 0; fechaWormhole(); executaSalto(s); S.whCd = coarse ? rnd(45, 90) : rnd(35, 70); }
+    if (S.trans > 0) { // a travessia: a nave fica no eixo do túnel e a corrente a leva
+      S.trans -= dt; const k = clamp(1 - S.trans / S.transMax, 0, 1); s.pos.copy(p0); Portal.tunel.seguir(p0); Portal.tunel.passo(dt, k); fx.esticar = Math.max(fx.esticar, .35 + .5 * k);
+      qT.setFromUnitVectors(s.nose, eixo); qU.identity().slerp(qT, Math.min(1, dt * 3.5)); somaGiro(qU); if (S.vai === 'dano' && Math.random() < dt * 5) Feedback.tremer(.5);
+      if (S.trans <= 0) { S.trans = 0; Portal.tunel.fechar(); fx.esticar = 0; executaSalto(s); S.whCd = coarse ? rnd(45, 90) : rnd(35, 70); }
+      dilatacao(dt, s); return fx;
     }
     estilingue(dt, s);
     ventoSolar(dt, s);
@@ -524,7 +518,7 @@ const Fenomenos = (() => {
     const evt = eventos(dt, t, s);
     dilatacao(dt, s);
     // HUD
-    setChip(chUni, S.uni ? 'UNIVERSO ' + S.uni.nome + ' · ' + S.uni.regra + ' · ' + Math.ceil(S.uniT) + 's' : '', S.uni ? S.uni.cor : '');
+    setChip(chUni, S.uni ? 'UNIVERSO ' + S.uni.nome : '', S.uni ? S.uni.cor : '');
     setChip(chEvt, evt, '#ffb050');
     setChip(chCin, cin, '#ff7a3a');
     setChip(chDil, S.dil < .97 ? 'tempo ×' + S.dil.toFixed(S.dil < .1 ? 3 : 2).replace('.', ',') + (lorentz < .97 ? ' · Lorentz γ ' + (1 / Math.max(lorentz, 1e-3)).toFixed(1).replace('.', ',') : '') : '', '#9ad0ff');
@@ -532,9 +526,9 @@ const Fenomenos = (() => {
   }
 
   function reiniciar() { // respawn / fim de corrida: encerra bolsão, buraco e eventos em curso
-    saiUniverso(); fechaWormhole(); S.trans = 0; S.sl.on = false; fx.esticar = 0; S.storm = 0;
+    saiUniverso(); fechaWormhole(); if (S.trans > 0) Portal.tunel.fechar(); S.trans = 0; S.sl.on = false; fx.esticar = 0; S.storm = 0;
     if (S.evt === 'meteoros') { mLin.visible = false; } if (S.evt === 'flash') flashSp.visible = false;
     S.evt = ''; S.evtCd = Math.max(S.evtCd, 25); S.whCd = Math.max(S.whCd, 12);
   }
-  return { atualizar, reiniciar, fx, estado: S, cometas };
+  return { atualizar, reiniciar, fx, estado: S, cometas, get atravessando() { return S.trans > 0; }, get corTunel() { return S.vai ? cores(S.vai)[1] : 0; }, abrir(s, dist, R, tipo) { criaWormhole(tC.copy(s.pos).addScaledVector(s.nose, dist), R, tD.copy(s.nose).negate(), 50, tipo); S.wh.dist0 = dist; } /* testes */ };
 })();

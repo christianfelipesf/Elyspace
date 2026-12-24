@@ -641,6 +641,8 @@ Linha do hidrogênio|Hydrogen line|Línea del hidrógeno
 buraco de minhoca à frente|wormhole ahead|agujero de gusano al frente
 buraco de minhoca|wormhole|agujero de gusano
 UNIVERSO|UNIVERSE|UNIVERSO
+NEGATIVO|NEGATIVE|NEGATIVO
+o tempo anda para trás|time runs backwards|el tiempo corre hacia atrás
 ESPELHO|MIRROR|ESPEJO
 gravidade invertida: mundos empurram|inverted gravity: worlds push|gravedad invertida: los mundos empujan
 PLUMA|FEATHER|PLUMA
