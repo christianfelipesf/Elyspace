@@ -114,19 +114,26 @@ const Aneis = (() => {
     prev.up.crossVectors(prev.side, dn2).normalize();
     prev.m.lookAt(tv.copy(prev.p).add(dn2));
   }
+  // devolve false quando a cadeia já chegou à base da missão: depois do destino não nasce mais nenhum anel
+  // rumo.falta: anéis que a missão ainda pede. Se a base está mais perto do que eles, a cadeia dá uma volta antes de ir para ela
   function gerar(atraso) {
-    const c = corpoPerto(ultimoP), pf0 = perfilDe(c);
-    if (c) {
+    const c = corpoPerto(ultimoP), pf0 = perfilDe(c), rm = api.rumo, base = c && rm && rm.c === c ? rm : null; let vira = !!base, calma = 1;
+    if (base) { const g = tw.copy(ultimoP).sub(c.mesh.position).normalize().angleTo(rm.d) * ultimoP.distanceTo(c.mesh.position), f = Math.max(0, (rm.falta || 0) - lista.length); if (!f && g < 460) return false; vira = !f || g > f * (pf0.arc + 35 + api.nivel * 8) * .85; if (g < 900) calma = .3; }
+    let solta = false; if (c && rm && rm.alvo) { nd.copy(rm.alvo).sub(ultimoP).normalize(); solta = nd.dot(u0.copy(ultimoP).sub(c.mesh.position).normalize()) > .12; }
+    if (solta) { // o próximo mundo já está acima do horizonte: os anéis sobem direto para ele, virando aos poucos
+      const an = ultimoD.angleTo(nd); if (an > .4) { eixo.crossVectors(ultimoD, nd); if (eixo.lengthSq() < 1e-6) eixo.copy(u0); nd.copy(ultimoD).applyAxisAngle(eixo.normalize(), .4); }
+      np.copy(ultimoP).addScaledVector(nd, 260 + Math.random() * 90); rel.copy(np).sub(c.mesh.position); const l = rel.length(), mn = piso(c, u0.copy(rel).multiplyScalar(1 / l)) + 75; if (l < mn) np.copy(c.mesh.position).addScaledVector(u0, mn); calma = .3;
+    } else if (c) {
       rel.copy(ultimoP).sub(c.mesh.position);
       eixo.crossVectors(rel, ultimoD);
       if (eixo.lengthSq() < 1e-6) eixo.set(0, 1, 0); else eixo.normalize();
       const r0 = rel.length();
-      np.copy(rel).normalize(); if (api.rumo && api.rumo.c === c && api.rumo.d.angleTo(np) * r0 > 420) { // vira aos poucos para a base (no máximo ~35° por anel: nunca nasce um anel atrás da nave)
-        tw.crossVectors(np, api.rumo.d); if (tw.lengthSq() > .004) { tw.normalize(); const g = Math.atan2(tv.crossVectors(eixo, tw).dot(np), eixo.dot(tw)); eixo.applyAxisAngle(np, Utils.clamp(g, -.6, .6) + (Math.random() - .5) * .3); }
+      np.copy(rel).normalize(); const alvoD = rm && rm.alvo ? r2.copy(rm.alvo).sub(c.mesh.position).normalize() : vira ? rm.d : null; if (alvoD && alvoD.angleTo(np) * r0 > 200) { // vira aos poucos para a base (no máximo ~35° por anel: nunca nasce um anel atrás da nave)
+        tw.crossVectors(np, alvoD); if (tw.lengthSq() > .004) { tw.normalize(); const g = Math.atan2(tv.crossVectors(eixo, tw).dot(np), eixo.dot(tw)); eixo.applyAxisAngle(np, Utils.clamp(g, -.6, .6) + (Math.random() - .5) * .3 * calma); }
       } else eixo.applyAxisAngle(np, (Math.random() - .5) * .6);
       rel.applyAxisAngle(eixo, (pf0.arc + Math.random() * 70 + api.nivel * 8) / r0);
       u0.copy(rel).normalize(); const pz = piso(c, u0);
-      if (api.baixo) rel.setLength(Utils.clamp(r0, pz + 40, Math.max(pz + 62, r0 - 250))); else rel.setLength(Utils.clamp(r0 + (Math.random() - .5) * 60, pz + 75, Math.max(pz + 150, r0 - 250))); // alto demais? os anéis descem em espiral até a faixa de voo
+      if (api.baixo) rel.setLength(Utils.clamp(r0, pz + 40, Math.max(pz + 62, r0 - 250))); else if (rm && rm.alvo) rel.setLength(Math.max(r0 + 70, pz + 75)); /* a caminho do espaço: sobe enquanto dá a volta */ else rel.setLength(Utils.clamp(r0 + (Math.random() - .5) * 60, pz + 75, Math.max(pz + 150, r0 - 250))); // alto demais? os anéis descem em espiral até a faixa de voo
       np.copy(c.mesh.position).add(rel);
       nd.crossVectors(eixo, rel).normalize(); u0.copy(rel).normalize();
     } else {
@@ -141,7 +148,7 @@ const Aneis = (() => {
     else if (manobra === 'ondas') b = A * 1.3 * Math.sin(passo * .9);
     else if (manobra === 'oito') { a = A * 1.2 * Math.sin(passo * .8); b = A * .7 * Math.sin(passo * 1.6); }
     else if (manobra === 'loop') { a = A * 1.6 * Math.cos(passo * .8); b = A * 1.6 * Math.sin(passo * .8); }
-    if (api.baixo && c) { a *= .8; b = 0; }
+    if (api.baixo && c) { a *= .8; b = 0; } a *= calma; b *= calma;
     pf.copy(np).addScaledVector(side, a).addScaledVector(up2, b);
     for (const k of api.corpos) {
       r2.copy(pf).sub(k.mesh.position);
@@ -152,6 +159,7 @@ const Aneis = (() => {
     emitir(c, pf0, atraso, false);
     ultimoP.copy(np); ultimoD.copy(nd);
     if (--restante <= 0) { manobra = pf0.est[(Math.random() * pf0.est.length) | 0]; restante = 5 + ((Math.random() * 4) | 0); passo = 0; }
+    return true;
   }
   function atualizar(t) { // o anel fica parado em relação ao mundo dele; aqui só abre/fecha, conta o tempo e nasce
     const s = t * .001; agora = t;
@@ -195,7 +203,7 @@ const Aneis = (() => {
   }
   // errou/perdeu a cadeia: apaga tudo e põe UM anel novo bem à frente, na linha de voo. Ao passar nele, a cadeia é gerada em sequência.
   function recuperar(pos, nose, vel, speed) {
-    apagarTudo();
+    apagarTudo(); if (api.rumo && api.rumo.quieto) return; // já na base: nada de anel novo depois do destino
     const dir = vel && vel.lengthSq() > 4 ? tv.copy(vel).normalize() : tv.copy(nose).normalize();
     nd.copy(dir); np.copy(pos).addScaledVector(dir, Utils.clamp((speed || 60) * 1.5, 170, 420));
     const c = corpoPerto(np), pf0 = perfilDe(c);
@@ -210,12 +218,12 @@ const Aneis = (() => {
   // anel acertado: sai da lista; se era o anel de recuperação, nasce a cadeia inteira à frente (em sequência), senão só repõe um
   function consumir(r) {
     scene.remove(r.m); lista.shift();
-    if (recuperando) { recuperando = false; for (let i = 0; lista.length < 6; i++) gerar(i * 140); } else gerar(0);
+    const seq = recuperando || lista.length < 4; recuperando = false; for (let i = 0; lista.length < 6 && gerar(seq ? i * 140 : 0); i++);
   }
   function reiniciar(pos, vel) {
     limpar(); ultimoP.copy(pos); manobra = 'reto'; restante = 3; passo = 0;
     if (vel && vel.lengthSq() > 1) ultimoD.copy(vel).normalize();
-    for (let i = 0; lista.length < 6; i++) gerar(i * 110);
+    if (api.rumo && api.rumo.quieto) return; for (let i = 0; lista.length < 6 && gerar(i * 110); i++);
   }
   return Object.assign(api, { lista, gerar, reiniciar, limpar, apagarTudo, recuperar, consumir, apagando: () => saindo.length > 0, atualizar, marcar, perfilDe, mats, matFechado, NOMES, PTS, CSS, RR, raioFator, vento });
 })();

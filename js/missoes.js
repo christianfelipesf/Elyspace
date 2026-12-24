@@ -1,6 +1,6 @@
 'use strict';
 /* ============================================================
-   MÓDULO: Missoes — a campanha: treze mundos em linha, da pista da Terra ao Abismo.
+   MÓDULO: Missoes — a campanha: quinze mundos em linha (o Sistema Solar inteiro, outra estrela e o Abismo), da pista da Terra ao Abismo.
    Cada missão: viajar → pegar N anéis (eles formam o caminho até a base) → pousar na base → a próxima missão.
    Cada mundo muda UMA coisa no voo (tipo). Nada de anel se mexendo e nada de voltar ao começo: falhar custa metade dos anéis.
    O jogo só pergunta: fx (o que muda na nave agora), piso() (a base é chão de verdade), destino() (para onde a dobra aponta).
@@ -12,16 +12,18 @@ const Missoes = (() => {
   // m: mundo · n: anéis · tipo: o que muda · ordem / nota: o que a sede diz antes da partida
   const LISTA = [
     { m: 'Terra', n: 20, tipo: 'rota', cena: ['esquadrilha', .5], ordem: 'Siga os anéis até o outro lado do planeta e pouse na base.', nota: 'Os anéis fazem o caminho. Uma coluna de luz marca a base.' },
-    { m: 'Lua', n: 14, tipo: 'rota', ordem: 'Primeira viagem: chegue à Lua, siga os anéis e pouse na base.', nota: 'Suba até o espaço, aponte para a Lua e segure o foguete.' },
+    { m: 'Lua', n: 14, tipo: 'rota', ordem: 'Primeira viagem: chegue à Lua, siga os anéis e pouse na base.', nota: 'Os anéis sobem até o espaço e seguem até a Lua. Segure o foguete.' },
     { m: 'Vênus', n: 18, tipo: 'pane', ordem: 'Colete os anéis nas nuvens de ácido e leve a nave até a base.', nota: 'O ácido ataca o motor. Se ele falhar, siga assim mesmo: a base conserta.' },
     { m: 'Mercúrio', n: 18, tipo: 'corrida', t: 120, cena: ['meteoros', 0], ordem: 'Corrida: complete os anéis antes que o tempo da missão acabe.', nota: 'Na base, a nave recebe a blindagem para o Sol.' },
     { m: 'Sol', n: 14, tipo: 'sol', ordem: 'Colete os anéis rente ao Sol e saia de lá.', nota: 'Não há base. Quando os anéis acabarem, suba sem olhar para trás.' },
     { m: 'Marte', n: 20, tipo: 'rasante', cena: ['gigante', .4], ordem: 'Voo rasante: os anéis estão rente ao chão.', nota: 'Perto do chão o ar segura a nave. Mantenha o nariz firme.' },
+    { m: 'Ceres', n: 10, tipo: 'rota', cena: ['meteoros', 0], ordem: 'Ceres fica no cinturão de asteroides. Siga os anéis e pouse na base.', nota: 'O mundo é pequeno: a base chega rápido. Voe devagar.' },
     { m: 'Júpiter', n: 20, tipo: 'cego', ordem: 'Atravesse a tempestade e pouse na plataforma.', nota: 'Os instrumentos vão falhar: sem seta e sem radar. Siga a luz dos anéis.' },
     { m: 'Saturno', n: 15, tipo: 'planar', cena: ['lua', .5], ordem: 'Voo planado: o motor fica desligado até o último anel.', nota: 'Descer dá velocidade, subir gasta. Cada anel empurra a nave.' },
     { m: 'Urano', n: 20, tipo: 'gelo', ordem: 'O gelo vai prender os comandos. Colete os anéis e pouse.', nota: 'Cada anel derrete o gelo. Não demore entre um e outro.' },
     { m: 'Netuno', n: 22, tipo: 'carga', cena: ['guerra', .2], ordem: 'Leve a carga até a base sem quebrar.', nota: 'A nave está pesada e o vento é forte. Três erros e a carga se perde.' },
     { m: 'Plutão', n: 14, tipo: 'precisao', ordem: 'Precisão: só conta o anel atravessado perto do centro.', nota: 'Vá devagar. Aqui ninguém tem pressa.' },
+    { m: 'Éris', n: 12, tipo: 'rasante', ordem: 'O último mundo do Sistema Solar. Anéis rente ao chão até a base.', nota: 'Daqui o Sol é só mais uma estrela.' },
     { m: 'Trappist', n: 16, tipo: 'sequencia', cena: ['lua', .95], volta: 100, ordem: 'Outra estrela. Pegue os anéis em sequência.', nota: 'Cada erro desconta quatro anéis.' },
     { m: 'Abismo', n: 18, tipo: 'abismo', cena: ['naufragio', 0], ordem: 'O último lugar do mapa. Colete os anéis na borda do buraco negro.', nota: 'Não há base. Não há volta.' },
   ], N = LISTA.length, PRECISO = .5;
@@ -29,17 +31,17 @@ const Missoes = (() => {
   const DONOS = { iara: { nome: 'Iara, pilota de carga', povo: 'humano', forma: 'cargueiro', cor: 0xb8682f, pele: '#9a6544', cabelo: '#1f1512', longo: 1, idade: .7, cicatriz: 1 }, dario: { nome: 'Dario, piloto da ABSOCORP', povo: 'humano', forma: 'corredor', cor: 0x8b98a6, pele: '#c99b7c', cabelo: '#4a3a2c', barba: .55, idade: .5, olho: '#4d5f6b', absocorp: 1 },
     nara: { nome: 'Nara, controle da ABSOCORP', povo: 'humano', forma: '', cor: 0x3f7fc4, pele: '#8a5a3e', cabelo: '#1c1412', fino: 5, idade: 0, leve: 1, longo: 1, olho: '#4a2f1c', fone: 1, absocorp: 1 }, renato: { nome: 'Renato, engenheiro da ABSOCORP', povo: 'humano', forma: 'onibus', cor: 0x9aa6b2, pele: '#b98a6c', cabelo: '#6a6a6c', grisalho: 1, barba: .35, idade: .95, olho: '#46515a', absocorp: 1 },
     oum: { nome: 'Oum, do povo dos discos', povo: 'disco', forma: 'disco', cor: 0xb8e0d8 }, ssil: { nome: 'Ssil, do povo das foices', povo: 'foice', forma: 'foice', cor: 0x9a7ad0 }, vey: { nome: 'Vey, do povo das agulhas', povo: 'agulha', forma: 'agulha', cor: 0xd8e2ec } };
-  for (const [i, d, fala] of [[0, 'nara'], [1, 'iara', 'Minha carga está parada na Lua. Siga os anéis e abra o caminho até a base.'], [2, 'renato'], [3, 'dario', 'Três pilotos já tentaram. Complete os anéis antes que o tempo acabe.'], [5, 'renato'], [6, 'oum', 'Perdemos uma plataforma nesta tempestade. Siga os anéis e pouse nela.'], [8, 'ssil', 'Aqui o gelo agarra tudo. Pegue os anéis antes que ele segure você.'], [9, 'iara', 'Só confio em você. Leve a carga até a base sem quebrar.'], [10, 'vey', 'Meu povo mede duas vezes. Passe pelo centro de cada anel.'], [11, 'oum', 'Esta é a nossa estrela. Pegue os anéis em sequência.']]) { LISTA[i].de = DONOS[d]; if (fala) LISTA[i].ordem = fala; }
+  for (const [i, d, fala] of [[0, 'nara'], [1, 'iara', 'Minha carga está parada na Lua. Siga os anéis e abra o caminho até a base.'], [2, 'renato'], [3, 'dario', 'Três pilotos já tentaram. Complete os anéis antes que o tempo acabe.'], [5, 'renato'], [6, 'dario'], [7, 'oum', 'Perdemos uma plataforma nesta tempestade. Siga os anéis e pouse nela.'], [9, 'ssil', 'Aqui o gelo agarra tudo. Pegue os anéis antes que ele segure você.'], [10, 'iara', 'Só confio em você. Leve a carga até a base sem quebrar.'], [11, 'vey', 'Meu povo mede duas vezes. Passe pelo centro de cada anel.'], [12, 'renato'], [13, 'oum', 'Esta é a nossa estrela. Pegue os anéis em sequência.']]) { LISTA[i].de = DONOS[d]; if (fala) LISTA[i].ordem = fala; }
   // a galáxia muda enquanto a campanha anda. ao chegar na missão i: noticia (na tela da missão) e o que acontece de verdade no mapa
   // fim: mundo destruído (modo 0 explode, 1 engolido) · nasce: um mundo novo perto da nave. O Sol também envelhece a partir de Marte (fx.velho)
   const EVENTOS = [
-    { i: 2, noticia: 'As corporações pararam de responder ao rádio.' }, { i: 4, noticia: 'Ceres explodiu. Ninguém assumiu.', fim: 'Ceres', modo: 0 }, { i: 5, noticia: 'O Sol mudou de cor desde a erupção.' },
-    { i: 6, noticia: 'Um mundo novo está nascendo perto daqui.', nasce: true }, { i: 8, noticia: 'A lua sem nome virou poeira.' }, { i: 9, noticia: 'Éris sumiu do mapa. No lugar há um vazio que puxa.', fim: 'Éris', modo: 1 },
-    { i: 10, noticia: 'A frota de Netuno não voltou.' }, { i: 11, noticia: 'O Sol está mais fraco.' }, { i: 12, noticia: 'Vega virou supernova. Resta um lugar.', fim: 'Vega', modo: 0 },
+    { i: 2, noticia: 'As corporações pararam de responder ao rádio.' }, { i: 5, noticia: 'O Sol mudou de cor desde a erupção.' }, { i: 6, noticia: 'Um mundo novo está nascendo perto daqui.', nasce: true },
+    { i: 7, noticia: 'O chão de Ceres está rachando. Saia logo daqui.', fim: 'Ceres', modo: 0 }, { i: 9, noticia: 'A lua sem nome virou poeira.' }, { i: 11, noticia: 'A frota de Netuno não voltou.' }, { i: 12, noticia: 'O Sol está mais fraco.' },
+    { i: 13, noticia: 'Éris está afundando em si mesma. Saia logo daqui.', fim: 'Éris', modo: 1 }, { i: 14, noticia: 'Vega virou supernova. Resta um lugar.', fim: 'Vega', modo: 0 },
   ];
   const REGRA = { pane: 'motor falhando · siga até a base', rasante: 'anéis rente ao chão', cego: 'sem instrumentos · siga a luz', planar: 'motor desligado · desça para acelerar', gelo: 'cada anel derrete o gelo', precisao: 'passe perto do centro', sequencia: 'não erre a sequência', abismo: 'siga os anéis' };
   // o que muda na nave neste instante (lido pelo jogo a cada quadro)
-  const fx = { semTurbo: false, leme: 1, cego: false, zona: false, relogio: 1, base: 40, vento: 0, calor: 1, motor: 1, ima: 1, giro: 0, velho: 0 };
+  const fx = { semTurbo: false, leme: 1, cego: false, zona: false, relogio: 1, base: 40, vento: 0, calor: 1, motor: 1, ima: 1, giro: 0, velho: 0, auto: false };
   const novo = () => ({ i: 0, f: 'viajar', n: 0, base: null, lida: -1, zerou: false, t: 0, vida: 3, pane: false, dano: 0, ev: 0 });
   let cenaOk = false, st = novo(), ac = null, ligado = true, vivo = false, corpos = [], corpo = null, foraT = 0, frio = 0, tos = 0, abrirT = 0, dica = '', painelT = 0, dBase = 0, S = null;
   const M = () => LISTA[Math.min(st.i, N - 1)], on = () => ligado && !st.zerou, abismo = () => Profundo.porNome.Abismo;
@@ -102,6 +104,35 @@ const Missoes = (() => {
 
   function horizonte(al, s) { const P = s.P; if (!P || !P.mesh) return; h1.copy(al).sub(s.pos); const d = h1.length(); h1.multiplyScalar(1 / d); h2.copy(P.mesh.position).sub(s.pos); const k = h2.dot(h1), R = P.R * .985; if (k <= 0 || k >= d || h2.lengthSq() - k * k > R * R) return; h1.addScaledVector(s.radial, -h1.dot(s.radial)); if (h1.lengthSq() < 1e-3) h1.copy(s.nose).addScaledVector(s.radial, -s.nose.dot(s.radial)); const D = h2.length(), q = Math.sqrt(Math.max(0, 1 - (P.R / D) * (P.R / D))); al.copy(s.pos).addScaledVector(h1.normalize(), 3000 * P.R / D).addScaledVector(s.radial, -3000 * q + 260); }
 
+  // ---------- TRILHO: anéis de viagem, do lugar da nave até o mundo da missão, no espaço e em dobra. Ficam parados: a distância entre eles (e o tamanho)
+  // cresce ao sair e diminui ao chegar, como a velocidade da dobra. Não contam ponto nem erro; quem sai do caminho ganha outro, a partir de onde está.
+  const trilho = (() => {
+    const K = Cena.coarse ? 6 : 8, geo = new THREE.TorusGeometry(1, .05, 8, 44), mt = [.95, .5].map(o => new THREE.MeshBasicMaterial({ color: Cena.ultra ? new THREE.Color(0x44ddff).multiplyScalar(1.3) : 0x44ddff, transparent: true, opacity: o, fog: false, depthWrite: false }));
+    const ms = Array.from({ length: K }, () => { const m = new THREE.Mesh(geo, mt[1]); m.visible = false; m.frustumCulled = false; if (Cena.ultra) m.layers.set(1); scene.add(m); return m; });
+    const A = V(), D = V(), T = V(), c = V(), z = new THREE.Vector3(0, 0, 1), Q = new THREE.Quaternion(), api = { quadro, sumir, ponto: null, get faltam() { return ds.length - i; } }, pt = V(); let ds = [], i = 0, alvo = null, fim = 0, espera = 0, somT = 0, curva = false, on = false;
+    const parada = d => d.nome === 'Abismo' ? abismo().Rh * 2 : d.pl ? d.pl.R + zonaDe(d.pl) * .9 : d.chegada;
+    const raioDe = a => Math.max(46, .075 * Math.min(a, curva ? a : L - a + 900)); let L = 0;
+    function sumir() { if (!on) return; on = false; alvo = null; api.ponto = null; for (const m of ms) m.visible = false; }
+    function montar(s, d) {
+      alvo = d; fim = parada(d); A.copy(s.pos); T.copy(d.pos); D.copy(T).sub(A); let len = D.length(); D.multiplyScalar(1 / len); curva = false; L = len - fim;
+      let pior = null, pk = 1e18; for (const k of corpos) { if (k === d.pl || k.ativo === false || k.morre) continue; c.copy(k.mesh.position).sub(A); const h = c.dot(D); if (h <= 0 || h >= len || h > pk) continue; if (c.lengthSq() - h * h < k.R * k.R * 1.32) { pior = k; pk = h; } }
+      if (pior) { // um mundo no caminho: contorna por fora antes de seguir
+        c.copy(D).multiplyScalar(pk).add(A).sub(pior.mesh.position); if (c.lengthSq() < pior.R * pior.R * .01) c.copy(s.nose).addScaledVector(D, -s.nose.dot(D)); if (c.lengthSq() < 1e-6) c.set(-D.y, D.x, .1);
+        T.copy(pior.mesh.position).addScaledVector(c.normalize(), pior.R * 1.7 + 1500); D.copy(T).sub(A); len = D.length(); D.multiplyScalar(1 / len); curva = true; L = len; }
+      ds = []; i = 0; if (L < 1200) return; for (let a = 700; a < (curva ? L : L / 2); a *= 1.8) ds.push(a); if (!curva) { const t = []; for (let b = 900; b < L / 2; b *= 1.8) t.push(L - b); ds.push(...t.reverse()); } ds.push(L); Q.setFromUnitVectors(z, D);
+    }
+    function quadro(s, d) {
+      if (!d) { sumir(); return; } const dt = s.dt; espera -= dt; somT -= dt; on = true;
+      if (alvo !== d) { montar(s, d); espera = .6; }
+      c.copy(s.pos).sub(A); const h = c.dot(D), lat = Math.sqrt(Math.max(0, c.lengthSq() - h * h));
+      while (i < ds.length && h >= ds[i]) { if (lat < raioDe(ds[i]) && somT <= 0) { somT = .22; AudioFX.anel(1 + i % 8); ac.vibra(10); } i++; espera = Math.min(espera, 0); }
+      if (espera <= 0 && (i < ds.length ? h < -500 || lat > Math.max(260, raioDe(ds[i]) * .9) : s.pos.distanceTo(d.pos) - fim > 1500)) { montar(s, d); espera = .6; }
+      for (let k = 0; k < K; k++) { const m = ms[k], a = ds[i + k]; m.visible = a !== undefined; if (!m.visible) continue; m.position.copy(A).addScaledVector(D, a); m.quaternion.copy(Q); m.scale.setScalar(raioDe(a)); m.material = mt[k ? 1 : 0]; }
+      api.ponto = i < ds.length ? pt.copy(A).addScaledVector(D, ds[i]) : null;
+    }
+    return api;
+  })();
+
   // ---------- FUMAÇA: motor em pane ou casco batido. Só existe enquanto sai
   const NF = Cena.coarse ? 34 : 80, fp = new Float32Array(NF * 3).fill(-1e5), fc = new Float32Array(NF * 4), fv = Array.from({ length: NF }, V), fl = new Float32Array(NF), fum = (() => {
     const c = document.createElement('canvas'); c.width = c.height = 32; const x = c.getContext('2d'), g = x.createRadialGradient(16, 16, 0, 16, 16, 16); g.addColorStop(0, 'rgba(255,255,255,.8)'); g.addColorStop(.5, 'rgba(255,255,255,.35)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 32, 32);
@@ -141,9 +172,9 @@ const Missoes = (() => {
 
   const perto = () => S.P === corpo && !S.hiper && S.alt < zonaDe(corpo);
   function quadro(s) { // s: dt, t, pos, nose, radial, P, alt, hiper, livre, speed, boost, parada, solo, noChao, cam, started, uni, cena, fp
-    S = s; const { dt } = s; vivo = on() && s.started && !s.uni; fx.semTurbo = false; fx.leme = 1; fx.cego = false; fx.zona = false; fx.relogio = 1; fx.base = 40; fx.vento = 0; fx.calor = st.i > 3 || st.zerou ? .4 : .8; fx.giro = 0; fx.velho = on() ? clamp((st.i - 4) / 8, 0, 1) : 0; fx.motor = st.i > 2 || st.zerou ? 1.12 : 1; fx.ima = st.i > 7 || st.zerou ? 1.15 : 1;
+    S = s; const { dt } = s; vivo = on() && s.started && !s.uni; fx.semTurbo = false; fx.auto = false; fx.leme = 1; fx.cego = false; fx.zona = false; fx.relogio = 1; fx.base = 40; fx.vento = 0; fx.calor = st.i > 3 || st.zerou ? .4 : .8; fx.giro = 0; fx.velho = on() ? clamp((st.i - 4) / 10, 0, 1) : 0; fx.motor = st.i > 2 || st.zerou ? 1.12 : 1; fx.ima = st.i > 7 || st.zerou ? 1.15 : 1;
     if (base.c) { base.p.copy(base.c.mesh.position).addScaledVector(base.d, base.topo); const d = base.p.distanceTo(s.cam.position); grupo.visible = !s.uni && !base.pista && d < 9000 && base.c.ativo !== false && !base.c.morre; grupo.position.copy(base.p); marcas.visible = vivo && !s.hiper && st.base === st.i && (st.f === 'aneis' || st.f === 'pousar') && d < 40000 && base.c.ativo !== false; marcas.position.copy(base.p); if (marcas.visible) { facho.material.opacity = .4 + .12 * Math.sin(s.t * 2); area.visible = d < 6000; } dBase = Math.acos(clamp(s.radial.dot(base.d), -1, 1)) * base.c.R; } else grupo.visible = marcas.visible = false;
-    if (!vivo) { Aneis.rumo = null; Aneis.baixo = false; alvoG = null; fumaca(dt, 0); if ((painelT -= dt) <= 0) { painelT = 1; escrever(''); } return; }
+    if (!vivo) { trilho.sumir(); Aneis.rumo = null; Aneis.baixo = false; alvoG = null; fumaca(dt, 0); if ((painelT -= dt) <= 0) { painelT = 1; escrever(''); } return; }
     const m = M(); if (!corpo || corpo.nomeM !== m.m) { corpo = achar(m.m); if (corpo) corpo.nomeM = m.m; }
     if (corpo && corpo.morre) { diz(nomeDe(m.m) + ' não existe mais · missão cancelada'); Cenas.limpar(); st.i++; st.n = 0; st.f = 'viajar'; st.base = null; corpo = null; abrirT = 2.5; return; } // o piloto destruiu o mundo da missão
     const noAb = m.tipo === 'abismo' && !s.hiper && s.pos.distanceTo(abismo().pos) < abismo().chegada * 1.15, aqui = m.tipo === 'abismo' ? noAb : corpo && perto(), voando = !s.noChao;
@@ -151,12 +182,12 @@ const Missoes = (() => {
     if (st.f === 'viajar') { if (aqui && !s.cena) comecarAneis(); }
     else if (st.f === 'aneis' || st.f === 'pousar') { const longe = m.tipo === 'abismo' ? !noAb : s.P !== corpo || s.hiper || s.alt > zonaDe(corpo) * 1.7; foraT = longe ? foraT + dt : 0; if (foraT > 2 && st.f === 'aneis') { st.f = 'viajar'; foraT = 0; } }
     if (st.f === 'aneis') {
-      Aneis.rumo = m.tipo === 'abismo' ? RA : base.c === corpo && corpo && !corpo.sol ? (RB.c = corpo, RB) : null; Aneis.baixo = m.tipo === 'rasante';
+      Aneis.rumo = m.tipo === 'abismo' ? RA : base.c === corpo && corpo && !corpo.sol ? (RB.c = corpo, RB.falta = m.n - st.n, RB.quieto = false, RB) : null; Aneis.baixo = m.tipo === 'rasante';
       if (m.tipo === 'abismo') { RA.p = abismo().pos; fx.zona = true; } else if (corpo && corpo.sol) fx.zona = true;
       if (m.t && voando && dt > 0) { st.t += dt; if (st.t > m.t) { metade(); diz('tempo da missão esgotado · metade dos anéis'); AudioFX.falha(); painelT = 0; } }
       if (m.tipo === 'cego') { fx.cego = true; fx.vento = 7; } else if (m.tipo === 'carga') { fx.vento = 9; fx.leme = .8; } else if (m.tipo === 'planar') { fx.semTurbo = voando; fx.base = 60; }
       else if (m.tipo === 'gelo' && voando) { frio = Math.min(1, frio + dt / 7); fx.leme = 1 - .5 * frio; }
-    } else { Aneis.baixo = false; Aneis.rumo = st.f === 'pousar' && base.c === corpo ? (RB.c = corpo, RB) : null; if (st.f !== 'fuga') fx.relogio = 0; if (m.tipo === 'carga' && st.f === 'pousar') fx.leme = .8; }
+    } else { Aneis.baixo = false; const dv = st.f === 'viajar' && s.P !== corpo && destino(); Aneis.rumo = st.f === 'pousar' && base.c === corpo ? (RB.c = corpo, RB.falta = 0, RB.quieto = dBase < 1100, RB) : dv ? (RV.alvo.copy(dv.pos), RV) : null; if (st.f !== 'fuga') fx.relogio = 0; if (m.tipo === 'carga' && st.f === 'pousar') fx.leme = .8; }
     if (st.f === 'fuga') { fx.relogio = 0; st.t += dt; if (Math.random() < dt * 2) Feedback.impacto(.25 + st.t * .012); if (s.P !== corpo || s.hiper || s.alt > 5000) { concluir(); return; } if (st.t > 40) { metade(); st.f = 'aneis'; diz('a erupção alcançou a nave · metade dos anéis'); Feedback.impacto(1); AudioFX.falha(); } }
     // ---- o que acontece em volta: a lua já está no céu quando os anéis começam; o resto entra na hora marcada
     if (m.cena && st.f === 'aneis' && !cenaOk && voando) { const [tp, k] = m.cena, vai = st.n >= Math.floor(m.n * k); if (tp === 'lua' && Cenas.tipo !== 'lua' && !st.lua) Cenas.comecar('lua', s, corpo); if (vai) { cenaOk = true; if (tp === 'lua') { Cenas.disparar(); st.lua = true; } else Cenas.comecar(tp, s, tp === 'naufragio' ? null : corpo); } }
@@ -166,29 +197,37 @@ const Missoes = (() => {
     // ---- motor doente: tosse e solta fumaça
     const ruim = st.pane ? 1 : st.dano >= .6 ? .8 : st.dano >= .25 ? .35 : 0; if (ruim >= .8 && voando && !s.hiper && !s.livre) { tos = (tos + dt) % 2.8; if (tos > 1.7) fx.semTurbo = true; }
     fumaca(dt, s.hiper || s.cena || s.parada ? 0 : ruim);
+    // ---- perto da base a missão assume: o foguete desliga, os comandos ficam presos e a nave pousa sozinha. O controle volta quando ela para
+    if (st.f === 'pousar' && s.P === base.c && !s.hiper && !s.cena) {
+      if (!pediu && !s.noChao && dBase < 1800 && s.alt < Math.max(1450, Math.min(2600, base.c.R * 1.1))) { pediu = true; ac.pousar(); diz('pouso automático'); }
+      else if (pediu && !s.solo && !Pouso.descendo && dt > 0) pediu = false; // algo tirou a nave do pouso: tenta de novo
+      if (pediu && s.parada && dBase > raio()) pediu = false; // parou fora da área: devolve o controle
+    } else pediu = false;
+    fx.auto = pediu; if (pediu) fx.semTurbo = true;
     // ---- pouso
     if (st.f === 'pousar' && s.parada && s.P === base.c && dBase <= raio()) { concluir(); return; }
     // ---- a dobra já aponta para o destino da missão
     if (st.f === 'viajar' || st.f === 'mergulho') { if ((destT -= dt) <= 0) { destT = 1; const d = destino(); if (d && !Cosmos.fixoAtual() && s.pos.distanceTo(d.pos) > d.chegada + 900) Cosmos.fixar(d); } }
     // ---- sinal: a mesma seta em todas as missões
     const ve = !s.hiper && !s.cena && !s.parada && !fx.cego && voando && st.f !== 'fuga', n = ve && ac.anel(); alvoG = null; fx.setaAnel = false; soFora = true; pertoB = st.f === 'pousar' && dBase < (pertoB ? 1500 : 1200);
-    if (ve) { // com anéis na frente, a seta é deles; a mira da base só perto dela; a do próximo mundo só no espaço
+    if (ve) { // com anéis na frente, a seta é deles; a mira da base só perto dela
       if (pertoB && base.c) { alvoG = pG.copy(base.p).addScaledVector(base.d, 30); soFora = false; fx.setaAnel = true; }
-      else if ((st.f === 'aneis' || st.f === 'pousar') && n) { alvoG = pG.copy(n); fx.setaAnel = true; }
+      else if (st.f !== 'fuga' && n) { alvoG = pG.copy(n); fx.setaAnel = true; }
       else if (st.f === 'pousar' && base.c) { alvoG = pG.copy(base.p); horizonte(alvoG, s); }
-      else if (st.f !== 'aneis' && s.livre) { const d = destino(); if (d) { alvoG = pG.copy(d.pos); soFora = false; horizonte(alvoG, s); } } }
+      else if (trilho.ponto) { alvoG = pG.copy(trilho.ponto); fx.setaAnel = true; } }
+    trilho.quadro(s, (st.f === 'viajar' || st.f === 'mergulho') && voando && !s.zona && !s.cena ? destino() : null);
     // ---- abre a tela da missão: no começo e ao chegar numa base
     if (st.lida < st.i && !s.cena) { if (s.parada && st.i && !Povo.vis) fx.giro = .3; abrirT -= dt; if (abrirT <= 0) { st.lida = st.i; ac.abrir(); return; } }
     estudar(s); if ((painelT -= dt) <= 0) { painelT = .5; escrever(texto()); }
   }
   let tentou = 0;
   function acontece(e) {
-    if (e.fim) { const r = Armas.alvos.find(r => r.nome === e.fim); if (r && !r.morre) Armas.disparar(r, e.modo, a.copy(r.pos).addScaledVector(eixoY, r.R * 4), true) && r.corpo && (r.corpo.morre = true); }
+    if (e.fim) { if (S.noChao || S.P && S.P.nome === e.fim) return false; /* espera o jogador sair de lá */ const r = Armas.alvos.find(r => r.nome === e.fim); if (r && !r.morre) Armas.disparar(r, e.modo, a.copy(r.pos).addScaledVector(eixoY, r.R * 4), true) && r.corpo && (r.corpo.morre = true); }
     if (e.nasce) { if (S.noChao) return false; if (++tentou > 400) { tentou = 0; return true; } a.copy(S.nose).addScaledVector(S.radial, .5 + r3() * .6).add(b.set(r3(), r3(), r3()).multiplyScalar(.8)).normalize(); const t = Armas.terreno(S.pos, a, 26000 + Math.random() * 90000); if (t.nao || t.de || !Armas.plantar(t, S.pos)) return false; tentou = 0; Cenas.faixas(5); }
     ac.guardar(); return true;
   }
   const r3 = () => Math.random() - .5;
-  const RB = { c: null, d: base.d }, RA = { p: null, perf: { t: 3, ci: 3, est: ['loop', 'espiral', 'ondas'], esc: 1.05, amp: 1.1, arc: 200, incl: .2, varia: 0, pisca: 0, vento: 0, vida: 0 } }; let destT = 0;
+  const RB = { c: null, d: base.d, falta: 0, quieto: false }, RV = { alvo: V() }, RA = { p: null, perf: { t: 3, ci: 3, est: ['loop', 'espiral', 'ondas'], esc: 1.05, amp: 1.1, arc: 200, incl: .2, varia: 0, pisca: 0, vento: 0, vida: 0 } }; let destT = 0, pediu = false;
 
   function destino() { // o destino da dobra; o planeta de outra estrela só existe quando se chega ao sistema dele
     if (!on()) return null; const m = M(), D = Cosmos.destinos; if (m.m === 'Terra') return D.find(d => d.nome === 'Terra') || { nome: 'Terra', pl: ac.terra, pos: ac.terra.mesh.position, chegada: ac.terra.R * 1.5 + 800, sys: Cosmos.sistemas[0] };
@@ -205,21 +244,21 @@ const Missoes = (() => {
   function estudar(s) { if (aula.ok || st.i || st.f !== 'aneis' || s.noChao || !(s.dt > 0)) return; aula.t += s.dt; if (aula.virou < .5) { if (aula.ant.lengthSq() && s.livreMao) aula.virou += aula.ant.angleTo(s.nose); if (aula.t > 16) aula.virou = 1; if (aula.virou >= .5) { aula.t = 0; painelT = 0; } } else if (aula.foguete < 1.2) { if (s.boost && s.livreMao) aula.foguete += s.dt; if (aula.t > 16) aula.foguete = 2; if (aula.foguete >= 1.2) { aula.t = 0; painelT = 0; } } aula.ant.copy(s.nose); }
   function licao() { const T = Cena.coarse, G = typeof Controle !== 'undefined' && Controle.ativo; if (aula.ok || st.i || S.noChao) return null;
     if (st.f === 'aneis') { if (aula.virou < .5) return G ? 'Use o analógico esquerdo para virar' : T ? 'Arraste o dedo na tela para virar' : 'Mova o mouse ou use WASD para virar'; if (aula.foguete < 1.2) return G ? 'Segure A para acelerar' : T ? 'Segure ▲ para acelerar' : 'Segure ESPAÇO para acelerar'; if (st.n < 2) return 'Passe por dentro dos anéis'; if (aula.t < 8) return 'Siga a seta: ela aponta o próximo anel'; }
-    else if (st.f === 'pousar' && dBase < 2400) return G ? 'Aperte B para pousar' : T ? 'Toque em ⤓ para pousar' : 'Aperte G para pousar'; return null; }
+    else if (st.f === 'pousar' && dBase < 2400) return 'Continue até a base'; return null; }
   function texto() {
-    const li = licao(); if (li) return [li, st.f === 'aneis' ? 'anéis ' + st.n + '/' + M().n : 'a nave desce sozinha até a base', 1];
+    const li = licao(); if (li) return [li, st.f === 'aneis' ? 'anéis ' + st.n + '/' + M().n : 'a nave pousa sozinha', 1];
     const m = M(), nm = nomeDe(m.m), T = Cena.coarse, G = typeof Controle !== 'undefined' && Controle.ativo, guiar = st.i < 3; let q = '', d = '';
     if (st.f === 'aneis') { q = nm + ' · ' + st.n + '/' + m.n + (m.t ? ' · ' + Math.max(0, Math.ceil((m.t - st.t) / 5) * 5) + ' s' : m.tipo === 'carga' ? ' · ' + '◆'.repeat(st.vida) : '');
       d = S.solo && !S.parada ? 'segure firme: a nave decola sozinha' : S.solo ? 'segure o foguete para decolar' : st.pane ? REGRA.pane : guiar ? st.n < 2 ? 'passe por dentro dos anéis' : st.n < 6 ? 'a seta mostra o próximo anel' : 'os anéis levam até a base' : m.tipo === 'corrida' || m.tipo === 'carga' || m.tipo === 'sol' ? '' : REGRA[m.tipo] || ''; }
-    else if (st.f === 'pousar') { q = 'Pouse na base' + (m.volta ? ' · ' + Math.max(0, Math.ceil((m.volta - st.t) / 5) * 5) + ' s' : ''); d = S.noChao && !S.solo ? 'pousando' : dBase < 2400 ? S.solo ? S.parada ? 'a base fica a ' + km(dBase) : 'freando' : G ? 'aperte B para pousar' : T ? 'toque em ⤓ para pousar' : 'aperte G para pousar' : 'siga a coluna de luz · ' + km(dBase); }
+    else if (st.f === 'pousar') { q = 'Pouse na base' + (m.volta ? ' · ' + Math.max(0, Math.ceil((m.volta - st.t) / 5) * 5) + ' s' : ''); d = S.noChao && !S.solo ? 'pousando' : dBase < 2400 ? S.solo ? S.parada ? 'a base fica a ' + km(dBase) : 'freando' : 'a nave pousa sozinha' : 'siga a coluna de luz · ' + km(dBase); }
     else if (st.f === 'fuga') { q = 'Suba!'; d = 'fuja da erupção'; }
     else if (st.f === 'mergulho') { q = 'Abismo'; d = 'só falta entrar'; }
-    else { q = 'Rumo a ' + nm; const perto = corpo && S.P === corpo; d = S.solo ? 'segure o foguete para decolar' : S.hiper ? guiar ? 'segure o foguete até chegar' : '' : perto ? 'desça até a zona dos anéis' : !S.livre ? 'suba até o espaço' : guiar ? 'aponte para o sinal e segure o foguete' : ''; }
+    else { q = 'Rumo a ' + nm; const perto = corpo && S.P === corpo; d = S.solo ? 'segure o foguete para decolar' : S.hiper ? 'segure o foguete até chegar' : perto ? 'desça até a zona dos anéis' : !S.livre ? 'siga os anéis até o espaço' : 'siga os anéis e segure o foguete'; }
     return [q, d];
   }
 
   // ---------- MAPA DA MISSÃO: a linha dos mundos e a área de agora. Desenhado só quando a tela abre
-  const CORES = { Terra: '#5fb4ff', Lua: '#cfd6de', 'Vênus': '#f0cf8a', 'Mercúrio': '#b7a597', Sol: '#ffc24a', Marte: '#e0764a', 'Júpiter': '#e2b98e', Saturno: '#ecd9a0', Urano: '#9fe6ea', Netuno: '#5a86ff', 'Plutão': '#d9c3ad', Trappist: '#b98cff', Abismo: '#ff9a5a' };
+  const CORES = { Terra: '#5fb4ff', Lua: '#cfd6de', 'Vênus': '#f0cf8a', 'Mercúrio': '#b7a597', Sol: '#ffc24a', Marte: '#e0764a', Ceres: '#a9a59c', 'Éris': '#e6e4ee', 'Júpiter': '#e2b98e', Saturno: '#ecd9a0', Urano: '#9fe6ea', Netuno: '#5a86ff', 'Plutão': '#d9c3ad', Trappist: '#b98cff', Abismo: '#ff9a5a' };
   function mapa(cv) {
     const w = cv.width = 640, h = cv.height = 270, x = cv.getContext('2d'), G = '#ffc64a', C = x.canvas; x.clearRect(0, 0, C.width, h); const fo = Math.round(clamp(17 * 440 / (cv.clientWidth || 440), 17, 26)), en = fo > 20 ? 6 : 0; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = '600 ' + fo + 'px system-ui,sans-serif'; const m = M(), ti = (w - 60) / (N - 1);
     x.lineWidth = 3; for (let i = 0; i < N - 1; i++) { x.strokeStyle = i < st.i ? G : '#ffffff30'; x.beginPath(); x.moveTo(30 + i * ti + 9, 24); x.lineTo(30 + (i + 1) * ti - 9, 24); x.stroke(); }
@@ -234,7 +273,7 @@ const Missoes = (() => {
       if (an !== nomeDe(m.m)) { globo(X1, Y, r1, de ? CORES[de.m] : '#8294ad'); nome(an || 'Espaço', X1, Y + r1 + 20); x.setLineDash([3, 10]); x.lineCap = 'round'; x.lineWidth = 4; x.strokeStyle = '#8fe6ff'; x.beginPath(); x.moveTo(X1 + r1 + 14, Y - 8); x.quadraticCurveTo(w / 2, Y - 62, X2 - r2 - 22, Y - 8); x.stroke(); x.setLineDash([]); nave(X1 + r1 + 18, Y - 14); }
       if (m.m === 'Abismo') { x.fillStyle = '#000'; x.strokeStyle = CORES.Abismo; x.lineWidth = 6; x.beginPath(); x.arc(X2, Y, r2 - 14, 0, 7); x.fill(); x.stroke(); } else globo(X2, Y, r2, CORES[m.m]); area(X2, Y, r2 + 10); nome('Área da missão', X2, Y - r2 - 26, G); nome(nomeDe(m.m), X2, Y + r2 + 26); }
   }
-  return { guia, sinal,
+  return { guia, sinal, trilho,
     fx, LISTA, N, piso, naBase, base, anel, errou, bateu, falhou, quadro, destino, mapa, texto,
     ligar(o) { ac = o; corpos = o.corpos; }, ligada(v) { ligado = v; }, get on() { return on(); }, get vivo() { return vivo; }, get i() { return st.i; }, get fase() { return st.f; }, get st() { return st; }, get viajando() { return vivo && st.f === 'viajar'; },
     // para o radar e o controle da dobra
@@ -246,8 +285,8 @@ const Missoes = (() => {
     dificuldade: () => vivo || on() ? { nivel: Math.min(6, st.i * .5), fac: Math.max(.74, 1 - st.i * .02) } : null,
     ordem: () => { const m = M(); return { num: st.i + 1, nome: nomeDe(m.m), ordem: m.ordem, nota: m.nota, n: m.n, de: m.de || null, noticia: (EVENTOS.find(e => e.i === st.i) || {}).noticia || '' }; },
     recomecar() { st = novo(); corpo = null; base.c = null; abrirT = 0; Cenas.limpar(); }, atrasar(s) { abrirT = s; },
-    guardar: () => ({ i: st.i, f: st.f === 'fuga' ? 'aneis' : st.f, n: st.n, vida: st.vida, pane: st.pane, dano: st.dano, zerou: st.zerou, ev: st.ev, b: base.c ? [base.c.nome, base.d.x, base.d.y, base.d.z, st.base === st.i ? 1 : 0] : null }),
-    carregar(p) { st = novo(); corpo = null; base.c = null; abrirT = 1; if (!p) return; Object.assign(st, { i: clamp(p.i | 0, 0, N - 1), f: ['aneis', 'pousar', 'mergulho'].includes(p.f) ? p.f : 'viajar', n: p.n | 0, vida: p.vida || 3, pane: !!p.pane, dano: +p.dano || 0, zerou: !!p.zerou, ev: p.ev | 0 }); st.lida = st.i; // a missão já foi lida: não abre de novo ao carregar
+    guardar: () => ({ v: 2, i: st.i, f: st.f === 'fuga' ? 'aneis' : st.f, n: st.n, vida: st.vida, pane: st.pane, dano: st.dano, zerou: st.zerou, ev: st.ev, b: base.c ? [base.c.nome, base.d.x, base.d.y, base.d.z, st.base === st.i ? 1 : 0] : null }),
+    carregar(p) { st = novo(); corpo = null; base.c = null; abrirT = 1; if (!p) return; if (!(p.v >= 2)) { const k = i => i < 6 ? i : i < 11 ? i + 1 : i + 2; p = { ...p, i: k(p.i | 0), ev: k(p.ev | 0) }; } /* partida de quando eram treze mundos: Ceres e Éris entraram no meio */ Object.assign(st, { i: clamp(p.i | 0, 0, N - 1), f: ['aneis', 'pousar', 'mergulho'].includes(p.f) ? p.f : 'viajar', n: p.n | 0, vida: p.vida || 3, pane: !!p.pane, dano: +p.dano || 0, zerou: !!p.zerou, ev: p.ev | 0 }); st.lida = st.i; // a missão já foi lida: não abre de novo ao carregar
       const c = p.b && corpos.find(c => c.nome === p.b[0]); if (c) { Planetas.garantir(c.mesh); por(c, V().set(p.b[1], p.b[2], p.b[3])); st.base = p.b[4] ? st.i : null; } if ((st.f === 'aneis' || st.f === 'pousar') && !['Sol', 'Abismo'].includes(M().m) && st.base === null) st.f = 'viajar'; },
   };
 })();
