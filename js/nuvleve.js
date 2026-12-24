@@ -15,7 +15,7 @@ vAl=aS.w+dot(rt*position.x+up*position.y,vR)*vSz; // altura deste pedaço: some 
 vec4 mvPosition=vec4(mat3(viewMatrix)*(c+(rt*position.x+up*position.y)*vSz),1.);vD=length(mvPosition.xyz);gl_Position=vA<.01?vec4(2.,2.,2.,1.):projectionMatrix*mvPosition;
 #include <fog_vertex>
 }`;
-  const FS = `precision highp float;uniform vec3 uSol,uTom;varying vec2 vUv;varying vec3 vC,vR;varying float vSeed,vH,vD,vSz,vA,vAl;
+  const FS = `precision highp float;uniform mat3 uMt;uniform vec3 uSol,uTom;varying vec2 vUv;varying vec3 vC,vR;varying float vSeed,vH,vD,vSz,vA,vAl;
 #include <fog_pars_fragment>
 float h3(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
 float n3(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);
@@ -24,16 +24,16 @@ void main(){float r2=dot(vUv,vUv);if(r2>1.)discard;
 vec3 rt=vec3(viewMatrix[0][0],viewMatrix[1][0],viewMatrix[2][0]),up=vec3(viewMatrix[0][1],viewMatrix[1][1],viewMatrix[2][1]),fw=vec3(viewMatrix[0][2],viewMatrix[1][2],viewMatrix[2][2]),N=normalize(rt*vUv.x+up*vUv.y+fw*sqrt(1.-r2));
 float nl=dot(vR,uSol),day=smoothstep(-.1,.28,nl);
 ${cru ? `float r=sqrt(r2),q=atan(vUv.y,vUv.x),bo=.9+.07*sin(q*5.+vSeed*40.);if(r>bo*smoothstep(40.,190.,vD))discard;
-float l=dot(N,uSol)*.45+dot(N,vR)*.4+vH*.25;vec3 k=mix(vec3(.66,.72,.84),vec3(.86,.9,.96),smoothstep(-.02,.02,l));k=mix(k,vec3(1.),smoothstep(.28,.32,l))*uTom;k=mix(k*vec3(.36,.4,.54),k,day);gl_FragColor=vec4(k,1.);`
+float l=dot(N,uSol)*.45+dot(N,vR)*.4+vH*.25;vec3 k=mix(vec3(.66,.72,.84),vec3(.86,.9,.96),smoothstep(-.02,.02,l));k=mix(k,vec3(1.),smoothstep(.28,.32,l))*uTom;k=mix(k*vec3(.36,.4,.54),k,day);gl_FragColor=vec4(max(uMt*k,0.),1.);`
     : `vec3 W=vC+N*vSz;float n=n3(W*.028+vSeed*19.)*.65+n3(W*.07+3.)*.35,a=smoothstep(1.,.25,sqrt(r2)+(n-.5)*.62)*smoothstep(40.,190.,vD)*smoothstep(0.,110.,vAl)*vA;if(a<.02)discard;
-float lam=dot(N,uSol)*.5+.5,vol=clamp(.45*lam+.3*(.3+.7*vH)+(n-.5)*.35+.18,0.,1.);vec3 c=mix(mix(vec3(.13,.15,.22),vec3(.27,.3,.4),.5*vH+.25*lam),mix(vec3(.5,.54,.64),vec3(1.,.99,.96),vol),day)*uTom+uTom*vec3(.6,.3,.12)*exp(-pow(nl*5.,2.))*lam*.5;gl_FragColor=vec4(c,a*.9);`}
+float lam=dot(N,uSol)*.5+.5,vol=clamp(.45*lam+.3*(.3+.7*vH)+(n-.5)*.35+.18,0.,1.);vec3 c=mix(mix(vec3(.13,.15,.22),vec3(.27,.3,.4),.5*vH+.25*lam),mix(vec3(.5,.54,.64),vec3(1.,.99,.96),vol),day)*uTom+uTom*vec3(.6,.3,.12)*exp(-pow(nl*5.,2.))*lam*.5;gl_FragColor=vec4(max(uMt*c,0.),a*.9);`}
 #include <fog_fragment>
 }`;
   // punhado de bolotas: n lugares · P: posição em torno do centro do mundo · S: tamanho, semente, altura na nuvem
   function novo(n) {
     const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, -1, 1, 0, 1, 1, 0], 3)); g.setIndex([0, 1, 2, 1, 3, 2]); g.instanceCount = 0;
     const P = new THREE.InstancedBufferAttribute(new Float32Array(n * 3), 3), S = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4); g.setAttribute('aP', P); g.setAttribute('aS', S);
-    const u = THREE.UniformsUtils.merge([THREE.UniformsLib.fog]); Object.assign(u, { uRel: { value: V() }, uUp: { value: V() }, uSol: { value: V() }, uTom: { value: V() }, uQ: { value: new THREE.Matrix3() }, uRa: { value: RA }, uK: { value: 0 } });
+    const u = THREE.UniformsUtils.merge([THREE.UniformsLib.fog]); Object.assign(u, { uRel: { value: V() }, uUp: { value: V() }, uSol: { value: V() }, uTom: { value: V() }, uMt: Planetas.uMt, uQ: { value: new THREE.Matrix3() }, uRa: { value: RA }, uK: { value: 0 } });
     const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: u, vertexShader: VS, fragmentShader: FS, fog: true, transparent: !cru, depthWrite: cru, blending: THREE.CustomBlending, blendSrc: cru ? THREE.OneFactor : THREE.SrcAlphaFactor, blendDst: cru ? THREE.ZeroFactor : THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: cru ? THREE.OneFactor : THREE.ZeroFactor, blendDstAlpha: cru ? THREE.ZeroFactor : THREE.OneFactor }));
     m.frustumCulled = false; m.visible = false; m.renderOrder = 1; if (Cena.ultra) m.layers.set(1); Planetas.relCam(m, u.uRel); scene.add(m); return { m, u, g, P, S };
   }

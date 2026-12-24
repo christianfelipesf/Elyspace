@@ -71,10 +71,10 @@ const Fenomenos = (() => {
   const dirU = V(), dirV = V();
 
   // o destino já nasce decidido: a cor e o céu dentro do buraco (universos.js) contam qual é
-  function sorteiaTipo() { const r = Math.random(); return r < .3 ? 'casa' : r < .8 ? pick(BOLSOES).nome : r < .92 && Cosmos.sistemas.some(x => x.estrela) ? 'sistema' : 'dano'; }
+  function sorteiaTipo() { const r = Math.random(); return r < .18 ? 'casa' : r < .84 ? (Math.random() < .85 ? Universos.gerar(Math.random() * 4294967295).nome : pick(BOLSOES).nome) : r < .94 && Cosmos.sistemas.some(x => x.estrela) ? 'sistema' : 'dano'; }
   function criaWormhole(centro, R, dirNormal, vida, tipo) {
     if (!tipo) do tipo = S.uni ? 'volta' : sorteiaTipo(); while (tipo === ultTipo && tipo !== 'volta'); if (tipo !== 'volta') ultTipo = tipo;
-    S.wh = { p: centro.clone(), R, n: dirNormal.clone().normalize(), vida, t: 0, abre: 0, tipo }; wpPts.visible = true; Universos.buraco.abrir(S.wh.p, tipo === 'volta' ? 'casa' : tipo); corW.set(cores(tipo)[1]);
+    S.wh = { p: centro.clone(), R, n: dirNormal.clone().normalize(), vida, t: 0, abre: 0, tipo }; wpPts.visible = true; Universos.apontar(tipo, tC.copy(S.wh.n).negate()); Universos.buraco.abrir(S.wh.p, tipo === 'volta' ? 'casa' : tipo); corW.set(cores(tipo)[1]);
     AudioFX.wormhole && AudioFX.wormhole('surge'); if (tipo !== 'volta') Boosts.mostrar('buraco de minhoca à frente');
   }
   let ultTipo = ''; const corW = new THREE.Color(), cores = t => Universos.T[t === 'volta' ? 'casa' : t].c;
@@ -132,7 +132,7 @@ const Fenomenos = (() => {
 
   // Resolve o que a travessia faz: saída com vetor alterado, bolsão de universo, outro sistema estelar ou dano leve.
   function executaSalto(s) {
-    const remotos = Cosmos.sistemas.filter(x => x.estrela), qual = S.vai, uni = BOLSOES.find(b => b.nome === qual), tipo = uni ? 'universo' : qual;
+    const remotos = Cosmos.sistemas.filter(x => x.estrela), qual = S.vai, uni = BOLSOES.find(b => b.nome === qual) || (Universos.T[qual] && Universos.T[qual].real ? Universos.T[qual] : null), tipo = uni ? 'universo' : qual;
     const mult = s.hiper ? 1.7 : 1, nose = s.nose;
     let dest = null, dir = null;
     if (tipo === 'sistema') {
@@ -480,7 +480,7 @@ const Fenomenos = (() => {
     lorentz = Math.sqrt(Math.max(0, 1 - b * b));
     const P = s.P, prox = P && P.nome !== 'Terra' && s.alt >= 0 ? suave(.45, .04, s.alt / P.R) * (P.sol ? 1 : clamp((P.g || 1) / 10, .3, 1)) : 0;
     const alvo = Math.min(lorentz, 1 - .22 * prox);
-    S.dil = s.hiper ? alvo : S.dil + (alvo - S.dil) * Math.min(1, 1.5 * dt); fx.dil = S.trans > 0 ? 0 : S.dil * (S.uni && S.uni.tempo || 1); // na travessia o cronômetro para; no NEGATIVO ele volta
+    S.dil = s.hiper ? alvo : S.dil + (alvo - S.dil) * Math.min(1, 1.5 * dt); fx.dil = S.trans > 0 ? 0 : S.dil * (S.uni && S.uni.tempo !== undefined ? S.uni.tempo : 1); // na travessia o cronômetro para; no NEGATIVO ele volta
   }
 
   // ---------------- laço principal ----------------
