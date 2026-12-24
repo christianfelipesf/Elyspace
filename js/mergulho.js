@@ -21,7 +21,7 @@ const Mergulho = (() => {
   // ---------- física: devolve a nova velocidade; em S.extra fica o que somar à posição (deriva + empuxo)
   const vel = V();
   function fisica(dt, nose, cima, speed, boost) {
-    if (!(dt > 0)) return speed; const p = S.dens, q = Math.sqrt(p), vm = (boost ? 78 : 42) / q;
+    if (!(dt > 0)) return speed; const p = S.dens, q = Math.sqrt(p), vm = (boost ? 78 : 42) / q * Adapta.ganho('agua', .2);
     if (speed > ant) speed = ant + (speed - ant) / (1 + p); // para acelerar, empurra também a água da frente
     if (speed > vm) speed += (vm - speed) * (1 - Math.exp(-dt * p * (.55 + speed * .016))); // arrasto: cresce com a velocidade
     ant = speed; b.copy(nose).multiplyScalar(speed); vel.lerp(b, 1 - Math.exp(-dt * 2.1 * q)); S.extra.copy(vel).sub(b); if (S.extra.lengthSq() > 900) S.extra.setLength(30);
