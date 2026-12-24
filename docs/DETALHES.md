@@ -373,10 +373,12 @@ Ficam em `js/matizes.js`, também sem nenhum objeto.
 58. Parado no vazio por um tempo, ouve-se o próprio coração.
 59. Debaixo do mar, um canto ao longe.
 
-## Campanha: treze mundos — `js/missoes.js`, `js/cenas.js`
-Da pista da Terra ao Abismo, em linha reta: chegar ao mundo, seguir os anéis até a base (coluna de luz) e pousar. Cada mundo muda o jeito de voar: motor falhando (Vênus), contra o tempo (Mercúrio), fuga da erupção (Sol), rasante (Marte), sem instrumentos (Júpiter), planado (Saturno), comandos presos no gelo (Urano), carga frágil (Netuno), precisão (Plutão), sequência (Trappist). Errar tira metade dos anéis da missão, nunca o progresso.
+## Campanha: quinze mundos — `js/missoes.js`, `js/cenas.js`
+Da pista da Terra ao Abismo, em linha reta: chegar ao mundo, seguir os anéis até a base (coluna de luz) e pousar. Cada mundo muda o jeito de voar: motor falhando (Vênus), contra o tempo (Mercúrio), fuga da erupção (Sol), rasante (Marte e Éris), chuva de asteroides (Ceres), sem instrumentos (Júpiter), planado (Saturno), comandos presos no gelo (Urano), carga frágil (Netuno), precisão (Plutão), sequência (Trappist). Errar tira metade dos anéis da missão, nunca o progresso.
 - **Cenas** (`Cenas`): guerra, esquadrilha, nave gigante, meteoros, lua que explode, erupção, naufrágio. Uma por mundo e nem em todos.
-- **A galáxia muda** (`EVENTOS`): Ceres explode, um mundo novo nasce, Éris vira buraco negro, o Sol envelhece, Vega vira supernova. A tela da missão dá a notícia e o mapa muda de verdade.
+- **Anéis até o destino**: a cadeia termina na base (`gerar` devolve false) e não nasce anel depois dela. Entre mundos, os anéis sobem na direção do próximo (`RV`) e viram o `trilho`: anéis parados no espaço, cada vez maiores e mais espaçados, que também servem em dobra. Sem campanha, os anéis são livres.
+- **Pouso automático**: com os anéis prontos, a 1,8 km da base a missão assume (`fx.auto`): foguete e comandos ficam presos e a nave pousa. O controle volta quando ela para.
+- **A galáxia muda** (`EVENTOS`; o mundo só acaba depois que o jogador sai dele): Ceres explode, um mundo novo nasce, Éris vira buraco negro, o Sol envelhece, Vega vira supernova. A tela da missão dá a notícia e o mapa muda de verdade.
 - **Armas**: só depois do fim da campanha (`armasOk` em `js/game.js`). Quem já terminou uma vez continua com elas se desligar as missões.
 - **Ultra**: o jogo abre depois de baixar as texturas; se falhar, dá para tentar de novo ou jogar sem elas.
 
@@ -387,7 +389,7 @@ Ninguém existe por causa do jogador. Cada mundo tem portos, e cargueiros e ôni
 - **Corridas e brigas** têm lugar fixo no mundo. A patrulha persegue o contrabandista e só vem até o jogador se ele bater ou destruir um mundo. Ninguém machuca a nave.
 - **Quem passa a missão** chega voando e para ao lado da nave na base (`visitar`, `retrato`; nomes e falas em `DONOS`, `js/missoes.js`).
 - **Passagem** (`js/passagem.js`): as naves mais próximas têm motor contínuo com efeito Doppler; no ponto mais perto vêm vento, tremida e vibração (no celular e no controle). Viatura em ação tem sirene.
-- **Seta**: aponta o próximo anel, só quando ele está fora da tela (sem anéis, a base pelo horizonte). A **mira** da base só aparece a menos de 1,2 km dela, e a do próximo mundo só no espaço. É posicionada depois da câmera do quadro (`Missoes.sinal`): antes disso tremia.
+- **Seta**: aponta o próximo anel, só quando ele está fora da tela (sem anéis, a base pelo horizonte). A **mira** da base só aparece a menos de 1,2 km dela, e no espaço a seta segue os anéis do trilho. É posicionada depois da câmera do quadro (`Missoes.sinal`): antes disso tremia.
 - **Ajuda da primeira missão**: `licao` em `js/missoes.js`; cada lição some quando a pessoa faz, e não volta depois da primeira entrega.
 
 ## Radar do espaço e mira assistida

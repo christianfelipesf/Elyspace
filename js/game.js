@@ -85,7 +85,7 @@ const Jogo = (() => {
   }
   const bocaPerto = () => { const T = Fundo.tun; for (const v of [T.A, T.B]) if (nvT.copy(v).applyQuaternion(T.c.mesh.quaternion).dot(radial) > 1 - .5 * Math.pow(150 / T.c.R, 2)) return true; return false; };
   let ctlK = 1; // resposta do comando no mundo atual (Vênus pesada, Marte solta)
-  const yaw = a => { a *= ctlK; if (Pouso.noChao) { a *= Pouso.leme(speed); Pouso.e.dir = a > 0 ? .4 : a < 0 ? -.4 : 0; } giro(Ya, a); yawAcc += a; };
+  const yaw = a => { if (Missoes.fx.auto) return; a *= ctlK; if (Pouso.noChao) { a *= Pouso.leme(speed); Pouso.e.dir = a > 0 ? .4 : a < 0 ? -.4 : 0; } giro(Ya, a); yawAcc += a; };
   function pitch(a) { // inclina, mas não passa da vertical perto de um mundo (o controle nunca inverte)
     if (Pouso.noChao) return; // no chão, no pouso e na saída a altura do nariz é automática
     if (Math.abs(a) > 6e-4) pitT = .3; const cima = refN.k ? refN.n : radial;
@@ -209,7 +209,8 @@ const Jogo = (() => {
   // Ctrl com o W apertado é o atalho de fechar a aba, e o navegador não deixa bloquear: por 2 s ele pede confirmação antes
   let tAba = 0; const segurarAba = e => { e.preventDefault(); e.returnValue = ''; };
   function guardarAba() { addEventListener('beforeunload', segurarAba); clearTimeout(tAba); tAba = setTimeout(() => removeEventListener('beforeunload', segurarAba), 2000); }
-  function pedirPouso() {
+  function pedirPouso(missao) {
+    if (missao !== true && Missoes.fx.auto) return; // a missão está pousando a nave: ninguém cancela
     if (!started || cena || freio || pausadoMenu || Intro.ativa()) return;
     if (!Pouso.noChao) { if (hiper) { Boosts.mostrar('saia da dobra para pousar'); return; } desligarPiloto(); olharLivre = curvaOn = false; autoBrakeT = 0; }
     if (Fundo.em) { if (!Fundo.tunel) { emergir = !emergir; Boosts.mostrar(emergir ? 'subindo à tona' : 'subida cancelada'); } return; } // pousar debaixo d'água: sobe, nivela e fica boiando
@@ -227,6 +228,7 @@ const Jogo = (() => {
     atualizarBotoesModo();
   }
   function mudarPiloto() {
+    if (Missoes.fx.auto) return;
     if (freio) return;
     if (autoPilot) { desligarPiloto(); Boosts.mostrar('piloto automático desligado'); return; }
     autoPilot = true; autoTravel = false; autoTravelT = 0; autoPegos = 0; autoZonaT = 0;
@@ -464,7 +466,7 @@ const Jogo = (() => {
   }
   // campanha: a tela da missão abre no chão da base (e no começo); o fim é atravessar o horizonte do Abismo
   const mzS = { pos, nose, radial, cam, sol: V(), flash: k => { elFlash.style.opacity = k; }, vibra: x => vibra(x) };
-  Passagem.ligar(x => vibra(x)); Missoes.ligar({ terra, corpos, superf, anel: () => Aneis.lista[0] && Aneis.lista[0].p, vibra: x => vibra(x), guardar: () => guardarPartida(), manual() { desligarPiloto(); }, abrir() { if (pausadoMenu || !started) return; pausadoMenu = true; tPausa = performance.now(); keys = {}; down = false; mouseR = 0; tb = 0; sairLock = !!document.pointerLockElement; try { document.exitPointerLock(); } catch (_) {} AudioFX.pausar(true); Musica.pausar(true); guardarPartida(); Telas.abrir('missao'); } });
+  Passagem.ligar(x => vibra(x)); Missoes.ligar({ terra, corpos, superf, anel: () => Aneis.lista[0] && Aneis.lista[0].p, vibra: x => vibra(x), pousar: () => pedirPouso(true), guardar: () => guardarPartida(), manual() { desligarPiloto(); }, abrir() { if (pausadoMenu || !started) return; pausadoMenu = true; tPausa = performance.now(); keys = {}; down = false; mouseR = 0; tb = 0; sairLock = !!document.pointerLockElement; try { document.exitPointerLock(); } catch (_) {} AudioFX.pausar(true); Musica.pausar(true); guardarPartida(); Telas.abrir('missao'); } });
   function finalAbismo() {
     let n = 0; try { n = +localStorage.getItem('elyFim') || 0; localStorage.setItem('elyFim', n + 1); } catch (_) {} Missoes.fim(); try { localStorage.setItem('elyArsenal', '1'); } catch (_) {} respawn(); guardarPartida();
     pausadoMenu = true; keys = {}; down = false; tb = 0; sairLock = true; try { document.exitPointerLock(); } catch (_) {} AudioFX.pausar(true);
@@ -899,7 +901,7 @@ const Jogo = (() => {
   Fenomenos.botaoCasa.onclick = e => { e.stopPropagation(); irPraCasa(); };
   // roda de ações (tecla 1): por enquanto só o Portal — a viagem normal continua sendo a dobra, no propulsor
   function abrirRoda() {
-    if (!started || cena || freio || pausadoMenu || Intro.ativa()) return;
+    if (Missoes.fx.auto || !started || cena || freio || pausadoMenu || Intro.ativa()) return;
     const c = alvoPortal() || (hiper ? destinoDobra() : null);
     const ri = c && radarItens.find(r => r.corpo === c || (r.fixo && r.fixo === c.mesh.position)); // nome e cor do destino, mostrados na roda
     const dica = Cena.coarse ? 'toque para ir' : 'clique para ir', freia = hiper ? 'para a dobra → ' : '→ ';
@@ -931,6 +933,7 @@ const Jogo = (() => {
   // as armas são o prêmio do fim da campanha: antes dela, destruir um mundo quebraria a linha das missões
   const armasOk = () => { if (Missoes.st.zerou) return true; try { return !!cfg.semMissao && !!localStorage.getItem('elyArsenal'); } catch (_) { return false; } };
   function abrirArmas() {
+    if (Missoes.fx.auto) return;
     if (!armasOk()) { if (started) Boosts.mostrar('armas · termine a campanha'); return; }
     if (!started || cena || freio || pausadoMenu || Intro.ativa()) return;
     const fora = !!Fenomenos.estado.uni; // noutro universo nada dispara: os corpos são os mesmos, e o estrago apareceria no universo do jogador
@@ -998,7 +1001,7 @@ const Jogo = (() => {
     if (pos.distanceTo(c.mesh.position) < c.R * 2.5 + 5000) Boosts.mostrar('você já está em ' + c.nome); else portal(c, 'espaço');
   }
   function portal(c, onde) {
-    if (!started || cena || freio || pausadoMenu || Intro.ativa()) return;
+    if (Missoes.fx.auto || !started || cena || freio || pausadoMenu || Intro.ativa()) return;
     c = c || alvoPortal() || (hiper ? destinoDobra() : null); if (!c) { Boosts.mostrar('mire num mundo e aperte 1 para abrir um portal'); return; }
     if (!Mapa.conhecido(c.nome)) { Boosts.mostrar(c.nome + ' não foi descoberto · vá pela dobra'); return; }
     if (c.morre) { Boosts.mostrar(c.nome + ' está deixando de existir'); return; }
@@ -1586,7 +1589,7 @@ const Jogo = (() => {
         }
       }
     }
-    { const m = mzS; m.dt = pausadoMenu ? 0 : dt; m.t = t * .001; m.P = P; m.alt = alt; m.hiper = hiper; m.livre = livre; m.boost = boost; m.livreMao = !autoPilot && !Pouso.noChao; m.speed = speed; m.parada = Pouso.parada; m.solo = Pouso.solo; m.noChao = Pouso.noChao; m.started = started && !Intro.ativa() && !Debug.testando; m.uni = !!Fenomenos.estado.uni; m.cena = !!cena; m.sol.copy(Espaco.solPos).sub(pos).normalize(); Missoes.quadro(m); Passagem.comecar(m, m.dt); Cenas.quadro(m, m.dt); m.superf = superf; m.mar = !!Fundo.em; Povo.quadro(m, m.dt); if (!hiper) Bots.ouvir(); Passagem.terminar(); if (Missoes.fx.giro && olharLivre && m.dt) girarVista(Missoes.fx.giro * dt, 0); }
+    { const m = mzS; m.dt = pausadoMenu ? 0 : dt; m.t = t * .001; m.P = P; m.alt = alt; m.zona = zonaOn; m.hiper = hiper; m.livre = livre; m.boost = boost; m.livreMao = !autoPilot && !Pouso.noChao; m.speed = speed; m.parada = Pouso.parada; m.solo = Pouso.solo; m.noChao = Pouso.noChao; m.started = started && !Intro.ativa() && !Debug.testando; m.uni = !!Fenomenos.estado.uni; m.cena = !!cena; m.sol.copy(Espaco.solPos).sub(pos).normalize(); Missoes.quadro(m); Passagem.comecar(m, m.dt); Cenas.quadro(m, m.dt); m.superf = superf; m.mar = !!Fundo.em; Povo.quadro(m, m.dt); if (!hiper) Bots.ouvir(); Passagem.terminar(); if (Missoes.fx.giro && olharLivre && m.dt) girarVista(Missoes.fx.giro * dt, 0); }
     Boosts.atualizar(dt, count);
     Alienigenas.atualizar(dt, t, { pos, nose, alt, hiper, started });
     { const f = !!Fenomenos.estado.uni; if (f !== rkF) { rkF = f; Bots.ausentes(f); rankEl.style.visibility = f ? 'hidden' : ''; } } Bots.atualizar(dt, t, pos); if ((++rk & 15) === 0) { const peq = innerHeight < 480 || innerWidth < 640; rankEl.style.fontSize = peq ? '10px' : '12px'; rankEl.style.top = 'calc(env(safe-area-inset-top,0px) + ' + (peq ? 88 : 118) + 'px)'; const h = Bots.placar(count, peq ? 4 : 6); if (h !== rankH) { rankH = h; rankEl.innerHTML = h; } }

@@ -684,7 +684,7 @@ faltam|left:|faltan
 Siga os anéis até o outro lado do planeta e pouse na base.|Follow the rings to the other side of the planet and land at the base.|Sigue los anillos hasta el otro lado del planeta y aterriza en la base.
 Os anéis fazem o caminho. Uma coluna de luz marca a base.|The rings are the path. A column of light marks the base.|Los anillos marcan el camino. Una columna de luz señala la base.
 Primeira viagem: chegue à Lua, siga os anéis e pouse na base.|First trip: reach the Moon, follow the rings and land at the base.|Primer viaje: llega a la Luna, sigue los anillos y aterriza en la base.
-Suba até o espaço, aponte para a Lua e segure o foguete.|Climb to space, point at the Moon and hold the rocket.|Sube hasta el espacio, apunta a la Luna y mantén el cohete.
+Os anéis sobem até o espaço e seguem até a Lua. Segure o foguete.|The rings climb to space and lead to the Moon. Hold the rocket.|Los anillos suben al espacio y siguen hasta la Luna. Mantén el cohete.
 Colete os anéis nas nuvens de ácido e leve a nave até a base.|Collect the rings in the acid clouds and bring the ship to the base.|Recoge los anillos en las nubes de ácido y lleva la nave a la base.
 O ácido ataca o motor. Se ele falhar, siga assim mesmo: a base conserta.|Acid eats the engine. If it fails, keep going: the base repairs it.|El ácido ataca el motor. Si falla, sigue igual: la base lo repara.
 Corrida: complete os anéis antes que o tempo da missão acabe.|Race: finish the rings before the mission clock runs out.|Carrera: completa los anillos antes de que acabe el tiempo de la misión.
@@ -749,15 +749,15 @@ só falta entrar|all that's left is to go in|solo falta entrar
 Rumo a|Heading to|Rumbo a
 segure o foguete até chegar|hold the rocket until you arrive|mantén el cohete hasta llegar
 desça até a zona dos anéis|descend to the ring zone|baja hasta la zona de los anillos
-suba até o espaço|climb to space|sube hasta el espacio
-aponte para o sinal e segure o foguete|point at the marker and hold the rocket|apunta a la señal y mantén el cohete
+siga os anéis até o espaço|follow the rings to space|sigue los anillos hasta el espacio
+siga os anéis e segure o foguete|follow the rings and hold the rocket|sigue los anillos y mantén el cohete
 Baixando as texturas do Ultra|Downloading Ultra textures|Descargando las texturas de Ultra
 As texturas não baixaram|The textures didn't download|Las texturas no se descargaron
 Tentar de novo|Try again|Intentar de nuevo
 Jogar sem elas|Play without them|Jugar sin ellas
 O Abismo não apaga nada.|The Abyss erases nothing.|El Abismo no borra nada.
 Ele guarda.|It keeps.|Lo guarda.
-Treze mundos. Uma linha reta.|Thirteen worlds. One straight line.|Trece mundos. Una línea recta.
+Quinze mundos. Uma linha reta.|Fifteen worlds. One straight line.|Quince mundos. Una línea recta.
 Faltava uma medida:|One measurement was missing:|Faltaba una medida:
 quem entra sabendo que não há volta.|who goes in knowing there is no way back.|quién entra sabiendo que no hay vuelta.
 Acorde na pista.|Wake up on the runway.|Despierta en la pista.
@@ -767,7 +767,7 @@ Meio caminho|Halfway|A mitad de camino
 conclua sete missões|complete seven missions|completa siete misiones
 Além do horizonte|Beyond the horizon|Más allá del horizonte
 conclua a última missão|complete the last mission|completa la última misión
-Treze mundos|Thirteen worlds|Trece mundos
+Quinze mundos|Fifteen worlds|Quince mundos
 Campanha: da pista da Terra ao Abismo, de base em base|Campaign: from Earth's runway to the Abyss, base by base|Campaña: de la pista de la Tierra al Abismo, de base en base
 Cada mundo muda o jeito de voar|Each world changes the way you fly|Cada mundo cambia la forma de volar
 Coisas acontecem em volta enquanto você coleta os anéis|Things happen around you while you collect the rings|Pasan cosas a tu alrededor mientras recoges los anillos
@@ -777,11 +777,11 @@ No Ultra, o jogo abre com as texturas prontas|In Ultra, the game opens with text
 Música melancólica nas viagens e trilha de batalha|Melancholic music on trips and a battle theme|Música melancólica en los viajes y tema de batalla
 Sol · DIFÍCIL — calor e vento solar, anéis grandes|Sun · HARD — heat and solar wind, big rings|Sol · DIFÍCIL — calor y viento solar, anillos grandes
 As corporações pararam de responder ao rádio.|The corporations stopped answering the radio.|Las corporaciones dejaron de responder a la radio.
-Ceres explodiu. Ninguém assumiu.|Ceres blew up. Nobody claimed it.|Ceres explotó. Nadie lo reivindicó.
+O chão de Ceres está rachando. Saia logo daqui.|The ground on Ceres is cracking. Leave now.|El suelo de Ceres se está agrietando. Sal de aquí.
 O Sol mudou de cor desde a erupção.|The Sun has changed color since the eruption.|El Sol cambió de color desde la erupción.
 Um mundo novo está nascendo perto daqui.|A new world is being born nearby.|Un mundo nuevo está naciendo cerca de aquí.
 A lua sem nome virou poeira.|The nameless moon turned to dust.|La luna sin nombre se volvió polvo.
-Éris sumiu do mapa. No lugar há um vazio que puxa.|Eris is gone from the map. In its place, a void that pulls.|Eris desapareció del mapa. En su lugar hay un vacío que atrae.
+Éris está afundando em si mesma. Saia logo daqui.|Eris is sinking into itself. Leave now.|Eris se está hundiendo en sí misma. Sal de aquí.
 A frota de Netuno não voltou.|The Neptune fleet did not return.|La flota de Neptuno no volvió.
 O Sol está mais fraco.|The Sun is weaker.|El Sol está más débil.
 Vega virou supernova. Resta um lugar.|Vega went supernova. One place remains.|Vega se volvió supernova. Queda un lugar.
@@ -830,6 +830,17 @@ Preparando o voo|Preparing the flight|Preparando el vuelo
 Abrindo as texturas do Ultra|Opening Ultra textures|Abriendo las texturas de Ultra
 As texturas do Ultra baixam uma vez só|Ultra textures download only once|Las texturas de Ultra se descargan una sola vez
 A resolução não cai mais durante o voo|Resolution no longer drops in flight|La resolución ya no baja en vuelo
+Ceres fica no cinturão de asteroides. Siga os anéis e pouse na base.|Ceres is in the asteroid belt. Follow the rings and land at the base.|Ceres está en el cinturón de asteroides. Sigue los anillos y aterriza en la base.
+O mundo é pequeno: a base chega rápido. Voe devagar.|It is a small world: the base comes up fast. Fly slowly.|El mundo es pequeño: la base llega rápido. Vuela despacio.
+O último mundo do Sistema Solar. Anéis rente ao chão até a base.|The last world of the Solar System. Rings close to the ground all the way to the base.|El último mundo del Sistema Solar. Anillos a ras del suelo hasta la base.
+Daqui o Sol é só mais uma estrela.|From here the Sun is just another star.|Desde aquí el Sol es solo una estrella más.
+Continue até a base|Keep going to the base|Sigue hasta la base
+a nave pousa sozinha|the ship lands by itself|la nave aterriza sola
+Campanha: o Sistema Solar inteiro, outra estrela e o Abismo|Campaign: the whole Solar System, another star and the Abyss|Campaña: todo el Sistema Solar, otra estrella y el Abismo
+Anéis mostram o caminho até no espaço e em dobra|Rings show the way even in space and at warp|Los anillos muestran el camino incluso en el espacio y en curvatura
+Perto da base da missão a nave pousa sozinha|Near the mission base the ship lands by itself|Cerca de la base de la misión la nave aterriza sola
+pouso automático|automatic landing|aterrizaje automático
+Quinze mundos, um caminho de anéis e um lugar de onde ninguém volta.|Fifteen worlds, a trail of rings and a place no one returns from.|Quince mundos, un camino de anillos y un lugar del que nadie vuelve.
 ▲ ATENÇÃO|▲ WARNING|▲ ATENCIÓN
 ● SISTEMAS NORMAIS|● SYSTEMS NORMAL|● SISTEMAS NORMALES
 × luz|× light|× luz
