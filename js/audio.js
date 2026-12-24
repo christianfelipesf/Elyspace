@@ -391,7 +391,7 @@ const AudioFX = (() => {
     set(N.rmG.gain, .2 * (turb * 1.0 + .55 * Bs + sp * rhoE * .25 + (hiper ? .22 : 0) + calor * .4), .15);
     const chuva = s.chuva || 0; set(N.rG.gain, .24 * chuva * rhoE, .3); set(N.rcG.gain, .2 * chuva * rhoE, .3);
     // --- calor (reentrada, Sol) e "uivo" do mundo, pad, chuva
-    const q = Math.max(calor, sunH * .9); set(N.hG.gain, .26 * q, .15); set(N.hG2.gain, .22 * q * q, .12);
+    const q = Math.max(calor, sunH * .9), qf = Math.max(q, s.fogo || 0); set(N.hG.gain, .26 * qf, .15); set(N.hG2.gain, .22 * qf * qf, .12);
     if (pf.howl) { set(N.howG.gain, pf.howlG * wL * (.6 + turb), .25); set(N.howB.frequency, (pf.howl[0] + pf.howl[1]) / 2, 1.5); set(N.howLg.gain, (pf.howl[1] - pf.howl[0]) / 2, 1.5); } else set(N.howG.gain, 0, .3);
     if (perfAtual !== (pn + (pf === PERFIL.vazio ? 'v' : ''))) { perfAtual = pn + (pf === PERFIL.vazio ? 'v' : ''); N.pad.forEach((p, i) => { const f = pf.pad[i % pf.pad.length] * (i >= pf.pad.length ? 2 : 1); p.o.frequency.setTargetAtTime(f, t, 1.8); }); }
     const vac = 1 - rhoE, padBase = fp ? (rhoE > .1 ? .05 * rhoE * (pf.padG || 0) : 0) : (pf.padG || .3) * (.04 + .035 * vac) * (.35 + .65 * near);

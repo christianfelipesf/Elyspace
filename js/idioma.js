@@ -139,6 +139,7 @@ Pouso na Lua|Moon landing|Aterrizaje en la Luna
 Dentro da cabine|Inside the cockpit|Dentro de la cabina
 Praia perto da cidade|Beach near the city|Playa cerca de la ciudad
 Vento e anéis|Wind and rings|Viento y anillos
+Fogo de reentrada: quem chega do espaço vira uma bola de fogo em todo mundo com ar|Reentry fire: arriving from space turns you into a fireball on every world with air|Fuego de reentrada: al llegar del espacio te vuelves una bola de fuego en todo mundo con aire
 Jogo em português, inglês e espanhol|Game in Portuguese, English and Spanish|Juego en portugués, inglés y español
 Vento que se vê: areia, poeira, rajadas, redemoinhos e tornados, conforme o clima|Wind you can see: sand, dust, gusts, dust devils and tornadoes, depending on the weather|Viento que se ve: arena, polvo, ráfagas, remolinos y tornados, según el clima
 A nave se suja voando e se limpa na chuva; na doca da ABSOCORP os lasers consertam|The ship gets dirty in flight and the rain washes it; at the ABSOCORP dock lasers repair it|La nave se ensucia al volar y la lluvia la limpia; en el muelle de ABSOCORP los láseres la reparan
