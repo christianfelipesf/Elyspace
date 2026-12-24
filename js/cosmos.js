@@ -255,14 +255,14 @@ const Cosmos = (() => {
     const pos = new THREE.Vector3(Math.cos(ang) * raio, (h(3) - .5) * 16000000, Math.sin(ang) * raio);
     const PS = SIS_LEVES[(i - 1) % SIS_LEVES.length], cor = PS.cor, rEst = 38000 + h(4) * 42000;
     const estrela = new THREE.Mesh(new THREE.SphereGeometry(rEst, 40, 26),
-      new THREE.MeshBasicMaterial({ color: cor, map: texGranulo, fog: false, transparent: true }));
+      Sol.vestir(new THREE.MeshBasicMaterial({ color: cor, map: texGranulo, fog: false, transparent: true })));
     estrela.position.copy(pos); grupo.add(estrela);
     const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: telaRadial('rgba(255,240,210,.9)'), transparent: true, fog: false, depthWrite: false, opacity: .9 }));
     glow.scale.set(rEst * 6, rEst * 6, 1); glow.position.copy(pos); grupo.add(glow);
     let bin = null; // sistemas BINÁRIOS: Lyra (i = 3), companheira alaranjada e afastada; Vega (i = 4), par azul e âmbar bem apertado e veloz
     const BIN = { 3: { k: .72, sep: 26, w: .0009, c: 0xffb06b, gl: 'rgba(255,190,130,.9)' }, 4: { k: .9, sep: 9, w: .0042, c: 0xffa54a, gl: 'rgba(255,175,100,.9)' } }[i];
     if (BIN) {
-      const r2 = rEst * BIN.k, m2 = new THREE.Mesh(new THREE.SphereGeometry(r2, 32, 20), new THREE.MeshBasicMaterial({ color: BIN.c, map: texGranulo, fog: false, transparent: true }));
+      const r2 = rEst * BIN.k, m2 = new THREE.Mesh(new THREE.SphereGeometry(r2, 32, 20), Sol.vestir(new THREE.MeshBasicMaterial({ color: BIN.c, map: texGranulo, fog: false, transparent: true })));
       const g2 = new THREE.Sprite(new THREE.SpriteMaterial({ map: telaRadial(BIN.gl), transparent: true, fog: false, depthWrite: false, opacity: .9 }));
       grupo.add(m2, g2); bin = { mesh: m2, glow: g2, r2, sep: rEst * BIN.sep, w: BIN.w, ang: 0, pos: pos.clone() };
     }
@@ -587,7 +587,7 @@ const Cosmos = (() => {
       }
       if (!sys.raio) sys.raio = sys.raioFix || sys.planetas.reduce((m, p) => Math.max(m, p.orbR), 0) * 1.15 + (sys === sysLocal ? 2e6 : 1.5e6);
       const kS = 1 - Utils.suave(sys.raio, sys.raio * 1.3, s.camPos.distanceTo(sys === sysLocal ? sol.mesh.position : sys.pos));
-      if (sys.estrela) { colocarLonge(sys.estrela, sys.pos, 1, s.camPos, .014); colocarLonge(sys.glow, sys.pos, sys.rEst * 6, s.camPos, .09); }
+      if (sys.estrela) { colocarLonge(sys.estrela, sys.pos, 1, s.camPos); colocarLonge(sys.glow, sys.pos, sys.rEst * 6, s.camPos, .09); }
       if (sys.bin) { const b = sys.bin; b.ang += b.w * dt; b.pos.set(sys.pos.x + Math.cos(b.ang) * b.sep, sys.pos.y + Math.sin(b.ang * .7) * b.sep * .15, sys.pos.z + Math.sin(b.ang) * b.sep); colocarLonge(b.mesh, b.pos, 1, s.camPos); colocarLonge(b.glow, b.pos, b.r2 * 6, s.camPos, .045); b.mesh.material.opacity = vis; b.mesh.visible = vis > .02; b.glow.material.opacity = (.75 + Math.sin(t * .002 + b.ang) * .12) * vis; b.glow.visible = vis > .02; }
       sys.k = kS; sys.ativo = kS > .02; for (const pl of sys.planetas) pl.ativo = sys.ativo;
       if (sys.glow) {
