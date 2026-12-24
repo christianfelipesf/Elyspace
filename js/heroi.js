@@ -204,7 +204,11 @@ roughnessFactor=mix(roughnessFactor,.96,sj);metalnessFactor*=1.-sj;
     const halo = volume(gChama, fogoMat(0, 0xff8a30, 0x7a1405, 3.4, 0, s * 1.3), 0, 0, 0, .27, .27, 1);  // halo avermelhado, mais largo e fraco
     f.add(halo, fora, nuc); carda.add(f);
     const brilho = new THREE.Sprite(new THREE.SpriteMaterial({ map: null, color: cor, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, fog: false })); brilho.position.set(0, 0, .03); carda.add(brilho);
-    motores.push({ f, nuc, fora, halo, brilho, miolo, carda });
+    // HIDROJATO (só debaixo d'água): a chama apaga, um anel azul acende na boca da tubeira e uma turbina de seis pás gira dentro dela
+    const hidro = new THREE.Group(); hidro.visible = false; hidro.position.z = .16; carda.add(hidro);
+    const anelH = new THREE.Mesh(new THREE.TorusGeometry(.245, .026, 8, 28), new THREE.MeshBasicMaterial({ color: 0x59e0ff, fog: false })), pv = []; for (let k = 0; k < 6; k++) { const a0 = k / 6 * 6.2832, P = (r, da, z) => [Math.cos(a0 + da) * r, Math.sin(a0 + da) * r, z], A = P(.04, 0, -.03), B = P(.215, -.24, -.05), D = P(.215, .3, .05), E = P(.04, .5, .03); pv.push(...A, ...B, ...D, ...A, ...D, ...E); }
+    const gP = new THREE.BufferGeometry(); gP.setAttribute('position', new THREE.Float32BufferAttribute(pv, 3)); const pas = new THREE.Mesh(gP, new THREE.MeshBasicMaterial({ color: 0xa9c6d6, side: THREE.DoubleSide, fog: false })); hidro.add(anelH, pas);
+    motores.push({ f, nuc, fora, halo, brilho, miolo, carda, hidro, anelH, pas });
     // LUZES DE NAVEGAÇÃO de verdade, embutidas na ponta da asa: vermelha à esquerda (bombordo), verde à direita (boreste),
     // sempre acesas; ao lado, o estroboscópio branco que dá dois clarões curtos
     const lente = new THREE.Mesh(new THREE.SphereGeometry(.05, 12, 10), bas(s > 0 ? 0x3dff7a : 0xff2a2a)); lente.scale.set(1, .7, 1.4); lente.position.set(3.4, -.08, .32); corpo.add(lente); luzes.push({ m: lente, tipo: 'nav' });
@@ -309,7 +313,8 @@ roughnessFactor=mix(roughnessFactor,.96,sj);metalnessFactor*=1.-sj;
   const COR_AR = [[C(0xe8f6ff), C(0x7fc8ff)], [C(0xfff0b0), C(0xff5a12)], [C(0xff8a30), C(0x7a1405)]];
   const COR_VAC = [[C(0xeef4ff), C(0x9fc0ff)], [C(0xb9d4ff), C(0x5b62ff)], [C(0x7c8cff), C(0x2c1770)]];
   const LUZ_AR = C(0xff8a3c), LUZ_VAC = C(0x8fa8ff), corE = C(0);
-  const BR_AR = C(0xffc890), BR_VAC = C(0xa9c2ff);
+  const COR_MAR = [[C(0xf2ffff), C(0x9fefff)], [C(0xc9f7ff), C(0x35b4e6)], [C(0x7fdcff), C(0x0c4f86)]], COR_LAVA = [[C(0xfffbe0), C(0xffd27a)], [C(0xffe0a0), C(0xff8a2a)], [C(0xffa040), C(0x8a2404)]], BR_MAR = C(0x8fe6ff); let mar = 0; // debaixo d'água: jato de água, sem fogo
+  const CI = ciano.color.clone(), BR_AR = C(0xffc890), BR_VAC = C(0xa9c2ff);
   return {
     g,
     // eu: a nave leve do jogo (posição/rotação a copiar) · emp: empuxo 0..2 · t: segundos
@@ -320,12 +325,14 @@ roughnessFactor=mix(roughnessFactor,.96,sj);metalnessFactor*=1.-sj;
       // vac: 0 no ar, 1 no vácuo (com margem no jogo). As asas dobram/abrem em ~1,5 s com início e fim suaves.
       trem(st);
       const vAlvo = st ? st.vac : 0; vac += Utils.clamp(vAlvo - vac, -dt / 1.5, dt / 1.5);
-      const vs = vac * vac * (3 - 2 * vac), ar = 1 - vs;
+      mar += Utils.clamp((st && st.mar || 0) - mar, -dt / .7, dt / .9); const mr = mar * mar * (3 - 2 * mar), CM = st && st.lava ? COR_LAVA : COR_MAR;
+      { const m = Math.max(mar * (1 - mar), vac * (1 - vac)) * 4, k = m > .01 ? 1 + m * (.5 + .9 * Math.abs(Math.sin(t * 11))) : 1; ciano.color.setRGB(CI.r * k + (k - 1) * .25, CI.g * k, CI.b * k); } // a nave se adapta sozinha (HISTORIA.md): enquanto muda de forma, os filetes pulsam
+      const vs = vac * vac * (3 - 2 * vac), ar = 1 - vs, vr = Math.max(vs, mr * .72); // vr: quanto a asa varre (vácuo por inteiro; na água recolhe para cortar melhor)
       const yaw = st ? st.yaw : 0, pit = st ? st.pitch : 0, inc = st ? st.bank : 0;
       armaK = Utils.clamp(armaK + (armaOn ? dt / .4 : -dt / .7), 0, 1); const ak = armaK * armaK * (3 - 2 * armaK), ab = Math.min(1, ak * 2.5);
-      for (const c of canhoes) { c.can.visible = ak > .02; c.can.rotation.y = VARRE * vs; c.can.position.y = .02 - .14 * ak; c.can.scale.set(1, .3 + .7 * ak, .35 + .65 * ak); for (const p of c.portas) p.rotation.z = -p.l * 1.7 * ab; }
+      for (const c of canhoes) { c.can.visible = ak > .02; c.can.rotation.y = VARRE * vr; c.can.position.y = .02 - .14 * ak; c.can.scale.set(1, .3 + .7 * ak, .35 + .65 * ak); for (const p of c.portas) p.rotation.z = -p.l * 1.7 * ab; }
       for (const a of asas) {
-        a.asa.rotation.y = -VARRE * vs; // no vácuo a asa varre para trás (no próprio plano, longe do casco); no ar ela abre
+        a.asa.rotation.y = -VARRE * vr; // no vácuo a asa varre para trás (no próprio plano, longe do casco); no ar ela abre
         const rol = Utils.clamp(-inc * 1.1 + yaw * .25 + jt.ail, -.6, .6) + Gestos.ail * a.s, prof = Utils.clamp(pit * .3, -.45, .45);
         a.asa.rotation.z += (Utils.clamp((((st && st.g) || 1) - 1) * .028, 0, .13) * ar - a.asa.rotation.z) * Math.min(1, 5 * dt); a.asa.rotation.z += (Gestos.asa - (a.gz || 0)); a.gz = Gestos.asa; // a asa verga com a força da curva
         a.aileron.rotation.x += ((rol + prof) * ar - a.aileron.rotation.x) * Math.min(1, 10 * dt); // superfícies só trabalham no ar
@@ -357,14 +364,15 @@ roughnessFactor=mix(roughnessFactor,.96,sj);metalnessFactor*=1.-sj;
         m.carda.rotation.x += (Utils.clamp(-pit * .1, -.16, .16) - m.carda.rotation.x) * Math.min(1, 8 * dt);
         m.carda.rotation.y += (Utils.clamp(yaw * .1, -.16, .16) - m.carda.rotation.y) * Math.min(1, 8 * dt);
         // no VÁCUO o jato se abre (sem ar em volta para apertá-lo), fica mais curto e azul-violeta, sem fogo laranja
-        const lx = 1 + .7 * vs, lz = (1 - .3 * vs) * (1 + Gestos.dif * (i ? -1 : 1)); // na curva, o motor de fora empurra mais
+        const lx = 1 + .7 * vs + .55 * mr, lz = (1 - .3 * vs) * (1 - .42 * mr) * (1 + Gestos.dif * (i ? -1 : 1)); // na curva, o motor de fora empurra mais
         m.nuc.scale.set(.1 * lx, .1 * lx, (.35 + 1.5 * emp) * jj * lz); m.fora.scale.set(.17 * lx, .17 * lx, (.7 + 2.4 * emp) * jj * lz); m.halo.scale.set(.27 * lx * 1.2, .27 * lx * 1.2, (.9 + 3.2 * emp) * jj * lz);
-        for (const [mm, k] of [[m.nuc, 0], [m.fora, 1], [m.halo, 2]]) { mm.material.uniforms.uC1.value.copy(COR_AR[k][0]).lerp(COR_VAC[k][0], vs); mm.material.uniforms.uC2.value.copy(COR_AR[k][1]).lerp(COR_VAC[k][1], vs); }
-        m.brilho.material.color.copy(BR_AR).lerp(BR_VAC, vs);
-        m.nuc.material.uniforms.uI.value = 1.7 * ik; m.fora.material.uniforms.uI.value = 1.3 * ik; m.halo.material.uniforms.uI.value = .5 * ik;
-        m.nuc.material.uniforms.uDia.value = emp > .8 ? 1 : 0;
+        for (const [mm, k] of [[m.nuc, 0], [m.fora, 1], [m.halo, 2]]) { mm.material.uniforms.uC1.value.copy(COR_AR[k][0]).lerp(COR_VAC[k][0], vs).lerp(CM[k][0], mr); mm.material.uniforms.uC2.value.copy(COR_AR[k][1]).lerp(COR_VAC[k][1], vs).lerp(CM[k][1], mr); }
+        m.brilho.material.color.copy(BR_AR).lerp(BR_VAC, vs).lerp(BR_MAR, st && st.lava ? 0 : mr);
+        m.hidro.visible = mr > .02; if (m.hidro.visible) { m.hidro.scale.setScalar(.35 + .65 * mr); m.pas.rotation.z += (i ? -1 : 1) * dt * (5 + 16 * Math.min(1.3, emp)); const lz2 = .55 + .45 * Math.min(1, emp); if (st && st.lava) m.anelH.material.color.setRGB(lz2, .55 * lz2, .15 * lz2); else m.anelH.material.color.setRGB(.25 * lz2, .8 * lz2, lz2); }
+        const im = ik * (1 - .5 * mr); m.nuc.material.uniforms.uI.value = 1.7 * im; m.fora.material.uniforms.uI.value = 1.3 * im; m.halo.material.uniforms.uI.value = .5 * im;
+        m.nuc.material.uniforms.uDia.value = emp > .8 && mr < .5 ? 1 : 0;
         m.brilho.scale.setScalar(.2 + emp * .55); m.brilho.material.opacity = Math.min(.4, emp * .35); // só o calor do jato, sem bola de luz parada
-        brasa = Math.max(ik * .8, brasa - dt / 36); const ib = Math.max(ik, brasa * brasa); m.miolo.material.color.setRGB(Math.min(1, .08 + ib * .9), Math.min(1, .03 + (ik > ib - .01 ? ik * .45 : ib * .22)), ik * .12); // desligado, o metal continua em brasa e esfria devagar
+        brasa = Math.max(ik * .8, brasa - dt / 36); const ib = Math.max(ik, brasa * brasa); m.miolo.material.color.setRGB(Math.min(1, .08 + ib * .9), Math.min(1, .03 + (ik > ib - .01 ? ik * .45 : ib * .22)), ik * .12); if (mr > 0) { m.miolo.material.color.lerp(CM[2][1], mr); brasa = Math.max(0, brasa - dt * mr); /* a água esfria o metal na hora */ } // desligado, o metal continua em brasa e esfria devagar
         // câmara aquece com o empuxo
       }
       const on2 = (calor || 0) > .03; esteira.visible = on2; bainha.visible = on2 && !(st && st.dentro); // de dentro, quem mostra o plasma é o vidro da cabine

@@ -718,6 +718,7 @@ Versão nova: acrescente uma entrada no começo de `NOTAS`. Fotos do slider: `FO
 - **Casulo**: esfera alienígena inacabada (raio 150 mil u) em volta de uma estrela; só os vãos entre as placas dão passagem.
 - **Voraz**: buraco negro que puxa o gás de uma estrela vizinha; a proteção fecha sozinha dentro do rio de fogo.
 - **Baleias do vazio**: bando translúcido perto das nebulosas (primeira visita: ~25 s; depois, a cada 3 a 6 min) e, muito raramente, no espaço vazio. Sem aviso na tela.
+- **Nave adaptativa** (`js/heroi.js`, história em `HISTORIA.md`): debaixo d'água a chama vira hidrojato (anel azul e turbina na tubeira, âmbar na lava) e as asas recolhem; os filetes ciano pulsam enquanto ela muda. O botão de pousar, submerso, sobe à tona e deixa a nave boiando.
 - **A observadora** (`js/observador.js`): uma nave escura da Absocorp segue o jogador o jogo inteiro. Visível por poucos segundos a cada 5 a 10 min; some se for encarada; chega atrasada depois da dobra e dos portais. Sem nome, radar, texto nem recompensa, de propósito.
 - **Encontros na dobra**: nave gigante que cruza, pedido de socorro (sair da dobra e recolher a cápsula, +25) e anomalia que rompe a bolha e deixa uma fenda para atravessar (+15). Só fora do Sistema Solar, um a cada 3 a 7 min de dobra (somados entre viagens). Os alienígenas (js/alienigenas.js) também: só fora dele, um a cada 6 a 14 min.
 - **Errante**: rios de luz e povoados na superfície (`uBr` no shader dos mundos).
