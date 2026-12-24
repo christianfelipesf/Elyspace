@@ -557,6 +557,7 @@ const AudioFX = (() => {
       else if (tipo === 'fogos') { pip(e, t + .9, 85, 30, .5, .14, 'sine', .004); sopro(e, t + .9, B.marrom, .7, 700, 90, .6, .16, 'lowpass', .004); for (let i = 0; i < 9; i++) sopro(e, t + 1.9 + R0(i), B.branco, .02, 3800, 0, 1, .02, 'bandpass', .001); }
       else if (tipo === 'alarme') for (let i = 0; i < 7; i++) { pip(e, t + i * .36, 1150, 820, .17, .012 * k, 'square', .01); if (i > 1) pip(e, t + i * .36 + .11, 900, 1300, .16, .006 * k, 'square', .01); }
       else if (tipo === 'revoada') { for (let i = 0; i < 16; i++) sopro(e, t + i * .06 + Math.random() * .05, B.rosa, .07, rnd(700, 1500), 500, .9, .05 * k * (1 - i / 18), 'bandpass', .008); for (let i = 0; i < 6; i++) { const f = rnd(1900, 3200); pip(e, t + rnd(.1, 1.2), f, f * rnd(.7, 1.2), .09, .012 * k, 'sine', .008); } }
+      else if (tipo === 'escuta') { sopro(busFx, t, B.branco, .5, 2300, 3100, 2.2, .035, 'bandpass', .02); sopro(busFx, t + .62, B.branco, .12, 2700, 2700, 2.5, .03, 'bandpass', .004); pip(busFx, t + .8, 610, 604, .07, .008, 'sine', .004); }
       else if (tipo === 'chia') sopro(e, t, B.branco, 3, 5200, 1900, .6, .11 * k, 'bandpass', .02);
       else if (tipo === 'respiro') { sopro(busCab, t, B.rosa, 1.3, 700, 1300, 1, .035, 'bandpass', .5); sopro(busCab, t + 1.6, B.rosa, 1.9, 1000, 420, 1, .03, 'bandpass', .4); }
       else if (tipo === 'assobio') { const f = rnd(520, 760); pip(e, t, f, f * .86, 3.2, .007 * k, 'sine', 1.1); sopro(e, t, B.rosa, 3.4, f * 2, f * 1.6, 6, .03 * k, 'bandpass', 1.2); }
