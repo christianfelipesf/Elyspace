@@ -536,6 +536,16 @@ const AudioFX = (() => {
     aoSintonizar(fn) { R.aoTravar = fn; },
     radioInfo() { const e = R.travaId ? POR_ID[R.travaId] : null; return { on: R.on, auto: R.modo === 'auto', kHz: Math.exp(R.lf), txt: fmtF(Math.exp(R.lf)), lf: R.lf, lfMin: LF_MIN, lfMax: LF_MAX, nome: e ? e.nome : '', trava: R.trava, estacoes: ESTACOES, mostrar: R.mostrarT > 0 }; },
     micro() { if (!pronto) return; const t = ctx.currentTime + .002; tink(1); pip(busCab, t, 150, 60, .14, .09, 'sine', .002); sopro(busCab, t, B.branco, .05, 3000, 0, .8, .06, 'highpass', .001); }, // micrometeoroide no casco
+    miudo(tipo, k = 0) { if (!pronta()) return; const t = ctx.currentTime + .01, e = busExt; // sons de quando se para para olhar (contempla.js): todos baixos
+      if (tipo === 'oi') { const n = k === 1 ? [660, 660, 880, 660, 990] : k === 2 ? [990, 740] : [740, 990]; n.forEach((f, i) => pip(e, t + i * .11, f, f * 1.04, .1, .045, 'triangle', .006)); if (k === 2) sopro(e, t + .15, B.branco, .7, 2600, 900, .8, .05, 'bandpass', .03); }
+      else if (tipo === 'tique') { const f = rnd(1500, 3600); pip(e, t, f, f * .95, rnd(.03, .09), .018 + .03 * k, 'sine', .001); }
+      else if (tipo === 'gas') { sopro(e, t, B.branco, .22, 3800, 2300, 1.1, .05, 'bandpass', .004, k * .6); pip(busCab, t, 82, 60, .1, .035, 'sine', .003); }
+      else if (tipo === 'cupula') { sopro(e, t, B.branco, .5, 1800, 700, 1.2, .05, 'bandpass', .02); pip(e, t, 120, 190, 1.4, .02, 'sawtooth', .2); pip(e, t + 1.5, 210, 90, .08, .06, 'sine', .002); }
+      else if (tipo === 'grilo') { const f = rnd(4100, 4900), n = 2 + Math.floor(Math.random() * 3); for (let i = 0; i < n; i++) for (let j = 0; j < 3; j++) pip(e, t + i * .19 + j * .028, f, f, .022, .012, 'sine', .004); }
+      else if (tipo === 'pio') { const n = 2 + Math.floor(Math.random() * 4), f = rnd(2300, 3800); for (let i = 0; i < n; i++) pip(e, t + i * rnd(.09, .15), f * rnd(.9, 1.15), f * rnd(.8, 1.4), .07, .014, 'sine', .008); }
+      else if (tipo === 'gaivota') { const n = 2 + Math.floor(Math.random() * 3); for (let i = 0; i < n; i++) pip(e, t + i * .3, 1250, 820, .24, .012, 'sawtooth', .04); }
+      else if (tipo === 'plop') { pip(e, t, 260, 720, .07, .05, 'sine', .004); sopro(e, t + .04, B.branco, .16, 1800, 700, .9, .03, 'bandpass', .01); }
+      else if (tipo === 'asa') for (let i = 0; i < 7; i++) sopro(e, t + i * .07, B.rosa, .05, 900, 500, .9, .05 * (1 - i * .1), 'bandpass', .01); },
     sintonia() { return true; },
     perfilDe,
   });

@@ -108,6 +108,47 @@ Ficam em `js/manhas.js`. Nada aparece escrito na tela: é para sentir voando.
 28. A nave corre mais no asfalto do que na terra.
 29. No gelo ela freia mal e escorrega.
 
+## Parar e admirar (o jogo não conta)
+
+Fica em `js/contempla.js`. Começa sozinho com a nave pousada ou solta no espaço, sem foguete e sem piloto automático.
+
+**A tela e a vista**
+1. Depois de 7 s os números, nomes e botões somem. Tecla, clique ou toque traz tudo de volta; só olhar em volta, não.
+2. Na cabine, o HUD do vidro também se apaga.
+3. Sem mexer por 10 s, a vista gira sozinha bem devagar.
+4. Encarar um mundo distante por uns segundos aproxima a imagem.
+
+**A nave**
+
+5. Ao parar, ela confere os comandos: ailerons para um lado e para o outro, depois os flaps.
+6. O metal estala enquanto esfria, cada vez mais espaçado.
+7. Um fio de vapor sobe dos motores.
+8. O fundo dos motores continua em brasa e escurece aos poucos.
+9. O vento da Terra balança de leve as superfícies soltas.
+10. Parada há um tempo, o pisca branco apaga e o farol vermelho pulsa devagar.
+11. Em dia bom na Terra a cúpula abre; com chuva ou na partida, fecha.
+12. Há um piloto lá dentro: ele se levanta um pouco com a cúpula aberta.
+13. Ele vira a cabeça para onde você olha, ou para o pássaro que pousou.
+14. Solta no espaço, a nave corrige a posição com um sopro de gás de vez em quando.
+
+**Um gesto**
+
+15. Clique ou toque curto com a nave parada (L3 no controle): ela balança as asas e responde.
+16. De novo logo em seguida: ela pisca num ritmo.
+17. Insistindo: solta um sopro de vapor.
+
+**Em volta**
+
+18. Pássaros pousam na asa, ciscam, olham em volta e dão pulinhos.
+19. Eles fogem se você mexer com a nave ou decolar.
+20. De dia, cantos de pássaros; na água, gaivotas.
+21. De noite, grilos.
+22. De noite, vaga-lumes em volta da nave.
+23. Na água, peixes saltam por perto.
+24. Estrelas cadentes, mais frequentes para quem está parado olhando.
+25. Um satélite cruza o céu e apaga ao entrar na sombra da Terra.
+26. Rivais que passam perto balançam as asas para você.
+
 ## Radar do espaço e mira assistida
 No espaço tudo é longe e pequeno, então o HUD marca **todos os lugares exploráveis**: Sol ☀, Mercúrio, Vênus, Terra, Lua ☾, Marte, Júpiter, Saturno, Urano, Netuno, os planetas anões Ceres, Plutão e Éris ◌, o cinturão de asteroides e o de Kuiper ⁂, a estação espacial ✚ e os cometas de gelo ☄ (estes dois só perto da Terra).
 - Cada marcador mostra **ícone, nome e distância** (em km). Fora da tela vira uma **seta na borda** apontando para onde virar (só os mais próximos, para não poluir).
