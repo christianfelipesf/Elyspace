@@ -149,6 +149,61 @@ Fica em `js/contempla.js`. Começa sozinho com a nave pousada ou solta no espaç
 25. Um satélite cruza o céu e apaga ao entrar na sombra da Terra.
 26. Rivais que passam perto balançam as asas para você.
 
+## Miudezas (o jogo não conta)
+
+Fica em `js/miudezas.js`; os itens da cabine, em `js/cabine.js`.
+
+**Caramelo, o cachorro do aeroporto**
+1. Mora perto da torre e vem ver quem parou na pista.
+2. Senta ao lado da nave, abana o rabo e vira a cabeça.
+3. Late quando você cumprimenta.
+4. Corre junto na decolagem até não aguentar mais.
+5. De noite, deita e dorme.
+6. Se você passou quase um dia sem jogar, ele corre em volta da nave de alegria.
+
+**Cinco relíquias escondidas** (só o ouvido acha: um bipe apressa quando você chega perto)
+
+7. Um módulo de pouso na Lua, com bandeira e pegadas.
+8. Um jipe-robô em Marte, com o rastro das rodas.
+9. Uma sonda antiga em Mercúrio.
+10. Um bule de chá em volta da Terra.
+11. Uma sonda viajante perto de Netuno.
+
+**A nave**
+
+12. Os pneus deixam marcas; o pouso vertical deixa o chão queimado.
+13. Onde há ar as marcas somem. Na Lua, elas ficam até você sair do jogo.
+14. Depois da chuva ou da água, ela pinga.
+15. Ao passar de 168 na baixa atmosfera, estrondo e cone de vapor.
+16. O escape estala ao soltar o foguete.
+17. De noite, um farol acende com o trem baixado e ilumina a pista.
+18. A ponta das asas verga nas curvas fortes.
+
+**A cabine**
+
+19. Uma caneta esquecida rola no painel quando a nave vira.
+20. Sem peso, ela flutua; na volta, cai com um tique.
+21. O pingente também fica solto no espaço.
+22. Poeira aparece no facho de Sol.
+23. Cada mundo descoberto acende uma luzinha; cada relíquia, uma dourada.
+
+**O céu**
+
+24. Arco-íris duplo depois da chuva, do lado oposto ao Sol.
+25. Halo em volta do Sol, em alguns dias, lá no alto.
+26. Relâmpagos no lado da noite, vistos de órbita.
+27. Pedras batem no lado escuro da Lua e de outros mundos sem ar.
+28. Um acorde suave quando o Sol nasce, e outro na primeira vez que você olha a Terra de longe.
+
+**A noite e as datas** (relógio do aparelho; para ver outro dia, `?dia=12-31`)
+
+29. Coruja e sapos.
+30. Na hora cheia, o sino toca o número de horas.
+31. Chuvas de meteoros nas datas de verdade (Perseidas, Gemínidas e outras).
+32. Natal: um trenó cruza o céu e o Caramelo usa gorro.
+33. Ano-Novo: fogos.
+34. Fogos também quando você para na Terra depois de bater o recorde.
+
 ## Radar do espaço e mira assistida
 No espaço tudo é longe e pequeno, então o HUD marca **todos os lugares exploráveis**: Sol ☀, Mercúrio, Vênus, Terra, Lua ☾, Marte, Júpiter, Saturno, Urano, Netuno, os planetas anões Ceres, Plutão e Éris ◌, o cinturão de asteroides e o de Kuiper ⁂, a estação espacial ✚ e os cometas de gelo ☄ (estes dois só perto da Terra).
 - Cada marcador mostra **ícone, nome e distância** (em km). Fora da tela vira uma **seta na borda** apontando para onde virar (só os mais próximos, para não poluir).

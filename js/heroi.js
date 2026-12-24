@@ -327,6 +327,7 @@ roughnessFactor=mix(roughnessFactor,.96,sj);metalnessFactor*=1.-sj;
       for (const a of asas) {
         a.asa.rotation.y = -VARRE * vs; // no vácuo a asa varre para trás (no próprio plano, longe do casco); no ar ela abre
         const rol = Utils.clamp(-inc * 1.1 + yaw * .25 + jt.ail, -.6, .6) * a.s, prof = Utils.clamp(pit * .3, -.45, .45);
+        a.asa.rotation.z += (Utils.clamp((((st && st.g) || 1) - 1) * .028, 0, .13) * ar - a.asa.rotation.z) * Math.min(1, 5 * dt); // a asa verga com a força da curva
         a.aileron.rotation.x += ((rol + prof) * ar - a.aileron.rotation.x) * Math.min(1, 10 * dt); // superfícies só trabalham no ar
         a.flap.rotation.x += ((prof * .6 + (st && st.lento ? .35 : 0) + jt.flap) * ar - a.flap.rotation.x) * Math.min(1, 6 * dt);
       }
