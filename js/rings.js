@@ -38,12 +38,12 @@ const Aneis = (() => {
   for (const k in PERF) PERF[k].ci = PERF[k].t; // Sistema Solar: ciano (t 0) ou amarelo (Sol, t 1)
   // Sistemas distantes: cada um com COR e MECÂNICA exclusivas, iguais para todos os seus planetas (todos NORMAIS, anéis grandes)
   const SIS = {
-    Trappist: { cor: 0xb06bff, nome: 'violeta', mec: { varia: .3 }, txt: 'alternam grande e pequeno' },
-    Cygnus: { cor: 0x4dff9a, nome: 'verde', mec: { incl: .4 }, txt: 'vêm inclinados' },
-    Errante: { cor: 0x9fb4d9, nome: 'prata-azulado', mec: { incl: .25, est: ['ondas', 'espiral'] }, txt: 'vêm inclinados no vazio' },
+    Trappist: { cor: 0xb06bff, nome: 'violetas', mec: { varia: .3 }, txt: 'alternam grande e pequeno' },
+    Cygnus: { cor: 0x4dff9a, nome: 'verdes', mec: { incl: .4 }, txt: 'vêm inclinados' },
+    Errante: { cor: 0x9fb4d9, nome: 'prateados', mec: { incl: .25, est: ['ondas', 'espiral'] }, txt: 'vêm inclinados no vazio' },
     Kepler: { cor: 0xff4fd8, nome: 'magenta', mec: { pisca: .55 }, txt: 'piscam: passe quando abertos' },
     Lyra: { cor: 0xffb13b, nome: 'âmbar', mec: { vento: 8 }, txt: 'têm vento lateral' },
-    Vega: { cor: 0xf5f7ff, nome: 'branco', mec: { est: ['oito', 'ondas'] }, txt: 'desenham um oito' },
+    Vega: { cor: 0xf5f7ff, nome: 'brancos', mec: { est: ['oito', 'ondas'] }, txt: 'desenham um oito' },
     'Órion': { cor: 0xff6b6b, nome: 'coral', mec: { est: ['espiral', 'loop'] }, txt: 'formam redemoinhos' },
     'Hélios': { cor: 0xd8ff4d, nome: 'lima', mec: { varia: .25, est: ['oito', 'slalom'] }, txt: 'mudam de tamanho em curvas' },
     'Éridanus': { cor: 0x3dffe8, nome: 'turquesa', mec: { vento: 6, incl: .25 }, txt: 'vêm inclinados e com vento' },
@@ -72,9 +72,9 @@ const Aneis = (() => {
     const sn = c.sistema; if (cache[sn]) return cache[sn];
     let h = 0; for (let i = 0; i < sn.length; i++) h = (h * 31 + sn.charCodeAt(i)) >>> 0;
     h ^= h >>> 15; h = Math.imul(h, 2246822507) >>> 0; h ^= h >>> 13; h = Math.imul(h, 3266489909) >>> 0; h ^= h >>> 16;
-    const S = SIS[sn] || { cor: new THREE.Color().setHSL((h % 360) / 360, .85, .6).getHex(), nome: 'própria', mec: { incl: .3 }, txt: 'vêm inclinados' };
+    const S = SIS[sn] || { cor: new THREE.Color().setHSL((h % 360) / 360, .85, .6).getHex(), nome: 'coloridos', mec: { incl: .3 }, txt: 'vêm inclinados' };
     return cache[sn] = Object.assign({ t: 0, cor: S.cor, ci: corNova(S.cor), est: ['slalom', 'espiral', 'ondas'], esc: 1.1, amp: 1, arc: 155, ...VAZIO,
-      desc: sn + ' · NORMAL — anéis ' + S.nome + 's que ' + S.txt }, S.mec);
+      desc: sn + ' · NORMAL — anéis ' + S.nome + ' que ' + S.txt }, S.mec);
   }
   const lista = [], ultimoP = new THREE.Vector3(), ultimoD = new THREE.Vector3(0, 0, -1);
   const rel = new THREE.Vector3(), eixo = new THREE.Vector3(), np = new THREE.Vector3(), nd = new THREE.Vector3(),

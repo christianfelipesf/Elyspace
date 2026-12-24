@@ -1,0 +1,722 @@
+'use strict';
+/* ============================================================
+   MÓDULO: Idioma — português (original), inglês e espanhol
+   O jogo inteiro é escrito em português. Nos outros idiomas, este módulo traduz o texto NA HORA em que ele vai para a tela
+   (textContent, innerHTML, aria-label, title e texto desenhado em canvas), então os outros módulos não precisam saber de nada.
+   Em português nada é trocado: custo zero.
+   Cada linha da tabela é  português|inglês|espanhol. Frases montadas em pedaços ("nasceu " + nome + " · mundo vivo") são
+   traduzidas pedaço a pedaço, sempre pelo trecho mais longo. TEXTO NOVO NO JOGO: ponha a linha aqui.
+   Escolha: menu principal, ou ?lang=en na URL; sem escolha, vale o idioma do aparelho (nem português nem espanhol: inglês).
+   ============================================================ */
+// navegador com armazenamento bloqueado (privado restrito, cookies proibidos): guarda só na memória, em vez de o jogo não abrir
+for (const n of ['localStorage', 'sessionStorage']) try { window[n].getItem('x'); } catch (_) {
+  const m = {}, api = { getItem: k => k in m ? m[k] : null, setItem: (k, v) => { m[k] = String(v); }, removeItem: k => { delete m[k]; }, clear: () => { for (const k in m) delete m[k]; } };
+  try { Object.defineProperty(window, n, { value: new Proxy(m, { get: (o, k) => k in api ? api[k] : o[k], set: (o, k, v) => { o[k] = String(v); return true; } }), configurable: true }); } catch (_) {}
+}
+const Idioma = (() => {
+  const LS = 'elyLang', TODOS = ['pt', 'en', 'es'];
+  const ler = () => { try { return localStorage.getItem(LS); } catch (_) { return null; } };
+  const doAparelho = () => { for (const l of navigator.languages || [navigator.language || 'pt']) { const c = String(l).slice(0, 2).toLowerCase(); if (TODOS.includes(c)) return c; } return 'en'; };
+  const url = new URLSearchParams(location.search).get('lang'), lang = TODOS.includes(url) ? url : TODOS.includes(ler()) ? ler() : doAparelho();
+  const TABELA = `
+Terra|Earth|Tierra
+terra|earth|tierra
+Lua|Moon|Luna
+Sol|Sun|Sol
+Mercúrio|Mercury|Mercurio
+Vênus|Venus|Venus
+Marte|Mars|Marte
+Fobos|Phobos|Fobos
+Júpiter|Jupiter|Júpiter
+Ganimedes|Ganymede|Ganimedes
+Calisto|Callisto|Calisto
+Saturno|Saturn|Saturno
+Reia|Rhea|Rea
+Titã|Titan|Titán
+Urano|Uranus|Urano
+Titânia|Titania|Titania
+Oberon|Oberon|Oberón
+Netuno|Neptune|Neptuno
+Tritão|Triton|Tritón
+Plutão|Pluto|Plutón
+Caronte|Charon|Caronte
+Éris|Eris|Eris
+Disnomia|Dysnomia|Disnomia
+Órion|Orion|Orión
+Hélios|Helios|Helios
+Éridanus|Eridanus|Erídano
+Errante|Wanderer|Errante
+Cemitério de Naves|Ship Graveyard|Cementerio de Naves
+Casulo|Cocoon|Capullo
+Voraz|Devourer|Voraz
+Berçário Aurora|Aurora Nursery|Vivero Aurora
+Saco de Carvão|Coalsack|Saco de Carbón
+Pulsar da Garra|Claw Pulsar|Pulsar de la Garra
+Anel Cinzento|Grey Ring|Anillo Gris
+Aglomerado Velho|Old Cluster|Cúmulo Viejo
+Abismo|Abyss|Abismo
+Farol Distante|Distant Beacon|Faro Lejano
+Anel de Cygnus|Cygnus Ring|Anillo de Cygnus
+Estação espacial|Space station|Estación espacial
+Telescópio espacial|Space telescope|Telescopio espacial
+Satélite|Satellite|Satélite
+Cinturão de Kuiper|Kuiper Belt|Cinturón de Kuiper
+Cinturão de asteroides|Asteroid belt|Cinturón de asteroides
+Túnel de gelo|Ice tunnel|Túnel de hielo
+Cometa de gelo|Ice comet|Cometa de hielo
+Buraco negro|Black hole|Agujero negro
+Mundo|World|Mundo
+sistema distante|distant system|sistema lejano
+nebulosa de emissão · berçário de estrelas|emission nebula · star nursery|nebulosa de emisión · vivero de estrellas
+nebulosa escura · poeira que esconde as estrelas|dark nebula · dust that hides the stars|nebulosa oscura · polvo que oculta las estrellas
+pulsar em remanescente de supernova · feixes varrem o espaço|pulsar in a supernova remnant · beams sweep space|púlsar en un remanente de supernova · sus haces barren el espacio
+nebulosa planetária · anã branca no centro|planetary nebula · white dwarf at the center|nebulosa planetaria · enana blanca en el centro
+aglomerado globular · milhares de estrelas antigas|globular cluster · thousands of ancient stars|cúmulo globular · miles de estrellas antiguas
+buraco negro · horizonte de eventos, disco de acreção|black hole · event horizon, accretion disk|agujero negro · horizonte de sucesos, disco de acreción
+mundo oceânico rente ao horizonte · o tempo passa devagar|ocean world skimming the horizon · time runs slowly|mundo oceánico al borde del horizonte · el tiempo pasa despacio
+mundo de gelo em órbita do buraco negro|ice world orbiting the black hole|mundo de hielo en órbita del agujero negro
+quasar · núcleo ativo com jatos|quasar · active core with jets|cuásar · núcleo activo con chorros
+megaestrutura · anel artificial em volta da estrela|megastructure · artificial ring around the star|megaestructura · anillo artificial alrededor de la estrella
+mundo sem estrela · a vida brilha no escuro|starless world · life glows in the dark|mundo sin estrella · la vida brilla en la oscuridad
+destroços de uma batalha antiga · dá para voar por dentro dos cascos|wreckage of an ancient battle · fly inside the hulls|restos de una batalla antigua · puedes volar dentro de los cascos
+campo de destroços|debris field|campo de restos
+esfera alienígena inacabada · as placas têm passagens|unfinished alien sphere · there are gaps between the plates|esfera alienígena inacabada · hay pasos entre las placas
+buraco negro devorando uma estrela · o rio de fogo dá para atravessar com a proteção|black hole devouring a star · the shield lets you cross the river of fire|agujero negro devorando una estrella · con la protección puedes cruzar el río de fuego
+mundo vivo|living world|mundo vivo
+mundo oceânico|ocean world|mundo oceánico
+mundo desértico|desert world|mundo desértico
+mundo de lava colorida|world of colored lava|mundo de lava de colores
+mundo de lava|lava world|mundo de lava
+mundo de gelo com um mar no equador|ice world with an equatorial sea|mundo de hielo con un mar en el ecuador
+mundo de gelo com montanhas|ice world with mountains|mundo de hielo con montañas
+mundo de gelo|ice world|mundo de hielo
+mundo de geleiras e fendas|world of glaciers and crevasses|mundo de glaciares y grietas
+gigante de gás|gas giant|gigante gaseoso
+mundo de água|water world|mundo de agua
+mundo de arquipélagos|archipelago world|mundo de archipiélagos
+mundo de plantas luminosas|world of glowing plants|mundo de plantas luminosas
+mundo de cogumelos|mushroom world|mundo de setas
+jardim de cristais|crystal garden|jardín de cristales
+mundo de florestas|forest world|mundo de bosques
+mundo de dunas|dune world|mundo de dunas
+mundo de cânions|canyon world|mundo de cañones
+mundo de chapadas|mesa world|mundo de mesetas
+mundo de crateras|crater world|mundo de cráteres
+deserto de cristais|crystal desert|desierto de cristales
+casa|home|casa
+difícil|hard|difícil
+planeta anão|dwarf planet|planeta enano
+sistema binário|binary system|sistema binario
+planeta sem estrela|starless planet|planeta sin estrella
+sistema sem estrela|starless system|sistema sin estrella
+lua de|moon of|luna de
+o ponto instável|the unstable point|el punto inestable
+o buraco negro|the black hole|el agujero negro
+buraco negro|black hole|agujero negro
+Começar|Start|Empezar
+Continuar|Continue|Continuar
+Novo jogo|New game|Nueva partida
+Opções|Options|Opciones
+OPÇÕES|OPTIONS|OPCIONES
+Controles|Controls|Controles
+Tela cheia|Full screen|Pantalla completa
+tela cheia|full screen|pantalla completa
+Recorde:|Record:|Récord:
+Versão|Version|Versión
+novo|new|nuevo
+Notas de atualização|Update notes|Notas de la versión
+menu principal|main menu|menú principal
+Menu principal|Main menu|Menú principal
+Fotos do jogo|Game photos|Fotos del juego
+foto anterior|previous photo|foto anterior
+próxima foto|next photo|foto siguiente
+foto|photo|foto
+Foto|Photo|Foto
+Costa com farol e píer|Coast with lighthouse and pier|Costa con faro y muelle
+Decolagem|Takeoff|Despegue
+Navios em alto-mar|Ships on the high seas|Barcos en alta mar
+Pouso na Lua|Moon landing|Aterrizaje en la Luna
+Dentro da cabine|Inside the cockpit|Dentro de la cabina
+Praia perto da cidade|Beach near the city|Playa cerca de la ciudad
+Vento e anéis|Wind and rings|Viento y anillos
+Jogo em português, inglês e espanhol|Game in Portuguese, English and Spanish|Juego en portugués, inglés y español
+Vento que se vê: areia, poeira, rajadas, redemoinhos e tornados, conforme o clima|Wind you can see: sand, dust, gusts, dust devils and tornadoes, depending on the weather|Viento que se ve: arena, polvo, ráfagas, remolinos y tornados, según el clima
+A nave se suja voando e se limpa na chuva; na doca da ABSOCORP os lasers consertam|The ship gets dirty in flight and the rain washes it; at the ABSOCORP dock lasers repair it|La nave se ensucia al volar y la lluvia la limpia; en el muelle de ABSOCORP los láseres la reparan
+Cada mundo criado com a Semente tem a própria dificuldade de anéis: Normal, Difícil, Muito difícil ou Extremo|Each world created with the Seed has its own ring difficulty: Normal, Hard, Very hard or Extreme|Cada mundo creado con la Semilla tiene su propia dificultad de anillos: Normal, Difícil, Muy difícil o Extremo
+Nenhum anel se mexe mais|Rings no longer move|Los anillos ya no se mueven
+Maravilhas do espaço|Wonders of space|Maravillas del espacio
+Cemitério de Naves: voe por dentro dos cascos de uma batalha antiga|Ship Graveyard: fly inside the hulls of an ancient battle|Cementerio de Naves: vuela dentro de los cascos de una batalla antigua
+Casulo: esfera alienígena inacabada em volta de uma estrela|Cocoon: an unfinished alien sphere around a star|Capullo: esfera alienígena inacabada alrededor de una estrella
+Voraz: um buraco negro devorando uma estrela|Devourer: a black hole eating a star|Voraz: un agujero negro devorando una estrella
+Algo enorme e gentil vive perto das nebulosas|Something huge and gentle lives near the nebulae|Algo enorme y amable vive cerca de las nebulosas
+Encontros raros durante a dobra|Rare encounters during warp|Encuentros raros durante el salto warp
+O planeta Errante agora brilha no escuro|The planet Wanderer now glows in the dark|El planeta Errante ahora brilla en la oscuridad
+Mundos de verdade|Real worlds|Mundos de verdad
+Todo mundo rochoso e toda lua agora têm montanhas, vales e crateras de verdade|Every rocky world and moon now has real mountains, valleys and craters|Todos los mundos rocosos y lunas tienen montañas, valles y cráteres de verdad
+Lua, Marte e os outros conhecidos têm relevo fixo|The Moon, Mars and the other known worlds have fixed terrain|La Luna, Marte y los demás conocidos tienen relieve fijo
+Cada mundo novo é sorteado: água, gelo, lava, florestas de outras cores, cogumelos, cristais|Every new world is random: water, ice, lava, forests of other colors, mushrooms, crystals|Cada mundo nuevo es aleatorio: agua, hielo, lava, bosques de otros colores, setas, cristales
+Céu, nuvens, anéis, vento e gravidade também são sorteados|Sky, clouds, rings, wind and gravity are random too|El cielo, las nubes, los anillos, el viento y la gravedad también son aleatorios
+Pode chover granizo, brasas, diamantes, esporos ou água colorida|It can rain hail, embers, diamonds, spores or colored water|Puede llover granizo, brasas, diamantes, esporas o agua de colores
+Sistema Solar duas vezes maior, com os tamanhos reais entre os mundos|Solar System twice as large, with true relative sizes|Sistema Solar el doble de grande, con los tamaños relativos reales
+Partida salva em outro mundo agora volta no mesmo lugar|A game saved on another world now resumes in the same place|La partida guardada en otro mundo ahora vuelve al mismo lugar
+Voo rente mais firme: a nave segue reta em relação ao chão de cada mundo e guarda a inclinação que você escolher|Steadier low flight: the ship stays level with each world's ground and keeps the pitch you choose|Vuelo rasante más firme: la nave sigue recta respecto al suelo de cada mundo y mantiene la inclinación que elijas
+Esfera: só estrelas e gigantes viram buraco negro; mundos menores viram um ponto instável que se desintegra|Sphere: only stars and giants become black holes; smaller worlds become an unstable point that disintegrates|Esfera: solo estrellas y gigantes se vuelven agujeros negros; los mundos menores se vuelven un punto inestable que se desintegra
+Mergulho e criação|Diving and creation|Buceo y creación
+Mergulhe no mar da Terra e dos mundos oceânicos: aponte para a água funda|Dive into the seas of Earth and ocean worlds: aim at deep water|Sumérgete en el mar de la Tierra y de los mundos oceánicos: apunta al agua profunda
+Túnel de gelo que atravessa Plutão|An ice tunnel that runs through Pluto|Túnel de hielo que atraviesa Plutón
+Semente (tecla 3): cria mundos novos ou junta os destroços|Seed (key 3): creates new worlds or gathers the debris|Semilla (tecla 3): crea mundos nuevos o reúne los restos
+A esfera deixa um buraco negro no lugar|The sphere leaves a black hole behind|La esfera deja un agujero negro en su lugar
+Oficina na sede da ABSOCORP: 12 cores e 10 materiais, que você libera jogando|Workshop at ABSOCORP headquarters: 12 colors and 10 materials, unlocked by playing|Taller en la sede de ABSOCORP: 12 colores y 10 materiales que desbloqueas jugando
+Modo foto no menu de pausa|Photo mode in the pause menu|Modo foto en el menú de pausa
+Pista de pouso|Runway|Pista de aterrizaje
+Armas (tecla 3): laser que explode mundos e esfera que os engole; fica no save|Weapons (key 3): a laser that blows up worlds and a sphere that swallows them; kept in your save|Armas (tecla 3): láser que explota mundos y esfera que los devora; queda en la partida
+Estrela explodida vira supernova: a onda de choque varre o sistema|An exploded star goes supernova: the shock wave sweeps the system|Una estrella explotada se vuelve supernova: la onda de choque barre el sistema
+Mundos não descobertos: nome em cinza, sem radar e sem portal até entrar na atmosfera|Undiscovered worlds: grey name, no radar and no portal until you enter the atmosphere|Mundos no descubiertos: nombre en gris, sin radar ni portal hasta entrar en la atmósfera
+Sede da ABSOCORP acima da Terra|ABSOCORP headquarters above Earth|Sede de ABSOCORP sobre la Tierra
+Pilotos rivais de quatro corporações, no radar|Rival pilots from four corporations, on the radar|Pilotos rivales de cuatro corporaciones, en el radar
+Suporte a controle (gamepad)|Gamepad support|Compatible con mando (gamepad)
+12 aeroportos na Terra: a nave começa na pista, acelera e decola|12 airports on Earth: the ship starts on the runway, speeds up and takes off|12 aeropuertos en la Tierra: la nave empieza en la pista, acelera y despega
+Ctrl (ou G) pousa em qualquer lugar|Ctrl (or G) lands anywhere|Ctrl (o G) aterriza en cualquier lugar
+Modo Desempenho com visual cartoon|Performance mode with a cartoon look|Modo Rendimiento con aspecto cartoon
+Portal na cabine: atravessa sem cortes|Portal from the cockpit: seamless crossing|Portal en la cabina: se cruza sin cortes
+Portais com janela para o destino e túnel de buraco de minhoca|Portals with a window to the destination and a wormhole tunnel|Portales con ventana al destino y túnel de agujero de gusano
+Trem anfíbio: rodas em terra, flutuadores na água|Amphibious landing gear: wheels on land, floats on water|Tren anfibio: ruedas en tierra, flotadores en el agua
+Parada, dá para ver a nave em 360°|When stopped, you can see the ship in 360°|Parada, puedes ver la nave en 360°
+Praias, navios, veleiros, faróis, golfinhos e baleias|Beaches, ships, sailboats, lighthouses, dolphins and whales|Playas, barcos, veleros, faros, delfines y ballenas
+Menu principal novo, com partida salva|New main menu, with saved game|Menú principal nuevo, con partida guardada
+Dobra e nuvens|Warp and clouds|Warp y nubes
+Portal no meio da dobra (tecla 1)|Portal in the middle of warp (key 1)|Portal en pleno warp (tecla 1)
+Nuvens volumétricas estáveis e tempestades|Stable volumetric clouds and storms|Nubes volumétricas estables y tormentas
+Materiais mais realistas|More realistic materials|Materiales más realistas
+Cabine 3D|3D cockpit|Cabina 3D
+Primeira pessoa com cabine completa|First person with a full cockpit|Primera persona con cabina completa
+Controles da cabine no celular|Cockpit controls on mobile|Controles de la cabina en el móvil
+guiar a nave; parada, ver em volta|steer the ship; when stopped, look around|guiar la nave; parada, mirar alrededor
+guiar a nave|steer the ship|guiar la nave
+Espaço|Space|Espacio
+ESPAÇO|SPACE|ESPACIO
+foguete; decolar; segure no espaço para a dobra|rocket; take off; hold in space to warp|cohete; despegar; mantén en el espacio para el warp
+foguete e decolar|rocket and take off|cohete y despegar
+foguete, decolar e dobra|rocket, take off and warp|cohete, despegar y warp
+foguete|rocket|cohete
+Ctrl ou G|Ctrl or G|Ctrl o G
+A ou RT|A or RT|A o RT
+pousar; no chão, frear|land; on the ground, brake|aterrizar; en el suelo, frenar
+frear no chão; sair da dobra|brake on the ground; leave warp|frenar en el suelo; salir del warp
+pousar|land|aterrizar
+portal e outras viagens|portal and other trips|portal y otros viajes
+armas (perto de um corpo)|weapons (near a body)|armas (cerca de un cuerpo)
+primeira ou terceira pessoa|first or third person|primera o tercera persona
+mirar alvo / piloto automático|lock target / autopilot|fijar objetivo / piloto automático
+mirar alvo|lock target|fijar objetivo
+piloto automático desligado|autopilot off|piloto automático apagado
+piloto automático ligado · P desliga|autopilot on · P turns it off|piloto automático encendido · P lo apaga
+piloto automático ligado|autopilot on|piloto automático encendido
+piloto automático|autopilot|piloto automático
+Piloto automático|Autopilot|Piloto automático
+Piloto auto|Autopilot|Piloto auto
+voltar para a pista|back to the runway|volver a la pista
+pausa e opções|pause and options|pausa y opciones
+menu e opções|menu and options|menú y opciones
+pausa|pause|pausa
+Controle (gamepad)|Gamepad|Mando (gamepad)
+Analógico esq.|Left stick|Stick izquierdo
+Analógico dir.|Right stick|Stick derecho
+olhar em volta (cabine ou parada)|look around (cockpit or stopped)|mirar alrededor (cabina o parada)
+Direcional|D-pad|Cruceta
+rádio e foto|radio and photo|radio y foto
+Arrastar|Drag|Arrastrar
+ações: portal|actions: portal|acciones: portal
+armas|weapons|armas
+reiniciar|restart|reiniciar
+Reiniciar|Restart|Reiniciar
+primeira pessoa|first person|primera persona
+Primeira pessoa|First person|Primera persona
+1ª pessoa|1st person|1ª persona
+terceira pessoa|third person|tercera persona
+rádio liga/desliga|radio on/off|radio sí/no
+estação anterior|previous station|emisora anterior
+próxima estação|next station|emisora siguiente
+rádio automático|automatic radio|radio automática
+alternar layout clean|toggle clean layout|alternar vista limpia
+Layout clean|Clean layout|Vista limpia
+Foto em alta resolução, sem HUD|High-resolution photo, no HUD|Foto en alta resolución, sin HUD
+Foto em alta resolução|High-resolution photo|Foto en alta resolución
+tirar foto|take photo|tomar foto
+som ligado|sound on|sonido activado
+sem som|muted|sin sonido
+Som ligado|Sound on|Sonido activado
+Som|Sound|Sonido
+som|sound|sonido
+Indicadores visuais|Visual indicators|Indicadores visuales
+(sempre ligados)|(always on)|(siempre activos)
+Vibração|Vibration|Vibración
+Depuração|Debug|Depuración
+(painel de diagnóstico: faça um print e envie)|(diagnostic panel: take a screenshot and send it)|(panel de diagnóstico: haz una captura y envíala)
+Testar aparelho|Test this device|Probar el dispositivo
+(~1 min e meio, baixa um JSON)|(~1.5 min, downloads a JSON)|(~1 min y medio, descarga un JSON)
+fechar|close|cerrar
+PAUSADO|PAUSED|EN PAUSA
+Gráficos|Graphics|Gráficos
+Médio|Medium|Medio
+Desempenho|Performance|Rendimiento
+Atalhos|Shortcuts|Atajos
+Modo foto|Photo mode|Modo foto
+Mais opções|More options|Más opciones
+Esc ou Enter continua|Esc or Enter to continue|Esc o Enter para continuar
+Voltar|Back|Volver
+Idioma|Language|Idioma
+Auto: usando|Auto: using|Auto: usando
+— verifica o FPS e escolhe o melhor para este aparelho.|— checks the FPS and picks the best for this device.|— mide los FPS y elige lo mejor para este dispositivo.
+Fixo em|Fixed at|Fijo en
+Agora:|Now:|Ahora:
+Aplicando|Applying|Aplicando
+… o jogo vai recarregar.|… the game will reload.|… el juego se recargará.
+Câmera realista:|Realistic camera:|Cámara realista:
+Resolução dinâmica:|Dynamic resolution:|Resolución dinámica:
+Path tracing: ligado|Path tracing: on|Path tracing: activado
+Path tracing: desligado|Path tracing: off|Path tracing: desactivado
+desligada|off|desactivada
+ligada|on|activada
+Fixa em|Fixed at|Fija al
+% da tela|% of the screen|% de la pantalla
+O jogo ajusta sozinho para segurar o FPS|The game adjusts itself to hold the FPS|El juego se ajusta solo para mantener los FPS
+agora|now|ahora
+acima do recomendado, pode pesar|above recommended, may be slow|por encima de lo recomendado, puede ir lento
+Este gráfico está pesado|These graphics are too heavy|Estos gráficos son pesados
+O Ultra está rodando a|Ultra is running at|Ultra va a
+O Médio está rodando a|Medium is running at|Medio va a
+O Desempenho está rodando a|Performance is running at|Rendimiento va a
+FPS neste aparelho. Seus anéis e o tempo ficam guardados.|FPS on this device. Your rings and time are kept.|FPS en este dispositivo. Tus anillos y tu tiempo se conservan.
+Mudar para|Switch to|Cambiar a
+Manter|Keep|Mantener
+Este aparelho pode travar no|This device may freeze on|Este dispositivo puede bloquearse en
+. Toque de novo para usar assim mesmo; se pesar, o jogo volta para um mais leve.|. Tap again to use it anyway; if it is too heavy, the game goes back to a lighter one.|. Toca de nuevo para usarlo igual; si va lento, el juego vuelve a uno más ligero.
+gráfico em|graphics set to|gráficos en
+para o jogo não travar|to keep the game from freezing|para que el juego no se bloquee
+a placa de vídeo não aguentou: gráfico reduzido|the graphics card could not cope: graphics lowered|la tarjeta gráfica no pudo: gráficos reducidos
+o jogo travou ao abrir: gráfico reduzido|the game froze on startup: graphics lowered|el juego se bloqueó al abrir: gráficos reducidos
+gráfico automático →|automatic graphics →|gráficos automáticos →
+(FPS baixo) · completo ao recomeçar|(low FPS) · complete after restart|(FPS bajos) · completo al reiniciar
+no próximo início (sobra FPS)|on next start (FPS to spare)|en el próximo inicio (sobran FPS)
+path tracing desligado: estava pesando|path tracing off: it was too heavy|path tracing desactivado: iba lento
+Baixando texturas|Downloading textures|Descargando texturas
+Texturas não baixaram · tentar de novo|Textures failed to download · try again|No se descargaron las texturas · reintentar
+Texturas prontas|Textures ready|Texturas listas
+Texturas|Textures|Texturas
+não deu para salvar a foto|could not save the photo|no se pudo guardar la foto
+foto salva|photo saved|foto guardada
+Salvar foto|Save photo|Guardar foto
+Salva ✓|Saved ✓|Guardada ✓
+Pintar a nave|Paint the ship|Pintar la nave
+Pintar|Paint|Pintar
+Bloqueado|Locked|Bloqueado
+bloqueado|locked|bloqueado
+nave presa na doca · foguete para soltar|ship docked · rocket to release|nave en el muelle · cohete para soltarla
+Azul original|Original blue|Azul original
+Branco|White|Blanco
+Preto|Black|Negro
+Vermelho|Red|Rojo
+Laranja|Orange|Naranja
+Verde|Green|Verde
+Ferrugem de Marte|Mars rust|Óxido de Marte
+Turquesa|Turquoise|Turquesa
+Azul Netuno|Neptune blue|Azul Neptuno
+Rosa|Pink|Rosa
+Dourado|Gold|Dorado
+Roxo ABSOCORP|ABSOCORP purple|Morado ABSOCORP
+Plástico|Plastic|Plástico
+Fosco|Matte|Mate
+Metálico|Metallic|Metálico
+Perolado|Pearl|Perlado
+Metal escovado|Brushed metal|Metal cepillado
+Fibra de carbono|Carbon fiber|Fibra de carbono
+Camuflado|Camouflage|Camuflaje
+Cromado|Chrome|Cromado
+recorde de|record of|récord de
+descubra 3 lugares|discover 3 places|descubre 3 lugares
+descubra 6 lugares|discover 6 places|descubre 6 lugares
+descubra os 8 planetas em volta do Sol|discover the 8 planets around the Sun|descubre los 8 planetas alrededor del Sol
+descubra|discover|descubre
+mergulhe no mar|dive into the sea|sumérgete en el mar
+pouse na Lua|land on the Moon|aterriza en la Luna
+atravesse o túnel de Plutão|cross Pluto's tunnel|cruza el túnel de Plutón
+crie um mundo com a Semente|create a world with the Seed|crea un mundo con la Semilla
+exploda um mundo com o laser|blow up a world with the laser|explota un mundo con el láser
+abra um buraco negro: esfera numa estrela ou num gigante|open a black hole: sphere on a star or a giant|abre un agujero negro: esfera en una estrella o un gigante
+pinturas liberadas na ABSOCORP|paints unlocked at ABSOCORP|pinturas desbloqueadas en ABSOCORP
+pintura liberada na ABSOCORP|paint unlocked at ABSOCORP|pintura desbloqueada en ABSOCORP
+casco muito sujo · a ABSOCORP limpa na doca|hull very dirty · ABSOCORP cleans it at the dock|casco muy sucio · ABSOCORP lo limpia en el muelle
+controle conectado|gamepad connected|mando conectado
+anéis|rings|anillos
+anel|ring|anillo
+rec|best|réc
+tempo esgotado|time's up|se acabó el tiempo
+nível|level|nivel
+PERFEITO|PERFECT|PERFECTO
+para boost|to boost|para boost
+NITRO DE VELOCIDADE|SPEED NITRO|NITRO DE VELOCIDAD
++velocidade por 8s|+speed for 8s|+velocidad por 8s
+TURBO INFINITO|INFINITE TURBO|TURBO INFINITO
+foguete solto por 6s|free rocket for 6s|cohete libre por 6s
+ÍMÃ DE ANÉIS|RING MAGNET|IMÁN DE ANILLOS
+anéis maiores por 12s|bigger rings for 12s|anillos más grandes por 12s
+ESCUDO ABSORVEU O IMPACTO|SHIELD ABSORBED THE IMPACT|EL ESCUDO ABSORBIÓ EL IMPACTO
+ESCUDO|SHIELD|ESCUDO
+protege de 1 batida|protects from 1 crash|protege de 1 choque
+ANÉIS EM DOBRO|DOUBLE RINGS|ANILLOS DOBLES
+próximos 5 valem 2|next 5 count double|los próximos 5 valen 2
+ASAS LEVES|LIGHT WINGS|ALAS LIGERAS
+sobe fácil por 10s|easy climb for 10s|sube fácil por 10s
+MUITO DIFÍCIL|VERY HARD|MUY DIFÍCIL
+DIFÍCIL|HARD|DIFÍCIL
+EXTREMO|EXTREME|EXTREMO
+anéis fixos, sem pegadinhas|fixed rings, no tricks|anillos fijos, sin trampas
+pouca gravidade, anéis em ondas|low gravity, rings in waves|poca gravedad, anillos en ondas
+rocha e calor, anéis fixos|rock and heat, fixed rings|roca y calor, anillos fijos
+mundo de poeira, anéis fixos|dust world, fixed rings|mundo de polvo, anillos fijos
+nuvens douradas, anéis fixos|golden clouds, fixed rings|nubes doradas, anillos fijos
+anéis fixos em espiral|fixed rings in a spiral|anillos fijos en espiral
+gigante de gás, anéis fixos|gas giant, fixed rings|gigante gaseoso, anillos fijos
+mundo gelado, anéis fixos|frozen world, fixed rings|mundo helado, anillos fijos
+mundo azul, anéis fixos|blue world, fixed rings|mundo azul, anillos fijos
+calor extremo, vento solar, anéis que piscam e somem em 22 s (dá para pousar)|extreme heat, solar wind, rings that blink and vanish in 22 s (you can land)|calor extremo, viento solar, anillos que parpadean y desaparecen en 22 s (se puede aterrizar)
+anéis ciano, tranquilos|cyan rings, easygoing|anillos cian, tranquilos
+anéis violetas que|violet rings that|anillos violetas que
+anéis verdes que|green rings that|anillos verdes que
+anéis prateados que|silver rings that|anillos plateados que
+anéis magenta que|magenta rings that|anillos magenta que
+anéis âmbar que|amber rings that|anillos ámbar que
+anéis brancos que|white rings that|anillos blancos que
+anéis coral que|coral rings that|anillos coral que
+anéis lima que|lime rings that|anillos lima que
+anéis turquesa que|turquoise rings that|anillos turquesa que
+anéis coloridos que|colored rings that|anillos de colores que
+alternam grande e pequeno|alternate big and small|alternan grande y pequeño
+vêm inclinados no vazio|come tilted in the void|vienen inclinados en el vacío
+vêm inclinados e com vento|come tilted and with wind|vienen inclinados y con viento
+vêm inclinados|come tilted|vienen inclinados
+piscam: passe quando abertos|blink: pass when open|parpadean: pasa cuando estén abiertos
+têm vento lateral|have crosswind|tienen viento lateral
+desenham um oito|trace a figure eight|dibujan un ocho
+formam redemoinhos|form whirls|forman remolinos
+mudam de tamanho em curvas|change size through the curves|cambian de tamaño en las curvas
+anéis grandes, sem pegadinhas|big rings, no tricks|anillos grandes, sin trampas
+— anéis|— rings:|— anillos:
+inclinados|tilted|inclinados
+grande e pequeno|big and small|grande y pequeño
+apagam se demorar|fade if you take too long|se apagan si tardas
+passe quando abertos|pass when open|pasa cuando estén abiertos
+O ANEL SE APAGOU|THE RING FADED OUT|EL ANILLO SE APAGÓ
+ANEL FECHADO|RING CLOSED|ANILLO CERRADO
+PASSOU BATIDO · anéis renovados|MISSED IT · rings renewed|TE LO PASASTE · anillos renovados
+ANEL PERDIDO · anéis renovados|RING LOST · rings renewed|ANILLO PERDIDO · anillos renovados
+✔ ABERTO|✔ OPEN|✔ ABIERTO
+✖ FECHADO|✖ CLOSED|✖ CERRADO
+vento|wind|viento
+arraste para guiar · ▲ foguete · ⤓ pousa|drag to steer · ▲ rocket · ⤓ land|arrastra para guiar · ▲ cohete · ⤓ aterriza
+mouse guia · ESPAÇO foguete · CTRL pousa|mouse steers · SPACE rocket · CTRL lands|ratón guía · ESPACIO cohete · CTRL aterriza
+atravesse os anéis para ganhar tempo|fly through the rings to gain time|atraviesa los anillos para ganar tiempo
+foi dar uma olhada em|went to take a look at|fue a echar un vistazo a
+(curiosidade)|(curiosity)|(curiosidad)
+chegou em|arrived at|llegó a
+pegou anel|got a ring|tomó un anillo
+falhou em|missed at|falló en
+em|at|en
+entrou em dobra|entered warp|entró en warp
+saiu da dobra|left warp|salió del warp
+VOCÊ|YOU|TÚ
+nave desconhecida à vista|unknown ship in sight|nave desconocida a la vista
+orbe de energia desconhecido|unknown energy orb|orbe de energía desconocido
+nave anelar rara! quase ninguém vê uma|rare ring ship! almost nobody sees one|¡nave anular rara! casi nadie ve una
+centelhas colhidas|sparks collected|chispas recogidas
+centelhas de|sparks of|chispas de
+voe devagar para atraí-las|fly slowly to attract them|vuela despacio para atraerlas
+sobrevoando|flying over|sobrevolando
+em órbita|in orbit|en órbita
+segure o foguete para sair|hold the rocket to leave|mantén el cohete para salir
+segure o foguete para ir|hold the rocket to go|mantén el cohete para ir
+1: ações|1: actions|1: acciones
+AÇÕES|ACTIONS|ACCIONES
+Esc fecha|Esc closes|Esc cierra
+clique ou 1|click or 1|clic o 1
+não descoberto|undiscovered|no descubierto
+vá pela dobra|go by warp|ve por warp
+portal cancelado|portal cancelled|portal cancelado
+alvo da dobra:|warp target:|objetivo del warp:
+sem alvo|no target|sin objetivo
+mirado:|locked:|fijado:
+MIRADO|LOCKED|FIJADO
+mi km|M km|M km
+mil km|k km|mil km
+luz/rádio|light/radio|luz/radio
+descoberto|discovered|descubierto
+sem sinal · fique por perto para descobrir|no signal · stay close to discover it|sin señal · quédate cerca para descubrirlo
+sem sinal · entre na atmosfera para descobrir|no signal · enter the atmosphere to discover it|sin señal · entra en la atmósfera para descubrirlo
+toque para ir|tap to go|toca para ir
+clique para ir|click to go|clic para ir
+para a dobra →|stops warp →|detiene el warp →
+para a dobra e salta|stops warp and jumps|detiene el warp y salta
+mire num mundo e aperte 1 para abrir um portal|aim at a world and press 1 to open a portal|apunta a un mundo y pulsa 1 para abrir un portal
+mire num mundo|aim at a world|apunta a un mundo
+RETORNO|RETURN|REGRESO
+você já está aqui|you are already here|ya estás aquí
+você já está em|you are already at|ya estás en
+ALEATÓRIO|RANDOM|ALEATORIO
+salto às cegas|blind jump|salto a ciegas
+ESTAÇÃO|STATION|ESTACIÓN
+destruída|destroyed|destruida
+ARMAS|WEAPONS|ARMAS
+destruir|destroy|destruir
+tecla 3|key 3|tecla 3
+PINTURA|PAINT|PINTURA
+cor e material|color and material|color y material
+saia da dobra para pousar|leave warp to land|sal del warp para aterrizar
+saia da dobra|leave warp|sal del warp
+saia daqui primeiro|leave here first|sal de aquí primero
+decole primeiro|take off first|despega primero
+chegue perto de um corpo|get close to a body|acércate a un cuerpo
+LASER|LASER|LÁSER
+supernova: leva os mundos em volta|supernova: takes the nearby worlds with it|supernova: arrasa los mundos cercanos
+destrói o mundo|destroys the world|destruye el mundo
+SEMENTE|SEED|SEMILLA
+mundo novo|new world|mundo nuevo
+junta os destroços|gathers the debris|reúne los restos
+cria um mundo|creates a world|crea un mundo
+ESFERA|SPHERE|ESFERA
+implode e desintegra|implodes and disintegrates|implosiona y se desintegra
+vira buraco negro|becomes a black hole|se vuelve agujero negro
+já criou mundos demais|too many worlds created|ya creaste demasiados mundos
+buraco negro por perto|black hole nearby|agujero negro cerca
+muito perto de|too close to|demasiado cerca de
+outro mundo está nascendo|another world is being born|otro mundo está naciendo
+rota da Lua|Moon's path|ruta de la Luna
+rota da ABSOCORP|ABSOCORP's path|ruta de ABSOCORP
+rota da estação|station's path|ruta de la estación
+rota de uma lua|a moon's path|ruta de una luna
+nasceu|born:|nació
+anéis:|rings:|anillos:
+núcleo instável|unstable core|núcleo inestable
+virou buraco negro|became a black hole|se volvió agujero negro
+destruído|destroyed|destruido
+supernova · a onda de choque chega à Terra em|supernova · the shock wave reaches Earth in|supernova · la onda de choque llega a la Tierra en
+a última luz do Sol ainda viaja · a Terra a vê por|the Sun's last light is still travelling · Earth sees it for|la última luz del Sol aún viaja · la Tierra la ve por
+a proteção segurou a onda de choque|the shield held the shock wave|la protección detuvo la onda de choque
+PERIGO · onda de choque chegando · proteção ativada|DANGER · shock wave incoming · shield activated|PELIGRO · llega una onda de choque · protección activada
+tempestade solar · proteção ativada|solar storm · shield activated|tormenta solar · protección activada
+onda de choque|shock wave|onda de choque
+fechando a dobra → portal para|closing warp → portal to|cerrando el warp → portal a
+X cancela|X cancels|X cancela
+não foi descoberto|is undiscovered|no fue descubierto
+está deixando de existir|is ceasing to exist|está dejando de existir
+saia do túnel para abrir o portal|leave the tunnel to open the portal|sal del túnel para abrir el portal
+suba à tona para abrir o portal|surface to open the portal|sube a la superficie para abrir el portal
+Partida|Departure|Salida
+Chegada|Arrival|Llegada
+toque para pular|tap to skip|toca para saltar
+Espaço pula|Space skips|Espacio salta
+portal para|portal to|portal a
+destino|destination|destino
+meta batida · enchendo o relógio antes de partir|goal reached · filling the clock before leaving|meta alcanzada · llenando el reloj antes de partir
+anéis aqui · rumo a|rings here · heading to|anillos aquí · rumbo a
+pouco tempo · pegando anéis antes de seguir|low time · getting rings before moving on|poco tiempo · tomando anillos antes de seguir
+coletando anéis aqui (meta|collecting rings here (goal|recogiendo anillos aquí (meta
+olhar livre · relógio parado · segure o foguete para ir aonde olha|free look · clock stopped · hold the rocket to go where you look|vista libre · reloj detenido · mantén el cohete para ir adonde miras
+micrometeoroide no casco|micrometeoroid hit the hull|micrometeoroide en el casco
+bolha de dobra formada|warp bubble formed|burbuja de warp formada
+gravidade|gravity|gravedad
+gravidade de|gravity of|gravedad de
+bolha desfeita|bubble collapsed|burbuja deshecha
+a proteção absorveu o feixe do pulsar|the shield absorbed the pulsar beam|la protección absorbió el haz del púlsar
+FEIXE DO PULSAR · radiação|PULSAR BEAM · radiation|HAZ DEL PÚLSAR · radiación
+engolido por|swallowed by|devorado por
+cruzou o horizonte de eventos|crossed the event horizon|cruzó el horizonte de sucesos
+FECHANDO A DOBRA|CLOSING WARP|CERRANDO EL WARP
+SAINDO DA DOBRA|LEAVING WARP|SALIENDO DEL WARP
+POÇO GRAVITACIONAL · APONTE PARA FORA|GRAVITY WELL · POINT OUTWARD|POZO GRAVITATORIO · APUNTA HACIA FUERA
+DOBRA ESPACIAL|SPACE WARP|WARP ESPACIAL
+EM DOBRA|IN WARP|EN WARP
+ALINHANDO A NAVE|ALIGNING THE SHIP|ALINEANDO LA NAVE
+FORMANDO A BOLHA|FORMING THE BUBBLE|FORMANDO LA BURBUJA
+ENTRANDO EM DOBRA|ENTERING WARP|ENTRANDO EN WARP
+acima da luz · a bolha segura a nave|faster than light · the bubble holds the ship|más rápido que la luz · la burbuja sostiene la nave
+poço gravitacional de|gravity well of|pozo gravitatorio de
+túnel de gelo · atravessa Plutão|ice tunnel · runs through Pluto|túnel de hielo · atraviesa Plutón
+RADIAÇÃO DRENOU O ESCUDO|RADIATION DRAINED THE SHIELD|LA RADIACIÓN AGOTÓ EL ESCUDO
+radiação · -1 ponto|radiation · -1 point|radiación · -1 punto
+radiação|radiation|radiación
+RADIAÇÃO|RADIATION|RADIACIÓN
+CALOR SOLAR|SOLAR HEAT|CALOR SOLAR
+CALOR|HEAT|CALOR
+TURBULÊNCIA|TURBULENCE|TURBULENCIA
+⚠ PERIGO|⚠ DANGER|⚠ PELIGRO
+▲ ATENÇÃO|▲ WARNING|▲ ATENCIÓN
+● SISTEMAS NORMAIS|● SYSTEMS NORMAL|● SISTEMAS NORMALES
+× luz|× light|× luz
+luz · bolha|light · bubble|luz · burbuja
+luz · dobra|light · warp|luz · warp
+c · bolha|c · bubble|c · burbuja
+dobra · solte o foguete para frear|warp · release the rocket to brake|warp · suelta el cohete para frenar
+freando…|braking…|frenando…
+formando a bolha de dobra…|forming the warp bubble…|formando la burbuja de warp…
+segure o foguete 1 s: hipervelocidade · T trava um alvo|hold the rocket 1 s: hyperspeed · T locks a target|mantén el cohete 1 s: hipervelocidad · T fija un objetivo
+hipervelocidade|hyperspeed|hipervelocidad
+CARGA DOBRA|WARP CHARGE|CARGA WARP
+CARGA DA DOBRA|WARP CHARGE|CARGA DEL WARP
+VELOCIDADE DA DOBRA|WARP SPEED|VELOCIDAD DEL WARP
+VELOCIDADE|SPEED|VELOCIDAD
+PROPULSOR|THRUSTER|PROPULSOR
+DOBRA|WARP|WARP
+dobra|warp|warp
+SOLO|GROUND|SUELO
+solo|ground|suelo
+VOO|FLIGHT|VUELO
+SEM SINAL|NO SIGNAL|SIN SEÑAL
+dados|data|datos
+REENTRADA · CASCO|REENTRY · HULL|REENTRADA · CASCO
+REENTRADA|REENTRY|REENTRADA
+atmosfera|atmosphere|atmósfera
+espaço aberto|open space|espacio abierto
+espaço|space|espacio
+órbita|orbit|órbita
+carregando dobra →|charging warp →|cargando warp →
+X para parar|X to stop|X para detener
+segure o foguete para a dobra|hold the rocket to warp|mantén el cohete para el warp
+segure de novo|hold again|mantén de nuevo
+rádio ligado · Q/E sintoniza · Z automático|radio on · Q/E tunes · Z automatic|radio encendida · Q/E sintoniza · Z automática
+rádio ligado · ouça na cabine (V)|radio on · listen in the cockpit (V)|radio encendida · escúchala en la cabina (V)
+rádio ligado|radio on|radio encendida
+rádio desligado|radio off|radio apagada
+rádio automático · estação do mundo mais próximo|automatic radio · station of the nearest world|radio automática · emisora del mundo más cercano
+cabine · manche à esquerda · à direita, olhe em volta|cockpit · stick on the left · look around on the right|cabina · palanca a la izquierda · a la derecha, mira alrededor
+cabine · mouse vira a cabeça · WASD ou clique segurado pilota · B olha para a frente|cockpit · mouse turns your head · WASD or held click to fly · B looks ahead|cabina · el ratón gira la cabeza · WASD o clic mantenido pilota · B mira al frente
+MOTORES|ENGINES|MOTORES
+SISTEMAS|SYSTEMS|SISTEMAS
+COMBUSTÍVEL|FUEL|COMBUSTIBLE
+COMB|FUEL|COMB
+PRESSÃO|PRESSURE|PRESIÓN
+PILOTO AUTO · ROTA ATÉ O ALVO|AUTOPILOT · ROUTE TO TARGET|PILOTO AUTO · RUTA AL OBJETIVO
+PILOTO AUTO · SEGUINDO ANÉIS|AUTOPILOT · FOLLOWING RINGS|PILOTO AUTO · SIGUIENDO ANILLOS
+PILOTO AUTO|AUTOPILOT|PILOTO AUTO
+PILOTO|PILOT|PILOTO
+PUXE ↑ PUXE ↑|PULL UP ↑ PULL UP ↑|SUBE ↑ SUBE ↑
+RÁDIO DESLIGADO|RADIO OFF|RADIO APAGADA
+RÁDIO|RADIO|RADIO
+FRENTE|FRONT|FRENTE
+ATRÁS|BACK|ATRÁS
+PRÓXIMO ANEL|NEXT RING|PRÓXIMO ANILLO
+● ALINHADO|● ALIGNED|● ALINEADO
+↺ VIRE|↺ TURN|↺ GIRA
+SEM ANÉIS|NO RINGS|SIN ANILLOS
+ANÉIS|RINGS|ANILLOS
+só depois de decolar|only after takeoff|solo después de despegar
+explode|explodes|explota
+PDF de debug salvo · cena + caixas + relatório|debug PDF saved · scene + boxes + report|PDF de depuración guardado · escena + cajas + informe
+comece a voar antes de testar|start flying before testing|empieza a volar antes de probar
+Medindo o voo normal…|Measuring normal flight…|Midiendo el vuelo normal…
+Medindo o tempo de cada módulo…|Measuring each module's time…|Midiendo el tiempo de cada módulo…
+Testando|Testing|Probando
+ALVO|TARGET|OBJETIVO
+RAZÃO|V. SPEED|V. VERTICAL
+CASCO|HULL|CASCO
+FORÇA G|G-FORCE|FUERZA G
+ALERTA|ALERT|ALERTA
+GELO|ICE|HIELO
+CHUVA|RAIN|LLUVIA
+TEMPO|TIME|TIEMPO
+plasma interestelar|interstellar plasma|plasma interestelar
+assobios e coro do amanhecer|whistlers and dawn chorus|silbidos y coro del amanecer
+coro da magnetosfera|magnetosphere chorus|coro de la magnetosfera
+raios e assobios|lightning and whistlers|rayos y silbidos
+rádio quilométrico (SKR)|kilometric radio (SKR)|radio kilométrica (SKR)
+pulsos do feixe|beam pulses|pulsos del haz
+ondas decamétricas|decametric waves|ondas decamétricas
+oscilações e rajadas tipo III|oscillations and type III bursts|oscilaciones y ráfagas tipo III
+eco de Apollo (tons Quindar)|Apollo echo (Quindar tones)|eco de Apollo (tonos Quindar)
+retransmissão UHF|UHF relay|retransmisión UHF
+Linha do hidrogênio|Hydrogen line|Línea del hidrógeno
+buraco de minhoca à frente|wormhole ahead|agujero de gusano al frente
+buraco de minhoca|wormhole|agujero de gusano
+UNIVERSO|UNIVERSE|UNIVERSO
+ESPELHO|MIRROR|ESPEJO
+gravidade invertida: mundos empurram|inverted gravity: worlds push|gravedad invertida: los mundos empujan
+PLUMA|FEATHER|PLUMA
+gravidade ¼ e quase sem arrasto|¼ gravity and almost no drag|gravedad ¼ y casi sin arrastre
+OURO|GOLD|ORO
+anéis ×3, gravidade ×1,6|rings ×3, gravity ×1.6|anillos ×3, gravedad ×1,6
+MELAÇO|MOLASSES|MELAZA
+arrasto ×2,6, anéis ×2|drag ×2.6, rings ×2|arrastre ×2,6, anillos ×2
+SISTEMA|SYSTEM|SISTEMA
+saída em outro sistema estelar|exit in another star system|salida en otro sistema estelar
+travessia turbulenta|turbulent crossing|travesía turbulenta
+saída com vetor alterado|exit with altered vector|salida con vector alterado
+estilingue gravitacional|gravity slingshot|honda gravitatoria
+ESTILINGUE|SLINGSHOT|HONDA
+RUÍDO NO RÁDIO|RADIO NOISE|RUIDO EN LA RADIO
+COMETA DE GELO · cuidado com o núcleo|ICE COMET · mind the core|COMETA DE HIELO · cuidado con el núcleo
+COMETA · desvio, combo perdido|COMET · knocked off course, combo lost|COMETA · desvío, combo perdido
+ASTEROIDE · desvio, combo perdido|ASTEROID · knocked off course, combo lost|ASTEROIDE · desvío, combo perdido
+TEMPESTADE SOLAR · vento forte e rádio chiando|SOLAR STORM · strong wind and radio static|TORMENTA SOLAR · viento fuerte y radio con ruido
+TEMPESTADE SOLAR|SOLAR STORM|TORMENTA SOLAR
+CHUVA DE METEOROS|METEOR SHOWER|LLUVIA DE METEOROS
+flash cósmico distante|distant cosmic flash|destello cósmico lejano
+FLASH CÓSMICO|COSMIC FLASH|DESTELLO CÓSMICO
+de volta ao universo de origem|back to the home universe|de vuelta al universo de origen
+tempo ×|time ×|tiempo ×
+sinal de socorro · saia da dobra para atender|distress signal · leave warp to respond|señal de socorro · sal del warp para responder
+nave à deriva · recolha a cápsula|drifting ship · pick up the capsule|nave a la deriva · recoge la cápsula
+anomalia · a bolha se rompeu|anomaly · the bubble burst|anomalía · la burbuja se rompió
+tripulação resgatada|crew rescued|tripulación rescatada
+atravessou a anomalia|crossed the anomaly|atravesó la anomalía
+caixa-preta recuperada|black box recovered|caja negra recuperada
+terra → água · flutuadores|land → water · floats|tierra → agua · flotadores
+água → terra · rodas|water → land · wheels|agua → tierra · ruedas
+parada · foguete decola|stopped · rocket to take off|parada · el cohete despega
+parada · arraste para ver em volta · ▲ decola|stopped · drag to look around · ▲ takes off|parada · arrastra para mirar alrededor · ▲ despega
+parada · mouse gira a câmera · ESPAÇO decola|stopped · mouse turns the camera · SPACE takes off|parada · el ratón gira la cámara · ESPACIO despega
+pouso cancelado|landing cancelled|aterrizaje cancelado
+procurando um lugar livre|looking for a clear spot|buscando un lugar libre
+flutuando nas nuvens|floating on the clouds|flotando en las nubes
+pousou na água|landed on water|amerizó
+pousou|landed|aterrizó
+não dá para pousar no Sol|you can't land on the Sun|no se puede aterrizar en el Sol
+chegue mais perto de um mundo para pousar|get closer to a world to land|acércate más a un mundo para aterrizar
+pousando|landing|aterrizando
+▲ cancela|▲ cancels|▲ cancela
+ESPAÇO cancela|SPACE cancels|ESPACIO cancela
+decolou|took off|despegó
+combo perdido|combo lost|combo perdido
+Este navegador não conseguiu abrir o 3D|This browser could not open 3D|Este navegador no pudo abrir el 3D
+O jogo precisa de WebGL. Ligue a aceleração de hardware nas configurações do navegador, atualize-o ou tente outro (Chrome, Firefox, Edge ou Safari).|The game needs WebGL. Turn on hardware acceleration in your browser settings, update it or try another one (Chrome, Firefox, Edge or Safari).|El juego necesita WebGL. Activa la aceleración por hardware en los ajustes del navegador, actualízalo o prueba otro (Chrome, Firefox, Edge o Safari).
+`;
+  let T = s => s;
+  if (lang !== 'pt') {
+    const k = lang === 'en' ? 1 : 2, D = new Map(); const L = TABELA.trim().split('\n').map(l => l.split('|'));
+    for (const l of L) { D.set(l[0], l[k]); if (l[0].startsWith('anéis ')) D.set('— ' + l[0], '— ' + l[k]); } // senão o trecho '— anéis' ganharia, por começar antes
+    for (const l of L) { const a = l[0].toUpperCase(); if (a.length < 34 && !D.has(a)) D.set(a, l[k].toUpperCase()); } // o mesmo texto em maiúsculas (telas da cabine)
+    const fuga = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), letra = /[\p{L}\d]/u;
+    // trecho mais longo primeiro; só palavras inteiras
+    let re = null; try { re = new RegExp([...D.keys()].sort((a, b) => b.length - a.length).map(s => (letra.test(s[0]) ? '(?<![\\p{L}\\d])' : '') + fuga(s) + (letra.test(s[s.length - 1]) ? '(?!\\p{L})' : '')).join('|'), 'gu'); } catch (_) {} // navegador antigo sem lookbehind: só frases inteiras
+    let memo = new Map(); const temLetra = /\p{L}{2}/u;
+    T = s => {
+      if (typeof s !== 'string' || !temLetra.test(s)) return s;
+      let r = memo.get(s); if (r !== undefined) return r;
+      r = D.get(s); if (r === undefined) r = !re ? s : s.replace(re, m => D.get(m));
+      if (memo.size > 1500) memo = new Map(); memo.set(s, r); return r;
+    };
+    const html = s => typeof s !== 'string' ? s : s.replace(/(^|>)([^<]+)/g, (_, a, t) => a + T(t)).replace(/((?:aria-label|title|alt)=")([^"]+)/g, (_, a, t) => a + T(t));
+    const troca = (proto, nome, f) => { const d = Object.getOwnPropertyDescriptor(proto, nome); Object.defineProperty(proto, nome, { ...d, set(v) { d.set.call(this, f(v, this)); } }); };
+    const semCss = f => (v, el) => el.nodeName === 'STYLE' || el.nodeName === 'SCRIPT' ? v : f(v);
+    troca(Node.prototype, 'textContent', semCss(T)); troca(Element.prototype, 'innerHTML', semCss(html)); troca(HTMLElement.prototype, 'title', T); troca(HTMLImageElement.prototype, 'alt', T);
+    const sa = Element.prototype.setAttribute; Element.prototype.setAttribute = function (n, v) { return sa.call(this, n, n === 'aria-label' || n === 'title' ? T(v) : v); };
+    const C = CanvasRenderingContext2D.prototype; for (const n of ['fillText', 'strokeText', 'measureText']) { const o = C[n]; C[n] = function (s, ...a) { return o.call(this, T(s), ...a); }; }
+    // o que já está no HTML
+    const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT), l = []; while (w.nextNode()) if (!/SCRIPT|STYLE/.test(w.currentNode.parentNode.nodeName)) l.push(w.currentNode);
+    for (const n of l) { const t = T(n.data); if (t !== n.data) n.data = t; }
+    for (const e of document.querySelectorAll('[aria-label],[title],[alt]')) for (const a of ['aria-label', 'title', 'alt']) if (e.hasAttribute(a)) sa.call(e, a, T(e.getAttribute(a)));
+  }
+  document.documentElement.lang = lang === 'pt' ? 'pt-BR' : lang;
+  function mudar(l) { if (!TODOS.includes(l) || l === lang) return; try { localStorage.setItem(LS, l); } catch (_) {} const u = new URL(location.href); if (url || !ler()) u.searchParams.set('lang', l); if (u.href !== location.href) location.replace(u.href); else location.reload(); }
+  for (const b of document.querySelectorAll('#mIdioma button')) { const v = b.dataset.l === lang; b.classList.toggle('on', v); b.setAttribute('aria-pressed', v); b.onclick = () => mudar(b.dataset.l); }
+  return { lang, T: s => T(s), mudar };
+})();

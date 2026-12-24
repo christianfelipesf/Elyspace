@@ -213,7 +213,7 @@ body.pad :is(#menu,#pausa,#cfg) :is(button,input):focus{outline:3px solid #5cc8f
 #menu nav button:active{background:#ffffff38}
 #mRecorde{margin:18px 0 0 17px;color:#b4c4d8;font-size:13px}
 #menu .mDir{display:flex;flex-direction:column;gap:18px;min-height:0;max-height:100%}
-#menu figure{margin:0;position:relative;flex:0 1 auto;min-height:0;border-radius:8px;overflow:hidden}
+#menu figure{margin:0;position:relative;flex:0 0 auto;min-height:0;border-radius:8px;overflow:hidden}
 #menu figure{height:clamp(110px,34vh,320px);background:#0b1220;touch-action:pan-y}
 #mSlides img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 68%;opacity:0;transition:opacity .7s}
 #mSlides img.on{opacity:1}
@@ -277,3 +277,12 @@ body.estudio > *:not(canvas):not(#estudio):not(#flash):not(script){opacity:0!imp
 @media (pointer:coarse){#chipSede{left:auto;transform:none;right:calc(env(safe-area-inset-right,0px) + 100px);bottom:calc(env(safe-area-inset-bottom,0px) + 34px);min-height:46px;padding:0 20px;font-size:14px;touch-action:manipulation}}
 #chipSede b{display:inline-block;min-width:1.5em;margin-right:4px;border:1px solid #b98cff;border-radius:6px;text-align:center}#chipSede i{font-style:normal;color:#b98cff}
 @media (pointer:coarse) and (orientation:portrait){#chipSede{right:calc(env(safe-area-inset-right,0px) + 18px);bottom:calc(env(safe-area-inset-bottom,0px) + 176px)}}
+
+#mIdioma{display:flex;gap:4px;margin:14px 0 0 9px}
+#mIdioma button{min-height:36px;padding:6px 8px;border:0;border-radius:6px;background:none;color:#b4c4d8;font:inherit;font-size:13px;cursor:pointer}
+#mIdioma button.on{color:#fff;background:#ffffff1a}
+#mIdioma button:hover,#mIdioma button:focus-visible{background:#ffffff26;outline:none}
+#sem3d{position:fixed;inset:0;z-index:99;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:24px;background:#060a1c;color:#fff;font:16px/1.5 system-ui,sans-serif;text-align:center}
+#sem3d[hidden]{display:none}#sem3d b{font-size:20px}#sem3d p{max-width:46ch;margin:0;color:#b4c4d8}
+/* celular em pé: o aviso desce para não cobrir o placar e o relógio não encosta no quadro da esquerda */
+@media (orientation:portrait) and (max-width:600px){#alerta{top:calc(env(safe-area-inset-top,0px) + 168px)!important}#hudL{max-width:31vw;box-sizing:border-box}}
