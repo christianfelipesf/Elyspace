@@ -12,7 +12,7 @@ const Pouso = (() => {
   const e = { modo: 'voo', auto: false, frear: false, trem: 0, boia: 0, agua: false, giro: 0, dir: 0, comp: 0, vs: 0, tM: 0, rampa: 1, parada: false, procura: 0 };
   const d = V(), f = V(), n = V(), nA = V(), a = V(), b = V(), c = V(), u = V(), lado = V(), m = new THREE.Matrix4(), qd = new THREE.Quaternion(), Z0 = V();
   let compV = 0, nOk = false, obst = 0, obstT = 0, tempo = 0, aviso = 0;
-  const ehAgua = (P, p) => P.nome === 'Terra' ? Planetas.agua(p.x, p.y, p.z) : P.mesh.userData && P.mesh.userData.rel ? Planetas.aguaDe(P.mesh.userData.rel, p.x, p.y, p.z) : P.tipo === 'gas' && P.nome !== 'Vênus'; // nos gigantes gasosos ela boia nas nuvens
+  const ehAgua = (P, p) => P.nome === 'Terra' ? Planetas.agua(p.x, p.y, p.z) : P.mesh.userData && P.mesh.userData.rel ? Planetas.aguaDe(P.mesh.userData.rel, p.x, p.y, p.z) : P.tipo === 'gas' && P.nome !== 'Vênus' || Fundo.gelado(P); // nos gigantes gasosos ela boia nas nuvens
   // ---------- respingos e poeira (posições relativas a uma âncora: longe da origem o float32 não treme)
   const NP = Cena.coarse ? 60 : 140, pp = new Float32Array(NP * 3).fill(-1e5), pc = new Float32Array(NP * 3), pv = Array.from({ length: NP }, () => V()), vida = new Float32Array(NP), G = new THREE.BufferGeometry();
   G.setAttribute('position', new THREE.BufferAttribute(pp, 3)); G.setAttribute('color', new THREE.BufferAttribute(pc, 3));
@@ -21,7 +21,7 @@ const Pouso = (() => {
   let iP = 0, vivas = 0, dia = 1;
   function solta(p, vel, cor, forca, t) { if (!vivas) { nuvem.position.copy(p); vivas = 1; } const i = iP = (iP + 1) % NP; pp[i * 3] = p.x - nuvem.position.x; pp[i * 3 + 1] = p.y - nuvem.position.y; pp[i * 3 + 2] = p.z - nuvem.position.z; pv[i].copy(vel).add(a.set(Math.random() - .5, Math.random() - .5, Math.random() - .5).multiplyScalar(forca)); vida[i] = t; const k = .15 + .85 * dia; pc[i * 3] = cor[0] * k; pc[i * 3 + 1] = cor[1] * k; pc[i * 3 + 2] = cor[2] * k; }
   function particulas(dt) { if (!vivas) { nuvem.visible = false; return; } vivas = 0; for (let i = 0; i < NP; i++) { if (vida[i] <= 0) continue; vida[i] -= dt; if (vida[i] <= 0) { pp[i * 3] = -1e5; continue; } vivas++; pv[i].addScaledVector(u, -7 * dt); pp[i * 3] += pv[i].x * dt; pp[i * 3 + 1] += pv[i].y * dt; pp[i * 3 + 2] += pv[i].z * dt; } nuvem.visible = vivas > 0; G.attributes.position.needsUpdate = G.attributes.color.needsUpdate = true; }
-  const AGUA = [.86, .94, 1], POEIRA = [.62, .53, .4], FUMO = [.75, .75, .78];
+  const AGUA = [.86, .94, 1], BRASA = [1, .45, .1], POEIRA = [.62, .53, .4], FUMO = [.75, .75, .78];
   function rastro(S, qt, cor, forca) { for (let i = 0; i < qt; i++) { b.copy(S.pos).addScaledVector(lado, (i & 1 ? 1 : -1) * (e.agua ? 2 : 1.08)).addScaledVector(u, -1.4).addScaledVector(f, -1.2 - Math.random()); c.copy(f).multiplyScalar(S.speed * .35).addScaledVector(lado, (i & 1 ? 1 : -1) * forca * .5).addScaledVector(u, forca * (.4 + Math.random() * .5)); solta(b, c, cor, forca * .6, .5 + Math.random() * .5); } }
   // ---------- utilidades
   const mostrar = t => Boosts.mostrar(t), centro = S => S.P.mesh.position;
@@ -87,7 +87,7 @@ const Pouso = (() => {
     // restaurar uma partida salva com a nave pousada
     assentar(agua) { mudar('solo'); e.auto = false; e.frear = true; e.agua = e._ag = !!agua; e.trem = agua ? 0 : 1; e.boia = agua ? 1 : 0; nOk = false; },
     sair() { mudar('voo'); e.auto = false; e.rampa = 1; },
-    espirro(p, cima, qt) { u.copy(cima); for (let i = 0; i < qt; i++) { c.copy(cima).multiplyScalar(5 + Math.random() * 11).add(a.set(Math.random() - .5, Math.random() - .5, Math.random() - .5).multiplyScalar(13)); solta(p, c, AGUA, 6, .7 + Math.random() * .8); } }, // entrou ou saiu do mar
+    espirro(p, cima, qt, lava) { u.copy(cima); for (let i = 0; i < qt; i++) { c.copy(cima).multiplyScalar(5 + Math.random() * 11).add(a.set(Math.random() - .5, Math.random() - .5, Math.random() - .5).multiplyScalar(13)); solta(p, c, lava ? BRASA : AGUA, 6, .7 + Math.random() * .8); } }, // entrou ou saiu do mar
     // Ctrl/G: no ar pousa; descendo, desiste; no chão, freia
     pedir(S) {
       if (e.modo === 'solo') { e.auto = false; e.frear = true; return; }
