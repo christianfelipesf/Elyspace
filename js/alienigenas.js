@@ -66,7 +66,7 @@ const Alienigenas = (() => {
     e.h = new THREE.Vector3(); e.eixo = new THREE.Vector3(); e.g.visible = false; scene.add(e.g);
   }
   const tmp = new THREE.Vector3(), dir = new THREE.Vector3();
-  let prox = 20 + Math.random() * 25; // o primeiro aparece cedo; os seguintes bem espaçados (raro)
+  let prox = 150 + Math.random() * 150; // raros: só fora do Sistema Solar, um a cada 6 a 14 min lá fora
 
   function sortear() { // sorteio por peso entre os modelos que não estão ativos
     let tot = 0; for (const e of lista) if (e.fase < 0) tot += e.peso;
@@ -77,7 +77,7 @@ const Alienigenas = (() => {
   function nascer(e, pos, nose) {
     // fica à frente do piloto (dentro de ~50°) e cruza o campo de visão
     dir.set(Math.random() - .5, (Math.random() - .5) * .6, Math.random() - .5).multiplyScalar(1.1).add(nose).normalize();
-    e.g.position.copy(pos).addScaledVector(dir, 800 + Math.random() * 500);
+    e.g.position.copy(pos).addScaledVector(dir, 2400 + Math.random() * 900);
     tmp.set(Math.random() - .5, Math.random() - .5, Math.random() - .5);
     e.h.crossVectors(dir, tmp); if (e.h.lengthSq() < 1e-4) e.h.set(1, 0, 0); e.h.normalize();
     e.eixo.set(Math.random() - .5, Math.random() - .5, Math.random() - .5).normalize();
@@ -104,15 +104,16 @@ const Alienigenas = (() => {
     else if (e.tipo === 1) { e.casca.scale.setScalar(11 + Math.sin(t * 3) * 1.6); e.sat.rotation.y += dt * 1.6; e.sat.rotation.z += dt * .5; }
     else { tmp.copy(e.g.position).add(e.h); e.g.lookAt(tmp); e.t1.rotation.z += dt * 1.1; e.t2.rotation.x += dt * 1.9; e.t3.rotation.z -= dt * .8; }
   }
-  function reiniciar() { for (const e of lista) { e.fase = -1; e.g.visible = false; } prox = 15 + Math.random() * 20; }
+  function reiniciar() { for (const e of lista) { e.fase = -1; e.g.visible = false; } prox = Math.max(prox, 90); }
   function atualizar(dt, t, c) {
     const noEspaco = c.started && !c.hiper && c.alt > Config.orbita;
     let ativos = 0;
     for (const e of lista) if (e.fase >= 0) { ativos++; if (!noEspaco) sair(e); mover(e, dt, t, c.pos); }
     if (!noEspaco) return;
+    if (Cosmos.noSolar()) { for (const e of lista) if (e.fase >= 0) sair(e); return; }
     prox -= dt;
     if (prox > 0) return;
-    if (ativos < MAX) { const e = sortear(); if (e) nascer(e, c.pos, c.nose); prox = (Cena.coarse ? 70 : 50) + Math.random() * 80; }
+    if (ativos < MAX) { const e = sortear(); if (e) nascer(e, c.pos, c.nose); prox = 360 + Math.random() * 480; }
     else prox = 10;
   }
   return { atualizar, reiniciar };

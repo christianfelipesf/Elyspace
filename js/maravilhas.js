@@ -178,7 +178,7 @@ gl_FragColor=vec4(c*uA*${ultra ? '1.45' : '1.05'},uA*(.28+.3*f));}` });
   }
   function baleias(dt, s) {
     if (!bal.vida) {
-      if (s.hiper || !s.livre || s.cena) return; const p = Profundo.estado.perto, neb = p && p.mats && p.d < p.R || p && p.shell && p.d < p.R * 1.2; if ((bal.t -= dt * (neb ? 1 : .08)) <= 0) { bal.t = rnd(200, 380); chamarBaleias(s); } return; // no vazio também acontece, mas é bem raro
+      if (s.hiper || !s.livre || s.cena) return; const p = Profundo.estado.perto, neb = p && p.mats && p.d < p.R || p && p.shell && p.d < p.R * 1.2; if ((bal.t -= dt * (neb ? 1 : Cosmos.noSolar() ? 0 : .08)) <= 0) { bal.t = rnd(200, 380); chamarBaleias(s); } return; // no vazio também acontece, mas é bem raro
     }
     bal.vida = Math.max(0, bal.vida - dt); const d = bal.c.distanceTo(s.pos); if (d > 26000 || !bal.vida || s.cena) { bal.vida = 0; bal.g.visible = false; return; }
     a1.set(Math.sin(s.ts * .05), Math.sin(s.ts * .083) * .5, Math.cos(s.ts * .05)); bal.rumo.addScaledVector(a1, dt * .012).normalize(); bal.c.addScaledVector(bal.rumo, 34 * dt); const A = suave(0, 6, bal.vida) * suave(150, 143, bal.vida);
@@ -188,7 +188,7 @@ gl_FragColor=vec4(c*uA*${ultra ? '1.45' : '1.05'},uA*(.28+.3*f));}` });
   }
 
   // ---------- 5) ENCONTROS NA DOBRA ----------
-  const enc = { t: 18, saco: [], a: null }, S = { rompe: false, trava: 0, mul: 1 };
+  const enc = { t: 60 + Math.random() * 60, saco: [], a: null }, S = { rompe: false, trava: 0, mul: 1 };
   const forma = { cruz: null, soco: null, fenda: null };
   function criarCruzador() { const c = naufragio({ L: 9000, R: 620, sem: 4, furos: 0, viva: true }); c.luz.material.uniforms.uE.value = 420; const mot = luzes([V(620 * 1.3, 0, 4620), V(-620 * 1.3, 0, 4620), V(0, -620 * 1.3, 4620)], 1500, 2); c.m.add(mot); c.m.visible = false; c.m.frustumCulled = false; scene.add(c.m); return c; }
   function criarSocorro() { const c = naufragio({ L: 230, R: 30, sem: 9, furos: 2, partido: true }); c.eixo = V(.3, 1, .2).normalize(); c.w = .05; c.m.visible = false; scene.add(c.m); const caps = new THREE.Mesh(new THREE.SphereGeometry(4, 16, 12), new THREE.MeshBasicMaterial({ color: 0xffa040, fog: false })), sinal = luzes([V(0, 0, 0)], 26, 0); caps.add(sinal, sprite(texBrilho([255, 150, 60]), 0xffffff, 46, .7)); caps.visible = false; scene.add(caps); c.caps = caps; return c; }
@@ -202,7 +202,7 @@ vec3 c=(mix(vec3(.05,.5,.75),vec3(.9,.25,.8),n)*pow(n,1.6)*1.6+s)*de+vec3(.7,.95
   function encontros(dt, s) {
     S.rompe = false; S.trava = Math.max(0, S.trava - dt); const a = enc.a;
     if (s.hiper && !pronto) montar();
-    if (s.hiper && s.speed > Config.cLuz && !a && !s.cena) { if ((enc.t -= dt) <= 0) { enc.t = rnd(50, 110); if (!enc.saco.length) enc.saco = ['cruzador', 'socorro', 'anomalia'].sort(() => Math.random() - .5); comecar(enc.saco.pop(), s); } }
+    if (s.hiper && s.speed > Config.cLuz && !a && !s.cena && !Cosmos.noSolar()) { if ((enc.t -= dt) <= 0) { enc.t = rnd(200, 420); if (!enc.saco.length) enc.saco = ['cruzador', 'socorro', 'anomalia'].sort(() => Math.random() - .5); comecar(enc.saco.pop(), s); } }
     if (a) { a.t += dt; const m = forma.cruz.m;
       if (a.tipo === 'cruzador') { const k = a.t / 7; if (k > 1 || s.cena) { m.visible = false; enc.a = null; } else { m.visible = true; a.o = (a.o || V()).set(0, 0, 0).addScaledVector(a.d, 11000 - 13000 * k * k - 1500 * k).addScaledVector(a.l, -8200 + 15000 * k).addScaledVector(a.c, 1500); m.position.copy(s.pos).add(a.o); a1.copy(a.l).addScaledVector(a.d, -.55).normalize(); m.quaternion.setFromUnitVectors(a2.set(0, 0, -1), a1); } }
       else if (a.tipo === 'socorro') { const c = forma.soco; if (!s.hiper && !s.cena) { c.m.visible = c.caps.visible = true; c.m.position.copy(s.pos).addScaledVector(s.nose, 950).addScaledVector(a.c, 40); a1.copy(a.l).multiplyScalar(95).addScaledVector(a.c, -30); c.caps.position.copy(c.m.position).add(a1); vivas.c = c; enc.a = null; Boosts.mostrar('nave à deriva · recolha a cápsula'); } else if (a.t > 12 || s.cena) enc.a = null; else if (Math.floor(a.t * 1.4) !== a.b) { a.b = Math.floor(a.t * 1.4); AudioFX.armaBip && AudioFX.armaBip(a.b % 3 ? .1 : .5); } }
