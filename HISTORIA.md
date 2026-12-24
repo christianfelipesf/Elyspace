@@ -16,6 +16,8 @@ Só existe uma. Não há outra igual em todo o mapa, e a ficha dela tem uma linh
 
 A ABSOCORP a construiu há muitos anos em volta de uma inteligência adaptativa. A nave não obedece a um projeto: ela muda conforme o lugar. No vácuo, recolhe as asas. Na água, apaga o fogo e faz da turbina um hidrojato. No calor, na poeira e no gelo, ela aprende e guarda.
 
+Quando sente alguma coisa, linhas de luz acendem nas asas. Âmbar para o calor, azul para o frio, vermelho para o perigo. O branco não está no manual.
+
 Depois foi desativada. O relatório usa a palavra "perigosa" onze vezes e não explica nenhuma. Quem escreveu não trabalha mais lá.
 
 Agora foi religada. O motivo oficial cabe em uma palavra, entre aspas no original: testar o "Potencial".

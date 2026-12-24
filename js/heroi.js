@@ -66,7 +66,7 @@ const Heroi = (() => {
   const texRug = pinta('rgb(80,80,80)', 'rgb(225,225,225)', 'rgb(150,150,150)', '255,255,255'), texRel = pinta('rgb(128,128,128)', 'rgb(40,40,40)', 'rgb(235,235,235)', null);
   const casco = std(0xffffff, Cena.ultra ? .85 : .55, Cena.ultra ? .62 : 1, { map: texCasco, roughnessMap: texRug, bumpMap: texRel, bumpScale: .012, envMapIntensity: Cena.ultra ? 1.7 : 1.2 }), painel = Reflexo.material('solar', 0x2a4378), escuro = Reflexo.material('escuro', 0x0b1226);
   const vidro = Reflexo.material('vidro', 0x7fdcff, { transparent: true, opacity: .62, emissive: 0x0a3a55, depthWrite: false });
-  const ciano = bas(0x44ddff), ambar = bas(0xffb040);
+  const ciano = new THREE.MeshBasicMaterial({ color: 0x44ddff, fog: false, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending }), filetes = [], ambar = bas(0xffb040);
   // ---- fuselagem lisa (torno) com o nariz para -Z
   const pf = new THREE.SplineCurve([[0, 2.6], [.07, 2.45], [.16, 2.05], [.28, 1.55], [.39, .95], [.45, .3], [.47, -.3], [.44, -.9], [.36, -1.4], [.27, -1.75], [.23, -1.82], [.0, -1.84]].map(p => new THREE.Vector2(p[0], p[1]))).getPoints(60).reverse(); // do fundo (y menor) para o nariz: a normal do torno aponta para fora
   const fg = new THREE.LatheGeometry(pf, 48); fg.rotateX(-Math.PI / 2); fg.translate(0, 0, .15);
@@ -174,6 +174,8 @@ roughnessFactor=mix(roughnessFactor,.96,sj);metalnessFactor*=1.-sj;
     asa.add(new THREE.Mesh(ag, matAsa));
     const fil = new THREE.Mesh(new THREE.BoxGeometry(3.26, .03, .05), metal); fil.rotation.y = -.312; fil.position.set(1.85, -.02, -.2); corpo.add(fil); // bordo de ataque: chapa de metal
     const faixa = new THREE.Mesh(new THREE.BoxGeometry(1.5, .012, .16), painel); faixa.rotation.y = -.3; faixa.position.set(1.6, -.05, .55); corpo.add(faixa);
+    // FILETES de luz da nave adaptativa: apagados no normal, acendem quando ela muda ou reage ao lugar (adapta.js)
+    for (const [cx, cz, ry, dx] of [[1.95, .02, -.312, 2.5], [1.95, 1.02, -.1, 2.1]]) { const l = new THREE.Mesh(new THREE.BoxGeometry(dx, .012, .045), ciano); l.rotation.y = ry; l.position.set(cx, .062, cz); l.renderOrder = 5; l.visible = false; corpo.add(l); filetes.push(l); }
     // CANHÃO LASER embaixo da asa (tecla 3): anda com ela, mas aponta sempre para a frente
     const can = new THREE.Group(); can.position.set(1.75, -.12, .1); corpo.add(can);
     const tubo = new THREE.Mesh(new THREE.CylinderGeometry(.032, .05, .95, 12).rotateX(-Math.PI / 2), metal); tubo.position.z = -.42; can.add(tubo);
@@ -314,7 +316,7 @@ roughnessFactor=mix(roughnessFactor,.96,sj);metalnessFactor*=1.-sj;
   const COR_VAC = [[C(0xeef4ff), C(0x9fc0ff)], [C(0xb9d4ff), C(0x5b62ff)], [C(0x7c8cff), C(0x2c1770)]];
   const LUZ_AR = C(0xff8a3c), LUZ_VAC = C(0x8fa8ff), corE = C(0);
   const COR_MAR = [[C(0xf2ffff), C(0x9fefff)], [C(0xc9f7ff), C(0x35b4e6)], [C(0x7fdcff), C(0x0c4f86)]], COR_LAVA = [[C(0xfffbe0), C(0xffd27a)], [C(0xffe0a0), C(0xff8a2a)], [C(0xffa040), C(0x8a2404)]], BR_MAR = C(0x8fe6ff); let mar = 0; // debaixo d'água: jato de água, sem fogo
-  const CI = ciano.color.clone(), BR_AR = C(0xffc890), BR_VAC = C(0xa9c2ff);
+  const corL = C(0); let faseL = 0; const CI = ciano.color.clone(), BR_AR = C(0xffc890), BR_VAC = C(0xa9c2ff);
   return {
     g,
     // eu: a nave leve do jogo (posição/rotação a copiar) · emp: empuxo 0..2 · t: segundos
@@ -326,15 +328,17 @@ roughnessFactor=mix(roughnessFactor,.96,sj);metalnessFactor*=1.-sj;
       trem(st);
       const vAlvo = st ? st.vac : 0; vac += Utils.clamp(vAlvo - vac, -dt / 1.5, dt / 1.5);
       mar += Utils.clamp((st && st.mar || 0) - mar, -dt / .7, dt / .9); const mr = mar * mar * (3 - 2 * mar), CM = st && st.lava ? COR_LAVA : COR_MAR;
-      { const m = Math.max(mar * (1 - mar), vac * (1 - vac)) * 4, k = m > .01 ? 1 + m * (.5 + .9 * Math.abs(Math.sin(t * 11))) : 1; ciano.color.setRGB(CI.r * k + (k - 1) * .25, CI.g * k, CI.b * k); } // a nave se adapta sozinha (HISTORIA.md): enquanto muda de forma, os filetes pulsam
-      const vs = vac * vac * (3 - 2 * vac), ar = 1 - vs, vr = Math.max(vs, mr * .72); // vr: quanto a asa varre (vácuo por inteiro; na água recolhe para cortar melhor)
+      { // a nave se adapta sozinha (HISTORIA.md): enquanto muda de forma os filetes pulsam em ciano; depois mostram o que ela sente no lugar (cores em adapta.js)
+        const A = Adapta.forma, m = Math.min(1, Math.max(mar * (1 - mar), vac * (1 - vac)) * 5), a = jogo ? A.k : 0; faseL += dt * (m > .05 ? 11 : A.ritmo * 4); ciano.color.copy(CI).lerp(corL.copy(A.luz), a / Math.max(a + m, 1e-3));
+        const o = Math.max(m * (.55 + .45 * Math.sin(faseL)), a * (.62 + .28 * Math.sin(faseL))); ciano.opacity = o; for (const l of filetes) l.visible = o > .02; }
+      const vs = vac * vac * (3 - 2 * vac), ar = 1 - vs, vr = Math.max(vs, mr * .72, jogo ? Adapta.forma.varre : 0); // vr: quanto a asa varre (vácuo por inteiro; na água recolhe para cortar melhor)
       const yaw = st ? st.yaw : 0, pit = st ? st.pitch : 0, inc = st ? st.bank : 0;
       armaK = Utils.clamp(armaK + (armaOn ? dt / .4 : -dt / .7), 0, 1); const ak = armaK * armaK * (3 - 2 * armaK), ab = Math.min(1, ak * 2.5);
       for (const c of canhoes) { c.can.visible = ak > .02; c.can.rotation.y = VARRE * vr; c.can.position.y = .02 - .14 * ak; c.can.scale.set(1, .3 + .7 * ak, .35 + .65 * ak); for (const p of c.portas) p.rotation.z = -p.l * 1.7 * ab; }
       for (const a of asas) {
         a.asa.rotation.y = -VARRE * vr; // no vácuo a asa varre para trás (no próprio plano, longe do casco); no ar ela abre
         const rol = Utils.clamp(-inc * 1.1 + yaw * .25 + jt.ail, -.6, .6) + Gestos.ail * a.s, prof = Utils.clamp(pit * .3, -.45, .45);
-        a.asa.rotation.z += (Utils.clamp((((st && st.g) || 1) - 1) * .028, 0, .13) * ar - a.asa.rotation.z) * Math.min(1, 5 * dt); a.asa.rotation.z += (Gestos.asa - (a.gz || 0)); a.gz = Gestos.asa; // a asa verga com a força da curva
+        a.asa.rotation.z += (Utils.clamp((((st && st.g) || 1) - 1) * .028, 0, .13) * ar + (jogo ? Adapta.forma.arco * ar : 0) - a.asa.rotation.z) * Math.min(1, 5 * dt); a.asa.rotation.z += (Gestos.asa - (a.gz || 0)); a.gz = Gestos.asa; // a asa verga com a força da curva
         a.aileron.rotation.x += ((rol + prof) * ar - a.aileron.rotation.x) * Math.min(1, 10 * dt); // superfícies só trabalham no ar
         a.flap.rotation.x += ((prof * .6 + (st && st.lento ? .35 : 0) + jt.flap) * ar - a.flap.rotation.x) * Math.min(1, 6 * dt);
       }

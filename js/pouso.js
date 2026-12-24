@@ -38,7 +38,7 @@ const Pouso = (() => {
   function solo(S) {
     const { dt, P } = S, cen = centro(S); if (!nOk) { n.copy(u); nOk = true; }
     const gas = S.boost || e.auto;
-    if (gas) { e.frear = false; if (S.speed < 78) S.speed += (e.agua ? 9.5 : P.nome === 'Terra' && Planetas.pavimento(u.x, u.y, u.z) ? 11.5 : 9.8) * dt; } else S.speed = Math.max(0, S.speed - (S.freio || e.frear ? (e.agua ? 13 : P.tipo === 'gelo' ? 9 : 20) : /* no asfalto corre mais; no gelo escorrega */ e.agua ? 2.5 + S.speed * .12 : 3.5) * dt);
+    if (gas) { e.frear = false; if (S.speed < 78) S.speed += (e.agua ? 9.5 : P.nome === 'Terra' && Planetas.pavimento(u.x, u.y, u.z) ? 11.5 : 9.8) * dt; } else S.speed = Math.max(0, S.speed - (S.freio || e.frear ? (e.agua ? 13 : P.tipo === 'gelo' ? 9 * Adapta.ganho('frio', .8) : 20) : /* no asfalto corre mais; no gelo escorrega */ e.agua ? 2.5 + S.speed * .12 : 3.5) * dt);
     if (S.speed < .12 && !gas) { S.speed = 0; e.frear = false; }
     // rumo: para onde o nariz aponta, no plano do chão
     f.copy(S.nose).addScaledVector(n, -S.nose.dot(n)).normalize(); lado.crossVectors(f, n);
