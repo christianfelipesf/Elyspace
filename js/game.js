@@ -925,7 +925,7 @@ const Jogo = (() => {
       const it = novoItem({ corpo: c, nome: c.nome, icone: '●', cor: css(c.atmoCor), cls: 'mundo', desc: c.especie || Armas.CLIMA[c.tipo] }); it.oculto = false;
       Oficina.marcar('semente'); if (quieto) return; const d = tmp.copy(pos).sub(c.mesh.position).length(); if (d < c.R + 260) { pos.copy(c.mesh.position).addScaledVector(tmp.multiplyScalar(1 / Math.max(d, 1)), c.R + 260); prev.copy(pos); } // quem estava no meio sai por cima
       if (Aneis.lista.some(a => a.p.distanceTo(c.mesh.position) < c.R * 1.6)) Aneis.reiniciar(pos, vel); // anel que ficaria dentro do mundo novo
-      elFlash.style.opacity = .3; Feedback.impacto(.35); vibra([40, 30, 120]); Boosts.mostrar('nasceu ' + c.nome + ' · ' + (c.especie || Armas.CLIMA[c.tipo])); guardarPartida();
+      elFlash.style.opacity = .3; Feedback.impacto(.35); vibra([40, 30, 120]); Boosts.mostrar('nasceu ' + c.nome + ' · ' + (c.especie || Armas.CLIMA[c.tipo]) + ' · anéis: ' + Aneis.NOMES[Aneis.perfilDe(c).t]); guardarPartida();
     },
     atingido(r) { if (r.tipo === 'terra') terra.morre = true; else if (r.corpo) r.corpo.morre = true; }, // a frente da supernova chegou lá
     boom(r, d) { const k = Utils.clamp(1.3 - d / (r.R * 16), .12, 1); elFlash.style.opacity = (r.modo ? .3 : .85) * k; Feedback.impacto(k * (r.modo ? .5 : 1)); vibra([90, 40, 160, 60, 220]); },
@@ -1507,7 +1507,7 @@ const Jogo = (() => {
     if (r && zonaOn) {
       if (r.rest !== null && r.rest <= 0) errou('O ANEL SE APAGOU · -2s', 2, r);
       else {
-        // cruzou o plano do anel pelo SEU movimento (o anel também pode estar se mexendo)
+        // cruzou o plano do anel pelo SEU movimento (o mundo do anel pode estar andando)
         const dN = tmp.copy(pos).sub(r.p).dot(r.d), dP = tmp2.copy(prev).sub(r.p).add(r.dp).dot(r.d);
         if ((dP < 0) !== (dN < 0)) {
           const f = dP / (dP - dN), dist = tmp.copy(prev).sub(tmp2.copy(r.p).sub(r.dp)).lerp(tmp3.copy(pos).sub(r.p), f).length(), raio = RR * Aneis.raioFator(r, nose) * (Boosts.tem('ima') ? 1.8 : 1);

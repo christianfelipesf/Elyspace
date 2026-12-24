@@ -109,14 +109,21 @@ O que há no espaço:
 
 A cor do anel indica a dificuldade. Cada mundo tem seu próprio jeito de pegar o anel.
 
-O Elytra é um jogo para relaxar: quase todos os mundos são **normais**, e só o Sol é difícil.
+O Elytra é um jogo para relaxar: os mundos conhecidos são **normais**, e só o Sol é difícil. **Nenhum anel se mexe.**
 
-| Cor | Dificuldade | Mundo | Mecânica |
+| Cor | Dificuldade | Mundo | Anéis |
 |---|---|---|---|
-| ciano | Normal | Terra, Lua, Mercúrio, Vênus, Urano | Anéis grandes e fixos, sem pegadinhas. A Lua tem baixa gravidade e anéis em ondas. |
-| ciano | Normal | Marte, Júpiter, Netuno | Anéis grandes que balançam bem de leve. |
-| ciano | Normal | Saturno | Anéis que giram devagar em círculos pequenos. |
-| amarelo | Difícil | **Sol** | Calor extremo (o relógio corre mais rápido), vento solar, anéis menores que piscam e somem em 22 s. Vale 3 pontos por anel. Dá para pousar na superfície, mas o calor faz o relógio correr mais rápido. |
+| ciano | Normal | Sistema Solar | Grandes e fixos, sem pegadinhas. A Lua tem baixa gravidade e anéis em ondas. |
+| amarelo | Difícil | **Sol** | Calor extremo (o relógio corre mais rápido), vento solar, anéis menores que piscam e somem em 22 s. 3 pontos por anel. |
+
+**Mundos invocados** (Semente): cada um sorteia a própria dificuldade, que não muda mais. Quanto mais difícil, menores e mais espaçados os anéis e mais fechadas as curvas.
+
+| Cor | Dificuldade | Pontos | Pegadinhas (sorteadas entre: inclinados, grande e pequeno, apagam se demorar, abrem e fecham) |
+|---|---|---|---|
+| ciano | Normal | 1 | nenhuma |
+| amarelo | Difícil | 3 | uma (nunca abre e fecha) |
+| laranja | Muito difícil | 4 | duas |
+| vermelho | Extremo | 6 | três |
 
 ## Pilotos IA
 
@@ -176,7 +183,7 @@ js/game.js            laço principal, física, HUD, controles
 
 ## Ajustes rápidos
 
-- Dificuldade e mecânica de cada mundo: objeto `PERF` em `js/rings.js` (`esc` tamanho, `vento`, `vida`, `mov`, `pulso`, `pisca`, `orbita`, `gira`).
+- Dificuldade e mecânica de cada mundo: objeto `PERF` em `js/rings.js` (`esc` tamanho, `incl`, `varia`, `pisca`, `vida`, `vento`); mundos invocados: `NIVEIS`, no mesmo arquivo.
 - Habilidade e ousadia dos bots: lista `DEF` em `js/bots.js`.
 - Tamanho e distância do Sol: `RSOL` e `DSOL` em `js/space.js`.
 - Brilho da noite: o termo `night` no shader de planetas em `js/planetas.js`.
