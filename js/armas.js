@@ -340,7 +340,7 @@ vec4 mv=modelViewMatrix*vec4(p,1.);gl_Position=projectionMatrix*mv;float z=s*len
       if (b.morre) { b.luzK = k; (b.luzS || (b.luzS = V())).copy(fonte).sub(b.pos).normalize(); }
       if (!U) continue;
       if (s && s.bin && fonte === s.bin.pos && b.pl) b.pl.solU.value.copy(fonte).sub(b.pos).normalize();
-      U.uLz.value = k * (b.morre && b.modo ? .25 + .75 * raio(b.e) : 1);
+      U.uLz.value = (b.pl && b.pl.escuro || 1) * k * (b.morre && b.modo ? .25 + .75 * raio(b.e) : 1);
       const cs = b.tipo === 'terra' ? Espaco.brilhoTerra : b.pl.casca; if (cs) { const I = cs.material.uniforms.uInt; if (b.uInt0 === undefined) b.uInt0 = I.value; I.value = b.uInt0 * (.06 + .94 * k); }
       if (algum || b.xOn) { let m = 0, mr = null; for (const r of regs) if (r !== b && r.brilho > .02) { const dd = b.pos.distanceTo(r.pos), I = clar(r, eDe(r, r.astro ? dd : 0)) * Math.min(1.6, Math.pow(r.R * (r.astro ? 430 : 14) / dd, 1.4)); if (I > m) { m = I; mr = r; } }
         b.xOn = m > .003; if (b.xOn) { U.uXd.value.copy(mr.pos).sub(b.pos).normalize(); corX.copy(mr.luzA ? mr.luzA.cor : Astros.lista[0].cor); U.uXc.value.set(corX.r, corX.g, corX.b).multiplyScalar(m); } else U.uXc.value.set(0, 0, 0); }

@@ -479,6 +479,15 @@ Navios, veleiros, pesqueiros e lanchas que desviam da terra; praias com palmeira
 ## Menu principal (js/menu.js)
 Versão nova: acrescente uma entrada no começo de `NOTAS`. Fotos do slider: `FOTOS`. A partida fica salva em `localStorage` (`elyPartida`) para o **Continuar**.
 
+## Maravilhas do espaço (js/maravilhas.js)
+
+- **Cemitério de Naves**: cascos ocos feitos de uma grade de chapas; a mesma grade serve para o desenho e para a colisão, então dá para voar por dentro e sair pelos rasgos. Caixa-preta no meio da nave maior (+20).
+- **Casulo**: esfera alienígena inacabada (raio 150 mil u) em volta de uma estrela; só os vãos entre as placas dão passagem.
+- **Voraz**: buraco negro que puxa o gás de uma estrela vizinha; a proteção fecha sozinha dentro do rio de fogo.
+- **Baleias do vazio**: bando translúcido perto das nebulosas (primeira visita: ~25 s; depois, a cada 3 a 6 min) e, muito raramente, no espaço vazio. Sem aviso na tela.
+- **Encontros na dobra**: nave gigante que cruza, pedido de socorro (sair da dobra e recolher a cápsula, +25) e anomalia que rompe a bolha e deixa uma fenda para atravessar (+15). Um a cada 50 a 110 s de dobra.
+- **Errante**: rios de luz e povoados na superfície (`uBr` no shader dos mundos).
+
 ## Espaço profundo (js/profundo.js)
 
 Objetos muito além dos sistemas (a 600 M – 2,6 G u), todos destinos da dobra (T cicla), alvos do portal e marcadores no radar:
