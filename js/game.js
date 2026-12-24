@@ -71,7 +71,7 @@ const Jogo = (() => {
     lookQ.multiply(qLv.setFromAxisAngle(Ya, ay)).multiply(qLv.setFromAxisAngle(Xa, ap)).normalize();
     if (curvaOn) { curvaDir.set(0, 0, -1).applyQuaternion(lookQ); curvaUp.set(0, 1, 0).applyQuaternion(lookQ); }
   }
-  const sujSt = {}, orbS = { pos, prev, q, lookQ, camQ, nose, qIni: new THREE.Quaternion(), vibra: x => vibra(x), corte() { bank = 0; fpInit = false; trilhaReset(); } };
+  const ventS = { pos, nose, cam, superf }, sujSt = {}, orbS = { pos, prev, q, lookQ, camQ, nose, qIni: new THREE.Quaternion(), vibra: x => vibra(x), corte() { bank = 0; fpInit = false; trilhaReset(); } };
   const giro = (ax, a) => { qd.setFromAxisAngle(ax, a); q.multiply(qd).normalize(); };
   // NIVELAR: rente a um corpo (planeta, lua, Miller, Mann) a nave guarda a inclinação que o piloto escolheu em relação ao CHÃO dele; perto de zero, voa reta.
   // Só levanta o bico o que o relevo à frente pede, e volta sozinha. (Antes o bico subia sem parar abaixo de 90 u, até ficar na vertical.)
@@ -1440,6 +1440,7 @@ const Jogo = (() => {
       let campo = false; for (const cp of Cosmos.campos) { cp.paraLocal(pos, rL); const rr = Math.hypot(rL.x, rL.z); if (rr > cp.r1 && rr < cp.r2 && Math.abs(rL.y) < cp.h) campo = true; }
       const sf = Sensacoes.atualizar({ dt, t: t * .001, P, pos, camPos: cam.position, radial, alt, rho, speed, vel, hiper, started: started && !Intro.ativa(), sunHeat, solPos: Espaco.solPos, superf, campo });
       if (!pousado) pos.addScaledVector(sf.empurra, dt); ctlK = sf.ctl;
+      ventS.dt = dt; ventS.P = P; ventS.vel = vel; ventS.speed = speed; ventS.alt = alt; ventS.clima = Clima.nivel(); ventS.ativo = started && !hiper && !cena && !Fundo.em && !Intro.ativa(); Ventania.atualizar(ventS); if (!pousado && Ventania.estado.puxa.lengthSq() > .01) pos.addScaledVector(Ventania.estado.puxa, dt); // poeira, lençóis de areia, rajadas e redemoinhos rente ao chão
     }
     Poeira.atualizar(dt, pos, started && livre && !hiper, Espaco.solPos); // poeira espacial: mostra que a nave anda mesmo em cruzeiro
     if (autoPilot && autoTravel) autoViagemT += dt;
@@ -1459,7 +1460,7 @@ const Jogo = (() => {
     elFogo.style.opacity = cfg.fp ? 0 : (Math.max(calor, sunHeat * .75) * (1 - .7 * protK)).toFixed(2); // em 1ª pessoa quem mostra o fogo é o vidro da cabine
     { // turbulência: ar denso e rápido, clima, rajadas, térmicas perto do chão, calor e vibração do motor; solavancos aleatórios
       const ar = Math.min(1, rho * 1.3) * Utils.clamp(speed / 110, .15, 1.3), cl = Clima.nivel();
-      let tg = ar * ((STORM[P.nome] !== undefined ? STORM[P.nome] : (P.rho0 > 0 ? .3 : 0)) * .9 + .1) + (cl.chuva + cl.neve) * .35 * ar + Aneis.ventoF * .45 * ar;
+      let tg = ar * ((STORM[P.nome] !== undefined ? STORM[P.nome] : (P.rho0 > 0 ? .3 : 0)) * .9 + .1) + (cl.chuva + cl.neve) * .35 * ar + Aneis.ventoF * .45 * ar + Ventania.estado.puxou * 1.3;
       if ((P === terra || P.mesh.userData && P.mesh.userData.rel) && alt < 160) tg += Utils.clamp(1 - alt / 160, 0, 1) * .22 * Math.min(1, speed / 60);
       tg = tg * Sensacoes.fx.turb + Sensacoes.fx.turbAdd; tg += calor * .65 + sunHeat * .5 + perigoK * .45 * (1 - .6 * protK) + (boost ? .08 : 0); if (hiper) tg = .1; if (Pouso.solo) tg = Math.min(.18, speed * .003);
       turb += (Utils.clamp(tg, 0, 1) - turb) * Math.min(1, 2.2 * dt);
@@ -1483,7 +1484,7 @@ const Jogo = (() => {
       }
       rV.set(1, 0, 0).applyQuaternion(q);
       audSt.agua = !!Fundo.em && !Fundo.tunel; audSt.fp = cfg.fp; audSt.rho = rho; audSt.speed = speed; audSt.boost = boost; audSt.hiper = hiper; audSt.calor = calor; audSt.sunHeat = sunHeat; audSt.turb = turb; audSt.alNivel = alNivel; audSt.alRad = alRad;
-      audSt.ctlYaw = ctlYaw; audSt.ctlPitch = ctlPitch; audSt.g = gCarga; audSt.chuva = cl.chuva; audSt.vento = Aneis.ventoF; audSt.ventoLado = vtmp.dot(rV) > 0 ? Aneis.ventoF : -Aneis.ventoF;
+      audSt.ctlYaw = ctlYaw; audSt.ctlPitch = ctlPitch; audSt.g = gCarga; audSt.chuva = cl.chuva; audSt.vento = Math.max(Aneis.ventoF, Ventania.estado.som * .7); audSt.ventoLado = vtmp.dot(rV) > 0 ? Aneis.ventoF : -Aneis.ventoF;
       audSt.frio = Math.max(cl.neve, Sensacoes.fx.frio, Sensacoes.fx.gelo, (P.tipo === 'gelo' || P.nome === 'Urano' || P.nome === 'Netuno') && rho > .05 ? .7 : 0); audSt.chuva = Math.max(audSt.chuva, Sensacoes.fx.chuva);
       audSt.corpo = P; audSt.altR = alt / Math.max(1, P.R); audSt.timer = timer;
       audSt.solo = !pousado && alt < 140 && alt < P.R * 2.5 && speed * nose.dot(radial) < -10;
@@ -1542,7 +1543,7 @@ const Jogo = (() => {
       if (cena && cena.abriu) { const C = cena, G = C.fase === 0 ? C.portalP : C.saida; corPt.set(C.cores[C.fase === 2 ? 1 : 0]); heroiSt.corP = corPt; if (C.fase === 1) upPt.copy(C.dir2).negate(); else upPt.copy(pos).sub(G).normalize(); heroiSt.upP = upPt; heroiSt.kP = C.fase === 1 ? 2.4 : 2.6 * Utils.clamp(1 - pos.distanceTo(G) / 420, 0, 1); } // a luz do portal pinta a nave
       heroiSt.dentro = cfg.fp ? trocaT < TROCA * .25 : trocaT > TROCA * .75; Terreno.eu.visible = !cfg.fp || trocaT > TROCA * .15;
       Heroi.atualizar(cfg.fp && trocaT <= 0 ? poseCab : Terreno.eu, hiper ? .12 : Pouso.parada || Orbita.presa ? .03 : boost || Pouso.e.auto ? 1.3 : .3 + Utils.clamp(speed / 160, 0, .45), t * .001, Terreno.eu.quaternion, true, Math.max(calor, Sensacoes.fx.calorCasco), heroiSt);
-      if (started && !cena) { const cl = Clima.nivel(); sujSt.P = P; sujSt.rho = rho; sujSt.alt = alt; sujSt.speed = Pouso.parada ? 0 : speed; sujSt.calor = calor; sujSt.chuva = Math.max(cl.chuva, Sensacoes.fx.chuva); sujSt.mar = !!Fundo.em; sujSt.hiper = hiper; Casco.sujar(dt, sujSt); if (Orbita.presa) Casco.consertar(dt, t * .001); else Casco.apagar(); }
+      if (started && !cena) { const cl = Clima.nivel(); sujSt.P = P; sujSt.rho = rho; sujSt.alt = alt; sujSt.speed = Pouso.parada ? 0 : speed; sujSt.calor = calor; sujSt.chuva = Math.max(cl.chuva, Sensacoes.fx.chuva); sujSt.mar = !!Fundo.em; sujSt.hiper = hiper; { const v = Ventania.estado; sujSt.po = v.po + (v.puxou > 0 && !Ventania.tor.molhado ? v.puxou * 9 : 0); sujSt.poC = v.puxou > .1 ? Ventania.tor.c : v.cor; } Casco.sujar(dt, sujSt); if (Orbita.presa) Casco.consertar(dt, t * .001); else Casco.apagar(); }
       if (oculta) { Heroi.ocultar(); Terreno.eu.visible = false; } // depois de Heroi.atualizar, que sempre religa a nave
     }
     Detalhes.atualizar(dt, { pos, P, centro: P.mesh.position, superf, alt, solPos: Espaco.solPos, nose, ativo: started && !hiper && !Intro.ativa(), gravar: started && !hiper && !Intro.ativa(), mostrar: started && !hiper && alt < P.R * 1.5 && !Intro.ativa() });
@@ -1697,7 +1698,8 @@ const Jogo = (() => {
     }
     Faiscas.atualizar(dt);
     let mV = null; for (const c of corpos) if (c !== terra && c.ativo !== false && !c.morre && c.mesh.userData && c.mesh.userData.rel && cam.position.distanceTo(c.mesh.position) - c.R < 3000) mV = c; // outro mundo por perto: as plantas são dele
-    if (Cena.ultra) { const cT = cenTerra(); Vento.atualizar(pausadoMenu ? 0 : dt, Clima.nivel().chuva, tmpP.copy(pos).sub(cT), .35 + Math.min(1, speed / 120) * .8); Grama.atualizar(cam.position, mV ? mV.mesh.position : cT, mV ? mV.R : terra.R, mV); Vida.atualizar(pausadoMenu ? 0 : dt, cam.position, cT, terra.R, pos, Planetas.uSol.value); }
+    { const cT = cenTerra(); Vento.atualizar(pausadoMenu ? 0 : dt, Clima.nivel().chuva, tmpP.copy(pos).sub(cT), .35 + Math.min(1, speed / 120) * .8); } // o mesmo vento move grama, árvores, nuvens e poeira
+    if (Cena.ultra) { const cT = cenTerra(); Grama.atualizar(cam.position, mV ? mV.mesh.position : cT, mV ? mV.R : terra.R, mV); Vida.atualizar(pausadoMenu ? 0 : dt, cam.position, cT, terra.R, pos, Planetas.uSol.value); }
     Mar.atualizar(pausadoMenu ? 0 : dt, t * .001, cam.position, cenTerra(), Planetas.uSol.value);
     Fundo.atualizar(pausadoMenu ? 0 : dt, t * .001, cam, pos, Astros.atual.pos, corpos); if (Fundo.sub) Clima.esconder();
     Paisagem.atualizar(cam.position, mV ? mV.mesh.position : cenTerra(), mV ? mV.R : terra.R, mV); // árvores e rochas perto da câmera
