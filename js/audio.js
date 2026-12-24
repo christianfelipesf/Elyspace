@@ -77,6 +77,7 @@ const AudioFX = (() => {
   }
 
   // ---------- primitivas de evento (agendadas no relógio do áudio) ----------
+  const viz = [], posta = (q, v, tc) => q.setTargetAtTime(v, ctx.currentTime, tc); let sirV = null; // vozes das naves vizinhas e a sirene
   function pip(dest, t, f0, f1, dur, vol, tipo = 'sine', att = .008) {
     const o = ctx.createOscillator(), g = ctx.createGain(); o.type = tipo;
     o.frequency.setValueAtTime(f0, t); if (f1 !== f0) o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur);
@@ -514,6 +515,14 @@ const AudioFX = (() => {
     armaTiro(modo, tv) { if (!pronta()) return; const t = ctx.currentTime + .01; for (const b of [busExt, busCab]) { if (modo) { sopro(b, t, B.rosa, .5, 900, 180, 1.2, .3, 'bandpass', .01); pip(b, t, 160, 60, .4, .2, 'sine', .01); }
       else { pip(b, t, 90, 620, tv, .1, 'sawtooth', tv * .7); pip(b, t + tv, 210, 190, 2.8, .13, 'sawtooth', .03); pip(b, t + tv, 63, 48, 2.8, .3, 'sine', .03); sopro(b, t + tv, B.branco, 2.8, 2600, 3800, 3, .1, 'bandpass', .05); } } },
     sirene() { if (!pronta()) return; const t = ctx.currentTime + .01, b = fp ? busCab : busExt; for (let i = 0; i < 4; i++) { pip(b, t + i * .5, 620, 880, .25, .06, 'triangle', .03); pip(b, t + i * .5 + .25, 880, 620, .25, .06, 'triangle', .03); } },
+    passou(k, p) { if (!pronta()) return; const t = ctx.currentTime + .003, v = clamp(k, .05, 1); sopro(busExt, t, B.rosa, .9, 1900, 260, .9, .5 * v, 'bandpass', .05, p); sopro(busExt, t, B.marrom, 1.3, 420, 70, .5, .55 * v, 'lowpass', .06); pip(busCab, t, 74, 36, .5, .12 * v, 'sine', .03); },
+    // motor contínuo das naves vizinhas: uma voz por nave, criada na primeira vez e solta depois de 5 s sem uso
+    trafego(i, v, f = 100, jato = 1, dop = 1, p = 0) { let z = viz[i]; if (!pronta()) return; const t = ctx.currentTime;
+      if (!(v > .002)) { if (z) { z.g.gain.setTargetAtTime(0, t, .12); if (!z.fim) z.fim = t + 5; else if (t > z.fim) { for (const o of z.f) o.stop(); z.p.disconnect(); viz[i] = null; } } return; }
+      if (!z) { const g = G(0), pp = pan(0), lp = bq('lowpass', 900, .7), gr = G(0), bp = bq('bandpass', 500, .8), a = ctx.createOscillator(), b = ctx.createOscillator(), r = ctx.createBufferSource(); a.type = 'sawtooth'; b.type = 'triangle'; r.buffer = B.rosa; r.loop = true; const ga = G(.22), gb = G(.3); ligar(a, ga, lp); ligar(b, gb, lp); ligar(r, bp, gr, g); ligar(lp, g, pp, busExt); for (const o of [a, b, r]) o.start(t); z = viz[i] = { g, p: pp, lp, gr, bp, a, b, ga, f: [a, b, r] }; }
+      z.fim = 0; posta(z.g.gain, .85 * v, .08); posta(z.p.pan, p * .85, .08); posta(z.a.frequency, f * dop, .06); posta(z.b.frequency, f * dop * (jato < .5 ? 1.5 : .5), .06); posta(z.ga.gain, jato < .5 ? .06 : .22, .1); posta(z.gr.gain, jato * .9, .1); posta(z.bp.frequency, (380 + f * 4) * dop, .08); posta(z.lp.frequency, 500 + 1600 * v, .1); },
+    sirenes(v, p = 0) { if (!pronta()) return; const t = ctx.currentTime; let z = sirV; if (!(v > .002)) { if (z) { z.g.gain.setTargetAtTime(0, t, .15); if (!z.fim) z.fim = t + 4; else if (t > z.fim) { z.o.stop(); z.m.stop(); z.p.disconnect(); sirV = null; } } return; }
+      if (!z) { const o = ctx.createOscillator(), m = ctx.createOscillator(), gm = G(210), g = G(0), pp = pan(0), lp = bq('lowpass', 1900, .6); o.type = 'triangle'; o.frequency.value = 820; m.type = 'sine'; m.frequency.value = .62; ligar(m, gm); gm.connect(o.frequency); ligar(o, lp, g, pp, busExt); o.start(t); m.start(t); z = sirV = { o, m, g, p: pp }; } z.fim = 0; posta(z.g.gain, .3 * v, .12); posta(z.p.pan, p * .85, .1); },
     laser(v) { if (!pronta()) return; const t = ctx.currentTime + .003, f0 = 1500 + Math.random() * 900; pip(fp ? busCab : busExt, t, f0, 260, .13, .16 * v, 'sawtooth', .002); },
     armaBip(k) { if (!pronta()) return; const t = ctx.currentTime + .005; pip(fp ? busCab : busExt, t, 700 + 900 * k, 700 + 900 * k, .06, .09, 'sine', .004); },
     armaExplosao(v) { if (!pronta()) return; const t = ctx.currentTime + .01; for (const b of [busExt, busCab]) { const k = v * (b === busCab ? .6 : 1); pip(b, t, 70, 18, 4.5, .6 * k, 'sine', .005); sopro(b, t, B.branco, .12, 3000, 500, .5, .6 * k, 'highpass', .002); sopro(b, t + .02, B.marrom, 7, 700, 40, .4, 1.1 * k, 'lowpass', .03); sopro(b, t + 1.2, B.marrom, 8, 300, 35, .4, .6 * k, 'lowpass', .6); sopro(b, t + .3, B.rosa, 3, 1200, 160, .8, .25 * k, 'bandpass', .2); } },

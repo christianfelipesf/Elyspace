@@ -386,6 +386,8 @@ Ninguém existe por causa do jogador. Cada mundo tem portos, e cargueiros e ôni
 - **Rodovia**: anel de balizas com quatro faixas acima da Lua, de Júpiter, Urano, Netuno, Plutão e dos mundos de outras estrelas. Passa por cima da base da missão.
 - **Corridas e brigas** têm lugar fixo no mundo. A patrulha persegue o contrabandista e só vem até o jogador se ele bater ou destruir um mundo. Ninguém machuca a nave.
 - **Quem passa a missão** chega voando e para ao lado da nave na base (`visitar`, `retrato`; nomes e falas em `DONOS`, `js/missoes.js`).
+- **Passagem** (`js/passagem.js`): as naves mais próximas têm motor contínuo com efeito Doppler; no ponto mais perto vêm vento, tremida e vibração (no celular e no controle). Viatura em ação tem sirene.
+- **Seta**: durante a coleta aponta o próximo anel; para a base ou outro mundo escondido pela curvatura, aponta o horizonte (`horizonte`), nunca o chão.
 - **Ajuda da primeira missão**: `licao` em `js/missoes.js`; cada lição some quando a pessoa faz, e não volta depois da primeira entrega.
 
 ## Radar do espaço e mira assistida
