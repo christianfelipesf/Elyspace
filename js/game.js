@@ -579,6 +579,7 @@ const Jogo = (() => {
     for (const o of Profundo.objetos) if (o.tipo === 'mundoBN') { const d = cam.position.distanceTo(o.pos); if (d < o.R + 260 && !cfg.fp) { dC.copy(cam.position).sub(o.pos).multiplyScalar(1 / (d || 1)); const m = superf(o, dC) + 20; if (d < m) cam.position.copy(o.pos).addScaledVector(dC, m); } }
     Feedback.aplicar(dt, cam, cfg.fp); // tremida de câmera + vinheta de alerta
   }
+  let mvR = { mul: 1 }; const mvS = { pos, prev, nose, q, bonus, vibra: ms => vibra(ms), tremer: k => Feedback.impacto(Math.min(1, k)), flash: k => { elFlash.style.opacity = k; } }; // cemitério de naves, casulo, baleias, encontros na dobra: maravilhas.js
   function bonus(txt, n) {
     count += n; if (count > best) { best = count; Detalhes.recorde(); $('rec').textContent = best; try { localStorage.setItem('elytraBest', best); } catch (_) {} }
     $('n').textContent = count; Boosts.mostrar(txt); AudioFX.nivel();
@@ -676,13 +677,14 @@ const Jogo = (() => {
   }
   // ---- MIRA ASSISTIDA: o nariz chegou perto de um mundo? a nave "agarra" a mira (travadinha curta) e segue
   // puxando de leve para ele, para não passar batido. Virar com vontade solta a trava.
+  let miraveis = null; // corpos + lugares pequenos do espaço (maravilhas.js)
   const mDir = V(), qM = new THREE.Quaternion();
   function mirarAssistido(dt, P, alt, livre) {
     miraT = Math.max(0, miraT - dt); miraLivre = Math.max(0, miraLivre - dt);
     if (cena) return; // a cena do portal pilota a nave
     if (!started || autoPilot || olharLivre || curvaOn || !(livre || hiper) || Intro.ativa()) { miraC = null; return; }
     let melhor = null, melhorK = 1, melhorA = 0;
-    for (const c of corpos) {
+    for (const c of miraveis || (miraveis = { l: ['Cemitério de Naves', 'Casulo', 'Voraz'].map(n => alvosPortal.find(o => o.nome === n)), *[Symbol.iterator]() { yield* corpos; yield* this.l; } })) {
       if (c.ativo === false) continue; // planeta de outro sistema: não se mira nem se viaja até ele
       mDir.copy(c.mesh.position).sub(pos); const d = mDir.length();
       if (d - c.R < c.R * 2.5 || d < 1) continue; // o mundo em que você está não conta
@@ -1281,6 +1283,7 @@ const Jogo = (() => {
     if (!hiper && boost && livre && boostSeg >= Config.warpCarga && Bolha.pronta) { /* só fecha a bolha com os 4 emissores no lugar */ hiper = true; speed = Math.max(speed, 400); AudioFX.warpIn(); vibra([70, 50, 160]); elFlash.style.opacity = .6; Boosts.mostrar('bolha de dobra formada'); }
     const cancelarDobra = autoCancelWarp || !!freio;
     Profundo.atualizar(dt, t, pos, 1 - esp.dia);
+    { const s = mvS; s.dt = dt; s.ts = t * .001; s.vis = 1 - esp.dia; s.speed = speed; s.hiper = hiper; s.livre = livre; s.cena = !!cena; s.started = started && !Intro.ativa(); mvR = Maravilhas.atualizar(s); speed *= mvR.mul; if (mvR.seg && !hiper) boostSeg = 0; }
     for (const o of Profundo.objetos) if (o.tipo === 'mundoBN' && !cena) { // Miller e Mann têm superfície: dá para voar rente a eles, mas não atravessar
       dC.copy(pos).sub(o.pos); const d = dC.length(), lim = superf(o, dC.multiplyScalar(1 / (d || 1))) + 60;
       if (d < lim) {
@@ -1342,10 +1345,10 @@ const Jogo = (() => {
         const v0 = speed; speed = Math.min(speed * Math.exp((speed < C ? 2.4 : 3) * dt), vLim);
         if (v0 < C && speed >= C) { elFlash.style.opacity = .45; vibra(40); Boosts.mostrar('acima da luz · a bolha segura a nave'); }
       } else speed = Math.min(speed * Math.exp(-5 * dt), vLim);
-      pos.addScaledVector(nose, speed * dt);
+      pos.addScaledVector(nose, speed * dt); Maravilhas.ancorar(pos);
       const pocoP = escudo ? null : Profundo.poco(pos); // buraco negro / pulsar: a bolha não resiste ao poço
-      if (alt < (escudo ? 500 : Math.max(500, Math.min(P.R * .2, 1500))) || keys.KeyX || Controle.freio || (!boost && speed < 400) || pocoP) { // chegou perto de um mundo (ou X): sai da hipervelocidade
-        if (pocoP) Boosts.mostrar('poço gravitacional de ' + pocoP.nome + ' · bolha desfeita'); else if (alt < (escudo ? 500 : Math.max(500, Math.min(P.R * .2, 1500))) && P.nome) Boosts.mostrar('poço gravitacional de ' + P.nome + ' · bolha desfeita');
+      if (alt < (escudo ? 500 : Math.max(500, Math.min(P.R * .2, 1500))) || keys.KeyX || Controle.freio || (!boost && speed < 400) || pocoP || mvR.rompe) { // chegou perto de um mundo (ou X): sai da hipervelocidade
+        if (pocoP) Boosts.mostrar((pocoP.campo || 'poço gravitacional de ' + pocoP.nome) + ' · bolha desfeita'); else if (alt < (escudo ? 500 : Math.max(500, Math.min(P.R * .2, 1500))) && P.nome) Boosts.mostrar('poço gravitacional de ' + P.nome + ' · bolha desfeita');
         hiper = false; speed = Math.min(speed, 220); AudioFX.warpOut(); elFlash.style.opacity = boost ? .6 : .35; Bolha.estourar(nose, pos); // ao estourar, a bolha solta à frente a luz que acumulou
         if (P !== terra && alt < P.R * 2 && !visitados.has(P.nome) && P.nome) { visitados.add(P.nome); bonus(P.nome + ' · +' + (P.sol ? 10 : 5), P.sol ? 10 : 5); timer = Math.min(40, timer + 8); }
         vel.copy(nose).multiplyScalar(speed); Aneis.reiniciar(pos, vel); Pprev = null;

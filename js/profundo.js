@@ -266,6 +266,7 @@ float jan=step(.72,h(i))*pn*step(.55,f.y)*(.6+.4*sin(uT*.7+h(i)*30.));vec3 c=m+v
   function limite(p, nose) {
     let m = Infinity;
     for (const o of buracos) { _a.copy(o.pos).sub(p); const d = _a.length(); if (d > o.Rh * 60) continue; const k = _a.dot(nose) / d; if (k > .05) m = Math.min(m, Math.max(240, (d - o.Rh * 1.05) * 2.5 / k)); }
+    for (const o of objs) if (o.freia) { _a.copy(o.pos).sub(p); const d = _a.length(), k = _a.dot(nose) / d; if (k > .5 && d > o.freia && d * Math.sqrt(Math.max(0, 1 - k * k)) < Math.max(o.chegada * 1.5, d * .012)) m = Math.min(m, Math.max(240, (d - o.freia) * 2.5)); } // lugar pequeno: só freia quem vai para ele (quem passa ao lado segue)
     return m;
   }
   // zonas de perigo (para o escudo de dobra): buraco negro, feixe do pulsar e jatos do quasar; k de 0 (longe) a 1 (no centro)
@@ -275,10 +276,10 @@ float jan=step(.72,h(i))*pn*step(.55,f.y)*(.6+.4*sin(uT*.7+h(i)*30.));vec3 c=m+v
     for (const o of buracos) { const k = 1 - (o.pos.distanceTo(p) - o.Rh) / (o.Rh * 13); if (k > _per.k) { _per.k = Math.min(1, k); _per.nome = o.nome; _per.pos = o.pos; } }
     for (const o of objs) {
       const d = o.pos.distanceTo(p); let k = 0;
-      if (o.tipo === 'pulsar') k = 1 - d / (o.LB * 1.2); else if (o.tipo === 'quasar') k = 1 - d / (o.R * 40);
+      if (o.tipo === 'pulsar') k = 1 - d / (o.LB * 1.2); else if (o.tipo === 'quasar') k = 1 - d / (o.R * 40); else if (o.quente) k = o.quente(p);
       if (k > _per.k) { _per.k = Math.min(1, k); _per.nome = o.nome; _per.pos = o.pos; }
     }
     return _per;
   }
-  return { abrir, fechar, buracos, perigo, limite, objetos: objs, porNome: nome2, atualizar, forca, poco, engolido, tempoK, estado, L };
+  return { fab: { novo, sprite, texBrilho, polar, reg, buracoNegro, rng }, abrir, fechar, buracos, perigo, limite, objetos: objs, porNome: nome2, atualizar, forca, poco, engolido, tempoK, estado, L };
 })();

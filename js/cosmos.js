@@ -316,7 +316,7 @@ const Cosmos = (() => {
     const pos = new THREE.Vector3(Math.cos(.35) * 2.8e8, 6e6, Math.sin(.35) * 2.8e8), tam = 6500, atmo = 0x8fb4d9;
     const { mesh, farol, casca, fis, surf, solU } = novoPlaneta('gelo', tam, 4242, false, atmo, '');
     const pl = { mesh, farol, casca, surf, atmoR: fis.atmoR, atmoCor: atmo, gravR: fis.atmoR * 1.3, orbR: 0, ang: 0, vel: 0, tamanho: tam, tipo: 'gelo', nome: 'Errante', sistema: 'Errante', yOff: 0, luas: [] };
-    Object.assign(pl, fis, { R: tam, solU, v: new THREE.Vector3(), _p0: new THREE.Vector3() });
+    Object.assign(pl, fis, { R: tam, solU, v: new THREE.Vector3(), _p0: new THREE.Vector3(), escuro: .06, especie: 'mundo sem estrela · a vida brilha no escuro' }); mesh.material[0].uniforms.uLz.value = .06; mesh.material[0].uniforms.uBr.value = 1;
     sistemas.push({ nome: 'Errante', pos, estrela: null, glow: null, rEst: 0, planetas: [pl], descoberto: false, rotulo: true, raioFix: 4e7, entrada: tam * 9 });
   }
 

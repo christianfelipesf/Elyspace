@@ -19,6 +19,7 @@ const Astros = (() => {
     if (o.tipo === 'buraco') por(o.nome, o.pos, o.Rh * 40, o.Rh * 8, C(1, .66, .36), .3); // a luz vem do disco; o centro continua preto
     if (o.tipo === 'quasar') { por(o.nome, o.pos, o.R * 60, o.R * 3, C(.86, .93, 1), 1); hdr(o.nucleo.material, 2.2); hdr(o.disco.material, 1.8); }
     if (o.tipo === 'pulsar') { por(o.nome, o.pos, o.R * .3, o.R * .01, C(.7, .86, 1), .8, () => o.nucleo.material.opacity); hdr(o.nucleo.material, 2.2); }
+    if (o.corLuz) por(o.nome, o.pos, o.luzRef, o.luzRaio, C(...o.corLuz), 1);
     if (o.tipo === 'planetaria') por(o.nome, o.pos, o.R * .4, o.R * .008, C(.85, .93, 1), .7);
   }
   let atual = lista[0];
