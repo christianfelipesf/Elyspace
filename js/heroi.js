@@ -365,8 +365,8 @@ roughnessFactor=mix(roughnessFactor,.96,sj);metalnessFactor*=1.-sj;
         const m = motores[i], jj = 1 + .1 * Math.sin(t * 38 + i * 2) + .05 * Math.sin(t * 71), on = emp > .04, ik = Math.min(1.4, emp * 1.5);
         m.f.visible = on;
         // tubeira vetorial: aponta contra o comando (até ~9°)
-        m.carda.rotation.x += (Utils.clamp(-pit * .1, -.16, .16) - m.carda.rotation.x) * Math.min(1, 8 * dt);
-        m.carda.rotation.y += (Utils.clamp(yaw * .1, -.16, .16) - m.carda.rotation.y) * Math.min(1, 8 * dt);
+        m.carda.rotation.x += (Utils.clamp(-pit * .1 + (jogo ? Adapta.forma.bicoX : 0), -.24, .24) - m.carda.rotation.x) * Math.min(1, 8 * dt);
+        m.carda.rotation.y += (Utils.clamp(yaw * .1 + (jogo ? Adapta.forma.bicoY : 0), -.24, .24) - m.carda.rotation.y) * Math.min(1, 8 * dt);
         // no VÁCUO o jato se abre (sem ar em volta para apertá-lo), fica mais curto e azul-violeta, sem fogo laranja
         const lx = 1 + .7 * vs + .55 * mr, lz = (1 - .3 * vs) * (1 - .42 * mr) * (1 + Gestos.dif * (i ? -1 : 1)); // na curva, o motor de fora empurra mais
         m.nuc.scale.set(.1 * lx, .1 * lx, (.35 + 1.5 * emp) * jj * lz); m.fora.scale.set(.17 * lx, .17 * lx, (.7 + 2.4 * emp) * jj * lz); m.halo.scale.set(.27 * lx * 1.2, .27 * lx * 1.2, (.9 + 3.2 * emp) * jj * lz);
@@ -384,7 +384,9 @@ roughnessFactor=mix(roughnessFactor,.96,sj);metalnessFactor*=1.-sj;
       // navegação: fixas · estroboscópio: dois clarões de 60 ms a cada 1,2 s · farol: um pulso vermelho por segundo
       const ct = t % 1.2, flash = jt.pisca > 0 ? t % .3 < .11 : !jt.dorme && (ct < .06 || (ct > .16 && ct < .22)), bt = t % (jt.dorme ? 2.6 : Gestos.pressa ? .5 : 1), // parada há um tempo: o estroboscópio apaga e o farol pulsa devagar
         bk = bt < .12 ? 1 : Math.max(0, 1 - (bt - .12) * 6);
+      const some = jogo && Adapta.forma.apaga > .5; // escondida: a nave apaga as próprias luzes
       for (const l of luzes) {
+        if (some) { l.m.visible = false; if (l.h) l.h.visible = false; continue; } if (l.tipo !== 'strobe') { l.m.visible = true; if (l.h) l.h.visible = true; }
         if (l.tipo === 'strobe') { l.m.visible = flash; l.h.visible = flash; l.h.scale.setScalar(.9); }
         else if (l.tipo === 'beacon') { l.h.material.opacity = bk; l.h.scale.setScalar(.22 + .3 * bk); l.m.material.color.setRGB(.35 + .65 * bk, .07 + .12 * bk, .05); }
         else if (l.h) { l.s0 = l.s0 || l.h.scale.x; l.h.scale.setScalar(l.s0 * Gestos.luz); }

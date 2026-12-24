@@ -1206,7 +1206,7 @@ const Jogo = (() => {
     if (P === vazio) { vazio.mesh.position.set(pos.x, pos.y - 1e8, pos.z); pa = pd = 1e8; }
     alt = Math.max(0, pa);
     sunHeat = P.sol ? Utils.clamp(1 - alt / 6000, 0, 1) : 0; // quanto mais perto do Sol, mais o relógio e a nave sofrem
-    { const pg = Profundo.perigo(pos); perigoK = Math.max(sunHeat, pg.k); perigoNome = sunHeat >= pg.k ? 'Sol' : pg.nome; perigoPos = sunHeat >= pg.k ? P.mesh.position : pg.pos; } // zona de perigo: a dobra vira ESCUDO (cor âmbar)
+    { const pg = Profundo.perigo(pos); miS.bn = pg.bn; perigoK = Math.max(sunHeat, pg.k); perigoNome = sunHeat >= pg.k ? 'Sol' : pg.nome; perigoPos = sunHeat >= pg.k ? P.mesh.position : pg.pos; } // zona de perigo: a dobra vira ESCUDO (cor âmbar)
     { // SENSOR DE PERIGO: onda de choque a caminho (de estrela, de planeta ou tempestade solar). A proteção fecha sozinha em volta da nave, voando ou pousada, e fica até o pior passar
       const antes = ondaP, tOnda = started && !cena && Armas.regs.length ? Armas.chegada(pos) : Infinity, tempestade = started && !cena && info.rho < .01 && Fenomenos.estado.storm > .1; ondaP = tOnda < 7 ? 10 : Math.max(0, ondaP - dt, tempestade ? 2 : 0);
       if (tOnda < 7 && dt > 0 && (ondaBip -= dt) <= 0) { const k = 1 - tOnda / 7; ondaBip = .75 - .63 * k; AudioFX.armaBip(k); vibra(12 + 25 * k); } // bipes cada vez mais rápidos até ela bater
@@ -1288,7 +1288,7 @@ const Jogo = (() => {
     }
     espDia = esp.dia;
     boostSeg = (boost && livre && !hiper && !(curvaOn && curvaAng > .2) && (!autoPilot || autoTravel)) ? Manhas.carga(boostSeg, dt) : Manhas.larga(boostSeg); // a dobra só carrega depois que a curva alinha
-    if (!hiper && boost && livre && boostSeg >= Config.warpCarga && Bolha.pronta) { /* só fecha a bolha com os 4 emissores no lugar */ hiper = true; speed = Math.max(speed, 400); AudioFX.warpIn(); vibra([70, 50, 160]); elFlash.style.opacity = .6; Boosts.mostrar('bolha de dobra formada'); }
+    if (!hiper && boost && livre && boostSeg >= Adapta.carga && Bolha.pronta) { /* só fecha a bolha com os 4 emissores no lugar */ hiper = true; speed = Math.max(speed, 400); AudioFX.warpIn(); vibra([70, 50, 160]); elFlash.style.opacity = .6; Boosts.mostrar('bolha de dobra formada'); }
     const cancelarDobra = autoCancelWarp || !!freio;
     Profundo.atualizar(dt, t, pos, 1 - esp.dia);
     { const s = mvS; s.dt = dt; s.ts = t * .001; s.vis = 1 - esp.dia; s.speed = speed; s.hiper = hiper; s.livre = livre; s.cena = !!cena; s.started = started && !Intro.ativa(); mvR = Maravilhas.atualizar(s); speed *= mvR.mul; if (mvR.seg && !hiper) boostSeg = 0; }
@@ -1325,7 +1325,7 @@ const Jogo = (() => {
       if (timer < 8 && timer > 0) { tickT -= dt; if (tickT <= 0) { tickT = timer < 4 ? .4 : .8; AudioFX.tick(); Feedback.tique(timer < 4); } }
       if (timer <= 0) fimP = fimP || '-';
     }
-    { const fc = !hiper && boost && livre ? Math.min(1, boostSeg / Config.warpCarga) : -1; AudioFX.carga(fc);
+    { const fc = !hiper && boost && livre ? Math.min(1, boostSeg / Adapta.carga) : -1; AudioFX.carga(fc);
       // indicador visual da dobra (para quem joga sem som): carga com o motivo, e em dobra a velocidade + túnel nas bordas
       if (hiper) {
         const C = Config.cLuz, b = speed / C, preso = boost && vLimAtual < C * .3 && speed >= vLimAtual * .97;
@@ -1445,7 +1445,7 @@ const Jogo = (() => {
     { // sensação de cada mundo: vento lateral, peso, névoa, partículas, relâmpagos, sombra dos anéis, calor do Sol
       let campo = false; for (const cp of Cosmos.campos) { cp.paraLocal(pos, rL); const rr = Math.hypot(rL.x, rL.z); if (rr > cp.r1 && rr < cp.r2 && Math.abs(rL.y) < cp.h) campo = true; }
       const sf = Sensacoes.atualizar({ dt, t: t * .001, P, pos, camPos: cam.position, radial, alt, rho, speed, vel, hiper, started: started && !Intro.ativa(), sunHeat, solPos: Espaco.solPos, superf, campo });
-      if (!pousado) pos.addScaledVector(sf.empurra, dt * Adapta.ganho('vento', -.4)); ctlK = sf.ctl * (Fundo.em && !Fundo.tunel ? Mergulho.leme : 1);
+      if (!pousado) pos.addScaledVector(sf.empurra, dt * Adapta.ganho('vento', -.4)); ctlK = sf.ctl * Adapta.leme * (Fundo.em && !Fundo.tunel ? Mergulho.leme : 1);
       ventS.dt = dt; ventS.P = P; ventS.vel = vel; ventS.speed = speed; ventS.alt = alt; ventS.clima = Clima.nivel(); ventS.ativo = started && !hiper && !cena && !Fundo.em && !Intro.ativa(); Ventania.atualizar(ventS); if (!pousado && Ventania.estado.puxa.lengthSq() > .01) pos.addScaledVector(Ventania.estado.puxa, dt * Adapta.ganho('vento', -.4)); // poeira, lençóis de areia, rajadas e redemoinhos rente ao chão
     }
     Poeira.atualizar(dt, pos, started && livre && !hiper, Espaco.solPos); // poeira espacial: mostra que a nave anda mesmo em cruzeiro
@@ -1537,7 +1537,7 @@ const Jogo = (() => {
     Pouso.quadro(dt, speed); { const e = Pouso.e; heroiSt.trem = e.trem; heroiSt.boia = e.boia; heroiSt.giro = e.giro; heroiSt.comp = e.comp; heroiSt.leme = Pouso.solo ? e.dir : 0; }
     const oculta = naveOculta(); if (oculta) trilhaReset();
     atualizarCamera(dt); docaCam(dt, t); trilha(dt, boost || Fenomenos.fx.esticar > .3, hiper, rho);
-    const cargaAtual = hiper ? 1 : (boost && livre ? Utils.clamp(boostSeg / Config.warpCarga, 0, 1) : 0);
+    const cargaAtual = hiper ? 1 : (boost && livre ? Utils.clamp(boostSeg / Adapta.carga, 0, 1) : 0);
     // passagem de bastão entre as duas bolhas: nunca abrem juntas. A dobra só começa a formar depois que a proteção recolheu todas as peças,
     // e a proteção só reabre depois que a bolha de dobra se desfez por completo
     const cargaW = !hiper && boost && livre && (!autoPilot || autoTravel) ? Math.max(.02, cargaAtual) : -1;
@@ -1556,7 +1556,7 @@ const Jogo = (() => {
     }
     { const c = ctS; c.parada = Pouso.parada; c.calmo = started && !hiper && !cena && !boost && !autoPilot && !freio && !Fundo.em && !pausadoMenu && !Roda.aberta && !Intro.ativa() && !Debug.testando && (Pouso.parada || Orbita.on || livre && !protOn); c.livre = olharLivre; c.fp = cfg.fp; c.agua = Pouso.e.agua; c.P = P; c.dia = espDia; c.rho = rho; { const cl = Clima.nivel(); c.chuva = Math.max(cl.chuva, cl.neve, Sensacoes.fx.chuva); } c.alerta = alNivel > 0; c.pad = Controle.rx || Controle.ry;
       Contempla.atualizar(pausadoMenu ? 0 : dt, c); if (olharLivre && Contempla.deriva > 1e-4) girarVista(Contempla.deriva * dt, 0); }
-    { const m = miS, cl = Clima.nivel(); m.dt = pausadoMenu || !started || Intro.ativa() || cena ? 0 : dt; m.t = t * .001; m.P = P; m.cen = cenTerra(); m.terraOn = Espaco.luz.terra; m.speed = speed; m.alt = alt; m.hs = m.dt && alt < 3000 && !P.sol ? pos.distanceTo(P.mesh.position) - superf(P, radial) : alt; m.rho = rho; m.dia = espDia; m.chuva = Math.max(cl.chuva, P === terra ? 0 : Sensacoes.fx.chuva); m.neve = cl.neve > .1; m.boost = boost; m.hiper = hiper; m.solo = Pouso.solo; m.parada = Pouso.parada; m.agua = Pouso.e.agua; m.mar = !!Fundo.em; m.trem = Pouso.e.trem; m.freando = Pouso.e.frear; m.fp = cfg.fp; m.best = best; m.voando = !Pouso.noChao; Miudezas.atualizar(m); Ambiente.atualizar(m); m.ctlYaw = ctlYaw; m.ctlPitch = ctlPitch; m.g = gCarga; m.auto = autoPilot || autoTravel; m.timer = timer; m.mexeu = !Contempla.hud; Gestos.atualizar(m); m.cena = !!cena; Observador.atualizar(m); m.calor = Math.max(calorAr, sunHeat); m.alerta = ondaP > 0 || alNivel > 1 && m.calor < .3; m.ventoF = Math.max(Aneis.ventoF, Ventania.estado.som * .9, rho > .05 && m.calor < .15 && !Fundo.em ? (turb - .22) * 2 : 0); /* tempestade dos gigantes: chega como turbulência */ m.po = Ventania.estado.po; Adapta.atualizar(m); }
+    { const m = miS, cl = Clima.nivel(); m.dt = pausadoMenu || !started || Intro.ativa() || cena ? 0 : dt; m.t = t * .001; m.P = P; m.cen = cenTerra(); m.terraOn = Espaco.luz.terra; m.speed = speed; m.alt = alt; m.hs = m.dt && alt < 3000 && !P.sol ? pos.distanceTo(P.mesh.position) - superf(P, radial) : alt; m.rho = rho; m.dia = espDia; m.chuva = Math.max(cl.chuva, P === terra ? 0 : Sensacoes.fx.chuva); m.neve = cl.neve > .1; m.boost = boost; m.hiper = hiper; m.solo = Pouso.solo; m.parada = Pouso.parada; m.agua = Pouso.e.agua; m.mar = !!Fundo.em; m.trem = Pouso.e.trem; m.freando = Pouso.e.frear; m.fp = cfg.fp; m.best = best; m.voando = !Pouso.noChao; Miudezas.atualizar(m); Ambiente.atualizar(m); m.ctlYaw = ctlYaw; m.ctlPitch = ctlPitch; m.g = gCarga; m.auto = autoPilot || autoTravel; m.timer = timer; m.mexeu = !Contempla.hud; Gestos.atualizar(m); m.cena = !!cena; Observador.atualizar(m); m.calor = Math.max(calorAr, sunHeat); m.alerta = ondaP > 0 || alNivel > 1 && m.calor < .3; m.ventoF = Math.max(Aneis.ventoF, Ventania.estado.som * .9, rho > .05 && m.calor < .15 && !Fundo.em ? (turb - .22) * 2 : 0); /* tempestade dos gigantes: chega como turbulência */ m.po = Ventania.estado.po; m.real = pausadoMenu ? 0 : dt; m.fase = cena ? cena.fase : -1; m.corP = cena ? cena.cores[cena.fase === 2 ? 1 : 0] : 0; Adapta.atualizar(m); }
     Detalhes.atualizar(dt, { pos, P, centro: P.mesh.position, superf, alt, solPos: Espaco.solPos, nose, ativo: started && !hiper && !Intro.ativa(), gravar: started && !hiper && !Intro.ativa(), mostrar: started && !hiper && alt < P.R * 1.5 && !Intro.ativa() });
     { const ctxR = hiper || vacNave ? 'espaco' : P === terra ? 'terra' : (P.sol || P.refl.r > P.refl.b * 1.1) ? 'quente' : 'frio'; // o que o metal reflete aqui
       Reflexo.atualizar(ctxR, cfg.fp ? cam.position : pos, [Heroi.grupo], hiper || Intro.ativa() || Vigia.alivio); }

@@ -670,7 +670,7 @@ const Cosmos = (() => {
       } else warp = false;
     } else if (noEspaco) {
       if (!s.boost) precisaSoltar = false;
-      if (s.boost && !precisaSoltar && s.boostSeg >= Config.warpCarga) {
+      if (s.boost && !precisaSoltar && s.boostSeg >= Adapta.carga) {
         alvo = escolherAlvo(s.pos, s.dir);
         if (alvo) { warp = true; armado = false; }
       } else if (s.boost) { const pr = precisaSoltar ? null : escolherAlvo(s.pos, s.dir); destTxt = precisaSoltar ? 'segure de novo' : 'carregando dobra → ' + (pr ? pr.nome : '…'); }
