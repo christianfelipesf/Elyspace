@@ -120,7 +120,7 @@ gl_FragColor=vec4(c,uA*(1.-smoothstep(-.03,-.3,x)));}` }));
     scene.fog.color.copy(ceu);
     scene.fog.near = Utils.lerp(400, 2000, espacial);
     scene.fog.far = Utils.lerp(6000, 500000, espacial);
-    estrelas.material.opacity = Math.max(1 - dia, 0) * (1 - climaA * noTerra) * .9 * (.1 + .9 * espacial);
+    estrelas.material.opacity = Math.max(1 - dia, 0) * (1 - climaA * noTerra) * .9 * (.1 + .9 * espacial) * Gestos.est;
     solGlow.position.copy(solPos); solGlow.scale.set(RSOL * 7, RSOL * 7, 1); solGlow.scale.multiplyScalar(luz.esc); solGlow.visible = luz.vis; solMesh.visible = luz.vis; solMesh.scale.setScalar(luz.esc); if (solCoroa) { solCoroa.material.uniforms.uEsc.value = luz.esc; if (Cena.ultra) solCoroa.visible = luz.vis; else if (!luz.vis) solCoroa.visible = false; } solGlow.material.opacity = luz.esc * (1 - .45 * dia) * Utils.clamp((dSol - RSOL) / (RSOL * 4), .08, 1);
     estrelas.position.copy(cp);
     Cena.solReal.position.copy(cp).addScaledVector(sdc, 10000);

@@ -257,6 +257,30 @@ Fica em `js/gestos.js`. Não acrescenta objetos: só muda como o que já existe 
 24. Se sacode depois da chuva.
 25. O latido às vezes espanta os pássaros da asa.
 
+**Mais comportamento**
+
+26. Antes de sair do chão, o piloto confere os dois lados.
+27. Na descida, ele procura o chão com os olhos.
+28. Com o Sol na cara, baixa a cabeça e desvia.
+29. O foguete cola o piloto no banco; ao soltar, o corpo vai para a frente.
+30. Na curva, o jato do motor de fora fica maior.
+31. Rente ao chão e muito rápido, os ailerons tremem.
+32. As luzes das asas brilham mais na chuva e à noite.
+33. Com menos de 5 s no relógio, o farol vermelho pulsa mais rápido.
+34. Motor quente pousando na água chia e solta vapor.
+35. Planando em descida sem foguete, a nave assobia.
+36. Um respiro na cabine ao entrar no vácuo.
+37. Parada no vento forte, a estrutura range; no gelo, o chão estala.
+38. O vento acalma no pôr do sol e sopra mais forte logo antes da chuva.
+39. As primeiras gotas chegam contadas, uma a uma.
+40. A neve abafa os sons.
+41. No escuro, os olhos se acostumam e aparecem mais estrelas; o foguete estraga.
+42. Um rasante na cidade dispara alarmes de carro.
+43. Um rasante no mar recebe uma buzina de navio como resposta.
+44. Um rasante na mata provoca uma revoada.
+45. Barulho apaga os vaga-lumes por uns segundos.
+46. Um acorde que desce quando o Sol se põe.
+
 ## Radar do espaço e mira assistida
 No espaço tudo é longe e pequeno, então o HUD marca **todos os lugares exploráveis**: Sol ☀, Mercúrio, Vênus, Terra, Lua ☾, Marte, Júpiter, Saturno, Urano, Netuno, os planetas anões Ceres, Plutão e Éris ◌, o cinturão de asteroides e o de Kuiper ⁂, a estação espacial ✚ e os cometas de gelo ☄ (estes dois só perto da Terra).
 - Cada marcador mostra **ícone, nome e distância** (em km). Fora da tela vira uma **seta na borda** apontando para onde virar (só os mais próximos, para não poluir).
