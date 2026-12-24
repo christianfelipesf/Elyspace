@@ -541,7 +541,7 @@ gl_FragColor=vec4(max(uMt*c,0.),a*uVis${Cena.cru ? '*mix(.45,1.,smoothstep(.5,1.
   // a malha inteira já (retomar uma partida pousada, chegar por um portal)
   function garantir(mesh) { const rel = mesh && mesh.userData && mesh.userData.rel; if (!rel || !rel.S || rel.nivel === 2) return; simples(mesh); vestir(mesh, Mundos.malha(rel.S, LG, LG / 2)); }
   function pedir(mesh) {
-    const S = mesh.userData.rel.S; if (obreiro === null) { try { obreiro = new Worker('js/mundos.js?v=220'); obreiro.onmessage = ({ data: m }) => { const q = pedido; pedido = null; if (q && m.id === q.id && q.mesh.userData.rel.nivel < 2) { simples(q.mesh); vestir(q.mesh, m); } }; obreiro.onerror = () => { obreiro = false; pedido = null; }; } catch (e) { obreiro = false; } }
+    const S = mesh.userData.rel.S; if (obreiro === null) { try { obreiro = new Worker('js/mundos.js?v=221'); obreiro.onmessage = ({ data: m }) => { const q = pedido; pedido = null; if (q && m.id === q.id && q.mesh.userData.rel.nivel < 2) { simples(q.mesh); vestir(q.mesh, m); } }; obreiro.onerror = () => { obreiro = false; pedido = null; }; } catch (e) { obreiro = false; } }
     if (!obreiro) return garantir(mesh); pedido = { id: ++nPed, mesh }; obreiro.postMessage({ id: nPed, S, W: LG, H: LG / 2 });
   }
   const pc = new THREE.Vector3(), ordem = [];
@@ -568,7 +568,7 @@ gl_FragColor=vec4(max(uMt*c,0.),a*uVis${Cena.cru ? '*mix(.45,1.,smoothstep(.5,1.
 void main(){vec3 c=(modelMatrix*instanceMatrix*vec4(0.,0.,0.,1.)).xyz;vC=c;vCen=(modelMatrix*vec4(0.,0.,0.,1.)).xyz;
 vec3 rt=vec3(viewMatrix[0][0],viewMatrix[1][0],viewMatrix[2][0]),up=vec3(viewMatrix[0][1],viewMatrix[1][1],viewMatrix[2][1]);
 vUv=position.xy;vSeed=aS.y;vH=aS.z;vSz=aS.x;vec3 w=c+(rt*position.x+up*position.y)*aS.x;
-vec4 mvPosition=viewMatrix*vec4(w,1.);vD=length(mvPosition.xyz);gl_Position=vD>uMaxD||(uFo.x+uFo.y>.3&&vD>${(R * .16).toFixed(1)})?vec4(2.,2.,2.,1.):projectionMatrix*mvPosition; // além da névoa: nem rasteriza
+vec4 mvPosition=viewMatrix*vec4(w,1.);vD=length(mvPosition.xyz);gl_Position=vD>uMaxD||uFo.x+uFo.y>.3?vec4(2.,2.,2.,1.):projectionMatrix*mvPosition; // além da névoa: nem rasteriza
 #include <fog_vertex>
 }`,
       fragmentShader: `precision highp float;

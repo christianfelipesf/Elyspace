@@ -56,7 +56,7 @@ float lam=dot(N,uSol)*.5+.5,vol=clamp(.45*lam+.3*(.3+.7*vH)+(n-.5)*.35+.18,0.,1.
     if (!c0 || c0.mesh !== c.mesh) { c0 = c; k = Nuvens.camada(c); usa = Math.max(3, Math.round(NC * clamp(.12 + k.cob, 0, 1))); ant.copy(up); for (let i = 0; i < usa; i++) nascer(i, 200, RA); L.g.instanceCount = usa * NB; L.u.uTom.value.set(...k.tom).multiplyScalar(1 - .22 * clamp(Raios.u.uTemp.value, 0, 1)); L.u.uK.value = 0; }
     t2.copy(up).sub(ant); const andou = t2.lengthSq() * c.R * c.R > 400; if (andou) ant.copy(up); // só procura quem ficou para trás depois de andar
     if (andou) { t2.addScaledVector(up, -t2.dot(up)).normalize(); const rumo = d3.copy(t2), lim = RA * 1.04 / c.R; for (let i = 0; i < usa; i++) if (nv[i].d.distanceTo(up) > lim) nascer(i, RA * .86, RA, rumo); }
-    const F = Furacao.estado, alvo = suave(3200, 1500, alt) * (1 - F.olho); L.u.uK.value += (alvo - L.u.uK.value) * Math.min(1, dt * 1.2); L.u.uUp.value.copy(up); L.u.uSol.value.copy((c.mesh.material.uniforms || L.u).uSol.value); L.m.position.copy(c.mesh.position); L.m.visible = L.u.uK.value > .01;
+    const F = Furacao.estado, alvo = suave(3200, 1500, alt) * (1 - F.olho) * (1 - suave(.02, .3, Planetas.uFo.value.x + Planetas.uFo.value.y)); L.u.uK.value += (alvo - L.u.uK.value) * Math.min(1, dt * 1.2); L.u.uUp.value.copy(up); L.u.uSol.value.copy((c.mesh.material.uniforms || L.u).uSol.value); L.m.position.copy(c.mesh.position); L.m.visible = L.u.uK.value > .01;
   }
   const d3 = V(); return { atualizar, novo, L, get n() { return usa; }, cru, lite };
 })();

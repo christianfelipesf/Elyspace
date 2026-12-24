@@ -322,7 +322,7 @@ roughnessFactor=mix(roughnessFactor,.96,sj);metalnessFactor*=1.-sj;
     // eu: a nave leve do jogo (posição/rotação a copiar) · emp: empuxo 0..2 · t: segundos
     atualizar(eu, emp, t, q, jogo, calor, st) {
       g.visible = true; cup.visible = aro.visible = poco.visible = piloto.visible = !(st && st.dentro); const jt = Contempla.jeito;
-      { const c = jt.cupula * jt.cupula * (3 - 2 * jt.cupula) * .75, cs = Math.cos(c), sn = Math.sin(c); cup.rotation.x = c; cup.position.set(0, .3 + .5 * sn, -.1 - .5 * cs); aro.rotation.x = Math.PI / 2 + c; aro.position.set(0, .22 + .5 * sn, -.1 - .5 * cs); piloto.rotation.set(jt.pit + Utils.clamp(Gestos.pit + Nuances.pit, -.7, .7), jt.yaw + Utils.clamp(Gestos.yaw + Nuances.yaw, -1.5, 1.5), Gestos.rol + Nuances.rol, 'YXZ'); piloto.position.y = .412 + .07 * jt.cupula; piloto.position.z = -.56 + Gestos.z; } g.position.copy(eu.position); g.quaternion.copy(eu.quaternion);
+      { const c = jt.cupula * jt.cupula * (3 - 2 * jt.cupula) * .75, cs = Math.cos(c), sn = Math.sin(c); cup.rotation.x = c; cup.position.set(0, .3 + .5 * sn, -.1 - .5 * cs); aro.rotation.x = Math.PI / 2 + c; aro.position.set(0, .22 + .5 * sn, -.1 - .5 * cs); piloto.rotation.set(jt.pit + Utils.clamp(Gestos.pit + Nuances.pit + Matizes.pit, -.7, .7), jt.yaw + Utils.clamp(Gestos.yaw + Nuances.yaw + Matizes.yaw, -1.5, 1.5), Gestos.rol + Nuances.rol, 'YXZ'); piloto.position.y = .412 + .07 * jt.cupula; piloto.position.z = -.56 + Gestos.z; } g.position.copy(eu.position); g.quaternion.copy(eu.quaternion);
       const dt = Math.min(.1, Math.max(0, t - tAnt)); tAnt = t; uTp.value = t;
       // vac: 0 no ar, 1 no vácuo (com margem no jogo). As asas dobram/abrem em ~1,5 s com início e fim suaves.
       trem(st);
@@ -338,7 +338,7 @@ roughnessFactor=mix(roughnessFactor,.96,sj);metalnessFactor*=1.-sj;
       for (const a of asas) {
         a.asa.rotation.y = -VARRE * vr; // no vácuo a asa varre para trás (no próprio plano, longe do casco); no ar ela abre
         const rol = Utils.clamp(-inc * 1.1 + yaw * .25 + jt.ail, -.6, .6) + (Gestos.ail + Nuances.ail) * a.s, prof = Utils.clamp(pit * .3, -.45, .45);
-        a.asa.rotation.z += (Utils.clamp((((st && st.g) || 1) - 1) * .028, 0, .13) * ar + (jogo ? Adapta.forma.arco * ar : 0) - a.asa.rotation.z) * Math.min(1, 5 * dt); a.asa.rotation.z += (Gestos.asa - (a.gz || 0)); a.gz = Gestos.asa; // a asa verga com a força da curva
+        a.asa.rotation.z += (Utils.clamp((((st && st.g) || 1) - 1) * .028, 0, .13) * ar + (jogo ? (Adapta.forma.arco + Matizes.asa) * ar : 0) - a.asa.rotation.z) * Math.min(1, 5 * dt); a.asa.rotation.z += (Gestos.asa - (a.gz || 0)); a.gz = Gestos.asa; // a asa verga com a força da curva
         a.aileron.rotation.x += ((rol + prof) * ar - a.aileron.rotation.x) * Math.min(1, 10 * dt); // superfícies só trabalham no ar
         a.flap.rotation.x += ((prof * .6 + (st && st.lento ? .35 : 0) + jt.flap + (jogo ? Nuances.flap : 0)) * ar - a.flap.rotation.x) * Math.min(1, 6 * dt);
       }
@@ -361,16 +361,17 @@ roughnessFactor=mix(roughnessFactor,.96,sj);metalnessFactor*=1.-sj;
       if (emp > empAnt + .45 && empS < .9) tosse = .35; empAnt = emp; tosse = Math.max(0, tosse - dt);
       empS += (emp - empS) * Math.min(1, (emp > empS ? 5 : 9) * dt);
       emp = empS * (tosse > 0 ? .62 + .38 * Math.abs(Math.sin(tosse * 42)) : 1);
+      const vz = jogo ? Math.max(vs, Matizes.azul * .9) : vs; // a primeira chama sai azul
       for (let i = 0; i < motores.length; i++) {
         const m = motores[i], jj = 1 + .1 * Math.sin(t * 38 + i * 2) + .05 * Math.sin(t * 71), on = emp > .04, ik = Math.min(1.4, emp * 1.5);
         m.f.visible = on;
         // tubeira vetorial: aponta contra o comando (até ~9°)
-        m.carda.rotation.x += (Utils.clamp(-pit * .1 + (jogo ? Adapta.forma.bicoX : 0), -.24, .24) - m.carda.rotation.x) * Math.min(1, 8 * dt);
-        m.carda.rotation.y += (Utils.clamp(yaw * .1 + (jogo ? Adapta.forma.bicoY : 0), -.24, .24) - m.carda.rotation.y) * Math.min(1, 8 * dt);
+        m.carda.rotation.x += (Utils.clamp(-pit * .1 + (jogo ? Adapta.forma.bicoX + Matizes.bx : 0), -.24, .24) - m.carda.rotation.x) * Math.min(1, 8 * dt);
+        m.carda.rotation.y += (Utils.clamp(yaw * .1 + (jogo ? Adapta.forma.bicoY + Matizes.by : 0), -.24, .24) - m.carda.rotation.y) * Math.min(1, 8 * dt);
         // no VÁCUO o jato se abre (sem ar em volta para apertá-lo), fica mais curto e azul-violeta, sem fogo laranja
         const lx = 1 + .7 * vs + .55 * mr, lz = (jogo ? Adapta.forma.forca * Nuances.chama : 1) * (1 - .3 * vs) * (1 - .42 * mr) * (1 + Gestos.dif * (i ? -1 : 1)); // na curva, o motor de fora empurra mais
         m.nuc.scale.set(.1 * lx, .1 * lx, (.35 + 1.5 * emp) * jj * lz); m.fora.scale.set(.17 * lx, .17 * lx, (.7 + 2.4 * emp) * jj * lz); m.halo.scale.set(.27 * lx * 1.2, .27 * lx * 1.2, (.9 + 3.2 * emp) * jj * lz);
-        for (const [mm, k] of [[m.nuc, 0], [m.fora, 1], [m.halo, 2]]) { mm.material.uniforms.uC1.value.copy(COR_AR[k][0]).lerp(COR_VAC[k][0], vs).lerp(CM[k][0], mr); mm.material.uniforms.uC2.value.copy(COR_AR[k][1]).lerp(COR_VAC[k][1], vs).lerp(CM[k][1], mr); }
+        for (const [mm, k] of [[m.nuc, 0], [m.fora, 1], [m.halo, 2]]) { mm.material.uniforms.uC1.value.copy(COR_AR[k][0]).lerp(COR_VAC[k][0], vz).lerp(CM[k][0], mr); mm.material.uniforms.uC2.value.copy(COR_AR[k][1]).lerp(COR_VAC[k][1], vz).lerp(CM[k][1], mr); }
         m.brilho.material.color.copy(BR_AR).lerp(BR_VAC, vs).lerp(BR_MAR, st && st.lava ? 0 : mr);
         m.hidro.visible = mr > .02; if (m.hidro.visible) { m.hidro.scale.setScalar(.35 + .65 * mr); m.pas.rotation.z += (i ? -1 : 1) * dt * (5 + 16 * Math.min(1.3, emp)); const lz2 = .55 + .45 * Math.min(1, emp); if (st && st.lava) m.anelH.material.color.setRGB(lz2, .55 * lz2, .15 * lz2); else m.anelH.material.color.setRGB(.25 * lz2, .8 * lz2, lz2); }
         const im = ik * (1 - .5 * mr); m.nuc.material.uniforms.uI.value = 1.7 * im; m.fora.material.uniforms.uI.value = 1.3 * im; m.halo.material.uniforms.uI.value = .5 * im;

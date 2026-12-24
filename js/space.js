@@ -57,9 +57,9 @@ gl_FragColor=vec4(c,1.);}` }));
 
   // Domo do céu: gradiente zênite→horizonte, brilho do sol, crepúsculo; só aparece dentro de uma atmosfera
   const domo = new THREE.Mesh(new THREE.SphereGeometry(cam.far * .9, 24, 16), new THREE.ShaderMaterial({ side: THREE.BackSide, transparent: true, depthWrite: false, fog: false,
-    uniforms: { uUp: { value: new THREE.Vector3(0, 1, 0) }, uSun: { value: new THREE.Vector3(0, 1, 0) }, uA: { value: 0 }, uDay: { value: 1 }, uDip: { value: 0 }, uTop: { value: new THREE.Color() }, uHor: { value: new THREE.Color() }, uCrep: { value: new THREE.Color(1, .5, .2) }, uCV: { value: 0 }, uMa: { value: 0 } },
+    uniforms: { uUp: { value: new THREE.Vector3(0, 1, 0) }, uSun: { value: new THREE.Vector3(0, 1, 0) }, uA: { value: 0 }, uDay: { value: 1 }, uDip: { value: 0 }, uTop: { value: new THREE.Color() }, uHor: { value: new THREE.Color() }, uCrep: { value: new THREE.Color(1, .5, .2) }, uCV: { value: 0 }, uMa: { value: 0 }, uAg: { value: 0 }, uRl: { value: new THREE.Vector4() } },
     vertexShader: 'varying vec3 vD;void main(){vD=position;gl_Position=projectionMatrix*viewMatrix*vec4(position+cameraPosition,1.);}',
-    fragmentShader: `precision highp float;uniform vec3 uUp,uSun,uTop,uHor,uCrep;uniform float uA,uDay,uDip,uCV,uMa;varying vec3 vD;
+    fragmentShader: `precision highp float;uniform vec3 uUp,uSun,uTop,uHor,uCrep;uniform float uA,uDay,uDip,uCV,uMa,uAg;uniform vec4 uRl;varying vec3 vD;
 void main(){vec3 d=normalize(vD);float h=dot(d,uUp),s=max(dot(d,uSun),0.);
 float x=asin(clamp(h,-1.,1.))+uDip; // altura angular acima do horizonte REAL: o planeta é curvo, então o horizonte fica abaixo de h=0
 vec3 c=mix(uHor,uTop,pow(clamp(h,0.,1.),.55));c=mix(c,uHor*.6,smoothstep(0.,-.35,h));
@@ -71,6 +71,7 @@ float tw=(1.-smoothstep(0.,.4,abs(dot(uUp,uSun))))*uA;
 if(uCV>.01){float an=clamp(-dot(normalize(d-uUp*h+1e-4),normalize(uSun-uUp*dot(uUp,uSun)+1e-4)),0.,1.),y0=max(-asin(clamp(dot(uUp,uSun),-1.,1.)),0.);an*=an*uCV;c*=1.-.3*an*smoothstep(y0+.05,y0-.03,x);c+=vec3(.34,.13,.2)*an*exp(-pow((x-y0-.13)/.09,2.));} // do lado oposto ao Sol: a sombra da Terra subindo, com a faixa rosa em cima
 c+=uCrep*tw*pow(s,3.)*.8*pow(1.-abs(h),2.);c+=vec3(1.,.85,.6)*pow(s,24.)*.6*uDay;
 ${Cena.cru ? 'c=mix(c,vec3(1.,.97,.8),uDay*(.35*smoothstep(.985,.988,s)+.3*smoothstep(.994,.996,s)));' : ''} // cartoon: anéis chapados em volta do Sol
+c+=vec3(.05,.16,.08)*${Cena.ultra ? '.4' : '.8'}*uAg*exp(-pow((x-.14)/.05,2.))+vec3(.55,.6,.9)*uRl.w*pow(max(dot(d,uRl.xyz),0.),18.)*exp(-abs(x)/.16); // brilho verde da noite · relâmpago de calor
 float al=uA;if(uMa>.01){float m=uMa*exp(-pow(dot(uUp,uSun)/.2,2.))*(.6*pow(s,3.5)+.4*pow(s,30.))*exp(-max(x,0.)/.45);c=mix(c,mix(vec3(.3,.55,1.),vec3(.85,.94,1.),pow(s,40.)),min(1.,m*2.5));al=max(al,min(.95,m*1.5));} // Marte: a poeira fina deixa o poente azul
 gl_FragColor=vec4(c,al*(1.-smoothstep(-.03,-.3,x)));}` }));
   domo.renderOrder = -100; domo.frustumCulled = false;
@@ -129,7 +130,7 @@ gl_FragColor=vec4(c,al*(1.-smoothstep(-.03,-.3,x)));}` }));
     scene.fog.far = Utils.lerp(6000, 500000, espacial);
     estrelas.material.opacity = Math.max(1 - dia, 0) * (1 - climaA * noTerra) * .9 * (.1 + .9 * espacial) * Gestos.est * Nuances.est;
     solGlow.position.copy(solPos); solGlow.scale.set(RSOL * 7, RSOL * 7, 1); solGlow.scale.multiplyScalar(luz.esc); solGlow.visible = luz.vis; solMesh.visible = luz.vis; solMesh.scale.setScalar(luz.esc); if (solCoroa) { solCoroa.material.uniforms.uEsc.value = luz.esc * (1 - .3 * Planetas.uFo.value.z * Utils.suave(1.3, 3, dSol / RSOL)); if (Cena.ultra) solCoroa.visible = luz.vis; else if (!luz.vis) solCoroa.visible = false; } solGlow.material.opacity = luz.esc * (1 - .45 * dia) * Utils.clamp((dSol - RSOL) / (RSOL * 4), .08, 1);
-    solGlow.material.color.copy(solCor0).lerp(solVerde, Nuances.verde * .85);
+    Matizes.corSol(solGlow.material.color.copy(solCor0)).lerp(solVerde, Nuances.verde * .85);
     estrelas.position.copy(cp);
     Cena.solReal.position.copy(cp).addScaledVector(sdc, 10000);
     Cena.solReal.target.position.copy(cp);

@@ -575,6 +575,11 @@ const AudioFX = (() => {
       else if (tipo === 'duna') { const f = rnd(78, 98); for (const [m, v] of [[1, 1], [2, .4], [3.02, .16]]) pip(e, t, f * m, f * m * .93, 6, .035 * v * k, 'triangle', 2.2); }
       else if (tipo === 'onda') { sopro(e, t, B.rosa, 3.4, 260, 900, .6, .07 * k, 'bandpass', 1.5); sopro(e, t + 1.9, B.branco, 2.4, 3000, 1300, .7, .022 * k, 'bandpass', .5); }
       else if (tipo === 'rola') { sopro(e, t, B.marrom, 4.5, 190, 60, .5, .3 * k, 'lowpass', .9); sopro(e, t + 1.4, B.marrom, 3.2, 130, 50, .5, .2 * k, 'lowpass', .7); }
+      else if (tipo === 'cigarra') { const f = rnd(4600, 5600); for (let i = 0; i < 26; i++) pip(e, t + i * .085, f, f * .985, .07, .0065 * k * Math.sin((i + 1) / 27 * Math.PI), 'triangle', .012); }
+      else if (tipo === 'aperto') { const f = rnd(58, 84); pip(e, t, f, f * .72, 1.5, .09 * k, 'triangle', .25); pip(busCab, t, f * 1.5, f, 1.3, .08 * k, 'sawtooth', .3); sopro(e, t + 1.1, B.marrom, .3, 400, 120, .8, .12 * k, 'lowpass', .01); }
+      else if (tipo === 'fino') { const f = rnd(900, 1300); sopro(e, t, B.rosa, 5, f, f * rnd(.75, 1.3), 9, .05 * k, 'bandpass', 2); }
+      else if (tipo === 'coracao') for (const [d, v] of [[0, 1], [.27, .6]]) for (const u of [busFx]) pip(u, t + d, 62, 38, .16, .09 * v * k, 'sine', .012);
+      else if (tipo === 'canto') { const f = rnd(150, 240); pip(busExt, t, f, f * 1.7, 2.4, .05 * k, 'sine', .7); pip(busExt, t + 2.1, f * 1.7, f * .8, 3, .045 * k, 'sine', .4); pip(busExt, t + .1, f * 2, f * 3.3, 2.2, .012 * k, 'triangle', .8); }
       else if (tipo === 'range') pip(e, t, rnd(300, 380), rnd(420, 520), .5, .012 * k, 'sawtooth', .12);
       else if (tipo === 'dados') for (let i = 0; i < 9; i++) { const f = 900 + Math.floor(Math.random() * 6) * 160; pip(e, t + i * .07, f, f, .05, .012 * k, 'square', .003); }
       else if (tipo === 'zumbe') { pip(busFx, t, 55, 55.6, 5, .05 * k, 'sine', 1.8); pip(busFx, t, 82.5, 83, 5, .03 * k, 'sine', 2); }
