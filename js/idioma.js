@@ -349,7 +349,9 @@ exploda um mundo com o laser|blow up a world with the laser|explota un mundo con
 abra um buraco negro: esfera numa estrela ou num gigante|open a black hole: sphere on a star or a giant|abre un agujero negro: esfera en una estrella o un gigante
 pinturas liberadas na ABSOCORP|paints unlocked at ABSOCORP|pinturas desbloqueadas en ABSOCORP
 pintura liberada na ABSOCORP|paint unlocked at ABSOCORP|pintura desbloqueada en ABSOCORP
-casco muito sujo · a ABSOCORP limpa na doca|hull very dirty · ABSOCORP cleans it at the dock|casco muy sucio · ABSOCORP lo limpia en el muelle
+casco muito sujo · pouse em uma base para limpar|hull very dirty · land at a base to clean it|casco muy sucio · aterriza en una base para limpiarlo
+nave limpa e reparada|ship cleaned and repaired|nave limpia y reparada
+decolagem vertical|vertical takeoff|despegue vertical
 controle conectado|gamepad connected|mando conectado
 anéis|rings|anillos
 anel|ring|anillo

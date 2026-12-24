@@ -813,6 +813,9 @@ Cygnus verde (circulam e inclinam). Já definidos para futuros sistemas: Kepler 
 branco/balança e inclina · Órion coral/redemoinho · Hélios lima/balança e pulsa · Éridanus turquesa/vento e balanço.
 
 ## Aeroportos, pouso e decolagem (js/pista.js, js/pouso.js)
+
+- **Oficina nas bases** (js/casco.js, `Casco.base`): ao parar numa plataforma ou aeroporto, quatro navinhas operárias chegam voando e, com lasers, limpam a sujeira e consertam o dano em cerca de 5 s; depois vão embora. Só acontece de novo depois de voar.
+- **Decolagem vertical** (js/pouso.js, `e.vert`): na plataforma das missões, que é curta, a nave sobe reto até passar das construções e só então inclina e acelera. Em pista e terreno aberto ela continua correndo.
 A nave começa na cabeceira de um dos 12 aeroportos da Terra (sempre um que esteja de dia), acelera sozinha, sai do chão a 62 m/s e
 recolhe o trem. Os lugares ficam em `PISTAS` (js/planetas.js): o terreno é aplainado ali na mesma função que gera a malha e a colisão.
 `Ctrl`/`G` pousa em qualquer mundo sólido, na água ou nas nuvens dos gigantes gasosos (no Sol, não); perto de árvores e cidades ela segue até achar espaço.
