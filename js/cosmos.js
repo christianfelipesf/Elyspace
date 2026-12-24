@@ -150,7 +150,7 @@ const Cosmos = (() => {
     geo.setAttribute('color', new THREE.BufferAttribute(cor, 3));
     const pts = new THREE.Points(geo, new THREE.PointsMaterial({
       size: tamanho, sizeAttenuation: false, vertexColors: true,
-      transparent: true, opacity: 0, fog: false, depthWrite: false }));
+      transparent: true, opacity: 0, fog: false, depthWrite: false, blending: THREE.AdditiveBlending }));
     pts.frustumCulled = false; pts.renderOrder = -90; Relat.pronto(pts.material); Cintila.em(pts.material, true);
     ceuProfundo.add(pts); camadasEstrelas.push(pts);
   }
