@@ -57,6 +57,6 @@ const Clima = (() => {
     else { uT.value = (t * .001) % 6283.185; uEsc.value = Cena.ren.getDrawingBufferSize(tam).y * .5; gNeve.setDrawRange(0, n); }
   }
   // nível 0..1 de chuva e de neve (o vidro da cabine reage a isso)
-  const nivel = () => { const v = intensidade > .1 ? Math.min(1, intensidade) : 0; return ce ? { chuva: som === 'chuva' ? v : 0, neve: som === 'neve' ? v : 0, pedra: som === 'pedra' ? v : 0 } : { chuva: friaAtual ? 0 : v, neve: friaAtual ? v : 0, pedra: 0 }; };
+  const nivel = () => { const v = intensidade > .1 ? Math.min(1, intensidade) : 0; const o = ce ? { chuva: som === 'chuva' ? v : 0, neve: som === 'neve' ? v : 0, pedra: som === 'pedra' ? v : 0 } : { chuva: friaAtual ? 0 : v, neve: friaAtual ? v : 0, pedra: 0 }; o.tipo = ce ? ce.nome : ''; o.v = v; return o; };
   return { atualizar, nivel, chuva, neve, esconder };
 })();

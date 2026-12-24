@@ -1,7 +1,7 @@
 'use strict';
 /* ============================================================
    MÓDULO: Casco — sujeira da nave e conserto na doca da ABSOCORP.
-   SUJEIRA: voar baixo no ar junta poeira da cor do mundo, e a reentrada deixa fuligem. Quanto mais sujo, mais rápido suja.
+   SUJEIRA: voar baixo no ar junta poeira da cor do mundo, e a reentrada deixa fuligem; rajada, redemoinho e tornado de poeira sujam rápido. Quanto mais sujo, mais rápido suja.
    Chuva e mergulho tiram só uma parte (nunca abaixo de 70% do pior ponto); limpeza completa, só na doca. É só visual: não muda o voo.
    CONSERTO: cinco torres da doca passam lasers no casco, com faíscas no ponto de solda, até a nave ficar limpa; depois seguem mais devagar.
    ============================================================ */
@@ -15,7 +15,7 @@ const Casco = (() => {
     else if (P && !P.vazio && !P.sol && !st.hiper) {
       const ar = P.rho0 > 0, baixo = Math.exp(-Math.max(0, st.alt) / (ar ? 700 : 50)); let r = (ar ? .15 : 0) * Math.min(1, st.rho * 2) + 1.4 * baixo;
       r *= clamp(st.speed / 90, .1, 1.7) * (TIPO[P.tipo] || 1) / 850; if (r > 1e-6) { if (P.nome === 'Terra') alvoC.copy(TERRA); else if (ar && P.refl) alvoC.copy(P.refl).lerp(TERRA, .35).multiplyScalar(.8); else alvoC.copy(CINZA); cor.lerp(alvoC, Math.min(1, dt * .02)); }
-      r += st.calor * .006; e.s = Math.min(1, e.s + r * dt * (.7 + 1.3 * e.s));
+      if (st.po > .02) { r += st.po * .0045; alvoC.setRGB(st.poC[0], st.poC[1], st.poC[2]).multiplyScalar(.72); cor.lerp(alvoC, Math.min(1, dt * .15 * Math.min(2, st.po))); } /* poeira no vento, com a cor dela */ r += st.calor * .006; e.s = Math.min(1, e.s + r * dt * (.7 + 1.3 * e.s));
     }
     if (e.s > .8 && !e.avisou) { e.avisou = true; Boosts.mostrar('casco muito sujo · a ABSOCORP limpa na doca'); }
     if (e.s !== s0) por();
