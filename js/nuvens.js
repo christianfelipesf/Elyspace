@@ -12,13 +12,19 @@
    ============================================================ */
 const Nuvens = (() => {
   const { ren, scene, cam } = Cena;
-  if (!Traco.pode) return { on: false, ativa: false, preparar() {}, religar() {}, aliviar: () => false, testar: () => null, desligar() { return false; }, u: null };
-  let on = true, ativa = false;
-  const T = 64;
   // cada mundo com ar tem a sua camada: b/t = base e topo (u acima do chão) · cob = cobertura · tom = cor · carga = quão escura e elétrica
   const TERRA = { b: 300, t: 560, cob: .5, tom: [1, 1, 1] }, MUNDOS = { Terra: TERRA,
     'Vênus': { b: 380, t: 860, cob: 1, tom: [1.05, .84, .5] }, 'Júpiter': { b: 260, t: 1100, cob: .62, tom: [1.02, .84, .66] }, 'Saturno': { b: 260, t: 900, cob: .5, tom: [1.04, .92, .7] },
     'Urano': { b: 260, t: 640, cob: .3, tom: [.74, 1, 1.02] }, 'Netuno': { b: 260, t: 760, cob: .45, tom: [.56, .74, 1.1] }, 'Marte': { b: 420, t: 540, cob: .08, tom: [1.05, .82, .66] } };
+  // camada de um mundo: vale para as volumétricas e para as leves (nuvleve.js)
+  function camada(c) {
+    let k = MUNDOS[c.nome]; const rN = c.mesh.userData && c.mesh.userData.rel; if (!k && rN && rN.S && rN.S.nuv) k = rN.S.nuv; // nuvens sorteadas: altura, quantidade e cor
+    if (!k) { const a = new THREE.Color(c.atmoCor || 0xffffff), t = [a.r, a.g, a.b].map(v => .55 + .55 * v); k = c.tipo === 'gas' ? { b: 260, t: 950, cob: .55, tom: t } : c.tipo === 'lava' ? { b: 320, t: 760, cob: .6, tom: [.5, .4, .36] } : c.tipo === 'oceano' ? TERRA : { b: 380, t: 580, cob: .22, tom: t }; }
+    return k;
+  }
+  if (!Traco.pode) return { camada, on: false, ativa: false, preparar() {}, religar() {}, aliviar: () => false, testar: () => null, desligar() { return false; }, u: null };
+  let on = true, ativa = false;
+  const T = 64;
   let mundo = null, piscou = 0;
   // ruído 3D que se repete sem emenda: r = manchas (3 oitavas), g = bolhas (células), feito uma vez
   const tex = (() => {
@@ -114,7 +120,7 @@ if(uRel.w>1e-4){float k=dot(vec3((vUv*2.-1.)*uP.xy,-1.)*cs,uRel.xyz);k=(k-uRel.w
     U.uAnt.value.copy(mN).invert().premultiply(mA); mA.copy(mN); if (!ok) U.uPA.value.copy(U.uP.value);
     u.uCen.value.copy(terra.position).applyMatrix4(c.matrixWorldInverse); u.uGi.value.setFromMatrix4(mN).transpose(); u.uSolC.value.copy(Astros.atual.pos).sub(c.position).normalize().transformDirection(c.matrixWorldInverse);
     u.uCs.value.set(R, R + mundo.k.b, R + mundo.k.t, some); u.uTom.value.set(...mundo.k.tom); 
-    cob += (mundo.k.cob + (mT ? Clima.nivel().chuva * .6 : 0) - cob) * Math.min(1, dt * .5); u.uCob.value = cob; u.uVen.value.addScaledVector(Vento.u.uVD.value, -dt * 7 * Vento.u.uVF.value); for (const x of ['x', 'y', 'z']) u.uVen.value[x] %= 3100 * 760 * 17;
+    cob += (mundo.k.cob + (mT ? Clima.nivel().chuva * .6 : 0) + .3 * Furacao.estado.k - (mundo.k.cob + .2) * Furacao.estado.olho - cob) * Math.min(1, dt * .5); u.uCob.value = cob; u.uVen.value.addScaledVector(Vento.u.uVD.value, -dt * 7 * Vento.u.uVF.value); for (const x of ['x', 'y', 'z']) u.uVen.value[x] %= 3100 * 760 * 17;
     U.uEsp.value = Utils.suave(500, 1500, c.position.distanceTo(terra.position) - R); U.uAlt.value = Utils.clamp(1.3 - (c.position.distanceTo(terra.position) - R) / 2500, 0, 1); U.uQ.value = (U.uQ.value + 1) % 1024; if (u.uRa.value.w > .03) piscou = 14; U.uMis.value = !ok ? 1 : piscou-- > 0 ? .5 : .1; /* durante o raio a nuvem responde na hora, sem rastro */ U.tH.value = rt[vez].textures[0]; U.tHd.value = rt[vez].textures[1];
     const a = ren.info.autoReset, t0 = ren.getRenderTarget(); ren.info.autoReset = false; ren.setRenderTarget(rt[1 - vez]); ren.render(cq, camQ); ren.setRenderTarget(t0); ren.info.autoReset = a; vez = 1 - vez; ok = true; U.uPA.value.copy(U.uP.value);
     Uf.tC.value = rt[vez].textures[0]; Uf.tZ.value = rt[vez].textures[1]; Uf.uPx.value.set(1 / w, 1 / h); Uf.uP.value.copy(U.uP.value);
@@ -123,10 +129,8 @@ if(uRel.w>1e-4){float k=dot(vec3((vUv*2.-1.)*uP.xy,-1.)*cs,uRel.xyz);k=(k-uRel.w
   // o mundo da vez é desenhado cedo (chão, ar, nuvens): assim o ar não pinta por cima da nuvem, nem a nuvem por cima das chamas da nave
   const ordem = (c, a, b) => { if (c && c.casca) { c.mesh.renderOrder = a; c.casca.renderOrder = b; } };
   function onde(c) {
-    if (mundo && c && mundo.mesh === c.mesh) return; if (mundo) ordem(mundo.c, 0, 2); if (!c) { mundo = null; return; } if (c.mesh !== Espaco.terra) ordem(c, -45, -44); let k = MUNDOS[c.nome];
-    const rN = c.mesh.userData && c.mesh.userData.rel; if (!k && rN && rN.S && rN.S.nuv) k = rN.S.nuv; // nuvens sorteadas: altura, quantidade e cor
-    if (!k) { const a = new THREE.Color(c.atmoCor || 0xffffff), t = [a.r, a.g, a.b].map(v => .55 + .55 * v); k = c.tipo === 'gas' ? { b: 260, t: 950, cob: .55, tom: t } : c.tipo === 'lava' ? { b: 320, t: 760, cob: .6, tom: [.5, .4, .36] } : c.tipo === 'oceano' ? TERRA : { b: 380, t: 580, cob: .22, tom: t }; }
+    if (mundo && c && mundo.mesh === c.mesh) return; if (mundo) ordem(mundo.c, 0, 2); if (!c) { mundo = null; return; } if (c.mesh !== Espaco.terra) ordem(c, -45, -44); const k = camada(c);
     mundo = { c, mesh: c.mesh, R: c.R, k }; cob = k.cob; ok = false;
   }
-  return { u, DENS, VIS, imagem: Uf.tC, fundo: Uf.tZ, preparar, onde, religar() { on = true; }, aliviar() { if (!on || fq < .5) return false; fq *= .7; return true; }, /* pesou: primeiro menos pontos, sem trocar de nuvem na frente do jogador */ get on() { return on; }, get ativa() { return ativa; }, testar(v) { const a = on; on = v; return () => { on = a; }; }, desligar() { if (!on) return false; on = false; ativa = folha.visible = false; for (const r of [...rt, rtP]) r.dispose(); w0 = 0; rtP.width = 0; return true; } };
+  return { camada, u, DENS, VIS, imagem: Uf.tC, fundo: Uf.tZ, preparar, onde, religar() { on = true; }, aliviar() { if (!on || fq < .5) return false; fq *= .7; return true; }, /* pesou: primeiro menos pontos, sem trocar de nuvem na frente do jogador */ get on() { return on; }, get ativa() { return ativa; }, testar(v) { const a = on; on = v; return () => { on = a; }; }, desligar() { if (!on) return false; on = false; ativa = folha.visible = false; for (const r of [...rt, rtP]) r.dispose(); w0 = 0; rtP.width = 0; return true; } };
 })();
