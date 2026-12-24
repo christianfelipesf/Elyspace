@@ -73,6 +73,8 @@ vec3 ceuU(vec3 d,float u,float t){
     const o = { nome, real: sem >>> 0, n: 7, lei, g, inv: r() < .1, c: [forte(.3, .85), forte(.75, 1)], tinta: t1.map(v => .8 + .3 * v / y), mt: m, regra: tx.join(' · '), grav, arrasto, aneis, tempo }; o.cor = '#' + new THREE.Color(o.c[1]).lerp(new THREE.Color(1, 1, 1), .25).getHexString();
     T[nome] = o; vistos.push(nome); if (vistos.length > 6) delete T[vistos.shift()]; return o;
   }
+  // nomes de outro lugar para os mundos desta realidade: [nome de casa, nome aqui]
+  function nomes(lista, sem) { let h = sem >>> 0 || 1; const r = () => { h = Math.imul(h ^ h >>> 13, 1597334677) + 0x9E3779B9 >>> 0; return h / 4294967296; }, um = l => l[Math.floor(r() * l.length)], ja = new Set(); return lista.map(n => { let x; do { x = um(SA) + um(SB); x = x[0] + x.slice(1).toLowerCase(); if (r() < .25) x += ' ' + 'IVXLCDM'[Math.floor(r() * 7)]; } while (ja.has(x)); ja.add(x); return [n, x]; }); }
   // o astro principal fica à frente de quem chega (e já aparece dentro do buraco)
   const vA = V(), vB = V();
   function apontar(nome, dir) { const t = T[nome]; if (!t || !t.g) return; vB.set(0, 1, 0).cross(dir); if (vB.lengthSq() < .01) vB.set(1, 0, 0); vB.normalize(); vA.crossVectors(dir, vB); vA.multiplyScalar(.42).addScaledVector(vB, (t.g.M[0][0] - .5) * .5).add(dir).normalize(); for (let i = 0; i < 3; i++) t.g.L[0][i] = vA.getComponent(i); }
@@ -110,5 +112,5 @@ else{float x=r-1.;float an=atan(q.y,q.x),f=nU(vec3(q*(3.+4./(x+.35)),uT*.35))*.6
 gl_FragColor=vec4(c*uA,al*uA);}` }));
   bur.frustumCulled = false; bur.visible = false; bur.renderOrder = 2; if (ultra) bur.layers.set(1); Planetas.relCam(bur, uB.uP); scene.add(bur);
   const buraco = { abrir(p, tipo) { const t = T[tipo]; bur.position.copy(p); vestir(uB, t); uB.uC.value.set(t.c[0]); uB.uC2.value.set(t.c[1]); uB.uA.value = 0; bur.visible = true; }, passo(R, a) { uB.uR.value = Math.max(R, .01); uB.uA.value = a; }, fechar() { bur.visible = false; }, get malha() { return bur; } };
-  return { T, gerar, apontar, atualizar, buraco, get k() { return k; }, domo, filtro };
+  return { T, nomes, gerar, apontar, atualizar, buraco, get k() { return k; }, domo, filtro };
 })();

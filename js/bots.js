@@ -160,7 +160,10 @@ const Bots = (() => {
     l.atualizar({ dt, t: t * .001, pos: b.pos, q: b.mesh.quaternion, nose: b.nose, carga: b.carga >= 0 ? b.carga / CARGA : -1, hiper: b.estado === 'viajar' && d < PERTO, frac: 0, fp: false, cam: null });
     if (!quer && l.ocioso) { l.dono = null; b.bol = null; }
   }
+  let longe = null; // o jogador está em outro universo: as rivais ficam em casa, paradas no tempo
+  function ausentes(v) { if (v === !!longe) return; if (v) { longe = []; for (const b of bots) { for (const k of ['mesh', 'glow', 'anel', 'rastro']) if (b[k]) { longe.push([b[k], b[k].visible]); b[k].visible = false; } if (b.labOn) { b.labOn = false; b.lab.style.display = 'none'; } } } else { for (const [o, x] of longe) o.visible = x; longe = null; } }
   function atualizar(dt, t, pp) {
+    if (longe) return;
     if (!C || dt <= 0) return;
     for (const b of bots) {
       if (b.fora) continue;
@@ -253,5 +256,5 @@ const Bots = (() => {
       if (!novo) { b.fora = true; for (const o of [b.mesh, b.glow, b.anel, b.rastro]) o.visible = false; b.lab.style.display = 'none'; continue; }
       b.alvo = novo; b.estado = 'viajar'; b.vel = 4000; b.saltoT = 1.2; b.carga = -1; b.anel.visible = false; tmp.copy(novo.mesh.position).sub(b.pos).normalize(); b.nose.copy(tmp); }
   }
-  return { iniciar, atualizar, placar, bots, semMundo };
+  return { iniciar, ausentes, atualizar, placar, bots, semMundo };
 })();
