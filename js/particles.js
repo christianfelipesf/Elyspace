@@ -8,8 +8,8 @@ const Faiscas = (() => {
     pb = new Float32Array(NP * 3), pv = new Float32Array(NP * 3), pl = new Float32Array(NP);
   for (let i = 0; i < NP; i++) pp[i * 3 + 1] = -1e4;
   const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.BufferAttribute(pp, 3));
-  g.setAttribute('color', new THREE.BufferAttribute(pc, 3));
+  g.setAttribute('position', new THREE.BufferAttribute(pp, 3).setUsage(THREE.DynamicDrawUsage));
+  g.setAttribute('color', new THREE.BufferAttribute(pc, 3).setUsage(THREE.DynamicDrawUsage));
   const cv = document.createElement('canvas'); cv.width = cv.height = 32;
   const cx = cv.getContext('2d'), gr = cx.createRadialGradient(16, 16, 0, 16, 16, 16);
   gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(.4, 'rgba(255,255,255,.55)'); gr.addColorStop(1, 'rgba(255,255,255,0)');

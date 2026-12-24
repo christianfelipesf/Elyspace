@@ -12,7 +12,7 @@ const Sensacoes = (() => {
   // perfis: vento (u/s, lateral), peso (afunda u/s), ctl (resposta do comando), turb (multiplica), part (partículas), névoa
   const PERFIS = {
     'Vênus': { ctl: .62, turb: 1.1, part: 'acida', nevoa: [.86, .7, .32, .42], hazeK: 8e-4, chuva: .55, raio: 1 },
-    'Marte': { vento: 26, ctl: 1.18, part: 'poeira', nevoa: [.85, .45, .22, .22], hazeK: 3e-4, redemoinho: 1, vidro: 'poeira' },
+    'Marte': { vento: 26, ctl: 1.18, part: 'poeira', nevoa: [.85, .45, .22, .22], hazeK: 3e-4, vidro: 'poeira' },
     'Júpiter': { peso: 9, turb: 1.25, raio: 1.6, radio: 1 },
     'Saturno': { vento: 62, part: 'cristal', anel: 1 },
     'Urano': { turb: .4, nevoa: [.45, .85, .8, .2], hazeK: 2.5e-4, gelo: .35 },
@@ -51,21 +51,17 @@ const Sensacoes = (() => {
   const texP = new THREE.CanvasTexture(tp);
   const nuvens = Array.from({ length: lite ? 14 : 26 }, () => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: texP, color: 0xb8b4ac, transparent: true, depthWrite: false, opacity: 0 })); s.visible = false; scene.add(s); return { s, v: V(), vida: 0, max: 1 }; });
   let ni = 0, acNuv = 0;
-  // ---------- redemoinhos de poeira (Marte) ----------
-  const tr = document.createElement('canvas'); tr.width = 64; tr.height = 128; { const x = tr.getContext('2d'); for (let i = 0; i < 90; i++) { x.fillStyle = 'rgba(255,190,140,' + (Math.random() * .25).toFixed(2) + ')'; x.fillRect(Math.random() * 64, Math.random() * 128, 3 + Math.random() * 10, 2); } const g = x.createLinearGradient(0, 0, 0, 128); g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(.25, 'rgba(0,0,0,0)'); x.globalCompositeOperation = 'destination-out'; x.fillStyle = g; x.fillRect(0, 0, 64, 128); }
-  const texR = new THREE.CanvasTexture(tr); texR.wrapS = THREE.RepeatWrapping;
-  const gR = new THREE.CylinderGeometry(9, 2.5, 70, 16, 1, true); gR.translate(0, 35, 0);
-  const redem = Array.from({ length: 3 }, () => { const m = new THREE.Mesh(gR, new THREE.MeshBasicMaterial({ map: texR.clone(), color: 0xd27a48, transparent: true, depthWrite: false, side: THREE.DoubleSide, opacity: 0 })); m.material.map.wrapS = THREE.RepeatWrapping; m.visible = false; scene.add(m); return { m, dir: V(), vida: 0 }; });
   // ---------- camada de tela (névoa colorida, sombra dos anéis, calor do Sol) e HUD ----------
-  const tela = document.createElement('div'); tela.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:1;opacity:0;transition:none'; document.body.appendChild(tela);
-  const hud = document.getElementById('hud'), flash = document.getElementById('flash');
-  let telaSig = '', hudOp = '1', raioT = 4, radioT = 2, pedraT = 1, rajT = 5, raj = 0, rajDir = 1, sombraA = 0;
+  let tela = document.createElement('div'); tela.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:1;opacity:0;transition:none'; if (HudGL.on) tela = HudGL.camada('tela'); else { Utils.soVisivel(tela); document.body.appendChild(tela); }
+  const hud = document.getElementById('hud'), flash = HudGL.camada('flash', document.getElementById('flash'));
+  let telaSig = '', hudOp = '1', radioT = 2, pedraT = 1, rajT = 5, raj = 0, rajDir = 1, sombraA = 0;
   const fx = { empurra: V(), ctl: 1, turb: 1, turbAdd: 0, chuva: 0, gelo: 0, frio: 0, calorCasco: 0 };
   const vento = V(), leste = V(), tmp = V(), sd = V(), Y = new THREE.Vector3(0, 1, 0), n = V(), wq = new THREE.Quaternion();
-  let anelSat = null;
+  let anelSat = null, granT = 0;
+  const SEM_P = {}, perfil = P => { const r = P && P.mesh.userData && P.mesh.userData.rel; return (P && PERFIS[P.nome]) || (r && r.S && r.S.perfil) || SEM_P; };
   // s: { dt, t, P, pos, camPos, radial, alt, rho, speed, vel, hiper, started, sunHeat, solPos, superf, fp }
   function atualizar(s) {
-    const dt = s.dt, P = s.P, pf = (P && PERFIS[P.nome]) || {}, ativo = s.started && !s.hiper && P && !P.sol;
+    const dt = s.dt, P = s.P, pf = perfil(P), ativo = s.started && !s.hiper && P && !P.sol;
     const ar = ativo && P.rho0 > 0 ? Utils.clamp(Math.exp(-s.alt / ((P.H || 300) * 4)) * 1.3, 0, 1) : 0, // ar RELATIVO à superfície do mundo (Marte tem ar fino, mas a tempestade é dele)
       perto = ativo ? Utils.clamp(1 - s.alt / (P.R * .35 + 600), 0, 1) : 0;
     fx.empurra.set(0, 0, 0); fx.ctl = 1; fx.turb = 1; fx.turbAdd = 0; fx.chuva = 0; fx.gelo = 0; fx.frio = 0; fx.calorCasco = 0;
@@ -91,7 +87,9 @@ const Sensacoes = (() => {
     if (tipo === 'neve') vento.copy(s.radial).multiplyScalar(-3).addScaledVector(leste, 1.5); // neve lenta caindo
     if (tipo === 'acida') vento.copy(s.radial).multiplyScalar(-28).addScaledVector(leste, 4);
     if (tipo === 'pedra') vento.set(0, 0, 0);
-    particulas(dt, s.camPos, vento, tipo ? (tipo === 'pedra' ? .35 : tipo === 'neve' ? .55 : .45 + .3 * ar) : 0, tipo && COR_P[tipo]);
+    const VE = Ventania.estado, grao = !tipo && ativo ? .5 * VE.k * Math.min(1, .3 + VE.solo) : 0; if (grao > .02) vento.copy(Ventania.dir).multiplyScalar(VE.vel * 1.7); // grãos do chão passando rente à câmera
+    if (grao > .02) particulas(dt, s.camPos, vento, grao, VE.cor); else particulas(dt, s.camPos, vento, tipo ? (tipo === 'pedra' ? .35 : tipo === 'neve' ? .55 : .45 + .3 * ar) : 0, tipo && (tipo === 'poeira' && pf.cor || COR_P[tipo]));
+    { const gz = Clima.nivel().pedra; if (gz > .1 && s.started && !s.hiper) { granT -= dt * gz; if (granT <= 0) { granT = .06 + Math.random() * .22; AudioFX.pedra && AudioFX.pedra(.12 + Math.random() * .22); fx.turbAdd += .05; } } } // granizo, diamantes e vidro batendo no casco
     // cinturões: pedrinhas batendo no casco
     if (s.campo && !s.hiper && s.started) { pedraT -= dt; if (pedraT <= 0) { pedraT = .25 + Math.random() * 1.4; AudioFX.pedra && AudioFX.pedra(.3 + Math.random() * .5); fx.turbAdd += .15; } }
     // poeira levantada nos mundos sem ar
@@ -102,18 +100,7 @@ const Sensacoes = (() => {
         u.s.position.copy(tmp); u.v.copy(s.radial).multiplyScalar(2 + Math.random() * 3).addScaledVector(n, 6); u.vida = u.max = 2.5 + Math.random() * 2; u.s.visible = true; }
     }
     for (const u of nuvens) if (u.vida > 0) { u.vida -= dt; const k = 1 - u.vida / u.max; u.v.addScaledVector(s.radial, -1.2 * dt); u.s.position.addScaledVector(u.v, dt); u.s.scale.setScalar(4 + k * 16); u.s.material.opacity = .45 * Math.sin(Math.PI * Math.min(1, k * 1.2)); if (u.vida <= 0) u.s.visible = false; }
-    // redemoinhos de poeira em Marte (no chão, à frente)
-    for (const r of redem) {
-      if (pf.redemoinho && ar > .05 && s.alt < 400) {
-        if (r.vida <= 0) { r.vida = 8 + Math.random() * 10; tmp.copy(s.vel).addScaledVector(s.radial, -s.vel.dot(s.radial)); if (tmp.lengthSq() < 1) tmp.copy(leste); tmp.normalize().multiplyScalar(250 + Math.random() * 350).addScaledVector(leste, (Math.random() - .5) * 500);
-          r.dir.copy(s.pos).sub(P.mesh.position).add(tmp).normalize(); }
-        r.vida -= dt; r.m.visible = true; r.m.position.copy(P.mesh.position).addScaledVector(r.dir, s.superf(P, r.dir) - 2); r.m.quaternion.setFromUnitVectors(Y, r.dir);
-        r.m.rotateY(s.t * 2.4); r.m.material.map.offset.x = s.t * .6; r.m.material.opacity = .32 * Math.min(1, r.vida / 2, (18 - r.vida) / 2 + .2);
-        r.dir.addScaledVector(leste, dt * 8 / P.R).normalize(); // anda com o vento
-      } else { r.m.visible = false; r.vida = 0; }
-    }
-    // relâmpagos (Vênus, Júpiter) e chiado de rádio (Júpiter, perto do Sol)
-    if (pf.raio && ar > .2) { raioT -= dt; if (raioT <= 0) { raioT = (5 + Math.random() * 10) / pf.raio; flash.style.opacity = (.18 + Math.random() * .22) * Math.min(1.5, pf.raio); } }
+    // (os relâmpagos agora são os de raios.js: saem da nuvem) · chiado de rádio (Júpiter, perto do Sol)
     radioT -= dt; if (radioT <= 0) { radioT = 1.5 + Math.random() * 3; if ((pf.radio && perto > .2) || s.sunHeat > .3) AudioFX.radioRuido(.6 + s.sunHeat); }
     // Saturno: a nave passa na sombra dos anéis (raio até o Sol cruza o disco)
     let sombra = 0;
@@ -136,5 +123,5 @@ const Sensacoes = (() => {
     Brilho.onda = Math.max(s.sunHeat, 0);
     return fx;
   }
-  return { atualizar, fx };
+  return { atualizar, fx, perfil };
 })();

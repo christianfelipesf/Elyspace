@@ -17,7 +17,9 @@ const Utils = (() => {
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const lerp = (a, b, t) => a + (b - a) * t;
   const suave = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
-  return { hash, vn, clamp, lerp, suave };
+  // camada de tela que só existe enquanto aparece: com opacidade 0 ela sai da página (senão o celular a mistura à toa em todo quadro)
+  const soVisivel = el => { const f = () => { const d = +el.style.opacity > 0 ? '' : 'none'; if (el.style.display !== d) el.style.display = d; }; new MutationObserver(f).observe(el, { attributes: true, attributeFilter: ['style'] }); f(); };
+  return { hash, vn, clamp, lerp, suave, soVisivel };
 })();
 
 const Paleta = {
@@ -76,12 +78,15 @@ vec3 relV(vec3 mv){vRelD=1.;float b=uRelB;if(b<1e-4)return mv;vec3 n=uRelV;float
 vec3 d=mv/R;float c=dot(d,n);vec3 t=d-n*c;float lt=length(t);t=lt>1e-6?t/lt:vec3(0.);float c2=(c+b)/(1.+b*c);
 vRelD=(1.+b*c)*inversesqrt(1.-b*b);return (n*c2+t*sqrt(max(0.,1.-c2*c2)))*R;}
 `;
-  const FS = `
-uniform float uRelB;varying float vRelD;
-vec3 relCor(vec3 col){if(uRelB<1e-4)return col;float l=log2(max(vRelD,1e-3));
+  const COR = `vec3 doppler(vec3 col,float D){float l=log2(max(D,1e-3));
 vec3 az=vec3(.4,.62,1.),vi=vec3(.68,.42,1.),vm=vec3(1.,.36,.14);
 vec3 k=l>0.?mix(mix(vec3(1.),az,clamp(l*1.3,0.,1.)),vi,clamp(l-1.,0.,1.)):mix(vec3(1.),vm,clamp(-l*1.3,0.,1.));
-vec3 c=col*k;float m=max(c.r,max(c.g,c.b));return c*min(pow(vRelD,3.),1./max(m,1e-3));}
+vec3 c=col*k;float m=max(c.r,max(c.g,c.b));return c*min(pow(D,3.),1./max(m,1e-3));}
+`;
+  const FS = `
+uniform float uRelB;varying float vRelD;
+${COR}
+vec3 relCor(vec3 col){return uRelB<1e-4?col:doppler(col,vRelD);}
 `;
   const troca = (src, a, b, nome) => { if (src.indexOf(a) < 0) { console.warn('Relat: trecho não achado em', nome, a); return src; } return src.replace(a, b); };
   // ShaderMaterial próprio: projeção "gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);" e main() como última função
@@ -109,6 +114,7 @@ vec3 c=col*k;float m=max(c.r,max(c.g,c.b));return c*min(pow(vRelD,3.),1./max(m,1
     mat.customProgramCacheKey = () => 'relat'; mat.needsUpdate = true; return mat;
   }
   function definir(beta, dir) { uB.value = beta; if (dir) uN.value.copy(dir); }
+  const beta = () => uB.value;
   function camara(cam) { uV.value.copy(uN.value).transformDirection(cam.matrixWorldInverse); } // chamar logo antes de desenhar
   // mesma aberração em JS (marcadores do HUD acompanham onde o objeto APARECE): p em mundo, muda no lugar
   const _d = new THREE.Vector3(), _t = new THREE.Vector3();
@@ -119,22 +125,23 @@ vec3 c=col*k;float m=max(c.r,max(c.g,c.b));return c*min(pow(vRelD,3.),1./max(m,1
     const c2 = (c + b) / (1 + b * c), s2 = Math.sqrt(Math.max(0, 1 - c2 * c2));
     return p.copy(camPos).addScaledVector(n, c2 * R).addScaledVector(_t, s2 * R);
   }
-  return { shader, pronto, definir, camara, aberrar, uB, uN };
+  return { COR, beta, shader, pronto, definir, camara, aberrar, uB, uN };
 })();
 
 // Cintilação: dentro de uma atmosfera, a turbulência do ar faz cada estrela piscar de leve (no vácuo ficam paradas).
 // Embrulha o onBeforeCompile que já existir (Relat) e varia a cor de cada estrela por um "hash" da posição.
 const Cintila = (() => {
   const uK = { value: 0 }, uT = { value: 0 };
-  function em(mat) {
+  function em(mat, fundo) { // fundo: camada de estrelas do céu — profundidade no limite da cena, atrás de qualquer mundo ou estrela próxima
     const ant = mat.onBeforeCompile, chave = mat.customProgramCacheKey;
     mat.onBeforeCompile = (sh, r) => {
       if (ant) ant(sh, r);
       sh.uniforms.uCinK = uK; sh.uniforms.uCinT = uT;
       sh.vertexShader = 'uniform float uCinK,uCinT;varying float vCin;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nfloat cH=fract(sin(dot(position,vec3(12.9898,78.233,37.719)))*43758.5453);vCin=1.-uCinK*(.45+.45*sin(uCinT*(5.+cH*9.)+cH*40.))*(.35+.65*cH);');
+      if (fundo) sh.vertexShader = sh.vertexShader.replace('#include <logdepthbuf_vertex>', 'gl_Position.z=gl_Position.w*.9999995;\n#include <logdepthbuf_vertex>');
       sh.fragmentShader = 'varying float vCin;\n' + sh.fragmentShader.replace('#include <premultiplied_alpha_fragment>', 'gl_FragColor.rgb*=vCin;\n#include <premultiplied_alpha_fragment>');
     };
-    mat.customProgramCacheKey = () => (chave ? chave.call(mat) : '') + 'cin'; mat.needsUpdate = true; return mat;
+    mat.customProgramCacheKey = () => (chave ? chave.call(mat) : '') + (fundo ? 'cinF' : 'cin'); mat.needsUpdate = true; return mat;
   }
   return { em, definir(k, t) { uK.value = k; uT.value = t; } };
 })();

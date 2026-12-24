@@ -3,7 +3,8 @@
   "private": true,
   "description": "Port do Elyspace para Babylon.js (WebGPU com WebGL como alternativa)",
   "scripts": {
-    "build": "node ferramentas/extrair.mjs && esbuild src/main.js --bundle --minify --format=iife --outfile=dist/game.js"
+    "build": "node ferramentas/motor.mjs",
+    "build:antigo": "node ferramentas/extrair.mjs && esbuild src/main.js --bundle --minify --format=iife --outfile=dist/game.js"
   },
   "dependencies": {
     "@babylonjs/core": "^7.30.0",

@@ -1,3 +1,26 @@
+# Elyspace no Babylon.js · ARQUIVADO (24/12/2026)
+
+**Situação:** parado a pedido do dono do jogo. O jogo oficial é o da `main` (Three.js).
+
+## O caminho novo (pasta `motor/`)
+Em vez de reescrever o jogo peça por peça, o código da `main` (`../js`) roda **sem mudança** e o motor do Babylon faz o desenho:
+do Three fica só a parte de CPU (cena, matemática, montagem dos shaders); as peças que falavam com o WebGL foram trocadas pelas de `motor/`.
+- `three.html` = página da `main`, sem mexer. `index.html` (raiz) = gerada por `npm run build`, carrega o jogo pelo Babylon.
+- **Conferido** só em WebGL2 por software: Médio, Desempenho (toque) e Ultra, decolagem e voo baixo na Terra, cabine no Médio. Mesma quantidade de desenhos do original e nenhum erro.
+- **Diferença vista:** o halo branco nas pontas das asas não aparece (uso de sprite ou ponto a investigar).
+- **Falta:** WebGPU (`motor/gpu.js` e `motor/wgsl.js` são só o lugar reservado; `?api=webgpu` cai no WebGL2), espaço, outros mundos, portais e armas não foram conferidos, nem FPS real.
+
+## Retomar
+```bash
+git checkout babylon-port && git merge main      # se index.html conflitar: git show main:index.html > three.html
+cd babylon && npm i && npm run build             # refaz a index.html da raiz
+```
+A cada merge, atualize `three.html` com o `index.html` da `main` antes do build.
+
+---
+# Port antigo (peça por peça, `src/`), `npm run build:antigo`
+Atenção: ele também regrava o `index.html` da raiz. O texto abaixo é daquela fase.
+
 # Elyspace · port para Babylon.js
 
 Fatia vertical do jogo em **Babylon.js 7**: usa **WebGPU** quando o navegador entrega um dispositivo real e cai para **WebGL2** quando não.

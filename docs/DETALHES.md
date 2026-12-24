@@ -1,0 +1,532 @@
+# Elytra Infinito: detalhes técnicos e de jogo
+
+https://christianfelipesf.github.io/Elyspace/
+
+Jogo 3D de voo planador no navegador (Three.js). Voe baixo sobre a Terra, atravesse anéis para ganhar tempo, ligue a hipervelocidade, visite todos os planetas do Sistema Solar (e o **Sol**) e dispute o placar com **20 pilotos IA**.
+
+Funciona em computador e celular. Não precisa instalar nada além de um servidor estático.
+
+## História de fundo e mapeamento
+
+O jogo é para relaxar e pegar anéis; a história fica só no fundo e está em [HISTORIA.md](../HISTORIA.md). Você é mapeador da **ABSOCORP** (`js/absocorp.js`):
+
+- Terra, Lua e Sol já vêm mapeados. Os outros mundos, estrelas e objetos aparecem com o **nome em cinza**; a cor volta quando são mapeados.
+- **Entrar na atmosfera descobre o mundo** (nos que não têm ar, um voo baixo): o nome ganha cor e o radar volta. Até lá, perto dele o **radar não funciona** e **nenhum portal chega nele**: a primeira viagem é pela dobra. Estrelas e objetos distantes são descobertos ficando por perto.
+- O mapa fica guardado na partida salva; "Novo jogo" começa do zero.
+- Os pilotos rivais são de outras corporações (Orvanta, Kheldra, Numir e Tessero): a cor da nave é a da empresa e as mais próximas aparecem no radar.
+- O logo está, discreto, na lateral da nave, e a sede fica no céu da Terra: dá para ir pela dobra ou pelo portal.
+
+## Como rodar
+
+O jogo é só HTML + JS + CSS. O Three.js (r164) está em `vendor/`; nada é baixado de outros sites.
+
+```bash
+# dentro da pasta do projeto
+python3 -m http.server 8000
+# abra http://localhost:8000
+```
+
+Abrir o `index.html` direto (`file://`) também funciona, mas ícones e manifest só carregam via servidor. Para publicar, basta enviar a pasta inteira para qualquer hospedagem estática (GitHub Pages, Netlify, etc.).
+
+## Controles
+
+| Ação | Computador | Celular |
+|---|---|---|
+| Apontar a nave | Mouse (trava o cursor) ou WASD | Arrastar um dedo na tela |
+| Foguete / hipervelocidade | `Espaço` (segure 1 s no espaço) | Segurar **▲** |
+| Pousar em qualquer lugar; no chão, frear | `Ctrl` ou `G` | **⤓** |
+| Decolar | `Espaço` | **▲** |
+| Com a nave parada: ver em volta (360°) | mouse | arrastar |
+| Mirar alvo da dobra | `T` | **⌖** |
+| Voltar para a pista | `R` | **↺** |
+| Primeira pessoa (cabine) | `V` | **👁** |
+| Na cabine: olhar em volta | mouse (`B` = para a frente) | arrastar no lado direito |
+| Na cabine: pilotar | WASD/setas ou clique esquerdo segurado + mouse | manche no lado esquerdo |
+| Som ligado/desligado | `M` | **🔊 / 🔇** |
+| Rádio da cabine: liga/desliga | `F` | **📻** (em 1ª pessoa) |
+| Rádio: estação anterior / seguinte (segure para varrer o dial) | `Q` / `E` | **◀ ▶** |
+| Rádio: automático (estação do mundo mais próximo) | `Z` | **A** |
+| Opções | `O` | **⚙** |
+| Sair da hipervelocidade | `X` | — |
+| Tela cheia | — | **⛶** |
+
+**Controle (gamepad)**, por USB ou Bluetooth: analógico esquerdo guia, o direito olha em volta (cabine ou nave parada), `A`/`RT` foguete, `LT` freia no chão e sai da dobra, `B` pousa (e pinta a nave na sede da ABSOCORP), `X` portal, `Y` troca a vista, `LB` alvo, `RB` piloto automático, direcional rádio (↑ ← →) e foto (↓), `Back` tela limpa, `Start` pausa. Nos menus, `A` confirma e `B` volta. No PlayStation: ✕ ○ □ △ na mesma posição.
+
+No celular um dedo mira e o outro segura o foguete (os toques são independentes). O celular vibra ao passar nos anéis (dá para desligar nas opções). As preferências ficam salvas no aparelho.
+
+### Indicadores visuais (sempre ligados)
+Os **indicadores visuais** aparecem sempre, com ou sem som: tremida de câmera em impactos e acertos, pulso colorido no anel ao passar (cor = dificuldade, texto só em PERFEITO raro ou marco de combo), flash vermelho nas bordas ao errar, bater ou quando o tempo está acabando (junto do "tic-tac"), bolinhas da sequência até o próximo boost com barra de combo, anel de carga da hipervelocidade e brilho na borda para o lado em que o vento empurra.
+
+## Como jogar
+
+- Atravesse os anéis em sequência. Cada um dá tempo; anéis seguidos formam **combo**; passar perto do centro dá o bônus **PERFEITO** (+1 ponto, +1,5 s).
+- Bater no chão em velocidade custa 3 s. Quando o tempo acaba, você volta para a Terra e zera a contagem.
+- Boosts aparecem a cada 5 anéis (ímã, ponto duplo, etc.).
+- Com a nave livre no espaço, **segure o foguete por 1 s** para entrar em hipervelocidade. Ela só dura **enquanto você segura**: soltou, a nave freia suave até a velocidade normal (sem o foguete, no espaço a nave volta logo ao cruzeiro). Mire com `T` e chegue perto de um mundo: a nave freia sozinha. Visitar um mundo novo dá bônus (+5; o Sol dá +10).
+
+## Radar do espaço e mira assistida
+No espaço tudo é longe e pequeno, então o HUD marca **todos os lugares exploráveis**: Sol ☀, Mercúrio, Vênus, Terra, Lua ☾, Marte, Júpiter, Saturno, Urano, Netuno, os planetas anões Ceres, Plutão e Éris ◌, o cinturão de asteroides e o de Kuiper ⁂, a estação espacial ✚ e os cometas de gelo ☄ (estes dois só perto da Terra).
+- Cada marcador mostra **ícone, nome e distância** (em km). Fora da tela vira uma **seta na borda** apontando para onde virar (só os mais próximos, para não poluir).
+- Rótulos que se sobrepõem ficam só com o ícone; o mais perto ganha o nome.
+- **Mira assistida**: quando o nariz passa perto de um planeta, a nave dá uma **travadinha** (≈1 s, a mira fica mais mansa e puxa para o centro do planeta) e o marcador vira **MIRADO**. Depois segue um ímã leve, para o foguete não passar batido; virar com vontade solta a trava. Segure o foguete e a hipervelocidade leva você direto até ele, freando sozinha na chegada.
+- O modo **Clean** esconde o radar.
+
+## Anéis alinhados ao caminho
+Cada anel vira a normal para acompanhar o caminho da cadeia (média da direção de chegada e de saída, com uma pequena variação). Em curvas, ondas e loops os anéis ficam inclinados, virados para o lado ou para cima, como túneis. Entrar muito torto fecha um pouco a abertura efetiva.
+
+## Errou o anel? Não precisa voltar
+
+- Se você **passa do anel fora do raio**, cruza um anel **fechado**, o anel **se apaga** ou ele fica para trás (curva larga, meia-volta), todos os anéis são apagados **em sequência** e **um anel novo** nasce logo à frente, na sua linha de voo (um pouco maior e sem as pegadinhas do mundo, só com a cor da dificuldade).
+- Anel **fechado** (os que piscam, no Sol) continua sólido na cor do anel, fácil de ver; o HUD avisa ✖ FECHADO.
+- Ao passar por esse anel, a **cadeia inteira é gerada em sequência** à frente. Errar só custa o combo (e 2 s nos casos de anel fechado ou apagado).
+- Os anéis só existem na **zona de anéis** de cada mundo. No espaço aberto e na hiperviagem eles somem (em sequência) e nada é gerado, então explorar não cria anéis soltos. Ao entrar na zona de um mundo, um anel novo aparece à frente.
+
+## Escala do espaço
+
+O espaço é um modelo jogável **heliocêntrico**, com proporções coerentes:
+
+- **Os planetas orbitam o Sol.** A Terra fica parada no centro do jogo (a órbita dela levaria um ano para se notar) e a Lua gira em volta dela na distância real (60 raios terrestres).
+- **O Sol do tamanho real no céu**: ele fica a 215 raios solares da Terra, então visto daqui tem 0,53°, o mesmo tamanho da Lua.
+- **Tamanhos reais entre si**: diâmetros de planetas, luas e planetas-anões na proporção real (Terra = 4800 u = 6371 km). O Sol tem 25 raios terrestres (o real seria 109).
+- **Distâncias**: Mercúrio, Vênus e Terra nas UA reais; de Marte para fora as órbitas são comprimidas (na ordem real) para dar para viajar. A hipervelocidade chega a 12 milhões de u/s longe de tudo e freia sozinha perto dos mundos: a viagem até qualquer planeta leva poucos segundos.
+- **Dia e noite** são a rotação da Terra: perto dela, o céu inteiro (Sol, planetas) gira em volta do eixo da Terra. Ao sair da atmosfera (acima de ~1 300 m) o giro para e tudo fica parado nas suas órbitas: os ícones dos planetas não escorregam mais no HUD.
+- **Cinturões** de asteroides e de Kuiper são enormes e quase vazios, como os reais: de longe aparecem como uma faixa de poeira; ao entrar neles, as rochas próximas aparecem em volta da nave (com colisão).
+- **Escala humana** para naves e estações: a estação espacial tem ~46 u (como a ISS frente a uma nave pequena) e os satélites ~8 u.
+
+O que há no espaço:
+
+| Grupo | Elementos |
+|---|---|
+| Planetas | Mercúrio, Vênus, Terra, Marte, Júpiter, Saturno, Urano (deitado, com anéis verticais), Netuno |
+| Planetas-anões | Ceres (no cinturão), Plutão e Éris (no cinturão de Kuiper) — todos visitáveis |
+| Luas | Lua, Fobos, Deimos, Io, Europa, Ganimedes, Calisto, Reia, Titã, Titânia, Oberon, Tritão, Caronte, Disnomia |
+| Anéis | Saturno (com a divisão de Cassini) e anéis tênues de Júpiter, Urano e Netuno |
+| Pequenos corpos | Cinturão de asteroides entre Marte e Júpiter e cinturão de Kuiper de blocos de gelo (ambos com colisão), **cometas de gelo** (núcleo gelado, cauda azul de íons e cauda curva de poeira, mais longas perto do Sol) e **meteoros** (estrelas cadentes na Terra à noite, pedrinhas riscando o espaço) |
+| Em órbita da Terra | Estação espacial, telescópio espacial e 22 satélites em órbitas inclinadas (baixas e altas) |
+| Longe | Outros sistemas estelares visitáveis, nebulosas, pulsar, buracos negros e galáxias ao fundo |
+
+## Dificuldades e mecânicas por planeta
+
+A cor do anel indica a dificuldade. Cada mundo tem seu próprio jeito de pegar o anel.
+
+O Elytra é um jogo para relaxar: os mundos conhecidos são **normais**, e só o Sol é difícil. **Nenhum anel se mexe.**
+
+| Cor | Dificuldade | Mundo | Anéis |
+|---|---|---|---|
+| ciano | Normal | Sistema Solar | Grandes e fixos, sem pegadinhas. A Lua tem baixa gravidade e anéis em ondas. |
+| amarelo | Difícil | **Sol** | Calor extremo (o relógio corre mais rápido), vento solar, anéis menores que piscam e somem em 22 s. 3 pontos por anel. |
+
+**Mundos invocados** (Semente): cada um sorteia a própria dificuldade, que não muda mais. Quanto mais difícil, menores e mais espaçados os anéis e mais fechadas as curvas.
+
+| Cor | Dificuldade | Pontos | Pegadinhas (sorteadas entre: inclinados, grande e pequeno, apagam se demorar, abrem e fecham) |
+|---|---|---|---|
+| ciano | Normal | 1 | nenhuma |
+| amarelo | Difícil | 3 | uma (nunca abre e fecha) |
+| laranja | Muito difícil | 4 | duas |
+| vermelho | Extremo | 6 | três |
+
+## Pilotos IA
+
+Até 20 bots (menos no celular), com habilidade e ousadia diferentes:
+
+- Escolhem o próximo mundo pelo retorno esperado (pontos x chance, menos concorrência e distância).
+- **Aprendem**: começam com um palpite otimista ou pessimista sobre cada mundo e corrigem a cada anel que acertam ou erram.
+- Viajam em hipervelocidade com rastro de luz, desviando de planetas, e coletam anéis com a dificuldade e a mecânica do mundo.
+- De vez em quando fazem uma **viagem por curiosidade**: vão olhar um mundo (às vezes o Sol, sempre em altitude segura), sem coletar nada, e depois seguem viagem.
+- O canto inferior esquerdo mostra um feed de eventos e o placar mostra onde cada um está.
+
+## Visual
+
+- Dia/noite com o Sol de verdade em órbita; o lado escuro tem luz de céu, atmosfera e luzes de cidade.
+- Nuvens volumétricas: aglomerados de puffs que são esferas de verdade (ruído e luz em coordenadas do mundo), então não piscam ao girar a câmera; com crepúsculo e noite.
+- Rastros: uma fita em cada ponta de asa, amostrada em passos de tempo fixos (com interpolação entre quadros), plana no plano das asas e desenhada em coordenadas locais: não treme, não torce e some ao passar rente à câmera.
+- Terra: malha suave (sem facetas) mais fina no PC, cordilheiras com picos secundários, biomas por latitude e umidade (floresta tropical, temperada, taiga, tundra, savana, deserto), rocha nas encostas íngremes, neve nos picos, água rasa turquesa, reflexo do céu no mar e relevo fino de perto. A colisão usa exatamente a superfície desenhada.
+- Paisagem (`js/paisagem.js`): pinheiros, árvores de copa larga, rochas e **prédios** instanciados só perto da nave (4 chamadas de desenho), em posições fixas no planeta. A árvore pega a cor do bioma do chão e usa a mesma luz e a mesma bruma do terreno; não nasce em mar, praia, rio, lago, encosta de pedra, neve nem cidade.
+- Cidades: manchas em terra baixa (um campo calculado junto com o relevo) com ruas desenhadas no chão e prédios com janelas; à noite metade das janelas acende e as ruas brilham. De longe viram as luzes de cidade do lado escuro.
+- Rios, lagos e costas sem "quadrados de água": todos os campos do relevo são contínuos (antes o rio e o lago ligavam de repente e a interpolação da malha desenhava linhas retas), e a margem ganha um contorno irregular no shader.
+- Planetas e o Sol sem tremida: longe da origem (Marte fica a ~20 milhões de u) a posição em float32 errava 1–2 u por quadro; agora o shader calcula tudo relativo à câmera (o deslocamento vem do JS em precisão dupla).
+- Planetas rochosos (Lua, Mercúrio, Marte, Ceres, Plutão, Éris): crateras em várias escalas com sombra, manchas de albedo; Marte tem vales, regiões escuras e calotas. Gigantes gasosos: faixas com turbulência, redemoinhos e tempestades. Luz suave (sem faixas de desenho animado) e mais oitavas de detalhe conforme você chega perto.
+- Escala: os diâmetros de planetas, luas e planetas-anões já estão em proporção real entre si (Terra R 4800 u = 6371 km). A nave não está na mesma escala (na vida real a Terra seria ~400 mil vezes maior que ela: sair da atmosfera levaria horas e a precisão numérica quebraria no celular).
+- Primeira pessoa opcional (`V` / 👁).
+- Clima (chuva, relâmpagos), atmosferas, estrelas e nebulosas.
+
+## Desempenho
+
+O jogo ajusta a resolução sozinho conforme o FPS (de 0,5 a 1,75 do pixel do aparelho) e reduz as nuvens quando está pesado. Dicas:
+
+- No celular o antialiasing fica desligado e as nuvens usam menos puffs.
+- Em máquinas fracas, reduza `NC` e `MAXI` em `nuvens3D` (`js/planetas.js`), `GW` (malha da Terra) e `RAIO`/`MAXI` em `js/paisagem.js`.
+- No celular a malha da Terra, o detalhe dos shaders (oitavas) e a área com árvores são menores.
+- As nuvens somem do desenho longe da Terra, e puffs além da névoa nem são rasterizados.
+
+## Estrutura
+
+```
+index.html            página, HUD e menu
+manifest.webmanifest  nome e ícones (instalar na tela inicial)
+icons/                favicon, ícone do app (PNG/SVG) e ícone maskable
+css/style.css
+js/config.js          constantes (raio da Terra, tamanho dos anéis...)
+js/utils.js           utilidades e geração do mundo
+js/scene.js           renderer, câmera, luzes, resize
+js/planetas.js        shaders de planetas, atmosfera, nuvens, física por mundo
+js/terrain.js         avatar do jogador
+js/space.js           Sol, Lua, estrelas, céu e ciclo dia/noite
+js/paisagem.js        árvores e rochas perto da nave (instanciadas)
+js/cosmos.js          planetas, sistemas, destinos da dobra
+js/rings.js           anéis: perfis de dificuldade e mecânicas por mundo
+js/bots.js            pilotos IA
+js/feedback.js       indicadores visuais (sempre ligados)
+js/boosts.js, weather.js, particles.js, audio.js
+js/game.js            laço principal, física, HUD, controles
+```
+
+## Ajustes rápidos
+
+- Dificuldade e mecânica de cada mundo: objeto `PERF` em `js/rings.js` (`esc` tamanho, `incl`, `varia`, `pisca`, `vida`, `vento`); mundos invocados: `NIVEIS`, no mesmo arquivo.
+- Habilidade e ousadia dos bots: lista `DEF` em `js/bots.js`.
+- Tamanho e distância do Sol: `RSOL` e `DSOL` em `js/space.js`.
+- Brilho da noite: o termo `night` no shader de planetas em `js/planetas.js`.
+
+## Créditos
+
+Feito com [Three.js](https://threejs.org/) r164 (licença MIT). Texturas do Ultra: [Poly Haven](https://polyhaven.com) (CC0). O resto é gerado por código.
+
+## Idiomas
+
+Português, inglês e espanhol (`js/idioma.js`). O jogo começa no idioma do aparelho e a escolha fica no menu principal (`?lang=en` na URL também vale). O código é escrito em português; o módulo traduz o texto na hora em que ele vai para a tela. Texto novo: acrescente uma linha `português|inglês|espanhol` na tabela.
+
+## Cockpit de jato (1ª pessoa) — `js/cabine.js`
+Tecla **V** alterna a visão. A cabine é desenhada numa cena própria por cima do mundo:
+- **Mesma nave nas duas vistas**: o olho fica no lugar da canopy e o nariz, as asas, as luzes e as chamas que se veem lá fora são os do próprio modelo (`js/heroi.js`), em escala 1:1. Apertar V faz a câmera voar para dentro da cabine (e de volta), sem perder o rumo.
+- **3ª pessoa = arcade** (placar, ranking, setas na tela) · **1ª pessoa = simulação** (tudo vem do painel, do HUD e do rádio; o relógio só aparece solto quando a cabeça está virada).
+- **A câmera é a cabeça do piloto**, não a nave. No PC: mouse olha em volta; WASD/setas ou **clique esquerdo segurado + mouse** pilotam; `B` ou botão do meio olha para a frente. No celular: o lado esquerdo é um **manche** que nasce onde o dedo encosta (quanto mais longe do centro, mais rápido vira); o lado direito olha em volta e, ao soltar, a cabeça volta sozinha.
+- **Tremor realista**: cabine e bico são uma peça só; turbulência, solavancos, arrancada e curva balançam a **cabeça do piloto** (um peso preso por mola, `Cabine.cabeca`), e as duas câmeras usam o mesmo desvio.
+- **Painel 3D**: capa, telas, mostradores, globo holográfico, rádio com botões que giram, consoles laterais, assento, arcos e retrovisor, com sombra do Sol fora do modo leve.
+- **Telas**: NAV (radar relativo ao nariz com alvo e próximos anéis), VOO (velocidade, altitude, razão de subida, temperatura do casco, força G) e SIS (anéis, relógio, rádio), mais luzes de alerta.
+- **Manche e manete** se mexem com os comandos (inclusive os do piloto automático) e o propulsor.
+- **Celular em pé**: o campo de visão abre para caber o HUD e as telas.
+- **HUD**: horizonte e escada de arfagem (perto de um mundo), retículo, velocidade, altitude e avisos (PUXE ↑, reentrada).
+- **Vidro reativo**: gotas que escorrem (para baixo devagar, para cima e para os lados em velocidade), flocos de neve que derretem, gelo nas bordas, plasma e brilho laranja na reentrada (com tremor, luz laranja na cabine e interferência nas telas), calor do Sol, reflexo do Sol com arranhões, relâmpago e riscos de luz na dobra.
+
+## Sensação de cada mundo — `js/sensacoes.js`
+Cada mundo tem a sua "assinatura", feita com números e poucas partículas (riscos numa caixa em volta da câmera; metade no celular):
+- **Sol**: tela alaranjada, HUD falhando, chiado no rádio. No ULTRA, o ar treme de calor (distorção na passada do brilho).
+- **Mercúrio**: sem ar e com virada brusca. No lado do Sol o casco esquenta; no lado da noite o vidro congela.
+- **Vênus**: névoa amarela grossa, nave pesada (o comando responde menos), chuva ácida amarelada e relâmpagos que saem das nuvens.
+- **Lua, Ceres, Mercúrio, Plutão e Éris** (sem ar): voando rente, a nave levanta poeira que sobe devagar e cai.
+- **Marte**: tempestade de poeira laranja de lado, redemoinhos de poeira andando no chão, névoa avermelhada, controle mais solto.
+- **Júpiter**: a nave "afunda" na gravidade pesada, turbulência maior, relâmpagos enormes e chiado de radiação no rádio.
+- **Saturno**: vento lateral fortíssimo empurrando a nave, cristais de gelo e a sombra dos anéis escurecendo a tela quando o disco tapa o Sol.
+- **Urano**: névoa azul-esverdeada, quase sem turbulência, gelo se formando devagar no vidro.
+- **Netuno**: o vento mais forte, com rajadas repentinas que sacodem e empurram.
+- **Plutão e Éris**: neve de nitrogênio caindo lenta, gelo no vidro e gelo trincando no som.
+- **Cinturões (asteroides e Kuiper)**: pedrinhas batendo no casco ("tic") com pequenos solavancos.
+A intensidade segue o ar RELATIVO de cada mundo (some ao subir) e tudo desliga na dobra.
+
+## Reflexos e materiais PBR — `js/reflexo.js`
+- **Reflexo de acordo com o lugar**: no modo normal, o metal troca entre 4 ambientes prontos (céu da Terra, espaço, mundo quente, mundo gelado), sem custo por quadro. No ULTRA, uma câmera cúbica de 256 px fotografa em volta da nave, uma face por quadro (o cubo completo a cada 6 quadros, sem engasgo), e o metal reflete o planeta, o Sol, as nuvens e o preto do espaço. Na dobra o último reflexo fica congelado.
+- **Casco com detalhe**: do mesmo desenho dos painéis saem um mapa de rugosidade (chapas lisas, juntas e rebites foscos, marcas de uso) e um relevo leve (juntas afundadas, rebites saltados), e o reflexo "quebra" nos painéis.
+- **Asa, deriva e naceles com chapa**: cada uma tem a própria textura desenhada em código, em cor, rugosidade e relevo. A asa é LISA, sem grade: só o bordo de ataque gasto, a linha fina da dobradiça do aileron/flap e uma fileira discreta de rebites na raiz. A deriva tem juntas, rebites e a dobradiça do leme. As naceles têm anéis de junção com rebites e juntas longitudinais. A borda da asa é fosca, para não virar espelho.
+- **Bots**: material com luz do Sol e reflexo (antes era cor chapada), com um leve brilho próprio para a cor continuar legível à noite.
+- **Estação e satélites**: treliça de metal, painéis solares com reflexo forte e folha dourada nos satélites.
+- **Cabine (PC)**: manche, manete e molduras em PBR; quanto mais "brilhante" a peça, mais lisa e metálica. No celular continua leve.
+
+## Gráficos ULTRA (PC forte) — `js/scene.js`, `js/brilho.js`
+Liga sozinho em PC com 8+ núcleos, WebGL2 e placa de vídeo que não seja de software ou integrada básica. Para forçar, use `?q=ultra` no endereço; para desligar, `?q=normal`.
+- **Resolução**: até 2× (supersampling mesmo numa tela comum). A resolução adaptativa continua descendo se o quadro passar de 24 ms. No PC ela sobe em passos de 0,25 enquanto o jogo estiver na taxa da tela (60 Hz incluído) e volta atrás se o passo custar FPS.
+- **Path tracing** (`js/traco.js`): raios que andam pela profundidade da imagem. Sombra do Sol, luz indireta com até 3 rebates (acumulada entre quadros) e reflexo na água. Só enxerga o que está na tela; o navegador não dá acesso ao RTX. Botão na pausa; em automático, desliga se o quadro passar de 21 ms por 2,5 s.
+- **Câmera realista** (`js/brilho.js`): exposição que se adapta à luz, curva e cores de filme, rastro de movimento (a nave fica nítida), grão, cantos levemente escuros e lente mais fechada. Botão na pausa.
+- **Astros** (`js/astros.js`): Sol, estrelas de outros sistemas, buraco negro, quasar, pulsar e anã branca iluminam a nave e ofuscam a câmera, cada um com sua cor e força.
+- **Emissão de luz** (`js/emissao.js`): jato, plasma, luzes de navegação, pilotos e anéis iluminam chão, prédios, árvores e a própria nave; o Sol ilumina conforme a distância e o clarão some atrás de prédio, morro ou nave.
+- **Materiais fotográficos** (`js/pbr.js`, `img/pbr`): 16 materiais PBR feitos de fotos reais (cor, altura e relevo) no chão da Terra e dos mundos rochosos, nas pedras, ruas, prédios e troncos. Fotos de [Poly Haven](https://polyhaven.com), licença CC0. São 11 MB, baixados só no ultra, com o progresso na tela.
+- **Cidades** (`js/planetas.js` + `js/paisagem.js`): quarteirões com asfalto, faixas, meio-fio, calçada, praças e postes, na mesma grade dos prédios; vidros refletem o céu.
+- **Mundos com relevo** (`js/mundos.js`): planetas rochosos, anões, luas, Miller e Mann têm montanhas, vales, rios e crateras na malha (a colisão usa o mesmo relevo). Os conhecidos são fixos, com os seus marcos (Monte Olimpo, mares da Lua...). Os outros são sorteados pela semente: tipo, cores, vegetação, céu, nuvens, anéis, vento, gravidade e clima (chuva, chuva colorida, granizo, neve, cinzas, brasas, diamantes, vidro, areia, esporos, pétalas). A mesma semente dá sempre o mesmo mundo. A malha completa é feita em segundo plano (Worker), só perto do mundo.
+- **Pedras 3D** (`js/pedras.js`) em volta da nave, na Terra e nos mundos rochosos.
+- **Tempestade** (`js/raios.js`): o raio nasce dentro da nuvem, desce em degraus com galhos, acende o canal inteiro e repica; ilumina a nuvem por dentro, o chão e a nave, e o trovão chega depois. Nuvem carregada tem base cor de chumbo. Vale em todos os níveis (o volume da nuvem só no ultra) e também em Vênus, Júpiter, Saturno, Netuno, mundos de gás e de lava.
+- **Noite acesa** (`js/paisagem.js`, `js/planetas.js`): postes, carros, néon e painéis nas torres, antenas e torres de TV com luz vermelha piscando, holofotes e faróis girando na costa.
+- **Nuvens volumétricas** (`js/nuvens.js`): ruído 3D atravessado por raios, com luz própria, sombra no chão e mais cobertura na chuva. O passo cresce com a distância e sempre chega ao fim da camada (nada nasce no caminho); cada pixel guarda onde a nuvem começa e termina, para montanhas e nave a cortarem no lugar certo; só as células grandes escurecem na tempestade; e continuam no lugar durante a dobra. Se pesar, voltam as nuvens simples.
+- **Materiais padronizados** (`Reflexo.TIPOS` em `js/reflexo.js`): metal, queimado, ouro, pintura, branco, escuro, solar e vidro. Peça nova usa `Reflexo.material(tipo, cor)`.
+- **Anéis são sinalização**: clareiam só o que está a poucos metros e não entram nas sombras nem nos reflexos da água.
+- **Terra viva**: grama em volta da nave (`js/grama.js`), floresta bem mais densa (`js/paisagem.js`), pássaros e folhas caindo (`js/vida.js`), tudo com o mesmo vento (`js/vento.js`), que varia de brisa a ventania.
+- **Sol** (`js/sol.js`): coroa, arcos de plasma, explosões na borda e erupções na superfície. Vale em todos os gráficos: o Médio, o celular e o Desempenho usam menos arcos e um desenho mais curto, e só perto do Sol.
+- **Calotas polares**: mar congelado em placas com trincas e canais de água, gelo solto na borda e neve soprada pelo vento em terra.
+- **Filtro de textura** no máximo da placa (casco, anéis de Saturno, luas).
+- **Céu**: ~10 mil estrelas (antes ~3 mil) e Via Láctea mais densa.
+- **Paisagem**: árvores, rochas e prédios até 2.300 de distância (antes 1.500), com o dobro da quantidade.
+- **Brilho (bloom)**: Sol, motores, anéis e luzes ganham halo. A cena é desenhada num alvo com antisserrilhado; as partes claras são borradas em 1/4 da resolução e somadas. De dia o brilho é mais fraco. Se o quadro ficar acima de 22 ms por 4 s, o brilho desliga sozinho.
+
+## Foto em alta resolução
+- Botão 📷 (ou tecla **C**): no fim do quadro a cena 3D é desenhada de novo numa resolução bem maior que a da tela, sem HUD e sem cabine, e salva em PNG (`elyspace-data-hora.png`).
+- No PC, o lado maior fica com ~5120 px; no celular, ~2560 px (pela memória). Nunca passa do limite da placa de vídeo.
+
+## Detalhes leves (revisão) — `js/detalhes.js` e outros
+Coisas baratas que quase ninguém nota de propósito, mas que fazem falta:
+- **Nave**: condensação mais forte nas pontas da asa em curva fechada no ar; o casco fica vermelho-escuro depois da reentrada e esfria em ~10 s; o motor dá um pequeno engasgo ao ligar o propulsor; o planeta abaixo reflete a cor dele na nave (azul na Terra, laranja em Marte).
+- **Sombra no chão**: voando baixo, de dia, uma sombra suave cai no chão na direção oposta ao Sol, gira com o rumo e clareia com a altura.
+- **1ª pessoa**: reflexo fraquinho das telas no vidro (à noite e no espaço); velocidade e altitude rolam até o valor; o Sol de frente "lava" o HUD.
+- **Céu e mundos**: as estrelas cintilam só dentro de uma atmosfera; subindo, o zênite vira azul-escuro antes do preto; faixa avermelhada fina na linha do crepúsculo dos mundos com ar; os bairros das cidades acendem em momentos diferentes; a poeira espacial brilha mais contra o Sol.
+- **Som e vibração**: no vácuo o motor chega abafado, pela estrutura, sem o rugido; o celular vibra ao entrar na dobra. (O tom do anel já subia com o combo e o RCS já fazia o "tic".)
+- **Fantasma do recorde**: o caminho da sua melhor partida aparece bem fraco perto do mundo onde você está. Ao bater o recorde, a partida nova vira o fantasma quando termina (salvo no navegador).
+
+## Nave adaptável: ar e vácuo (revisão)
+- **Asas de geometria variável**: no ar a asa é a de sempre. No vácuo (pouco ar e acima de uma altitude que depende do tamanho do mundo, ou em dobra) ela varre ~29° para trás, girando no próprio plano em torno da raiz traseira, e assim se afasta do casco em vez de entrar nele. Uma "luva" fixa da mesma chapa cobre o vão da raiz, como nos caças de asa variável. Há histerese, e as luzes de navegação vão na ponta.
+- **Ailerons e flaps** se mexem nas curvas e ao subir ou descer, só no ar. Em voo lento e baixo os flaps descem para pousar.
+- **Bocais com vetorização**: os motores inclinam com o comando de arfagem e guinada.
+- **Motor no ar e no vácuo**: no ar a chama é laranja; no vácuo a pluma fica mais larga e curta, azulada, sem fogo laranja.
+- **RCS**: no vácuo, jatinhos de gás saem do nariz, da cauda e das laterais quando a NAVE gira. Girar só a câmera (olhar livre) não dispara nada.
+- **HUD em 1ª pessoa**: no olhar livre a cabeça gira dentro da cabine; o painel e o HUD não escorregam mais para fora da tela.
+- **Estrelas na dobra**: o céu de fundo agora acompanha a câmera no mesmo quadro em que se desenha. Antes, em dobra, a nave andava mais que o raio do céu por quadro e saía de dentro dele, e as estrelas sumiam.
+
+## Nave mais realista (revisão)
+
+- **Motores sem anéis luminosos**: tubeiras de metal, com o fundo da câmara que esquenta (laranja) conforme o empuxo. Os dois motores são iguais (antes um ciano e outro âmbar).
+- **Luzes de navegação reais**: vermelha fixa na ponta da asa esquerda, verde fixa na direita, branca fixa na cauda, estroboscópio branco com dois clarões curtos e farol anticolisão vermelho no dorso (antes duas bolinhas coloridas se alternavam).
+- Moldura do canopy, bordo de ataque das asas e ponta da deriva em metal, em vez de filetes luminosos.
+- Carga da dobra virou uma barra fina no HUD (antes um anel ciano em volta da nave).
+- Rastros das pontas das asas: brancos (condensação) e só no ar; no vácuo não há rastro.
+
+## Chegada sem piscar e celular mais leve (revisão)
+
+- **O planeta não some mais ao chegar**: o céu de dia escondia todos os astros, inclusive o mundo em que você estava entrando. Agora só esconde os distantes.
+- **Sem salto ao sair da dobra**: o efeito relativístico entra suave quando a nave volta para baixo da luz.
+- **Celular**:
+  - começa com resolução mais leve;
+  - a resolução adaptativa não fica mais subindo e descendo (cada troca dava um tranco);
+  - nuvens com menos puffs e menos ruído;
+  - relevo dos planetas com uma oitava a menos.
+
+## Relatividade e dobra espacial (revisão)
+
+- **Abaixo da luz vale a relatividade**: na hipervelocidade o motor empurra a *rapidez*, e a velocidade é c·tanh(φ). Ela chega cada vez mais devagar perto de *c* e nunca passa. O HUD mostra a fração de *c* e o fator de Lorentz γ.
+- **Dilatação de Lorentz**: o relógio da nave anda √(1 − v²/c²) do tempo do Sistema Solar (o aviso mostra "tempo ×… · Lorentz γ …").
+- **Dobra espacial (ficção)**: em 0,995c a dobra liga e a nave passa da luz (até ~53×). Lá a fórmula relativística não se aplica: a bolha leva o espaço junto, sem dilatação e sem limite de *c*. Os riscos de túnel só aparecem na dobra.
+- **Efeitos visuais reais abaixo da luz**, aplicados às estrelas, ao Sol (disco e brilho), aos planetas e atmosferas, às luas, aos anéis de Saturno e aos faróis dos mundos distantes. Os marcadores do HUD também seguem a posição aparente:
+  - **aberração**: o céu se espreme para a frente;
+  - **Doppler**: azul e violeta à frente, vermelho atrás;
+  - **brilho relativístico**: a frente acende e a traseira apaga.
+- Escala: *c* ≈ 225 900 u/s (a mesma escala do mapa, 4800 u = 6371 km).
+- A dilatação perto de mundos pesados continua sendo um efeito de jogo, exagerado de propósito.
+
+## Piloto automático mais esperto, anéis fechados visíveis (revisão)
+
+- **Meta 4× maior**: o piloto fica um bom tempo em cada mundo (60 anéis; 48 no Sol) antes de partir.
+- **Só parte com o relógio cheio** (32 s ou mais): batida a meta, continua pegando anéis até encher. Se o tempo cair muito ainda perto dos anéis, volta a pegá-los antes de seguir.
+- **Escolhe o próximo mundo**: prefere os mais perto e os que ainda não visitou (dão +8 s e pontos); o Sol só de vez em quando.
+- **Sem andar em círculos**: se o anel está ao lado e perto demais para a curva, a nave freia para fechar a curva; se ficar rodando atrás do mesmo anel, ele é renovado à frente. Em ar denso (Vênus) ele não deixa a nave ficar lenta.
+- **Pilotos do outro lado do planeta** não aparecem mais no HUD (nem o brilho atravessa o mundo).
+- **Anéis fechados** não ficam mais cinza-escuros nem transparentes: continuam no azul (ou amarelo, no Sol) sólido do anel-alvo; o HUD avisa ✖ FECHADO.
+
+## Início, montanhas e pilotos (revisão)
+- **Ponto de partida**: o jogo procura no globo um vale verde perto da costa, com montanhas e cidade à vista e luz de dia com o Sol de lado, e aponta a nave para lá (a cada recomeço, com o Sol daquela hora).
+- **Montanhas de perto**: textura procedural sobre o relevo real: estratos, blocos e veios ocre na rocha, líquen, cascalho na borda, grama com manchas e grão, e relevo fino iluminado. Cristas arredondadas (a malha não vira pirâmide). Margens de lagos e rios nítidas.
+- **Mais pilotos IA** (20 no PC, 14 no celular), espalhados pelo sistema inteiro: só 2 começam na Terra, e do outro lado do globo. O placar mostra só os primeiros e você.
+- **Anéis dos bots** são aros finos e translúcidos na cor de cada bot: não se confundem com os seus (grossos, ciano/amarelo).
+- **Piloto automático no espaço**: ligado longe dos mundos, parte direto em hipervelocidade para o destino; perto, desce até a zona dos anéis (antes seguia reto sem rumo).
+
+## Olhar livre e curva espacial
+- No espaço, **sem o propulsor**, o relógio dos anéis para e o mouse/dedo/WASD giram só a **câmera** em volta da nave (o bico fica onde está).
+- **Poeira espacial** (`js/poeira.js`): grãos finos parados no espaço passam pela nave como riscos (mais longos quanto mais rápido), então dá para ver que ela segue em cruzeiro mesmo longe de tudo. Some na atmosfera e na hipervelocidade.
+- Ao **segurar o propulsor**, a nave faz uma curva suave até onde você estava olhando: o giro começa manso, ganha ritmo, inclina as asas e assenta no fim. Mexer o mouse durante a curva muda o destino dela. A hipervelocidade só carrega quando a nave já está quase alinhada.
+
+## Piloto automático: meta de anéis e desvio do Sol
+- Em cada mundo ele pega uma **meta de anéis** antes de partir (60; no Sol, que é difícil, 48). O relógio de desistência só corre enquanto há anéis na zona; se chegar alto demais (Sol, gigantes), desce em espiral até a faixa dos anéis.
+- **Rota com desvio**: se a linha reta até o próximo alvo passa perto de outro corpo (um planeta "atrás do Sol"), ele mira um ponto ao lado com folga e contorna, em vez de atravessar o Sol e ficar preso entrando e saindo da hipervelocidade.
+- Anéis que piscam contam como abertos no piloto automático (ele não consegue esperar a janela).
+
+## Piloto automático ao sair da Terra
+Em vez de apontar reto para cima, a subida agora é um arco: começa rasa (~17°) mantendo o rumo, vai ficando mais íngreme com a altitude e só perto do espaço curva para o alvo. A velocidade de giro é limitada, a nave inclina nas curvas e o "para cima" atual evita o giro de rolagem perto da vertical.
+
+## Radar de anéis e modo leve (revisão)
+- **Radar de anéis (1ª pessoa)**: a tela esquerda virou um radar com o nariz no centro (borda = atrás de você). Mostra o próximo anel (marcado com "1", pulsando, na cor do tipo) e mais três anéis, o alvo em âmbar, distância em metros e quanto girar (◄ ► graus e ▲ ▼ graus; "● ALINHADO" quando está na mira). No HUD, colchetes pulsam sobre o anel quando ele está na janela e uma seta presa na borda da janela aponta o caminho quando está fora. A seta HTML antiga some nesse modo.
+- **Painel mais leve no celular**: o painel é só visual (nenhum elemento recebe toque). No celular, telas com textura menor, fundos pintados uma vez, lâmpadas só redesenhadas quando mudam, HUD sem brilho, vidro em resolução menor com menos partículas e luz mais simples. O redimensionamento é adiado e ignorado se o tamanho não mudou (a barra de endereço do Android disparava repintura o tempo todo). Se o jogo ainda ficar lento, a cabine reduz sozinha a cadência do HUD, do vidro e das telas.
+- **Giroscópio**: removido (não funcionava bem em todos os aparelhos); no celular a mira é pelo dedo.
+
+## Som (áudio v2) e rádio da cabine — `js/audio.js`
+Tudo continua sintetizado em tempo real (sem arquivos). As emissões espaciais são **recriações procedurais inspiradas em gravações reais** (Voyager, Cassini, Juno, Van Allen Probes, Apollo, rádio-astronomia), não os arquivos originais.
+- **3ª pessoa (som de fora)**: vento que muda de lado e de tom quando a nave vira, motor, chuva, trovão, sopros de manobra (RCS) no vácuo e o som ambiente do mundo mais próximo.
+- **1ª pessoa (som de dentro)**: o som de fora abafado pelo casco, ventilação e zumbido elétrico, turbina, assobio da canopy, a estrutura **rangendo** ao curvar e sob força G, peças chacoalhando na turbulência, estalos de calor (reentrada/Sol) e de gelo, alarmes (SOLO, CALOR) e contração térmica no vácuo.
+- **Cada mundo tem seu som**: vento e rumor próprios (Vênus denso e grave, Marte fino e gemente, Júpiter e Netuno em tempestade, Saturno com o zumbido do hexágono, Sol em crepitar de fogo) e uma emissão de rádio característica.
+- **Rádio** (dial de 1 kHz a 1,5 GHz, com ímã nas estações): Voyager 1 (plasma interestelar, 2,6 kHz), Terra VLF (assobios, coro do amanhecer e ressonância Schumann, 4 kHz), Mercúrio (25 kHz), Urano (31 kHz), Vênus (128 kHz), Saturno SKR (200 kHz), Terra aurora AKR (300 kHz), Netuno (800 kHz), Júpiter decamétrico (20,1 MHz), Sol (80 MHz), Lua / tons Quindar de Apollo (296,8 MHz), Marte UHF (401,6 MHz), Pulsar B0329+54 (408 MHz) e linha do hidrogênio (1,4204 GHz). No modo **automático** o rádio sintoniza sozinho a estação do mundo onde você está; a força do sinal depende da distância a ele. O ruído contínuo antigo foi removido: entre estações há só uma estática bem leve.
+
+## Câmera em 1ª pessoa: inércia e turbulência — `js/game.js`, `js/cabine.js`
+- A vista segue o nariz por uma **mola angular** (atraso e leve overshoot), com rolagem para dentro da curva, em vez de girar de uma vez; o retículo mostra para onde o nariz aponta.
+- **Turbulência** (ar denso e rápido, tempestades dos mundos, chuva/neve, rajadas, térmicas perto do chão, calor, motor) balança a câmera e gera solavancos aleatórios, sincronizados com som e com a cabine.
+- Peças da cabine se mexem: manche e manete chacoalham, telas e lâmpadas vibram soltas, um pingente pendurado no espelho balança, o HUD vibra junto da canopy. Em 3ª pessoa a nave também treme.
+
+
+## Fenômenos espaciais — `js/fenomenos.js`
+Tudo escalar e barato (sem n-corpos). O jogo chama `Fenomenos.atualizar()` uma vez por quadro; eventos têm duração fixa e tempo de espera (maior no celular), e não disparam se o quadro estiver lento.
+
+- **Buraco de minhoca**: disco com torção de UV + poucas partículas em espiral. Surge na rota de hipervelocidade ou perto de mundos massivos. Ao cruzar: flash, tremida, varredura de filtro e estalo. Resultado sorteado: saída com vetor alterado, **bolsão de universo** ou dano leve (o escudo absorve).
+- **Viagem entre universos**: 4 bolsões de 75 s (60 s no celular) com regra no HUD e tinta de paleta: ESPELHO (gravidade invertida), PLUMA (gravidade ¼, pouco arrasto), OURO (anéis ×3, gravidade ×1,6), MELAÇO (arrasto ×2,6, anéis ×2). O rádio troca de sintonia. Editar em `BOLSOES`.
+- **Estilingue gravitacional**: raspando a borda externa de um mundo (rente, não mergulhando) soma impulso tangencial proporcional à gravidade, estica o rastro e abre o campo de visão; ao sair mostra o bônus em km/h.
+- **Vento solar / pressão de radiação**: vetor calculado pelo ângulo entre a proa e a estrela (vento de cauda empurra mais), com picos nas tempestades; vinheta quente, borda do lado do empurrão e partículas recicladas.
+- **Cinturões de radiação** (Júpiter, Saturno, Urano; Terra só com ruído no rádio): névoa translúcida; dentro, drenam o escudo ou 1 ponto a cada poucos segundos e injetam chiado no rádio.
+- **Cometas e asteroides**: 4 cometas de gelo (3 no celular) com cauda de íons apontando para longe do Sol e cauda de poeira curva, e o cinturão de asteroides com colisão por esfera: desvio de rota e perda de combo (sem física de fragmentos). Desligado em hipervelocidade.
+- **Dilatação do tempo**: em hipervelocidade ou colado a um mundo massivo/ao Sol o relógio e o combo correm até 22% mais devagar (aviso no HUD; o cockpit não muda).
+- **Eventos cósmicos**: tempestade solar (14 s), chuva de meteoros (10 s) e flash distante (3 s), com intervalo de 45–90 s (60–115 s no celular).
+
+## Motor de dobra — js/bolha.js
+
+A hipervelocidade agora é justificada por um **motor de dobra** (bolha de Alcubierre): a nave fica parada dentro de uma bolha de espaço plano; o espaço encolhe à frente e estica atrás.
+
+- **Carga:** segurar o foguete forma a bolha, que tremula até fechar ("bolha de dobra formada").
+- **Bolha visível:** casca transparente em volta da nave, com borda azulada na frente, violeta atrás e ondas correndo para trás. No Ultra a parede funciona como lente e entorta as estrelas atrás dela.
+- **Sem força G nem dilatação:** os motores descansam (chama quase apagada), não há mais γ/Lorentz nem barreira da luz; a bolha acelera suave e passa de c direto.
+- **Controle:** acima da luz só curvas suaves (a nave mal "conversa" com a parede da bolha).
+- **Poço gravitacional:** perto de um mundo a bolha se desfaz sozinha.
+- **Saída:** a bolha estoura e solta à frente um anel de luz (a radiação acumulada).
+- **Som:** o ronco do motor dá lugar a um zumbido grave e estável.
+
+### Emissores da bolha e cena de dobra dos bots
+
+- **Emissores:** 4 peças saem do casco (2 em cima, 2 embaixo) com jatinhos e cada uma se divide em 3. As 12 partes formam um anel girando em volta da nave, ligadas por energia, e a casca nasce desse anel: cresce para o nariz e a cauda com uma frente de luz, com pontos quentes onde estão as peças e filamentos correndo delas para os polos. A dobra só começa com as 4 no lugar; ao sair, voltam em outra ordem e encaixam com faísca e "clunk".
+- **Propulsores reais:** cada peça aponta o nariz para onde acelera e solta chama pelo bocal traseiro (comprimento e brilho seguem o empuxo). Fora da dobra elas sentem a aceleração da nave, ficam um pouco para trás e compensam; dentro da bolha não há força G.
+- **Animação procedural:** a cada uso sorteia ordem, atrasos, impulso inicial (caminho), rigidez/amortecimento da mola e giro. As peças têm inércia: se a nave vira, ficam para trás e corrigem.
+- **Bots (só perto de você):** carregam a bolha com as mesmas peças, disparam num risco de luz com anel de choque e o estrondo chega depois (atraso pela distância). Na chegada: risco, clarão, a bolha estoura e as peças voltam. Se um bot em dobra passa perto, aparece um risco cruzando o céu com um zumbido rápido. O feed avisa "entrou/saiu da dobra".
+
+## Menu de pausa e gráficos (Esc)
+
+- **Esc** pausa o jogo (tudo congela) e abre o menu: Continuar, Gráficos e Mais opções. No celular, o botão ⚙ abre o mesmo menu. Com o mouse preso, o navegador usa o Esc para soltá-lo; perder a trava no meio do jogo também pausa.
+- **Gráficos:**
+  - **Auto** (padrão): começa pelo que o aparelho aguenta (PC forte → Ultra, demais → Médio) e confere o FPS real. Se ficar pesado mesmo com a resolução já baixa, desce um nível (alivia na hora e completa ao recomeçar); se sobrar muito FPS, sobe no próximo início. O nível aprendido fica guardado no aparelho.
+  - **Ultra:** resolução até 2×, bloom, reflexo ao vivo, mais estrelas e paisagem maior.
+  - **Médio:** o visual padrão.
+  - **Desempenho:** modo "cru" para PCs modestos: resolução 0,85× (a adaptativa pode descer até 0,4×), sem antisserrilhado, naves e estação com luz simples (Lambert em vez de PBR/reflexo), Terra sem o detalhe fino de perto (grão, estratos, veios, ondas, ruas), menos nuvens e planetas, partículas e paisagem leves. No teste, o quadro ficou ~2,7× mais leve que antes.
+- **Resolução dinâmica: ligada/desligada** (logo abaixo dos gráficos): ligada, o jogo ajusta sozinho; desligada, fica fixa na porcentagem escolhida da resolução real da tela (celular: 35, 50, 75 ou 100%; PC comum: 50, 75, 100 ou 150%). Vale na hora e fica guardada (`elyRes`). Com ela fixa, o alívio de FPS muito baixo mexe só em brilho e nuvens.
+- Trocar o nível recarrega o jogo (estrelas, planetas e efeitos são montados no início). Pela URL: `?q=ultra`, `?q=medio`, `?q=desempenho`.
+
+### Som mais leve — `js/audio.js`
+- Camadas em volume zero são desligadas do grafo (chuva, dobra, cabine e rádio na 3ª pessoa…) e religadas quando voltam a soar; filtros recalculados por bloco; no celular, som em 32 kHz. Cerca de 1/3 do processamento anterior, com o mesmo volume.
+
+### Indicador visual da dobra (sem som)
+
+- Círculo de carregamento embaixo do centro da tela: enche com as peças saindo e a carga, com o porcentual no meio e o que está acontecendo (FORMANDO A BOLHA, ALINHANDO A NAVE, ENTRANDO EM DOBRA).
+- Em dobra: anel cheio girando e pulsando, velocidade no meio (fração de c ou ×luz), rótulo EM DOBRA / SAINDO DA DOBRA, e riscos de luz nas bordas da tela que ficam mais fortes quanto mais rápido. Se o poço gravitacional de um mundo segura a nave, o anel fica âmbar e avisa: APONTE PARA FORA.
+- Correção: perto de planetas a curva até onde você olha brigava com a gravidade (que endireita as asas) e nunca terminava, então a carga da dobra ficava travada até soltar e apertar de novo. Agora a curva mira só a direção e conta como pronta quando o nariz aponta para lá.
+
+## Armas (tecla 3)
+
+Perto de um planeta, lua ou estrela, **3** abre a roda de armas (no celular, o botão ✺; no controle, ARMAS na roda de ações). Código em `js/armas.js`.
+
+- **Laser**: dois feixes saem dos canhões embaixo das asas e se juntam no corpo, que racha e explode: clarão, bola de fogo volumétrica, onda de choque (empurra a nave) e pedaços quentes que esfriam e ficam flutuando.
+- **Esfera**: voa piscando cada vez mais rápido e afunda no corpo, que cai para dentro de si em ~15 s (a curva é a da queda livre) até sumir. Estrelas e gigantes (Júpiter, Saturno, Urano, Netuno) deixam um **buraco negro** permanente com 1/10 do raio; mundos rochosos e luas viram um **ponto instável**, que treme, evapora e se desintegra ~15 s depois numa explosão com onda de choque (é o que a radiação Hawking prevê: quanto menor o buraco negro, mais rápido evapora). O buraco negro: disco girando, estrelas curvadas em volta, puxa a nave e aciona a proteção; quem cruza a sombra é engolido.
+- **Semente**: cria um mundo (oceano, deserto, gelo, lava ou gás; no máximo 6 vivos). Com destroços por perto, junta os pedaços deles; sem, usa a poeira do espaço à frente da nave. O mundo novo entra no radar, no portal, na gravidade e no save (`mundos`). Ele nunca nasce dentro, colado ou na rota de outro corpo (luas, estação, sede, buracos negros) e acompanha o planeta vizinho na órbita, para nenhum atravessar o outro.
+- Os canhões ficam **escondidos nas asas**: as escotilhas abrem só para o tiro.
+- **Supernova**: estrela explodida com o laser solta uma onda de choque que varre o sistema a 70% da velocidade da luz (Terra em ~3 min, Netuno em ~8). Mundos rochosos e luas são destruídos, os cinturões somem e os gigantes sobrevivem queimados e sem anéis: é o que a conta da energia dá na vida real. (O Sol de verdade não tem massa para virar supernova.) Quando uma onda está a ~7 s da nave, a **proteção** (a bolha âmbar) fecha sozinha em volta dela, voando ou pousada em qualquer mundo, segura o tranco e abre uns 10 s depois; bipes aceleram até o impacto. Tempestade solar também a aciona. Com a esfera não há onda: os mundos ficam, no escuro.
+- **Consequências**: sem a estrela, a luz acaba à velocidade da luz (na escala do jogo a Terra ainda vê o Sol por ~2 min), os planetas dela saem em linha reta e a Terra congela em ~5 min. Sem o planeta, as luas se soltam. Explodir a Terra leva junto a estação e os satélites.
+- Fica tudo na partida salva (`armas`); *Novo jogo* traz tudo de volta. Sem a Terra, o recomeço é perto de outro mundo; sem mundo nenhum, ao lado da ABSOCORP.
+- Buracos negros, pulsar, quasar, nebulosas e cinturões não são alvos.
+
+## Mar e túnel (`js/fundo.js`)
+
+- **Mar**: aponte o nariz para água funda (Terra, Kepler b, Trappist d e mundos oceânicos criados) e a nave mergulha; para sair, suba. O leito, as plantas e os cardumes existem só em volta da câmera e o relógio dos anéis para. Lagos, rios e praias rasas não contam. Miller continua só para voo rente.
+- **Túnel de gelo**: atravessa Plutão de um lado a outro; de perto, o radar mostra a boca.
+
+## Modo foto e pintura (`js/estudio.js`)
+
+- **Modo foto** (menu de pausa): câmera livre em volta da nave com o jogo parado; arraste gira, roda do mouse ou pinça aproxima, *Salvar foto* baixa um PNG. Sem filtros.
+- **Órbita em corpos pequenos** (`js/orbita.js`): perto da sede da ABSOCORP, da estação, do telescópio, de um satélite ou de uma lua minúscula, largou o comando a nave orbita sozinha e o corpo fica no mesmo lugar da tela. O relógio para. O foguete tira da órbita.
+- **Doca**: na sede, **E** (ou o botão, ou PINTURA na roda) (no controle, `B`/○) corta direto para a nave presa no encaixe, com seis refletores apontados para ela enquanto a pintura está aberta. Ao voltar, ela continua presa; o foguete solta.
+- **Fogo de reentrada** (`js/reentrada.js`): quem desce do espaço para qualquer mundo com ar vira uma bola de fogo por até ~11 s, com plasma, fagulhas, casco quente e som. Só acende na descida e depois de alguns segundos no espaço; não freia a nave nem gasta tempo.
+- **Vento que se vê** (`js/ventania.js`): em todo mundo com ar e chão, fios de areia serpenteiam rente ao relevo, a poeira sobe na cor do chão e, de tempos em tempos, passa uma parede de rajada. É o mesmo vento da grama e das nuvens. O clima manda: chuva assenta o pó e levanta respingo, nevasca varre a neve, deserto seco faz redemoinhos, e temporal forte ou deserto ventoso pode formar um **tornado** (raro), que arrasta a nave de quem chega perto. A poeira suja o casco.
+- **Sujeira e conserto** (`js/casco.js`): voar baixo junta poeira da cor do mundo (deserto suja mais) e a reentrada deixa fuligem; quanto mais sujo, mais rápido suja. Chuva e mergulho tiram só uma parte. Na doca, lasers soldam o casco e a nave sai limpa. É só visual e fica na partida salva.
+- **Pintura**: só ao lado da sede da ABSOCORP. Tecla **E**, o botão que aparece na tela ou PINTURA na roda de ações. São 12 cores e 10 acabamentos (original, plástico, fosco, metálico, perolado, metal escovado, fibra de carbono, camuflado, magma, cromado), combinados à vontade e vistos na própria nave.
+- **Desbloqueio** (`js/oficina.js`): item com cadeado pode ser visto na nave, e a tela diz o que falta para liberar (recorde de anéis, lugares descobertos, mergulhar, pousar na Lua, atravessar o túnel, usar cada arma). O que foi liberado fica guardado mesmo num jogo novo (`elyFeitos`); a pintura escolhida fica em `elyPintura` (`cor|acabamento`).
+
+## Roda de ações e portal cinematográfico (tecla 1)
+
+**1** abre a **roda de ações** no centro da tela (o voo continua). Por enquanto ela tem uma ação só, o **Portal**; a viagem
+normal continua sendo a dobra, no propulsor. Mova o mouse na direção da fatia e clique, ou aperte 1/Enter de novo para
+confirmar; Esc, Q ou o botão direito fecham. Sem um mundo no centro da tela, a fatia aparece apagada com o motivo.
+
+**Em dobra** a roda também funciona (sem nada na mira, vale o destino da dobra): ao confirmar, a nave solta o propulsor, freia, a bolha
+estoura e a cena do portal começa sozinha. **X** desiste durante a freada.
+
+Portal: entram faixas de cinema, a interface some e aparece o título do destino. A nave sai na direção em que já ia e faz uma
+**curva suave** (inclinando) até ficar de frente para o portal. O portal é uma **janela**: dentro dele aparece o mundo de destino
+de verdade (uma foto tirada uma vez, na abertura: `Portal.foto`), e a luz dele pinta a nave. Ao cruzar, a nave atravessa um
+**túnel de buraco de minhoca** (`Portal.tunel`, ~2,6 s) que liga os dois pontos, com o destino crescendo na boca do outro lado.
+Ela irrompe do portal de saída, do lado iluminado do mundo e de frente para ele; por esse portal ainda se vê o lugar de onde
+saiu (menos no desempenho, que mostra uma nuvem de energia). Os mundos andam rápido na órbita: portal, túnel e nave vão junto.
+O trajeto é um trilho exato; **Espaço, clique ou toque pulam** a cena; Esc pausa; R recomeça.
+**Em primeira pessoa (simulação) não há cena**: sem faixas, clarão, troca de câmera nem pulo. O piloto automático alinha a nave, o portal é um furo
+por onde já se vê o túnel, e ela o atravessa voando a 380 u/s até sair pela outra ponta, aberta para o mundo de destino ao vivo. Para não haver corte, a boca de entrada
+traça no shader (`tunCor`) a mesma parede que o tubo desenha; quando ela cobre a vista toda, a nave passa para dentro do tubo na mesma posição relativa (`entrarFp`).
+Chegar a um mundo novo pelo portal conta como visita (bônus e tempo).
+
+## Celular: botões enxutos
+
+Na tela ficam só os essenciais: ⌖ travar alvo, ◎ **portal** (abre a roda de ações; acende quando há um mundo na mira),
+✦ piloto automático, 📷 foto e ⚙ menu. Reiniciar, primeira pessoa, som, tela cheia e clean foram para o menu (⚙), em **Atalhos**.
+Na roda, toque na fatia para ir; toque fora para fechar.
+
+## Sistemas distantes (Trappist, Cygnus) e escala
+
+`Config.nSistemas` = 3: o Sistema Solar + 2 sistemas gerados (estrela, 2–4 planetas, anéis, luas). **Só se vê o sistema em que
+se está**: de fora os planetas somem (ficam as estrelas e os marcadores ✦ no radar); planetas de outro sistema não entram na
+mira, no portal, no piloto automático nem no radar, e os bots ficam no Sistema Solar.
+
+- **Escala**: o 1º planeta fica a 130–230 raios da estrela (Mercúrio ≈ 83, Terra ≈ 215) → a estrela ocupa ~0,5° no céu, como o
+  Sol, e as órbitas crescem em progressão geométrica (×1,4–1,65) como no Sistema Solar.
+- **Distância entre sistemas**: 350–500 milhões de u (≈ 8–11× a largura do Sistema Solar). A escala real (4 anos-luz ≈ 3,5·10¹² u)
+  é inviável (a dobra levaria dias; a precisão numérica não aguenta), então a bolha chega a **5× a velocidade de dobra** no espaço
+  entre sistemas (≈ 270 c) e a viagem leva ~30 s. Nos textos, 100 M u ≈ 3 anos-luz; dentro do sistema, distância em min-luz.
+- **Chegada**: a dobra e o portal para a estrela de outro sistema terminam na *entrada* do sistema (70 % da órbita do 1º planeta).
+- **Portal entre sistemas**: a roda (1) aceita a estrela de outro sistema como destino (✦ no centro da tela).
+
+## Anéis por sistema
+
+No **Sistema Solar** todos os planetas têm o padrão **ciano** (NORMAL, relaxado); só o **Sol** é amarelo e difícil. Cada **sistema
+distante** tem cor e jeito de pegar anéis **exclusivos**, iguais para todos os seus planetas: Trappist violeta (abrem e fecham) ·
+Cygnus verde (circulam e inclinam). Já definidos para futuros sistemas: Kepler magenta/pisca · Lyra âmbar/vento · Vega
+branco/balança e inclina · Órion coral/redemoinho · Hélios lima/balança e pulsa · Éridanus turquesa/vento e balanço.
+
+## Aeroportos, pouso e decolagem (js/pista.js, js/pouso.js)
+A nave começa na cabeceira de um dos 12 aeroportos da Terra (sempre um que esteja de dia), acelera sozinha, sai do chão a 62 m/s e
+recolhe o trem. Os lugares ficam em `PISTAS` (js/planetas.js): o terreno é aplainado ali na mesma função que gera a malha e a colisão.
+`Ctrl`/`G` pousa em qualquer mundo sólido, na água ou nas nuvens dos gigantes gasosos (no Sol, não); perto de árvores e cidades ela segue até achar espaço.
+O trem é anfíbio: rodas em terra, flutuadores na água, e troca sozinho ao passar de um para o outro. No chão o relógio não corre.
+
+## Mar e praia (js/mar.js)
+Navios, veleiros, pesqueiros e lanchas que desviam da terra; praias com palmeiras, guarda-sóis, píeres e faróis (acesos à noite); golfinhos e baleias.
+
+## Menu principal (js/menu.js)
+Versão nova: acrescente uma entrada no começo de `NOTAS`. Fotos do slider: `FOTOS`. A partida fica salva em `localStorage` (`elyPartida`) para o **Continuar**.
+
+## Maravilhas do espaço (js/maravilhas.js)
+
+- **Cemitério de Naves**: cascos ocos feitos de uma grade de chapas; a mesma grade serve para o desenho e para a colisão, então dá para voar por dentro e sair pelos rasgos. Caixa-preta no meio da nave maior (+20).
+- **Casulo**: esfera alienígena inacabada (raio 150 mil u) em volta de uma estrela; só os vãos entre as placas dão passagem.
+- **Voraz**: buraco negro que puxa o gás de uma estrela vizinha; a proteção fecha sozinha dentro do rio de fogo.
+- **Baleias do vazio**: bando translúcido perto das nebulosas (primeira visita: ~25 s; depois, a cada 3 a 6 min) e, muito raramente, no espaço vazio. Sem aviso na tela.
+- **Encontros na dobra**: nave gigante que cruza, pedido de socorro (sair da dobra e recolher a cápsula, +25) e anomalia que rompe a bolha e deixa uma fenda para atravessar (+15). Só fora do Sistema Solar, um a cada 3 a 7 min de dobra (somados entre viagens). Os alienígenas (js/alienigenas.js) também: só fora dele, um a cada 6 a 14 min.
+- **Errante**: rios de luz e povoados na superfície (`uBr` no shader dos mundos).
+
+## Espaço profundo (js/profundo.js)
+
+Objetos muito além dos sistemas (a 600 M – 2,6 G u), todos destinos da dobra (T cicla), alvos do portal e marcadores no radar:
+**Berçário Aurora** (nebulosa de emissão) · **Saco de Carvão** (nebulosa escura) · **Pulsar da Garra** (remanescente de supernova
+com pulsar: dois feixes varrem o espaço; atravessar um dá clarão e −0,6 s) · **Anel Cinzento** (nebulosa planetária + anã branca) ·
+**Aglomerado Velho** (globular, ~2600 estrelas) · **Abismo** (buraco negro: disco de acreção, anel de fótons, horizonte de
+eventos; gravidade a = 900·(Rh/d)², relógio mais lento perto dele, a dobra mergulha nele e **cruzar o horizonte recomeça a partida**)
+· **Farol Distante** (quasar com jatos) · **Anel de Cygnus** (megaestrutura em volta da estrela). Mais: galáxias distantes no céu,
+**Lyra** (sistema binário: duas estrelas) e o **Errante** (planeta sem estrela). Objetos além do alcance da câmera (200 M) são
+desenhados como impostores (mesma direção, escala reduzida), por isso também as estrelas dos sistemas distantes se veem de longe.
+Sem lente gravitacional em tela (o espaço de efeito é da bolha de dobra): o anel de fótons é desenhado, não calculado.
+
+## Gráficos e desempenho
+
+**Desempenho = cartoon.** Em vez de uma versão pobre do realista, esse nível tem estilo próprio (só ele: tudo atrás de `Cena.cru` / `CRU==1`):
+luz em degraus (`scene.js` troca a conta do Lambert), chão em tons chapados, mar com faixas de azul e espuma, nuvens **opacas**
+(sem misturar camadas: mais baratas que as antigas), céu mais vivo e contorno de tinta na nave (`heroi.js`, três desenhos a mais: corpo e cada asa).
+
+- **Níveis:** Auto, Ultra, Médio e Desempenho. O modo Retrô saiu do jogo e está registrado em `arquivo/modo-retro.md`.
+- **Terra em blocos** (`Planetas.recortar`): só vai para a placa o que está à frente da câmera e acima do horizonte; de longe entra uma malha com 1/16 dos triângulos. Chame antes de cada desenho da cena.
+- **Ultra** (`js/brilho.js`): luz HDR, halo em duas escalas, raios e clarão do Sol, curva suave nos brancos; mar com ondas e espuma, bruma que acende na direção do Sol.
+- **Vigia** (`js/vigia.js`): com FPS muito baixo, alivia o gráfico na hora; se não bastar, pausa e troca para um nível mais leve em 8 s (dá para manter), guardando anéis e tempo. Também cobre travamento ao abrir e queda da placa de vídeo.
+- **Celular** (`html.leve`): HUD sem brilhos borrados nem misturas; camadas de tela invisíveis saem da página (`Utils.soVisivel`). Se baixar a resolução não melhora o FPS, o jogo devolve a nitidez e para de baixar por um tempo.
+- **Testar aparelho** (`js/teste.js`, Pausa → Mais opções): voa ~1 min desligando uma parte de cada vez e baixa um JSON com o peso de cada uma no aparelho.
+- **Regra do HUD no celular:** nada de HTML pode mudar a cada quadro (medido num Galaxy A17: isso corta o FPS pela metade). Efeitos de tela, seta e pulso do anel são desenhados em `js/hudgl.js`; números mudam ~4 vezes por segundo.
+- **Chuva e neve** (`js/weather.js`): calculadas inteiras na placa, sem reenviar gotas a cada quadro, e caem para o chão em qualquer lugar do planeta. `Espaco.forcarClima(1, false)` força chuva, `(1, true)` neve e `(null)` devolve ao normal.

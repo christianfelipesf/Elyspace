@@ -34,15 +34,16 @@ const Fenomenos = (() => {
     if (el._t !== txt) { el._t = txt; el.textContent = txt; el.style.display = 'block'; }
     if (cor && el._c !== cor) { el._c = cor; el.style.borderColor = cor; el.style.color = cor; }
   }
-  const ov = (css, z) => { const d = document.createElement('div'); d.style.cssText = 'position:fixed;inset:0;pointer-events:none;opacity:0;z-index:' + z + ';' + css; document.body.appendChild(d); return d; };
-  const ovFlash = ov('background:#fff', 7), ovTint = ov('mix-blend-mode:soft-light', 1), ovVento = ov('', 2);
-  ovVento.innerHTML = '<div style="position:absolute;inset:0;background:radial-gradient(ellipse at center,transparent 48%,rgba(255,140,40,.65) 150%)"></div>' +
-    '<div style="position:absolute;left:0;top:10%;bottom:10%;width:16%;background:linear-gradient(90deg,#ffb050cc,transparent);opacity:0"></div>' +
-    '<div style="position:absolute;right:0;top:10%;bottom:10%;width:16%;background:linear-gradient(270deg,#ffb050cc,transparent);opacity:0"></div>';
-  const ventoL = ovVento.children[1], ventoR = ovVento.children[2];
-  const piscaTela = (dur, pico = .95) => { try { ovFlash.animate([{ opacity: 0 }, { opacity: pico, offset: .25 }, { opacity: 0 }], { duration: dur, easing: 'ease-out' }); } catch (_) {} };
-  const sobeTela = dur => { try { ovFlash.getAnimations().forEach(a => a.cancel()); ovFlash.style.opacity = 0; ovFlash.animate([{ opacity: 0 }, { opacity: .95 }], { duration: dur, easing: 'ease-in', fill: 'forwards' }).onfinish = () => { }; } catch (_) { } };
-  const desceTela = dur => { try { ovFlash.getAnimations().forEach(a => a.cancel()); ovFlash.animate([{ opacity: .95 }, { opacity: 0 }], { duration: dur, easing: 'ease-out' }); } catch (_) { } };
+  const ov = (css, z) => { const d = document.createElement('div'); if (z !== 7) Utils.soVisivel(d); d.style.cssText = 'position:fixed;inset:0;pointer-events:none;opacity:0;z-index:' + z + ';' + css; document.body.appendChild(d); return d; };
+  const ovFlash = ov('background:#fff', 7), ovTint = HudGL.on ? HudGL.camada('tinta') : ov('mix-blend-mode:soft-light', 1), ovVento = HudGL.on ? HudGL.camada('vento') : ov('', 2);
+  ovVento.innerHTML = '<div style="position:absolute;inset:0;background:radial-gradient(ellipse at center,transparent 55%,rgba(255,140,40,.4) 160%)"></div>' +
+    '<div style="position:absolute;left:0;top:0;bottom:0;width:22%;background:radial-gradient(ellipse 100% 60% at 0% 50%,rgba(255,176,80,.42),rgba(255,160,70,.16) 45%,transparent 100%);opacity:0"></div>' +
+    '<div style="position:absolute;right:0;top:0;bottom:0;width:22%;background:radial-gradient(ellipse 100% 60% at 100% 50%,rgba(255,176,80,.42),rgba(255,160,70,.16) 45%,transparent 100%);opacity:0"></div>';
+  const ventoL = HudGL.on ? HudGL.camada('ventoL') : ovVento.children[1], ventoR = HudGL.on ? HudGL.camada('ventoR') : ovVento.children[2];
+  const somefl = () => { if (!ovFlash.getAnimations().length) ovFlash.style.display = 'none'; }; ovFlash.style.display = 'none'; // invisível não fica por cima do jogo
+  const piscaTela = (dur, pico = .95) => { try { ovFlash.style.display = ''; ovFlash.animate([{ opacity: 0 }, { opacity: pico, offset: .25 }, { opacity: 0 }], { duration: dur, easing: 'ease-out' }).onfinish = somefl; } catch (_) {} };
+  const sobeTela = dur => { try { ovFlash.style.display = ''; ovFlash.getAnimations().forEach(a => a.cancel()); ovFlash.style.opacity = 0; ovFlash.animate([{ opacity: 0 }, { opacity: .95 }], { duration: dur, easing: 'ease-in', fill: 'forwards' }).onfinish = () => { }; } catch (_) { } };
+  const desceTela = dur => { try { ovFlash.style.display = ''; ovFlash.getAnimations().forEach(a => a.cancel()); ovFlash.animate([{ opacity: .95 }, { opacity: 0 }], { duration: dur, easing: 'ease-out' }).onfinish = somefl; } catch (_) { } };
 
   function glowTex(cor) {
     const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), r = g.createRadialGradient(32, 32, 0, 32, 32, 32);
@@ -134,7 +135,7 @@ const Fenomenos = (() => {
   function entraUniverso(def) {
     S.uni = def; S.uniT = coarse ? 60 : 75;
     fx.grav = def.grav; fx.arrasto = def.arrasto; fx.aneis = def.aneis;
-    ovTint.style.background = def.cor; ovTint.style.opacity = .6;
+    ovTint.style.background = def.cor; ovTint.style.opacity = HudGL.on ? .14 : .6; // celular: cor simples no lugar da mistura
     Boosts.mostrar('UNIVERSO ' + def.nome + ' · ' + def.regra);
     try { if (AudioFX.radioInfo().on) AudioFX.radioProcurar(1); } catch (_) { } // outra sintonia do rádio neste bolsão
   }
@@ -238,8 +239,8 @@ const Fenomenos = (() => {
   function ventoSolar(dt, s) {
     // estrela mais forte: o Sol ou a estrela do sistema onde você está
     let I = 0, star = solPos, d0 = RSOL * 7; // forte só na vizinhança do Sol
-    { const d = s.pos.distanceTo(solPos); I = Math.pow(d0 / Math.max(d, RSOL * 1.1), 2); }
-    for (const sys of Cosmos.sistemas) if (sys.estrela) { const d = s.pos.distanceTo(sys.pos), i2 = Math.pow(sys.rEst * 3.5 / Math.max(d, sys.rEst * 1.1), 2); if (i2 > I) { I = i2; star = sys.pos; } }
+    { const d = s.pos.distanceTo(solPos); I = Math.pow(d0 / Math.max(d, RSOL * 1.1), 2) * Espaco.luz.k; }
+    for (const sys of Cosmos.sistemas) if (sys.estrela && !sys.reg.fim) { const d = s.pos.distanceTo(sys.pos), i2 = Math.pow(sys.rEst * 3.5 / Math.max(d, sys.rEst * 1.1), 2); if (i2 > I) { I = i2; star = sys.pos; } }
     I = clamp(I, 0, 1.5);
     const esp = 1 - suave(.005, .06, s.rho), st = S.storm; // só no vácuo; tempestades multiplicam
     const forca = I * esp * (s.hiper ? .35 : 1) * (1 + 2.2 * st);

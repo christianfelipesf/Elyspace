@@ -12,6 +12,9 @@ const Bots = (() => {
     ['ASTRA', .7, .55, 0xff8f6a], ['BOLT', .55, .7, 0xb6ff4a], ['CYRA', .8, .35, 0x4affb4], ['DRAKO', .9, .85, 0xff4a8f],
     ['ECHO', .6, .25, 0x8fa8ff], ['FENIX', .85, .95, 0xffa04a], ['GAIA', .66, .15, 0x7affc8], ['HALO', .74, .4, 0xe0e0ff],
     ['IRIS', .52, .5, 0xff9ae0], ['JUNO', .78, .65, 0x6ae0ff], ['KIRA', .69, .3, 0xd4ff6a], ['LUMA', .95, .75, 0xffd0a0]].slice(0, Cena.coarse ? 14 : 20);
+  // os pilotos trabalham para outras corporações; a cor da nave é a da empresa
+  const CORPS = [['ORVANTA', 0xff9a3c], ['KHELDRA', 0x5dff8f], ['NUMIR', 0xff5fa8], ['TESSERO', 0x5ad7ff]];
+  DEF.forEach((d, i) => { d[4] = CORPS[i % 4][0]; d[3] = CORPS[i % 4][1]; });
   const bots = []; let C = null;
   const Z0 = V(), m4 = new THREE.Matrix4(), tmp = V(), tmp2 = V(), av = V(), tmp3 = V(), Yup = new THREE.Vector3(0, 1, 0);
   const cv = document.createElement('canvas'); cv.width = cv.height = 32;
@@ -36,7 +39,7 @@ const Bots = (() => {
   // chance REAL de acertar um anel naquele mundo (depende da habilidade, da dificuldade e das mecânicas)
   function pReal(hab, c) {
     const pf = Aneis.perfilDe(c), base = 1.15 * hab - .22 * pf.t;
-    const pen = (pf.pisca ? .05 : 0) + (pf.orbita ? .07 : 0) + (pf.gira ? .12 : 0) + (pf.vento ? .08 : 0) + (pf.vida ? .08 : 0) + (pf.mov ? .04 : 0) + (pf.pulso ? .05 : 0);
+    const pen = (pf.pisca ? .05 : 0) + (pf.incl ? .06 : 0) + (pf.vento ? .08 : 0) + (pf.vida ? .08 : 0) + (pf.varia ? .04 : 0);
     return Utils.clamp(base * (1 - pen * (1.25 - hab)), .03, .97);
   }
   // o que o bot ACHA que vai conseguir: palpite inicial enviesado, corrigido pela experiência
@@ -74,8 +77,8 @@ const Bots = (() => {
   }
   function iniciar(ctx) {
     C = ctx;
-    DEF.forEach(([nome, hab, ousadia, cor], idx) => {
-      const mat = Reflexo.usar(new THREE.MeshStandardMaterial({ color: cor, metalness: .45, roughness: .4, emissive: cor, emissiveIntensity: .22 }), .9), mesh = new THREE.Group(); // com luz do Sol e reflexo (antes: cor chapada); o leve brilho próprio mantém a cor do bot legível no lado noturno
+    DEF.forEach(([nome, hab, ousadia, cor, corp], idx) => {
+      const mat = Reflexo.material('pintura', cor, { emissive: cor, emissiveIntensity: .22, fog: true }), mesh = new THREE.Group(); // com luz do Sol e reflexo (antes: cor chapada); o leve brilho próprio mantém a cor do bot legível no lado noturno
       mesh.add(new THREE.Mesh(gCorpo, mat)); const asa = new THREE.Mesh(gAsa, mat); asa.position.z = .5; mesh.add(asa); mesh.scale.setScalar(2.4);
       const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, color: cor, transparent: true, opacity: .85, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
       // o anel do bot é um aro FINO e translúcido na cor dele: nunca parece o anel do jogador (que é grosso, ciano/amarelo)
@@ -86,7 +89,7 @@ const Bots = (() => {
       const lab = document.createElement('div');
       lab.style.cssText = 'position:fixed;left:0;top:0;pointer-events:none;font:600 11px sans-serif;z-index:2;display:none;text-shadow:0 0 4px #000;white-space:nowrap;color:' + css(cor);
       document.body.appendChild(lab); scene.add(mesh, glow, anel, rastro);
-      const b = { nome, hab, ousadia, cor, mesh, glow, anel, anelMat, anelFech, rastro, lab, pos: V(), nose: V(0, 0, -1), rel: V(), axis: V(), vel: 90, r: 1, pts: 0, estado: 'coletar', alvo: null,
+      const b = { nome, corp, hab, ousadia, cor, mesh, glow, anel, anelMat, anelFech, rastro, lab, pos: V(), nose: V(0, 0, -1), rel: V(), axis: V(), vel: 90, r: 1, pts: 0, estado: 'coletar', alvo: null,
         tAcao: 0, tRest: 4, penal: 0, erroT: 0, mem: {}, ph: Math.random() * 6.28, seq: 0, carga: -1, saltoT: 0, passT: 0, bol: null, prev: V() };
       // espalhados pelo sistema inteiro: só 2 na Terra, e do OUTRO lado do globo (longe do jogador e dos anéis dele no início);
       // os ousados podem começar no Sol
@@ -160,6 +163,7 @@ const Bots = (() => {
   function atualizar(dt, t, pp) {
     if (!C || dt <= 0) return;
     for (const b of bots) {
+      if (b.fora) continue;
       const c = b.alvo; let up = Yup;
       if (b.estado === 'viajar') {
         tmp.copy(c.mesh.position).sub(b.pos); const dist = tmp.length(), alt = dist - c.R; tmp.multiplyScalar(1 / dist);
@@ -187,16 +191,16 @@ const Bots = (() => {
         b.pos.copy(c.mesh.position).addScaledVector(b.rel, b.r);
         b.nose.crossVectors(b.axis, b.rel).normalize(); up = b.rel;
         b.penal = Math.max(0, b.penal - dt); b.erroT = Math.max(0, b.erroT - dt); b.tRest -= dt; b.tAcao -= dt;
-        // anel virtual à frente na órbita: mesma cor e mesma mecânica do mundo (pisca, pulsa, gira)
+        // anel virtual à frente na órbita: mesma cor e mesma mecânica do mundo (pisca, inclinado)
         const perto = !b.curioso && b.pos.distanceTo(pp) < 4000; b.anel.visible = perto;
         if (perto) {
           tmp2.copy(b.rel).applyAxisAngle(b.axis, b.vel * Math.max(0, b.tRest) / b.r);
           b.anel.position.copy(c.mesh.position).addScaledVector(tmp2, b.r);
-          const aberto = !pf.pisca || ((((t * .0004 + b.ph) % 1) + 1) % 1 < .55);
+          const aberto = !pf.pisca || ((((t * .0004 + b.ph) % 1) + 1) % 1 < pf.pisca);
           b.anel.material = b.erroT > 0 ? matErro : (aberto ? b.anelMat : b.anelFech);
-          b.anel.scale.setScalar(pf.esc * (pf.pulso ? .6 + .4 * (.5 + .5 * Math.sin(t * .0012 + b.ph)) : 1));
+          b.anel.scale.setScalar(pf.esc);
           tmp.crossVectors(b.axis, tmp2).normalize();
-          if (pf.gira) tmp.applyAxisAngle(tmp2, Math.sin(t * .0008 + b.ph) * 1.1);
+          if (pf.incl) tmp.applyAxisAngle(tmp2, pf.incl);
           b.anel.lookAt(tmp3.copy(tmp).add(b.anel.position));
         }
         if (b.tRest <= 0) {
@@ -233,14 +237,21 @@ const Bots = (() => {
       let ok = false;
       if (d < 15000 && !b.oc) { tmp.copy(b.pos).project(cam); ok = tmp.z < 1 && Math.abs(tmp.x) < .95 && Math.abs(tmp.y) < .9; }
       if (ok !== b.labOn) { b.labOn = ok; b.lab.style.display = ok ? 'block' : 'none'; }
-      if (ok) { const tx = '◆ ' + b.nome + ' · ' + b.pts + (b.curioso ? ' · 👀' : ''); if (b.labT !== tx) { b.labT = tx; b.lab.textContent = tx; } b.lab.style.transform = 'translate(' + ((tmp.x * .5 + .5) * innerWidth + 10) + 'px,' + ((-tmp.y * .5 + .5) * innerHeight - 14) + 'px)'; }
+      if (ok) { const tx = '◆ ' + b.nome + ' · ' + b.corp + ' · ' + b.pts + (b.curioso ? ' · 👀' : ''); if (b.labT !== tx) { b.labT = tx; b.lab.textContent = tx; } b.lab.style.transform = 'translate(' + ((tmp.x * .5 + .5) * innerWidth + 10) + 'px,' + ((-tmp.y * .5 + .5) * innerHeight - 14) + 'px)'; }
     }
   }
   function placar(voce, max) {
-    let l = [{ n: 'VOCÊ', p: voce, w: '', c: '#fff', tc: '' }].concat(bots.map(b => ({ n: b.nome, p: b.pts, w: b.estado === 'viajar' ? '→ ' + nomeDe(b.alvo) : nomeDe(b.alvo), c: css(b.cor), tc: Aneis.CSS[Aneis.perfilDe(b.alvo).ci] })));
+    let l = [{ n: 'VOCÊ', p: voce, w: '', c: '#fff', tc: '' }].concat(bots.map(b => ({ n: b.nome, p: b.pts, w: b.estado === 'viajar' ? '→ ' + nomeDe(b.alvo) : nomeDe(b.alvo), c: css(b.cor), cz: !Mapa.conhecido(b.alvo.nome), tc: Aneis.CSS[Aneis.perfilDe(b.alvo).ci] })));
     l.sort((a, b) => b.p - a.p);
     if (max && l.length > max) { const iv = l.findIndex(e => e.n === 'VOCÊ'); const topo = l.slice(0, max - 1); l = iv < max - 1 ? l.slice(0, max) : topo.concat(l[iv]); }
-    return l.map((e, i) => '<div style="color:' + e.c + '">' + (i + 1) + '. ' + e.n + ' <b>' + e.p + '</b> <small style="opacity:.8">' + (e.tc ? '<span style="color:' + e.tc + '">●</span> ' : '') + e.w + '</small></div>').join('');
+    return l.map((e, i) => '<div style="color:' + e.c + '">' + (i + 1) + '. ' + e.n + ' <b>' + e.p + '</b> <small style="opacity:.8' + (e.cz ? ';color:#8b9099' : '') + '">' + (e.tc ? '<span style="color:' + e.tc + '">●</span> ' : '') + e.w + '</small></div>').join('');
   }
-  return { iniciar, atualizar, placar, bots };
+  // um mundo deixou de existir (armas.js): quem estava lá, ou a caminho, escolhe outro; sem mundo nenhum, vai embora
+  function semMundo(c) {
+    const i = C.corpos.indexOf(c); if (i >= 0) C.corpos.splice(i, 1);
+    for (const b of bots) { if (b.prox === c) b.prox = null; if (b.alvo !== c) continue; const novo = C.corpos.length ? escolher(b) || C.corpos[0] : null;
+      if (!novo) { b.fora = true; for (const o of [b.mesh, b.glow, b.anel, b.rastro]) o.visible = false; b.lab.style.display = 'none'; continue; }
+      b.alvo = novo; b.estado = 'viajar'; b.vel = 4000; b.saltoT = 1.2; b.carga = -1; b.anel.visible = false; tmp.copy(novo.mesh.position).sub(b.pos).normalize(); b.nose.copy(tmp); }
+  }
+  return { iniciar, atualizar, placar, bots, semMundo };
 })();

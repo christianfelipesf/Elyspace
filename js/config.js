@@ -15,16 +15,16 @@ const Config = {
   atmoFogo: 120,
   aneisParaBoost: 5,
   // dobra espacial (velocidade da luz)
-  warpVel: 6000000, warpCarga: 1, nSistemas: 5, errante: true, // 4: o Sistema Solar + Trappist, Cygnus e Lyra (binário); errante: planeta sem estrela; nSistemas 1 = só o Solar
+  warpVel: 12000000, warpCarga: 1, nSistemas: 5, errante: true, // 4: o Sistema Solar + Trappist, Cygnus e Lyra (binário); errante: planeta sem estrela; nSistemas 1 = só o Solar
   // ESCALA (modelo jogável, geocêntrico):
-  // · tamanhos: diâmetros dos planetas, luas e planetas-anões em proporção REAL entre si (Terra R 2400 u = 6371 km);
-  //   o Sol é o maior corpo de longe (R 60 000 u, 25 Terras; o real seria 109);
+  // · tamanhos: diâmetros dos planetas, luas e planetas-anões em proporção REAL entre si (Terra R 4800 u = 6371 km);
+  //   o Sol é o maior corpo de longe (R 120 000 u, 25 Terras; o real seria 109);
   // · o Sol fica a 215 raios dele da Terra, como na vida real: visto daqui ele tem 0,53° (o mesmo tamanho da Lua);
   // · planetas em órbita do SOL (heliocêntrico), na ordem real; as órbitas de fora são comprimidas para caber no jogo;
   // · naves e estações: escala humana (a nave tem ~3 u; a estação ~45 u, como a ISS frente a uma nave pequena).
   empuxo: 70, arrasto: .0018, sustent: 2.2,
-  terraR: 2400, kmU: 2400 / 6371,
-  solR: 60000, solDist: 60000 * 215, // raio do Sol e distância Terra–Sol (1 UA do jogo)
-  cLuz: 299792.458 * (2400 / 6371), // velocidade da luz na escala do mapa (≈ 112 900 u/s): abaixo dela vale a relatividade; acima, só a dobra (ficção)
+  terraR: 4800, kmU: 4800 / 6371, escMundo: 2, // escMundo: quanto os mundos cresceram desde a 1ª escala (partidas antigas são convertidas por aqui)
+  solR: 120000, solDist: 120000 * 215, // raio do Sol e distância Terra–Sol (1 UA do jogo)
+  cLuz: 299792.458 * (4800 / 6371), // velocidade da luz na escala do mapa (≈ 225 900 u/s): abaixo dela vale a relatividade; acima, só a dobra (ficção)
   camLonge: 200000000, // alcance da câmera: enxerga o sistema inteiro e as estrelas vizinhas
 };

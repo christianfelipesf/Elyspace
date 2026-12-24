@@ -2,18 +2,20 @@
 /* ============================================================
    MÓDULO: Reflexo — o que o metal reflete (nave, bots, estação, satélites, cabine)
    · normal: 4 ambientes prontos (céu da Terra, espaço, mundo quente, mundo gelado), trocados pelo lugar. Custo zero por quadro.
-   · ULTRA: uma câmera cúbica de 64 px fotografa em volta da nave, UMA face por quadro (o cubo inteiro a cada 6 quadros, sem engasgo):
+   · ULTRA: uma câmera cúbica de 256 px fotografa em volta da nave, UMA face por quadro (o cubo inteiro a cada 6 quadros, sem engasgo):
      o metal reflete o planeta de verdade, o Sol, as nuvens e o preto do espaço.
+   · TIPOS: a tabela única de materiais. Nave, bots, alienígenas, estação e satélites pedem material(tipo, cor), para o mesmo metal parecer o mesmo em todo lugar.
    ============================================================ */
 const Reflexo = (() => {
   const { ren, scene } = Cena;
   const pm = new THREE.PMREMGenerator(ren);
   // céu (topo → horizonte) e chão (horizonte → fundo) num equiretangular pequeno; Sol e alguns brilhos
-  function pintar(ceuT, ceuH, chaoH, chaoB, solA, estrelas) {
+  function pintar(ceuT, ceuH, chaoH, chaoB, solA, estrelas, faixas) {
     const c = document.createElement('canvas'); c.width = 512; c.height = 256; const x = c.getContext('2d');
     const g = x.createLinearGradient(0, 0, 0, 256); g.addColorStop(0, ceuT); g.addColorStop(.49, ceuH); g.addColorStop(.51, chaoH); g.addColorStop(1, chaoB);
     x.fillStyle = g; x.fillRect(0, 0, 512, 256);
     if (estrelas) { x.fillStyle = 'rgba(255,255,255,.8)'; for (let i = 0; i < 220; i++) x.fillRect((i * 197) % 512, (i * 83) % 256, 1, 1); }
+    if (faixas) { x.fillStyle = '#e8eefc'; for (let i = 0; i < 4; i++) { x.fillRect(i * 128 + 10, 34, 74, 9); x.fillRect(i * 128 + 50, 92, 12, 26); } } // lâmpadas da oficina
     const s = x.createRadialGradient(150, 70, 0, 150, 70, 46); s.addColorStop(0, 'rgba(255,255,255,' + solA + ')'); s.addColorStop(.25, 'rgba(255,240,210,' + solA * .7 + ')'); s.addColorStop(1, 'rgba(255,220,170,0)');
     x.fillStyle = s; x.fillRect(0, 0, 512, 256);
     const t = new THREE.CanvasTexture(c); t.mapping = THREE.EquirectangularReflectionMapping;
@@ -25,9 +27,10 @@ const Reflexo = (() => {
     quente: pintar('#7a3418', '#f0b070', '#8a4a26', '#2a120a', .9, false),
     frio: pintar('#3f7f9a', '#dff6ff', '#c6dbe6', '#5d7584', .8, false),
   };
+  if (!Cena.cru) PRONTOS.oficina = pintar('#8d96a8', '#515868', '#1b1e26', '#0a0b0f', .6, false, true); // só para a tela de pintura
   pm.dispose();
   // ULTRA: cubo dinâmico
-  let rtC = null, camC = null, face = 0, cheio = false;
+  let rtC = null, camC = null, face = 0, cheio = false, voltas = 0;
   if (Cena.ultra) {
     rtC = new THREE.WebGLCubeRenderTarget(256, { format: THREE.RGBAFormat, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter });
     camC = new THREE.CubeCamera(1, Config.camLonge, rtC); scene.add(camC);
@@ -35,8 +38,23 @@ const Reflexo = (() => {
   const mats = []; let atual = null, ctxAtual = '';
   // DESEMPENHO: troca o PBR (MeshStandard + reflexo) por Lambert — luz simples por vértice, bem mais barato na placa
   const LAMB = ['color', 'map', 'emissive', 'emissiveIntensity', 'emissiveMap', 'transparent', 'opacity', 'side', 'fog', 'vertexColors', 'alphaTest', 'depthWrite'];
-  function cru(mat) { const l = new THREE.MeshLambertMaterial(); for (const k of LAMB) if (mat[k] !== undefined) { if (mat[k] && mat[k].isColor) l[k].copy(mat[k]); else l[k] = mat[k]; } mat.dispose(); return l; }
+  function cru(mat) { const l = new THREE.MeshLambertMaterial(); for (const k of LAMB) if (mat[k] !== undefined) { if (mat[k] && mat[k].isColor) l[k].copy(mat[k]); else l[k] = mat[k]; } if (mat.userData.casco !== false) l.defines = { CASCO: 1 }; mat.dispose(); return l; }
   function usar(mat, k) { if (Cena.cru && mat.isMeshStandardMaterial) return cru(mat); mat.envMap = atual || PRONTOS.terra; mat.envMapIntensity = k === undefined ? 1 : k; mat.needsUpdate = true; mats.push(mat); return mat; }
+  // metalness: 0 = tinta, plástico, vidro · perto de 1 = metal nu (valores do meio só para tinta metálica) · roughness: 0 espelho, 1 fosco · env: força do reflexo
+  const TIPOS = {
+    metal: { metalness: .95, roughness: .34, env: 1.2 },      // alumínio, titânio
+    queimado: { metalness: .9, roughness: .5, env: 1 },       // bocal de motor
+    ouro: { metalness: 1, roughness: .3, env: 1.2 },          // manta térmica dourada
+    pintura: { metalness: .4, roughness: .36, env: 1.1 },     // tinta metálica automotiva
+    branco: { metalness: .05, roughness: .55, env: .9 },      // tinta branca térmica (módulos, radiadores)
+    escuro: { metalness: .3, roughness: .42, env: 1.1 },      // compósito escuro
+    solar: { metalness: .55, roughness: .16, env: 1.5 },      // célula solar: azul sob vidro liso
+    vidro: { metalness: 0, roughness: .04, env: 2.4 },
+  };
+  function material(tipo, cor, extra) {
+    const { env, ...t } = TIPOS[tipo], e = Object.assign({ color: cor, fog: false }, t, extra), k = e.envMapIntensity === undefined ? env : e.envMapIntensity;
+    return usar(new THREE.MeshStandardMaterial(e), k);
+  }
   function aplicar(tex) { if (tex === atual) return; atual = tex; for (const m of mats) m.envMap = tex; }
   // ctx: 'terra' | 'espaco' | 'quente' | 'frio' · p: onde fica o "olho" do reflexo · esconder: objetos que não podem aparecer no próprio reflexo
   function atualizar(ctx, p, esconder, congelar) {
@@ -46,9 +64,11 @@ const Reflexo = (() => {
     camC.position.copy(p); camC.updateMatrixWorld(true);
     const vis = esconder ? esconder.map(o => { const v = o.visible; o.visible = false; return v; }) : null;
     const rt0 = ren.getRenderTarget();
-    ren.setRenderTarget(rtC, face); ren.render(scene, camC.children[face]); ren.setRenderTarget(rt0);
+    Planetas.recortar(Espaco.terra, camC.children[face]);
+    const au = scene.matrixWorldAutoUpdate; scene.matrixWorldAutoUpdate = false; // as posições do quadro anterior bastam para um reflexo borrado
+    ren.setRenderTarget(rtC, face); ren.render(scene, camC.children[face]); ren.setRenderTarget(rt0); scene.matrixWorldAutoUpdate = au;
     if (esconder) esconder.forEach((o, i) => { o.visible = vis[i]; });
-    face = (face + 1) % 6; if (face === 0 && !cheio) { cheio = true; aplicar(rtC.texture); }
+    face = (face + 1) % 6; if (face === 0) { if (!cheio || ++voltas % 2 === 0) rtC.texture.needsPMREMUpdate = true; /* sem isto o metal ficava refletindo para sempre o lugar da decolagem */ if (!cheio) { cheio = true; aplicar(rtC.texture); } }
   }
-  return { usar, atualizar, PRONTOS, get dinamico() { return !!rtC; } };
+  return { get atual() { return atual || PRONTOS.terra; }, usar, material, TIPOS, atualizar, PRONTOS, get dinamico() { return !!rtC; } };
 })();

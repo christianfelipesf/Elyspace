@@ -32,11 +32,14 @@ float vn(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(h
 void main(){vec3 N=normalize(vP),V=normalize(-vW);float t=uT*.00003;
 float n=vn(N*5.+t)*.5+vn(N*14.-t*1.3)*.3+vn(N*45.+t*2.)*.2+vn(N*220.+t*3.)*.15;float mu=max(dot(N,V),0.);
 vec3 c=mix(vec3(1.,.28,.02),vec3(1.,.82,.3),smoothstep(.25,.85,n));c=mix(c,vec3(1.,.97,.8),smoothstep(.85,1.1,n)*.7);
-c=mix(c,vec3(.45,.1,0.),(1.-smoothstep(.2,.34,vn(N*7.+3.+t*.4)))*.55);c*=.6+.55*pow(mu,.45);gl_FragColor=vec4(c,1.);}` }));
+c=mix(c,vec3(.45,.1,0.),(1.-smoothstep(.2,.34,vn(N*7.+3.+t*.4)))*.55);c*=.6+.55*pow(mu,.45);${Sol.ERUPCAO.replace('normalize(uAtiv)', 'V')}c=mix(c,vec3(1.25,1.2,1.08),smoothstep(${(RSOL * 14).toFixed(1)},${(RSOL * 45).toFixed(1)},length(vW))*.94); // de longe o disco é só luz: as manchas e a borda o deixavam mais escuro que o céu em volta
+gl_FragColor=vec4(c,1.);}` }));
   Relat.shader(solMesh.material, 'sol');
   solMesh.frustumCulled = false; solMesh.position.copy(solPos); Planetas.relCam(solMesh, solMesh.material.uniforms.uRel); // sem tremida longe da origem
   const solGlow = new THREE.Sprite(Relat.pronto(new THREE.SpriteMaterial({ map: discoSol([[0, 'rgba(255,230,160,.9)'], [.15, 'rgba(255,205,120,.35)'], [.5, 'rgba(255,170,80,.08)'], [1, 'rgba(255,150,60,0)']]), fog: false, depthWrite: false, blending: THREE.AdditiveBlending })));
   
+
+  const solCoroa = Sol.criar(RSOL); if (solCoroa) scene.add(solCoroa);
 
   // Estrelas: camada densa que aparece à noite e domina no espaço
   const NE = Cena.ultra ? 2600 : 1200, posE = new Float32Array(NE * 3);
@@ -48,8 +51,8 @@ c=mix(c,vec3(.45,.1,0.),(1.-smoothstep(.2,.34,vn(N*7.+3.+t*.4)))*.55);c*=.6+.55*
   gEst.setAttribute('position', new THREE.BufferAttribute(posE, 3));
   const ZEN_ALTO = new THREE.Color(0x05123a);
   const estrelas = new THREE.Points(gEst, new THREE.PointsMaterial({
-    size: 2.2, sizeAttenuation: false, transparent: true, fog: false, depthWrite: false }));
-  estrelas.frustumCulled = false; Cintila.em(estrelas.material);
+    size: 2.2, sizeAttenuation: false, transparent: true, fog: false, depthWrite: false, blending: THREE.AdditiveBlending /* só somam luz: de dia viravam pontinhos escuros no céu */ }));
+  estrelas.frustumCulled = false; estrelas.renderOrder = -90; Cintila.em(estrelas.material, true); // antes dos mundos: a esfera de estrelas tem ~8 mil u e aparecia NA FRENTE da Terra e do Sol vistos de longe
 
   // Domo do céu: gradiente zênite→horizonte, brilho do sol, crepúsculo; só aparece dentro de uma atmosfera
   const domo = new THREE.Mesh(new THREE.SphereGeometry(cam.far * .9, 24, 16), new THREE.ShaderMaterial({ side: THREE.BackSide, transparent: true, depthWrite: false, fog: false,
@@ -60,61 +63,49 @@ void main(){vec3 d=normalize(vD);float h=dot(d,uUp),s=max(dot(d,uSun),0.);
 float x=asin(clamp(h,-1.,1.))+uDip; // altura angular acima do horizonte REAL: o planeta é curvo, então o horizonte fica abaixo de h=0
 vec3 c=mix(uHor,uTop,pow(clamp(h,0.,1.),.55));c=mix(c,uHor*.6,smoothstep(0.,-.35,h));
 float band=exp(-max(x,0.)/.1)*smoothstep(-.02,0.,x);
-c=mix(c,mix(uHor,vec3(1.,.96,.88),.4)*(1.+.35*uDay),band*.7); // bruma luminosa rente ao horizonte
+c=mix(c,mix(uHor,vec3(1.,.96,.88),${Cena.cru ? '.15' : '.4'})*(1.+${Cena.ultra ? '.05' : Cena.cru ? '.0' : '.35'}*uDay),band*${Cena.ultra || Cena.cru ? '.5' : '.7'}); // bruma luminosa rente ao horizonte
 c+=vec3(1.,.5,.25)*band*pow(s,2.)*.5*uDay; // espalhamento: mais quente do lado do sol
-c+=vec3(1.,.97,.9)*exp(-pow(x/.012,2.))*.22*uDay; // fio de luz no limite do planeta
+c+=vec3(1.,.97,.9)*exp(-pow(x/.012,2.))*${Cena.ultra ? '.1' : Cena.cru ? '.06' : '.22'}*uDay; // fio de luz no limite do planeta
 float tw=(1.-smoothstep(0.,.4,abs(dot(uUp,uSun))))*uA;
 c+=vec3(1.,.5,.2)*tw*pow(s,3.)*.8*pow(1.-abs(h),2.);c+=vec3(1.,.85,.6)*pow(s,24.)*.6*uDay;
+${Cena.cru ? 'c=mix(c,vec3(1.,.97,.8),uDay*(.35*smoothstep(.985,.988,s)+.3*smoothstep(.994,.996,s)));' : ''} // cartoon: anéis chapados em volta do Sol
 gl_FragColor=vec4(c,uA*(1.-smoothstep(-.03,-.3,x)));}` }));
   domo.renderOrder = -100; domo.frustumCulled = false;
-  const cTop = new THREE.Color(), cHor = new THREE.Color(), TOPD = new THREE.Color(0x2c78d6), HORD = new THREE.Color(0xbfe6ff), TOPN = new THREE.Color(0x061029), HORN = new THREE.Color(0x1a2a55), cGr = new THREE.Color(0x707884);
+  const cTop = new THREE.Color(), cHor = new THREE.Color(), TOPD = new THREE.Color(Cena.cru ? 0x1f6fe8 : 0x2c78d6), HORD = new THREE.Color(Cena.cru ? 0x8fdcff : 0xbfe6ff), TOPN = new THREE.Color(0x061029), HORN = new THREE.Color(0x1a2a55), cGr = new THREE.Color(0x707884);
   const R = Config.terraR;
   const T = Planetas.criar('Terra', 'oceano', 3, R, 0x4aa8ff);
   const terra = T.mesh, brilho = T.casca, nuvens = T.nuvens, imN = nuvens.children[0], nuvensMat = imN.material, nuvensMax = imN.count;
   const nuvensQ = q => { imN.count = Math.max(200, Math.floor(nuvensMax * q)); }; // menos nuvens quando o FPS cai
   // Sem planetas falsos no céu: todos os planetas do jogo são reais,
   // orbitam de verdade e podem ser visitados com a dobra espacial.
+  if (Cena.ultra) { terra.renderOrder = -50; brilho.renderOrder = -45; /* o halo vem antes das nuvens: por cima, ele as cortava num arco na linha do horizonte */ solGlow.renderOrder = -80; } // ordem: céu, clarão do Sol, Terra, nuvens volumétricas (-40), o resto
   scene.add(domo, solGlow, solMesh, estrelas, terra, brilho, nuvens);
 
-  const raio = new THREE.Line(new THREE.BufferGeometry(),
-    new THREE.LineBasicMaterial({ color: 0xffffff, fog: false }));
-  raio.visible = false; raio.frustumCulled = false; scene.add(raio);
-
-  function relâmpago(px, pz, yaw) {
-    const bx = px + (Math.random() - .5) * 500 - Math.sin(yaw) * 250,
-      bz = pz + (Math.random() - .5) * 500 - Math.cos(yaw) * 250, a = [];
-    let x = bx, z = bz;
-    for (let y = 330; y >= 0; y -= 30) { a.push(x, y, z); x += (Math.random() - .5) * 30; z += (Math.random() - .5) * 30; }
-    raio.geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(a), 3));
-    raio.visible = true;
-    setTimeout(() => raio.visible = false, 140);
-    setTimeout(AudioFX.trovão, Math.hypot(bx - px, bz - pz) * 2);
-  }
-
+  const olhaV = new THREE.Vector3(); let climaF = null, friaF = null; const forcarClima = (v, neva = null) => { climaF = v; friaF = neva; if (v === null) climaT = 0; };
+  const sdT2 = new THREE.Vector3(), cExp = new THREE.Color(1, .82, .6), sdT = new THREE.Vector3(), sdcT = new THREE.Vector3();
+  // luz do Sol depois das armas: k = quanto ainda chega à câmera, vis/esc = o Sol ainda existe e o tamanho dele, cla = clarão de explosão no céu, terra = false quando ela já não existe
+  const luz = { k: 1, vis: true, esc: 1, cla: 0, terra: true };
   function atualizar(dt, px, pz, pyM, yaw, t, corpo) {
     // a Terra só "gira" (dia/noite) para quem está DENTRO do ar; saindo da atmosfera o céu para (antes ia até ~12 000 m de
     // altitude e todos os planetas escorregavam juntos no HUD, mesmo estando a milhões de km)
-    const fDia = 1 - Utils.suave(Config.terraR + 500, Config.terraR + 1300, cam.position.distanceTo(CEN));
+    const fDia = luz.terra ? 1 - Utils.suave(Config.terraR + 500, Config.terraR + 1300, cam.position.distanceTo(CEN)) : 0; // sem a Terra não há dia: o céu fica parado
     hora += dt * 6.283 / 1500 * fDia; qDia.setFromAxisAngle(EIXO, hora);
+    if (climaF !== null) { climaT = climaA = climaF; proxClima = 30; } // clima forçado pelo teste do aparelho
     proxClima -= dt;
     if (proxClima <= 0) { climaT = climaT > 0 ? 0 : .4 + Math.random() * .6; proxClima = 40 + Math.random() * 60; }
     climaA += (climaT - climaA) * Math.min(1, .4 * dt);
-    const sa = Math.sin(hora), cp = cam.position, sd = S0.clone().applyQuaternion(qDia);
-    solPrev.copy(solPos); solPos.copy(CEN).addScaledVector(sd, DSOL); if (dt > 0) solV.copy(solPos).sub(solPrev).multiplyScalar(1 / dt); solMesh.position.copy(solPos);
-    const sdc = new THREE.Vector3().copy(solPos).sub(cp).normalize(), dSol = cp.distanceTo(solPos); // direção do Sol vista de onde você está
+    const sa = Math.sin(hora), cp = cam.position, sd = sdT.copy(S0).applyQuaternion(qDia);
+    solPrev.copy(solPos); solPos.copy(CEN).addScaledVector(sd, DSOL); if (dt > 0) solV.copy(solPos).sub(solPrev).multiplyScalar(1 / dt); solMesh.position.copy(solPos); if (solCoroa) { solCoroa.position.copy(solPos); if (!Cena.ultra) solCoroa.visible = cam.position.distanceTo(solPos) < RSOL * 45; } // fora do ultra: de longe o Sol é um pontinho, a coroa nem é desenhada
+    const sdc = sdcT.copy(solPos).sub(cp).normalize(), dSol = cp.distanceTo(solPos); // direção do Sol vista de onde você está
     // Céu depende do corpo mais próximo: densidade do ar (rho) e posição do sol no local
     const atm = corpo ? Utils.clamp(corpo.rho * 1.5, 0, 1) : 0, espacial = 1 - atm, noTerra = corpo && corpo.terra ? 1 : 0;
-    const udn = corpo ? corpo.up.dot(sdc) : 0, dia = corpo ? Utils.clamp(udn * 2.5 + .3, 0, 1) * atm : 0;
+    const udn = corpo ? corpo.up.dot(sdc) : 0, dia = corpo ? Utils.clamp(udn * 2.5 + .3, 0, 1) * atm * luz.k : 0;
     ceu.copy(NOITE).lerp(corpo ? corpo.cor : DIA, dia)
-      .lerp(CREP, Math.max(0, 1 - Math.abs(udn) / .25) * .5 * atm)
+      .lerp(CREP, Math.max(0, 1 - Math.abs(udn) / .25) * .5 * atm * luz.k)
       .lerp(TEMPESTADE, climaA * .75 * atm * noTerra)
       .lerp(VAZIO, espacial);
-    if (climaA > .5 && atm > .7 && noTerra) {
-      proxRaio -= dt;
-      if (proxRaio <= 0) { proxRaio = 4 + Math.random() * 9; clarão = 1; relâmpago(px, pz, yaw); }
-    }
-    clarão = Math.max(0, clarão - dt * 3);
-    ceu.multiplyScalar(1 + clarão * 1.2);
+    clarão = Raios.atualizar(dt, atm > .5 && noTerra ? climaA : 0, cp, olhaV.set(0, 0, -1).applyQuaternion(cam.quaternion), AudioFX.trovão);
+    ceu.multiplyScalar(1 + clarão * 1.2); if (luz.cla > .01 && atm > .02) ceu.lerp(cExp, Math.min(.75, luz.cla * .5) * atm);
     scene.background.copy(ceu);
     if (corpo) { // céu do corpo atual: azul na Terra, tingido nos outros mundos
       const tdia = noTerra ? TOPD : cTop.copy(corpo.cor).multiplyScalar(.75), hdia = noTerra ? HORD : cHor.copy(corpo.cor).lerp(HORD, .4);
@@ -130,20 +121,22 @@ gl_FragColor=vec4(c,uA*(1.-smoothstep(-.03,-.3,x)));}` }));
     scene.fog.near = Utils.lerp(400, 2000, espacial);
     scene.fog.far = Utils.lerp(6000, 500000, espacial);
     estrelas.material.opacity = Math.max(1 - dia, 0) * (1 - climaA * noTerra) * .9 * (.1 + .9 * espacial);
-    solGlow.position.copy(solPos); solGlow.scale.set(RSOL * 7, RSOL * 7, 1); solGlow.material.opacity = (1 - .45 * dia) * Utils.clamp((dSol - RSOL) / (RSOL * 4), .08, 1);
+    solGlow.position.copy(solPos); solGlow.scale.set(RSOL * 7, RSOL * 7, 1); solGlow.scale.multiplyScalar(luz.esc); solGlow.visible = luz.vis; solMesh.visible = luz.vis; solMesh.scale.setScalar(luz.esc); if (solCoroa) { solCoroa.material.uniforms.uEsc.value = luz.esc; if (Cena.ultra) solCoroa.visible = luz.vis; else if (!luz.vis) solCoroa.visible = false; } solGlow.material.opacity = luz.esc * (1 - .45 * dia) * Utils.clamp((dSol - RSOL) / (RSOL * 4), .08, 1);
     estrelas.position.copy(cp);
     Cena.solReal.position.copy(cp).addScaledVector(sdc, 10000);
     Cena.solReal.target.position.copy(cp);
-    Planetas.uSol.value.copy(sd); Planetas.uT.value = t;
-    terra.position.set(0, Mundo_Gen.SEA * Mundo_Gen.B - R, 0);
+    Planetas.uSol.value.copy(sd); if (luz.k < 1) { sdT2.copy(cp).sub(CEN).normalize(); Planetas.uSol.value.multiplyScalar(luz.k).addScaledVector(sdT2, luz.k - 1).normalize(); } // sem Sol é noite onde quer que se esteja: a "luz" passa para baixo do chão
+    Planetas.uT.value = t;
+    terra.visible = brilho.visible = luz.terra; terra.position.set(0, Mundo_Gen.SEA * Mundo_Gen.B - R, 0);
     brilho.position.copy(terra.position); nuvens.position.copy(terra.position); nuvens.rotation.y += dt * .004;
-    nuvens.visible = cam.position.distanceTo(terra.position) < Config.terraR * 14; // longe da Terra as nuvens nem entram no desenho
+    nuvens.visible = luz.terra && !(luz.k < .05 && cp.distanceTo(CEN) > R * 1.25) && !Nuvens.on && cam.position.distanceTo(terra.position) < Config.terraR * 14; // longe da Terra as nuvens nem entram no desenho
     nuvensMat.uniforms.uMaxD.value = scene.fog.far * 1.05;
     const alvoClima = climaA * noTerra * (1 - Utils.suave(250, 700, pyM));
     const fria = Utils.vn(cp.x * .003 + 300, cp.z * .003 + 300) - pyM / 900 < .3;
-    Clima.atualizar(dt, alvoClima, fria && alvoClima > .02, cp, t);
+    const cm = climaF === null && corpo && corpo.clima; Clima.atualizar(dt, cm ? corpo.climaK : alvoClima, (friaF === null ? fria : friaF) && alvoClima > .02, cp, t, corpo && corpo.up, cm);
     return { espacial, dia, clarão };
   }
   const ceuNaCamara = p => estrelas.position.copy(p);
-  return { ceuNaCamara, atualizar, nuvensQ, solPos, solV, solMesh, RSOL, DSOL, qDia, S0, EIXO, CEN };
+  return { luz, brilhoTerra: brilho, nuvensTerra: nuvens, terra, forcarClima, ceuNaCamara, atualizar, nuvensQ, solPos, solV, solMesh, RSOL, DSOL,
+    qDia, S0, EIXO, CEN };
 })();

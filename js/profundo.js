@@ -18,6 +18,7 @@ const Profundo = (() => {
   const tex = (w, h, fn) => { const c = document.createElement('canvas'); c.width = w; c.height = h; fn(c.getContext('2d'), w, h); return new THREE.CanvasTexture(c); };
   const rgba = (c, a) => 'rgba(' + c[0] + ',' + c[1] + ',' + c[2] + ',' + a + ')';
   const pronto = m => Relat.pronto(m);
+  const HDR = Cena.ultra && !Cena.coarse ? 2.1 : 1; // ultra: o gás quente do disco passa do branco comum e ofusca
   const fraco = Cena.cru ? .35 : Cena.lite ? .6 : 1; // desempenho: menos sprites
 
   // ---------- texturas ----------
@@ -134,16 +135,16 @@ float dop=.62+.58*cos(a-.7);float al=(.22+.78*band)*smoothstep(0.,.05,k)*smooths
 void main(){vec2 p=vU/uR;float r=length(p);float a=atan(p.y,p.x);float g=exp(-pow((r-1.)/.085,2.))+.35*exp(-pow((r-1.)/.4,2.));
 float arco=.55+.45*abs(sin(a-.35));float al=g*arco*(.75+.5*cos(a-.7));gl_FragColor=vec4(vec3(1.,.82,.55)*al*uA,1.);}`;
   function buracoNegro(nome, pos, Rh, desc) {
-    const g = new THREE.Group(), esfera = new THREE.Mesh(new THREE.SphereGeometry(Rh, 40, 28), new THREE.MeshBasicMaterial({ color: 0x000000, fog: false }));
+    const g = new THREE.Group(), esfera = new THREE.Mesh(new THREE.SphereGeometry(Rh, 40, 28), new THREE.MeshBasicMaterial({ color: 0x000000, fog: false, transparent: true })); // transparente só para ser pintado DEPOIS do halo: de longe a profundidade não separa os dois e o preto ficava pontilhado
     const disco = new THREE.Mesh(new THREE.RingGeometry(Rh * 1.7, Rh * 8, 140, 1), new THREE.ShaderMaterial({ vertexShader: VS_DISCO, fragmentShader: FS_DISCO, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
-      uniforms: { uT: { value: 0 }, uA: { value: 1 }, uR0: { value: Rh * 1.7 }, uR1: { value: Rh * 8 }, uGR: { value: Rh * 3.1 }, uGW: { value: 3600 * 3.3 } } })); // vão no disco, aberto pela órbita de Miller
+      uniforms: { uT: { value: 0 }, uA: { value: 1 }, uR0: { value: Rh * 1.7 }, uR1: { value: Rh * 8 }, uGR: { value: Rh * 3.1 }, uGW: { value: 6200 * 3.3 } } })); // vão no disco, aberto pela órbita de Miller
     disco.rotation.x = Math.PI / 2 - .3; // plano do disco, inclinado
     const anel = new THREE.Mesh(new THREE.PlaneGeometry(Rh * 7, Rh * 7), new THREE.ShaderMaterial({ vertexShader: VS_ANEL, fragmentShader: FS_ANEL, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
       uniforms: { uA: { value: 1 }, uR: { value: Rh * 1.45 } } }));
     const halo = sprite(texBrilho([255, 150, 70]), 0xffffff, Rh * 26, .55);
     g.add(halo, esfera, disco, anel);
     const o = novo({ nome, pos, R: Rh, Rh, chegada: Rh * 22, cor: '#ffb070', icone: '◍', desc, g, disco, anel, halo, tipo: 'buraco' });
-    esfera.renderOrder = 1; disco.renderOrder = 2; anel.renderOrder = 3; return o;
+    halo.renderOrder = 0; esfera.renderOrder = 1; disco.renderOrder = 2; anel.renderOrder = 3; return o;
   }
 
   // ---------- quasar ----------
@@ -180,17 +181,10 @@ float jan=step(.72,h(i))*pn*step(.55,f.y)*(.6+.4*sin(uT*.7+h(i)*30.));vec3 c=m+v
   // ---------- o catálogo ----------
   const sCyg = Cosmos.sistemas.find(s => s.nome === 'Cygnus');
   // ---------- mundos em volta do buraco negro (como Miller e Mann, em "Interestelar") ----------
-  const VS_PBN = 'varying vec3 vW,vP;void main(){vW=normalize(mat3(modelMatrix)*normal);vP=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}';
-  const FS_PBN = `uniform vec3 uC1,uC2,uD;uniform float uT,uG;varying vec3 vW,vP;
-float h3(vec3 p){return fract(sin(dot(p,vec3(127.1,311.7,74.7)))*43758.5453);}
-float n3(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z);}
-void main(){vec3 n=normalize(vP);float f=n3(n*5.+uT*.02)*.6+n3(n*14.-uT*.03)*.4;float onda=smoothstep(.55,.8,f);vec3 c=mix(uC1,uC2,onda*.8+f*.2);
-float dif=max(dot(normalize(vW),uD),0.);float luz=.2+uG*pow(dif,.85);gl_FragColor=vec4(c*luz,1.);}`;
   function mundoBN(bn, nome, rRh, R, c1, c2, grau, w, desc) {
-    const mat = new THREE.ShaderMaterial({ vertexShader: VS_PBN, fragmentShader: FS_PBN, fog: false, uniforms: { uC1: { value: new THREE.Color(c1) }, uC2: { value: new THREE.Color(c2) }, uD: { value: new THREE.Vector3(0, 1, 0) }, uT: { value: 0 }, uG: { value: 1.25 } } });
-    const g = new THREE.Group(), esf = new THREE.Mesh(new THREE.SphereGeometry(R, 48, 32), mat); g.add(esf);
+    const g = new THREE.Group(), { mesh: esf, solU } = Planetas.criar(nome, nome === 'Mann' ? 'gelo' : 'oceano', R, R, c2, true); g.add(esf); // relevo de verdade (mundos.js)
     g.add(sprite(texBrilho([c2 >> 16 & 255, c2 >> 8 & 255, c2 & 255]), 0xffffff, R * 3.2, .3));
-    const o = novo({ nome, pos: bn.pos, R, chegada: R * 6, cor: '#' + c2.toString(16).padStart(6, '0'), icone: '●', desc, g, tipo: 'mundoBN', bn, rr: bn.R * rRh, a: grau * Math.PI / 180, w, mat });
+    const o = novo({ nome, pos: bn.pos, R, chegada: R * 6, cor: '#' + c2.toString(16).padStart(6, '0'), icone: '●', desc, g, tipo: 'mundoBN', bn, rr: bn.R * rRh, a: grau * Math.PI / 180, w, solU, mesh: esf });
     return o;
   }
   const TH = Math.PI / 2 - .3, _pl = new THREE.Vector3();
@@ -206,8 +200,8 @@ float dif=max(dot(normalize(vW),uD),0.);float luz=.2+uG*pow(dif,.85);gl_FragColo
   reg(planetaria('Anel Cinzento', polar(150, 650, -25), 14e6, 'nebulosa planetária · anã branca no centro'));
   reg(globular('Aglomerado Velho', polar(215, 1100, 60), 18e6, 'aglomerado globular · milhares de estrelas antigas'));
   reg(buracoNegro('Abismo', polar(100, 1800, 40), 120000, 'buraco negro · horizonte de eventos, disco de acreção'));
-  reg(mundoBN(nome2.Abismo, 'Miller', 3.1, 3600, 0x0d3a66, 0x9fd8ff, 20, .00003, 'mundo oceânico rente ao horizonte · o tempo passa devagar'));
-  reg(mundoBN(nome2.Abismo, 'Mann', 11, 4200, 0x6a8fb0, 0xf2f8ff, 200, .00001, 'mundo de gelo em órbita do buraco negro'));
+  reg(mundoBN(nome2.Abismo, 'Miller', 3.1, 6200, 0x0d3a66, 0x9fd8ff, 20, .00003, 'mundo oceânico rente ao horizonte · o tempo passa devagar'));
+  reg(mundoBN(nome2.Abismo, 'Mann', 11, 5000, 0x6a8fb0, 0xf2f8ff, 200, .00001, 'mundo de gelo em órbita do buraco negro'));
   reg(quasar('Farol Distante', polar(300, 2600, -120), 700000, 'quasar · núcleo ativo com jatos'));
   if (sCyg) reg(megaestrutura('Anel de Cygnus', sCyg.pos, 5.5e6, 'megaestrutura · anel artificial em volta da estrela'));
 
@@ -223,27 +217,27 @@ float dif=max(dot(normalize(vW),uD),0.);float luz=.2+uG*pow(dif,.85);gl_FragColo
     ceu.position.copy(cam); ceu.visible = vis > .05; for (const s of galaxias) s.material.opacity = .8 * vis;
     estado.feixe = false; estado.perto = null; const ts = t * .001;
     for (const o of objs) {
-      if (o.tipo === 'mundoBN') { orbitaBN(o, dt); o.mat.uniforms.uT.value = ts; o.mat.uniforms.uD.value.copy(o.bn.pos).sub(o.pos).normalize(); }
+      if (o.tipo === 'mundoBN') { orbitaBN(o, dt); o.solU.value.copy(o.bn.pos).sub(o.pos).normalize(); }
       const d = colocar(o, cam); o.g.visible = vis > .03;
       o.ponto.visible = vis > .03; o.ponto.position.copy(o.g.position); o.ponto.scale.setScalar(Math.min(d, L) * .03); o.ponto.material.opacity = .9 * vis * (1 - Utils.suave(o.R * 1.5, o.R * 5, d));
       if (!o.g.visible) continue;
-      if (o.mats) for (const m of o.mats) m.opacity = (o.tipo === 'escura' ? .5 : .24) * vis * Math.min(1, d / (o.R * .2) + .35);
+      if (o.mats) for (const m of o.mats) m.opacity = (o.tipo === 'escura' ? .5 * (1 - Utils.suave(5, 11, d / o.R)) : .24) * vis * Math.min(1, d / (o.R * .2) + .35); // a escura só aparece de perto: de longe virava uma bola preta por cima das estrelas e do clarão do Sol
       if (o.shell) { o.shell.material.uniforms.uT.value = ts; o.shell.material.uniforms.uA.value = vis * (o.shellK || 1); o.shell.rotation.y += dt * .01; if (o.shell2) { o.shell2.material.uniforms.uT.value = ts + 5; o.shell2.material.uniforms.uA.value = vis; } }
       if (o.tipo === 'pulsar') {
         o.spin.rotation.y += dt * 3.4; // um giro a cada ~1,8 s
         _b.set(0, 1, 0).applyQuaternion(o.tilt.getWorldQuaternion(_c4)); // eixo do feixe, no mundo
         const e = _a.copy(cam).sub(o.pos); const dd = e.length() || 1; const al = Math.abs(_b.dot(e) / dd);
-        const pul = Math.pow(al, 18); o.nucleo.material.opacity = Math.min(1, (.55 + 1.6 * pul)) * vis; o.nucleo.scale.setScalar(o.R * (.1 + .35 * pul)); o.halo.material.opacity = (.35 + .5 * pul) * vis; o.fx.material.opacity = o.fy.material.opacity = (.35 + .65 * pul) * vis; o.mb.uniforms.uA.value = vis; o.mb.uniforms.uP.value = pul * 1.5;
+        const pul = Math.pow(al, 18); o.nucleo.material.opacity = Math.min(1, (.55 + 1.6 * pul)) * vis; o.nucleo.scale.setScalar(o.R * (.1 + .35 * pul)); o.halo.material.opacity = (.35 + .5 * pul) * vis; o.fx.material.opacity = o.fy.material.opacity = (.35 + .65 * pul) * vis; o.mb.uniforms.uA.value = vis * (Cena.ultra ? 1.5 : 1); o.mb.uniforms.uP.value = pul * 1.5;
         const along = Math.abs(_b.dot(e)), perp = Math.sqrt(Math.max(0, dd * dd - along * along));
         if (dd < o.LB && perp < along * .05 + 3000) { estado.feixe = true; }
       }
       if (o.tipo === 'buraco') {
-        o.disco.material.uniforms.uT.value = ts; o.disco.material.uniforms.uA.value = vis; o.anel.material.uniforms.uA.value = vis; o.halo.material.opacity = .55 * vis;
+        o.disco.material.uniforms.uT.value = ts; o.disco.material.uniforms.uA.value = vis * HDR; o.anel.material.uniforms.uA.value = vis * HDR; o.halo.material.opacity = .55 * vis;
         o.anel.lookAt(cam.x, cam.y, cam.z); // o plano do anel de fótons fica sempre de frente para a câmera
         o.disco.rotation.z += dt * .02;
       }
       if (o.tipo === 'mega') { o.malha.rotation.y += dt * .015; o.malha.material.uniforms.uT.value = ts; }
-      if (o.tipo === 'quasar') { o.nucleo.material.opacity = (.85 + .15 * Math.sin(ts * 3)) * vis; o.mj.uniforms.uA.value = vis * (.9 + .1 * Math.sin(ts * 2)); o.disco.material.opacity = vis; o.disco.rotation.z += dt * .3; }
+      if (o.tipo === 'quasar') { o.nucleo.material.opacity = (.85 + .15 * Math.sin(ts * 3)) * vis; o.mj.uniforms.uA.value = vis * (Cena.ultra ? 1.5 : 1) * (.9 + .1 * Math.sin(ts * 2)); o.disco.material.opacity = vis; o.disco.rotation.z += dt * .3; }
       if (d < o.R * 3 && (!estado.perto || d / o.R < estado.perto.d / estado.perto.R)) estado.perto = o;
     }
   }
@@ -252,15 +246,17 @@ float dif=max(dot(normalize(vW),uD),0.);float luz=.2+uG*pow(dif,.85);gl_FragColo
   // gravidade do buraco negro: a = 900·(Rh/d)² u/s² (a 3 Rh: 100, mais forte que o propulsor); out em u/s²
   function forca(p, out) {
     out.set(0, 0, 0);
-    for (const o of objs) {
-      if (o.tipo !== 'buraco') continue;
+    for (const o of buracos) {
       _a.copy(o.pos).sub(p); const d = _a.length(); if (d > o.Rh * 40) continue;
       out.addScaledVector(_a, 900 * (o.Rh / d) * (o.Rh / d) / d);
     }
     return out;
   }
+  // buracos negros deixados pela esfera (armas.js): só puxam, engolem e acionam a proteção; quem desenha é armas.js
+  const buracos = objs.filter(o => o.Rh);
+  const abrir = o => { buracos.push(o); return o; }, fechar = o => { const i = buracos.indexOf(o); if (i >= 0) buracos.splice(i, 1); };
   const poco = p => { for (const o of objs) if (o.poco && o.pos.distanceToSquared(p) < o.poco * o.poco) return o; return null; };
-  const engolido = p => { for (const o of objs) if (o.Rh && o.pos.distanceTo(p) < o.Rh * 1.1) return o; return null; };
+  const engolido = p => { for (const o of buracos) if (o.pos.distanceTo(p) < o.Rh * 1.1) return o; return null; };
   function tempoK(p) { // dilatação: perto do buraco negro o relógio do jogo corre mais devagar (você ganha tempo)
     for (const o of objs) if (o.Rh) { const d = o.pos.distanceTo(p); if (d < o.Rh * 9) return Math.max(.2, Math.sqrt(Math.max(0, 1 - o.Rh / d)) * .8 + .2 * (d / (o.Rh * 9))); }
     return 1;
@@ -269,19 +265,21 @@ float dif=max(dot(normalize(vW),uD),0.);float luz=.2+uG*pow(dif,.85);gl_FragColo
   // mergulha em segundos, mas nunca o atravessa num quadro só; saindo dele, a bolha acelera livre
   function limite(p, nose) {
     let m = Infinity;
-    for (const o of objs) if (o.Rh) { _a.copy(o.pos).sub(p); const d = _a.length(); if (d > o.Rh * 60) continue; const k = _a.dot(nose) / d; if (k > .05) m = Math.min(m, Math.max(240, (d - o.Rh * 1.05) * 2.5 / k)); }
+    for (const o of buracos) { _a.copy(o.pos).sub(p); const d = _a.length(); if (d > o.Rh * 60) continue; const k = _a.dot(nose) / d; if (k > .05) m = Math.min(m, Math.max(240, (d - o.Rh * 1.05) * 2.5 / k)); }
+    for (const o of objs) if (o.freia) { _a.copy(o.pos).sub(p); const d = _a.length(), k = _a.dot(nose) / d; if (k > .5 && d > o.freia && d * Math.sqrt(Math.max(0, 1 - k * k)) < Math.max(o.chegada * 1.5, d * .012)) m = Math.min(m, Math.max(240, (d - o.freia) * 2.5)); } // lugar pequeno: só freia quem vai para ele (quem passa ao lado segue)
     return m;
   }
   // zonas de perigo (para o escudo de dobra): buraco negro, feixe do pulsar e jatos do quasar; k de 0 (longe) a 1 (no centro)
   const _per = { k: 0, nome: '' };
   function perigo(p) {
     _per.k = 0; _per.nome = '';
+    for (const o of buracos) { const k = 1 - (o.pos.distanceTo(p) - o.Rh) / (o.Rh * 13); if (k > _per.k) { _per.k = Math.min(1, k); _per.nome = o.nome; _per.pos = o.pos; } }
     for (const o of objs) {
       const d = o.pos.distanceTo(p); let k = 0;
-      if (o.Rh) k = 1 - (d - o.Rh) / (o.Rh * 13); else if (o.tipo === 'pulsar') k = 1 - d / (o.LB * 1.2); else if (o.tipo === 'quasar') k = 1 - d / (o.R * 40);
+      if (o.tipo === 'pulsar') k = 1 - d / (o.LB * 1.2); else if (o.tipo === 'quasar') k = 1 - d / (o.R * 40); else if (o.quente) k = o.quente(p);
       if (k > _per.k) { _per.k = Math.min(1, k); _per.nome = o.nome; _per.pos = o.pos; }
     }
     return _per;
   }
-  return { perigo, limite, objetos: objs, porNome: nome2, atualizar, forca, poco, engolido, tempoK, estado, L };
+  return { fab: { novo, sprite, texBrilho, polar, reg, buracoNegro, rng }, abrir, fechar, buracos, perigo, limite, objetos: objs, porNome: nome2, atualizar, forca, poco, engolido, tempoK, estado, L };
 })();
