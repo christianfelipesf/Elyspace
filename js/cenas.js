@@ -52,7 +52,7 @@ float f=abs(n(vP*3.2+4.)-.5)+abs(n(vP*8.)-.5)*.35,w=uK*.13;c+=vec3(1.,.42,.1)*(1
   function comecar(tp, s, c0) {
     if (!T) montar(); limpar(); S = s; tipo = tp; t = 0; corpo = c0; off.copy(s.pos); if (corpo) off.sub(corpo.mesh.position); g.visible = true; base(0);
     if (tp === 'guerra') { T.caca.visible = T.nave.visible = T.tiro.visible = true; T.C.forEach((k, i) => { k.lado = i & 1; nascerCaca(k, true); T.caca.setColorAt(i, cor.set(LADO[k.lado]).lerp(BR, .45)); }); T.caca.instanceColor.needsUpdate = true; T.G.forEach((k, i) => { k.on = true; k.lado = i & 1; lugar(900 + i * 420, [-520, 560, -120][i], [260, 330, 480][i], k.p); a.copy(f).addScaledVector(l, i & 1 ? -.5 : .5); virar(a.normalize(), u, k.q); k.v.copy(a).multiplyScalar(18); k.e = [1.25, 1.35, 1][i]; k.w.set(0, 0, 0); k.tiro = 0; }); }
-    else if (tp === 'esquadrilha') { T.caca.visible = true; T.C.forEach((k, i) => { k.on = i < 7; const n = (i + 1) >> 1, d = i & 1 ? 1 : -1; lugar(-420 - n * 16, d * n * 17, 26 + n * 2, k.p); k.v.copy(f).multiplyScalar(s.speed + 190); T.caca.setColorAt(i, cor.set(0xffffff)); }); T.caca.instanceColor.needsUpdate = true; }
+    else if (tp === 'esquadrilha') { T.caca.visible = true; const X = r() < .5 ? 1 : -1, dv = c.copy(l).multiplyScalar(X * .8).addScaledVector(f, -.6).normalize().clone(), dl = b.crossVectors(dv, u).normalize().clone(), m = lugar(s.speed * 9 + 30, 0, 62, V()).addScaledVector(dv, -VF * 9); /* patrulha com rumo próprio: vem de longe, na diagonal, e cruza por cima daqui a 9 s */ T.C.forEach((k, i) => { k.on = i < 7; const n = (i + 1) >> 1, d = i & 1 ? 1 : -1; k.p.copy(m).addScaledVector(dv, -n * 17).addScaledVector(dl, d * n * 18).addScaledVector(u, n * 2); k.v.copy(dv).multiplyScalar(VF); T.caca.setColorAt(i, cor.set(0xffffff)); }); T.caca.instanceColor.needsUpdate = true; }
     else if (tp === 'gigante') { T.nave.visible = true; const k = T.G[0]; k.on = true; k.e = 1.3; lugar(-1050, 70, 210, k.p); k.v.copy(f).multiplyScalar(s.speed + 105); virar(f, u, k.q); k.w.set(0, 0, 0); }
     else if (tp === 'meteoros' || tp === 'erupcao') { T.tiro.visible = true; }
     else if (tp === 'lua') { luaT = -1; luaR = 1500; lugar(7600, 1500, 2500, luaP); T.lua.visible = true; T.lua.scale.setScalar(luaR); T.lua.position.copy(luaP); T.lua.material.uniforms.uK.value = 0; }
@@ -67,12 +67,13 @@ float f=abs(n(vP*3.2+4.)-.5)+abs(n(vP*8.)-.5)*.35,w=uK*.13;c+=vec3(1.,.42,.1)*(1
   }
 
   // ---------- quadro
+  const VF = 105; // velocidade da esquadrilha
   function guerra(dt) {
     for (let i = 0; i < NC; i++) { const k = T.C[i]; if (!k.on) continue; const al = T.C[k.alvo]; if (al.lado === k.lado || !al.on || r() < dt * .12) k.alvo = (r() * NC) | 0;
       a.copy(al.p).sub(k.p); const d = a.length() || 1; a.multiplyScalar(1 / d); if (d < 60) a.negate(); b.copy(k.p).sub(eu); const e = b.length(); if (e < 70) a.addScaledVector(b, 3 / e); if (b.dot(u) < 40) a.addScaledVector(u, 1.2); // não atravessa a nave nem desce até os anéis
       const v = 150 + 40 * Math.sin(t * .7 + i); c.copy(k.v).normalize(); const mira = c.dot(a); c.lerp(a, Math.min(1, 1.7 * dt)).normalize(); k.v.copy(c).multiplyScalar(v); k.p.addScaledVector(k.v, dt);
       if ((k.tiro -= dt) <= 0 && mira > .6 && d < 1100) { k.tiro = r() < .8 ? .1 : rr(.4, 1.1); tiro(k.p, b.copy(c).multiplyScalar(1100), 2.2, 46, .9, laserC[k.lado]); zap(e); }
-      if (r() < dt * .022) { fogo(k.p, 46, .9); nascerCaca(k, true); } else if (e > 1900) nascerCaca(k, true); }
+      if (r() < dt * .022) { fogo(k.p, 46, .9); nascerCaca(k, true); } else if (e > 1900) nascerCaca(k, true); else if (e < 540) Passagem.ouvir(k, c.copy(k.p).add(g.position), 'caca'); }
     for (const k of T.G) { k.v.copy(f).multiplyScalar(S.speed * .9); k.tiro -= dt; const alvo = T.G[(T.G.indexOf(k) + 1) % NG]; b.copy(k.p).sub(eu); if (b.dot(f) < -900) { lugar(rr(1500, 2200), (k.lado ? 1 : -1) * rr(420, 760), rr(300, 560), k.p); }
       if (k.tiro <= 0) { k.tiro = coarse ? .13 : .045; a.copy(k.p); a.x += rr(-60, 60); a.y += rr(-10, 40); a.z += rr(-60, 60); b.copy(r() < .5 ? alvo.p : T.C[(r() * NC) | 0].p).sub(a); const d = b.length() || 1; b.multiplyScalar(1 / d); b.x += rr(-.06, .06); b.y += rr(-.06, .06); tiro(a, b.normalize().multiplyScalar(1300), 4.5, 120, Math.min(1.6, d / 1300), laserC[k.lado], r() < .35 ? 40 : 0); zap(a.distanceTo(eu)); }
       if (r() < dt * .25) { a.copy(k.p); a.x += rr(-70, 70); a.y += rr(-20, 30); a.z += rr(-70, 70); fogo(a, rr(60, 150), 1.4); } }
@@ -89,7 +90,7 @@ float f=abs(n(vP*3.2+4.)-.5)+abs(n(vP*8.)-.5)*.35,w=uK*.13;c+=vec3(1.,.42,.1)*(1
     if (faixa > 0 && (faixa -= dt) <= 0) document.body.classList.remove('filme');
     if (!tipo) return; S = s; if (s.hiper || s.cena || s.uni || (corpo && (corpo.ativo === false || corpo.morre))) { limpar(); return; } if (!(dt > 0)) return; t += dt; tSom -= dt; tA -= dt; base(dt);
     if (tipo === 'guerra') guerra(dt); else if (tipo === 'lua') lua(dt);
-    else if (tipo === 'esquadrilha') { for (const k of T.C) if (k.on) { a.copy(k.p).add(g.position); if (corpo) a.sub(corpo.mesh.position); const h = k.v.length(); a.normalize(); k.v.addScaledVector(a, -k.v.dot(a) + (t > 5 ? 60 : 0)).setLength(h); k.p.addScaledVector(k.v, dt); } if (t > 14) limpar(); }
+    else if (tipo === 'esquadrilha') { for (const k of T.C) if (k.on) { a.copy(k.p).add(g.position); if (corpo) a.sub(corpo.mesh.position); const h = k.v.length(); a.normalize(); k.v.addScaledVector(a, -k.v.dot(a) + (t > 13 ? 14 : 0)).setLength(h); k.p.addScaledVector(k.v, dt); Passagem.ouvir(k, c.copy(k.p).add(g.position), 'caca'); } if (t > 28) limpar(); }
     else if (tipo === 'gigante') { const k = T.G[0]; const d = k.p.distanceTo(eu); if (d < 520 && r() < dt * 5) Feedback.impacto(.12 * (1 - d / 520)); if (t > 45) limpar(); }
     else if (tipo === 'meteoros') { if (r() < dt * (coarse ? 1.6 : 3.4)) { b.copy(u).multiplyScalar(-1).addScaledVector(f, rr(-.4, .3)).addScaledVector(l, rr(-.4, .4)).normalize().multiplyScalar(rr(420, 620)); const L = b.length(), c1 = -b.dot(u) / L; lugar(rr(200, 1500), rr(-800, 800), 1100, a); tiro(a, b, 3.4, 130, clamp((1100 + Math.min(s.alt, 500)) / (L * c1), 1, 4), 0xff8a3a, 170); } }
     else if (tipo === 'erupcao') { for (let i = 0; i < 2; i++) if (r() < dt * 14) { lugar(rr(-900, 1500), (r() < .5 ? -1 : 1) * rr(180, 900), -Math.min(s.alt, 500) - 100, a); b.copy(u).addScaledVector(l, rr(-.3, .3)).addScaledVector(f, rr(-.2, .4)).normalize().multiplyScalar(rr(380, 700)); tiro(a, b, rr(5, 13), rr(260, 620), 2.4, r() < .5 ? 0xff6a14 : 0xffc040); } }

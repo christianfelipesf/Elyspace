@@ -429,6 +429,9 @@ const Jogo = (() => {
     if (started || pausadoMenu || Intro.fase() !== 'titulo' || Telas.carregando) return;
     AudioFX.destravar(); manterTela();
     if (Pbr.falta()) { Telas.carregar(() => iniciar(salva)); return; } // Ultra: só abre com as texturas no lugar
+    Telas.preparar(() => abrirVoo(salva));
+  };
+  const abrirVoo = salva => {
     if (!(salva && carregarPartida(salva))) { Missoes.recomecar(); respawn(); } dificuldade();
     travarMouse();
     Menu.fechar(); Telas.fechar();
@@ -461,7 +464,7 @@ const Jogo = (() => {
   }
   // campanha: a tela da missão abre no chão da base (e no começo); o fim é atravessar o horizonte do Abismo
   const mzS = { pos, nose, radial, cam, sol: V(), flash: k => { elFlash.style.opacity = k; }, vibra: x => vibra(x) };
-  Missoes.ligar({ terra, corpos, superf, vibra: x => vibra(x), guardar: () => guardarPartida(), manual() { desligarPiloto(); }, abrir() { if (pausadoMenu || !started) return; pausadoMenu = true; tPausa = performance.now(); keys = {}; down = false; mouseR = 0; tb = 0; sairLock = !!document.pointerLockElement; try { document.exitPointerLock(); } catch (_) {} AudioFX.pausar(true); Musica.pausar(true); guardarPartida(); Telas.abrir('missao'); } });
+  Passagem.ligar(x => vibra(x)); Missoes.ligar({ terra, corpos, superf, anel: () => Aneis.lista[0] && Aneis.lista[0].p, vibra: x => vibra(x), guardar: () => guardarPartida(), manual() { desligarPiloto(); }, abrir() { if (pausadoMenu || !started) return; pausadoMenu = true; tPausa = performance.now(); keys = {}; down = false; mouseR = 0; tb = 0; sairLock = !!document.pointerLockElement; try { document.exitPointerLock(); } catch (_) {} AudioFX.pausar(true); Musica.pausar(true); guardarPartida(); Telas.abrir('missao'); } });
   function finalAbismo() {
     let n = 0; try { n = +localStorage.getItem('elyFim') || 0; localStorage.setItem('elyFim', n + 1); } catch (_) {} Missoes.fim(); try { localStorage.setItem('elyArsenal', '1'); } catch (_) {} respawn(); guardarPartida();
     pausadoMenu = true; keys = {}; down = false; tb = 0; sairLock = true; try { document.exitPointerLock(); } catch (_) {} AudioFX.pausar(true);
@@ -1583,7 +1586,7 @@ const Jogo = (() => {
         }
       }
     }
-    { const m = mzS; m.dt = pausadoMenu ? 0 : dt; m.t = t * .001; m.P = P; m.alt = alt; m.hiper = hiper; m.livre = livre; m.boost = boost; m.livreMao = !autoPilot && !Pouso.noChao; m.speed = speed; m.parada = Pouso.parada; m.solo = Pouso.solo; m.noChao = Pouso.noChao; m.started = started && !Intro.ativa() && !Debug.testando; m.uni = !!Fenomenos.estado.uni; m.cena = !!cena; m.sol.copy(Espaco.solPos).sub(pos).normalize(); Missoes.quadro(m); Cenas.quadro(m, m.dt); m.superf = superf; m.mar = !!Fundo.em; Povo.quadro(m, m.dt); if (Missoes.fx.giro && olharLivre && m.dt) girarVista(Missoes.fx.giro * dt, 0); }
+    { const m = mzS; m.dt = pausadoMenu ? 0 : dt; m.t = t * .001; m.P = P; m.alt = alt; m.hiper = hiper; m.livre = livre; m.boost = boost; m.livreMao = !autoPilot && !Pouso.noChao; m.speed = speed; m.parada = Pouso.parada; m.solo = Pouso.solo; m.noChao = Pouso.noChao; m.started = started && !Intro.ativa() && !Debug.testando; m.uni = !!Fenomenos.estado.uni; m.cena = !!cena; m.sol.copy(Espaco.solPos).sub(pos).normalize(); Missoes.quadro(m); Passagem.comecar(m, m.dt); Cenas.quadro(m, m.dt); m.superf = superf; m.mar = !!Fundo.em; Povo.quadro(m, m.dt); if (!hiper) Bots.ouvir(); Passagem.terminar(); if (Missoes.fx.giro && olharLivre && m.dt) girarVista(Missoes.fx.giro * dt, 0); }
     Boosts.atualizar(dt, count);
     Alienigenas.atualizar(dt, t, { pos, nose, alt, hiper, started });
     { const f = !!Fenomenos.estado.uni; if (f !== rkF) { rkF = f; Bots.ausentes(f); rankEl.style.visibility = f ? 'hidden' : ''; } } Bots.atualizar(dt, t, pos); if ((++rk & 15) === 0) { const peq = innerHeight < 480 || innerWidth < 640; rankEl.style.fontSize = peq ? '10px' : '12px'; rankEl.style.top = 'calc(env(safe-area-inset-top,0px) + ' + (peq ? 88 : 118) + 'px)'; const h = Bots.placar(count, peq ? 4 : 6); if (h !== rankH) { rankH = h; rankEl.innerHTML = h; } }
@@ -1669,12 +1672,12 @@ const Jogo = (() => {
     setT($('mec'), mt); $('mec').style.color = rh ? Aneis.CSS[rh.ci] : '';
     setT(elZone, Mapa.semSinal ? 'SEM SINAL' + (Mapa.pct < 0 ? '' : ' · dados ' + Mapa.pct + '%') : (rh ? Aneis.NOMES[rh.tier] + ' · ' : '') + (hiper ? 'hipervelocidade' : sunHeat > .05 ? 'CALOR SOLAR · Sol' : calor > .45 ? 'REENTRADA · ' + P.nome : pousado ? P.nome + ' · solo'
       : rho > .02 ? P.nome + ' · atmosfera' : alt < P.R * 2.5 ? 'gravidade ' + P.nome : 'espaço'));
-    if (HudGL.on && !(aneis[0] && !cego && !cfg.fp && !Pouso.noChao)) HudGL.seta(false); else if (!HudGL.on) arEl.style.display = aneis[0] && !cego && !cfg.fp && !Pouso.noChao ? '' : 'none'; // sem anéis (espaço aberto), sem seta; em 1ª pessoa quem indica é o HUD da cabine
-    if (aneis[0] && !Pouso.noChao && !cego) {
+    if (HudGL.on && !(aneis[0] && !cego && !cfg.fp && !Pouso.noChao && !Missoes.fx.setaAnel)) HudGL.seta(false); else if (!HudGL.on) arEl.style.display = aneis[0] && !cego && !cfg.fp && !Pouso.noChao && !Missoes.fx.setaAnel ? '' : 'none'; // sem anéis (espaço aberto), sem seta; em 1ª pessoa quem indica é o HUD da cabine
+    if (aneis[0] && !Pouso.noChao && !cego && !(Missoes.fx.setaAnel && !cfg.fp)) {
       if (!cfg.fp) {
       const v = aneis[0].p.clone().project(cam);
       let sx = v.x, sy = v.y; const atras = v.z > 1;
-      if (atras) { sx = -sx; sy = -sy; }
+      if (atras) { sx = -sx; sy = -sy * .2; if (Math.abs(sx) < .25) sx = sx < 0 ? -.25 : .25; } // atrás da nave: a seta mostra para que lado virar
       const visivel = !atras && Math.abs(sx) < .9 && Math.abs(sy) < .85;
       if (!visivel) { const s = 1 / Math.max(Math.abs(sx) / .9, Math.abs(sy) / .85, 1e-4); sx *= s; sy *= s; }
       const angS = visivel ? 0 : Math.atan2(sx * innerWidth, sy * innerHeight) - Math.PI / 2; // a seta aponta para a direita quando o ângulo é 0

@@ -257,5 +257,6 @@ const Bots = (() => {
       if (!novo) { b.fora = true; for (const o of [b.mesh, b.glow, b.anel, b.rastro]) o.visible = false; b.lab.style.display = 'none'; continue; }
       b.alvo = novo; b.estado = 'viajar'; b.vel = 4000; b.saltoT = 1.2; b.carga = -1; b.anel.visible = false; tmp.copy(novo.mesh.position).sub(b.pos).normalize(); b.nose.copy(tmp); }
   }
-  return { iniciar, ausentes, atualizar, placar, bots, semMundo };
+  function ouvir() { if (longe || !C) return; for (const b of bots) if (!b.fora && b.estado !== 'viajar' && b.vel < 600) Passagem.ouvir(b, b.pos, 'rival'); }
+  return { iniciar, ouvir, ausentes, atualizar, placar, bots, semMundo };
 })();

@@ -27,7 +27,7 @@ const Missoes = (() => {
   ], N = LISTA.length, PRECISO = .5;
   // quem passa a missão: gente e outros povos. Sem dono, a ordem vem da base
   const DONOS = { iara: { nome: 'Iara, pilota de carga', povo: 'humano', forma: 'cargueiro', cor: 0xb8682f, pele: '#9a6544', cabelo: '#1f1512', longo: 1, idade: .7, cicatriz: 1 }, dario: { nome: 'Dario, piloto da ABSOCORP', povo: 'humano', forma: 'corredor', cor: 0x8b98a6, pele: '#c99b7c', cabelo: '#4a3a2c', barba: .55, idade: .5, olho: '#4d5f6b', absocorp: 1 },
-    nara: { nome: 'Nara, controle da ABSOCORP', povo: 'humano', forma: '', cor: 0x3f7fc4, pele: '#6e4630', cabelo: '#15110f', fino: 4, idade: .6, fone: 1, absocorp: 1 }, renato: { nome: 'Renato, engenheiro da ABSOCORP', povo: 'humano', forma: 'onibus', cor: 0x9aa6b2, pele: '#b98a6c', cabelo: '#6a6a6c', grisalho: 1, barba: .35, idade: .95, olho: '#46515a', absocorp: 1 },
+    nara: { nome: 'Nara, controle da ABSOCORP', povo: 'humano', forma: '', cor: 0x3f7fc4, pele: '#8a5a3e', cabelo: '#1c1412', fino: 5, idade: 0, leve: 1, longo: 1, olho: '#4a2f1c', fone: 1, absocorp: 1 }, renato: { nome: 'Renato, engenheiro da ABSOCORP', povo: 'humano', forma: 'onibus', cor: 0x9aa6b2, pele: '#b98a6c', cabelo: '#6a6a6c', grisalho: 1, barba: .35, idade: .95, olho: '#46515a', absocorp: 1 },
     oum: { nome: 'Oum, do povo dos discos', povo: 'disco', forma: 'disco', cor: 0xb8e0d8 }, ssil: { nome: 'Ssil, do povo das foices', povo: 'foice', forma: 'foice', cor: 0x9a7ad0 }, vey: { nome: 'Vey, do povo das agulhas', povo: 'agulha', forma: 'agulha', cor: 0xd8e2ec } };
   for (const [i, d, fala] of [[0, 'nara'], [1, 'iara', 'Minha carga está parada na Lua. Siga os anéis e abra o caminho até a base.'], [2, 'renato'], [3, 'dario', 'Três pilotos já tentaram. Complete os anéis antes que o tempo acabe.'], [5, 'renato'], [6, 'oum', 'Perdemos uma plataforma nesta tempestade. Siga os anéis e pouse nela.'], [8, 'ssil', 'Aqui o gelo agarra tudo. Pegue os anéis antes que ele segure você.'], [9, 'iara', 'Só confio em você. Leve a carga até a base sem quebrar.'], [10, 'vey', 'Meu povo mede duas vezes. Passe pelo centro de cada anel.'], [11, 'oum', 'Esta é a nossa estrela. Pegue os anéis em sequência.']]) { LISTA[i].de = DONOS[d]; if (fala) LISTA[i].ordem = fala; }
   // a galáxia muda enquanto a campanha anda. ao chegar na missão i: noticia (na tela da missão) e o que acontece de verdade no mapa
@@ -88,13 +88,17 @@ const Missoes = (() => {
     const tx = f => { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'); x.lineWidth = 5; x.lineJoin = 'round'; x.strokeStyle = '#ffc64a'; x.fillStyle = '#ffc64a'; x.shadowColor = '#000'; x.shadowBlur = 5; f(x); return new THREE.CanvasTexture(c); };
     const alvo = tx(x => { for (const k of [0, 1, 2, 3]) { x.beginPath(); x.arc(32, 32, 21, k * 1.571 + .3, k * 1.571 + 1.27); x.stroke(); } x.beginPath(); x.arc(32, 32, 5, 0, 7); x.fill(); }), seta = tx(x => { x.beginPath(); x.moveTo(20, 12); x.lineTo(48, 32); x.lineTo(20, 52); x.lineTo(28, 32); x.closePath(); x.fill(); });
     const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: alvo, transparent: true, depthTest: false, depthWrite: false, fog: false })); s.renderOrder = 30; s.visible = false; s.frustumCulled = false; if (Cena.ultra) s.layers.set(1); scene.add(s);
-    return { s, por(cam, p) {
+    return { s, por(cam, p, soFora) {
       a.copy(p).sub(cam.position).normalize().applyQuaternion(q0.copy(cam.quaternion).conjugate()); const ty = Math.tan(cam.fov * Math.PI / 360) * 10, txx = ty * cam.aspect; let x, y, fora = a.z > -.05;
-      if (fora) { const l = Math.hypot(a.x, a.y) || 1; x = a.x / l * 1e3; y = a.y / l * 1e3; } else { x = a.x / -a.z * 10; y = a.y / -a.z * 10; }
+      if (fora) { a.y *= .2; if (Math.abs(a.x) < .25) a.x = a.x < 0 ? -.25 : .25; /* atrás da nave: mostra para que lado virar, nunca o chão */ const l = Math.hypot(a.x, a.y) || 1; x = a.x / l * 1e3; y = a.y / l * 1e3; } else { x = a.x / -a.z * 10; y = a.y / -a.z * 10; }
       const mx = txx * .84, my = ty * .5, k = Math.max(Math.abs(x) / mx, Math.abs(y) / my); if (k > 1) { fora = true; x /= k; y /= k; } else fora = false;
       const m = fora ? seta : alvo; if (s.material.map !== m) s.material.map = m; s.material.rotation = fora ? Math.atan2(y, x) : 0;
-      s.position.set(x, y, -10).applyQuaternion(cam.quaternion).add(cam.position); s.scale.setScalar(ty * (fora ? .1 : .14)); s.visible = true; } };
+      s.position.set(x, y, -10).applyQuaternion(cam.quaternion).add(cam.position); s.scale.setScalar(ty * (fora ? .1 : .14)); s.visible = fora || !soFora; } };
   })(), q0 = new THREE.Quaternion();
+
+  // o alvo está do outro lado do mundo: em vez de apontar para dentro do chão, o sinal fica no horizonte, na direção de quem vai por cima
+  const h1 = V(), h2 = V();
+  function horizonte(al, s) { const P = s.P; if (!P || !P.mesh) return; h1.copy(al).sub(s.pos); const d = h1.length(); h1.multiplyScalar(1 / d); h2.copy(P.mesh.position).sub(s.pos); const k = h2.dot(h1), R = P.R * .985; if (k <= 0 || k >= d || h2.lengthSq() - k * k > R * R) return; h1.addScaledVector(s.radial, -h1.dot(s.radial)); if (h1.lengthSq() < 1e-3) h1.copy(s.nose).addScaledVector(s.radial, -s.nose.dot(s.radial)); const D = h2.length(), q = Math.sqrt(Math.max(0, 1 - (P.R / D) * (P.R / D))); al.copy(s.pos).addScaledVector(h1.normalize(), 3000 * P.R / D).addScaledVector(s.radial, -3000 * q + 260); }
 
   // ---------- FUMAÇA: motor em pane ou casco batido. Só existe enquanto sai
   const NF = Cena.coarse ? 34 : 80, fp = new Float32Array(NF * 3).fill(-1e5), fc = new Float32Array(NF * 4), fv = Array.from({ length: NF }, V), fl = new Float32Array(NF), fum = (() => {
@@ -165,8 +169,8 @@ const Missoes = (() => {
     // ---- a dobra já aponta para o destino da missão
     if (st.f === 'viajar' || st.f === 'mergulho') { if ((destT -= dt) <= 0) { destT = 1; const d = destino(); if (d && !Cosmos.fixoAtual() && s.pos.distanceTo(d.pos) > d.chegada + 900) Cosmos.fixar(d); } }
     // ---- sinal: nas três primeiras missões está sempre lá; depois só quando não há anéis para seguir
-    const ve = !s.hiper && !s.cena && !s.parada && !fx.cego && voando && (st.f === 'aneis' ? st.i < 3 && base.c === corpo : true) && st.f !== 'fuga'; let al = null;
-    if (ve) { if ((st.f === 'pousar' || st.f === 'aneis') && base.c) al = b.copy(base.p).addScaledVector(base.d, 30); else { const d = destino(); if (d) al = b.copy(d.pos); } } if (al) guia.por(s.cam, al); else guia.s.visible = false;
+    const ve = !s.hiper && !s.cena && !s.parada && !fx.cego && voando && st.f !== 'fuga' && (st.f !== 'aneis' || st.i < 3); let al = null; fx.setaAnel = false;
+    if (ve) { if (st.f === 'aneis') { const n = ac.anel(); if (n) { al = b.copy(n); fx.setaAnel = true; } } else if (st.f === 'pousar' && base.c) al = b.copy(base.p).addScaledVector(base.d, 30); else { const d = destino(); if (d) al = b.copy(d.pos); } } if (al && !fx.setaAnel) horizonte(al, s); if (al) guia.por(s.cam, al, fx.setaAnel); else guia.s.visible = false;
     // ---- abre a tela da missão: no começo e ao chegar numa base
     if (st.lida < st.i && !s.cena) { if (s.parada && st.i && !Povo.vis) fx.giro = .3; abrirT -= dt; if (abrirT <= 0) { st.lida = st.i; ac.abrir(); return; } }
     estudar(s); if ((painelT -= dt) <= 0) { painelT = .5; escrever(texto()); }
@@ -224,7 +228,7 @@ const Missoes = (() => {
       if (an !== nomeDe(m.m)) { globo(X1, Y, r1, de ? CORES[de.m] : '#8294ad'); nome(an || 'Espaço', X1, Y + r1 + 20); x.setLineDash([3, 10]); x.lineCap = 'round'; x.lineWidth = 4; x.strokeStyle = '#8fe6ff'; x.beginPath(); x.moveTo(X1 + r1 + 14, Y - 8); x.quadraticCurveTo(w / 2, Y - 62, X2 - r2 - 22, Y - 8); x.stroke(); x.setLineDash([]); nave(X1 + r1 + 18, Y - 14); }
       if (m.m === 'Abismo') { x.fillStyle = '#000'; x.strokeStyle = CORES.Abismo; x.lineWidth = 6; x.beginPath(); x.arc(X2, Y, r2 - 14, 0, 7); x.fill(); x.stroke(); } else globo(X2, Y, r2, CORES[m.m]); area(X2, Y, r2 + 10); nome('Área da missão', X2, Y - r2 - 26, G); nome(nomeDe(m.m), X2, Y + r2 + 26); }
   }
-  return {
+  return { guia,
     fx, LISTA, N, piso, naBase, base, anel, errou, bateu, falhou, quadro, destino, mapa, texto,
     ligar(o) { ac = o; corpos = o.corpos; }, ligada(v) { ligado = v; }, get on() { return on(); }, get vivo() { return vivo; }, get i() { return st.i; }, get fase() { return st.f; }, get st() { return st; }, get viajando() { return vivo && st.f === 'viajar'; },
     // para o radar e o controle da dobra

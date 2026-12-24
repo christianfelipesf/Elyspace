@@ -824,6 +824,9 @@ Nara, controle da ABSOCORP|Nara, ABSOCORP control|Nara, control de ABSOCORP
 Dario, piloto da ABSOCORP|Dario, ABSOCORP pilot|Dario, piloto de ABSOCORP
 Renato, engenheiro da ABSOCORP|Renato, ABSOCORP engineer|Renato, ingeniero de ABSOCORP
 Três pilotos já tentaram. Complete os anéis antes que o tempo acabe.|Three pilots have tried already. Finish the rings before time runs out.|Tres pilotos ya lo intentaron. Completa los anillos antes de que acabe el tiempo.
+Naves que passam perto têm som, sirene e vibração|Ships passing nearby have sound, sirens and vibration|Las naves que pasan cerca tienen sonido, sirena y vibración
+Confirmar: apaga a partida atual|Confirm: erases the current game|Confirmar: borra la partida actual
+Preparando o voo|Preparing the flight|Preparando el vuelo
 ▲ ATENÇÃO|▲ WARNING|▲ ATENCIÓN
 ● SISTEMAS NORMAIS|● SYSTEMS NORMAL|● SISTEMAS NORMALES
 × luz|× light|× luz
