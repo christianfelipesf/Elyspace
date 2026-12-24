@@ -36,20 +36,6 @@ const Cosmos = (() => {
     return new THREE.CanvasTexture(cv);
   }
   // Lua com crateras
-  // Anel de Saturno de verdade: faixas radiais + divisão de Cassini
-  function telaAnel() {
-    const w = 256, h = 8, cv = document.createElement('canvas');
-    cv.width = w; cv.height = h;
-    const g = cv.getContext('2d');
-    for (let x = 0; x < w; x++) {
-      const t = x / w;
-      const cassini = (t > .6 && t < .65) ? .04 : 1; // falha escura
-      const b = .4 + .6 * Math.abs(Math.sin(t * 43) * .55 + Math.sin(t * 14 + 2) * .45);
-      g.fillStyle = 'rgba(216,196,154,' + (b * cassini).toFixed(3) + ')';
-      g.fillRect(x, 0, 1, h);
-    }
-    return new THREE.CanvasTexture(cv);
-  }
   // (céu em textura removido: agora são pontos de luz nítidos, sem borrão)
   // Planetas: cada tipo tem sua "geologia"
   function texPlaneta(seed, tipo) {
@@ -160,7 +146,7 @@ const Cosmos = (() => {
   camadaEstrelas(150 + kE * 90, 3, .9, 1, false);
   scene.add(ceuProfundo);
 
-  const texGranulo = telaGranulo(), texAnel = telaAnel(); texAnel.anisotropy = Cena.aniso;
+  const texGranulo = telaGranulo();
   // Sistemas estelares (posições determinísticas)
   const NOMES = ['Kepler', 'Trappist', 'Cygnus', 'Lyra', 'Vega', 'Órion', 'Hélios', 'Éridanus'];
   const COR_ESTRELA = [0x9fc5ff, 0xffe9a8, 0xffb36b, 0xff8a5c, 0xffffff];
@@ -188,12 +174,8 @@ const Cosmos = (() => {
     if (comAnel) { // Saturno: disco fino com faixas + divisão de Cassini
       const sat = nome === 'Saturno', a = k => sat ? .5 : Utils.vn(seed * 1.37 + k * 19.7 + 3, k * 7.3 + seed * .61) * 1.6 - .3, lim = (k, x, y) => x + (y - x) * Utils.clamp(a(k), 0, 1); // nos outros mundos o anel também é sorteado: largura, cor e inclinação
       const ri = tam * (sat ? 1.35 : lim(1, 1.3, 1.75)), ro = sat ? tam * 2.3 : ri * lim(2, 1.12, 1.8);
-      const anel = new THREE.Mesh(new THREE.RingGeometry(ri, ro, 96, 1),
-        Relat.pronto(new THREE.MeshBasicMaterial({ map: texAnel, transparent: true, side: THREE.DoubleSide, fog: false, depthWrite: false })));
-      const uvA = anel.geometry.attributes.uv, psA = anel.geometry.attributes.position;
-      for (let vi = 0; vi < uvA.count; vi++) uvA.setX(vi, (Math.hypot(psA.array[vi * 3], psA.array[vi * 3 + 1]) - ri) / (ro - ri));
-      if (!sat) anel.material.color.setHSL(((a(3) * 1.7) % 1 + 1) % 1, lim(4, .1, .75), lim(5, .62, .85));
-      mesh.add(anel); anel.rotation.x = sat ? 1.2 : lim(6, .5, 1.75); if (!sat) anel.rotation.y = lim(7, -.5, .5);
+      const cA = sat ? new THREE.Color(.93, .82, .62) : new THREE.Color().setHSL(((a(3) * 1.7) % 1 + 1) % 1, lim(4, .1, .6), lim(5, .55, .78)), anel = Discos.anel({ R: tam, ri, ro, cor: cA, sol: solU, tipo: sat ? 1 : 0, sem: seed, vis: mesh.material.uniforms ? mesh.material.uniforms.uVis : null });
+      mesh.add(anel); anel.rotation.x = sat ? 1.2 : lim(6, .5, 1.75); if (!sat) anel.rotation.y = lim(7, -.5, .5); Discos.sombra(mesh, anel, ri, ro, sat ? .72 : .5);
     }
     const farol = new THREE.Sprite(Relat.shader(new THREE.ShaderMaterial({ vertexShader: FAROL_VS, fragmentShader: FAROL_FS, transparent: true, depthWrite: false,
       uniforms: { uC: { value: new THREE.Color(atmoCor || 0xffffff).lerp(new THREE.Color(1, 1, 1), .45) }, uO: { value: .45 } } }), 'farol'));
@@ -239,14 +221,6 @@ const Cosmos = (() => {
     return out.copy(centro).addScaledVector(EA, -c * r).addScaledVector(EB, sn * r).addScaledVector(EN, sn * r * Math.sin(inc));
   }
   const paraMundo = (local, out) => out.copy(local).applyQuaternion(Espaco.qDia).add(CENTRO);
-  function anelFino(tam, ri, ro, rgb, op) { // anéis tênues (Júpiter, Urano, Netuno): faixas escuras e finas
-    const cv = document.createElement('canvas'); cv.width = 128; cv.height = 4; const g = cv.getContext('2d');
-    for (let x = 0; x < 128; x++) { const t = x / 128, b = (.3 + .7 * Math.abs(Math.sin(t * 31))) * (t > .8 ? 1.4 : .6); g.fillStyle = 'rgba(' + rgb + ',' + Math.min(1, b * op).toFixed(3) + ')'; g.fillRect(x, 0, 1, 4); }
-    const m = new THREE.Mesh(new THREE.RingGeometry(tam * ri, tam * ro, 96, 1), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(cv), transparent: true, side: THREE.DoubleSide, fog: false, depthWrite: false }));
-    const uvA = m.geometry.attributes.uv, psA = m.geometry.attributes.position;
-    for (let vi = 0; vi < uvA.count; vi++) uvA.setX(vi, (Math.hypot(psA.array[vi * 3], psA.array[vi * 3 + 1]) / tam - ri) / (ro - ri));
-    return m;
-  }
   const sysLocal = { nome: 'Solar', pos: CENTRO.clone(), estrela: null, glow: null, rEst: 0, planetas: [], descoberto: false };
   LOCAIS.forEach((L, k) => {
     const tam = L.diam / 2 * KU, orbR = L.terra || L.ua * UA;
@@ -256,7 +230,7 @@ const Cosmos = (() => {
     const atmoR = fis.atmoR;
     const pl = { mesh, farol, casca, surf, atmoR, atmoCor: L.atmo, gravR: atmoR * 1.3, orbR, ang: k ? 1 + (k * 2.39996) % 4.3 : 2, vel: 25 / orbR, tamanho: tam, tipo: L.tipo, nome: L.nome, luas: [],
       inc: (L.inc || 0) * Math.PI / 180, emTerra: !!L.terra };
-    if (L.anelFino) { const a = anelFino(tam, ...L.anelFino); mesh.add(a); a.rotation.x = Math.PI / 2 + (L.inclina ? 0 : .05); }
+    if (L.anelFino) { const [ri, ro, rgb, op] = L.anelFino, a = Discos.anel({ R: tam, ri: tam * ri, ro: tam * ro, cor: 'rgb(' + rgb + ')', sol: solU, tipo: 2, sem: 3 + k * 5, op: Math.min(1, op * 3.2), vis: mesh.material.uniforms.uVis }); mesh.add(a); a.rotation.x = Math.PI / 2 + (L.inclina ? 0 : .05); } // anéis tênues (Júpiter, Urano, Netuno)
     if (L.inclina) mesh.rotation.z = L.inclina; // Urano "deitado": anéis e luas giram na vertical
     for (const [nm, dkm, dist, cor] of L.luas || []) {
       const r = Math.max(10, dkm / 2 * KU), { mesh: lm, solU: sl } = novaLua(nm, dkm, r);

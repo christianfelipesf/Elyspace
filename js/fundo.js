@@ -27,7 +27,7 @@ const Fundo = (() => {
   const MAR = { uCam: { value: V() }, uUp: { value: V(0, 1, 0) }, uT: { value: 0 }, uAgua: { value: new THREE.Color() }, uDia: { value: 1 }, uSol: { value: V(0, 1, 0) }, uProf: { value: 50 }, uNave: { value: V() }, uAnc: { value: V() }, uGelo: { value: 0 } };
   const VEU = `uniform vec3 uCam,uUp,uAgua,uSol,uNave,uAnc;uniform float uT,uDia,uProf;
 float hx(vec2 p){return fract(sin(dot(p,vec2(41.3,289.1)))*43758.5453);}float vn2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hx(i),hx(i+vec2(1,0)),f.x),mix(hx(i+vec2(0,1)),hx(i+vec2(1,1)),f.x),f.y);}
-vec3 agua(vec3 r){float e=dot(r,uUp);vec3 c=uAgua*(.32+.68*smoothstep(-.7,.85,e));c+=uAgua*pow(max(dot(r,uSol),0.),6.)*.5*uDia;return c*(.12+.88*exp(-uProf*.011))*(.1+.9*uDia);}
+vec3 agua(vec3 r){float e=dot(r,uUp);vec3 c=uAgua*(.4+.6*smoothstep(-.7,.85,e));c+=uAgua*pow(max(dot(r,uSol),0.),6.)*.6*uDia;return 1.45*c*(.12+.88*exp(-uProf*.011))*(.1+.9*uDia);}
 float caus(vec2 p){float t=uT*.7;vec2 q=p*.13;float x=0.;for(int i=0;i<2;i++){q+=vec2(sin(q.y*1.7+t),cos(q.x*1.5-t*.8));x+=1./(.35+6.*abs(sin(q.x)*cos(q.y)));}return clamp(x*.22,0.,1.3);}
 vec3 veu(vec3 c,vec3 w){float l=length(w),k=exp(-l*l*.000055-l*.0032);return mix(agua(w/max(l,1e-3)),c,k);}
 float farol(vec3 w){vec3 p=w-uNave;return exp(-dot(p,p)*.0011);}`; // w: posição relativa à câmera
@@ -37,12 +37,13 @@ float farol(vec3 w){vec3 p=w-uNave;return exp(-dot(p,p)*.0011);}`; // w: posiç�
     const sm = o => new THREE.ShaderMaterial(Object.assign({ fog: false, uniforms: MAR }, o)), P = 'precision highp float;';
     const g = new THREE.Group(); g.visible = false; scene.add(g);
     // fundo de água, em volta da câmera
-    const domo = new THREE.Mesh(new THREE.SphereGeometry(700, 24, 16), sm({ side: THREE.BackSide, vertexShader: 'varying vec3 vW;void main(){vW=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: P + VEU + 'varying vec3 vW;void main(){gl_FragColor=vec4(agua(normalize(vW)),1.);}' }));
+    const domo = new THREE.Mesh(new THREE.SphereGeometry(700, 24, 16), sm({ side: THREE.BackSide, vertexShader: 'varying vec3 vW;void main(){vW=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: P + VEU + `varying vec3 vW;void main(){vec3 r=normalize(vW),s=normalize(mix(uUp,uSol,.55)),e=normalize(cross(s,abs(s.y)<.9?vec3(0.,1.,0.):vec3(1.,0.,0.))),f=cross(s,e);vec2 g=vec2(dot(r,e),dot(r,f));g/=max(length(g),1e-3); // feixes de luz que dançam, abrindo a partir do Sol
+float ra=vn2(g*5.+uT*.13)*vn2(g*11.-uT*.21);vec3 c=agua(r);c+=mix(uAgua,vec3(.7,.95,1.),.35)*smoothstep(.22,.6,ra)*smoothstep(-.75,-.12,dot(r,uUp))*(1.-smoothstep(-.34,-.06,dot(r,uUp)))*exp(-uProf*.013)*uDia*.42;gl_FragColor=vec4(c,1.);}` }));
     // a superfície vista de baixo: janela clara para o céu em cima, espelho escuro de lado, e a luz dançando
     const teto = new THREE.Mesh(new THREE.RingGeometry(0, 1, 40, 7), sm({ side: THREE.DoubleSide, vertexShader: 'uniform vec3 uCam;varying vec3 vW;varying vec2 vQ;uniform float uCurva;void main(){vQ=position.xy;vec3 q=vec3(position.xy,-dot(position.xy,position.xy)*uCurva);vec4 m=modelViewMatrix*vec4(q,1.);vW=(vec4(m.xyz,0.)*viewMatrix).xyz;gl_Position=projectionMatrix*m;}',
       fragmentShader: P + VEU + `uniform vec2 uDes;varying vec3 vW;varying vec2 vQ;void main(){vec3 r=normalize(vW);float e=dot(r,uUp);vec2 p=vQ*TETO+uDes;
-float o=vn2(p*.16+uT*.35)+vn2(p*.37-uT*.5)*.55;float jan=smoothstep(.52,.86,e+(o-.75)*.22);vec3 c=mix(uAgua*.42,vec3(.62,.9,1.)*(.35+.95*uDia),jan)*(.1+.9*uDia);
-c+=vec3(.8,.97,1.)*pow(o*.62,6.)*(.5+jan)*uDia*1.4;c+=vec3(1.,.96,.85)*pow(max(dot(r,uSol)+(o-.77)*.05,0.),90.)*3.*uDia;gl_FragColor=vec4(veu(c,vW),1.);}`.replace('TETO', '760.') }));
+float o=vn2(p*.16+uT*.35)+vn2(p*.37-uT*.5)*.55;float lj=exp(-length(vW)*.007),jan=smoothstep(.5,.84,e+(o-.75)*.42*lj);vec3 c=mix(uAgua*.42,vec3(.62,.9,1.)*(.35+.95*uDia),jan)*(.1+.9*uDia);
+c+=vec3(.8,.97,1.)*(pow(o*.62,6.)*1.4+caus(p*.75)*.22)*(.5+jan)*uDia*lj;c+=vec3(1.,.96,.85)*pow(max(dot(r,uSol)+(o-.77)*.05,0.),90.)*3.*uDia;gl_FragColor=vec4(veu(c,vW),1.);}`.replace('TETO', '760.') }));
     teto.material.uniforms = Object.assign({ uDes: { value: new THREE.Vector2() }, uCurva: { value: 0 } }, MAR);
     // leito
     const G = new THREE.BufferGeometry(), idx = []; for (let j = 0; j < N - 1; j++) for (let i = 0; i < N - 1; i++) { const k = j * N + i; idx.push(k, k + 1, k + N, k + 1, k + N + 1, k + N); }
@@ -164,6 +165,8 @@ vec3 c=mix(vec3(.1,.27,.42),vec3(.55,.8,.92),f*.6+m*.4)*(.2+.8*d*d);c*=.16+1.15*
       const l = local(pos); tun.boca.copy(l.dot(tun.A) > l.dot(tun.B) ? tun.A : tun.B).multiplyScalar(tun.c.R + 4).applyQuaternion(m.quaternion).add(m.position); if (c && S.tunel) alvo = .1;
     }
     for (const k of corpos) if (gelado(k)) k.mesh.material.visible = !(c === k && cam.position.distanceTo(k.mesh.position) < k.R - .3); // por dentro, a bola do planeta não é desenhada
+    // perto de um líquido o fundo já vai sendo preparado, para o mergulho não engasgar
+    if (!c) for (const k of corpos) { const h = pos.distanceTo(k.mesh.position) - k.R; if (h > 1500 || k.morre || !temMar(k)) continue; if (!mar) { criarMar(); mar.g.visible = false; try { Cena.ren.compile(mar.g, cam, scene); } catch (_) {} } else if (h < 170) { a.copy(pos).sub(k.mesh.position).normalize(); if (mar.corpo !== k) mar.pronto = false; if (mar.obra && mar.obra.c !== k) mar.obra = null; if (!mar.obra && (!mar.pronto || a.dot(mar.ancN) < Math.cos(70 / k.R))) comecarObra(k, a); obrar(lite ? 130 : 420); } break; }
     const w = c && !S.tunel && !c.morre && cam.position.distanceTo(c.mesh.position) < c.R - .3; S.sub = w ? 1 : 0;
     if (w) { desenharMar(c, dt, t, cam, pos, solP); alvo = .15 + .75 * Math.exp(-Math.max(0, c.R - pos.distanceTo(c.mesh.position)) * .012); } else if (mar) { mar.g.visible = false; if (!c) for (const k of mar.cardumes) k.vivo = false; mar.antA = null; }
     S.luz += (alvo - S.luz) * Math.min(1, 4 * dt);

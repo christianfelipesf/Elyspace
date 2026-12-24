@@ -10,7 +10,7 @@ const Astros = (() => {
   // ref: distância em que a luz vale 1 (a do Sol na Terra) · raio: tamanho da fonte · veu: quanto ofusca a lente · f: brilho do momento
   const por = (nome, pos, ref, raio, cor, veu, f) => lista.push({ nome, pos, ref, raio, cor, veu, f, pot: 0, d: 0 });
   por('Sol', Espaco.solPos, Espaco.DSOL, Espaco.RSOL, C(1, .957, .878), 1);
-  const suave = c => c.clone().lerp(C(1, 1, 1), .35), hdr = (m, k) => { if (Cena.ultra && m) m.color.multiplyScalar(k); };
+  const suave = c => c.clone().lerp(C(1, 1, 1), .35), hdr = (m, k) => { if (Cena.ultra && m && m.color) m.color.multiplyScalar(k); };
   for (const s of Cosmos.sistemas) if (s.estrela) {
     por(s.nome, s.pos, s.rEst * 215, s.rEst, suave(s.estrela.material.color), 1);
     if (s.bin) por(s.nome + ' B', s.bin.pos, s.bin.r2 * 200, s.bin.r2, suave(s.bin.mesh.material.color), 1);
