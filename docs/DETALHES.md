@@ -281,6 +281,50 @@ Fica em `js/gestos.js`. Não acrescenta objetos: só muda como o que já existe 
 45. Barulho apaga os vaga-lumes por uns segundos.
 46. Um acorde que desce quando o Sol se põe.
 
+## Nuances (o jogo não conta)
+
+Fica em `js/nuances.js`. Também não acrescenta objetos: só cor, luz, gesto e som.
+
+**O céu**
+1. Hora azul: logo depois do poente, o alto do céu fica azul profundo.
+2. Do lado oposto ao poente sobe a sombra da Terra, com uma faixa rosa em cima.
+3. Cada dia tem a sua cor de crepúsculo.
+4. Depois da chuva, o poente é mais vermelho.
+5. Raio verde: com o horizonte limpo, o último ponto do Sol pisca em verde.
+6. Em Marte, o poente é azul, como o de verdade.
+7. Com a Lua alta e cheia, a noite fica mais clara e as estrelas mais fracas.
+8. As cidades deixam o horizonte âmbar e escondem estrelas.
+9. No deserto, o horizonte é cor de areia de dia, e de noite aparecem mais estrelas.
+10. A tempestade forte deixa o horizonte esverdeado.
+
+**A nave**
+
+11. Os flaps abrem quando ela perde velocidade depressa.
+12. Devagar demais no ar, as asas balançam procurando apoio.
+13. Onde o ar é rarefeito, a chama falha.
+14. Na volta do espaço, o gelo das asas vira vapor.
+15. No frio, os motores soltam vapor depois de usados.
+16. Ao sair da dobra, as luzes religam uma a uma.
+17. A cada dez anéis seguidos, as luzes comemoram.
+
+**O piloto**
+
+18. Procura o próximo anel com os olhos.
+19. Lá de cima, olha para o mundo de vez em quando.
+20. Abaixa a cabeça num rasante bem rente.
+21. Se assusta com o trovão.
+22. Aprova com a cabeça a cada dez anéis seguidos.
+23. Parado no frio, treme.
+
+**O som**
+
+24. Na cabine, o ouvido tapa quando a pressão muda, e destapa com um estalo.
+25. O rival que passa perto deixa um sopro que desce de tom.
+26. Cada mundo tem a sua nota ao chegar: quanto maior, mais grave.
+27. As dunas cantam no começo da manhã e no fim da tarde.
+28. Ondas, voando baixo e devagar sobre o mar ou boiando.
+29. Quando a chuva acaba, a tempestade vai embora trovejando ao longe.
+
 ## Radar do espaço e mira assistida
 No espaço tudo é longe e pequeno, então o HUD marca **todos os lugares exploráveis**: Sol ☀, Mercúrio, Vênus, Terra, Lua ☾, Marte, Júpiter, Saturno, Urano, Netuno, os planetas anões Ceres, Plutão e Éris ◌, o cinturão de asteroides e o de Kuiper ⁂, a estação espacial ✚ e os cometas de gelo ☄ (estes dois só perto da Terra).
 - Cada marcador mostra **ícone, nome e distância** (em km). Fora da tela vira uma **seta na borda** apontando para onde virar (só os mais próximos, para não poluir).

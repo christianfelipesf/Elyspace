@@ -365,7 +365,7 @@ const AudioFX = (() => {
     const rho = clamp(s.rho || 0, 0, 2), rhoE = Math.min(1, rho * 1.4), sp = clamp((s.speed || 0) / 180, 0, 1.35), hiper = !!s.hiper, Bo = s.boost ? 1 : 0, turb = s.turb || 0, calor = s.calor || 0, sunH = s.sunHeat || 0;
     const pn = perfilDe(s.corpo), pf = PERFIL[(s.altR !== undefined && s.altR > 14) ? 'vazio' : pn], near = 1 / (1 + (s.altR === undefined ? 0 : s.altR) / 2.5);
     // --- mistura 1ª / 3ª pessoa
-    set(cabG.gain, fp ? 1 : 0, .15); set(extG.gain, (fp ? .62 : 1) * (.3 + .7 * rhoE), .15); // vácuo: o som de fora quase some (só sobra o que vibra pela estrutura)
+    set(cabG.gain, fp ? 1 : 0, .15); set(extG.gain, (fp ? .62 * (1 - .6 * Nuances.ouvido) : 1) * (.3 + .7 * rhoE), .15); // vácuo: o som de fora quase some (só sobra o que vibra pela estrutura)
     set(extLP.frequency, s.agua ? 460 : fp ? 520 + 1500 * rhoE * clamp(sp * 1.2, 0, 1) : Gestos.neve > .05 ? 20000 - 16500 * Math.sqrt(Gestos.neve) : Math.min(20000, ctx.sampleRate * .49), .15); // a neve abafa tudo; na cabine o som de fora chega abafado
     // --- vento
     const wL = hiper || s.agua ? 0 : rhoE * Math.pow(sp, 1.3), wg = pf.wg === 0 ? 0 : (pf.wg || 1) * (pn === 'vazio' ? 0 : 1);
@@ -569,6 +569,12 @@ const AudioFX = (() => {
       else if (tipo === 'estala') { sopro(e, t, B.branco, .03, rnd(1200, 3400), 0, 1.4, .05 * k, 'bandpass', .001); if (Math.random() < .3) pip(e, t + .02, rnd(300, 700), 180, .03, .03 * k, 'square', .001); }
       else if (tipo === 'sos') [0, 0, 0, 1, 1, 1, 0, 0, 0].reduce((q, l) => { pip(e, q, 760, 760, l ? .22 : .08, .02 * k, 'sine', .004); return q + (l ? .34 : .18); }, t);
       else if (tipo === 'boia') for (const [f, v, d] of [[520, 1, 1.8], [1210, .4, 1], [1890, .2, .5]]) pip(e, t, f, f * .997, d, .035 * v * k, 'sine', .003);
+      else if (tipo === 'ouvido') { pip(busCab, t, 190, 420, .05, .07, 'sine', .002); sopro(busCab, t + .03, B.rosa, .3, 500, 2600, .8, .03, 'bandpass', .02); }
+      else if (tipo === 'vulto') { sopro(e, t, B.rosa, 1.1, 1500, 380, 1.1, .22 * k, 'bandpass', .16); pip(e, t, 210, 118, 1, .05 * k, 'sawtooth', .16); }
+      else if (tipo === 'orbe') for (const [f, v, q] of [[1, 1, 0], [1.5, .45, .7], [2.01, .25, 1.3]]) pip(busFx, t + q, k * f, k * f * .995, 5.5 - q, .045 * v, 'sine', 1.6);
+      else if (tipo === 'duna') { const f = rnd(78, 98); for (const [m, v] of [[1, 1], [2, .4], [3.02, .16]]) pip(e, t, f * m, f * m * .93, 6, .035 * v * k, 'triangle', 2.2); }
+      else if (tipo === 'onda') { sopro(e, t, B.rosa, 3.4, 260, 900, .6, .07 * k, 'bandpass', 1.5); sopro(e, t + 1.9, B.branco, 2.4, 3000, 1300, .7, .022 * k, 'bandpass', .5); }
+      else if (tipo === 'rola') { sopro(e, t, B.marrom, 4.5, 190, 60, .5, .3 * k, 'lowpass', .9); sopro(e, t + 1.4, B.marrom, 3.2, 130, 50, .5, .2 * k, 'lowpass', .7); }
       else if (tipo === 'range') pip(e, t, rnd(300, 380), rnd(420, 520), .5, .012 * k, 'sawtooth', .12);
       else if (tipo === 'dados') for (let i = 0; i < 9; i++) { const f = 900 + Math.floor(Math.random() * 6) * 160; pip(e, t + i * .07, f, f, .05, .012 * k, 'square', .003); }
       else if (tipo === 'zumbe') { pip(busFx, t, 55, 55.6, 5, .05 * k, 'sine', 1.8); pip(busFx, t, 82.5, 83, 5, .03 * k, 'sine', 2); }
