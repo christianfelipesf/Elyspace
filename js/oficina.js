@@ -12,7 +12,7 @@ const Oficina = (() => {
     verde: ['mundos', 3, 'descubra 3 lugares'], perolada: ['mundos', 6, 'descubra 6 lugares'],
     ferrugem: ['marte', 1, 'descubra Marte'], netuno: ['netuno', 1, 'descubra Netuno'], roxo: ['solar', SOLAR.length, 'descubra os 8 planetas em volta do Sol'],
     turquesa: ['mar', 1, 'mergulhe no mar'], escovada: ['lua', 1, 'pouse na Lua'], carbono: ['tunel', 1, 'atravesse o túnel de Plutão'],
-    camuflada: ['semente', 1, 'crie um mundo com a Semente'], magma: ['laser', 1, 'exploda um mundo com o laser'], cromada: ['buraco', 1, 'abra um buraco negro com a esfera'],
+    camuflada: ['semente', 1, 'crie um mundo com a Semente'], magma: ['laser', 1, 'exploda um mundo com o laser'], cromada: ['buraco', 1, 'abra um buraco negro: esfera numa estrela ou num gigante'],
   };
   let F = {}; try { F = JSON.parse(localStorage.getItem('elyFeitos')) || {}; } catch (_) {}
   const tem = k => +F[k] || 0, livre = id => { const r = REGRAS[id]; return !r || tem(r[0]) >= r[1]; };

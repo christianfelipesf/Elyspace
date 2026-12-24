@@ -254,7 +254,7 @@ float jan=step(.72,h(i))*pn*step(.55,f.y)*(.6+.4*sin(uT*.7+h(i)*30.));vec3 c=m+v
   }
   // buracos negros deixados pela esfera (armas.js): só puxam, engolem e acionam a proteção; quem desenha é armas.js
   const buracos = objs.filter(o => o.Rh);
-  const abrir = o => { buracos.push(o); };
+  const abrir = o => { buracos.push(o); return o; }, fechar = o => { const i = buracos.indexOf(o); if (i >= 0) buracos.splice(i, 1); };
   const poco = p => { for (const o of objs) if (o.poco && o.pos.distanceToSquared(p) < o.poco * o.poco) return o; return null; };
   const engolido = p => { for (const o of buracos) if (o.pos.distanceTo(p) < o.Rh * 1.1) return o; return null; };
   function tempoK(p) { // dilatação: perto do buraco negro o relógio do jogo corre mais devagar (você ganha tempo)
@@ -280,5 +280,5 @@ float jan=step(.72,h(i))*pn*step(.55,f.y)*(.6+.4*sin(uT*.7+h(i)*30.));vec3 c=m+v
     }
     return _per;
   }
-  return { abrir, buracos, perigo, limite, objetos: objs, porNome: nome2, atualizar, forca, poco, engolido, tempoK, estado, L };
+  return { abrir, fechar, buracos, perigo, limite, objetos: objs, porNome: nome2, atualizar, forca, poco, engolido, tempoK, estado, L };
 })();
