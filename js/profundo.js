@@ -255,8 +255,8 @@ float jan=step(.72,h(i))*pn*step(.55,f.y)*(.6+.4*sin(uT*.7+h(i)*30.));vec3 c=m+v
   // zonas de perigo (para o escudo de dobra): buraco negro, feixe do pulsar e jatos do quasar; k de 0 (longe) a 1 (no centro)
   const _per = { k: 0, nome: '' };
   function perigo(p) {
-    _per.k = 0; _per.nome = '';
-    for (const o of buracos) { const k = 1 - (o.pos.distanceTo(p) - o.Rh) / (o.Rh * 13); if (k > _per.k) { _per.k = Math.min(1, k); _per.nome = o.nome; _per.pos = o.pos; } }
+    _per.k = 0; _per.nome = ''; _per.bn = 0;
+    for (const o of buracos) { const k = 1 - (o.pos.distanceTo(p) - o.Rh) / (o.Rh * 13); if (k > _per.k) { _per.k = _per.bn = Math.min(1, k); _per.nome = o.nome; _per.pos = o.pos; } }
     for (const o of objs) {
       const d = o.pos.distanceTo(p); let k = 0;
       if (o.tipo === 'pulsar') k = 1 - d / (o.LB * 1.2); else if (o.tipo === 'quasar') k = 1 - d / (o.R * 40); else if (o.quente) k = o.quente(p);

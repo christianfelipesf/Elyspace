@@ -682,6 +682,7 @@ procurando um lugar livre|looking for a clear spot|buscando un lugar libre
 flutuando nas nuvens|floating on the clouds|flotando en las nubes
 pousou na água|landed on water|amerizó
 a nave se adaptou · hidrojato|the ship adapted · hydrojet|la nave se adaptó · hidrojet
+a nave pegou o seu jeito de voar|the ship picked up your way of flying|la nave aprendió tu forma de volar
 a nave aprendeu|the ship learned|la nave aprendió
 água|water|agua
 poeira|dust|polvo

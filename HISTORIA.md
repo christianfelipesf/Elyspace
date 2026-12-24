@@ -18,6 +18,10 @@ A ABSOCORP a construiu há muitos anos em volta de uma inteligência adaptativa.
 
 Quando sente alguma coisa, linhas de luz acendem nas asas. Âmbar para o calor, azul para o frio, vermelho para o perigo. O branco não está no manual.
 
+Ela também aprende o piloto. Com quem voa calmo, fica macia; com quem voa bravo, fica arisca. Parada, às vezes estica as asas ou move as tubeiras, como quem olha em volta. Ninguém pediu.
+
+Nas primeiras vezes em que é seguida, avisa. Depois para de avisar: apaga as luzes e espera passar.
+
 Depois foi desativada. O relatório usa a palavra "perigosa" onze vezes e não explica nenhuma. Quem escreveu não trabalha mais lá.
 
 Agora foi religada. O motivo oficial cabe em uma palavra, entre aspas no original: testar o "Potencial".
