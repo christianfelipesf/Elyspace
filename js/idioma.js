@@ -476,6 +476,7 @@ PINTURA|PAINT|PINTURA
 cor e material|color and material|color y material
 saia da dobra para pousar|leave warp to land|sal del warp para aterrizar
 saia da dobra|leave warp|sal del warp
+só no seu universo|only in your universe|solo en tu universo
 saia daqui primeiro|leave here first|sal de aquí primero
 decole primeiro|take off first|despega primero
 chegue perto de um corpo|get close to a body|acércate a un cuerpo

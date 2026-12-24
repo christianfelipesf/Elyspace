@@ -24,15 +24,16 @@ const Espaco = (() => {
   const S0 = new THREE.Vector3(Math.cos(DECL), 0, Math.sin(DECL)); // direção Terra→Sol sem a rotação do dia
   const qDia = new THREE.Quaternion().setFromAxisAngle(EIXO, .3);
   const solPos = CEN.clone().addScaledVector(S0.clone().applyQuaternion(qDia), DSOL), solPrev = solPos.clone(), solV = new THREE.Vector3();
-  const solMesh = new THREE.Mesh(new THREE.SphereGeometry(RSOL, 64, 40), new THREE.ShaderMaterial({ uniforms: { uT: Planetas.uT, uRel: { value: new THREE.Vector3() } }, fog: false,
-    vertexShader: 'uniform vec3 uRel;varying vec3 vP,vW;void main(){vP=position;vW=mat3(modelMatrix)*position+uRel;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-    fragmentShader: `precision highp float;uniform float uT;varying vec3 vP,vW;
+  const solMesh = new THREE.Mesh(new THREE.SphereGeometry(RSOL, 64, 40), new THREE.ShaderMaterial({ uniforms: { uT: Planetas.uT, uFo: Planetas.uFo, uRel: { value: new THREE.Vector3() } }, fog: false,
+    vertexShader: Sol.FORMA_V + 'uniform vec3 uRel;varying vec3 vP,vW;void main(){vec3 pD=formaSol(position);vP=position;\n#define position pD\nvW=mat3(modelMatrix)*position+uRel;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+    fragmentShader: `precision highp float;uniform float uT;uniform vec4 uFo;varying float vEs;varying vec3 vP,vW;${Sol.FORMA_F}
 float hs(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
 float vn(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(hs(i),hs(i+vec3(1,0,0)),f.x),mix(hs(i+vec3(0,1,0)),hs(i+vec3(1,1,0)),f.x),f.y),mix(mix(hs(i+vec3(0,0,1)),hs(i+vec3(1,0,1)),f.x),mix(hs(i+vec3(0,1,1)),hs(i+vec3(1,1,1)),f.x),f.y),f.z);}
 void main(){vec3 N=normalize(vP),V=normalize(-vW);float t=uT*.00003;
 float n=vn(N*5.+t)*.5+vn(N*14.-t*1.3)*.3+vn(N*45.+t*2.)*.2+vn(N*220.+t*3.)*.15;float mu=max(dot(N,V),0.);
 vec3 c=mix(vec3(1.,.28,.02),vec3(1.,.82,.3),smoothstep(.25,.85,n));c=mix(c,vec3(1.,.97,.8),smoothstep(.85,1.1,n)*.7);
 c=mix(c,vec3(.45,.1,0.),(1.-smoothstep(.2,.34,vn(N*7.+3.+t*.4)))*.55);c*=.6+.55*pow(mu,.45);${Sol.ERUPCAO.replace('normalize(uAtiv)', 'V')}c=mix(c,vec3(1.25,1.2,1.08),smoothstep(${(RSOL * 14).toFixed(1)},${(RSOL * 45).toFixed(1)},length(vW))*.94); // de longe o disco é só luz: as manchas e a borda o deixavam mais escuro que o céu em volta
+if(uFo.x+uFo.y+uFo.z>.004){c=corSol(c);if(vEs>.25&&vn(N*24.+t*6.)+.25<vEs)discard;} // as pontas das línguas se rasgam em fios
 gl_FragColor=vec4(c,1.);}` }));
   Relat.shader(solMesh.material, 'sol');
   solMesh.frustumCulled = false; solMesh.position.copy(solPos); Planetas.relCam(solMesh, solMesh.material.uniforms.uRel); // sem tremida longe da origem
@@ -123,7 +124,7 @@ gl_FragColor=vec4(c,uA*(1.-smoothstep(-.03,-.3,x)));}` }));
     scene.fog.near = Utils.lerp(400, 2000, espacial);
     scene.fog.far = Utils.lerp(6000, 500000, espacial);
     estrelas.material.opacity = Math.max(1 - dia, 0) * (1 - climaA * noTerra) * .9 * (.1 + .9 * espacial) * Gestos.est;
-    solGlow.position.copy(solPos); solGlow.scale.set(RSOL * 7, RSOL * 7, 1); solGlow.scale.multiplyScalar(luz.esc); solGlow.visible = luz.vis; solMesh.visible = luz.vis; solMesh.scale.setScalar(luz.esc); if (solCoroa) { solCoroa.material.uniforms.uEsc.value = luz.esc; if (Cena.ultra) solCoroa.visible = luz.vis; else if (!luz.vis) solCoroa.visible = false; } solGlow.material.opacity = luz.esc * (1 - .45 * dia) * Utils.clamp((dSol - RSOL) / (RSOL * 4), .08, 1);
+    solGlow.position.copy(solPos); solGlow.scale.set(RSOL * 7, RSOL * 7, 1); solGlow.scale.multiplyScalar(luz.esc); solGlow.visible = luz.vis; solMesh.visible = luz.vis; solMesh.scale.setScalar(luz.esc); if (solCoroa) { solCoroa.material.uniforms.uEsc.value = luz.esc * (1 - .3 * Planetas.uFo.value.z * Utils.suave(1.3, 3, dSol / RSOL)); if (Cena.ultra) solCoroa.visible = luz.vis; else if (!luz.vis) solCoroa.visible = false; } solGlow.material.opacity = luz.esc * (1 - .45 * dia) * Utils.clamp((dSol - RSOL) / (RSOL * 4), .08, 1);
     estrelas.position.copy(cp);
     Cena.solReal.position.copy(cp).addScaledVector(sdc, 10000);
     Cena.solReal.target.position.copy(cp);

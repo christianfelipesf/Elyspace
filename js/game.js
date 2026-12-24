@@ -879,19 +879,20 @@ const Jogo = (() => {
   let avisoTun = false, rodaArmas = false, keys3 = false; const elArmas = $('barmas');
   function abrirArmas() {
     if (!started || cena || freio || pausadoMenu || Intro.ativa()) return;
-    const r = !hiper && !Pouso.noChao && !Fundo.em && Armas.mirar(pos, dirMira()), nome = r ? r.nome : '', off = hiper ? 'saia da dobra' : Fundo.em ? 'saia daqui primeiro' : Pouso.noChao ? 'decole primeiro' : 'chegue perto de um corpo';
-    const tn = hiper || Pouso.noChao || Fundo.em ? null : Armas.terreno(pos, dirMira()); Armas.aquecer(ren, cam); keys3 = true; rodaArmas = true;
+    const fora = !!Fenomenos.estado.uni; // noutro universo nada dispara: os corpos são os mesmos, e o estrago apareceria no universo do jogador
+    const r = !fora && !hiper && !Pouso.noChao && !Fundo.em && Armas.mirar(pos, dirMira()), nome = r ? r.nome : '', off = fora ? 'só no seu universo' : hiper ? 'saia da dobra' : Fundo.em ? 'saia daqui primeiro' : Pouso.noChao ? 'decole primeiro' : 'chegue perto de um corpo';
+    const tn = fora || hiper || Pouso.noChao || Fundo.em ? null : Armas.terreno(pos, dirMira()); Armas.aquecer(ren, cam); keys3 = true; rodaArmas = true;
     const it = (n, icone, cor, txt, modo) => ({ nome: n, icone, cor, destino: nome, ok: !!r, dica: txt, sub: r ? txt : off, acao: () => atirar(r, modo) });
     Roda.abrir([it('LASER', '✺', '#ff8a4a', r && r.astro ? 'supernova: leva os mundos em volta' : 'explode', 0), null,
       { nome: 'SEMENTE', icone: '❂', cor: '#7dffc8', destino: tn && !tn.nao ? 'mundo novo' : '', ok: !!tn && !tn.nao, dica: tn && tn.de ? 'junta os destroços' : 'cria um mundo', sub: !tn ? off : tn.nao || (tn.de ? 'junta os destroços' : 'cria um mundo'), acao: () => semear() }, null, it('ESFERA', '◉', '#b98cff', r && Armas.instavel(r) ? 'implode e desintegra' : 'vira buraco negro', 1)], () => { rodaArmas = false; });
     AudioFX.tick && AudioFX.tick();
   }
   function semear() {
-    if (!started || cena || hiper || Pouso.noChao) return; const n = Armas.plantar(Armas.terreno(pos, dirMira()), pos); if (!n) return;
+    if (!started || cena || hiper || Pouso.noChao || Fenomenos.estado.uni) return; const n = Armas.plantar(Armas.terreno(pos, dirMira()), pos); if (!n) return;
     tiroR = n; tiroT = 3.2; curvaOn = false; desligarPiloto(); vibra([20, 40, 80]);
   }
   function atirar(r, modo) {
-    if (!started || cena || hiper || !Armas.disparar(r, modo, pos)) return;
+    if (!started || cena || hiper || Fenomenos.estado.uni || !Armas.disparar(r, modo, pos)) return;
     tiroR = r; tiroT = 2.6; curvaOn = false; desligarPiloto(); vibra(modo ? 30 : [20, 20, 60]); Feedback.impacto(.15);
     if (r.tipo === 'terra') terra.morre = true; else if (r.corpo) r.corpo.morre = true;
   }
