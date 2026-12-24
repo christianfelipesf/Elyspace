@@ -57,8 +57,18 @@ const Absocorp = (() => {
   const DOCA = new THREE.Vector3(0, 66, -74), dk = new THREE.Group(), garra = [], feixes = [], faixa = mt(new THREE.MeshBasicMaterial({ color: 0x7a4fd0, transparent: true, fog: false }));
   const lampada = new THREE.MeshBasicMaterial({ color: 0x6a5a48, fog: false }), feixeM = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: false, blending: THREE.AdditiveBlending, uniforms: { uK: { value: 0 } },
     vertexShader: 'varying float vH;varying vec3 vN,vV;void main(){vH=uv.y;vec4 m=modelViewMatrix*vec4(position,1.);vN=normalMatrix*normal;vV=-m.xyz;gl_Position=projectionMatrix*m;}',
-    fragmentShader: 'precision highp float;uniform float uK;varying float vH;varying vec3 vN,vV;void main(){float b=abs(dot(normalize(vN),normalize(vV)));gl_FragColor=vec4(vec3(1.,.93,.82)*uK*.34*b*b*(.16+.84*vH*vH)*smoothstep(0.,.12,vH),1.);}' });
-  const piso = mt(new THREE.MeshLambertMaterial({ color: 0xe6e9ef, transparent: true, fog: false })); // tudo branco
+    fragmentShader: 'precision highp float;uniform float uK;varying float vH;varying vec3 vN,vV;void main(){float b=abs(dot(normalize(vN),normalize(vV)));gl_FragColor=vec4(vec3(1.,.93,.82)*uK*.2*b*b*(.16+.84*vH*vH)*smoothstep(0.,.12,vH),1.);}' });
+  // branco suave: a sombra é calculada aqui, sem depender da força das luzes, e por isso nunca estoura. dP/dN: posição e normal na doca
+  const piso = new THREE.ShaderMaterial({ transparent: true, fog: false, uniforms: { uK: { value: 0 }, uV: { value: 1 } },
+    vertexShader: 'attribute vec3 dP,dN;varying vec3 p,n;void main(){p=dP;n=dN;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+    fragmentShader: `precision highp float;uniform float uK,uV;varying vec3 p,n;
+      float ln(float x,float w){float d=abs(fract(x-.5)-.5),f=fwidth(x)+1e-4;return (1.-smoothstep(w,w+f*1.5,d))*clamp(w*4./f,0.,1.);}
+      void main(){vec3 N=normalize(n);float c=.55+.32*max(N.y,0.)+.07*N.x-.05*N.z-.16*max(-N.y,0.);float r=length(p.xz);
+        if(N.y>.9&&p.y<-4.2&&p.y>-4.6&&abs(p.x)<12.1&&abs(p.z)<13.1){
+          c-=.1*max(ln(p.x/4.,.006),ln(p.z/4.,.006));                      // juntas dos painéis
+          c-=.2*smoothstep(4.2,1.8,r)+.09*smoothstep(9.,3.,length(p.xz*vec2(1.,.8))); // sombra do pedestal e da nave
+          c+=mix(-.03,.05*smoothstep(12.,5.,r)-.07*smoothstep(8.,14.,r),uK);}   // a luz dos refletores cai para as bordas
+        gl_FragColor=vec4(vec3(.985,.995,1.02)*c*mix(.9,1.,uK),uV);}` });
   dk.position.copy(DOCA); g.add(dk);
   por(new THREE.BoxGeometry(5, 5, 48), piso, 0, -8, 36, dk); por(new THREE.BoxGeometry(2, 2, 46), piso, 0, -3.8, 38, dk); // braço até a torre
   por(new THREE.BoxGeometry(24, 1.6, 26), piso, 0, -5.2, 0, dk); por(new THREE.BoxGeometry(17, 2.2, 19), piso, 0, -6.6, 0, dk); por(cil(1.1, 2.4, 3, 16), piso, 0, -3, 0, dk); por(cil(1.7, 1.2, .5, 16), piso, 0, -1.35, 0, dk);
@@ -70,19 +80,18 @@ const Absocorp = (() => {
     p.quaternion.setFromUnitVectors(new THREE.Vector3(0, -1, 0), new THREE.Vector3(-x, -y, -z).normalize());
     por(cil(.7, 1.5, 2, 14), piso, 0, 0, 0, p); por(new THREE.CircleGeometry(1.35, 18).rotateX(Math.PI / 2), lampada, 0, -1.02, 0, p);
     const h = Math.hypot(x, y, z), c = por(new THREE.CylinderGeometry(1.35, 5.2, h, 28, 1, true), feixeM, 0, -1 - h / 2, 0, p); c.visible = false; c.renderOrder = 6; feixes.push(c); }
-  { const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, fog: false, blending: THREE.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -2, uniforms: feixeM.uniforms, vertexShader: 'varying vec2 vU;void main(){vU=uv-.5;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-      fragmentShader: 'precision highp float;uniform float uK;varying vec2 vU;void main(){float r=length(vU)*2.,l=0.;for(int i=0;i<6;i++){float a=float(i)*1.0472+.4;l+=smoothstep(.62,.2,length(vU*2.-vec2(cos(a),sin(a))*.3));}gl_FragColor=vec4(vec3(1.,.93,.82)*uK*(l*.02+.03*smoothstep(1.,.2,r)),1.);}' });
-    const c = por(new THREE.PlaneGeometry(23, 25).rotateX(-Math.PI / 2), m, 0, -4.37, 0, dk); c.visible = false; c.renderOrder = 5; feixes.push(c); } // manchas de luz no piso
-  let luzK = -1; const brancoA = new THREE.Color(0xe6e9ef), brancoB = new THREE.Color(0x80838a), claro = new THREE.Color(0x9a9da4); // com os refletores acesos a luz é ~3× maior: a tinta desce para o branco não estourar
+  dk.updateMatrixWorld(true); { const inv = dk.matrixWorld.clone().invert(), m = new THREE.Matrix4(), nm = new THREE.Matrix3(); // grava em cada peça onde ela fica na doca
+    dk.traverse(o => { if (o.material !== piso) return; m.multiplyMatrices(inv, o.matrixWorld); nm.getNormalMatrix(m); o.geometry.setAttribute('dP', o.geometry.attributes.position.clone().applyMatrix4(m)); o.geometry.setAttribute('dN', o.geometry.attributes.normal.clone().applyNormalMatrix(nm)); }); }
+  let luzK = -1; const cascoA = casco.color.clone();
   const garras = k => { for (const p of garra) p.rotation.x = .95 * (1 - k); }; garras(0);
-  const luzes = k => { if (k === luzK) return; luzK = k; feixeM.uniforms.uK.value = k; for (const c of feixes) c.visible = k > .01; piso.color.copy(brancoA).lerp(brancoB, k); piso.emissive.copy(claro).multiplyScalar(1 - .85 * k); lampada.color.setRGB(.2 + 1.6 * k, .18 + 1.45 * k, .16 + 1.2 * k); }; luzes(0);
+  const luzes = k => { if (k === luzK) return; luzK = k; feixeM.uniforms.uK.value = k; for (const c of feixes) c.visible = k > .01; piso.uniforms.uK.value = k; casco.color.copy(cascoA).multiplyScalar(1 - .6 * k); /* a torre atrás também não estoura */ lampada.color.setRGB(.2 + 1.6 * k, .18 + 1.45 * k, .16 + 1.2 * k); }; luzes(0);
   Cosmos.estacao.parent.add(g);
   const DIST = 29000; let ang = .55;
   const q = new THREE.Quaternion(), qi = new THREE.Quaternion(), w = new THREE.Vector3(), oP = new THREE.Vector3(), Z = new THREE.Vector3(0, 0, 1);
   function atualizar(dt, camPos) {
     ang += dt * .0004; g.position.set(Math.cos(ang) * .82, .57, Math.sin(ang) * .82).multiplyScalar(DIST).add(Cosmos.CENTRO); // ~35° acima do horizonte de quem sai da pista, sempre em pé
     const vis = Cosmos.estacao.visible ? Cosmos.estacao.children[0].material.opacity : 0; g.visible = vis > .02; if (!g.visible) return;
-    for (const m of mats) m.opacity = vis; dk.visible = g.position.distanceToSquared(camPos) < 1.4e8;
+    for (const m of mats) m.opacity = vis; piso.uniforms.uV.value = vis; dk.visible = g.position.distanceToSquared(camPos) < 1.4e8;
     g.lookAt(Cosmos.CENTRO); g.updateMatrixWorld(); roda.rotation.y += dt * .05; // de frente para a Terra
     w.copy(camPos).sub(olho.getWorldPosition(oP)).normalize().applyQuaternion(qi.copy(g.quaternion).conjugate()); q.setFromUnitVectors(Z, w); olho.quaternion.slerp(q, Math.min(1, dt * 1.2)); // atrasado de propósito: dá para ver que ele se vira
   }

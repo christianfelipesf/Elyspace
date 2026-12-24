@@ -37,13 +37,14 @@ const Controle = (() => {
       if (ac.cena()) { preso = true; if (ap(0)) ac.pular(); }
       if (!b(0) && !b(7)) preso = false; S.turbo = !preso && (b(0) || b(7)); // turbo segurado desde o menu, a roda ou o portal só vale depois de soltar
       if (ap(9)) ac.pausa();
-      else if (!ac.cena()) { if (ap(1)) ac.pouso(); if (ap(2)) ac.roda(); if (ap(3)) ac.vista(); if (ap(4)) ac.alvo(); if (ap(5)) ac.piloto(); if (ap(8)) ac.clean(); if (ap(10) || ap(11)) ac.frente(); if (ap(12)) ac.radio(); if (ap(13)) ac.foto(); if (ap(14)) ac.estacao(-1); if (ap(15)) ac.estacao(1); }
+      else if (!ac.cena()) { if (ap(1)) { if (ac.sede()) { ac.pintar(); preso = true; } else ac.pouso(); } if (ap(2)) ac.roda(); if (ap(3)) ac.vista(); if (ap(4)) ac.alvo(); if (ap(5)) ac.piloto(); if (ap(8)) ac.clean(); if (ap(10) || ap(11)) ac.frente(); if (ap(12)) ac.radio(); if (ap(13)) ac.foto(); if (ap(14)) ac.estacao(-1); if (ap(15)) ac.estacao(1); }
     }
     ant = agora;
   }
   const comecar = () => { if (!rodando) { rodando = true; ant = []; requestAnimationFrame(passo); } };
   addEventListener('gamepadconnected', e => { if (idx < 0 || !rodando) idx = e.gamepad.index; comecar(); Boosts.mostrar('controle conectado'); });
   addEventListener('mousemove', () => document.body.classList.remove('pad'));
+  Object.defineProperty(S, 'ps', { get: () => /054c|sony|dualshock|dualsense|playstation/i.test((pegar() || {}).id || '') });
   return Object.assign(S, { ligar(a) { ac = a; if (pegar()) comecar(); },
     vibrar(ms) { const g = S.ativo && pegar(), v = g && g.vibrationActuator; if (!v || !v.playEffect) return; const d = Array.isArray(ms) ? ms.reduce((a, b) => a + b, 0) : ms; try { v.playEffect('dual-rumble', { duration: Math.min(600, d * 1.6), strongMagnitude: Math.min(1, .2 + d / 220), weakMagnitude: .5 }).catch(() => {}); } catch (_) {} } });
 })();

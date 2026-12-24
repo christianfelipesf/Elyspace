@@ -274,4 +274,6 @@ body.estudio > *:not(canvas):not(#estudio):not(#flash):not(script){opacity:0!imp
 @keyframes jato{0%{opacity:0;transform:scale(.25)}30%{opacity:.95}65%{opacity:.8}100%{opacity:0;transform:scale(1.7)}}
 @media (max-height:480px),(max-width:480px){#estudio.pintura{gap:7px;bottom:calc(env(safe-area-inset-bottom,0px) + 8px)}#estudio.pintura .cor{width:32px;height:32px}#estudio.pintura .cores{gap:8px}#estudio.pintura .tbtn{padding:8px 18px}#estudio .info{font-size:13px}#estudio .info p{display:inline-block;margin:0 0 0 10px;font-size:12px}}
 #chipSede{display:none;position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 84px);z-index:6;padding:9px 16px;border-radius:999px;border:1px solid #b98cff88;background:#071126cc;font-size:13px;cursor:pointer}#chipSede.on{display:block}
-@media (pointer:coarse){#chipSede{left:auto;transform:none;right:calc(env(safe-area-inset-right,0px) + 100px);bottom:calc(env(safe-area-inset-bottom,0px) + 34px)}}
+@media (pointer:coarse){#chipSede{left:auto;transform:none;right:calc(env(safe-area-inset-right,0px) + 100px);bottom:calc(env(safe-area-inset-bottom,0px) + 34px);min-height:46px;padding:0 20px;font-size:14px;touch-action:manipulation}}
+#chipSede b{display:inline-block;min-width:1.5em;margin-right:4px;border:1px solid #b98cff;border-radius:6px;text-align:center}#chipSede i{font-style:normal;color:#b98cff}
+@media (pointer:coarse) and (orientation:portrait){#chipSede{right:calc(env(safe-area-inset-right,0px) + 18px);bottom:calc(env(safe-area-inset-bottom,0px) + 176px)}}
