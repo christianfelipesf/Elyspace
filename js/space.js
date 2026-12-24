@@ -32,7 +32,8 @@ float vn(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(h
 void main(){vec3 N=normalize(vP),V=normalize(-vW);float t=uT*.00003;
 float n=vn(N*5.+t)*.5+vn(N*14.-t*1.3)*.3+vn(N*45.+t*2.)*.2+vn(N*220.+t*3.)*.15;float mu=max(dot(N,V),0.);
 vec3 c=mix(vec3(1.,.28,.02),vec3(1.,.82,.3),smoothstep(.25,.85,n));c=mix(c,vec3(1.,.97,.8),smoothstep(.85,1.1,n)*.7);
-c=mix(c,vec3(.45,.1,0.),(1.-smoothstep(.2,.34,vn(N*7.+3.+t*.4)))*.55);c*=.6+.55*pow(mu,.45);${Sol.ERUPCAO.replace('normalize(uAtiv)', 'V')}gl_FragColor=vec4(c,1.);}` }));
+c=mix(c,vec3(.45,.1,0.),(1.-smoothstep(.2,.34,vn(N*7.+3.+t*.4)))*.55);c*=.6+.55*pow(mu,.45);${Sol.ERUPCAO.replace('normalize(uAtiv)', 'V')}c=mix(c,vec3(1.25,1.2,1.08),smoothstep(${(RSOL * 14).toFixed(1)},${(RSOL * 45).toFixed(1)},length(vW))*.94); // de longe o disco é só luz: as manchas e a borda o deixavam mais escuro que o céu em volta
+gl_FragColor=vec4(c,1.);}` }));
   Relat.shader(solMesh.material, 'sol');
   solMesh.frustumCulled = false; solMesh.position.copy(solPos); Planetas.relCam(solMesh, solMesh.material.uniforms.uRel); // sem tremida longe da origem
   const solGlow = new THREE.Sprite(Relat.pronto(new THREE.SpriteMaterial({ map: discoSol([[0, 'rgba(255,230,160,.9)'], [.15, 'rgba(255,205,120,.35)'], [.5, 'rgba(255,170,80,.08)'], [1, 'rgba(255,150,60,0)']]), fog: false, depthWrite: false, blending: THREE.AdditiveBlending })));
@@ -50,7 +51,7 @@ c=mix(c,vec3(.45,.1,0.),(1.-smoothstep(.2,.34,vn(N*7.+3.+t*.4)))*.55);c*=.6+.55*
   gEst.setAttribute('position', new THREE.BufferAttribute(posE, 3));
   const ZEN_ALTO = new THREE.Color(0x05123a);
   const estrelas = new THREE.Points(gEst, new THREE.PointsMaterial({
-    size: 2.2, sizeAttenuation: false, transparent: true, fog: false, depthWrite: false }));
+    size: 2.2, sizeAttenuation: false, transparent: true, fog: false, depthWrite: false, blending: THREE.AdditiveBlending /* só somam luz: de dia viravam pontinhos escuros no céu */ }));
   estrelas.frustumCulled = false; estrelas.renderOrder = -90; Cintila.em(estrelas.material, true); // antes dos mundos: a esfera de estrelas tem ~8 mil u e aparecia NA FRENTE da Terra e do Sol vistos de longe
 
   // Domo do céu: gradiente zênite→horizonte, brilho do sol, crepúsculo; só aparece dentro de uma atmosfera
@@ -77,7 +78,7 @@ gl_FragColor=vec4(c,uA*(1.-smoothstep(-.03,-.3,x)));}` }));
   const nuvensQ = q => { imN.count = Math.max(200, Math.floor(nuvensMax * q)); }; // menos nuvens quando o FPS cai
   // Sem planetas falsos no céu: todos os planetas do jogo são reais,
   // orbitam de verdade e podem ser visitados com a dobra espacial.
-  if (Cena.ultra) { terra.renderOrder = -50; solGlow.renderOrder = -80; } // ordem: céu, clarão do Sol, Terra, nuvens volumétricas (-40), o resto
+  if (Cena.ultra) { terra.renderOrder = -50; brilho.renderOrder = -45; /* o halo vem antes das nuvens: por cima, ele as cortava num arco na linha do horizonte */ solGlow.renderOrder = -80; } // ordem: céu, clarão do Sol, Terra, nuvens volumétricas (-40), o resto
   scene.add(domo, solGlow, solMesh, estrelas, terra, brilho, nuvens);
 
   const olhaV = new THREE.Vector3(); let climaF = null, friaF = null; const forcarClima = (v, neva = null) => { climaF = v; friaF = neva; if (v === null) climaT = 0; };

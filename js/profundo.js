@@ -221,7 +221,7 @@ float jan=step(.72,h(i))*pn*step(.55,f.y)*(.6+.4*sin(uT*.7+h(i)*30.));vec3 c=m+v
       const d = colocar(o, cam); o.g.visible = vis > .03;
       o.ponto.visible = vis > .03; o.ponto.position.copy(o.g.position); o.ponto.scale.setScalar(Math.min(d, L) * .03); o.ponto.material.opacity = .9 * vis * (1 - Utils.suave(o.R * 1.5, o.R * 5, d));
       if (!o.g.visible) continue;
-      if (o.mats) for (const m of o.mats) m.opacity = (o.tipo === 'escura' ? .5 : .24) * vis * Math.min(1, d / (o.R * .2) + .35);
+      if (o.mats) for (const m of o.mats) m.opacity = (o.tipo === 'escura' ? .5 * (1 - Utils.suave(5, 11, d / o.R)) : .24) * vis * Math.min(1, d / (o.R * .2) + .35); // a escura só aparece de perto: de longe virava uma bola preta por cima das estrelas e do clarão do Sol
       if (o.shell) { o.shell.material.uniforms.uT.value = ts; o.shell.material.uniforms.uA.value = vis * (o.shellK || 1); o.shell.rotation.y += dt * .01; if (o.shell2) { o.shell2.material.uniforms.uT.value = ts + 5; o.shell2.material.uniforms.uA.value = vis; } }
       if (o.tipo === 'pulsar') {
         o.spin.rotation.y += dt * 3.4; // um giro a cada ~1,8 s

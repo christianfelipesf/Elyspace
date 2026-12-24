@@ -13,8 +13,8 @@ float vn(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(h
 float d=length(N-q)/(.1+.12*hs(vec3(fi,k,9.))),e=smoothstep(0.,.08,f)*pow(1.-f,2.2);if(d<2.)c+=(vec3(3.2,2.1,1.1)*exp(-d*d*2.5)*smoothstep(.45,.75,${Q.fino ? 'vn(N*26.+k)*.6+vn(N*70.-uT*.0012)*.4' : 'vn(N*30.+k)'})+vec3(1.,.4,.08)*exp(-d*d*1.4)*.7)*e;}`;
   function criar(RSOL) {
     const m = Relat.shader(new THREE.ShaderMaterial({ uniforms: { uT: Planetas.uT, uEsc: { value: 1 } }, transparent: true, depthWrite: false, fog: false, blending: THREE.AdditiveBlending,
-      vertexShader: `uniform float uEsc;varying vec2 vQ;void main(){vQ=position.xy*${S.toFixed(1)};vec4 mv=modelViewMatrix*vec4(0.,0.,0.,1.);float D=length(mv.xyz),k=${RSOL.toFixed(1)}*uEsc/D;vec3 zc=-mv.xyz/D,cy=normalize(mat3(viewMatrix)*vec3(0.,1.,0.)),xc=normalize(cross(cy,zc)),yc=cross(zc,xc);
-vec4 mv2=mv;mv2.xyz+=(xc*vQ.x+yc*vQ.y)*${RSOL.toFixed(1)}*uEsc/sqrt(max(.05,1.-k*k));mv2.xyz=relV(mv2.xyz);gl_Position=projectionMatrix*mv2;if(gl_VertexID<0)gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`, // (a última atribuição só satisfaz Relat.shader)
+      vertexShader: `uniform float uEsc;varying vec2 vQ;void main(){vQ=position.xy*${S.toFixed(1)};vec4 mv=modelViewMatrix*vec4(vec3(0.),1.);float D=length(mv.xyz),k=${RSOL.toFixed(1)}*uEsc/D;vec3 zc=-mv.xyz/D,cy=normalize(mat3(viewMatrix)*vec3(0.,1.,0.)),xc=normalize(cross(cy,zc)),yc=cross(zc,xc);
+vec4 mv2=mv;mv2.xyz+=(xc*vQ.x+yc*vQ.y)*${RSOL.toFixed(1)}*uEsc/sqrt(max(.05,1.-k*k));mv2.xyz=relV(mv2.xyz);gl_Position=projectionMatrix*mv2;if(gl_VertexID<0){gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}}`, // (a última atribuição só satisfaz Relat.shader; o centro fica escrito de outro jeito para ele não entortá-lo: entortar centro E vértices tirava a coroa do lugar)
       fragmentShader: `precision highp float;uniform float uT;varying vec2 vQ;
 ${RUIDO}
 void main(){float r=length(vQ);if(r<.9||r>${S.toFixed(1)})discard;float s=uT*.001;vec2 d=vQ/r;vec3 c=vec3(0.);
@@ -31,7 +31,7 @@ for(int i=0;i<${Q.B};i++){float fi=float(i),T=s/(${Q.B > 1 ? '23.' : '17.'}+fi*1
  c+=(vec3(1.,.5,.18)*exp(-x*x)*1.5+vec3(1.,.3,.07)*(1.-smoothstep(0.,R*.66,l))*.4)*fil*o*cone; // explosão: bolha de plasma que cresce e se desfaz
  c+=vec3(1.3,1.05,.7)*exp(-dot(q,q)*70.)*smoothstep(0.,.03,f)*exp(-f*9.)*3.;} // clarão no pé
 gl_FragColor=vec4(c*smoothstep(.93,1.,r)*(1.-smoothstep(${(S * .8).toFixed(2)},${S.toFixed(1)},r)),1.);}` }), 'coroa');
-    const o = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), m); o.frustumCulled = false; o.renderOrder = -79; return o;
+    const o = new THREE.Mesh(new THREE.PlaneGeometry(2, 2, 40, 40), m); /* malha fina: na dobra a luz entorta cada vértice, como no disco do Sol */ o.frustumCulled = false; o.renderOrder = -79; return o;
   }
   return { ERUPCAO, criar };
 })();
