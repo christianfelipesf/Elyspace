@@ -337,22 +337,17 @@ body:has(#carga:not([hidden])) #pbrChip{display:none!important}
 #missao.aula{padding:8px 14px;border-radius:8px;background:#060d1ccc}#missao.aula b{font-size:18px;line-height:1.25;color:#fff}#missao.aula span{color:#ffc64a}
 #gB:not([value]){display:none}#gB:not([value])+#gP{position:relative;height:7px;margin:0;border-radius:4px;overflow:hidden;background:#ffffff2e}#gB:not([value])+#gP::after{content:"";position:absolute;inset:0 65% 0 0;border-radius:4px;background:#45d9ff;animation:gAnda 1.2s ease-in-out infinite alternate}@keyframes gAnda{to{transform:translateX(186%)}}
 
-/* ---------- COMPOSIÇÃO DE CINEMA: foto na tela toda, título e opções embaixo à esquerda, barra fina ao carregar. Cores, letra e botões são os do jogo ---------- */
-#menu,#carga{--lado:clamp(20px,6vw,115px)}
+/* ---------- CARREGAMENTO: foto na tela toda, título embaixo à esquerda, barra fina. Cores, letra e botões são os do jogo ---------- */
+#carga{--lado:clamp(20px,6vw,115px)}
 .lema{margin:12px 0 0;max-width:32em;color:#c4d3e2;font:400 clamp(14px,1.2vw,19px)/1.5 system-ui,sans-serif}
-#mFotos::after,#carga::after{content:'';position:absolute;inset:0;background:linear-gradient(0deg,#050919 0,#050919f0 14%,#05091999 36%,#05091900 64%),linear-gradient(90deg,#05091980,#05091900 50%)}
-.mEsq{width:100%;justify-content:flex-end;padding:20px calc(env(safe-area-inset-right,0px) + var(--lado)) calc(env(safe-area-inset-bottom,0px) + clamp(44px,6vh,70px)) calc(env(safe-area-inset-left,0px) + var(--lado))}
-.mEsq h1,.gCx h1{margin:0;font-size:clamp(42px,5.4vw,84px);line-height:.95;font-weight:800;letter-spacing:.06em}
+#carga::after{content:'';position:absolute;inset:0;background:linear-gradient(0deg,#050919 0,#050919f0 14%,#05091999 36%,#05091900 64%),linear-gradient(90deg,#05091980,#05091900 50%)}
+.gCx h1{margin:0;font-size:clamp(42px,5.4vw,84px);line-height:.95;font-weight:800;letter-spacing:.06em}
 .gCx h1 small{display:block;margin-top:10px;font-size:.3em;font-weight:500;letter-spacing:.62em;color:#7fd8ff}
-.mEsq nav{flex-direction:row;flex-wrap:wrap;gap:4px;margin:clamp(16px,3.2vh,34px) 0 0}
-.mEsq nav button{font-size:15px}
-.mEsq nav button:first-child:not([hidden]),.mEsq nav button[hidden]+button{border-left-color:#44ddff;background:linear-gradient(90deg,#44ddff40,#44ddff0d);padding-right:24px}
-#mIdioma{margin:10px 0 0 8px}#mPe{right:calc(env(safe-area-inset-right,0px) + var(--lado));bottom:calc(env(safe-area-inset-bottom,0px) + 18px)}
 #carga{display:block;padding:0;text-align:left}#gFoto{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 60%}
 #carga>.gCx{position:absolute;z-index:1;box-sizing:border-box;width:auto;left:calc(env(safe-area-inset-left,0px) + var(--lado));right:var(--lado);bottom:calc(env(safe-area-inset-bottom,0px) + clamp(24px,3vh,34px))}
 .gLin{display:flex;align-items:center;gap:18px;margin-top:clamp(18px,3.4vh,38px)}.gLin>div{flex:0 1 320px;min-width:0}
 .gMini{flex:none;width:60px;height:60px;border-radius:6px;object-fit:cover;box-shadow:0 0 0 1px #44ddff66,0 0 18px #44ddff40}
 #gT{margin:0 0 8px;font-size:15px;font-weight:500}#gB,#gB:not([value])+#gP{height:3px;border-radius:2px}#gP{margin:6px 0 0;font-size:12px}#gO{justify-content:flex-start}
 .gAut{position:absolute;z-index:1;margin:0;right:calc(env(safe-area-inset-right,0px) + var(--lado));bottom:calc(env(safe-area-inset-bottom,0px) + 46px);color:#c4d3e2;font-size:12px}.gAut b{color:#fff}
-@media (max-width:760px){.mEsq nav{display:grid;grid-template-columns:1fr 1fr}.mEsq nav button{padding:8px 10px;font-size:14px;letter-spacing:.03em}.mEsq nav button:first-child:not([hidden]),.mEsq nav button[hidden]+button{grid-column:1/3;font-size:17px}#mIdioma{margin-left:0}#mPe{left:var(--lado);right:var(--lado)}.gAut{display:none}#mFotos::after,#carga::after{background:linear-gradient(0deg,#050919 0,#050919f2 34%,#0509198c 56%,#05091900 78%)}}
-@media (max-height:480px){.mEsq{justify-content:flex-end;padding-bottom:calc(env(safe-area-inset-bottom,0px) + 34px)}.mEsq h1,.gCx h1{font-size:32px;margin:0}.gCx h1 small{display:inline;margin-left:10px}.lema{margin-top:4px}.mEsq nav{margin-top:8px}.gLin{margin-top:12px}}
+@media (max-width:760px){.gAut{display:none}#carga::after{background:linear-gradient(0deg,#050919 0,#050919f2 34%,#0509198c 56%,#05091900 78%)}}
+@media (max-height:480px){.gCx h1{font-size:32px;margin:0}.gCx h1 small{display:inline;margin-left:10px}.lema{margin-top:4px}.gLin{margin-top:12px}}
