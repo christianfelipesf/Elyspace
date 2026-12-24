@@ -217,6 +217,46 @@ Fica em `js/ambiente.js`.
 
 **Reações.** O vento move panos, moinho, varal e pipa. Um rasante apaga as velas, atiça a fogueira e acende as luzes da cabana. O telescópio segue a nave, a antena aponta para a Terra e alguém solda no hangar de madrugada.
 
+## Gestos (o jogo não conta)
+
+Fica em `js/gestos.js`. Não acrescenta objetos: só muda como o que já existe se comporta.
+
+**O piloto**
+1. Olha para dentro da curva antes da nave.
+2. A cabeça pesa quando a curva é forte.
+3. Acompanha com o olhar o rival que passa perto.
+4. Ao sair da atmosfera, dá uma última olhada para trás.
+5. No piloto automático, passeia os olhos pela vista.
+6. Responde ao aceno com a cabeça.
+7. Parado na chuva, olha para cima.
+8. De noite, depois de um tempo parado, cochila e acorda de susto.
+
+**A nave**
+
+9. As asas balançam ao tocar o chão e descansam um pouco caídas.
+10. O casco estala ao entrar na sombra de um mundo, ou sair dela.
+11. Depois de mais de um minuto parado, o motor tosse na primeira aceleração.
+12. As últimas gotas pingam no casco depois da chuva.
+13. A vista respira de leve com a nave parada, e se abre no mergulho.
+
+**O mundo**
+
+14. O ar fica limpo depois da chuva: dá para ver mais longe.
+15. De manhã e no fim da tarde, a distância fica mais azulada.
+16. Bichos se calam com barulho e quando a chuva está chegando.
+17. Se houver morro por perto, ele devolve o eco do seu cumprimento.
+18. O balão balança quando você passa perto, e o balonista aciona o fogo.
+
+**O Caramelo**
+
+19. Coça a orelha.
+20. Espreguiça.
+21. Persegue o rabo.
+22. Inclina a cabeça, curioso.
+23. Uiva de noite, com o vento ou com a sirene.
+24. Se sacode depois da chuva.
+25. O latido às vezes espanta os pássaros da asa.
+
 ## Radar do espaço e mira assistida
 No espaço tudo é longe e pequeno, então o HUD marca **todos os lugares exploráveis**: Sol ☀, Mercúrio, Vênus, Terra, Lua ☾, Marte, Júpiter, Saturno, Urano, Netuno, os planetas anões Ceres, Plutão e Éris ◌, o cinturão de asteroides e o de Kuiper ⁂, a estação espacial ✚ e os cometas de gelo ☄ (estes dois só perto da Terra).
 - Cada marcador mostra **ícone, nome e distância** (em km). Fora da tela vira uma **seta na borda** apontando para onde virar (só os mais próximos, para não poluir).

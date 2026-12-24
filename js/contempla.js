@@ -14,7 +14,7 @@ const Contempla = (() => {
   const { scene, cam } = Cena, V = () => new THREE.Vector3(), clamp = Utils.clamp, R = Math.random, rnd = (a, b) => a + R() * (b - a);
   const a = V(), b = V(), dir = V(), Yn = new THREE.Vector3(0, 1, 0), qa = new THREE.Quaternion();
   const jeito = { ail: 0, flap: 0, dorme: 0, pisca: 0, cupula: 0, yaw: 0, pit: 0 }; // lido pelo Heroi
-  const o = { deriva: 0, fov: 0, k: 0, jeito };
+  const o = { deriva: 0, fov: 0, k: 0, jeito, espanta: () => voar() };
   let quieto = 0, semOlhar = 0, parT = 0, hud = false, fita = 0, frioT = 0, estalo = 0, gestoT = 9, gestos = 0, gesto = 0, encT = 0, gasT = 12, somT = 3, peixeT = 9, rivalT = 8, riscoT = 12, satT = 25, seq = null, paradaAnt = false;
   // ---------- entrada: o que conta como "mexer" e o que é só olhar
   let toq = null; const acorda = () => { quieto = 0; };
@@ -27,7 +27,7 @@ const Contempla = (() => {
   function saudar() { // a nave responde ao carinho: 1ª vez balança as asas; na 2ª pisca num ritmo; insistindo, solta um sopro
     if (!podeSaudar) return false; semOlhar = 0; gestos = gestoT < 6 ? gestos + 1 : 0; gestoT = 0; gesto = 1.5; const q = gestos % 3; jeito.pisca = q === 1 ? 1.8 : .5; AudioFX.miudo('oi', q);
     if (q === 2) for (let i = 0; i < 8; i++) Heroi.gas(b.set(i & 1 ? .42 : -.42, .1, 1.2), dir.set(rnd(-.3, .3), 1, rnd(-.2, .5)).normalize(), 1.6, 1.1);
-    voar(); Miudezas.late(); return true;
+    voar(); Miudezas.late(); Gestos.saudou(); return true;
   }
   // ---------- pássaros que pousam na asa
   const aves = []; let aveT = 0;
@@ -104,7 +104,7 @@ const Contempla = (() => {
     passaros(dt, dia && s.parada && parT > 8 && gestoT > 5 && s.chuva < .05 && !s.fp);
     vagalumes(dt, arBom && noite && s.parada && !s.agua, s);
     ceu(dt, s, noite, o.k);
-    if (s.parada && arBom) { somT -= dt; if (somT <= 0) { if (s.dia < .12 && !s.agua) { AudioFX.miudo('grilo'); somT = rnd(1.1, 3.6); } else if (s.dia > .3 && s.chuva < .1) { AudioFX.miudo(s.agua ? 'gaivota' : 'pio'); somT = rnd(4, 13); } else somT = 3; } }
+    if (s.parada && arBom && !(Gestos.silencio > 0)) { somT -= dt; if (somT <= 0) { if (s.dia < .12 && !s.agua) { AudioFX.miudo('grilo'); somT = rnd(1.1, 3.6); } else if (s.dia > .3 && s.chuva < .1) { AudioFX.miudo(s.agua ? 'gaivota' : 'pio'); somT = rnd(4, 13); } else somT = 3; } }
     if (s.parada && s.agua && terra) { peixeT -= dt; if (peixeT <= 0) { peixeT = rnd(8, 22); const g = R() * 6.283; a.set(Math.cos(g), 0, Math.sin(g)).addScaledVector(s.radial, -a.dot(s.radial)).normalize(); b.copy(s.pos).addScaledVector(a, rnd(9, 26)).addScaledVector(s.radial, -1); Pouso.espirro(b, s.radial, 7); AudioFX.miudo('plop'); } }
     if (s.calmo) { rivalT -= dt; if (rivalT <= 0) { rivalT = 1; for (const x of s.bots) if (!(x.aceno > 0) && x.mesh.visible && x.mesh.position.distanceTo(s.pos) < 1100) { x.aceno = 2.6; rivalT = 45; break; } } }
   }
