@@ -16,7 +16,7 @@ const Conquistas = (() => {
     semente: ['Criador', 'crie um mundo com a Semente', () => F('semente')], laser: ['Destruidor', 'exploda um mundo com o laser', () => F('laser')], buraco: ['Sem volta', 'abra um buraco negro', () => F('buraco')],
     uni: ['Outro lugar', 'atravesse um buraco de minhoca', s => s.uni], casa: ['De volta para casa', 'volte de outro universo'],
     cem: ['Batalha antiga', 'descubra o Cemitério de Naves', s => s.mapa.includes('Cemitério de Naves'), 1], rel1: ['Alguém passou aqui', 'encontre uma relíquia', () => Miudezas.est.achados.length >= 1, 1], rel3: ['Colecionador', 'encontre 3 relíquias', () => Miudezas.est.achados.length >= 3, 1],
-    vigia: ['Eu também te vejo', 'encare quem te segue', () => { const o = Observador._.S; return o.fase === 3 && o.olhado > .5; }, 1], fim: ['Mapeador nº 4418', 'termine o mapa', null, 1],
+    vigia: ['Eu também te vejo', 'encare quem te segue', () => { const o = Observador._.S; return o.fase === 3 && o.olhado > .5; }, 1], missao1: ['Primeira entrega', 'conclua uma missão'], missao7: ['Meio caminho', 'conclua sete missões'], campanha: ['Além do horizonte', 'conclua a última missão', null, 1], fim: ['Mapeador nº 4418', 'termine o mapa', null, 1],
   };
   let D = { ok: {}, pousos: [], cabine: 0 }; try { D = Object.assign(D, JSON.parse(localStorage.getItem('elyConquistas'))); } catch (_) {}
   const salvar = () => { try { localStorage.setItem('elyConquistas', JSON.stringify(D)); } catch (_) {} }; let fila = [], fora = false;

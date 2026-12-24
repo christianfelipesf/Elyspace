@@ -165,11 +165,11 @@ vec4 mv=modelViewMatrix*vec4(p,1.);gl_Position=projectionMatrix*mv;float z=s*len
   const luzDe = (r, p) => r && r.morre ? brilhoAstro(r, eDe(r, p.distanceTo(r.pos))) : 1;
 
   // ---------- disparo ----------
-  function disparar(r, modo, de) {
+  function disparar(r, modo, de, longe) { // longe: aconteceu lá, não foi a nave (sem o som do tiro)
     if (!r || r.morre) return false; limpar(r);
     _a.copy(de).sub(r.pos); const d = _a.length(), tv = modo ? clamp(1.8 + (d - r.R) / Math.max(r.R, 800) * .4, 2, 3.4) : .8; // a esfera leva o tempo da viagem; o laser, só o de carregar
     Object.assign(r, { morre: true, modo, t0: rel + tv, tv, d0: d, dir: _a.clone().normalize(), de: r.de, ini: _a.clone(), lento: lentidao(r), inst: !!modo && instavel(r), sem: Math.random() * 40, fim: false, fx: null, onda: 0, frente: !modo && !!r.astro });
-    regs.push(r); AudioFX.armaTiro && AudioFX.armaTiro(modo, tv); return true;
+    regs.push(r); if (!longe) AudioFX.armaTiro && AudioFX.armaTiro(modo, tv); return true;
   }
   // ---------- supernova: a frente chega a cada mundo do sistema ----------
   // Conta real: a energia que bate num mundo rochoso é muito maior que a que o mantém inteiro (ele se desfaz); os gigantes aguentam, queimados e sem anéis.
@@ -356,11 +356,11 @@ vec4 mv=modelViewMatrix*vec4(p,1.);gl_Position=projectionMatrix*mv;float z=s*len
   const brotos = [], criados = []; // brotos: nascendo agora · criados: prontos (vão para o save)
   function nomear(h) { const A1 = ['Ve', 'Ka', 'No', 'Ze', 'Ari', 'Lu', 'Tor', 'Ela', 'Mi', 'Osi', 'Ny', 'Qua'], B1 = ['lo', 'ri', 'the', 'na', 'dor', 'xi', 'ma', 'ru'], C1 = ['ra', 'n', 'ria', 's', 'th', 'lia', 'x', 'mos']; for (let k = 0; k < 40; k++) { const n = A1[Math.floor(h(k * 3) * 12)] + B1[Math.floor(h(k * 3 + 1) * 8)] + C1[Math.floor(h(k * 3 + 2) * 8)]; if (!porNome[n]) return n; } return 'Mundo ' + (criados.length + 1); }
   // onde o mundo nasceria: nos destroços mais próximos ou, sem eles, no vazio à frente da nave. Devolve { pos, de } ou { nao: motivo }
-  function terreno(pos, nose) {
+  function terreno(pos, nose, dist = 26000) {
     if (criados.filter(c => !c.alvo.morre).length + brotos.length >= MAXN || criados.length >= 14) return { nao: 'já criou mundos demais' };
     let de = null, m = 1e300; for (const r of regs) { if (r.modo && !(r.inst && !r.poco) || !r.fim || r.astro || r.usado || rel - r.t0 < 12) continue; const d = pos.distanceTo(r.pos); if (d < Math.max(r.R * 9, 9000) && d < m && !conflito(r.pos, clamp(r.R, 1400, 16000), r)) { m = d; de = r; } }
     if (de) return { pos: de.pos.clone(), de };
-    const p = V().copy(pos).addScaledVector(nose, 26000), nao = conflito(p, 8000, null); return nao ? { nao } : { pos: p }; // 8000: o maior que pode nascer no vazio
+    const p = V().copy(pos).addScaledVector(nose, dist), nao = conflito(p, 8000, null); return nao ? { nao } : { pos: p }; // 8000: o maior que pode nascer no vazio
   }
   // Um mundo não pode nascer dentro de outro, nem colado, nem no caminho de ninguém: corpos (com folga para os anéis), rotas das luas, estação, sede e buracos negros
   const vizinho = p => { // o planeta que o mundo novo acompanha: o mais próximo no mesmo sistema (se for outro mundo criado, o mesmo que ele segue)

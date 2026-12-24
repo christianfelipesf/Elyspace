@@ -373,6 +373,16 @@ Ficam em `js/matizes.js`, também sem nenhum objeto.
 58. Parado no vazio por um tempo, ouve-se o próprio coração.
 59. Debaixo do mar, um canto ao longe.
 
+## Campanha: treze mundos — `js/missoes.js`, `js/cenas.js`
+Da pista da Terra ao Abismo, em linha reta: chegar ao mundo, seguir os anéis até a base (coluna de luz) e pousar. Cada mundo muda o jeito de voar: motor falhando (Vênus), contra o tempo (Mercúrio), fuga da erupção (Sol), rasante (Marte), sem instrumentos (Júpiter), planado (Saturno), comandos presos no gelo (Urano), carga frágil (Netuno), precisão (Plutão), sequência (Trappist). Errar tira metade dos anéis da missão, nunca o progresso.
+- **Cenas** (`Cenas`): guerra, esquadrilha, nave gigante, meteoros, lua que explode, erupção, naufrágio. Uma por mundo e nem em todos.
+- **A galáxia muda** (`EVENTOS`): Ceres explode, um mundo novo nasce, Éris vira buraco negro, o Sol envelhece, Vega vira supernova. A tela da missão dá a notícia e o mapa muda de verdade.
+- **Armas**: só depois do fim da campanha (`armasOk` em `js/game.js`). Quem já terminou uma vez continua com elas se desligar as missões.
+- **Ultra**: o jogo abre depois de baixar as texturas; se falhar, dá para tentar de novo ou jogar sem elas.
+
+## Quem vive por aí — `js/povo.js`
+Seis cascos (viatura, cargueiro, corredor, disco, foice, agulha), cada nave com a própria cabeça: curiosas voam ao lado, tímidas desviam, o contrabandista foge baixo e a patrulha o persegue. Naves de povos diferentes brigam até uma fugir com fumaça ou a patrulha apartar. Corridas passam pela nave: ficar junto e terminar na frente vence. Bater ou destruir um mundo chama a patrulha, que só escolta até o piloto desacelerar. Ninguém machuca a nave.
+
 ## Radar do espaço e mira assistida
 No espaço tudo é longe e pequeno, então o HUD marca **todos os lugares exploráveis**: Sol ☀, Mercúrio, Vênus, Terra, Lua ☾, Marte, Júpiter, Saturno, Urano, Netuno, os planetas anões Ceres, Plutão e Éris ◌, o cinturão de asteroides e o de Kuiper ⁂, a estação espacial ✚ e os cometas de gelo ☄ (estes dois só perto da Terra).
 - Cada marcador mostra **ícone, nome e distância** (em km). Fora da tela vira uma **seta na borda** apontando para onde virar (só os mais próximos, para não poluir).

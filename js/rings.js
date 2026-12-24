@@ -33,7 +33,7 @@ const Aneis = (() => {
     'Júpiter': { t: 0, est: ['slalom', 'ondas', 'espiral'], esc: 1.15, amp: 1, arc: 155, desc: 'Júpiter · NORMAL — gigante de gás, anéis fixos' },
     Urano: { t: 0, est: ['slalom', 'ondas'], esc: 1.1, amp: 1, arc: 150, desc: 'Urano · NORMAL — mundo gelado, anéis fixos' },
     Netuno: { t: 0, est: ['slalom', 'espiral', 'ondas'], esc: 1.1, amp: 1, arc: 155, desc: 'Netuno · NORMAL — mundo azul, anéis fixos' },
-    Sol: { t: 1, est: ['slalom', 'loop', 'espiral'], esc: .7, amp: 1.4, arc: 230, pisca: .55, vento: 14, vida: 22, desc: 'Sol · DIFÍCIL — calor extremo, vento solar, anéis que piscam e somem em 22 s (dá para pousar)' },
+    Sol: { t: 1, est: ['slalom', 'ondas', 'espiral'], esc: 1, amp: 1.1, arc: 180, vento: 6, desc: 'Sol · DIFÍCIL — calor e vento solar, anéis grandes' },
   };
   for (const k in PERF) PERF[k].ci = PERF[k].t; // Sistema Solar: ciano (t 0) ou amarelo (Sol, t 1)
   // Sistemas distantes: cada um com COR e MECÂNICA exclusivas, iguais para todos os seus planetas (todos NORMAIS, anéis grandes)
@@ -65,7 +65,7 @@ const Aneis = (() => {
   }
   const cache = {};
   function perfilDe(c) {
-    if (!c) return PERF.Terra;
+    if (!c) return api.rumo && api.rumo.p ? api.rumo.perf : PERF.Terra;
     if (PERF[c.nome]) return PERF[c.nome];
     if (c.criado) return cache['*' + c.nome] || (cache['*' + c.nome] = invocado(c));
     if (!c.sistema) return cache.padrao || (cache.padrao = { t: 0, ci: 0, est: ['slalom', 'espiral', 'ondas'], esc: 1.1, amp: 1, arc: 155, ...VAZIO, desc: (c.nome || 'Mundo') + ' · NORMAL — anéis ciano, tranquilos' }); // Sistema Solar sem perfil próprio (Ceres, Plutão, Éris…): padrão ciano
@@ -79,7 +79,7 @@ const Aneis = (() => {
   const lista = [], ultimoP = new THREE.Vector3(), ultimoD = new THREE.Vector3(0, 0, -1);
   const rel = new THREE.Vector3(), eixo = new THREE.Vector3(), np = new THREE.Vector3(), nd = new THREE.Vector3(),
     u0 = new THREE.Vector3(), side = new THREE.Vector3(), up2 = new THREE.Vector3(), pf = new THREE.Vector3(), r2 = new THREE.Vector3(), tv = new THREE.Vector3(), tw = new THREE.Vector3(), dirN = new THREE.Vector3(), dn2 = new THREE.Vector3();
-  const api = { corpos: [], nivel: 0, fac: 1, ventoF: 0 };
+  const api = { corpos: [], nivel: 0, fac: 1, ventoF: 0, ventoX: 0, rumo: null, baixo: false /* missão: rumo { c, d } leva a cadeia até a direção d do mundo c; { p, perf } até um ponto do espaço; baixo: rente ao chão */ };
   let nEm = 0, passo = 0, manobra = 'reto', restante = 4, agora = 0, recuperando = false;
   const saindo = []; // anéis em animação de saída
   const piso = (c, d) => api.solo ? api.solo(c, d) : c.R;
@@ -121,13 +121,16 @@ const Aneis = (() => {
       eixo.crossVectors(rel, ultimoD);
       if (eixo.lengthSq() < 1e-6) eixo.set(0, 1, 0); else eixo.normalize();
       const r0 = rel.length();
-      np.copy(rel).normalize(); eixo.applyAxisAngle(np, (Math.random() - .5) * .6);
+      np.copy(rel).normalize(); if (api.rumo && api.rumo.c === c && api.rumo.d.angleTo(np) * r0 > 420) { // vira aos poucos para a base (no máximo ~35° por anel: nunca nasce um anel atrás da nave)
+        tw.crossVectors(np, api.rumo.d); if (tw.lengthSq() > .004) { tw.normalize(); const g = Math.atan2(tv.crossVectors(eixo, tw).dot(np), eixo.dot(tw)); eixo.applyAxisAngle(np, Utils.clamp(g, -.6, .6) + (Math.random() - .5) * .3); }
+      } else eixo.applyAxisAngle(np, (Math.random() - .5) * .6);
       rel.applyAxisAngle(eixo, (pf0.arc + Math.random() * 70 + api.nivel * 8) / r0);
       u0.copy(rel).normalize(); const pz = piso(c, u0);
-      rel.setLength(Utils.clamp(r0 + (Math.random() - .5) * 60, pz + 75, Math.max(pz + 150, r0 - 250))); // alto demais? os anéis descem em espiral até a faixa de voo
+      if (api.baixo) rel.setLength(Utils.clamp(r0, pz + 40, Math.max(pz + 62, r0 - 250))); else rel.setLength(Utils.clamp(r0 + (Math.random() - .5) * 60, pz + 75, Math.max(pz + 150, r0 - 250))); // alto demais? os anéis descem em espiral até a faixa de voo
       np.copy(c.mesh.position).add(rel);
       nd.crossVectors(eixo, rel).normalize(); u0.copy(rel).normalize();
     } else {
+      if (api.rumo && api.rumo.p) { nd.copy(api.rumo.p).sub(ultimoP).normalize(); ultimoD.lerp(nd, .16); }
       nd.copy(ultimoD).add(eixo.set(Math.random() - .5, Math.random() - .5, Math.random() - .5).multiplyScalar(.35)).normalize();
       np.copy(ultimoP).addScaledVector(nd, 350 + Math.random() * 200); u0.set(0, 1, 0);
     }
@@ -138,10 +141,11 @@ const Aneis = (() => {
     else if (manobra === 'ondas') b = A * 1.3 * Math.sin(passo * .9);
     else if (manobra === 'oito') { a = A * 1.2 * Math.sin(passo * .8); b = A * .7 * Math.sin(passo * 1.6); }
     else if (manobra === 'loop') { a = A * 1.6 * Math.cos(passo * .8); b = A * 1.6 * Math.sin(passo * .8); }
+    if (api.baixo && c) { a *= .8; b = 0; }
     pf.copy(np).addScaledVector(side, a).addScaledVector(up2, b);
     for (const k of api.corpos) {
       r2.copy(pf).sub(k.mesh.position);
-      { const l2 = r2.length(), mn = piso(k, u0.copy(r2).multiplyScalar(1 / l2)) + 75; if (l2 < mn) pf.copy(k.mesh.position).add(r2.setLength(mn)); }
+      { const l2 = r2.length(), mn = piso(k, u0.copy(r2).multiplyScalar(1 / l2)) + (api.baixo ? 40 : 75); if (l2 < mn) pf.copy(k.mesh.position).add(r2.setLength(mn)); }
     }
     const ult = lista.length ? lista[lista.length - 1] : null;
     if (ult) { dirN.copy(pf).sub(ult.base).normalize(); alinhar(ult, pf); } else dirN.copy(nd);
@@ -176,11 +180,11 @@ const Aneis = (() => {
   // raio de passagem: anel inclinado "fecha" a abertura vista pela nave
   const raioFator = (r, nose) => { const c = Math.abs(nose.dot(r.d)); return r.escAtual * (.85 + .15 * c); };
   function vento(c, t, nose, radial, out) { // rajadas laterais (só mundos com vento)
-    const p = perfilDe(c); out.set(0, 0, 0); api.ventoF = 0;
-    if (!p.vento) return out;
+    const p = perfilDe(c), fv = p.vento + api.ventoX; out.set(0, 0, 0); api.ventoF = 0;
+    if (!(fv > 0)) return out;
     const g = .25 + .75 * Math.abs(Math.sin(t * .0006 + c.R) * Math.cos(t * .00037 + 1)), sg = Math.sin(t * .00031 + c.R * .01) > 0 ? 1 : -1;
     out.crossVectors(radial, nose); if (out.lengthSq() < 1e-6) return out.set(0, 0, 0);
-    out.normalize().multiplyScalar(p.vento * g * sg); api.ventoF = g; return out;
+    out.normalize().multiplyScalar(fv * g * sg); api.ventoF = g; return out;
   }
   function marcar() { lista.forEach((r, i) => { r.m.material = mats[r.ci][i ? 0 : 1]; }); } // aberto ou fechado: o alvo é sempre sólido
   function limpar() { for (const r of lista) scene.remove(r.m); for (const o of saindo) scene.remove(o.m); lista.length = 0; saindo.length = 0; recuperando = false; }
