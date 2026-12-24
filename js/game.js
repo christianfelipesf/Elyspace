@@ -1583,7 +1583,7 @@ const Jogo = (() => {
         }
       }
     }
-    { const m = mzS; m.dt = pausadoMenu ? 0 : dt; m.t = t * .001; m.P = P; m.alt = alt; m.hiper = hiper; m.livre = livre; m.speed = speed; m.parada = Pouso.parada; m.solo = Pouso.solo; m.noChao = Pouso.noChao; m.started = started && !Intro.ativa() && !Debug.testando; m.uni = !!Fenomenos.estado.uni; m.cena = !!cena; m.sol.copy(Espaco.solPos).sub(pos).normalize(); Missoes.quadro(m); Cenas.quadro(m, m.dt); m.superf = superf; m.boost = boost; m.mar = !!Fundo.em; Povo.quadro(m, m.dt); if (Missoes.fx.giro && olharLivre && m.dt) girarVista(Missoes.fx.giro * dt, 0); }
+    { const m = mzS; m.dt = pausadoMenu ? 0 : dt; m.t = t * .001; m.P = P; m.alt = alt; m.hiper = hiper; m.livre = livre; m.boost = boost; m.livreMao = !autoPilot && !Pouso.noChao; m.speed = speed; m.parada = Pouso.parada; m.solo = Pouso.solo; m.noChao = Pouso.noChao; m.started = started && !Intro.ativa() && !Debug.testando; m.uni = !!Fenomenos.estado.uni; m.cena = !!cena; m.sol.copy(Espaco.solPos).sub(pos).normalize(); Missoes.quadro(m); Cenas.quadro(m, m.dt); m.superf = superf; m.mar = !!Fundo.em; Povo.quadro(m, m.dt); if (Missoes.fx.giro && olharLivre && m.dt) girarVista(Missoes.fx.giro * dt, 0); }
     Boosts.atualizar(dt, count);
     Alienigenas.atualizar(dt, t, { pos, nose, alt, hiper, started });
     { const f = !!Fenomenos.estado.uni; if (f !== rkF) { rkF = f; Bots.ausentes(f); rankEl.style.visibility = f ? 'hidden' : ''; } } Bots.atualizar(dt, t, pos); if ((++rk & 15) === 0) { const peq = innerHeight < 480 || innerWidth < 640; rankEl.style.fontSize = peq ? '10px' : '12px'; rankEl.style.top = 'calc(env(safe-area-inset-top,0px) + ' + (peq ? 88 : 118) + 'px)'; const h = Bots.placar(count, peq ? 4 : 6); if (h !== rankH) { rankH = h; rankEl.innerHTML = h; } }
@@ -1734,7 +1734,7 @@ const Jogo = (() => {
     if (cena && !pausadoMenu) cenaCamera(dt);
     if (Estudio.on) { if (Controle.ativo) Estudio.girar(Controle.rx * dt * 2, Controle.ry * dt * 1.5); if (estPint) docaViva(dr, t); Estudio.camera(cam, pos, nose, upEst(), chaoEst, dr); if (estPint) Absocorp.abrirVista(cam.position); }
     { const s = started && !cena && !hiper && !pausadoMenu && !Intro.ativa() && (!Orbita.atracando || Orbita.presa) && Absocorp.sede.mesh.position.distanceToSquared(pos) < 2.6e6; if (s !== sedeOn) { sedeOn = s; chipSede.classList.toggle('on', s); } if (s) rotSede(); }
-    if (Cena.coarse && (btPortalT -= dt) < 0) { btPortalT = .3; elPortal.classList.toggle('on', started && !cena && !freio && (hiper || !!Fenomenos.estado.uni || !!alvoPortal())); elArmas.classList.toggle('on', started && !cena && !freio && !hiper && !Pouso.noChao && !Fundo.em && !!Armas.mirar(pos, dirMira())); } // celular: o botão do portal acende com um mundo na mira // câmera de cinema por cima da câmera do jogo
+    if (Cena.coarse && (btPortalT -= dt) < 0) { btPortalT = .3; elPortal.classList.toggle('on', started && !cena && !freio && (hiper || !!Fenomenos.estado.uni || !!alvoPortal())); elArmas.classList.toggle('on', armasOk() && started && !cena && !freio && !hiper && !Pouso.noChao && !Fundo.em && !!Armas.mirar(pos, dirMira())); } // celular: o botão do portal acende com um mundo na mira // câmera de cinema por cima da câmera do jogo
     Portal.atualizar(pausadoMenu ? 0 : dt, t * .001);
     Pista.atualizar(t * .001, cam.position, cenTerra(), Planetas.uSol.value); Intro.camera(dt, t, { pos, q, nose, speed, st: heroiSt }); // título e vinheta de decolagem assumem a câmera até o jogo começar
     emaR += (dr * 1000 - emaR) * .05;

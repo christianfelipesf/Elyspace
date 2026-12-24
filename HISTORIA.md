@@ -110,3 +110,5 @@ Treze missões, uma por mundo, sempre em linha reta e sempre para mais longe. En
 A última medida é o Abismo. Faltava saber quem entra sabendo que não há volta.
 
 Depois disso o piloto acorda na pista, e as armas são dele.
+
+Quem passa as missões parece cansado. Nara fala do controle, Dario e Renato vêm da frota: os três são da ABSOCORP e dizem só o que a ordem diz. Iara trabalha por conta própria. Oum, Ssil e Vey não trabalham para ninguém, mas também precisam dos anéis.

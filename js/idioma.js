@@ -795,6 +795,35 @@ Patrulha, contrabandistas, naves de outros povos, brigas e corridas|Patrols, smu
 CORRIDA · termine na frente|RACE · finish in front|CARRERA · termina delante
 VOCÊ VENCEU A CORRIDA|YOU WON THE RACE|GANASTE LA CARRERA
 fim da corrida|race over|fin de la carrera
+Iara, pilota de carga|Iara, cargo pilot|Iara, piloto de carga
+Oum, do povo dos discos|Oum, of the disc people|Oum, del pueblo de los discos
+Ssil, do povo das foices|Ssil, of the scythe people|Ssil, del pueblo de las guadañas
+Vey, do povo das agulhas|Vey, of the needle people|Vey, del pueblo de las agujas
+Minha carga está parada na Lua. Siga os anéis e abra o caminho até a base.|My cargo is stuck on the Moon. Follow the rings and open the way to the base.|Mi carga está parada en la Luna. Sigue los anillos y abre el camino hasta la base.
+Perdemos uma plataforma nesta tempestade. Siga os anéis e pouse nela.|We lost a platform in this storm. Follow the rings and land on it.|Perdimos una plataforma en esta tormenta. Sigue los anillos y aterriza en ella.
+Aqui o gelo agarra tudo. Pegue os anéis antes que ele segure você.|Ice grabs everything here. Take the rings before it holds you.|Aquí el hielo lo atrapa todo. Toma los anillos antes de que te sujete.
+Só confio em você. Leve a carga até a base sem quebrar.|I only trust you. Bring the cargo to the base unbroken.|Solo confío en ti. Lleva la carga a la base sin romperla.
+Meu povo mede duas vezes. Passe pelo centro de cada anel.|My people measure twice. Fly through the center of each ring.|Mi pueblo mide dos veces. Pasa por el centro de cada anillo.
+Esta é a nossa estrela. Pegue os anéis em sequência.|This is our star. Take the rings in sequence.|Esta es nuestra estrella. Toma los anillos en secuencia.
+Use o analógico esquerdo para virar|Use the left stick to turn|Usa el stick izquierdo para girar
+Arraste o dedo na tela para virar|Drag your finger on the screen to turn|Arrastra el dedo en la pantalla para girar
+Mova o mouse ou use WASD para virar|Move the mouse or use WASD to turn|Mueve el ratón o usa WASD para girar
+Segure A para acelerar|Hold A to speed up|Mantén A para acelerar
+Segure ▲ para acelerar|Hold ▲ to speed up|Mantén ▲ para acelerar
+Segure ESPAÇO para acelerar|Hold SPACE to speed up|Mantén ESPACIO para acelerar
+Passe por dentro dos anéis|Fly through the rings|Pasa por dentro de los anillos
+Siga a seta: ela aponta o próximo anel|Follow the arrow: it points to the next ring|Sigue la flecha: señala el próximo anillo
+Aperte B para pousar|Press B to land|Pulsa B para aterrizar
+Toque em ⤓ para pousar|Tap ⤓ to land|Toca ⤓ para aterrizar
+Aperte G para pousar|Press G to land|Pulsa G para aterrizar
+a nave desce sozinha até a base|the ship lands itself at the base|la nave baja sola hasta la base
+Quem mora perto passa as missões: gente da Terra e outros povos|Locals hand out the missions: people from Earth and other worlds|Los del lugar dan las misiones: gente de la Tierra y otros pueblos
+Rodovias espaciais acima da Lua e dos mundos distantes; na Terra, só naves da Terra|Space highways above the Moon and distant worlds; on Earth, only Earth ships|Autopistas espaciales sobre la Luna y los mundos lejanos; en la Tierra, solo naves terrestres
+Uma ajuda curta na primeira missão|A short tutorial in the first mission|Una breve ayuda en la primera misión
+Nara, controle da ABSOCORP|Nara, ABSOCORP control|Nara, control de ABSOCORP
+Dario, piloto da ABSOCORP|Dario, ABSOCORP pilot|Dario, piloto de ABSOCORP
+Renato, engenheiro da ABSOCORP|Renato, ABSOCORP engineer|Renato, ingeniero de ABSOCORP
+Três pilotos já tentaram. Complete os anéis antes que o tempo acabe.|Three pilots have tried already. Finish the rings before time runs out.|Tres pilotos ya lo intentaron. Completa los anillos antes de que acabe el tiempo.
 ▲ ATENÇÃO|▲ WARNING|▲ ATENCIÓN
 ● SISTEMAS NORMAIS|● SYSTEMS NORMAL|● SISTEMAS NORMALES
 × luz|× light|× luz
