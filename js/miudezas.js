@@ -2,7 +2,7 @@
 /* ============================================================
    MÓDULO: Miudezas — o mundo guarda o que você fez e esconde coisas para quem procura
    NAVE: marcas de pneu e de pouso (onde não há ar elas ficam), água que pinga, estrondo sônico com cone de vapor, farol do trem, estalos do motor
-   CÉU: arco-íris, halo em volta do Sol, raios vistos de órbita, pedras que batem na Lua, amanhecer com som
+   CÉU: halo em volta do Sol, raios vistos de órbita, pedras que batem na Lua, amanhecer com som
    ESCONDIDOS: cinco relíquias que só se acham pelo ouvido: um bipe que apressa quando você chega perto
    CARAMELO: o cachorro do aeroporto. Vem ver quem parou, corre ao lado na decolagem, dorme de noite e sente falta de quem some
    DATAS (relógio do aparelho): Natal, Ano-Novo e chuvas de meteoros de verdade. Para ver outro dia: ?dia=12-31
@@ -49,15 +49,15 @@ const Miudezas = (() => {
     const on = s.trem > .5 && s.noite && !s.agua; if (on && !farol) { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: macio, color: 0xfff2d8, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, fog: false })), po = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: macio, color: 0xffe9c0, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, fog: false, polygonOffset: true, polygonOffsetFactor: -5, polygonOffsetUnits: -5 })); sp.scale.setScalar(.42); sp.position.set(0, -.5, -1.22); Heroi.grupo.add(sp); po.renderOrder = 2; scene.add(po); farol = { sp, po, k: 0 }; }
     if (farol) { farol.k = clamp(farol.k + (on ? dt * 2 : -dt * 3), 0, 1); const v = farol.k > .01; farol.sp.visible = v; farol.po.visible = v && s.hs < 26; farol.sp.material.opacity = farol.k; if (farol.po.visible) { f.set(0, 0, -1).applyQuaternion(s.q).addScaledVector(s.radial, -f.dot(s.radial)).normalize(); lado.crossVectors(f, s.radial); noChao(s, b.copy(s.pos).addScaledVector(f, 8 + s.hs), farol.po.position, .12).add(s.P.mesh.position); farol.po.quaternion.setFromRotationMatrix(m4.makeBasis(lado, s.radial, a.copy(f).negate())); farol.po.scale.set(7 + s.hs, 1, 15 + s.hs); farol.po.material.opacity = .34 * farol.k * (1 - s.hs / 26); } }
   }
-  // ---------- ARCOS de luz: a mesma malha faz arco-íris (oposto ao Sol) e halo de 22° (em volta dele)
-  let arco = null, chuvaT = 0, arcoK = 0, haloK = 0, haloS = 0, haloT = 0;
+  // ---------- HALO de 22° em volta do Sol
+  let arco = null, haloK = 0, haloS = 0, haloT = 0;
   function arcos(dt, s) {
-    chuvaT = s.chuva > .12 && !s.neve ? 45 : Math.max(0, chuvaT - dt); const el = Math.asin(clamp(s.radial.dot(sol), -1, 1)) * 57.3, k1 = s.terra && s.rho > .15 && el > 2 && el < 41 ? Math.min(1, chuvaT / 15) * (1 - .5 * Math.min(1, s.chuva)) * Math.min(1, s.dia * 1.6) : 0; arcoK += (k1 - arcoK) * Math.min(1, dt * .5);
+    const el = Math.asin(clamp(s.radial.dot(sol), -1, 1)) * 57.3;
     haloT -= dt; if (haloT <= 0) { haloT = rnd(60, 120); haloS = R() < .35 ? 1 : 0; } const k2 = s.terra && haloS && s.alt > 180 && s.rho > .02 && el > 8 && s.chuva < .05 ? Math.min(1, s.dia) : 0; haloK += (k2 - haloK) * Math.min(1, dt * .3);
-    const k = Math.max(arcoK, haloK); if (k < .01) { if (arco) arco.visible = false; return; }
-    if (!arco) { arco = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, fog: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { k: { value: 0 }, h: { value: 0 } }, vertexShader: 'varying vec2 u;void main(){u=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-      fragmentShader: 'uniform float k,h;varying vec2 u;vec3 esp(float x){return clamp(vec3(smoothstep(.45,.95,x)+.35*smoothstep(.2,0.,x),smoothstep(.12,.5,x)*smoothstep(1.,.62,x),smoothstep(.55,.12,x)),0.,1.)*smoothstep(0.,.1,x)*smoothstep(1.,.88,x);}void main(){float g=degrees(atan(length(u)*1.43));vec3 c;if(h>.5){float x=(g-21.4)/2.6;c=vec3(1.,.94,.86)*smoothstep(0.,.12,x)*smoothstep(1.,.12,x)*.3;}else c=esp((g-40.2)/2.4)*.42+esp(1.-(g-50.)/3.4)*.12+vec3(.05)*smoothstep(41.,34.,g)*smoothstep(8.,34.,g);gl_FragColor=vec4(c*k,1.);}' })); arco.frustumCulled = false; arco.renderOrder = 3; scene.add(arco); }
-    const h = haloK > arcoK; arco.visible = true; arco.material.uniforms.k.value = k; arco.material.uniforms.h.value = h ? 1 : 0; a.copy(sol).multiplyScalar(h ? 1 : -1); arco.position.copy(cam.position).addScaledVector(a, 2400); arco.scale.setScalar(2400 * 1.43); arco.lookAt(cam.position);
+    const k = haloK; if (k < .01) { if (arco) arco.visible = false; return; }
+    if (!arco) { arco = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, fog: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { k: { value: 0 } }, vertexShader: 'varying vec2 u;void main(){u=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+      fragmentShader: 'uniform float k;varying vec2 u;void main(){float x=(degrees(atan(length(u)*1.43))-21.4)/2.6;gl_FragColor=vec4(vec3(1.,.94,.86)*smoothstep(0.,.12,x)*smoothstep(1.,.12,x)*.3*k,1.);}' })); arco.frustumCulled = false; arco.renderOrder = 3; scene.add(arco); }
+    arco.visible = true; arco.material.uniforms.k.value = k; arco.position.copy(cam.position).addScaledVector(sol, 2400); arco.scale.setScalar(2400 * 1.43); arco.lookAt(cam.position);
   }
   // ---------- CLARÕES vistos de longe: tempestades no lado da noite, pedras batendo na Lua
   const clar = []; let clarT = 3;
@@ -141,5 +141,5 @@ const Miudezas = (() => {
     marcas(dt, s); nave(dt, s); arcos(dt, s); claroes(dt, s); if (s.corpos) reliquias(dt, s); caramelo(dt, s); festa(dt, s); sons(dt, s);
     guardaT -= dt; if (guardaT <= 0) { guardaT = 60; try { localStorage.setItem('elyUltima', Date.now()); } catch (_) {} }
   }
-  return { atualizar, est, late, fab: { junta, mat, macio, cx, ci, es }, hoje, _: () => ({ marcas: lugares.map(l => l.n), dog: dog && { v: +dog.v.toFixed(1), s: +dog.senta.toFixed(1), l: +dog.deita.toFixed(1), vis: dog.g.visible }, arco: +arcoK.toFixed(2), halo: +haloK.toFixed(2), fogos: fogos.length, treno: !!treno, achados: est.achados, clar: clar.filter(c => c.t >= 0).length, hs: haloS }), _rel: REL, _t(o) { if (o.treno) trenoT = 0; if (o.fogos) fogoN = o.fogos; if (o.chuva) chuvaT = 45; if (o.halo) { haloS = 1; haloT = 99; } if (o.sonico) { somico = 0; vAnt = 0; } }, get dog() { return dog; } };
+  return { atualizar, est, late, fab: { junta, mat, macio, cx, ci, es }, hoje, _: () => ({ marcas: lugares.map(l => l.n), dog: dog && { v: +dog.v.toFixed(1), s: +dog.senta.toFixed(1), l: +dog.deita.toFixed(1), vis: dog.g.visible }, halo: +haloK.toFixed(2), fogos: fogos.length, treno: !!treno, achados: est.achados, clar: clar.filter(c => c.t >= 0).length, hs: haloS }), _rel: REL, _t(o) { if (o.treno) trenoT = 0; if (o.fogos) fogoN = o.fogos; if (o.halo) { haloS = 1; haloT = 99; } if (o.sonico) { somico = 0; vAnt = 0; } }, get dog() { return dog; } };
 })();

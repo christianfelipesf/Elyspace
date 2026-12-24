@@ -189,7 +189,7 @@ Fica em `js/miudezas.js`; os itens da cabine, em `js/cabine.js`.
 
 **O céu**
 
-24. Arco-íris duplo depois da chuva, do lado oposto ao Sol.
+24. A chuva é uma tempestade num lugar só: voe para fora dela e o tempo abre. No deserto não chove.
 25. Halo em volta do Sol, em alguns dias, lá no alto.
 26. Relâmpagos no lado da noite, vistos de órbita.
 27. Pedras batem no lado escuro da Lua e de outros mundos sem ar.
