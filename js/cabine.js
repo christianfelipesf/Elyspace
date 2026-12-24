@@ -187,6 +187,23 @@ float t=smoothstep(.5,.56,n(d*2.6)*.65+n(d*6.)*.35),v=.82+.18*sin(gl_FragCoord.y
   { const m = new THREE.Mesh(new THREE.PlaneGeometry(.184, .038), leve ? new THREE.MeshBasicMaterial({ color: 0x27406b }) : Reflexo.usar(new THREE.MeshStandardMaterial({ color: 0xcfe0ff, metalness: 1, roughness: .06 }), 1)); m.position.set(0, .3225, -.5905); m.rotation.x = .3; m.rotation.order = 'YXZ'; raiz.add(m); }
   const charm = new THREE.Group(), pivCh = new THREE.Group(); charm.add(pivCh); charm.position.set(.07, .302, -.59); raiz.add(charm);
   poe('luz', cil(.0006, .0006, .034, 5), 0x9aa8c8, [0, -.017, 0], null, 1, pivCh); poe('metal', bloco(.013, .021, .002, .003, .0006), 0xaab6d0, [0, -.044, 0], null, 1, pivCh); poe('luz', esfera(.0024, 8), LEDA, [0, -.058, 0], null, 1, pivCh);
+  // caneta que ninguém guardou: rola na capa do painel e, sem peso, flutua · poeira que só o Sol mostra · uma luzinha por mundo mapeado e uma dourada por relíquia
+  const caneta = new THREE.Group(); caneta.scale.setScalar(1.15); raiz.add(caneta); poe('metal', cil(.0032, .0032, .085, 10), 0x2b4fa0, null, [0, 0, 1.571], 1, caneta); poe('metal', cil(.0033, .0006, .012, 10), 0xd8dce2, [.0485, 0, 0], [0, 0, 1.571], 1, caneta); poe('metal', cil(.0036, .0036, .014, 10), 0xd8dce2, [-.045, 0, 0], [0, 0, 1.571], 1, caneta);
+  const canP = V3(.24, topo(.33) + .0165, -.66), canV = V3(), canD = V3(), CAN0 = canP.clone(); let canRola = 0; caneta.position.copy(canP);
+  const poGeo = new THREE.BufferGeometry(); { const p = new Float32Array(120); for (let i = 0; i < 40; i++) { p[i * 3] = (Math.random() - .5) * .9; p[i * 3 + 1] = -.18 + Math.random() * .42; p[i * 3 + 2] = -.28 - Math.random() * .3; } poGeo.setAttribute('position', new THREE.BufferAttribute(p, 3)); }
+  const poCab = new THREE.Points(poGeo, new THREE.PointsMaterial({ color: 0xffe9c4, size: .0021, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending })); poCab.frustumCulled = false; if (!leve) raiz.add(poCab);
+  const mapL = new THREE.InstancedMesh(new THREE.CircleGeometry(.0024, 10), new THREE.MeshBasicMaterial({ color: 0xffffff }), 60), corL = new THREE.Color(); mapL.count = 0; mapL.frustumCulled = false; raiz.add(mapL); let mapN = -1, mapT = 0;
+  function mapeados() { // os mundos que você descobriu ficam acesos numa fileira na borda da capa
+    const F = Mapa.guardar().f, A = Miudezas.est.achados.length, n = Math.min(54, F.length) + A; if (n === mapN) return; mapN = n; const m = new THREE.Object3D();
+    for (let i = 0; i < n; i++) { const re = i >= n - A, j = re ? i - (n - A) : i, col = j % 27, x = re ? -.012 * (A - 1) / 2 + j * .012 : (col - 13) * .0092, u = x / (XP * .985); m.position.set(x, topo(u) - (re ? .038 : .014 + (j / 27 | 0) * .0085), -.63 + env(u) + (re ? .04 : .0455)); m.lookAt(0, .02, .3); m.updateMatrix(); mapL.setMatrixAt(i, m.matrix); if (re) corL.set(0xffc23c); else { let h = 0; for (const c of F[i]) h = (h * 31 + c.charCodeAt(0)) >>> 0; corL.setHSL((h % 360) / 360, .75, .6); } mapL.setColorAt(i, corL); }
+    mapL.count = n; mapL.instanceMatrix.needsUpdate = true; mapL.instanceColor.needsUpdate = true;
+  }
+  function miudos(dt, st, sol) {
+    mapT -= dt; if (mapT <= 0) { mapT = 2; mapeados(); }
+    const solto = Miudezas.est.vac && !st.hiper; if (solto) { canV.x += (-U.clamp(st.ctlYaw, -2, 2) * .02 - canV.x * .1) * dt; canD.set(.2, -.03, -.56).sub(canP); canV.addScaledVector(canD, dt * .05); if (st.boost) canV.z += .06 * dt; canV.multiplyScalar(1 - .12 * dt); canP.addScaledVector(canV, dt); canP.z = U.clamp(canP.z, -.68, -.4); caneta.rotation.x += dt * .22; caneta.rotation.y += dt * .13; caneta.rotation.z += dt * .31; }
+    else { const no = canP.y <= CAN0.y + .0005; if (!no) { canV.y -= 1.6 * dt; canP.y += canV.y * dt; canP.x += (CAN0.x - canP.x) * Math.min(1, 3 * dt); canP.z += (CAN0.z - canP.z) * Math.min(1, 5 * dt); if (canP.y <= CAN0.y) { canP.y = CAN0.y; canV.set(0, 0, 0); canRola = 0; caneta.rotation.set(0, .15, 0); if (canP.distanceTo(CAN0) > .001) AudioFX.miudo('tique', .6); } } else { canRola += (U.clamp(st.ctlYaw, -2, 2) * .03 - canRola) * Math.min(1, 2 * dt); canP.x = CAN0.x + canRola; caneta.rotation.set(-canRola * 60, .15, 0); } }
+    caneta.position.copy(canP); if (!leve) { poCab.material.opacity += (sol * .55 - poCab.material.opacity) * Math.min(1, 2 * dt); poCab.visible = poCab.material.opacity > .02; if (poCab.visible) { poCab.position.set(Math.sin(tempo * .07) * .05, Math.sin(tempo * .05) * .03, Math.cos(tempo * .06) * .03); poCab.rotation.z = Math.sin(tempo * .03) * .08; } }
+  }
   // projetor do HUD em cima do painel
   poe('fosco', bloco(.12, .07, .012, .015, .004), ESCURO, [0, topo(0) + .008, -.7], [Math.PI / 2, 0, 0]); poe('luz', bloco(.08, .035, .002, .01, .0006), 0x0d5a4c, [0, topo(0) + .015, -.7], [Math.PI / 2, 0, 0]);
 
@@ -579,7 +596,7 @@ float ris=sin(az*2.6+el*5.2+.6),fx=smoothstep(.93,1.,ris)*.05+smoothstep(.975,1.
     { const r = st.radio, a = r && r.lfMax > r.lfMin ? (r.lf - r.lfMin) / (r.lfMax - r.lfMin) : 0; giros[0].rotation.z = 2.4 - a * 4.8; giros[1].rotation.z += ((r && r.on ? -.9 : 2.4) - giros[1].rotation.z) * Math.min(1, 6 * dt); }
     { // pingente: pêndulo amortecido, excitado pelo movimento lateral da cabine, solavancos e turbulência
       const vx = (sx - psx) / Math.max(dt, 1e-3), ax = U.clamp((vx - pvx) / Math.max(dt, 1e-3), -60, 60); psx = sx; pvx = vx;
-      const gk = 26 + (st.perto ? 30 : 0);
+      const gk = Miudezas.est.vac ? 1.2 : 26 + (st.perto ? 30 : 0); // sem peso, o pingente fica solto
       chW += (-gk * chTh - 1.5 * chW - ax * 2.2 - U.clamp(st.ctlYaw, -2, 2) * 3 + Math.sin(tempo * 7.3) * tb * 9 + (Math.random() - .5) * kick2 * 60) * dt; chTh = U.clamp(chTh + chW * dt, -.9, .9);
       chTwW += (-9 * chTw - .7 * chTwW + Math.sin(tempo * 5.1 + 2) * tb * 14 + (Math.random() - .5) * kick2 * 90) * dt; chTw = U.clamp(chTw + chTwW * dt, -1.4, 1.4);
       pivCh.rotation.z = chTh; pivCh.rotation.y = chTw;
@@ -589,7 +606,7 @@ float ris=sin(az*2.6+el*5.2+.6),fx=smoothstep(.93,1.,ris)*.05+smoothstep(.975,1.
     let oculto = false;
     for (const b of st.corpos) { vt.copy(b.mesh.position).sub(st.camPos); const tca = vt.dot(vt2); if (tca > 0 && vt.lengthSq() - tca * tca < b.R * b.R * .98) { oculto = true; break; } }
     qInv.copy(st.cabQ).conjugate(); sunL.copy(vt2).applyQuaternion(qInv);
-    const az = Math.atan2(sunL.x, -sunL.z), el = Math.asin(U.clamp(sunL.y, -1, 1)), cosA = vt3.set(0, 0, -1).applyQuaternion(cam.quaternion).dot(sunL);
+    const az = Math.atan2(sunL.x, -sunL.z), el = Math.asin(U.clamp(sunL.y, -1, 1)), cosA = vt3.set(0, 0, -1).applyQuaternion(cam.quaternion).dot(sunL); miudos(dt, st, oculto ? 0 : U.clamp(el * 2, 0, 1) * (dSol > 0 ? 1 : 0));
     let alvoG = 0;
     if (!oculto && Math.abs(az) < 1.396) { alvoG = U.suave(.34, .985, cosA) * U.clamp(1.25 - dSol / 2.8e6, .4, 1) * (st.dia > 0 || st.noEspaco ? 1 : .6); glareX = az / 1.396; glareY = el / .8727 + .08; } alvoG *= Espaco.luz.k;
     const kPt = st.portal || 0; alvoG *= 1 - kPt;

@@ -594,7 +594,7 @@ const Jogo = (() => {
     for (const o of Profundo.objetos) if (o.tipo === 'mundoBN') { const d = cam.position.distanceTo(o.pos); if (d < o.R + 260 && !cfg.fp) { dC.copy(cam.position).sub(o.pos).multiplyScalar(1 / (d || 1)); const m = superf(o, dC) + 20; if (d < m) cam.position.copy(o.pos).addScaledVector(dC, m); } }
     Feedback.aplicar(dt, cam, cfg.fp); // tremida de câmera + vinheta de alerta
   }
-  let calorAr = 0; const reSt = {}, mnS = { pos, nose, radial, terra, bots: Bots.bots }, ctS = { pos, q, radial, terra, corpos, bots: Bots.bots };
+  let calorAr = 0; const reSt = {}, mnS = { pos, nose, radial, terra, bots: Bots.bots }, ctS = { pos, q, radial, terra, corpos, bots: Bots.bots }, miS = { pos, q, radial, corpos, terraC: terra, superf, solPos: Espaco.solPos, vibra: x => vibra(x) };
   let mvR = { mul: 1 }; const mvS = { pos, prev, nose, q, bonus, vibra: ms => vibra(ms), tremer: k => Feedback.impacto(Math.min(1, k)), flash: k => { elFlash.style.opacity = k; } }; // cemitério de naves, casulo, baleias, encontros na dobra: maravilhas.js
   function bonus(txt, n) {
     count += n; if (count > best) { best = count; Detalhes.recorde(); $('rec').textContent = best; try { localStorage.setItem('elytraBest', best); } catch (_) {} }
@@ -1546,7 +1546,7 @@ const Jogo = (() => {
     if (Terreno.atualizar) Terreno.atualizar(t * .001, { boost, hiper, carga: cargaAtual, calor, frac: hiper ? Utils.clamp(speed / Config.warpVel, 0, 1) : Utils.clamp(speed / Config.velMaxEspaco, 0, 1) });
     if (!Intro.ativa()) { // a nave do jogo é a mesma da abertura (Heroi); o casco leve só fica de reserva
       Terreno.corpoLeve.visible = false;
-      heroiSt.vac = vacNave; heroiSt.yaw = ctlYaw; heroiSt.pitch = ctlPitch; heroiSt.bank = bank; heroiSt.lento = !livre && speed < 40 && alt < 80;
+      heroiSt.vac = vacNave; heroiSt.g = gCarga; heroiSt.yaw = ctlYaw; heroiSt.pitch = ctlPitch; heroiSt.bank = bank; heroiSt.lento = !livre && speed < 40 && alt < 80;
       tmp3.copy(Espaco.solPos).sub(pos).normalize(); heroiSt.corP = P.refl; heroiSt.upP = radial; heroiSt.kP = P.sol || hiper ? 0 : .55 * Utils.clamp(1 - alt / (P.R * .8), 0, 1) * Utils.clamp(radial.dot(tmp3) * 1.6 + .25, 0, 1);
       if (cena && cena.abriu) { const C = cena, G = C.fase === 0 ? C.portalP : C.saida; corPt.set(C.cores[C.fase === 2 ? 1 : 0]); heroiSt.corP = corPt; if (C.fase === 1) upPt.copy(C.dir2).negate(); else upPt.copy(pos).sub(G).normalize(); heroiSt.upP = upPt; heroiSt.kP = C.fase === 1 ? 2.4 : 2.6 * Utils.clamp(1 - pos.distanceTo(G) / 420, 0, 1); } // a luz do portal pinta a nave
       heroiSt.dentro = cfg.fp ? trocaT < TROCA * .25 : trocaT > TROCA * .75; Terreno.eu.visible = !cfg.fp || trocaT > TROCA * .15;
@@ -1556,6 +1556,7 @@ const Jogo = (() => {
     }
     { const c = ctS; c.parada = Pouso.parada; c.calmo = started && !hiper && !cena && !boost && !autoPilot && !freio && !Fundo.em && !pausadoMenu && !Roda.aberta && !Intro.ativa() && !Debug.testando && (Pouso.parada || Orbita.on || livre && !protOn); c.livre = olharLivre; c.fp = cfg.fp; c.agua = Pouso.e.agua; c.P = P; c.dia = espDia; c.rho = rho; { const cl = Clima.nivel(); c.chuva = Math.max(cl.chuva, cl.neve, Sensacoes.fx.chuva); } c.alerta = alNivel > 0; c.pad = Controle.rx || Controle.ry;
       Contempla.atualizar(pausadoMenu ? 0 : dt, c); if (olharLivre && Contempla.deriva > 1e-4) girarVista(Contempla.deriva * dt, 0); }
+    { const m = miS, cl = Clima.nivel(); m.dt = pausadoMenu || !started || Intro.ativa() || cena ? 0 : dt; m.t = t * .001; m.P = P; m.cen = cenTerra(); m.terraOn = Espaco.luz.terra; m.speed = speed; m.alt = alt; m.hs = m.dt && alt < 3000 && !P.sol ? pos.distanceTo(P.mesh.position) - superf(P, radial) : alt; m.rho = rho; m.dia = espDia; m.chuva = Math.max(cl.chuva, P === terra ? 0 : Sensacoes.fx.chuva); m.neve = cl.neve > .1; m.boost = boost; m.hiper = hiper; m.solo = Pouso.solo; m.parada = Pouso.parada; m.agua = Pouso.e.agua; m.mar = !!Fundo.em; m.trem = Pouso.e.trem; m.freando = Pouso.e.frear; m.fp = cfg.fp; m.best = best; m.voando = !Pouso.noChao; Miudezas.atualizar(m); }
     Detalhes.atualizar(dt, { pos, P, centro: P.mesh.position, superf, alt, solPos: Espaco.solPos, nose, ativo: started && !hiper && !Intro.ativa(), gravar: started && !hiper && !Intro.ativa(), mostrar: started && !hiper && alt < P.R * 1.5 && !Intro.ativa() });
     { const ctxR = hiper || vacNave ? 'espaco' : P === terra ? 'terra' : (P.sol || P.refl.r > P.refl.b * 1.1) ? 'quente' : 'frio'; // o que o metal reflete aqui
       Reflexo.atualizar(ctxR, cfg.fp ? cam.position : pos, [Heroi.grupo], hiper || Intro.ativa() || Vigia.alivio); }

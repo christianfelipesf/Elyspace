@@ -536,7 +536,7 @@ const AudioFX = (() => {
     aoSintonizar(fn) { R.aoTravar = fn; },
     radioInfo() { const e = R.travaId ? POR_ID[R.travaId] : null; return { on: R.on, auto: R.modo === 'auto', kHz: Math.exp(R.lf), txt: fmtF(Math.exp(R.lf)), lf: R.lf, lfMin: LF_MIN, lfMax: LF_MAX, nome: e ? e.nome : '', trava: R.trava, estacoes: ESTACOES, mostrar: R.mostrarT > 0 }; },
     micro() { if (!pronto) return; const t = ctx.currentTime + .002; tink(1); pip(busCab, t, 150, 60, .14, .09, 'sine', .002); sopro(busCab, t, B.branco, .05, 3000, 0, .8, .06, 'highpass', .001); }, // micrometeoroide no casco
-    miudo(tipo, k = 0) { if (!pronta()) return; const t = ctx.currentTime + .01, e = busExt; // sons de quando se para para olhar (contempla.js): todos baixos
+    miudo(tipo, k = 0) { if (!pronta()) return; const R0 = i => i * .06 + Math.random() * .08; const t = ctx.currentTime + .01, e = busExt; // sons de quando se para para olhar (contempla.js): todos baixos
       if (tipo === 'oi') { const n = k === 1 ? [660, 660, 880, 660, 990] : k === 2 ? [990, 740] : [740, 990]; n.forEach((f, i) => pip(e, t + i * .11, f, f * 1.04, .1, .045, 'triangle', .006)); if (k === 2) sopro(e, t + .15, B.branco, .7, 2600, 900, .8, .05, 'bandpass', .03); }
       else if (tipo === 'tique') { const f = rnd(1500, 3600); pip(e, t, f, f * .95, rnd(.03, .09), .018 + .03 * k, 'sine', .001); }
       else if (tipo === 'gas') { sopro(e, t, B.branco, .22, 3800, 2300, 1.1, .05, 'bandpass', .004, k * .6); pip(busCab, t, 82, 60, .1, .035, 'sine', .003); }
@@ -545,6 +545,15 @@ const AudioFX = (() => {
       else if (tipo === 'pio') { const n = 2 + Math.floor(Math.random() * 4), f = rnd(2300, 3800); for (let i = 0; i < n; i++) pip(e, t + i * rnd(.09, .15), f * rnd(.9, 1.15), f * rnd(.8, 1.4), .07, .014, 'sine', .008); }
       else if (tipo === 'gaivota') { const n = 2 + Math.floor(Math.random() * 3); for (let i = 0; i < n; i++) pip(e, t + i * .3, 1250, 820, .24, .012, 'sawtooth', .04); }
       else if (tipo === 'plop') { pip(e, t, 260, 720, .07, .05, 'sine', .004); sopro(e, t + .04, B.branco, .16, 1800, 700, .9, .03, 'bandpass', .01); }
+      else if (tipo === 'late') for (let i = 0; i < 2; i++) { const q = t + i * .26; pip(e, q, 520, 210, .13, .1 * k, 'sawtooth', .012); sopro(e, q, B.rosa, .12, 1300, 600, 1.2, .16 * k, 'bandpass', .01); }
+      else if (tipo === 'coruja') { pip(e, t, 390, 360, .28, .02, 'sine', .06); pip(e, t + .5, 390, 400, .14, .016, 'sine', .04); pip(e, t + .72, 390, 330, .5, .02, 'sine', .08); }
+      else if (tipo === 'sapo') for (let i = 0; i < 4; i++) pip(e, t + i * .24, 170, 135, .13, .025, 'square', .02);
+      else if (tipo === 'acorde') { const n = k === 2 ? [392, 523, 659, 784, 1046] : k === 1 ? [196, 294, 392, 587] : [262, 330, 392, 494]; n.forEach((f, i) => pip(busFx, t + i * (k === 2 ? .14 : .4), f, f, k === 2 ? 1.6 : 4.5, .028, 'sine', k === 2 ? .02 : 1.1)); }
+      else if (tipo === 'estrondo') { for (const [d, v] of [[0, 1], [.13, .7]]) { pip(e, t + d, 95, 28, .45, .34 * v, 'sine', .003); sopro(e, t + d, B.marrom, .6, 900, 70, .5, .34 * v, 'lowpass', .003); } }
+      else if (tipo === 'pipoco') for (let i = 0; i < 4; i++) { const q = t + .06 + i * rnd(.07, .13); pip(e, q, rnd(130, 190), 55, .07, .1 * (1 - i * .18), 'square', .002); sopro(e, q, B.branco, .04, 1500, 500, .8, .09 * (1 - i * .18), 'bandpass', .002); }
+      else if (tipo === 'sinal') { pip(busFx, t, 1180, 1180, .05, .012 + .022 * k, 'sine', .004); if (k > .7) pip(busFx, t + .08, 1570, 1570, .05, .02 * k, 'sine', .004); }
+      else if (tipo === 'sino') for (let i = 0; i < Math.min(12, k || 1); i++) for (const [f, v, d] of [[330, 1, 2.6], [662, .5, 1.7], [990, .28, 1.1], [1390, .14, .7]]) pip(e, t + i * 1.7, f, f * .998, d, .02 * v, 'sine', .004);
+      else if (tipo === 'fogos') { pip(e, t + .9, 85, 30, .5, .14, 'sine', .004); sopro(e, t + .9, B.marrom, .7, 700, 90, .6, .16, 'lowpass', .004); for (let i = 0; i < 9; i++) sopro(e, t + 1.9 + R0(i), B.branco, .02, 3800, 0, 1, .02, 'bandpass', .001); }
       else if (tipo === 'asa') for (let i = 0; i < 7; i++) sopro(e, t + i * .07, B.rosa, .05, 900, 500, .9, .05 * (1 - i * .1), 'bandpass', .01); },
     sintonia() { return true; },
     perfilDe,

@@ -27,7 +27,7 @@ const Contempla = (() => {
   function saudar() { // a nave responde ao carinho: 1ª vez balança as asas; na 2ª pisca num ritmo; insistindo, solta um sopro
     if (!podeSaudar) return false; semOlhar = 0; gestos = gestoT < 6 ? gestos + 1 : 0; gestoT = 0; gesto = 1.5; const q = gestos % 3; jeito.pisca = q === 1 ? 1.8 : .5; AudioFX.miudo('oi', q);
     if (q === 2) for (let i = 0; i < 8; i++) Heroi.gas(b.set(i & 1 ? .42 : -.42, .1, 1.2), dir.set(rnd(-.3, .3), 1, rnd(-.2, .5)).normalize(), 1.6, 1.1);
-    voar(); return true;
+    voar(); Miudezas.late(); return true;
   }
   // ---------- pássaros que pousam na asa
   const aves = []; let aveT = 0;
@@ -67,7 +67,7 @@ const Contempla = (() => {
   let linha = null, risco = null, ponto = null, sat = null; const D = 2600;
   const noAlto = (s, out, m) => { out.set(0, 0, -1).applyQuaternion(cam.quaternion).multiplyScalar(m).add(a.set(R() - .5, R() - .5, R() - .5).normalize()).normalize(); const u = out.dot(s.radial); if (u < .3) out.addScaledVector(s.radial, .45 - u).normalize(); return out; };
   function ceu(dt, s, noite, k) {
-    riscoT -= dt * (.25 + .75 * k); if (noite && riscoT <= 0 && !risco) { riscoT = rnd(7, 24); if (!linha) { const G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.BufferAttribute(new Float32Array(6), 3)); G.setAttribute('color', new THREE.BufferAttribute(new Float32Array(6), 3)); linha = new THREE.Line(G, new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false })); linha.frustumCulled = false; linha.renderOrder = 4; scene.add(linha); }
+    riscoT -= dt * (.25 + .75 * k) * (o.meteoros || 1); if (noite && riscoT <= 0 && !risco) { riscoT = rnd(7, 24); if (!linha) { const G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.BufferAttribute(new Float32Array(6), 3)); G.setAttribute('color', new THREE.BufferAttribute(new Float32Array(6), 3)); linha = new THREE.Line(G, new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false })); linha.frustumCulled = false; linha.renderOrder = 4; scene.add(linha); }
       const d0 = noAlto(s, V(), .9), v = V().set(R() - .5, R() - .5, R() - .5).cross(d0).normalize().addScaledVector(s.radial, -.5).normalize(); risco = { d0, v, t: 0, dur: rnd(.45, 1), L: rnd(.25, .55), c: R() < .25 ? [.5, 1, .7] : [1, .97, .9] }; }
     if (risco) { const r = risco; r.t += dt; const q = r.t / r.dur; if (q >= 1.25) { risco = null; linha.visible = false; } else { linha.visible = true; const P = linha.geometry.attributes.position, C = linha.geometry.attributes.color, h = Math.min(1, q), e = Math.max(0, q - .35), br = Math.sin(Math.min(1, q / 1.25) * Math.PI);
       a.copy(r.d0).addScaledVector(r.v, h * r.L).multiplyScalar(D); P.setXYZ(0, a.x, a.y, a.z); a.copy(r.d0).addScaledVector(r.v, e * r.L).multiplyScalar(D); P.setXYZ(1, a.x, a.y, a.z); C.setXYZ(0, r.c[0] * br, r.c[1] * br, r.c[2] * br); P.needsUpdate = C.needsUpdate = true; linha.position.copy(cam.position); } }
