@@ -45,8 +45,8 @@ const Pista = (() => {
     add(chao(-W / 2, W / 2, -L / 2, L / 2, .1, 3, 60), M({ map: asfalto(), ...frente(4) }));
     const B = (w, h, d) => new THREE.BoxGeometry(w, h, d), Ci = (a, b, h, n) => new THREE.CylinderGeometry(a, b, h, n), l = [];
     for (const z of [-46, -14]) { // hangares: abóbada de metal, frente aberta e escura
-      const ab = new THREE.CylinderGeometry(12, 12, 22, 20, 1, false, 0, Math.PI); ab.rotateZ(Math.PI / 2); ab.rotateX(-Math.PI / 2); ab.scale(1, .85, 1); l.push([ab, z < -20 ? 0x6c757d : 0x5f6b76, 84, 0, z]);
-      l.push([B(.4, 7.4, 17), 0x15191f, 72.9, 3.7, z], [B(.5, .5, 18), 0xd9a02c, 72.8, 7.6, z]);
+      const ab = new THREE.CylinderGeometry(12, 12, 22, 20, 1, false, 0, Math.PI); ab.rotateZ(Math.PI / 2); ab.scale(1, .85, 1); l.push([ab, z < -20 ? 0x6c757d : 0x5f6b76, 84, 0, z]);
+      l.push([B(.4, 6.6, 15), 0x15191f, 72.9, 3.3, z], [B(.5, .5, 16), 0xd9a02c, 72.8, 6.8, z]);
     }
     l.push([B(13, 7, 34), 0xa9acaa, 82, 3.5, 24], [B(15, .6, 36), 0x6d7680, 82, 7.2, 24], [B(3, 4, 6), 0xb9bdbf, 76, 9, 14]); // terminal
     l.push([Ci(2.1, 2.8, 20, 12), 0xa3a7a5, 82, 10, 52], [Ci(4.6, 3.2, 1.6, 12), 0x8d959b, 82, 20.6, 52], [Ci(4.9, 4.9, .7, 12), 0x59626b, 82, 25.2, 52], [Ci(.12, .12, 6, 5), 0xc23a2c, 82, 28, 52]); // torre de controle

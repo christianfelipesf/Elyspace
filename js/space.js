@@ -8,7 +8,7 @@ const Espaco = (() => {
   const DIA = new THREE.Color(0x9ad0f0), NOITE = new THREE.Color(0x0a1330),
     CREP = new THREE.Color(0xff8a50), TEMPESTADE = new THREE.Color(0x4a5260),
     VAZIO = new THREE.Color(0x02030a), ceu = new THREE.Color();
-  let hora = .3, climaT = 0, climaA = 0, proxClima = 25, clarão = 0, proxRaio = 4;
+  let hora = .3, climaT = 0, climaA = 0, proxClima = 80 + Math.random() * 80, clarão = 0, proxRaio = 4;
 
   function discoSol(stops) {
     const cv = document.createElement('canvas'); cv.width = cv.height = 128;
@@ -81,7 +81,7 @@ gl_FragColor=vec4(c,uA*(1.-smoothstep(-.03,-.3,x)));}` }));
   if (Cena.ultra) { terra.renderOrder = -50; brilho.renderOrder = -45; /* o halo vem antes das nuvens: por cima, ele as cortava num arco na linha do horizonte */ solGlow.renderOrder = -80; } // ordem: céu, clarão do Sol, Terra, nuvens volumétricas (-40), o resto
   scene.add(domo, solGlow, solMesh, estrelas, terra, brilho, nuvens);
 
-  const olhaV = new THREE.Vector3(); let climaF = null, friaF = null; const forcarClima = (v, neva = null) => { climaF = v; friaF = neva; if (v === null) climaT = 0; };
+  const olhaV = new THREE.Vector3(), vT = new THREE.Vector3(), chuvaEm = new THREE.Vector3(0, 1, 0); let climaF = null, friaF = null; const forcarClima = (v, neva = null) => { climaF = v; friaF = neva; if (v === null) climaT = 0; };
   const sdT2 = new THREE.Vector3(), cExp = new THREE.Color(1, .82, .6), sdT = new THREE.Vector3(), sdcT = new THREE.Vector3();
   // luz do Sol depois das armas: k = quanto ainda chega à câmera, vis/esc = o Sol ainda existe e o tamanho dele, cla = clarão de explosão no céu, terra = false quando ela já não existe
   const luz = { k: 1, vis: true, esc: 1, cla: 0, terra: true };
@@ -92,8 +92,10 @@ gl_FragColor=vec4(c,uA*(1.-smoothstep(-.03,-.3,x)));}` }));
     hora += dt * 6.283 / 1500 * fDia; qDia.setFromAxisAngle(EIXO, hora);
     if (climaF !== null) { climaT = climaA = climaF; proxClima = 30; } // clima forçado pelo teste do aparelho
     proxClima -= dt;
-    if (proxClima <= 0) { climaT = climaT > 0 ? 0 : .4 + Math.random() * .6; proxClima = 40 + Math.random() * 60; }
-    climaA += (climaT - climaA) * Math.min(1, .4 * dt);
+    // a chuva é uma tempestade num LUGAR (raio ~1000 u), de vez em quando: dá para voar para fora dela; no deserto não chove
+    vT.copy(cam.position).sub(CEN); if (proxClima <= 0) { if (climaT > 0 || fDia < .5) { climaT = 0; proxClima = 120 + Math.random() * 130; } else { chuvaEm.copy(vT).normalize(); const seco = Planetas.campoTerra(chuvaEm.x, chuvaEm.y, chuvaEm.z).u > .58; climaT = seco ? 0 : .4 + Math.random() * .6; proxClima = seco ? 40 : 30 + Math.random() * 25; } }
+    const alvoT = climaF !== null ? climaF : climaT > 0 ? climaT * (1 - Utils.suave(700, 1200, vT.normalize().distanceTo(chuvaEm) * Config.terraR)) : 0;
+    climaA += (alvoT - climaA) * Math.min(1, .4 * dt);
     const sa = Math.sin(hora), cp = cam.position, sd = sdT.copy(S0).applyQuaternion(qDia);
     solPrev.copy(solPos); solPos.copy(CEN).addScaledVector(sd, DSOL); if (dt > 0) solV.copy(solPos).sub(solPrev).multiplyScalar(1 / dt); solMesh.position.copy(solPos); if (solCoroa) { solCoroa.position.copy(solPos); if (!Cena.ultra) solCoroa.visible = cam.position.distanceTo(solPos) < RSOL * 45; } // fora do ultra: de longe o Sol é um pontinho, a coroa nem é desenhada
     const sdc = sdcT.copy(solPos).sub(cp).normalize(), dSol = cp.distanceTo(solPos); // direção do Sol vista de onde você está
