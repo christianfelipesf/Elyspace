@@ -42,7 +42,7 @@ float farol(vec3 w){vec3 p=w-uNave;return exp(-dot(p,p)*.0011);}`; // w: posiç�
     const teto = new THREE.Mesh(new THREE.RingGeometry(0, 1, 40, 7), sm({ side: THREE.DoubleSide, vertexShader: 'uniform vec3 uCam;varying vec3 vW;varying vec2 vQ;uniform float uCurva;void main(){vQ=position.xy;vec3 q=vec3(position.xy,-dot(position.xy,position.xy)*uCurva);vec4 m=modelViewMatrix*vec4(q,1.);vW=(vec4(m.xyz,0.)*viewMatrix).xyz;gl_Position=projectionMatrix*m;}',
       fragmentShader: P + VEU + `uniform vec2 uDes;varying vec3 vW;varying vec2 vQ;void main(){vec3 r=normalize(vW);float e=dot(r,uUp);vec2 p=vQ*TETO+uDes;
 float o=vn2(p*.16+uT*.35)+vn2(p*.37-uT*.5)*.55;float jan=smoothstep(.52,.86,e+(o-.75)*.22);vec3 c=mix(uAgua*.42,vec3(.62,.9,1.)*(.35+.95*uDia),jan)*(.1+.9*uDia);
-c+=vec3(.8,.97,1.)*pow(o*.62,6.)*(.5+jan)*uDia*1.4;c+=vec3(1.,.96,.85)*pow(max(dot(r,uSol)+(o-.77)*.05,0.),90.)*3.*uDia;gl_FragColor=vec4(veu(c,vW),1.);}`.replace('TETO', '520.') }));
+c+=vec3(.8,.97,1.)*pow(o*.62,6.)*(.5+jan)*uDia*1.4;c+=vec3(1.,.96,.85)*pow(max(dot(r,uSol)+(o-.77)*.05,0.),90.)*3.*uDia;gl_FragColor=vec4(veu(c,vW),1.);}`.replace('TETO', '760.') }));
     teto.material.uniforms = Object.assign({ uDes: { value: new THREE.Vector2() }, uCurva: { value: 0 } }, MAR);
     // leito
     const G = new THREE.BufferGeometry(), idx = []; for (let j = 0; j < N - 1; j++) for (let i = 0; i < N - 1; i++) { const k = j * N + i; idx.push(k, k + 1, k + N, k + 1, k + N + 1, k + N); }
@@ -72,7 +72,7 @@ vec3 p=q+vec3(sin(t*.7+aQ.z*6.)*(4.+aQ.x*9.),(aQ.z-.5)*9.+sin(t)*1.5,(aQ.y-.5)*2
     const gn = new THREE.BufferGeometry(), nn = lite ? 160 : 420, pn = new Float32Array(nn * 3); for (let i = 0; i < pn.length; i++) pn[i] = Math.random() * 90; gn.setAttribute('position', new THREE.BufferAttribute(pn, 3));
     const uAnda = { value: V() }, neve = new THREE.Points(gn, sm({ transparent: true, depthWrite: false, vertexShader: 'uniform vec3 uAnda;uniform float uT;varying float vA;void main(){vec3 w=mod(position-uAnda+vec3(sin(uT*.3+position.y),cos(uT*.2+position.x),0.),90.)-45.;vec4 m=vec4(mat3(viewMatrix)*w,1.);gl_Position=projectionMatrix*m;float l=length(w);vA=smoothstep(45.,20.,l)*smoothstep(1.5,5.,l);gl_PointSize=clamp(90./l,1.,5.);}', fragmentShader: P + VEU + 'varying float vA;void main(){float r=length(gl_PointCoord-.5)*2.;if(r>1.)discard;gl_FragColor=vec4(uAgua*1.6+.25,(1.-r)*vA*.5*(.25+.75*uDia));}' }));
     neve.material.uniforms = Object.assign({ uAnda }, MAR); neve.material.blending = THREE.CustomBlending; neve.material.blendSrc = THREE.SrcAlphaFactor; neve.material.blendDst = THREE.OneMinusSrcAlphaFactor; neve.material.blendSrcAlpha = THREE.ZeroFactor; neve.material.blendDstAlpha = THREE.OneFactor;
-    for (const o of [domo, teto, chao, neve]) o.frustumCulled = false; domo.renderOrder = -9; teto.scale.setScalar(520); g.add(domo, teto, chao, neve);
+    for (const o of [domo, teto, chao, neve]) o.frustumCulled = false; domo.renderOrder = -9; teto.scale.setScalar(760); g.add(domo, teto, chao, neve);
     mar = { g, domo, teto, chao, G, plantas, cardumes, neve, uAnda, anc: V(), ancN: V(), pronto: false, obra: null, corpo: null };
   }
   // ---------- leito refeito aos poucos em torno de um novo ponto
@@ -106,7 +106,7 @@ vec3 p=q+vec3(sin(t*.7+aQ.z*6.)*(4.+aQ.x*9.),(aQ.z-.5)*9.+sin(t)*1.5,(aQ.y-.5)*2
     if (!mar.obra && (longe || !mar.pronto)) comecarObra(c, up); obrar(mar.pronto ? (lite ? 130 : 420) : 1e5); // a primeira vez é de uma vez, escondida pela espuma da entrada
     MAR.uUp.value.copy(up); MAR.uT.value = t; MAR.uProf.value = c.R - r; MAR.uSol.value.copy(solP).sub(cam.position).normalize(); MAR.uDia.value = clamp(MAR.uSol.value.dot(up) * 2.2 + .35, .04, 1) * Espaco.luz.k; MAR.uNave.value.copy(nave).sub(cam.position);
     { const r = relDe(c); if (r) { const p = r.S.marT ? r.S.pal[15] : r.S.pal[11]; MAR.uAgua.value.setRGB(p[0], p[1], p[2]); } else MAR.uAgua.value.set(COR[c.nome] || COR.Terra); } MAR.uGelo.value = gelado(c) ? 1 : 0; if (lava(c)) { MAR.uDia.value = .8; MAR.uProf.value *= .3; } // a lava tem luz própria // a cor da água de cada mundo
-    mar.domo.position.copy(cam.position); mar.teto.position.copy(c.mesh.position).addScaledVector(up, c.R); mar.teto.quaternion.setFromUnitVectors(ZZ, up); mar.teto.material.uniforms.uCurva.value = 260 / c.R; // a tona acompanha a curva do mundo
+    mar.domo.position.copy(cam.position); mar.teto.position.copy(c.mesh.position).addScaledVector(up, c.R); mar.teto.quaternion.setFromUnitVectors(ZZ, up); mar.teto.material.uniforms.uCurva.value = 380 / c.R; // a tona acompanha a curva do mundo
     { const u = mar.teto.material.uniforms.uDes.value, e = V(1, 0, 0).applyQuaternion(mar.teto.quaternion), f = V(0, 1, 0).applyQuaternion(mar.teto.quaternion); mar.desl = mar.desl || V(); if (mar.antA) { b.copy(a).sub(mar.antA); u.x = (u.x + b.dot(e)) % 5000; u.y = (u.y + b.dot(f)) % 5000; } (mar.antA || (mar.antA = V())).copy(a); }
     b.copy(mar.ancN).multiplyScalar(c.R).add(c.mesh.position); mar.chao.position.copy(b); for (const p of mar.plantas) p.position.copy(b);
     mar.uAnda.value.set(((a.x % 90) + 90) % 90, ((a.y % 90) + 90) % 90, ((a.z % 90) + 90) % 90);
