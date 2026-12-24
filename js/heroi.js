@@ -368,7 +368,7 @@ roughnessFactor=mix(roughnessFactor,.96,sj);metalnessFactor*=1.-sj;
         m.carda.rotation.x += (Utils.clamp(-pit * .1 + (jogo ? Adapta.forma.bicoX : 0), -.24, .24) - m.carda.rotation.x) * Math.min(1, 8 * dt);
         m.carda.rotation.y += (Utils.clamp(yaw * .1 + (jogo ? Adapta.forma.bicoY : 0), -.24, .24) - m.carda.rotation.y) * Math.min(1, 8 * dt);
         // no VÁCUO o jato se abre (sem ar em volta para apertá-lo), fica mais curto e azul-violeta, sem fogo laranja
-        const lx = 1 + .7 * vs + .55 * mr, lz = (1 - .3 * vs) * (1 - .42 * mr) * (1 + Gestos.dif * (i ? -1 : 1)); // na curva, o motor de fora empurra mais
+        const lx = 1 + .7 * vs + .55 * mr, lz = (jogo ? Adapta.forma.forca : 1) * (1 - .3 * vs) * (1 - .42 * mr) * (1 + Gestos.dif * (i ? -1 : 1)); // na curva, o motor de fora empurra mais
         m.nuc.scale.set(.1 * lx, .1 * lx, (.35 + 1.5 * emp) * jj * lz); m.fora.scale.set(.17 * lx, .17 * lx, (.7 + 2.4 * emp) * jj * lz); m.halo.scale.set(.27 * lx * 1.2, .27 * lx * 1.2, (.9 + 3.2 * emp) * jj * lz);
         for (const [mm, k] of [[m.nuc, 0], [m.fora, 1], [m.halo, 2]]) { mm.material.uniforms.uC1.value.copy(COR_AR[k][0]).lerp(COR_VAC[k][0], vs).lerp(CM[k][0], mr); mm.material.uniforms.uC2.value.copy(COR_AR[k][1]).lerp(COR_VAC[k][1], vs).lerp(CM[k][1], mr); }
         m.brilho.material.color.copy(BR_AR).lerp(BR_VAC, vs).lerp(BR_MAR, st && st.lava ? 0 : mr);
@@ -384,12 +384,12 @@ roughnessFactor=mix(roughnessFactor,.96,sj);metalnessFactor*=1.-sj;
       // navegação: fixas · estroboscópio: dois clarões de 60 ms a cada 1,2 s · farol: um pulso vermelho por segundo
       const ct = t % 1.2, flash = jt.pisca > 0 ? t % .3 < .11 : !jt.dorme && (ct < .06 || (ct > .16 && ct < .22)), bt = t % (jt.dorme ? 2.6 : Gestos.pressa ? .5 : 1), // parada há um tempo: o estroboscópio apaga e o farol pulsa devagar
         bk = bt < .12 ? 1 : Math.max(0, 1 - (bt - .12) * 6);
-      const some = jogo && Adapta.forma.apaga > .5; // escondida: a nave apaga as próprias luzes
+      const noite = jogo ? 1 + .9 * Adapta.forma.noite : 1, some = jogo && Adapta.forma.apaga > .5; // escondida: a nave apaga as próprias luzes
       for (const l of luzes) {
         if (some) { l.m.visible = false; if (l.h) l.h.visible = false; continue; } if (l.tipo !== 'strobe') { l.m.visible = true; if (l.h) l.h.visible = true; }
-        if (l.tipo === 'strobe') { l.m.visible = flash; l.h.visible = flash; l.h.scale.setScalar(.9); }
-        else if (l.tipo === 'beacon') { l.h.material.opacity = bk; l.h.scale.setScalar(.22 + .3 * bk); l.m.material.color.setRGB(.35 + .65 * bk, .07 + .12 * bk, .05); }
-        else if (l.h) { l.s0 = l.s0 || l.h.scale.x; l.h.scale.setScalar(l.s0 * Gestos.luz); }
+        if (l.tipo === 'strobe') { l.m.visible = flash; l.h.visible = flash; l.h.scale.setScalar(.9 * noite); }
+        else if (l.tipo === 'beacon') { l.h.material.opacity = bk; l.h.scale.setScalar((.22 + .3 * bk) * noite); l.m.material.color.setRGB(.35 + .65 * bk, .07 + .12 * bk, .05); }
+        else if (l.h) { l.s0 = l.s0 || l.h.scale.x; l.h.scale.setScalar(l.s0 * Gestos.luz * noite); }
       }
       chave.intensity += ((jogo ? Cena.ultra ? .75 * vs : 0 : 2.3) - chave.intensity) * .06; rim.intensity += ((jogo ? .9 : 1.9) - rim.intensity) * .06; // no jogo só o Sol real ilumina; o contraluz ciano segue de leve, e no ultra uma luz fraca no vácuo não deixa a nave sumir contra o preto
       chave.position.set(-9, 11, -7).applyQuaternion(q).add(eu.position); chave.target.position.copy(eu.position);
