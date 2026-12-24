@@ -254,7 +254,7 @@ gl_FragColor=vec4(vC*d*pow(1.-min(vA,1.),1.7)*nz*.34*smoothstep(2.,30.,length(vW
         if (Math.abs(pa) < Math.abs(pb) || Math.abs(pa) < Math.abs(pc)) continue; // o ponto pertence a outra face
         const p = [0, 0, 0]; p[ia] = pa; p[ib] = pb; p[ic] = pc;
         const dx = p[0] - cx, dy = p[1] - cy, dz = p[2] - cz; if (dx * dx + dy * dy + dz * dz > RAIO * RAIO) continue; const pertoD = dx * dx + dy * dy + dz * dz < DET * DET;
-        const nx = p[0] / R, ny = p[1] / R, nz = p[2] / R, cp = M.campo(nx, ny, nz); if (cp.pista > .5) continue; // aeroporto: campo aberto
+        const nx = p[0] / R, ny = p[1] / R, nz = p[2] / R, cp = M.campo(nx, ny, nz); if (cp.pista > .5 || M.terra && Ambiente.clareira(nx, ny, nz)) continue; // aeroporto e cenas de ambiente.js: campo aberto
         if (U && cp.cid > .12) { const bi = i >> 1, bj = j >> 1, kq = s0 + ',' + bi + ',' + bj; if (!feitos.has(kq)) { feitos.add(kq); quarteirao(ia, ib, ic, sg, bi, bj, s0); } if (cp.cid > .16) continue; }
         if (!M.terra) { planta(i, j, s0, nx, ny, nz, cp, pertoD); continue; }
         if (U && s0 >= 0) { const hr = hsh(i, j, s0, 77); // sozinhos na paisagem: farol na beira do mar, torre de TV nos morros

@@ -204,6 +204,19 @@ Fica em `js/miudezas.js`; os itens da cabine, em `js/cabine.js`.
 33. Ano-Novo: fogos.
 34. Fogos também quando você para na Terra depois de bater o recorde.
 
+## Ambiente (o jogo não conta)
+
+Fica em `js/ambiente.js`.
+
+**Cenas que contam uma história, sem texto.** São fixas (voltar ao mesmo lugar mostra a mesma cena), raras e não têm colisão.
+- Na Terra, siga o cachecol vermelho: avião caído com S.O.S. de pedra, acampamento com duas canecas, bote na praia, boneco de neve, balsa no mar. A última cena é uma casa com a luz acesa em Plutão.
+- Também na Terra: cabana, piquenique com pipa, espantalho, telescópio, moinho, homenagem com velas, desenho no capim, varal, castelo de areia, ossada de baleia, iglu, poço, foguete antigo, fóssil e boia de sino.
+- Nos outros mundos, o que sobrou das equipes que vieram antes: base, trilha de caixas, perfuratriz, pedras empilhadas, antena, monólitos, duas cadeiras viradas para o Sol e cápsula de fuga.
+
+**O ar.** Pólen de dia, neve que brilha, poeira na cor do mundo; névoa baixa ao amanhecer, ao anoitecer e depois da chuva; balões de dia e lanternas de papel à noite; sons ao longe (trem, navio, cidade, vento, gelo).
+
+**Reações.** O vento move panos, moinho, varal e pipa. Um rasante apaga as velas, atiça a fogueira e acende as luzes da cabana. O telescópio segue a nave, a antena aponta para a Terra e alguém solda no hangar de madrugada.
+
 ## Radar do espaço e mira assistida
 No espaço tudo é longe e pequeno, então o HUD marca **todos os lugares exploráveis**: Sol ☀, Mercúrio, Vênus, Terra, Lua ☾, Marte, Júpiter, Saturno, Urano, Netuno, os planetas anões Ceres, Plutão e Éris ◌, o cinturão de asteroides e o de Kuiper ⁂, a estação espacial ✚ e os cometas de gelo ☄ (estes dois só perto da Terra).
 - Cada marcador mostra **ícone, nome e distância** (em km). Fora da tela vira uma **seta na borda** apontando para onde virar (só os mais próximos, para não poluir).
