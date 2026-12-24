@@ -4,12 +4,12 @@
    modo 'voo'      → quem manda é a física normal (game.js); trem recolhido
         'descendo' → Ctrl/G: nivela, freia, procura um lugar livre, baixa o trem certo e toca o chão sozinha
         'solo'     → rodas ou flutuadores: acelera, vira, freia, acompanha o relevo ou as ondas; parada = câmera 360
-        'subindo'  → saiu do chão: sobe em rampa e recolhe o trem; depois devolve para 'voo'
+        'subindo'  → saiu do chão: sobe em rampa e recolhe o trem; depois devolve para 'voo'. Da plataforma, que é curta, sobe na vertical e só depois ganha velocidade
    Trem anfíbio: rodas em terra, flutuadores na água. O sensor olha um pouco à frente; na margem os dois ficam baixados.
    ============================================================ */
 const Pouso = (() => {
   const { scene } = Cena, V = () => new THREE.Vector3(), VDEC = 62, H_RODA = 1.68, H_BOIA = 1.22;
-  const e = { modo: 'voo', auto: false, frear: false, trem: 0, boia: 0, agua: false, giro: 0, dir: 0, comp: 0, vs: 0, tM: 0, rampa: 1, parada: false, procura: 0 };
+  const e = { modo: 'voo', auto: false, frear: false, trem: 0, boia: 0, agua: false, giro: 0, dir: 0, comp: 0, vs: 0, tM: 0, rampa: 1, parada: false, procura: 0, vert: false, vv: 0 };
   const d = V(), f = V(), n = V(), nA = V(), a = V(), b = V(), c = V(), u = V(), lado = V(), m = new THREE.Matrix4(), qd = new THREE.Quaternion(), Z0 = V();
   let compV = 0, nOk = false, obst = 0, obstT = 0, tempo = 0, aviso = 0;
   const ehAgua = (P, p) => Missoes.naBase(P, p) ? false : P.nome === 'Terra' ? Planetas.agua(p.x, p.y, p.z) : P.mesh.userData && P.mesh.userData.rel ? Planetas.aguaDe(P.mesh.userData.rel, p.x, p.y, p.z) : P.tipo === 'gas' && P.nome !== 'Vênus' || Fundo.gelado(P); // nos gigantes gasosos ela boia nas nuvens
@@ -27,7 +27,7 @@ const Pouso = (() => {
   const mostrar = t => Boosts.mostrar(t), centro = S => S.P.mesh.position;
   const nivela = (S, cima, inc, k) => { a.copy(f).multiplyScalar(Math.cos(inc)).addScaledVector(cima, Math.sin(inc)); m.lookAt(Z0, a, cima); qd.setFromRotationMatrix(m); S.q.slerp(qd, k); S.nose.set(0, 0, -1).applyQuaternion(S.q); };
   const deslocado = (S, fr, la, out) => out.copy(S.pos).addScaledVector(f, fr).addScaledVector(lado, la).sub(centro(S)).normalize();
-  function mudar(mo) { e.modo = mo; e.tM = 0; e.parada = false; }
+  function mudar(mo) { e.modo = mo; e.tM = 0; e.parada = false; e.vert = false; e.vv = 0; }
   function trens(S, dt) { // o que deve estar baixado agora
     const agora = e.agua, ali = ehAgua(S.P, deslocado(S, 6 + S.speed * .7, 0, c)), chao = e.modo === 'solo' || (e.modo === 'descendo' && S.altS < 130) || (e.modo === 'subindo' && S.altS < 6);
     const r = chao && !(agora && ali) ? 1 : 0, w = chao && (agora || ali) ? 1 : 0, antes = e.boia + e.trem;
@@ -38,6 +38,7 @@ const Pouso = (() => {
   function solo(S) {
     const { dt, P } = S, cen = centro(S); if (!nOk) { n.copy(u); nOk = true; }
     const gas = S.boost || e.auto;
+    if (gas && Missoes.naBase(P, u)) { mudar('subindo'); e.vert = true; e.vs = 0; AudioFX.sobePouso && AudioFX.sobePouso(); S.vibra(30); mostrar('decolagem vertical'); return; } // sem pista para correr
     if (gas) { e.frear = false; if (S.speed < 78) S.speed += (e.agua ? 9.5 : P.nome === 'Terra' && Planetas.pavimento(u.x, u.y, u.z) ? 11.5 : 9.8) * dt; } else S.speed = Math.max(0, S.speed - (S.freio || e.frear ? (e.agua ? 13 : P.tipo === 'gelo' ? 9 * Adapta.ganho('frio', .8) : 20) : /* no asfalto corre mais; no gelo escorrega */ e.agua ? 2.5 + S.speed * .12 : 3.5) * dt);
     if (S.speed < .12 && !gas) { S.speed = 0; e.frear = false; }
     // rumo: para onde o nariz aponta, no plano do chão
@@ -75,6 +76,13 @@ const Pouso = (() => {
   }
   function subir(S) {
     const { dt, P } = S, cen = centro(S); f.copy(S.nose).addScaledVector(u, -S.nose.dot(u)).normalize(); lado.crossVectors(f, u);
+    if (e.vert) { // sobe reto até passar das construções; daí inclina e acelera
+      const k = Utils.suave(24, 60, S.altS), alvo = 80 * k; e.vv += Utils.clamp(20 * (1 - .75 * k) - e.vv, -12 * dt, 9 * dt); S.speed += Utils.clamp(alvo - S.speed, -10 * dt, 26 * dt);
+      nivela(S, u, .02 + .24 * k, Math.min(1, 4 * dt)); S.pos.addScaledVector(u, e.vv * dt).addScaledVector(S.nose, S.speed * dt).addScaledVector(P.v, dt);
+      d.copy(S.pos).sub(cen); const r = d.length(); d.multiplyScalar(1 / r); e.agua = false; const mi = S.superf(P, d) + H_RODA; if (r < mi) S.pos.copy(cen).addScaledVector(d, mi);
+      if (S.altS < 16 && Math.random() < dt * 45) for (let i = 0; i < 2; i++) { const w = Math.random() * 6.283; b.copy(S.pos).addScaledVector(u, -S.altS - 1.2); c.copy(f).multiplyScalar(Math.cos(w)).addScaledVector(lado, Math.sin(w)); b.addScaledVector(c, 1.5); c.multiplyScalar(13 - S.altS * .5).addScaledVector(u, 1.5); solta(b, c, FUMO, 2, .6 + Math.random() * .5); } // o sopro bate no piso e se abre
+      if (S.altS > 45 && S.speed > 55 || e.tM > 12) { mudar('voo'); e.auto = false; e.rampa = 0; S.saiu(); } return;
+    }
     S.speed += Utils.clamp(80 - S.speed, -10 * dt, 14 * dt); const inc = .06 + .2 * Utils.suave(0, 1.6, e.tM);
     nivela(S, u, inc, Math.min(1, 5 * dt)); S.pos.addScaledVector(S.nose, S.speed * dt).addScaledVector(P.v, dt);
     d.copy(S.pos).sub(cen); const r = d.length(); d.multiplyScalar(1 / r); e.agua = ehAgua(P, d); const mi = S.superf(P, d) + 1.2; if (r < mi) S.pos.copy(cen).addScaledVector(d, mi);
