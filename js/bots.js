@@ -39,7 +39,7 @@ const Bots = (() => {
   // chance REAL de acertar um anel naquele mundo (depende da habilidade, da dificuldade e das mecânicas)
   function pReal(hab, c) {
     const pf = Aneis.perfilDe(c), base = 1.15 * hab - .22 * pf.t;
-    const pen = (pf.pisca ? .05 : 0) + (pf.orbita ? .07 : 0) + (pf.gira ? .12 : 0) + (pf.vento ? .08 : 0) + (pf.vida ? .08 : 0) + (pf.mov ? .04 : 0) + (pf.pulso ? .05 : 0);
+    const pen = (pf.pisca ? .05 : 0) + (pf.incl ? .06 : 0) + (pf.vento ? .08 : 0) + (pf.vida ? .08 : 0) + (pf.varia ? .04 : 0);
     return Utils.clamp(base * (1 - pen * (1.25 - hab)), .03, .97);
   }
   // o que o bot ACHA que vai conseguir: palpite inicial enviesado, corrigido pela experiência
@@ -191,16 +191,16 @@ const Bots = (() => {
         b.pos.copy(c.mesh.position).addScaledVector(b.rel, b.r);
         b.nose.crossVectors(b.axis, b.rel).normalize(); up = b.rel;
         b.penal = Math.max(0, b.penal - dt); b.erroT = Math.max(0, b.erroT - dt); b.tRest -= dt; b.tAcao -= dt;
-        // anel virtual à frente na órbita: mesma cor e mesma mecânica do mundo (pisca, pulsa, gira)
+        // anel virtual à frente na órbita: mesma cor e mesma mecânica do mundo (pisca, inclinado)
         const perto = !b.curioso && b.pos.distanceTo(pp) < 4000; b.anel.visible = perto;
         if (perto) {
           tmp2.copy(b.rel).applyAxisAngle(b.axis, b.vel * Math.max(0, b.tRest) / b.r);
           b.anel.position.copy(c.mesh.position).addScaledVector(tmp2, b.r);
-          const aberto = !pf.pisca || ((((t * .0004 + b.ph) % 1) + 1) % 1 < .55);
+          const aberto = !pf.pisca || ((((t * .0004 + b.ph) % 1) + 1) % 1 < pf.pisca);
           b.anel.material = b.erroT > 0 ? matErro : (aberto ? b.anelMat : b.anelFech);
-          b.anel.scale.setScalar(pf.esc * (pf.pulso ? .6 + .4 * (.5 + .5 * Math.sin(t * .0012 + b.ph)) : 1));
+          b.anel.scale.setScalar(pf.esc);
           tmp.crossVectors(b.axis, tmp2).normalize();
-          if (pf.gira) tmp.applyAxisAngle(tmp2, Math.sin(t * .0008 + b.ph) * 1.1);
+          if (pf.incl) tmp.applyAxisAngle(tmp2, pf.incl);
           b.anel.lookAt(tmp3.copy(tmp).add(b.anel.position));
         }
         if (b.tRest <= 0) {
