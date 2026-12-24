@@ -19,6 +19,7 @@ const Idioma = (() => {
   const doAparelho = () => { for (const l of navigator.languages || [navigator.language || 'pt']) { const c = String(l).slice(0, 2).toLowerCase(); if (TODOS.includes(c)) return c; } return 'en'; };
   const url = new URLSearchParams(location.search).get('lang'), lang = TODOS.includes(url) ? url : TODOS.includes(ler()) ? ler() : doAparelho();
   const TABELA = `
+Pilotagem mais fina: o ar, o chão, os rivais e o jeito de fazer curva agora contam. Descubra voando|Finer flying: air, ground, rivals and how you turn now matter. Find out by flying|Pilotaje más fino: el aire, el suelo, los rivales y tu forma de girar ahora cuentan. Descúbrelo volando
 Terra|Earth|Tierra
 terra|earth|tierra
 Lua|Moon|Luna

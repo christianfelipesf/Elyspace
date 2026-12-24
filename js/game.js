@@ -594,7 +594,7 @@ const Jogo = (() => {
     for (const o of Profundo.objetos) if (o.tipo === 'mundoBN') { const d = cam.position.distanceTo(o.pos); if (d < o.R + 260 && !cfg.fp) { dC.copy(cam.position).sub(o.pos).multiplyScalar(1 / (d || 1)); const m = superf(o, dC) + 20; if (d < m) cam.position.copy(o.pos).addScaledVector(dC, m); } }
     Feedback.aplicar(dt, cam, cfg.fp); // tremida de câmera + vinheta de alerta
   }
-  let calorAr = 0; const reSt = {};
+  let calorAr = 0; const reSt = {}, mnS = { pos, nose, radial, terra, bots: Bots.bots };
   let mvR = { mul: 1 }; const mvS = { pos, prev, nose, q, bonus, vibra: ms => vibra(ms), tremer: k => Feedback.impacto(Math.min(1, k)), flash: k => { elFlash.style.opacity = k; } }; // cemitério de naves, casulo, baleias, encontros na dobra: maravilhas.js
   function bonus(txt, n) {
     count += n; if (count > best) { best = count; Detalhes.recorde(); $('rec').textContent = best; try { localStorage.setItem('elytraBest', best); } catch (_) {} }
@@ -603,7 +603,7 @@ const Jogo = (() => {
   function aoAtravessar(r, frac) {
     const nivel0 = Math.floor(count / 10), tr = r.tier, pts = Math.round(Aneis.PTS[tr] * Boosts.usarX2() * Fenomenos.fx.aneis), antes = count, perfeito = frac < .12; // centro de verdade: raro
     combo = comboT > 0 ? combo + 1 : 1; comboT = 5; if (autoPilot) autoPegos++;
-    timer = Math.min(40, timer + Math.max(2.5, 6 - nivel0 * .35) * (1 + .3 * tr) + (perfeito ? 1.5 : 0)); // anel difícil dá mais tempo; no centro, mais ainda
+    timer = Math.min(40, timer + Math.max(2.5, 6 - nivel0 * .35) * (1 + .3 * tr) + (perfeito ? 1.5 : 0) + Manhas.salva(timer) + Manhas.acertou(perfeito, frac)); // anel difícil dá mais tempo; no centro, mais ainda
     count += pts + (combo % 5 === 0 ? 1 : 0) + (perfeito ? 1 : 0);
     vibra(perfeito ? 35 : 18); Feedback.acerto(Aneis.CSS[r.ci], pts + (perfeito ? 1 : 0), perfeito, combo);
     if (perfeito) Boosts.mostrar('PERFEITO · +' + (pts + 1)); else if (combo % 10 === 0) Boosts.mostrar('combo ×' + combo); // banner só no raro
@@ -622,7 +622,7 @@ const Jogo = (() => {
   // Um anel novo nasce à frente na sua linha de voo; ao passar por ele a cadeia é gerada de novo. Nunca é preciso voltar.
   function errou(txt, custo, r) {
     if (custo) timer -= custo;
-    combo = 0; comboT = 0; atrasT = 0; Boosts.mostrar(txt); AudioFX.bate(); vibra(custo ? [40, 30, 40] : 25);
+    combo = Manhas.errou(combo, !custo); comboT = combo ? 6 : 0; atrasT = 0; Boosts.mostrar(txt); AudioFX.bate(); vibra(custo ? [40, 30, 40] : 25);
     Feedback.erro(custo);
     if (r) Faiscas.estouro(r.p, 14, .0, 14);
     Aneis.recuperar(pos, nose, vel, speed);
@@ -630,7 +630,7 @@ const Jogo = (() => {
   let fimP = null; // o recomeço espera o começo do próximo quadro: no meio dele a nave ia para a Terra ainda presa ao chão do mundo anterior, e era jogada longe
   function fim(msg) {
     AudioFX.falha(); Feedback.impacto(1); Boosts.mostrar((msg || 'tempo esgotado') + ' · ' + count + ' anéis');
-    count = 0; $('n').textContent = 0; timer = 30; combo = 0; Aneis.nivel = 0; Aneis.fac = 1;
+    Manhas.zerar(); count = 0; $('n').textContent = 0; timer = 30; combo = 0; Aneis.nivel = 0; Aneis.fac = 1;
     if (!msg && Pprev && Pprev.sol) { Aneis.reiniciar(pos, vel); return; } // no Sol o tempo voa e a viagem é longa: perde os pontos, mas continua lá
     respawn();
   }
@@ -1295,7 +1295,7 @@ const Jogo = (() => {
       if (started && !hiper && vac > .9 && !Intro.ativa()) { microT -= dt; if (microT <= 0) { microT = 80 + Math.random() * 140; AudioFX.micro(); vibra(18); Boosts.mostrar('micrometeoroide no casco'); } }
     }
     espDia = esp.dia;
-    boostSeg = (boost && livre && !hiper && !(curvaOn && curvaAng > .2) && (!autoPilot || autoTravel)) ? boostSeg + dt : 0; // a dobra só carrega depois que a curva alinha
+    boostSeg = (boost && livre && !hiper && !(curvaOn && curvaAng > .2) && (!autoPilot || autoTravel)) ? Manhas.carga(boostSeg, dt) : Manhas.larga(boostSeg); // a dobra só carrega depois que a curva alinha
     if (!hiper && boost && livre && boostSeg >= Config.warpCarga && Bolha.pronta) { /* só fecha a bolha com os 4 emissores no lugar */ hiper = true; speed = Math.max(speed, 400); AudioFX.warpIn(); vibra([70, 50, 160]); elFlash.style.opacity = .6; Boosts.mostrar('bolha de dobra formada'); }
     const cancelarDobra = autoCancelWarp || !!freio;
     Profundo.atualizar(dt, t, pos, 1 - esp.dia);
@@ -1327,8 +1327,9 @@ const Jogo = (() => {
     }
     travado = hiper; pousado = false;
     alinharTiro(dt); mirarAssistido(dt, P, alt, livre);
+    if (dt > 0) { Manhas.tick(dt, Pouso.noChao || !!cena || hiper || !started, hiper); if (started) Manhas.aceno(dt, ctlYaw, pos, Bots.bots); if (Pouso.parada && !autoPilot && started) timer = Manhas.descanso(timer, dt); }
     if (started && !hiper && !cena && !Pouso.noChao && !(livre && !boost)) { // relógio (parado no chão): cada anel dá tempo; sem tempo, recomeça (no espaço sem o propulsor ele para)
-      if (!Debug.testando && !Fundo.em && !Orbita.on && !Orbita.atracando) timer -= dt * (1 + sunHeat * 1.6 * (1 - protK)) * Fenomenos.fx.dil * Profundo.tempoK(pos); impT -= dt; comboT = Math.max(0, comboT - dt * Fenomenos.fx.dil); if (!comboT) combo = 0;
+      if (!Debug.testando && !Fundo.em && !Orbita.on && !Orbita.atracando) timer -= dt * Manhas.taxa(timer) * (1 + sunHeat * 1.6 * (1 - protK)) * Fenomenos.fx.dil * Profundo.tempoK(pos); impT -= dt; comboT = Math.max(0, comboT - dt * Manhas.ritmo(Aneis.lista[0], pos, nose) * Fenomenos.fx.dil); if (!comboT) combo = 0;
       if (timer < 8 && timer > 0) { tickT -= dt; if (tickT <= 0) { tickT = timer < 4 ? .4 : .8; AudioFX.tick(); Feedback.tique(timer < 4); } }
       if (timer <= 0) fimP = fimP || '-';
     }
@@ -1381,6 +1382,10 @@ const Jogo = (() => {
       speed += (40 - speed) * (.12 + 1.1 * Math.min(1, rho)) * Fenomenos.fx.arrasto * (boost ? .25 : 1) * dt;
       if (boost) speed += (45 + 60 * (1 - Math.min(1, rho))) * (Boosts.tem('nitro') ? 1.5 : 1) * dt;
       else if (livre && speed > 60) speed += (60 - speed) * Math.min(1, 1.6 * dt); // no espaço, sem o propulsor a nave volta logo à velocidade normal
+      if (!Fundo.em && started && !Orbita.on && !Orbita.atracando && !Intro.ativa() && !P.sol) { // manhas de pilotagem: manhas.js
+        const m = mnS; m.dt = dt; m.P = P; m.h = pd - superf(P, radial); m.alt = alt; m.speed = speed; m.boost = boost; m.livre = livre; m.rho = rho; m.grav = grav; m.w = Math.hypot(ctlYaw, ctlPitch); m.auto = autoPilot; m.sol = tmp3.copy(Espaco.solPos).sub(pos).normalize();
+        speed += Manhas.voo(m); if (Manhas.res.tempo) { timer = Math.min(40, timer + Manhas.res.tempo); vibra(20); }
+      }
       const vmax = rho > .05 ? Config.velMax : Config.velMaxEspaco;
       speed = Utils.clamp(speed, Config.velMin, boost ? vmax : Math.max(100, speed));
       if (Fundo.em) { const vm = Fundo.tunel ? boost ? 105 : 62 : boost ? 76 : 44; if (speed > vm) speed += (vm - speed) * Math.min(1, 2.2 * dt); } // a água freia
@@ -1410,7 +1415,7 @@ const Jogo = (() => {
         const rs = superf(c, dirC) + 5;
         if (dd < rs) {
           pos.copy(c.mesh.position).addScaledVector(dirC, rs); pousado = true;
-          if (speed > 45) { Faiscas.estouro(pos, 40, .08, 14); speed = 45; if (impT <= 0) { impT = .6; timer -= 3; AudioFX.bate(); Feedback.impacto(.8); } }
+          if (speed > 45) { Faiscas.estouro(pos, 40, .08, 14); speed = 45; if (impT <= 0) { impT = .6; timer -= 3 * Manhas.batida(-nose.dot(dirC)); AudioFX.bate(); Feedback.impacto(.8); } }
           else if (!boost) speed += (13 - speed) * Math.min(1, 2 * dt); // táxi no chão
           if (nose.dot(dirC) < .05) giro(Xa, 1.5 * dt); // o nariz sobe sozinho: não cava o chão
         }
@@ -1456,7 +1461,7 @@ const Jogo = (() => {
     }
     vel.copy(nose).multiplyScalar(speed);
     // fogo: mergulho rápido no ar denso; a chegada do espaço (reentrada.js) soma por cima
-    calor = hiper ? 0 : Utils.clamp(rho * 1.8 * Utils.clamp((speed - 70) / 70, 0, 1) * (radial.dot(nose) < 0 ? 1.5 : .5), 0, 1);
+    calor = hiper ? 0 : Utils.clamp(rho * 1.8 * Utils.clamp((speed - 70) / 70, 0, 1) * (radial.dot(nose) < 0 ? 1.5 : .5) * (1 - .35 * Math.min(1, Clima.nivel().chuva)), 0, 1); // a chuva esfria o casco
     if (calor > .45 && speed > 45) speed = Math.max(45, speed - calor * 30 * dt);
     calorAr = calor; reSt.dt = dt; reSt.P = P; reSt.alt = alt; reSt.speed = speed; reSt.desce = -radial.dot(nose); reSt.boost = boost; reSt.hiper = hiper; reSt.ativo = started && !Pouso.noChao && !Fundo.em && !Orbita.on; { const re = Reentrada.atualizar(reSt); calor = Math.max(calorAr, re); calorAr = Math.max(calorAr, re * .54); } // calorAr: o que treme e alerta; a entrada é mais bonita que perigosa
     elFogo.style.opacity = cfg.fp ? 0 : (Math.max(calor, sunHeat * .75) * (1 - .7 * protK)).toFixed(2); // em 1ª pessoa quem mostra o fogo é o vidro da cabine
@@ -1507,13 +1512,14 @@ const Jogo = (() => {
     else if (!aneis.length && !Aneis.apagando()) Aneis.recuperar(pos, nose, vel, speed);
     const r = aneis[0];
     if (r && zonaOn) {
+      Manhas.visto(r);
       if (r.rest !== null && r.rest <= 0) errou('O ANEL SE APAGOU · -2s', 2, r);
       else {
         // cruzou o plano do anel pelo SEU movimento (o mundo do anel pode estar andando)
         const dN = tmp.copy(pos).sub(r.p).dot(r.d), dP = tmp2.copy(prev).sub(r.p).add(r.dp).dot(r.d);
         if ((dP < 0) !== (dN < 0)) {
           const f = dP / (dP - dN), dist = tmp.copy(prev).sub(tmp2.copy(r.p).sub(r.dp)).lerp(tmp3.copy(pos).sub(r.p), f).length(), raio = RR * Aneis.raioFator(r, nose) * (Boosts.tem('ima') ? 1.8 : 1);
-          if (dist < raio) { if (r.aberto || autoPilot) aoAtravessar(r, dist / raio); else errou('ANEL FECHADO · -2s', 2, r); }
+          if (Manhas.passa(dist, raio)) { if (Manhas.aberto(r) || autoPilot) aoAtravessar(r, dist / raio); else errou('ANEL FECHADO · -2s', 2, r); }
           else errou('PASSOU BATIDO · anéis renovados', 0, r);
         } else { // ficou para trás sem cruzar (curva larga, meia-volta): também conta como errado, sem precisar voltar
           tmp.copy(r.p).sub(pos); const dd = tmp.length();
