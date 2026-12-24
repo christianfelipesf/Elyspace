@@ -15,7 +15,7 @@ const Sensacoes = (() => {
     'Marte': { vento: 26, ctl: 1.18, part: 'poeira', nevoa: [.85, .45, .22, .22], hazeK: 3e-4, vidro: 'poeira' },
     'Júpiter': { peso: 9, turb: 1.25, raio: 1.6, radio: 1 },
     'Saturno': { vento: 62, part: 'cristal', anel: 1 },
-    'Urano': { turb: .4, nevoa: [.45, .85, .8, .2], hazeK: 2.5e-4, gelo: .35 },
+    'Urano': { turb: .4, nevoa: [.45, .85, .8, .1], hazeK: 1.2e-4, gelo: .35 },
     'Netuno': { vento: 74, rajada: 1, part: 'cristal', turb: 1.2 },
     'Plutão': { part: 'neve', gelo: .6, frio: 1, semAr: 1 },
     'Éris': { part: 'neve', gelo: .65, frio: 1, semAr: 1 },

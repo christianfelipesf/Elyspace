@@ -6,7 +6,7 @@ const Planetas = (() => {
   // Precisão: longe da origem (Marte fica a ~2e7 u) a posição de MUNDO em float32 tem erro de 1–2 u e o planeta "treme".
   // Tudo é calculado RELATIVO À CÂMERA: uRel (centro do mundo - câmera) vem do JS em double e a projeção usa modelViewMatrix.
   const relCam = (mesh, u) => { const v = new THREE.Vector3(); mesh.onBeforeRender = (r, sc, cam) => { u.value.setFromMatrixPosition(mesh.matrixWorld).sub(v.setFromMatrixPosition(cam.matrixWorld)); }; };
-  const VS = 'attribute float aH,aC;attribute vec3 aQ;uniform vec3 uRel;varying vec3 vP,vW,vNm,vQ;varying float vH,vCid;void main(){vP=position;vH=aH;vQ=aQ;vCid=aC;vNm=normal;vW=mat3(modelMatrix)*position+uRel;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}';
+  const VS = 'attribute float aH,aC;attribute vec3 aQ;uniform vec3 uRel,uSol;varying vec3 vP,vW,vNm,vQ,vSl;varying float vH,vCid;void main(){vP=position;vH=aH;vQ=aQ;vCid=aC;vNm=normal;mat3 M=mat3(modelMatrix);vW=(M*position+uRel)*M;vSl=uSol*M;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}'; // vW e vSl (rumo do Sol) nos eixos do próprio mundo: Urano gira deitado
   const NZ = `precision highp float;
 #define OCT ${Cena.cru ? 4 : Cena.lite ? 5 : 8}
 #define CRU ${Cena.cru ? 1 : 0}
@@ -18,7 +18,7 @@ float vn(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);
 return mix(mix(mix(hs(i),hs(i+vec3(1,0,0)),f.x),mix(hs(i+vec3(0,1,0)),hs(i+vec3(1,1,0)),f.x),f.y),mix(mix(hs(i+vec3(0,0,1)),hs(i+vec3(1,0,1)),f.x),mix(hs(i+vec3(0,1,1)),hs(i+vec3(1,1,1)),f.x),f.y),f.z);}
 float fbm(vec3 p,float px){float a=.5,s=0.,f=1.;for(int i=0;i<OCT;i++){float w=clamp(6.2832*uR/(2.2*f)/px*.4-.5,0.,1.);if(w<=0.){s+=a;break;}s+=a*(w*vn(p*f+uSeed)+(1.-w)*.5);f*=2.03;a*=.5;}return s;}`;
   const fsDe = ALI => `#define ALI ${ALI}
-` + NZ + (ALI ? CORES_A : CORES_T) + (Pbr.GLSL ? '\n#define PBR 1' + Pbr.GLSL + 'uniform vec3 uPl;' : '') + `uniform float uK,uCap,uF,uVis,uT,uAtmI;uniform vec3 uA,uB,uC,uAtm,uSol,uHaze;uniform float uHazeK,uLz,uBr;uniform vec3 uXd,uXc;uniform vec4 uBa,uBb;varying vec3 vP,vW,vNm,vQ;varying float vH,vCid;
+` + NZ + (ALI ? CORES_A : CORES_T) + (Pbr.GLSL ? '\n#define PBR 1' + Pbr.GLSL + 'uniform vec3 uPl;' : '') + `uniform float uK,uCap,uF,uMg,uVis,uT,uAtmI;uniform vec3 uA,uB,uC,uAtm,uSol,uHaze;uniform float uHazeK,uLz,uBr;uniform vec3 uXd,uXc;uniform vec4 uBa,uBb;varying vec3 vP,vW,vNm,vQ,vSl;varying float vH,vCid;
 #ifdef PBR
 // placas de gelo (Voronoi 2D): x = distância até a borda da placa, y = sorteio da placa
 vec2 h22(vec2 p){vec3 q=fract(vec3(p.xyx)*vec3(.1031,.103,.0973));q+=dot(q,q.yzx+33.33);return fract((q.xx+q.yz)*q.zy);}
@@ -30,14 +30,14 @@ vec2 placas(vec2 x){vec2 n=floor(x),f=fract(x),mg=vec2(0.),mr=vec2(0.);float md=
 float lodW(float tam,float px){return clamp(tam/px*.25-.5,0.,1.);}
 void main(){
 {vec3 b=normalize(vP);if(dot(b,uBa.xyz)>uBa.w||dot(b,uBb.xyz)>uBb.w)discard;} // bocas do túnel (fundo.js)
-vec3 N=normalize(vP),V=normalize(-vW),L=normalize(uSol),Nm=N; // vW: posição relativa à câmera
+vec3 N=normalize(vP),V=normalize(-vW),L=normalize(vSl),Nm=N; // vW: posição relativa à câmera
 float brP=0.,rgP=.8;
 #ifdef PBR
 vec3 dX=dFdx(vP),dY=dFdy(vP);
 #endif
 float dist=length(vW),px=max(.03,dist*.0025),ep=max(px/uR,.0003);
 vec3 q=N*2.2,Lt=normalize(L-N*dot(L,N)+1e-4),col=vec3(.5);
-float gel=0.,mar=0.,lat=abs(N.y),sh=1.,spec=0.,em=0.,h=0.,roG=0.,lights=0.,fres=0.,acende=.5;vec3 carro=vec3(0.),bioV=vec3(0.);float noiteC=1.-smoothstep(-.12,.0,dot(N,normalize(uSol)));
+float gel=0.,mar=0.,lat=abs(N.y),sh=1.,spec=0.,em=0.,h=0.,roG=0.,lights=0.,fres=0.,acende=.5;vec3 carro=vec3(0.),bioV=vec3(0.);float noiteC=1.-smoothstep(-.12,.0,dot(N,normalize(vSl)));
 if(uK<.5){
  {Nm=normalize(vNm);h=vH;
   vec3 Pw=N*uR;float perto=CRU==1?0.:1.-smoothstep(500.,5000.,dist);
@@ -210,6 +210,12 @@ if(uK<.5){
  col=mix(uA,uB,sin(la*uF)*.5+.5);col=mix(col,mix(uA,uB,.65)*1.07,(sin(la*uF*2.7+1.3)*.5+.5)*.3);col*=.9+.2*t2;
  float sp=smoothstep(.22,.05,length(N-normalize(vec3(.8,-.3,.55))));col=mix(col,uC,sp*step(uCap,0.)*.9);
  float ov=smoothstep(.06,.0,length((N-normalize(vec3(-.5,.42,.76)))*vec3(1.,2.4,1.)));col=mix(col,uB*1.15,ov*.6*step(10.,uF)); // oval branco
+ if(uMg>0.){float pe=1.-smoothstep(1200.,5000.,dist);if(pe>0.){ // gigantes de gelo: de perto é um mar com ondas
+  vec3 Pw=N*uR;float tw=uT*.001,s0=vn(Pw*.012+vec3(tw*.12,0.,-tw*.09)),o=vn(Pw*.09+vec3(tw*.6,0.,-tw*.4));vec3 ag=mix(uA*vec3(.3,.62,.78),uA*vec3(.62,.95,1.),s0);
+  if(CRU==1){float p2=1.-smoothstep(500.,1600.,dist);ag=mix(uA*vec3(.42,.74,.84),uA*vec3(.6,.92,1.),smoothstep(.47,.5,s0*.7+o*.3));ag=mix(ag,vec3(.85,1.,1.),smoothstep(.735,.76,o)*p2);spec=.5*pe;}
+  else{float p2=1.-smoothstep(300.,1800.,dist),b=vn(Pw*.31-vec3(tw*.7,0.,tw*.5));vec3 a1=Pw*.11+vec3(tw*.5,tw*.3,-tw*.4),a2=Pw*.03+vec3(-tw*.2,tw*.15,tw*.2);
+   vec3 rp=(vec3(vn(a1),vn(a1+17.),vn(a1+31.))-.5)*.2+(vec3(vn(a2),vn(a2+13.),vn(a2+29.))-.5)*.22;Nm=normalize(Nm+rp*p2);ag+=vec3(.55,.65,.65)*smoothstep(.72,.9,o*.75+b*.25)*p2;spec=pe;fres=pow(1.-max(dot(N,V),0.),5.)*pe;}
+  col=mix(col,ag,pe);}}
 }
 float nl=dot(Nm,L),dif=clamp((nl+.08)/1.08,0.,1.);dif=mix(dif,smoothstep(0.,1.,dif),.35)*sh; // luz suave (sem faixas)
 if(CRU==1){float g=dif;dif=.14+.36*smoothstep(.16,.2,g)+.32*smoothstep(.42,.46,g)+.18*smoothstep(.7,.74,g);dif*=smoothstep(.0,.16,g);col=mix(vec3(dot(col,vec3(.3,.59,.11))),col,1.22);} // cartoon: luz em degraus e cor mais viva
@@ -424,7 +430,7 @@ gl_FragColor=vec4(c,a*uVis${Cena.cru ? '*mix(.45,1.,smoothstep(.5,1.5,tC))' : ''
   const cidade = (nx, ny, nz) => { campo(nx, ny, nz); return _hc; };
   const alturaTerra = (nx, ny, nz) => { campo(nx, ny, nz); return _hh; };
   // Malha da Terra: esfera indexada com normais SUAVES (relevo liso, sem facetas), mais fina no PC que no celular.
-  function fundoMar(nx, ny, nz) { if (Math.abs(ny) > .82) return 0; campo(nx, ny, nz); return -_hv; } // mar aberto: 0 na praia, até 1 no meio do oceano; negativo em terra
+  function fundoMar(nx, ny, nz) { if (Math.abs(ny) > .82) return 0; campo(nx, ny, nz); return _hv >= .001 && _hl > 0 && _hh < 2 ? Math.min(.7, _hl * 5) : -_hv; } // mar aberto: 0 na praia, até 1 no meio do oceano; negativo em terra. Lago: uma bacia, que começa rasa na margem
   // A altura de cada vértice fica guardada numa grade: a colisão usa exatamente a superfície desenhada (alturaMalha).
   const GW = (typeof Cena !== 'undefined' && Cena.lite) ? 520 : 800, GH = GW / 2;
   let relT = null; // relevo da Terra
@@ -512,7 +518,7 @@ gl_FragColor=vec4(c,a*uVis${Cena.cru ? '*mix(.45,1.,smoothstep(.5,1.5,tC))' : ''
   // a malha inteira já (retomar uma partida pousada, chegar por um portal)
   function garantir(mesh) { const rel = mesh && mesh.userData && mesh.userData.rel; if (!rel || !rel.S || rel.nivel === 2) return; simples(mesh); vestir(mesh, Mundos.malha(rel.S, LG, LG / 2)); }
   function pedir(mesh) {
-    const S = mesh.userData.rel.S; if (obreiro === null) { try { obreiro = new Worker('js/mundos.js?v=205'); obreiro.onmessage = ({ data: m }) => { const q = pedido; pedido = null; if (q && m.id === q.id && q.mesh.userData.rel.nivel < 2) { simples(q.mesh); vestir(q.mesh, m); } }; obreiro.onerror = () => { obreiro = false; pedido = null; }; } catch (e) { obreiro = false; } }
+    const S = mesh.userData.rel.S; if (obreiro === null) { try { obreiro = new Worker('js/mundos.js?v=206'); obreiro.onmessage = ({ data: m }) => { const q = pedido; pedido = null; if (q && m.id === q.id && q.mesh.userData.rel.nivel < 2) { simples(q.mesh); vestir(q.mesh, m); } }; obreiro.onerror = () => { obreiro = false; pedido = null; }; } catch (e) { obreiro = false; } }
     if (!obreiro) return garantir(mesh); pedido = { id: ++nPed, mesh }; obreiro.postMessage({ id: nPed, S, W: LG, H: LG / 2 });
   }
   const pc = new THREE.Vector3(), ordem = [];
@@ -525,7 +531,7 @@ gl_FragColor=vec4(c,a*uVis${Cena.cru ? '*mix(.45,1.,smoothstep(.5,1.5,tC))' : ''
   const campoDe = (rel, x, y, z) => Mundos.campo(rel.S, x, y, z), liquido = rel => rel.S.molhado && !rel.S.marT;
   // água líquida neste ponto? (gelo e lava contam como chão)
   const aguaDe = (rel, x, y, z) => { if (!liquido(rel) || Math.abs(y) > rel.S.cap - .01) return false; const c = campoDe(rel, x, y, z); return c.v < .001 || c.lago > 0 || c.rio < .039; };
-  const fundoDe = (rel, x, y, z) => { if (!liquido(rel) || Math.abs(y) > rel.S.cap - .02) return 0; return -campoDe(rel, x, y, z).v; };
+  const fundoDe = (rel, x, y, z) => { if (!rel.S.molhado || Math.abs(y) > rel.S.cap - .02) return 0; const c = campoDe(rel, x, y, z); return c.v >= .001 && c.lago > 0 && c.h < 2 ? Math.min(.7, c.lago * 5) : -c.v; }; // vale também para mar e lago de lava
   function campoTerra(nx, ny, nz) { campo(nx, ny, nz); return { h: _hh, v: _hv, u: _hu, rio: _hr, lago: _hl, cid: _hc, pista: _hp }; }
   // Nuvens volumétricas: cada nuvem é um aglomerado de "puffs" (esferas macias desenhadas como billboards).
   // O shader reconstrói a normal de uma esfera em cada puff e ilumina pelo Sol real: topo claro, base azulada,
@@ -602,12 +608,27 @@ gl_FragColor=vec4(c,a*.92);
     if (nome === 'Marte') return v(C.MARTE, C.ROCHA2); if (S.cap < 0 || nome === 'Plutão' || nome === 'Éris') return v(C.NEVE, C.ROCHA);
     return v(S.duna ? C.ONDAS : S.can || S.mesa ? C.BARRO : C.SOLO, C.CASCALHO);
   }
+  // Mundos sem relevo (gigantes e Vênus) são bolas de poucos lados: rente ao chão a face desenhada ficava dezenas de unidades abaixo do raio de verdade.
+  // Perto deles entra uma calota lisa em volta da câmera, com anéis cada vez mais largos até o horizonte.
+  function calota(mesh, mat, R) {
+    const NA = 48, NR = 26, g = new THREE.BufferGeometry(), p = new Float32Array((NA + 1) * NR * 3), idx = [], n = new THREE.Vector3(), e = new THREE.Vector3(), f = new THREE.Vector3(), v = new THREE.Vector3(), ult = new THREE.Vector3(), inv = new THREE.Matrix4(); let hU = 0;
+    for (let i = 0; i < NR - 1; i++) for (let j = 0; j < NA; j++) { const a = i * (NA + 1) + j, b = a + NA + 1; idx.push(a, b, a + 1, b, b + 1, a + 1); }
+    const at = new THREE.BufferAttribute(p, 3); g.setAttribute('position', at); g.setAttribute('normal', at); g.setIndex(idx);
+    const m = new THREE.Mesh(g, mat); m.frustumCulled = false; m.visible = false; mesh.add(m); relCam(mesh, mat.uniforms.uRel); const base = mesh.onBeforeRender; m.onBeforeRender = base;
+    mesh.onBeforeRender = (r, sc, cam) => {
+      base(r, sc, cam); v.setFromMatrixPosition(cam.matrixWorld).applyMatrix4(inv.copy(mesh.matrixWorld).invert()); const d = v.length(), h = Math.max(8, d - R); m.visible = h < R * .06; if (!m.visible) { hU = 0; return; }
+      if (hU && ult.distanceToSquared(v) < h * h * .01 && Math.abs(h - hU) < hU * .1) return; ult.copy(v); hU = h; n.copy(v).multiplyScalar(1 / d);
+      e.crossVectors(n, Math.abs(n.y) < .9 ? f.set(0, 1, 0) : f.set(1, 0, 0)).normalize(); f.crossVectors(n, e); const lim = Math.min(.6, Math.acos(R / (R + h)) * 1.25 + .02), a0 = h * .4 / R, q = Math.pow(lim / a0, 1 / (NR - 2));
+      for (let i = 0, k = 0; i < NR; i++) { const t = i ? a0 * Math.pow(q, i - 1) : 0, st = Math.sin(t) * R, ct = Math.cos(t) * R; for (let j = 0; j <= NA; j++) { const w = j / NA * 6.283185307, x = Math.cos(w) * st, y = Math.sin(w) * st; p[k++] = n.x * ct + e.x * x + f.x * y; p[k++] = n.y * ct + e.y * x + f.y * y; p[k++] = n.z * ct + e.z * x + f.z * y; } }
+      at.needsUpdate = true;
+    };
+  }
   function criar(nome, tipo, seed, R, atmoCor, semAr) {
     const S = nome === 'Terra' ? null : Mundos.sortear(nome, tipo, seed, R), P = S ? { k: 0, cap: S.cap, A: S.pal[7], B: S.pal[S.dens ? 1 : 4], atmI: NOMEADOS[nome] ? NOMEADOS[nome].atmI : 1 } : params(nome, tipo, seed), fis = fisica(nome, tipo, R), _g = S && S.g ? (fis.g *= S.g, fis.GM *= S.g) : 0, solU = nome === 'Terra' ? uSol : { value: new THREE.Vector3(0, 1, 0) };
     const col = (v, d) => v instanceof THREE.Color ? v : (v ? C(v[0], v[1], v[2]) : C(d, d, d));
     const mat = Relat.shader(new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader: fsDe(S ? 1 : 0), transparent: true, uniforms: {
       uR: { value: R }, uSeed: { value: seed * 1.37 }, uK: { value: P.k }, uCap: { value: P.cap }, uLz: { value: 1 }, uBr: { value: 0 }, uBa: { value: new THREE.Vector4(0, 0, 0, 2) }, uBb: { value: new THREE.Vector4(0, 0, 0, 2) }, uXd: { value: new THREE.Vector3(0, 1, 0) }, uXc: { value: new THREE.Vector3() }, 
-      uF: { value: P.F || 10 }, uVis: { value: 1 }, uT, uAtmI: { value: fis.rho0 > 0 ? (P.atmI || 1) : 0 },
+      uF: { value: P.F || 10 }, uMg: { value: nome === 'Urano' || nome === 'Netuno' ? 1 : 0 }, uVis: { value: 1 }, uT, uAtmI: { value: fis.rho0 > 0 ? (P.atmI || 1) : 0 },
       uA: { value: col(P.A, 0) }, uB: { value: col(P.B, .5) }, uC: { value: col(P.C, .5) }, uAtm: { value: new THREE.Color(atmoCor || 0x4aa8ff) }, uSol: solU, uHaze, uHazeK, uGeo: { value: nome === 'Terra' || S ? 1 : 0 }, ...Pbr.u, uPl: { value: camadas(nome, tipo, S) }, ...(S ? { uPal: { value: S.pal.map(v => new THREE.Vector3(...v)) }, uNeve: { value: S.neve }, uMarT: { value: S.marT }, uBio: { value: S.bio }, uAgL: { value: S.aguaLuz || 0 } } : {}), uRel: { value: new THREE.Vector3() } } }), nome);
     const ehTerra = nome === 'Terra', seg = Cena.lite ? 72 : 96; // esfera lisa: o contorno do planeta não pode mostrar facetas
     if (Cena.ultra) { mat.blending = THREE.CustomBlending; mat.blendSrcAlpha = THREE.OneFactor; mat.blendDstAlpha = THREE.ZeroFactor; } // o alfa gravado é o da superfície (marca da água para traco.js)
@@ -617,9 +638,10 @@ gl_FragColor=vec4(c,a*.92);
     const cm = Relat.shader(new THREE.ShaderMaterial({ vertexShader: VSA, fragmentShader: FSA, transparent: true, side: THREE.BackSide, blending: THREE.AdditiveBlending, depthWrite: false,
       uniforms: { uR: { value: R }, uTop: { value: fis.atmoR }, uCor: { value: new THREE.Color(atmoCor || 0x4aa8ff) }, uSol: solU, uInt: { value: fis.rho0 > 0 ? Math.min(1.4, .6 + fis.rho0 * .5) : 0 }, uVis: { value: 1 }, uRel: { value: new THREE.Vector3() } } }), nome + ' atm');
     if (semAr) { relCam(mesh, mat.uniforms.uRel); return { mesh, solU, S }; }
+    if (!S && !ehTerra) calota(mesh, mat, R);
     const casca = new THREE.Mesh(new THREE.SphereGeometry(fis.atmoR * 1.08, Cena.lite ? 64 : 96, Cena.lite ? 40 : 64), cm) // 8% maior que o topo visível: o contorno da malha cai onde o brilho já é zero;
     casca.renderOrder = 2; casca.visible = fis.rho0 > 0;
-    relCam(mesh, mat.uniforms.uRel); relCam(casca, cm.uniforms.uRel);
+    if (S || ehTerra) relCam(mesh, mat.uniforms.uRel); relCam(casca, cm.uniforms.uRel);
     const nuvens = nome === 'Terra' ? nuvens3D(R, Cena.lite) : null;
     return { mesh, casca, fis, nuvens, solU, S };
   }

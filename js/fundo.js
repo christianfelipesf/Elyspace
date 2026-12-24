@@ -1,7 +1,8 @@
 'use strict';
 /* ============================================================
    MÓDULO: Fundo — voar por DENTRO dos mundos
-   · MAR: na Terra e nos mundos oceânicos a nave mergulha (nariz para baixo sobre água funda) e volta à tona sozinha ao subir.
+   · MAR: em todo mundo com líquido a nave mergulha (nariz para baixo) e sai ao subir: mares e lagos da Terra e dos outros mundos,
+     o oceano de Urano e Netuno (gelado) e a lava. Rios e beira rasa não têm fundura: dá para voar rente ou pousar.
      O leito, as plantas e os peixes existem só em volta da câmera; tudo sai de contas sobre a posição, então volta sempre igual.
    · TÚNEL: uma galeria de gelo que atravessa Plutão de um lado a outro.
    Peso: fora d'água e longe de Plutão nada disto existe (malhas criadas na primeira vez e escondidas depois). Debaixo d'água a superfície
@@ -12,17 +13,18 @@ const Fundo = (() => {
   const a = V(), b = V(), d = V(), up = V(), qi = new THREE.Quaternion();
   const S = { em: null, tunel: false, sub: 0, luz: 1, get tun() { return tun; }, get boca() { return tun && tun.boca; } }; // em: corpo em que a nave está por dentro · sub: 0..1 câmera submersa · luz: quanto do Sol chega
   // ---------- profundidade
-  const relDe = c => { const r = c.mesh.userData && c.mesh.userData.rel; return r && r.S ? r : null; }, temMar = c => { if (c.nome === 'Terra') return true; const r = relDe(c); return !!r && r.S.molhado && !r.S.marT; };
+  const relDe = c => { const r = c.mesh.userData && c.mesh.userData.rel; return r && r.S ? r : null; }, gelado = c => c.nome === 'Urano' || c.nome === 'Netuno', temMar = c => { if (c.nome === 'Terra' || gelado(c)) return true; const r = relDe(c); return !!r && !!r.S.molhado; }, lava = c => { const r = relDe(c); return !!r && !!r.S.marT; };
   const onda = (x, y, z) => Math.sin(x * .031 + Math.sin(z * .017) * 2) * Math.cos(z * .027 + y * .021) * 9 + Math.sin(y * .083 + x * .06) * Math.sin(z * .071) * 3.5;
   function prof(c, n) { // u de água sobre o leito naquela direção (0 ou menos: terra firme, rio, lago ou gelo)
     if (!temMar(c)) return 0; const x = n.x * c.R, y = n.y * c.R, z = n.z * c.R; let k = 1;
+    if (gelado(c)) return 330 + (Math.sin(x * .0071 + 1) * Math.sin(y * .0083) * Math.cos(z * .0064 + 2)) * 70 + onda(x, y, z) * 1.6; // gigantes de gelo: oceano no mundo inteiro, com o gelo lá embaixo
     k = c.nome === 'Terra' ? Planetas.fundoMar(n.x, n.y, n.z) : Planetas.fundoDe(relDe(c), n.x, n.y, n.z); if (k <= 0) return k * 60; k = Math.min(1, k * 1.6);
     const f = Math.sin(x * .0071 + 1) * Math.sin(y * .0083) * Math.cos(z * .0064 + 2); // vales e montes largos
     return k * 125 + (f * 45 + onda(x, y, z)) * Math.min(1, k * 2);
   }
   const leito = (c, n) => S.tunel ? 0 : c.R - Math.max(0, prof(c, n)); // raio do fundo
   // ---------- materiais do mar
-  const MAR = { uCam: { value: V() }, uUp: { value: V(0, 1, 0) }, uT: { value: 0 }, uAgua: { value: new THREE.Color() }, uDia: { value: 1 }, uSol: { value: V(0, 1, 0) }, uProf: { value: 50 }, uNave: { value: V() }, uAnc: { value: V() } };
+  const MAR = { uCam: { value: V() }, uUp: { value: V(0, 1, 0) }, uT: { value: 0 }, uAgua: { value: new THREE.Color() }, uDia: { value: 1 }, uSol: { value: V(0, 1, 0) }, uProf: { value: 50 }, uNave: { value: V() }, uAnc: { value: V() }, uGelo: { value: 0 } };
   const VEU = `uniform vec3 uCam,uUp,uAgua,uSol,uNave,uAnc;uniform float uT,uDia,uProf;
 float hx(vec2 p){return fract(sin(dot(p,vec2(41.3,289.1)))*43758.5453);}float vn2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hx(i),hx(i+vec2(1,0)),f.x),mix(hx(i+vec2(0,1)),hx(i+vec2(1,1)),f.x),f.y);}
 vec3 agua(vec3 r){float e=dot(r,uUp);vec3 c=uAgua*(.32+.68*smoothstep(-.7,.85,e));c+=uAgua*pow(max(dot(r,uSol),0.),6.)*.5*uDia;return c*(.12+.88*exp(-uProf*.011))*(.1+.9*uDia);}
@@ -37,19 +39,19 @@ float farol(vec3 w){vec3 p=w-uNave;return exp(-dot(p,p)*.0011);}`; // w: posiç�
     // fundo de água, em volta da câmera
     const domo = new THREE.Mesh(new THREE.SphereGeometry(700, 24, 16), sm({ side: THREE.BackSide, vertexShader: 'varying vec3 vW;void main(){vW=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: P + VEU + 'varying vec3 vW;void main(){gl_FragColor=vec4(agua(normalize(vW)),1.);}' }));
     // a superfície vista de baixo: janela clara para o céu em cima, espelho escuro de lado, e a luz dançando
-    const teto = new THREE.Mesh(new THREE.CircleGeometry(1, 40, 0, 6.2832), sm({ side: THREE.DoubleSide, vertexShader: 'uniform vec3 uCam;varying vec3 vW;varying vec2 vQ;void main(){vQ=position.xy;vec3 w=mat3(modelMatrix)*position;vec4 m=modelViewMatrix*vec4(position,1.);vW=(vec4(m.xyz,0.)*viewMatrix).xyz;gl_Position=projectionMatrix*m;}',
+    const teto = new THREE.Mesh(new THREE.RingGeometry(0, 1, 40, 7), sm({ side: THREE.DoubleSide, vertexShader: 'uniform vec3 uCam;varying vec3 vW;varying vec2 vQ;uniform float uCurva;void main(){vQ=position.xy;vec3 q=vec3(position.xy,-dot(position.xy,position.xy)*uCurva);vec4 m=modelViewMatrix*vec4(q,1.);vW=(vec4(m.xyz,0.)*viewMatrix).xyz;gl_Position=projectionMatrix*m;}',
       fragmentShader: P + VEU + `uniform vec2 uDes;varying vec3 vW;varying vec2 vQ;void main(){vec3 r=normalize(vW);float e=dot(r,uUp);vec2 p=vQ*TETO+uDes;
 float o=vn2(p*.16+uT*.35)+vn2(p*.37-uT*.5)*.55;float jan=smoothstep(.52,.86,e+(o-.75)*.22);vec3 c=mix(uAgua*.42,vec3(.62,.9,1.)*(.35+.95*uDia),jan)*(.1+.9*uDia);
 c+=vec3(.8,.97,1.)*pow(o*.62,6.)*(.5+jan)*uDia*1.4;c+=vec3(1.,.96,.85)*pow(max(dot(r,uSol)+(o-.77)*.05,0.),90.)*3.*uDia;gl_FragColor=vec4(veu(c,vW),1.);}`.replace('TETO', '520.') }));
-    teto.material.uniforms = Object.assign({ uDes: { value: new THREE.Vector2() } }, MAR);
+    teto.material.uniforms = Object.assign({ uDes: { value: new THREE.Vector2() }, uCurva: { value: 0 } }, MAR);
     // leito
     const G = new THREE.BufferGeometry(), idx = []; for (let j = 0; j < N - 1; j++) for (let i = 0; i < N - 1; i++) { const k = j * N + i; idx.push(k, k + 1, k + N, k + 1, k + N + 1, k + N); }
     G.setIndex(idx); G.setAttribute('position', new THREE.BufferAttribute(new Float32Array(NN * 3), 3)); G.setAttribute('aW', new THREE.BufferAttribute(new Float32Array(NN * 3), 3));
     const VW = 'vec4 m=modelViewMatrix*vec4(p,1.);vW=(vec4(m.xyz,0.)*viewMatrix).xyz;gl_Position=projectionMatrix*m;'; // vW: relativo à câmera, nos eixos do mundo
-    const chao = new THREE.Mesh(G, sm({ side: THREE.DoubleSide, extensions: { derivatives: true }, vertexShader: 'attribute vec3 aW;varying vec3 vW,vL;void main(){vL=aW;vec3 p=position;' + VW + '}', fragmentShader: P + VEU + `varying vec3 vW,vL;void main(){vec3 n=normalize(cross(dFdx(vW),dFdy(vW)));if(dot(n,uUp)<0.)n=-n;float e=dot(n,uUp);
+    const chao = new THREE.Mesh(G, sm({ side: THREE.DoubleSide, extensions: { derivatives: true }, vertexShader: 'attribute vec3 aW;varying vec3 vW,vL;void main(){vL=aW;vec3 p=position;' + VW + '}', fragmentShader: P + VEU + `uniform float uGelo;varying vec3 vW,vL;void main(){vec3 n=normalize(cross(dFdx(vW),dFdy(vW)));if(dot(n,uUp)<0.)n=-n;float e=dot(n,uUp);
 vec2 p=abs(uUp.y)>.6?vL.xz:abs(uUp.x)>.6?vL.yz:vL.xy;float m=vn2(p*.07),f=vn2(p*.9)*.6+vn2(p*2.3)*.4,on=sin(p.x*.9+p.y*.35+vn2(p*.12)*9.);
 vec3 areia=mix(vec3(.62,.57,.42),vec3(.42,.42,.36),m)*(.8+.22*f+.07*on),pedra=vec3(.2,.24,.22)*(.5+.9*f);vec3 c=mix(pedra,areia,smoothstep(.72,.93,e+(m-.5)*.12));
-float prof=max(uProf-dot(vW,uUp),0.),sol=exp(-prof*.012)*uDia;c*=vec3(.75,.95,1.)*(.1+.95*sol*(.35+.65*max(dot(n,uSol),0.)))+vec3(1.1,1.,.85)*farol(vW)*.8;c+=c*caus(p)*sol*${cru ? '.7' : '1.6'};gl_FragColor=vec4(veu(c,vW),1.);}` }));
+if(uGelo>.5)c=mix(vec3(.3,.5,.6),vec3(.75,.9,.95),f*.6+m*.4)*(.6+.4*e);float prof=max(uProf-dot(vW,uUp),0.),sol=exp(-prof*.012)*uDia;c*=vec3(.75,.95,1.)*(.1+.95*sol*(.35+.65*max(dot(n,uSol),0.)))+vec3(1.1,1.,.85)*farol(vW)*.8;c+=c*caus(p)*sol*${cru ? '.7' : '1.6'};gl_FragColor=vec4(veu(c,vW),1.);}` }));
     // plantas, corais e pedras: uma forma só por tipo, plantadas em casas fixas do mapa
     const forma = (tris) => { const g0 = new THREE.InstancedBufferGeometry(); g0.setAttribute('position', new THREE.Float32BufferAttribute(tris, 3)); g0.setAttribute('aP', new THREE.InstancedBufferAttribute(new Float32Array(NPL * 3), 3)); g0.setAttribute('aE', new THREE.InstancedBufferAttribute(new Float32Array(NPL * 4), 4)); g0.instanceCount = 0; return g0; };
     const folha = []; for (let l = 0; l < 3; l++) { const an = l * 1.05, c = Math.cos(an), s = Math.sin(an), n = lite ? 5 : 8, lg = y => .055 * (1 - y * .75) * (1 + .5 * Math.sin(y * 19 + l * 2)); for (let i = 0; i < n; i++) { const y0 = i / n, y1 = (i + 1) / n, w0 = lg(y0), w1 = lg(y1), q = (w, y) => [c * w + s * .05 * l, y * (1 - l * .17), s * w + c * .05 * l]; folha.push(...q(-w0, y0), ...q(w0, y0), ...q(w1, y1), ...q(-w0, y0), ...q(w1, y1), ...q(-w1, y1)); } }
@@ -84,8 +86,9 @@ vec3 p=q+vec3(sin(t*.7+aQ.z*6.)*(4.+aQ.x*9.),(aQ.z-.5)*9.+sin(t)*1.5,(aQ.y-.5)*2
     const o = mar.obra; if (!o) return; const R = o.c.R;
     while (qt-- > 0 && o.i < NN) {
       const x = (o.i % N - (N - 1) / 2) * PASSO, y = (Math.floor(o.i / N) - (N - 1) / 2) * PASSO; d.copy(o.n).multiplyScalar(R).addScaledVector(o.e, x).addScaledVector(o.f, y).normalize();
-      const p = prof(o.c, d), r = R - (p > 0 ? p : p - 1.5), j = o.i * 3; o.pos[j] = d.x * r - o.n.x * R; o.pos[j + 1] = d.y * r - o.n.y * R; o.pos[j + 2] = d.z * r - o.n.z * R; o.loc[j] = d.x * r % 2000; o.loc[j + 1] = d.y * r % 2000; o.loc[j + 2] = d.z * r % 2000; o.i++;
+      const p = prof(o.c, d), r = R - (p > 0 ? p : p - 14), j = o.i * 3; o.pos[j] = d.x * r - o.n.x * R; o.pos[j + 1] = d.y * r - o.n.y * R; o.pos[j + 2] = d.z * r - o.n.z * R; o.loc[j] = d.x * r % 2000; o.loc[j + 1] = d.y * r % 2000; o.loc[j + 2] = d.z * r % 2000; o.i++;
     }
+    if (gelado(o.c) || lava(o.c)) o.k = o.cel.length; // sem vida: só água e gelo
     while (qt-- > 0 && o.k < o.cel.length) {
       const i = o.cel[o.k], j = o.cel[o.k + 1], nl = o.cel[o.k + 2]; o.k += 3; const h = k => Utils.hash(i * 131 + k * 17, j * 7 + 3), dl = CEL / R, la = (i + h(1)) * dl, lo = (j + h(2)) * 6.283185 / nl; d.set(Math.cos(la) * Math.cos(lo), Math.sin(la), Math.cos(la) * Math.sin(lo)); if (d.dot(o.n) < Math.cos(o.alc / R)) continue;
       const p = prof(o.c, d); if (p < 9) continue; const s = h(3), mata = Math.sin(d.x * R * .021) * Math.sin(d.y * R * .019 + 1) * Math.cos(d.z * R * .023), tp = s < .1 ? 2 : mata > .08 && p > 24 ? 0 : s < .42 && p < 130 ? 1 : -1; if (tp < 0 || o.pl[tp].length >= NPL * 7) continue;
@@ -96,19 +99,19 @@ vec3 p=q+vec3(sin(t*.7+aQ.z*6.)*(4.+aQ.x*9.),(aQ.z-.5)*9.+sin(t)*1.5,(aQ.y-.5)*2
     o.pl.forEach((l, t) => { const g = mar.plantas[t].geometry, n = l.length / 7, P = g.attributes.aP, E = g.attributes.aE; for (let k = 0; k < n; k++) { P.array.set(l.slice(k * 7, k * 7 + 3), k * 3); E.array.set(l.slice(k * 7 + 3, k * 7 + 7), k * 4); } P.needsUpdate = E.needsUpdate = true; g.instanceCount = n; });
     mar.ancN.copy(o.n); mar.corpo = o.c; mar.pronto = true; mar.obra = null;
   }
-  const COR = { Terra: 0x1f86a8 };
+  const COR = { Terra: 0x1f86a8, Urano: 0x48c4c8, Netuno: 0x2a62d8 };
   function desenharMar(c, dt, t, cam, nave, solP) {
     if (!mar) criarMar(); a.copy(cam.position).sub(c.mesh.position); const r = a.length(); up.copy(a).multiplyScalar(1 / r); mar.g.visible = true;
     if (mar.corpo !== c) mar.pronto = false; const longe = up.dot(mar.ancN) < Math.cos((mar.pronto ? 55 : 1) / c.R);
     if (!mar.obra && (longe || !mar.pronto)) comecarObra(c, up); obrar(mar.pronto ? (lite ? 130 : 420) : 1e5); // a primeira vez é de uma vez, escondida pela espuma da entrada
     MAR.uUp.value.copy(up); MAR.uT.value = t; MAR.uProf.value = c.R - r; MAR.uSol.value.copy(solP).sub(cam.position).normalize(); MAR.uDia.value = clamp(MAR.uSol.value.dot(up) * 2.2 + .35, .04, 1) * Espaco.luz.k; MAR.uNave.value.copy(nave).sub(cam.position);
-    { const r = relDe(c); if (r) { const p = r.S.pal[11]; MAR.uAgua.value.setRGB(p[0], p[1], p[2]); } else MAR.uAgua.value.set(COR.Terra); } // a cor da água de cada mundo
-    mar.domo.position.copy(cam.position); mar.teto.position.copy(c.mesh.position).addScaledVector(up, c.R); mar.teto.quaternion.setFromUnitVectors(ZZ, up);
+    { const r = relDe(c); if (r) { const p = r.S.marT ? r.S.pal[15] : r.S.pal[11]; MAR.uAgua.value.setRGB(p[0], p[1], p[2]); } else MAR.uAgua.value.set(COR[c.nome] || COR.Terra); } MAR.uGelo.value = gelado(c) ? 1 : 0; if (lava(c)) { MAR.uDia.value = .8; MAR.uProf.value *= .3; } // a lava tem luz própria // a cor da água de cada mundo
+    mar.domo.position.copy(cam.position); mar.teto.position.copy(c.mesh.position).addScaledVector(up, c.R); mar.teto.quaternion.setFromUnitVectors(ZZ, up); mar.teto.material.uniforms.uCurva.value = 260 / c.R; // a tona acompanha a curva do mundo
     { const u = mar.teto.material.uniforms.uDes.value, e = V(1, 0, 0).applyQuaternion(mar.teto.quaternion), f = V(0, 1, 0).applyQuaternion(mar.teto.quaternion); mar.desl = mar.desl || V(); if (mar.antA) { b.copy(a).sub(mar.antA); u.x = (u.x + b.dot(e)) % 5000; u.y = (u.y + b.dot(f)) % 5000; } (mar.antA || (mar.antA = V())).copy(a); }
     b.copy(mar.ancN).multiplyScalar(c.R).add(c.mesh.position); mar.chao.position.copy(b); for (const p of mar.plantas) p.position.copy(b);
     mar.uAnda.value.set(((a.x % 90) + 90) % 90, ((a.y % 90) + 90) % 90, ((a.z % 90) + 90) % 90);
     for (const k of mar.cardumes) { // cada cardume segue reto, vira de vez em quando e desvia do fundo e da tona; ficou longe, reaparece adiante, no véu
-      const m = k.m; if (k.vivo) { k.t += dt; a.copy(m.position).sub(cam.position); }
+      const m = k.m; if (gelado(c) || lava(c)) { m.visible = k.vivo = false; continue; } if (k.vivo) { k.t += dt; a.copy(m.position).sub(cam.position); }
       if (!k.vivo || a.lengthSq() > 230 * 230) { b.set(Math.random() - .5, Math.random() - .5, Math.random() - .5).addScaledVector(up, 0); if (k.vivo) b.addScaledVector(d.copy(nave).sub(cam.position).normalize(), .6); b.addScaledVector(up, -b.dot(up)).normalize(); const R0 = k.vivo ? 200 : 60 + Math.random() * 120; m.position.copy(cam.position).addScaledVector(b, R0); d.copy(m.position).sub(c.mesh.position).normalize(); const p = prof(c, d); if (p < 22) { m.visible = false; k.vivo = false; continue; } m.position.copy(c.mesh.position).addScaledVector(d, c.R - p + 9 + Math.random() * (p - 18)); k.vivo = m.visible = true; k.dir.set(Math.random() - .5, Math.random() - .5, Math.random() - .5); }
       if ((k.vira -= dt) < 0) { k.vira = 3 + Math.random() * 7; k.dir.x += (Math.random() - .5) * 1.5; k.dir.z += (Math.random() - .5) * 1.5; }
       d.copy(m.position).sub(c.mesh.position); const h = d.length(); d.multiplyScalar(1 / h); const foge = a.lengthSq() < 900 ? 2.2 : 1; k.dir.addScaledVector(d, -k.dir.dot(d)).normalize(); const fundo = c.R - prof(c, d) + 9; if (h < fundo) m.position.addScaledVector(d, Math.min(fundo - h, 6 * dt)); else if (h > c.R - 7) m.position.addScaledVector(d, -6 * dt);
@@ -149,7 +152,7 @@ vec3 c=mix(vec3(.1,.27,.42),vec3(.55,.8,.92),f*.6+m*.4)*(.2+.8*d*d);c*=.16+1.15*
   // chegando à superfície: pode entrar? (nariz para baixo sobre água funda, ou na boca do túnel)
   function entrada(c, n, nose) {
     if (tun && tun.c === c && !c.morre) { const l = d.copy(n).applyQuaternion(qi.copy(c.mesh.quaternion).invert()), f = tun.cb + (1 - tun.cb) * .12; if (l.dot(tun.A) > f || l.dot(tun.B) > f) return 'tunel'; }
-    return temMar(c) && !c.morre && nose.dot(n) < -.12 && prof(c, n) > 26 ? 'mar' : '';
+    return temMar(c) && !c.morre && nose.dot(n) < -.08 && prof(c, n) > 12 ? 'mar' : '';
   }
   function entrar(c, tipo, pos) { S.em = c; S.tunel = tipo === 'tunel'; if (S.tunel) { tun.i = tun.i0 = maisPerto(local(pos), -1); } }
   function sair() { const foi = S.tunel && Math.abs(tun.i - tun.i0) > NC * .7; S.em = null; S.tunel = false; return foi; } // true: atravessou o túnel de ponta a ponta
@@ -160,9 +163,10 @@ vec3 c=mix(vec3(.1,.27,.42),vec3(.55,.8,.92),f*.6+m*.4)*(.2+.8*d*d);c*=.16+1.15*
       const m = tun.c.mesh, dp = cam.position.distanceTo(m.position); if (dp < tun.c.R * 40 && !tun.g) criarTunel(); if (tun.g) { tun.g.visible = m.visible && dp < tun.c.R * 40; tun.uni.uT.value = t; if (tun.g.visible) tun.uni.uNv.value.copy(local(pos)); }
       const l = local(pos); tun.boca.copy(l.dot(tun.A) > l.dot(tun.B) ? tun.A : tun.B).multiplyScalar(tun.c.R + 4).applyQuaternion(m.quaternion).add(m.position); if (c && S.tunel) alvo = .1;
     }
+    for (const k of corpos) if (gelado(k)) k.mesh.material.visible = !(c === k && cam.position.distanceTo(k.mesh.position) < k.R - .3); // por dentro, a bola do planeta não é desenhada
     const w = c && !S.tunel && !c.morre && cam.position.distanceTo(c.mesh.position) < c.R - .3; S.sub = w ? 1 : 0;
     if (w) { desenharMar(c, dt, t, cam, pos, solP); alvo = .15 + .75 * Math.exp(-Math.max(0, c.R - pos.distanceTo(c.mesh.position)) * .012); } else if (mar) { mar.g.visible = false; if (!c) for (const k of mar.cardumes) k.vivo = false; mar.antA = null; }
     S.luz += (alvo - S.luz) * Math.min(1, 4 * dt);
   }
-  return Object.assign(S, { temMar, prof, leito, entrada, entrar, sair, conter, atualizar, rumo: b });
+  return Object.assign(S, { temMar, gelado, lava, prof, leito, entrada, entrar, sair, conter, atualizar, rumo: b });
 })();

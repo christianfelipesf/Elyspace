@@ -86,9 +86,10 @@ const Jogo = (() => {
     if (f <= 0 || Math.abs(p) > 1.45) { nvOn = null; return; }
     if (autoPilot || miraT > 0 || curvaOn) { nvOn = k; pAlvo = p; } // quem guia é o piloto automático ou a mira
     else if (nvOn !== k || pitT > 0) { nvOn = k; pAlvo = Math.abs(p) < .1 ? 0 : p; }
+    const folga = clear < 90 && (k === terra || k.R && k.mesh && k.mesh.userData) && (Fundo.prof(k, n) > 0 || (k === terra ? Planetas.agua(n.x, n.y, n.z) : k.mesh.userData.rel && Planetas.aguaDe(k.mesh.userData.rel, n.x, n.y, n.z))) ? 9 : 26; // sobre líquido dá para voar rente
     let sobe = -9; nvT.copy(nose).addScaledVector(n, -nose.dot(n)).normalize(); // rumo sobre o chão
-    for (const x of [speed * .6 + 20, speed * 1.3 + 40, speed * 2.2 + 60]) { nvD.copy(n).multiplyScalar(d).addScaledVector(nvT, x).normalize(); sobe = Math.max(sobe, Math.atan2(altura(nvD) + 26 - d, x)); }
-    sobe = Math.min(sobe, 1); if (sobe > pAlvo && clear < 60 && pAlvo < 0 && !pitT) pAlvo = 0; // chegou embaixo: segue reta
+    for (const x of [speed * .6 + 20, speed * 1.3 + 40, speed * 2.2 + 60]) { nvD.copy(n).multiplyScalar(d).addScaledVector(nvT, x).normalize(); sobe = Math.max(sobe, Math.atan2(altura(nvD) + folga - d, x)); }
+    sobe = Math.min(sobe, 1); if (sobe > pAlvo && clear < (folga < 26 ? 20 : 60) && pAlvo < 0 && !pitT) pAlvo = 0; // chegou embaixo: segue reta
     const alvo = Math.max(pAlvo, sobe), e = alvo - p; if (e < 0 && pitT > 0) return; // o piloto está subindo o bico
     if (pitT > 0 && sobe <= p) return;
     giro(Xa, Utils.clamp(e * 3, -.8, 1.8) * dt * f * Pouso.e.rampa); nose.set(0, 0, -1).applyQuaternion(q);
@@ -1390,8 +1391,8 @@ const Jogo = (() => {
       speed = Utils.clamp(speed, Config.velMin, boost ? vmax : Math.max(100, speed));
       if (Fundo.em) { const vm = Fundo.tunel ? boost ? 105 : 62 : boost ? 76 : 44; if (speed > vm) speed += (vm - speed) * Math.min(1, 2.2 * dt); } // a água freia
       else if (dt > 0 && infl > .2 && !hiper) {
-        const mergulho = !refN.k && !autoPilot && (radial.dot(nose) < -.2 && Fundo.prof(P, radial) > 26 || Fundo.boca && Fundo.tun.c.mesh === P.mesh && bocaPerto()); // mergulhar no mar ou entrar no túnel é escolha do piloto
-        if (mergulho) nvOn = null; else if (refN.k) nivelar(dt, refN.k, refN.c, refN.R, refN.n, refN.d, refN.h); else if (P === terra || P.mesh.userData && P.mesh.userData.rel) nivelar(dt, P, P.mesh.position, P.R, dirC.copy(radial), pd, n => superf(P, n));
+        const mergulho = !refN.k && !autoPilot && (radial.dot(nose) < -.12 && Fundo.prof(P, radial) > 12 || Fundo.boca && Fundo.tun.c.mesh === P.mesh && bocaPerto()); // mergulhar no mar ou entrar no túnel é escolha do piloto
+        if (mergulho) nvOn = null; else if (refN.k) nivelar(dt, refN.k, refN.c, refN.R, refN.n, refN.d, refN.h); else if (P === terra || P.mesh.userData && P.mesh.userData.rel || Fundo.gelado(P)) nivelar(dt, P, P.mesh.position, P.R, dirC.copy(radial), pd, n => superf(P, n));
       } else nvOn = null;
       pos.addScaledVector(nose, speed * dt);
       pos.addScaledVector(P.v, dt * (1 - Utils.suave(Math.max(P.R, 6000), Math.max(P.R * 2.5, 14000), alt))); // acompanha o mundo em órbita
@@ -1406,11 +1407,11 @@ const Jogo = (() => {
         if (dd > c.R + 260) continue;
         dirC.copy(pos).sub(c.mesh.position).multiplyScalar(1 / Math.max(dd, 1e-3));
         if (Fundo.em === c) { // por dentro: sobe à tona ou sai pela boca do túnel
-          if (dd > c.R + 9 || (dd > c.R + (Fundo.tunel ? 5 : 2) && nose.dot(dirC) > 0)) { const tn = Fundo.tunel; if (Fundo.sair()) Oficina.marcar('tunel'); if (!tn) { Pouso.espirro(pos, dirC, 46); AudioFX.mergulho(false); elFlash.style.opacity = .22; } Pprev = null; Aneis.reiniciar(pos, vel); continue; }
+          if (dd > c.R + 9 || (dd > c.R + (Fundo.tunel ? 5 : 2) && nose.dot(dirC) > 0)) { const tn = Fundo.tunel; if (Fundo.sair()) Oficina.marcar('tunel'); if (!tn) { Pouso.espirro(pos, dirC, 46, Fundo.lava(c)); AudioFX.mergulho(false); elFlash.style.opacity = .22; } Pprev = null; Aneis.reiniciar(pos, vel); continue; }
           if (Fundo.tunel) { const ex = Fundo.conter(pos, 5, Fundo.tun.i); Fundo.tun.i = Fundo.tun.k; if (ex > 0) { const ru = Fundo.rumo, s = nose.dot(ru) < 0 ? -1 : 1; if (speed > 50) { speed *= .72; Faiscas.estouro(pos, 14, .55, 10); vibra(20); Feedback.impacto(.25); } olhar(tmp3.copy(ru).multiplyScalar(s), upV, qd); q.slerp(qd, Math.min(1, 4 * dt)); nose.set(0, 0, -1).applyQuaternion(q); } continue; }
         } else if (dd < c.R + 5 && started && !autoPilot && !hiper) {
           const en = Fundo.entrada(c, dirC, nose);
-          if (en) { Fundo.entrar(c, en, pos); Aneis.apagarTudo(); if (en === 'mar') { Oficina.marcar('mar'); Pouso.espirro(pos, dirC, 60); AudioFX.mergulho(true); elFlash.style.opacity = .3; if (speed > 60) { Feedback.impacto(.35); vibra([30, 20, 60]); } } else if (!avisoTun) { avisoTun = true; Boosts.mostrar('túnel de gelo · atravessa Plutão'); } continue; }
+          if (en) { Fundo.entrar(c, en, pos); Aneis.apagarTudo(); if (en === 'mar') { Oficina.marcar('mar'); Pouso.espirro(pos, dirC, 60, Fundo.lava(c)); AudioFX.mergulho(true); elFlash.style.opacity = .3; if (speed > 60) { Feedback.impacto(.35); vibra([30, 20, 60]); } } else if (!avisoTun) { avisoTun = true; Boosts.mostrar('túnel de gelo · atravessa Plutão'); } continue; }
         }
         const rs = superf(c, dirC) + 5;
         if (dd < rs) {
