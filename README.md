@@ -18,7 +18,7 @@ O jogo é para relaxar e pegar anéis; a história fica só no fundo e está em 
 
 ## Como rodar
 
-O jogo é só HTML + JS + CSS. O Three.js (r128) vem do CDN da cdnjs, então é preciso internet na primeira carga.
+O jogo é só HTML + JS + CSS. O Three.js (r164) está em `vendor/`; nada é baixado de outros sites.
 
 ```bash
 # dentro da pasta do projeto
@@ -103,7 +103,7 @@ O que há no espaço:
 | Anéis | Saturno (com a divisão de Cassini) e anéis tênues de Júpiter, Urano e Netuno |
 | Pequenos corpos | Cinturão de asteroides entre Marte e Júpiter e cinturão de Kuiper de blocos de gelo (ambos com colisão), **cometas de gelo** (núcleo gelado, cauda azul de íons e cauda curva de poeira, mais longas perto do Sol) e **meteoros** (estrelas cadentes na Terra à noite, pedrinhas riscando o espaço) |
 | Em órbita da Terra | Estação espacial, telescópio espacial e 22 satélites em órbitas inclinadas (baixas e altas) |
-| Longe | Estrelas, nebulosas e duas galáxias ao fundo (um Sol só: não há outros sistemas estelares visitáveis) |
+| Longe | Outros sistemas estelares visitáveis, nebulosas, pulsar, buracos negros e galáxias ao fundo |
 
 ## Dificuldades e mecânicas por planeta
 
@@ -127,7 +127,7 @@ O Elytra é um jogo para relaxar: os mundos conhecidos são **normais**, e só o
 
 ## Pilotos IA
 
-Oito bots (NOVA, KAIRO, ZEPH, LYRA, ORION, VEGA, TALOS, RAIA) com habilidade e ousadia diferentes:
+Até 20 bots (menos no celular), com habilidade e ousadia diferentes:
 
 - Escolhem o próximo mundo pelo retorno esperado (pontos x chance, menos concorrência e distância).
 - **Aprendem**: começam com um palpite otimista ou pessimista sobre cada mundo e corrigem a cada anel que acertam ou erram.
@@ -190,7 +190,11 @@ js/game.js            laço principal, física, HUD, controles
 
 ## Créditos
 
-Feito com [Three.js](https://threejs.org/) r128. Sem imagens externas: tudo é gerado por código.
+Feito com [Three.js](https://threejs.org/) r164 (licença MIT). Texturas do Ultra: [Poly Haven](https://polyhaven.com) (CC0). O resto é gerado por código.
+
+## Idiomas
+
+Português, inglês e espanhol (`js/idioma.js`). O jogo começa no idioma do aparelho e a escolha fica no menu principal (`?lang=en` na URL também vale). O código é escrito em português; o módulo traduz o texto na hora em que ele vai para a tela. Texto novo: acrescente uma linha `português|inglês|espanhol` na tabela.
 
 ## Cockpit de jato (1ª pessoa) — `js/cabine.js`
 Tecla **V** alterna a visão. A cabine é desenhada numa cena própria por cima do mundo:
