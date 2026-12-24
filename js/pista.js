@@ -36,13 +36,21 @@ const Pista = (() => {
     for (const [g, c] of gs) { P.set(g.attributes.position.array, o); N.set(g.attributes.normal.array, o); C.set(c, o); o += c.length; g.dispose(); }
     const G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.BufferAttribute(P, 3)); G.setAttribute('normal', new THREE.BufferAttribute(N, 3)); G.setAttribute('color', new THREE.BufferAttribute(C, 3)); return G;
   }
+  // CELULAR e DESEMPENHO: a mesma pintura feita de geometria. Com imagem, celular com pouca memória perdia o canvas e a pista ficava toda preta
+  function pintada(add, M) {
+    add(chao(-W / 2, W / 2, -L / 2, L / 2, .1, 3, 60), M({ color: 0x43464b, ...frente(4) })); const l = [], r = (x, z, w, h, c = 0xe8e8e2) => { const g = new THREE.PlaneGeometry(w, h, 1, Math.ceil(h / 8)); g.rotateX(-Math.PI / 2); l.push([g, c, x, .12, z]); };
+    for (let z = -200; z <= 200; z += 20) for (const s of [-1, 1]) r(s * 12.1, z, .5, 20); for (let z = -144; z < 150; z += 20) r(0, z, .6, 11);
+    for (const s of [-1, 1]) { r(-2.4, s * 146, 1.5, 40, 0x35373b); r(2.4, s * 146, 1.5, 40, 0x35373b); for (let k = 0; k < 8; k++) r(-9.9 + k * 2.75 + (k > 3 ? .5 : 0), s * 194.5, 1.5, 17); for (const e of [-1, 1]) { r(e * 5, s * 128, 2.4, 20); for (let k = 0; k < 3; k++) r(e * (4 + k * 1.7), s * 92, 1, 8); }
+      const NUM = { 0: 'abcdef', 9: 'abcdfg', 2: 'abged', 7: 'abc' }, SEG = { a: [0, -5, 4, 1.1], g: [0, 0, 4, 1.1], d: [0, 5, 4, 1.1], b: [1.6, -2.5, 1, 5], c: [1.6, 2.5, 1, 5], f: [-1.6, -2.5, 1, 5], e: [-1.6, 2.5, 1, 5] }; [...(s > 0 ? '09' : '27')].forEach((n, i) => { for (const q of NUM[n]) { const [x, z, w, h] = SEG[q]; r(s * (x + (i ? 3 : -3)), s * (172 + z), w, h); } }); }
+    add(pecas(l), M({ vertexColors: true, ...frente(6) }));
+  }
   let feito = false, biruta = null, luzes = null, janelas = null, atual = null;
   function montar() {
     feito = true; const M = o => new THREE.MeshLambertMaterial(o), add = (g, m) => { const o = new THREE.Mesh(g, m); o.frustumCulled = false; grupo.add(o); return o; };
     add(chao(PATIO.x0, 34, -190, -172, .07, 2, 2), M({ color: 0x2e3033, ...frente(2) })); add(chao(PATIO.x0, 34, 172, 190, .07, 2, 2), M({ color: 0x2e3033, ...frente(2) })); // ligações com a pista de táxi
     add(chao(34, 46, -190, 190, .07, 2, 26), M({ color: 0x2b2d30, ...frente(2) }));
     add(chao(46, PATIO.x1, PATIO.z0, PATIO.z1, .07, 4, 10), M({ color: 0x55585a, ...frente(2) }));
-    add(chao(-W / 2, W / 2, -L / 2, L / 2, .1, 3, 60), M({ map: asfalto(), ...frente(4) }));
+    if (coarse || Cena.lite) { pintada(add, M); } else add(chao(-W / 2, W / 2, -L / 2, L / 2, .1, 3, 60), M({ map: asfalto(), ...frente(4) }));
     const B = (w, h, d) => new THREE.BoxGeometry(w, h, d), Ci = (a, b, h, n) => new THREE.CylinderGeometry(a, b, h, n), l = [];
     for (const z of [-46, -14]) { // hangares: abóbada de metal, frente aberta e escura
       const ab = new THREE.CylinderGeometry(12, 12, 22, 20, 1, false, 0, Math.PI); ab.rotateZ(Math.PI / 2); ab.scale(1, .85, 1); l.push([ab, z < -20 ? 0x6c757d : 0x5f6b76, 84, 0, z]);
