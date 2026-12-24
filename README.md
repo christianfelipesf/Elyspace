@@ -416,6 +416,8 @@ Perto de um planeta, lua ou estrela, **3** abre a roda de armas (no celular, o b
 ## Modo foto e pintura (`js/estudio.js`)
 
 - **Modo foto** (menu de pausa): câmera livre em volta da nave com o jogo parado; arraste gira, roda do mouse ou pinça aproxima, *Salvar foto* baixa um PNG. Sem filtros.
+- **Órbita em corpos pequenos** (`js/orbita.js`): perto da sede da ABSOCORP, da estação, do telescópio, de um satélite ou de uma lua minúscula, largou o comando a nave orbita sozinha e o corpo fica no mesmo lugar da tela. O relógio para. O foguete tira da órbita.
+- **Doca**: na sede, **E** (ou o botão, ou PINTURA na roda) corta direto para a nave presa no encaixe, com seis refletores apontados para ela enquanto a pintura está aberta. Ao voltar, ela continua presa; o foguete solta.
 - **Pintura**: só ao lado da sede da ABSOCORP. Tecla **E**, o botão que aparece na tela ou PINTURA na roda de ações. São 12 cores e 10 acabamentos (original, plástico, fosco, metálico, perolado, metal escovado, fibra de carbono, camuflado, magma, cromado), combinados à vontade e vistos na própria nave.
 - **Desbloqueio** (`js/oficina.js`): item com cadeado pode ser visto na nave, e a tela diz o que falta para liberar (recorde de anéis, lugares descobertos, mergulhar, pousar na Lua, atravessar o túnel, usar cada arma). O que foi liberado fica guardado mesmo num jogo novo (`elyFeitos`); a pintura escolhida fica em `elyPintura` (`cor|acabamento`).
 

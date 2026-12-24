@@ -71,6 +71,7 @@ const Jogo = (() => {
     lookQ.multiply(qLv.setFromAxisAngle(Ya, ay)).multiply(qLv.setFromAxisAngle(Xa, ap)).normalize();
     if (curvaOn) { curvaDir.set(0, 0, -1).applyQuaternion(lookQ); curvaUp.set(0, 1, 0).applyQuaternion(lookQ); }
   }
+  const orbS = { pos, prev, q, lookQ, camQ, nose, qIni: new THREE.Quaternion(), vibra: x => vibra(x), corte() { bank = 0; fpInit = false; trilhaReset(); } };
   const giro = (ax, a) => { qd.setFromAxisAngle(ax, a); q.multiply(qd).normalize(); };
   // NIVELAR: rente a um corpo (planeta, lua, Miller, Mann) a nave guarda a inclinação que o piloto escolheu em relação ao CHÃO dele; perto de zero, voa reta.
   // Só levanta o bico o que o relevo à frente pede, e volta sozinha. (Antes o bico subia sem parar abaixo de 90 u, até ficar na vertical.)
@@ -148,7 +149,7 @@ const Jogo = (() => {
     if (e.code === 'Escape' && Roda.aberta) { Roda.fechar(); return; }
     if (e.code === 'Escape' && !started) { if ($('cfg').style.display !== 'none') opcoes(false); else fecharPausa(); return; }
     if (Estudio.on) { if (e.code === 'Escape' && !e.repeat) Estudio.fechar(); return; }
-    if (sedeOn && e.code === 'KeyE' && !e.repeat && !pausadoMenu && !cena) { abrirPintura(); return; }
+    if (sedeOn && e.code === 'KeyE' && !e.repeat && !pausadoMenu && !cena) { irPintar(); return; }
     if (e.code === 'Escape') { if (pausadoMenu) { if (performance.now() - tPausa > 350) fecharPausa(); } else if ($('cfg').style.display !== 'none') opcoes(false); else abrirPausa(); return; }
     if (pausadoMenu && !e.repeat && (e.code === 'Enter' || e.code === 'NumpadEnter') && $('cfg').style.display === 'none') { fecharPausa(); return; } // Enter continua
     if (cena && !pausadoMenu && e.code === 'KeyR' && !e.repeat) { respawn(); return; }
@@ -326,7 +327,7 @@ const Jogo = (() => {
   });
   $('pCont').onclick = fecharPausa;
   // ESTÚDIO: câmera livre em volta da nave com o jogo congelado (foto, pela pausa; pintura, ao lado da sede)
-  const camAnt = { p: V(), q: new THREE.Quaternion(), fov: 60, near: 1, fp: false }; let sedeOn = false, estPint = false;
+  const camAnt = { p: V(), q: new THREE.Quaternion(), fov: 60, near: 1, fp: false }; let sedeOn = false, estPint = false, luzDoca = 0;
   function entrarEstudio(modo) {
     camAnt.p.copy(cam.position); camAnt.q.copy(cam.quaternion); camAnt.fov = cam.fov; camAnt.near = cam.near; camAnt.fp = cfg.fp; estPint = modo === 'pintura'; $('pausa').style.display = 'none';
     if (cfg.fp) cfg.fp = false; Terreno.eu.visible = true; Terreno.corpoLeve.visible = false;
@@ -338,9 +339,10 @@ const Jogo = (() => {
   const upE = V(), upEst = () => alt < 3000 && !vacNave ? upE.copy(radial) : upE.set(0, 1, 0).applyQuaternion(q);
   const chaoEst = p => { if (!Pprev || Pprev.vazio) return; dirC.copy(p).sub(Pprev.mesh.position); const d = dirC.length(); dirC.multiplyScalar(1 / d); const m = superf(Pprev, dirC) + 1.2; if (d < m) p.copy(Pprev.mesh.position).addScaledVector(dirC, m); };
   function abrirPintura() { abrirPausa(); if (pausadoMenu) entrarEstudio('pintura'); }
-  Estudio.ligar({ foto: pedirFoto, jato() { AudioFX.pausar(false); AudioFX.jato(); vibra(40); }, fechou() { cfg.fp = camAnt.fp; Terreno.eu.visible = !cfg.fp; Heroi.estudio(false); cam.position.copy(camAnt.p); cam.quaternion.copy(camAnt.q); cam.fov = camAnt.fov; cam.near = camAnt.near; cam.updateProjectionMatrix(); fecharPausa(); } });
+  function irPintar() { if (Orbita.presa) { abrirPintura(); return; } if (Orbita.atracando) return; desligarPiloto(); Orbita.atracar(pos, abrirPintura); } // a nave encaixa na doca da sede e a pintura abre
+  Estudio.ligar({ foto: pedirFoto, jato() { AudioFX.pausar(false); AudioFX.jato(); vibra(40); }, fechou() { cfg.fp = camAnt.fp; Terreno.eu.visible = !cfg.fp; Heroi.estudio(false); cam.position.copy(camAnt.p); cam.quaternion.copy(camAnt.q); cam.fov = camAnt.fov; cam.near = camAnt.near; cam.updateProjectionMatrix(); luzDoca = 0; Absocorp.luzes(0); fecharPausa(); if (Orbita.presa) Boosts.mostrar('nave presa na doca · foguete para soltar'); } });
   $('pFoto').onclick = () => { if (pausadoMenu) entrarEstudio('foto'); };
-  const chipSede = document.createElement('button'); chipSede.id = 'chipSede'; chipSede.className = 'tbtn'; chipSede.innerHTML = Cena.coarse ? 'Pintar a nave' : '<b>E</b> Pintar a nave'; document.body.appendChild(chipSede); chipSede.onclick = e => { e.stopPropagation(); abrirPintura(); };
+  const chipSede = document.createElement('button'); chipSede.id = 'chipSede'; chipSede.className = 'tbtn'; chipSede.innerHTML = Cena.coarse ? 'Pintar a nave' : '<b>E</b> Pintar a nave'; document.body.appendChild(chipSede); chipSede.onclick = e => { e.stopPropagation(); irPintar(); };
   $('pMenu').onclick = () => { guardarPartida(); location.reload(); }; // volta ao menu principal; Continuar retoma daqui
   $('pOpc').onclick = () => opcoes(true);
   $('pausa').addEventListener('mousedown', e => e.stopPropagation());
@@ -857,7 +859,7 @@ const Jogo = (() => {
       { nome: 'ESTAÇÃO', icone: '✚', destino: 'Estação espacial', cor: '#e8f4ff', ok: Cosmos.estacaoViva && longe(est, 6000), dica,
         sub: !Cosmos.estacaoViva ? 'destruída' : longe(est, 6000) ? freia + 'Estação espacial' : 'você já está aqui', acao: () => portal(est) },
       { nome: 'ARMAS', icone: '✺', destino: '', cor: '#ff8a4a', ok: true, dica, sub: Cena.coarse || Controle.ativo ? 'destruir' : 'tecla 3', acao: abrirArmas },
-      sedeOn ? { nome: 'PINTURA', icone: '◐', destino: '', cor: '#b98cff', ok: true, dica, sub: 'cor e material', acao: abrirPintura } : null]);
+      sedeOn ? { nome: 'PINTURA', icone: '◐', destino: '', cor: '#b98cff', ok: true, dica, sub: 'cor e material', acao: irPintar } : null]);
     AudioFX.tick && AudioFX.tick();
   }
   // ---------- ARMAS (tecla 3): destruir o corpo que está perto ----------
@@ -1115,7 +1117,7 @@ const Jogo = (() => {
   function update(dt, t) {
     if (freio && dt > 0) freioPasso(dt);
     if (cena && dt > 0) cenaPasso(dt); // cena do portal: dirige a nave (direção e velocidade); a física normal a move
-    prev.copy(pos); yawAcc = 0; pitchAcc = 0; const qAntes = qAP.copy(q);
+    prev.copy(pos); yawAcc = 0; pitchAcc = 0; const qAntes = qAP.copy(q); orbS.qIni.copy(q);
     const kf = (travado ? .45 : 1) * (miraT > 0 ? .35 : 1) * (hiper && speed > Config.cLuz ? .6 : 1); // acima da luz a nave mal "conversa" com a parede da bolha: só curvas suaves // em hipervelocidade a mira fica mais mansa; ao travar num planeta, mais ainda
     nose.set(0, 0, -1).applyQuaternion(q);
     if (autoPilot && started && !Pouso.noChao) {
@@ -1209,7 +1211,7 @@ const Jogo = (() => {
     radial.copy(pos).sub(P.mesh.position).multiplyScalar(1 / Math.max(1, pd));
     const rho = P.rho0 * Math.exp(-alt / P.H);
     if (Fundo.em && (hiper || cena || Fundo.em.morre || Pouso.noChao || pos.distanceTo(Fundo.em.mesh.position) > Fundo.em.R + 60)) Fundo.sair();
-    const livre = !Fundo.em && rho < .01 && alt > (escudo ? 500 : Math.max(700, Math.min(P.R * .25, 1800)));
+    const livre = !Fundo.em && !Orbita.atracando && rho < .01 && alt > (escudo ? 500 : Math.max(700, Math.min(P.R * .25, 1800)));
     autoLivre = livre;
     { // VÁCUO para a nave se transformar (asas, motor, RCS): com margem dos dois lados para não ficar abrindo e fechando na fronteira
       const thr = Math.max(700, Math.min(P.R * .25, 1800));
@@ -1224,7 +1226,7 @@ const Jogo = (() => {
     if (Pouso.noChao) boost = boostManual || (autoPilot && !Pouso.descendo);
     if (freio) boost = false; // parando para abrir o portal: nem turbo nem piloto automático empurram
     {
-      const solto = started && !hiper && (livre || Pouso.parada) && !boost && !autoPilot && !Intro.ativa() && !cfg.fp;
+      const solto = started && !hiper && (livre || Pouso.parada || Orbita.on) && !boost && !autoPilot && !Intro.ativa() && !cfg.fp;
       if (solto && !olharLivre && !cena) { // na cena do portal não: guardaria a mira de antes da viagem e a câmera chegava virada
          // entrou no olhar livre: a vista parte de onde a câmera já está
         olharLivre = true; curvaOn = false;
@@ -1312,7 +1314,7 @@ const Jogo = (() => {
     travado = hiper; pousado = false;
     alinharTiro(dt); mirarAssistido(dt, P, alt, livre);
     if (started && !hiper && !cena && !Pouso.noChao && !(livre && !boost)) { // relógio (parado no chão): cada anel dá tempo; sem tempo, recomeça (no espaço sem o propulsor ele para)
-      if (!Debug.testando && !Fundo.em) timer -= dt * (1 + sunHeat * 1.6 * (1 - protK)) * Fenomenos.fx.dil * Profundo.tempoK(pos); impT -= dt; comboT = Math.max(0, comboT - dt * Fenomenos.fx.dil); if (!comboT) combo = 0;
+      if (!Debug.testando && !Fundo.em && !Orbita.on && !Orbita.atracando) timer -= dt * (1 + sunHeat * 1.6 * (1 - protK)) * Fenomenos.fx.dil * Profundo.tempoK(pos); impT -= dt; comboT = Math.max(0, comboT - dt * Fenomenos.fx.dil); if (!comboT) combo = 0;
       if (timer < 8 && timer > 0) { tickT -= dt; if (tickT <= 0) { tickT = timer < 4 ? .4 : .8; AudioFX.tick(); Feedback.tique(timer < 4); } }
       if (timer <= 0) fimP = fimP || '-';
     }
@@ -1405,6 +1407,9 @@ const Jogo = (() => {
       dirC.copy(pos).sub(m.position).multiplyScalar(1 / Math.max(d, 1e-3)); const rs = lu.r + Planetas.alturaDe(rl, dirC.x, dirC.y, dirC.z) + 8;
       if (d < rs) { pos.copy(m.position).addScaledVector(dirC, rs); if (speed > 45) { Faiscas.estouro(pos, 30, .08, 12); speed = 45; Feedback.impacto(.5); } if (nose.dot(dirC) < .05) giro(Xa, 1.5 * dt); }
     }
+    { // corpos pequenos: entra em órbita sozinha quando o piloto larga o comando; e a atracação na sede
+      Absocorp.atualizar(dt, cam.position); const s = orbS; s.dt = dt; s.speed = speed; s.hiper = hiper; s.livre = olharLivre; s.P = P; s.cmd = Math.abs(yawAcc) + Math.abs(pitchAcc) > 1e-4; s.foguete = boostManual || autoPilot; s.fp = cfg.fp;
+      s.ativo = started && !cena && !Pouso.noChao && !Fundo.em; s.solto = !boost && !autoPilot && !curvaOn && !freio && !Intro.ativa(); const v = dt > 0 ? Orbita.passo(s) : -1; if (v >= 0) speed = v; }
     { // fenômenos: buraco de minhoca, estilingue, vento solar, cinturões, cometas/asteroides, eventos cósmicos
       const noSolo = Pouso.noChao, fen = Fenomenos.atualizar(dt, t, { pos, prev, nose, speed, hiper, P, alt, rho, corpos, started, dia: espDia, ema, boost });
       if (noSolo) { fen.speedAdd = 0; fen.speedMul = 1; fen.push.set(0, 0, 0); fen.giro = null; }
@@ -1551,7 +1556,7 @@ const Jogo = (() => {
       if (mira.style.display !== 'block') mira.style.display = 'block'; if (hudQ || !vis !== miraV) { miraV = !vis; setT(mira, (vis ? '◎ ' : '➤ ') + al.nome + ' · ' + (pos.distanceTo(al.pos) / 1000).toFixed(1) + 'k'); }
       const mX = Math.round((mx * .5 + .5) * innerWidth - 8), mY = Math.round((-my * .5 + .5) * innerHeight - 8); if (mX !== miraX || mY !== miraY) { miraX = mX; miraY = mY; mira.style.transform = 'translate(' + mX + 'px,' + mY + 'px)'; }
     } else if (mira.style.display !== 'none') mira.style.display = 'none';
-    mapear(dt, P, alt); Absocorp.atualizar(dt, cam.position);
+    mapear(dt, P, alt);
     if (atualizarRadar(P, alt, livre, al)) mira.style.display = 'none'; // no espaço o radar já marca o alvo
     { const C = cena; cabSt.portal = !C || !C.fp || !C.abriu ? 0 : C.fase === 0 ? 1 - Utils.suave(60, 300, pos.distanceTo(C.portalP)) : C.fase === 1 ? 1 - .5 * Utils.suave(-.6, 0, C.t - C.T2) : .5 * (1 - Utils.suave(0, .5, C.t - C.T2)); if (C) cabSt.portalCor.set(C.cores[1]); }
     if (cfg.fp) { // cockpit: instrumentos, HUD e vidro reagem ao estado do voo
@@ -1605,6 +1610,8 @@ const Jogo = (() => {
     if (A !== Astros.lista[0]) Cena.solReal.position.copy(A.pos).sub(cam.position).normalize().multiplyScalar(10000).add(cam.position); // em outro sistema a luz na nave vem da estrela de lá (o Sol já é posto por space.js)
     { const k = Armas.fatorLuz(A) * Fundo.luz * (estPint && Estudio.on ? .55 : 1); Cena.solReal.intensity = luzBase * k; Cena.amb.intensity = luzAmb * Utils.clamp(k, .22, 1.8); }
     Cena.solReal.color.copy(A.cor);
+    if (estPint && Estudio.on) { // na doca quem ilumina a nave são os refletores: acendem ao abrir a pintura
+      luzDoca = Math.min(1, luzDoca + .02); const k = Utils.suave(0, 1, luzDoca); Absocorp.luzes(k); tmp.set(.35, 1, -.25).applyQuaternion(q); Cena.solReal.position.copy(cam.position).sub(pos).normalize().multiplyScalar(.75).add(tmp).multiplyScalar(10000).add(pos); Cena.solReal.target.position.copy(pos); Cena.solReal.color.setRGB(1, .95, .88); Cena.solReal.intensity = luzBase * (.3 + .75 * k); Cena.amb.intensity = luzAmb * (1 + 1.2 * k); }
     if (!Cena.ultra) return; vSol.copy(A.pos).sub(cam.position); const f = vSol.normalize().dot(vFr.set(0, 0, -1).applyQuaternion(cam.quaternion));
     if (f < .2) { Brilho.sol(0, 0, 0); return; } // na dobra também: o Sol não apaga porque a nave corre
     let vis = 1; // um mundo na frente apaga o clarão (bem na borda, aos poucos)
@@ -1643,7 +1650,7 @@ const Jogo = (() => {
     Debug.m1(); // pausado: tudo congela (a cena continua desenhada atrás do menu)
     if (cena && !pausadoMenu) cenaCamera(dt);
     if (Estudio.on) { if (Controle.ativo) Estudio.girar(Controle.rx * dt * 2, Controle.ry * dt * 1.5); Estudio.camera(cam, pos, nose, upEst(), chaoEst, dr); }
-    { const s = started && !cena && !hiper && !pausadoMenu && !Intro.ativa() && Absocorp.sede.mesh.position.distanceToSquared(pos) < 2.6e6; if (s !== sedeOn) { sedeOn = s; chipSede.classList.toggle('on', s); } }
+    { const s = started && !cena && !hiper && !pausadoMenu && !Intro.ativa() && (!Orbita.atracando || Orbita.presa) && Absocorp.sede.mesh.position.distanceToSquared(pos) < 2.6e6; if (s !== sedeOn) { sedeOn = s; chipSede.classList.toggle('on', s); } }
     if (Cena.coarse && (btPortalT -= dt) < 0) { btPortalT = .3; elPortal.classList.toggle('on', started && !cena && !freio && (hiper || !!alvoPortal())); elArmas.classList.toggle('on', started && !cena && !freio && !hiper && !Pouso.noChao && !Fundo.em && !!Armas.mirar(pos, dirMira())); } // celular: o botão do portal acende com um mundo na mira // câmera de cinema por cima da câmera do jogo
     Portal.atualizar(pausadoMenu ? 0 : dt, t * .001);
     Pista.atualizar(t * .001, cam.position, cenTerra(), Planetas.uSol.value); Intro.camera(dt, t, { pos, q, nose, speed, st: heroiSt }); // título e vinheta de decolagem assumem a câmera até o jogo começar
