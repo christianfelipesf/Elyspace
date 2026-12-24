@@ -137,7 +137,7 @@ gl_FragColor=vec4(mix(fora,den,de)*${ultra ? '1.35' : '1.1'},1.);}` }));
   // ---------- 3) VORAZ: a estrela devorada ----------
   const vor = (() => {
     const Rh = 60000, o = reg(buracoNegro('Voraz', polar(40, 1350, -70), Rh, 'buraco negro devorando uma estrela · o rio de fogo dá para atravessar com a proteção')), g = o.g, TH = Math.PI / 2 - .3, RS = 230000, DS = Rh * 17; Profundo.abrir(o);
-    o.disco.material.uniforms.uGR.value = Rh * .1; o.disco.material.uniforms.uGW.value = Rh * .1; // sem a órbita aberta de Miller
+    o.disco.material.uniforms.uGR.value = Rh * .1; o.disco.material.uniforms.uGW.value = .1; // sem a órbita aberta de Miller
     const fora = V().copy(o.pos).normalize(), pl = (a, r) => V(Math.cos(a) * r, Math.sin(a) * Math.cos(TH), 0).setY(Math.sin(a) * r * Math.cos(TH)).setZ(Math.sin(a) * r * Math.sin(TH)); let A0 = 0, mel = 9; for (let a = 0; a < 6.28; a += .05) { const k = Math.abs(pl(a, 1).dot(fora)); if (k < mel) { mel = k; A0 = a; } } // de quem chega, a estrela fica ao lado
     const cE = pl(A0, DS), sol = new THREE.Mesh(new THREE.SphereGeometry(RS, cru ? 40 : 64, cru ? 28 : 44), new THREE.ShaderMaterial({ fog: false, uniforms: { uT, uRo: u(0), uA: u(new THREE.Color(.95, .26, .05)), uB: u(new THREE.Color(1, .72, .32)) },
       vertexShader: `varying vec3 vO,vN,vE;void main(){vec3 p=position;float k=max(p.x/${RS.toFixed(1)},0.);p.x+=pow(k,4.)*${(RS * .75).toFixed(1)};p.yz*=1.-.25*k*k;vO=position;vN=normalMatrix*normalize(normal-vec3(.3*k*k,0.,0.));vec4 m=modelViewMatrix*vec4(p,1.);vE=-m.xyz;gl_Position=projectionMatrix*m;}`, fragmentShader: FS_SOL })); // gota esticada para o buraco negro

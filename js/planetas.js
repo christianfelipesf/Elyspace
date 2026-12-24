@@ -18,7 +18,7 @@ float vn(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);
 return mix(mix(mix(hs(i),hs(i+vec3(1,0,0)),f.x),mix(hs(i+vec3(0,1,0)),hs(i+vec3(1,1,0)),f.x),f.y),mix(mix(hs(i+vec3(0,0,1)),hs(i+vec3(1,0,1)),f.x),mix(hs(i+vec3(0,1,1)),hs(i+vec3(1,1,1)),f.x),f.y),f.z);}
 float fbm(vec3 p,float px){float a=.5,s=0.,f=1.;for(int i=0;i<OCT;i++){float w=clamp(6.2832*uR/(2.2*f)/px*.4-.5,0.,1.);if(w<=0.){s+=a;break;}s+=a*(w*vn(p*f+uSeed)+(1.-w)*.5);f*=2.03;a*=.5;}return s;}`;
   const fsDe = ALI => `#define ALI ${ALI}
-` + NZ + (ALI ? CORES_A : CORES_T) + (Pbr.GLSL ? '\n#define PBR 1' + Pbr.GLSL + 'uniform vec3 uPl;' : '') + `uniform float uK,uCap,uF,uMg,uVis,uT,uAtmI;uniform vec3 uA,uB,uC,uAtm,uSol,uHaze;uniform float uHazeK,uLz,uBr;uniform vec3 uXd,uXc;uniform vec4 uBa,uBb;varying vec3 vP,vW,vNm,vQ,vSl;varying float vH,vCid;
+` + NZ + (ALI ? CORES_A : CORES_T) + (Pbr.GLSL ? '\n#define PBR 1' + Pbr.GLSL + 'uniform vec3 uPl;' : '') + `uniform vec3 uAnN,uAnR;uniform float uK,uCap,uF,uMg,uVis,uT,uAtmI;uniform vec3 uA,uB,uC,uAtm,uSol,uHaze;uniform float uHazeK,uLz,uBr;uniform vec3 uXd,uXc;uniform vec4 uBa,uBb;varying vec3 vP,vW,vNm,vQ,vSl;varying float vH,vCid;
 #ifdef PBR
 // placas de gelo (Voronoi 2D): x = distância até a borda da placa, y = sorteio da placa
 vec2 h22(vec2 p){vec3 q=fract(vec3(p.xyx)*vec3(.1031,.103,.0973));q+=dot(q,q.yzx+33.33);return fract((q.xx+q.yz)*q.zy);}
@@ -56,9 +56,9 @@ if(uK<.5){
 #if ALI==1
     if(uAgL>0.){float k1=clamp(20./px*.25-.5,0.,1.),b=vn(Pw*.016+vec3(uT*.00006));bioV=mix(AGB,vec3(1.),.1)*uAgL*(b*b*b*1.1+k1*pow(vn(Pw*.09-vec3(uT*.0002,0.,0.)),4.)*1.6)*(1.-smoothstep(.1,.6,-h)*.6);} // plâncton que brilha à noite
 #endif
-   if(CRU==1){float o=vn(Pw*.09+vec3(uT*.0006,0.,-uT*.0004)),pe=1.-smoothstep(500.,1600.,dist),fz=-h*1000.; // cartoon: azul em degraus, espuma na beira e riscos de onda
+   if(CRU==1){float o=vn(Pw*.09+vec3(uT*.0006,uT*.00035,-uT*.0004))*.68+vn(Pw*.15-vec3(uT*.0007,uT*.0004,-uT*.0005))*.32,pe=1.-smoothstep(500.,1600.,dist),fz=-h*1000.; // cartoon: azul em degraus, espuma na beira e riscos de onda
     col=mix(CAF,CAR,1.-smoothstep(90.,110.,fz+o*60.));col=mix(col,CAB,1.-smoothstep(26.,34.,fz+o*22.));if(h>0.)col=CAI;
-    col=mix(col,ALI==1?mix(CAB,vec3(1.),.45):vec3(.62,.93,1.),smoothstep(.735,.76,o)*pe);if(h<=0.)col=mix(col,vec3(.96,1.,1.),(1.-smoothstep(3.,5.,fz+3.*sin(uT*.0015+o*9.)))*(1.-smoothstep(900.,3000.,dist)));spec=.5;}
+    col=mix(col,ALI==1?mix(CAB,vec3(1.),.45):vec3(.62,.93,1.),smoothstep(.665,.69,o)*pe);if(h<=0.)col=mix(col,vec3(.96,1.,1.),(1.-smoothstep(3.,5.,fz+3.*sin(uT*.0015+o*9.)))*(1.-smoothstep(900.,3000.,dist)));spec=.5;}
    if(CRU==0){vec3 wv=N*360.+uT*.0003;Nm=normalize(N+.07*(vec3(vn(wv),vn(wv+9.),vn(wv+19.))-.5)*(1.-smoothstep(300.,3000.,dist)));}
    if(ULT==1){float pe=1.-smoothstep(200.,1400.,dist),tw=uT*.001;vec3 a1=Pw*.11+vec3(tw*.5,tw*.3,-tw*.4),a2=Pw*.31+vec3(-tw*.7,tw*.6,tw*.5);
     if(pe>0.){vec3 rp=(vec3(vn(a1),vn(a1+17.),vn(a1+31.))-.5)*.16+(vec3(vn(a2),vn(a2+13.),vn(a2+29.))-.5)*.1;Nm=normalize(Nm+rp*pe);}
@@ -211,14 +211,15 @@ if(uK<.5){
  float sp=smoothstep(.22,.05,length(N-normalize(vec3(.8,-.3,.55))));col=mix(col,uC,sp*step(uCap,0.)*.9);
  float ov=smoothstep(.06,.0,length((N-normalize(vec3(-.5,.42,.76)))*vec3(1.,2.4,1.)));col=mix(col,uB*1.15,ov*.6*step(10.,uF)); // oval branco
  if(uMg>0.){float pe=1.-smoothstep(1200.,5000.,dist);if(pe>0.){ // gigantes de gelo: de perto é um mar com ondas
-  vec3 Pw=N*uR;float tw=uT*.001,s0=vn(Pw*.012+vec3(tw*.12,0.,-tw*.09)),o=vn(Pw*.09+vec3(tw*.6,0.,-tw*.4));vec3 ag=mix(uA*vec3(.3,.62,.78),uA*vec3(.62,.95,1.),s0);
-  if(CRU==1){float p2=1.-smoothstep(500.,1600.,dist);ag=mix(uA*vec3(.42,.74,.84),uA*vec3(.6,.92,1.),smoothstep(.47,.5,s0*.7+o*.3));ag=mix(ag,vec3(.85,1.,1.),smoothstep(.735,.76,o)*p2);spec=.5*pe;}
+  vec3 Pw=N*uR;float tw=uT*.001,s0=vn(Pw*.012+vec3(tw*.12,0.,-tw*.09)),o=vn(Pw*.09+vec3(tw*.6,tw*.35,-tw*.4))*.68+vn(Pw*.15-vec3(tw*.7,tw*.4,-tw*.5))*.32;vec3 ag=mix(uA*vec3(.3,.62,.78),uA*vec3(.62,.95,1.),s0);
+  if(CRU==1){float p2=1.-smoothstep(500.,1600.,dist);ag=mix(uA*vec3(.42,.74,.84),uA*vec3(.6,.92,1.),smoothstep(.47,.5,s0*.7+o*.3));ag=mix(ag,vec3(.85,1.,1.),smoothstep(.665,.69,o)*p2);spec=.5*pe;}
   else{float p2=1.-smoothstep(300.,1800.,dist),b=vn(Pw*.31-vec3(tw*.7,0.,tw*.5));vec3 a1=Pw*.11+vec3(tw*.5,tw*.3,-tw*.4),a2=Pw*.03+vec3(-tw*.2,tw*.15,tw*.2);
-   vec3 rp=(vec3(vn(a1),vn(a1+17.),vn(a1+31.))-.5)*.2+(vec3(vn(a2),vn(a2+13.),vn(a2+29.))-.5)*.22;Nm=normalize(Nm+rp*p2);ag+=vec3(.55,.65,.65)*smoothstep(.72,.9,o*.75+b*.25)*p2;spec=pe;fres=pow(1.-max(dot(N,V),0.),5.)*pe;}
+   vec3 rp=(vec3(vn(a1),vn(a1+17.),vn(a1+31.))-.5)*.2+(vec3(vn(a2),vn(a2+13.),vn(a2+29.))-.5)*.22;Nm=normalize(Nm+rp*p2);ag+=vec3(.55,.65,.65)*smoothstep(.66,.84,o*.75+b*.25)*p2;spec=pe;fres=pow(1.-max(dot(N,V),0.),5.)*pe;}
   col=mix(col,ag,pe);}}
 }
 float nl=dot(Nm,L),dif=clamp((nl+.08)/1.08,0.,1.);dif=mix(dif,smoothstep(0.,1.,dif),.35)*sh; // luz suave (sem faixas)
 if(CRU==1){float g=dif;dif=.14+.36*smoothstep(.16,.2,g)+.32*smoothstep(.42,.46,g)+.18*smoothstep(.7,.74,g);dif*=smoothstep(.0,.16,g);col=mix(vec3(dot(col,vec3(.3,.59,.11))),col,1.22);} // cartoon: luz em degraus e cor mais viva
+if(uAnR.z>0.){float ln=dot(L,uAnN),t=-dot(vP,uAnN)/(abs(ln)<1e-3?1e-3:ln);if(t>0.){float x=(length(vP+L*t)-uAnR.x)/(uAnR.y-uAnR.x);dif*=1.-uAnR.z*smoothstep(0.,.05,x)*(1.-smoothstep(.95,1.,x))*(1.-.9*smoothstep(.63,.65,x)*(1.-smoothstep(.71,.73,x)))*(.65+.35*sin(x*38.)*sin(x*17.));}} // sombra do anel (discos.js)
 dif*=uLz; // uLz: quanto da luz da estrela ainda chega (0 = estrela destruída, ver armas.js)
 float rim=pow(1.-max(dot(N,V),0.),3.)*smoothstep(.04*uR,.4*uR,dist); // brilho da borda: só visto de longe (rente ao chão lavava o terreno de azul)
 float night=mix(1.,1.-smoothstep(-.12,.2,dot(N,L)),uLz); // 0 dia .. 1 noite (pela posição no globo: a encosta na sombra não vira "noite azul")
@@ -518,7 +519,7 @@ gl_FragColor=vec4(c,a*uVis${Cena.cru ? '*mix(.45,1.,smoothstep(.5,1.5,tC))' : ''
   // a malha inteira já (retomar uma partida pousada, chegar por um portal)
   function garantir(mesh) { const rel = mesh && mesh.userData && mesh.userData.rel; if (!rel || !rel.S || rel.nivel === 2) return; simples(mesh); vestir(mesh, Mundos.malha(rel.S, LG, LG / 2)); }
   function pedir(mesh) {
-    const S = mesh.userData.rel.S; if (obreiro === null) { try { obreiro = new Worker('js/mundos.js?v=206'); obreiro.onmessage = ({ data: m }) => { const q = pedido; pedido = null; if (q && m.id === q.id && q.mesh.userData.rel.nivel < 2) { simples(q.mesh); vestir(q.mesh, m); } }; obreiro.onerror = () => { obreiro = false; pedido = null; }; } catch (e) { obreiro = false; } }
+    const S = mesh.userData.rel.S; if (obreiro === null) { try { obreiro = new Worker('js/mundos.js?v=207'); obreiro.onmessage = ({ data: m }) => { const q = pedido; pedido = null; if (q && m.id === q.id && q.mesh.userData.rel.nivel < 2) { simples(q.mesh); vestir(q.mesh, m); } }; obreiro.onerror = () => { obreiro = false; pedido = null; }; } catch (e) { obreiro = false; } }
     if (!obreiro) return garantir(mesh); pedido = { id: ++nPed, mesh }; obreiro.postMessage({ id: nPed, S, W: LG, H: LG / 2 });
   }
   const pc = new THREE.Vector3(), ordem = [];
@@ -628,7 +629,7 @@ gl_FragColor=vec4(c,a*.92);
     const col = (v, d) => v instanceof THREE.Color ? v : (v ? C(v[0], v[1], v[2]) : C(d, d, d));
     const mat = Relat.shader(new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader: fsDe(S ? 1 : 0), transparent: true, uniforms: {
       uR: { value: R }, uSeed: { value: seed * 1.37 }, uK: { value: P.k }, uCap: { value: P.cap }, uLz: { value: 1 }, uBr: { value: 0 }, uBa: { value: new THREE.Vector4(0, 0, 0, 2) }, uBb: { value: new THREE.Vector4(0, 0, 0, 2) }, uXd: { value: new THREE.Vector3(0, 1, 0) }, uXc: { value: new THREE.Vector3() }, 
-      uF: { value: P.F || 10 }, uMg: { value: nome === 'Urano' || nome === 'Netuno' ? 1 : 0 }, uVis: { value: 1 }, uT, uAtmI: { value: fis.rho0 > 0 ? (P.atmI || 1) : 0 },
+      uF: { value: P.F || 10 }, uAnN: { value: new THREE.Vector3(0, 0, 1) }, uAnR: { value: new THREE.Vector3() }, uMg: { value: nome === 'Urano' || nome === 'Netuno' ? 1 : 0 }, uVis: { value: 1 }, uT, uAtmI: { value: fis.rho0 > 0 ? (P.atmI || 1) : 0 },
       uA: { value: col(P.A, 0) }, uB: { value: col(P.B, .5) }, uC: { value: col(P.C, .5) }, uAtm: { value: new THREE.Color(atmoCor || 0x4aa8ff) }, uSol: solU, uHaze, uHazeK, uGeo: { value: nome === 'Terra' || S ? 1 : 0 }, ...Pbr.u, uPl: { value: camadas(nome, tipo, S) }, ...(S ? { uPal: { value: S.pal.map(v => new THREE.Vector3(...v)) }, uNeve: { value: S.neve }, uMarT: { value: S.marT }, uBio: { value: S.bio }, uAgL: { value: S.aguaLuz || 0 } } : {}), uRel: { value: new THREE.Vector3() } } }), nome);
     const ehTerra = nome === 'Terra', seg = Cena.lite ? 72 : 96; // esfera lisa: o contorno do planeta não pode mostrar facetas
     if (Cena.ultra) { mat.blending = THREE.CustomBlending; mat.blendSrcAlpha = THREE.OneFactor; mat.blendDstAlpha = THREE.ZeroFactor; } // o alfa gravado é o da superfície (marca da água para traco.js)

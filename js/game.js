@@ -588,13 +588,14 @@ const Jogo = (() => {
     for (const c of corpos) { // câmera nunca entra no terreno nem nos mundos
       const d = cam.position.distanceTo(c.mesh.position);
       if (Fundo.em === c && Fundo.tunel) { if (!cfg.fp && d < c.R - 8) Fundo.conter(cam.position, 2, Fundo.tun.i); continue; }
-      if (Fundo.em === c && c.R - pos.distanceTo(c.mesh.position) > 5 && d > c.R - 1.5 && !cfg.fp) { cam.position.sub(c.mesh.position).multiplyScalar((c.R - 1.5) / d).add(c.mesh.position); continue; } // nadando rente à tona, a câmera fica dentro d'água
+      if (Fundo.em === c && !cfg.fp) { const fora = c.R - pos.distanceTo(c.mesh.position) < 3, lim = c.R + (fora ? 1.8 : -1.7); /* a câmera cruza a tona de uma vez: rente a ela o plano de corte veria através da água */ if (fora ? d < lim : d > lim) cam.position.sub(c.mesh.position).multiplyScalar(lim / d).add(c.mesh.position); if (fora || d > lim) continue; } // nadando rente à tona, a câmera fica dentro d'água
       if (d < c.R + 260) { dirC.copy(cam.position).sub(c.mesh.position).multiplyScalar(1 / d); const rs = superf(c, dirC) + (cfg.fp ? .5 : 4 - 3.2 * paradaK); /* na cabine a câmera não sai do lugar do piloto */ if (d < rs) { cam.position.copy(c.mesh.position).addScaledVector(dirC, rs);
         if (paradaK > .3) { m4.lookAt(cam.position, pos, tmp3.set(0, 1, 0).applyQuaternion(camQ)); cam.quaternion.slerp(qLv.setFromRotationMatrix(m4), paradaK); } } } // pousada, de baixo: a câmera corre rente ao chão sem perder a nave
     }
     for (const o of Profundo.objetos) if (o.tipo === 'mundoBN') { const d = cam.position.distanceTo(o.pos); if (d < o.R + 260 && !cfg.fp) { dC.copy(cam.position).sub(o.pos).multiplyScalar(1 / (d || 1)); const m = superf(o, dC) + 20; if (d < m) cam.position.copy(o.pos).addScaledVector(dC, m); } }
     Feedback.aplicar(dt, cam, cfg.fp); // tremida de câmera + vinheta de alerta
   }
+  const merS = { pos, q, nose, cima: radial };
   let calorAr = 0; const reSt = {}, mnS = { pos, nose, radial, terra, bots: Bots.bots }, ctS = { pos, q, radial, terra, corpos, bots: Bots.bots }, miS = { pos, q, radial, corpos, terraC: terra, superf, solPos: Espaco.solPos, bots: Bots.bots, vibra: x => vibra(x) };
   let mvR = { mul: 1 }; const mvS = { pos, prev, nose, q, bonus, vibra: ms => vibra(ms), tremer: k => Feedback.impacto(Math.min(1, k)), flash: k => { elFlash.style.opacity = k; } }; // cemitério de naves, casulo, baleias, encontros na dobra: maravilhas.js
   function bonus(txt, n) {
@@ -1389,12 +1390,13 @@ const Jogo = (() => {
       }
       const vmax = rho > .05 ? Config.velMax : Config.velMaxEspaco;
       speed = Utils.clamp(speed, Config.velMin, boost ? vmax : Math.max(100, speed));
-      if (Fundo.em) { const vm = Fundo.tunel ? boost ? 105 : 62 : boost ? 76 : 44; if (speed > vm) speed += (vm - speed) * Math.min(1, 2.2 * dt); } // a água freia
+      merS.boost = boost; if (Fundo.em && !Fundo.tunel) speed = Mergulho.fisica(dt, nose, radial, speed, boost); // densidade, inércia e empuxo: mergulho.js
+      else if (Fundo.em) { const vm = boost ? 105 : 62; if (speed > vm) speed += (vm - speed) * Math.min(1, 2.2 * dt); }
       else if (dt > 0 && infl > .2 && !hiper) {
         const mergulho = !refN.k && !autoPilot && (radial.dot(nose) < -.12 && Fundo.prof(P, radial) > 12 || Fundo.boca && Fundo.tun.c.mesh === P.mesh && bocaPerto()); // mergulhar no mar ou entrar no túnel é escolha do piloto
         if (mergulho) nvOn = null; else if (refN.k) nivelar(dt, refN.k, refN.c, refN.R, refN.n, refN.d, refN.h); else if (P === terra || P.mesh.userData && P.mesh.userData.rel || Fundo.gelado(P)) nivelar(dt, P, P.mesh.position, P.R, dirC.copy(radial), pd, n => superf(P, n));
       } else nvOn = null;
-      pos.addScaledVector(nose, speed * dt);
+      pos.addScaledVector(nose, speed * dt); if (Fundo.em && !Fundo.tunel) pos.addScaledVector(Mergulho.extra, dt);
       pos.addScaledVector(P.v, dt * (1 - Utils.suave(Math.max(P.R, 6000), Math.max(P.R * 2.5, 14000), alt))); // acompanha o mundo em órbita
       Aneis.vento(P, t, nose, radial, vtmp); // rajadas laterais: Marte, Júpiter, Netuno...
       const kV = 1 - Utils.suave(P.R * .6, P.R * 2, alt);
@@ -1407,11 +1409,11 @@ const Jogo = (() => {
         if (dd > c.R + 260) continue;
         dirC.copy(pos).sub(c.mesh.position).multiplyScalar(1 / Math.max(dd, 1e-3));
         if (Fundo.em === c) { // por dentro: sobe à tona ou sai pela boca do túnel
-          if (dd > c.R + 9 || (dd > c.R + (Fundo.tunel ? 5 : 2) && nose.dot(dirC) > 0)) { const tn = Fundo.tunel; if (Fundo.sair()) Oficina.marcar('tunel'); if (!tn) { Pouso.espirro(pos, dirC, 46, Fundo.lava(c)); AudioFX.mergulho(false); elFlash.style.opacity = .22; } Pprev = null; Aneis.reiniciar(pos, vel); continue; }
+          if (dd > c.R + 9 || (dd > c.R + (Fundo.tunel ? 5 : 2) && nose.dot(dirC) > 0)) { const tn = Fundo.tunel; if (Fundo.sair()) Oficina.marcar('tunel'); if (!tn) { AudioFX.mergulho(false, Mergulho.sair(c, pos, dirC, nose, speed)); elFlash.style.opacity = .22; } Pprev = null; Aneis.reiniciar(pos, vel); continue; }
           if (Fundo.tunel) { const ex = Fundo.conter(pos, 5, Fundo.tun.i); Fundo.tun.i = Fundo.tun.k; if (ex > 0) { const ru = Fundo.rumo, s = nose.dot(ru) < 0 ? -1 : 1; if (speed > 50) { speed *= .72; Faiscas.estouro(pos, 14, .55, 10); vibra(20); Feedback.impacto(.25); } olhar(tmp3.copy(ru).multiplyScalar(s), upV, qd); q.slerp(qd, Math.min(1, 4 * dt)); nose.set(0, 0, -1).applyQuaternion(q); } continue; }
         } else if (dd < c.R + 5 && started && !autoPilot && !hiper) {
           const en = Fundo.entrada(c, dirC, nose);
-          if (en) { Fundo.entrar(c, en, pos); Aneis.apagarTudo(); if (en === 'mar') { Oficina.marcar('mar'); Pouso.espirro(pos, dirC, 60, Fundo.lava(c)); AudioFX.mergulho(true); elFlash.style.opacity = .3; if (speed > 60) { Feedback.impacto(.35); vibra([30, 20, 60]); } } else if (!avisoTun) { avisoTun = true; Boosts.mostrar('túnel de gelo · atravessa Plutão'); } continue; }
+          if (en) { Fundo.entrar(c, en, pos); Aneis.apagarTudo(); if (en === 'mar') { Oficina.marcar('mar'); const k = Mergulho.entrar(c, pos, dirC, nose, speed); AudioFX.mergulho(true, k); elFlash.style.opacity = .12 + .12 * k; if (k > .6) { Feedback.impacto(.28 * k); vibra([30, 20, 60]); } } else if (!avisoTun) { avisoTun = true; Boosts.mostrar('túnel de gelo · atravessa Plutão'); } continue; }
         }
         const rs = superf(c, dirC) + 5;
         if (dd < rs) {
@@ -1446,7 +1448,7 @@ const Jogo = (() => {
     { // sensação de cada mundo: vento lateral, peso, névoa, partículas, relâmpagos, sombra dos anéis, calor do Sol
       let campo = false; for (const cp of Cosmos.campos) { cp.paraLocal(pos, rL); const rr = Math.hypot(rL.x, rL.z); if (rr > cp.r1 && rr < cp.r2 && Math.abs(rL.y) < cp.h) campo = true; }
       const sf = Sensacoes.atualizar({ dt, t: t * .001, P, pos, camPos: cam.position, radial, alt, rho, speed, vel, hiper, started: started && !Intro.ativa(), sunHeat, solPos: Espaco.solPos, superf, campo });
-      if (!pousado) pos.addScaledVector(sf.empurra, dt); ctlK = sf.ctl;
+      if (!pousado) pos.addScaledVector(sf.empurra, dt); ctlK = sf.ctl * (Fundo.em && !Fundo.tunel ? Mergulho.leme : 1);
       ventS.dt = dt; ventS.P = P; ventS.vel = vel; ventS.speed = speed; ventS.alt = alt; ventS.clima = Clima.nivel(); ventS.ativo = started && !hiper && !cena && !Fundo.em && !Intro.ativa(); Ventania.atualizar(ventS); if (!pousado && Ventania.estado.puxa.lengthSq() > .01) pos.addScaledVector(Ventania.estado.puxa, dt); // poeira, lençóis de areia, rajadas e redemoinhos rente ao chão
     }
     Poeira.atualizar(dt, pos, started && livre && !hiper, Espaco.solPos); // poeira espacial: mostra que a nave anda mesmo em cruzeiro
@@ -1713,6 +1715,8 @@ const Jogo = (() => {
     { const cT = cenTerra(); Vento.atualizar(pausadoMenu ? 0 : dt, Clima.nivel().chuva, tmpP.copy(pos).sub(cT), .35 + Math.min(1, speed / 120) * .8); } // o mesmo vento move grama, árvores, nuvens e poeira
     if (Cena.ultra) { const cT = cenTerra(); Grama.atualizar(cam.position, mV ? mV.mesh.position : cT, mV ? mV.R : terra.R, mV); Vida.atualizar(pausadoMenu ? 0 : dt, cam.position, cT, terra.R, pos, Planetas.uSol.value); }
     Mar.atualizar(pausadoMenu ? 0 : dt, t * .001, cam.position, cenTerra(), Planetas.uSol.value);
+    if (!pausadoMenu) Mergulho.balanco(cam, t * .001, cfg.fp);
+    { const m = merS; m.dt = pausadoMenu ? 0 : dt; m.c = Pprev; m.fora = !started || hiper || !!cena || Intro.ativa(); m.chao = Pouso.noChao; m.speed = speed; Mergulho.atualizar(m, cam); }
     Fundo.atualizar(pausadoMenu ? 0 : dt, t * .001, cam, pos, Astros.atual.pos, corpos); if (Fundo.sub) Clima.esconder();
     Paisagem.atualizar(cam.position, mV ? mV.mesh.position : cenTerra(), mV ? mV.R : terra.R, mV); // árvores e rochas perto da câmera
     if (!pausadoMenu) Armas.passo(dt, cam, pos, q, started && !hiper && !cena);
