@@ -749,3 +749,5 @@ luz em degraus (`scene.js` troca a conta do Lambert), chão em tons chapados, ma
 - **Testar aparelho** (`js/teste.js`, Pausa → Mais opções): voa ~1 min desligando uma parte de cada vez e baixa um JSON com o peso de cada uma no aparelho.
 - **Regra do HUD no celular:** nada de HTML pode mudar a cada quadro (medido num Galaxy A17: isso corta o FPS pela metade). Efeitos de tela, seta e pulso do anel são desenhados em `js/hudgl.js`; números mudam ~4 vezes por segundo.
 - **Chuva e neve** (`js/weather.js`): calculadas inteiras na placa, sem reenviar gotas a cada quadro, e caem para o chão em qualquer lugar do planeta. `Espaco.forcarClima(1, false)` força chuva, `(1, true)` neve e `(null)` devolve ao normal.
+- **Furacões que nunca param**: a Grande Mancha de Júpiter e as menores de Saturno e Netuno giram de verdade. O vento arrasta a nave em círculo, uma parede de nuvens cerca o olho, e no olho o ar é parado e o céu abre. Os raios caem mais lá dentro.
+- **Nuvens em todo mundo com ar**: no Médio e no Desempenho, um punhado de nuvens acompanha a nave, com a cor de cada mundo. Onde chove forte também cai raio.

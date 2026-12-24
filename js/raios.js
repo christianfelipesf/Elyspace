@@ -52,11 +52,11 @@ vec3 p=aK.x>1.5?b:a,n=normalize(cross(b-a,p)+1e-6);float w=max(aK.z*5.,-p.z*uPx*
     u, malha: m, get brilho() { return brilho; },
     // carga: 0..1 (chuva forte) · devolve o clarão do momento (0..1) para o céu
     // c: { nome, tipo, mesh, R } do mundo com ar mais próximo · altura: relevo naquela direção
-    mundo(c, altura) { if (!c) { onde = null; return; } if (onde && onde.mesh === c.mesh) return; const rS = c.mesh.userData && c.mesh.userData.rel && c.mesh.userData.rel.S, k = MUNDOS[c.nome] || (rS && rS.perfil ? { b: 320, carga: rS.raio ? .7 : 0, raio: rS.raio } : c.tipo === 'gas' ? { b: 260, carga: .5, raio: .8 } : c.tipo === 'lava' ? { b: 320, carga: .8, raio: 1.4 } : { b: 300, carga: 0, raio: 0 }); onde = { nome: c.nome, mesh: c.mesh, R: c.R, altura, ...k }; t = -1; },
+    mundo(c, altura) { if (!c) { onde = null; return; } if (onde && onde.mesh === c.mesh) return; const rS = c.mesh.userData && c.mesh.userData.rel && c.mesh.userData.rel.S, k = MUNDOS[c.nome] || (rS && rS.perfil ? { b: 320, carga: rS.raio ? .7 : 0, raio: rS.raio || (rS.clima && rS.clima.nome === 'chuva' ? .8 : 0), chove: rS.clima && rS.clima.nome === 'chuva' } : c.tipo === 'gas' ? { b: 260, carga: .5, raio: .8 } : c.tipo === 'lava' ? { b: 320, carga: .8, raio: 1.4 } : { b: 300, carga: 0, raio: 0 }); onde = { nome: c.nome, mesh: c.mesh, R: c.R, altura, ...k }; t = -1; },
     atualizar(dt, chuva, cp, frente, trovao) {
-      const carga = !onde ? 0 : onde.nome === 'Terra' ? chuva : onde.carga;
+      const carga = !onde ? 0 : onde.nome === 'Terra' ? chuva : onde.chove ? Math.max(onde.carga, Clima.nivel().chuva * .9) : onde.carga, FU = Furacao.estado;
       u.uTemp.value += (Utils.clamp(carga * 1.5, 0, 1) - u.uTemp.value) * Math.min(1, dt * .5);
-      if (t < 0) { m.visible = false; brilho = 0; u.uRa.value.w = 0; if (carga > .45 && (espera -= dt) < 0) { espera = rd(Cena.ultra ? 6 : 10, 1.6) / (onde.raio || 1); cair(cp, onde.mesh.position, onde.R, frente, trovao); } return 0; }
+      if (t < 0) { m.visible = false; brilho = 0; u.uRa.value.w = 0; if (carga > .45 && (espera -= dt) < 0) { espera = rd(Cena.ultra ? 6 : 10, 1.6) / ((onde.raio || 1) * (1 + 2 * FU.k)); if (FU.olho < .5) cair(cp, onde.mesh.position, onde.R, frente, trovao); } return 0; }
       if (!onde) { t = -1; m.visible = false; return brilho = 0; } t += dt; let f = 0; const t0 = golpes[0][0]; for (const [x, k] of golpes) if (t >= x) f = Math.max(f, k * Math.exp(-(t - x) * 16));
       const desce = t < t0; if (gruda) m.position.copy(gruda).sub(fim); /* o canal acompanha a nave */ if (!desce && bate) { bate(); bate = null; } U.uP.value = desce ? t / t0 : 2; U.uF.value = desce ? .22 : f; brilho = desce ? .06 : f; m.visible = U.uF.value > .02; u.uRa.value.w = brilho;
       const e = Cena.cam.projectionMatrix.elements; U.uPx.value = 1.1 / (e[5] * Math.max(300, Cena.ren.domElement.height)) * 2;
