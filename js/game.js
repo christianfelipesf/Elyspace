@@ -873,7 +873,7 @@ const Jogo = (() => {
     const tn = hiper || Pouso.noChao || Fundo.em ? null : Armas.terreno(pos, dirMira()); Armas.aquecer(ren, cam); keys3 = true; rodaArmas = true;
     const it = (n, icone, cor, txt, modo) => ({ nome: n, icone, cor, destino: nome, ok: !!r, dica: txt, sub: r ? txt : off, acao: () => atirar(r, modo) });
     Roda.abrir([it('LASER', '✺', '#ff8a4a', r && r.astro ? 'supernova: leva os mundos em volta' : 'explode', 0), null,
-      { nome: 'SEMENTE', icone: '❂', cor: '#7dffc8', destino: tn && !tn.nao ? 'mundo novo' : '', ok: !!tn && !tn.nao, dica: tn && tn.de ? 'junta os destroços' : 'cria um mundo', sub: !tn ? off : tn.nao || (tn.de ? 'junta os destroços' : 'cria um mundo'), acao: () => semear() }, null, it('ESFERA', '◉', '#b98cff', 'vira buraco negro', 1)], () => { rodaArmas = false; });
+      { nome: 'SEMENTE', icone: '❂', cor: '#7dffc8', destino: tn && !tn.nao ? 'mundo novo' : '', ok: !!tn && !tn.nao, dica: tn && tn.de ? 'junta os destroços' : 'cria um mundo', sub: !tn ? off : tn.nao || (tn.de ? 'junta os destroços' : 'cria um mundo'), acao: () => semear() }, null, it('ESFERA', '◉', '#b98cff', r && Armas.instavel(r) ? 'implode e desintegra' : 'vira buraco negro', 1)], () => { rodaArmas = false; });
     AudioFX.tick && AudioFX.tick();
   }
   function semear() {
@@ -900,7 +900,7 @@ const Jogo = (() => {
       if (r.tipo === 'terra') { Espaco.luz.terra = false; if (!Cosmos.estacaoViva) tirar(radarItens, i => { if (i.nome !== 'Estação espacial') return false; i.el.remove(); return true; }); }
       if (r.tipo === 'estrela' && r.sis.reg.fim && (!r.sis.bin || r.sis.regB.fim)) for (const i of radarItens) if (i.sis === r.sis) { i.cor = CINZA; i.desc = 'sistema sem estrela'; i.icone = '◌'; i.txt = ''; i.oculto = undefined; } // o lugar continua no mapa: os planetas dela seguem lá, no escuro
       const f = Cosmos.fixoAtual(); if (f && !Cosmos.destinos.includes(f)) Cosmos.fixar(null);
-      if (!quieto) { Boosts.mostrar(r.nome + (r.modo ? ' · deixou de existir' : ' · destruído')); if (r.tipo === 'sol') setTimeout(() => Boosts.mostrar(r.frente && Espaco.luz.terra ? 'supernova · a onda de choque chega à Terra em ~3 min' : 'a última luz do Sol ainda viaja · a Terra a vê por ' + Math.round((Espaco.DSOL - r.d0) / Config.cLuz / 60) + ' min'), 5000); guardarPartida(); }
+      if (!quieto) { Boosts.mostrar(r.nome + (r.inst ? ' · núcleo instável' : r.modo ? ' · virou buraco negro' : ' · destruído')); if (r.tipo === 'sol') setTimeout(() => Boosts.mostrar(r.frente && Espaco.luz.terra ? 'supernova · a onda de choque chega à Terra em ~3 min' : 'a última luz do Sol ainda viaja · a Terra a vê por ' + Math.round((Espaco.DSOL - r.d0) / Config.cLuz / 60) + ' min'), 5000); guardarPartida(); }
     },
     buraco(r) { Oficina.marcar('buraco'); novoItem({ fixo: r.pos, nome: 'Buraco negro', icone: '◍', cor: '#ffb070', cls: 'area', perto: Math.max(r.R0 * 60, 9e4) }); },
     nasceu(n, quieto) { // mundo criado pela semente: entra em tudo que os outros mundos já têm (gravidade, radar, portal, dobra, pouso)

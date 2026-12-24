@@ -3,7 +3,8 @@
    MÓDULO: Armas — destruir corpos celestes (tecla 3)
    NOVA: dois lasers saem das asas, racham a crosta e o corpo explode (bola de fogo, onda de choque, pedaços quentes que esfriam e ficam flutuando).
    COLAPSO: uma esfera pequena voa piscando e afunda no corpo, que cai para dentro de si mesmo (queda livre real), engolido por um ponto no próprio centro, até sumir.
-   No lugar fica um BURACO NEGRO pequeno (1/10 do raio), com disco e luz curvada, que puxa e engole a nave.
+   Com massa de sobra (estrelas e gigantes) fica um BURACO NEGRO pequeno (1/10 do raio), com disco e luz curvada, que puxa e engole a nave.
+   Mundos rochosos e luas viram só um PONTO INSTÁVEL: treme, evapora cada vez mais rápido (radiação Hawking: quanto menor, mais quente) e se desintegra num estouro.
    SEMENTE: o contrário das outras duas. Junta os destroços que houver por perto (ou a poeira do espaço) e faz nascer um mundo novo.
    Consequências: sem a estrela, a luz acaba (à velocidade da luz: longe dela a notícia demora), os planetas saem em linha reta
    e a Terra congela; sem o planeta, as luas se soltam. Fica tudo no save.
@@ -14,6 +15,10 @@ const Armas = (() => {
   const VF = C * .7; // u/s: a frente da supernova varre o sistema (Terra em ~2,7 min, Netuno em ~8)
   const GIGANTE = 8000; // raio a partir do qual o mundo aguenta a frente
   const BOOM = 2.6, QUEDA = 15, RH = .1; // RH: raio do buraco negro que fica, em raios do corpo · s: rachar até explodir · queda para dentro
+  const VIDA = 15, RI = .17; // ponto instável: s até se desintegrar e raio, em raios do corpo
+  const instavel = r => !r.astro && r.R0 < GIGANTE && !(r.tipo === 'planeta' && r.pl.tipo === 'gas' && r.sis !== Cosmos.sistemas[0]); // sem massa para segurar o buraco negro aberto (Vênus só é 'gas' por causa das nuvens)
+  const estouro = r => !r.modo ? BOOM : r.inst ? QUEDA + VIDA : Infinity; // quando (desde o impacto) sai a onda de choque
+  const vivo = x => Math.cbrt(clamp(1 - x / VIDA, 0, 1)); // tamanho do ponto que evapora
   const NP = ultra ? 900 : lite ? 200 : 420, NC = 70, NG = ultra ? 4200 : lite ? 600 : 1600;
   const clamp = Utils.clamp, suave = Utils.suave, alvos = [], porNome = {}, regs = [];
   let rel = 0, av = {}, tempoSemSol = 0;
@@ -76,17 +81,19 @@ vec3 c=vec3(1.,.93,.82)*exp(-x*x)*1.7+fogo(1.25-r*1.15)*n*n*pow(1.-r,1.7)*2.3*b*
     // BURACO NEGRO: a sombra, o anel de fótons e o disco inclinado. As estrelas em volta são desenhadas aqui mesmo, com o raio de luz já desviado
     // (β = θ − θE²/θ): aparecem esticadas em arcos e andam como numa lente, sem precisar copiar a tela.
     buraco: () => base({ vertexShader: 'uniform float uTam;varying vec2 vQ;varying vec3 vP,vC;varying float vA;void main(){vQ=position.xy*2.;vec4 mv=modelViewMatrix*vec4(0.,0.,0.,1.);vC=mv.xyz;vA=uTam*length(modelMatrix[0].xyz)/max(length(vC),1e-3);mv.xy+=vQ*uTam*length(modelMatrix[0].xyz);vP=mv.xyz;gl_Position=projectionMatrix*mv;}',
-      uniforms: { uTam: u(1), uT: u(0), uA: u(1), uSe: u(0) }, fragmentShader: P + 'uniform float uT,uA,uSe;varying vec2 vQ;varying vec3 vP,vC;varying float vA;' + RUIDO + `
+      uniforms: { uTam: u(1), uT: u(0), uA: u(1), uSe: u(0), uI: u(0) }, fragmentShader: P + 'uniform float uT,uA,uSe,uI;varying vec2 vQ;varying vec3 vP,vC;varying float vA;' + RUIDO + `
 vec3 ceu(vec3 d){vec3 c=vec3(.012,.014,.024)*(.4+vn(d*3.)*1.2);for(int k=0;k<${lite ? 1 : 2};k++){vec3 p=d*(k==0?70.:150.),i=floor(p),f=fract(p)-.5;float h=h3(i);if(h>.93){float g=h3(i+7.)-.5;c+=mix(vec3(1.,.85,.7),vec3(.75,.88,1.),h3(i+3.))*smoothstep(.3,.02,length(f-g*.4))*(k==0?1.:.6);}}return c;}
-void main(){float r=length(vQ);if(r>1.)discard;const float rc=.16;vec3 c=normalize(vC),d=normalize(vP),e=normalize(d-c*dot(c,d)+1e-6);
+void main(){float r=length(vQ);if(r>1.)discard;const float rc=.16;vec2 nq=vQ/max(r,1e-3);float rO=r;if(uI>0.)r+=uI*exp(-r*2.5)*((vn(vec3(nq*2.2,uT*3.+uSe))-.5)*.11+(vn(vec3(nq*6.,uT*8.))-.5)*.05); // instável: a borda ferve
+vec3 c=normalize(vC),d=normalize(vP),e=normalize(d-c*dot(c,d)+1e-6);
 float b=(r-.075/max(r,.05))*atan(vA),w=1.-smoothstep(.4,.95,r);vec3 col=ceu((c*cos(b)+e*sin(b))*mat3(viewMatrix))*w;
 float fora=smoothstep(rc*.97,rc*1.03,r);col*=fora;float al=max(w,1.-fora);
-float x=(r-rc*1.07)/.007;col+=vec3(1.,.93,.8)*exp(-x*x)*1.5; // anel de fótons
+float x=(r-rc*1.07)/(.007+.006*uI);col+=mix(vec3(1.,.93,.8),vec3(.75,.7,1.35),min(uI,1.))*exp(-x*x)*(1.5+uI*1.2); // anel de fótons
 vec3 A=normalize((viewMatrix*vec4(.25,.93,.27,0.)).xyz);float nx=max(length(A.xy),1e-3);vec2 U=A.xy/nx;float yy=dot(vQ,U),xx=dot(vQ,vec2(U.y,-U.x)),q=max(abs(A.z),.07),rr=length(vec2(xx,yy/q)),frente=smoothstep(-.02,.02,-yy*sign(A.z));
 float dop=1.+.65*xx/max(rr,.05);
 for(int k=0;k<2;k++){float R=k==0?rr:rc*1.5+(r-rc*1.12)*1.5,g=k==0?atan(yy/q,xx):atan(yy,xx),v=g+uT*.35*pow(rc/max(R,rc),1.5)*6.;float n=.35+.9*vn(vec3(cos(v)*3.,sin(v)*3.,R*26.+uSe));
  float I=smoothstep(rc*1.45,rc*1.75,R)*pow(max(1.-R/.95,0.),1.6)*n*dop*dop;if(k==0)I*=mix(fora*.8,1.,frente);else I*=fora*.75*(1.-q)*exp(-(r-rc)*9.); // k=1: a parte de trás do disco, vista por cima e por baixo da sombra
- col+=fogo(1.35-R*1.25)*I*1.5;al=max(al,min(I,.85));}
+ I*=1.-min(uI*1.4,1.);col+=fogo(1.35-R*1.25)*I*1.5;al=max(al,min(I,.85));}
+if(uI>0.){float s=pow(1.-abs(2.*vn(vec3(nq*3.5,uT*2.3-rO*5.+uSe))-1.),9.)+.6*pow(1.-abs(2.*vn(vec3(nq*8.,uT*4.-rO*8.))-1.),12.);col+=vec3(.55,.45,1.3)*uI*fora*(s*exp(-(r-rc)*6.)*1.6+exp(-(r-rc)*11.)*.45)*(1.-rO);} // jatos da evaporação
 gl_FragColor=vec4(col*uA*${ultra ? '1.5' : '1.1'},al*uA);}` }),
     // laser: fita de frente para a câmera entre a asa e o alvo; de longe nunca fica mais fina que alguns pixels
     laser: () => base({ side: THREE.DoubleSide, vertexShader: `uniform vec3 uP0,uP1;uniform float uPx;varying float vS,vD,vL;void main(){float k=pow(position.x+.5,3.);vec3 a=(modelViewMatrix*vec4(uP0,1.)).xyz,b=(modelViewMatrix*vec4(uP1,1.)).xyz,p=mix(a,b,k),d=normalize(b-a),n=cross(d,normalize(p+vec3(1e-4)));
@@ -152,7 +159,7 @@ vec4 mv=modelViewMatrix*vec4(p,1.);gl_Position=projectionMatrix*mv;float z=s*len
   const raio = e => e <= 0 ? 1 : e >= QUEDA ? 0 : Math.pow(1 - (e / QUEDA) * (e / QUEDA), 2 / 3);
   const lentidao = r => r.astro ? 1.5 : r.tipo === 'lua' ? .75 : 1; // corpos grandes: tudo parece mais lento
   const eDe = (r, d) => (rel - r.t0 - (r.astro ? Math.max(0, d - r.d0) / C : 0)) / r.lento; // a notícia viaja à velocidade da luz
-  const clar = (r, e) => { if (r.modo) return e > QUEDA ? 1.3 * Math.exp(-(e - QUEDA) * 3.5) : 0; const x = e - BOOM; return x < 0 ? 0 : (1 - Math.exp(-x * 14)) * (3.4 * Math.exp(-x * .6) + .8 * Math.exp(-x * .1) + (r.astro ? .4 * Math.exp(-x * .02) : 0)); };
+  const clar = (r, e) => { if (r.modo) { const y = e - QUEDA, z = y - VIDA; return y <= 0 ? 0 : 1.3 * Math.exp(-y * 3.5) + (!r.inst ? 0 : z < 0 ? .5 * Math.pow(y / VIDA, 4) : (1 - Math.exp(-z * 16)) * 2.4 * Math.exp(-z * .9)); } const x = e - BOOM; return x < 0 ? 0 : (1 - Math.exp(-x * 14)) * (3.4 * Math.exp(-x * .6) + .8 * Math.exp(-x * .1) + (r.astro ? .4 * Math.exp(-x * .02) : 0)); };
   const brilhoAstro = (r, e) => e <= 0 ? 1 : r.modo ? Math.pow(raio(e), 2) : e < BOOM ? 1 : Math.exp(-(e - BOOM) * 1.4); // luz própria que ainda resta
   const _a = V(), _b = V(), _d = V(), qz = new THREE.Quaternion(), Z = V(0, 0, 1), corX = new THREE.Color();
   const luzDe = (r, p) => r && r.morre ? brilhoAstro(r, eDe(r, p.distanceTo(r.pos))) : 1;
@@ -161,7 +168,7 @@ vec4 mv=modelViewMatrix*vec4(p,1.);gl_Position=projectionMatrix*mv;float z=s*len
   function disparar(r, modo, de) {
     if (!r || r.morre) return false; limpar(r);
     _a.copy(de).sub(r.pos); const d = _a.length(), tv = modo ? clamp(1.8 + (d - r.R) / Math.max(r.R, 800) * .4, 2, 3.4) : .8; // a esfera leva o tempo da viagem; o laser, só o de carregar
-    Object.assign(r, { morre: true, modo, t0: rel + tv, tv, d0: d, dir: _a.clone().normalize(), de: r.de, ini: _a.clone(), lento: lentidao(r), sem: Math.random() * 40, fim: false, fx: null, onda: 0, frente: !modo && !!r.astro });
+    Object.assign(r, { morre: true, modo, t0: rel + tv, tv, d0: d, dir: _a.clone().normalize(), de: r.de, ini: _a.clone(), lento: lentidao(r), inst: !!modo && instavel(r), sem: Math.random() * 40, fim: false, fx: null, onda: 0, frente: !modo && !!r.astro });
     regs.push(r); AudioFX.armaTiro && AudioFX.armaTiro(modo, tv); return true;
   }
   // ---------- supernova: a frente chega a cada mundo do sistema ----------
@@ -202,7 +209,7 @@ vec4 mv=modelViewMatrix*vec4(p,1.);gl_Position=projectionMatrix*mv;float z=s*len
     else if (r.tipo === 'estrela') { const s = r.sis; if (!s.bin || (s.reg.fim && s.regB.fim)) for (const pl of s.planetas) pl.solta = pl.ang - pl.vel * t; }
     else if (r.tipo === 'planeta') for (const lu of r.pl.luas) lu.solta = lu.ang - lu.vel * t;
   }
-  function morrer(r, quieto) { if (r.fim) return; r.fim = true; soltarOrbitas(r); if (r.modo) { Profundo.abrir({ nome: 'o buraco negro', pos: r.pos, Rh: r.R0 * RH }); if (av.buraco) av.buraco(r); } if (av.sumiu) av.sumiu(r, quieto || (r.rastro && r.tipo !== 'terra')); }
+  function morrer(r, quieto) { if (r.fim) return; r.fim = true; soltarOrbitas(r); if (r.modo && !(r.inst && r.velho)) { r.poco = Profundo.abrir({ nome: r.inst ? 'o ponto instável' : 'o buraco negro', pos: r.pos, Rh: r.R0 * (r.inst ? RI : RH) }); if (!r.inst && av.buraco) av.buraco(r); } if (av.sumiu) av.sumiu(r, quieto || (r.rastro && r.tipo !== 'terra')); }
 
   // ---------- por quadro ----------
   const astroFx = { };
@@ -248,7 +255,9 @@ vec4 mv=modelViewMatrix*vec4(p,1.);gl_Position=projectionMatrix*mv;float z=s*len
       if (r.rastro && d > r.R * 40) r.som = true; // longe: no vácuo ninguém ouve o sistema inteiro explodindo
       if (!r.som && e >= (r.modo ? 0 : BOOM)) { r.som = true; if (e < 4 + BOOM) { const perto = clamp(1.25 - d / (r.R * 14 + 6000), .25, 1); r.modo ? AudioFX.armaColapso(QUEDA * r.lento, perto) : AudioFX.armaExplosao(perto); if (!r.modo && av.boom) av.boom(r, d); } }
       if (r.modo && !r.somF && e >= QUEDA) { r.somF = true; if (e < QUEDA + 2 && av.boom) av.boom(r, d); }
-      if (!r.modo && !r.frente && e > BOOM && !r.passou && e < 40) { const R = r.R * (1 + 1.15 * (e - BOOM)), dn = nave.distanceTo(r.pos); if (R > dn) { r.passou = true; if (av.onda && !r.velho) av.onda(r, clamp(1.4 - (e - BOOM) / 12, 0, 1)); } }
+      if (r.inst && r.poco) { const k = vivo(e - QUEDA); if (e >= QUEDA + VIDA) { Profundo.fechar(r.poco); r.poco = null; if (e < QUEDA + VIDA + 2) { AudioFX.armaExplosao(clamp(1.1 - d / (r.R * 14 + 6000), .2, .8)); if (av.boom) av.boom(r, d); } } else r.poco.Rh = r.R0 * RI * k; }
+      const eB = estouro(r);
+      if (!r.frente && e > eB && !r.passou && e < eB + 38) { const R = r.R * (1 + 1.15 * (e - eB)), dn = nave.distanceTo(r.pos); if (R > dn) { r.passou = true; if (av.onda && !r.velho) av.onda(r, clamp((r.modo ? 1 : 1.4) - (e - eB) / 12, 0, 1)); } }
       desenhar(r, e, K, cam, d);
     }
     luz.cla = Math.min(2.2, cla);
@@ -296,9 +305,16 @@ vec4 mv=modelViewMatrix*vec4(p,1.);gl_Position=projectionMatrix*mv;float z=s*len
       if (x >= 0 && x < 9) { o = peca(r, 'clarao', quadro); o.position.set(0, 0, 0); U = o.material.uniforms; U.uTam.value = 7 + 9 * (1 - Math.exp(-x * 5)); U.uA.value = (ultra ? 1.05 : 1.5) * Math.exp(-x * 1.15); U.uCor.value.set(r.astro ? 0xcfe2ff : 0xffcf94); } else if (x >= 9) tira(r, 'clarao');
     } else {
       const c = .6 * suave(.35, .92, e / QUEDA); // o vazio cresce no centro; aparece quando a crosta encolhe até ele
-      if (x > -.8) { o = peca(r, 'buraco', quadro); U = o.material.uniforms; U.uT.value = rel; U.uTam.value = RH / .16 * (1 + .6 * Math.exp(-Math.max(x, 0) * 1.6)); U.uA.value = suave(-.8, .2, x); } else tira(r, 'buraco');
+      const z = r.inst ? x - VIDA : -1;
+      if (x > -.8 && z < 0) { o = peca(r, 'buraco', quadro); U = o.material.uniforms; const q = clamp(x / VIDA, 0, 1), treme = r.inst ? 1 + (.03 + .13 * q * q) * (Math.sin(rel * (9 + 14 * q)) * .6 + Math.sin(rel * 23.7 + 1.3) * .4) : 1; U.uT.value = rel; U.uTam.value = (r.inst ? RI * vivo(x) : RH) / .16 * treme * (1 + .6 * Math.exp(-Math.max(x, 0) * 1.6)); U.uA.value = suave(-.8, .2, x); U.uI.value = r.inst ? .35 + .9 * q : 0; } else tira(r, 'buraco');
       if (e > QUEDA * .35 && x < .4) { o = peca(r, 'nucleo', quadro); U = o.material.uniforms; U.uT.value = e; U.uTam.value = c; U.uA.value = suave(.35, .6, e / QUEDA); } else tira(r, 'nucleo');
-      if (x >= 0 && x < 2.5) { o = peca(r, 'clarao', quadro); o.position.set(0, 0, 0); U = o.material.uniforms; U.uTam.value = 2.5 + 3 * x; U.uA.value = .9 * Math.exp(-x * 2.4); U.uCor.value.set(0xc9b8ff); o = peca(r, 'casca'); o.scale.setScalar(.2 + 2.4 * x); o.material.uniforms.uA.value = .7 * (1 - x / 2.5); } else { tira(r, 'clarao'); tira(r, 'casca'); }
+      if (r.inst && z >= 0 && z < 20) { // desintegrou: clarão, casca, uma bola de gás azulada e a onda
+        if (z < 20) { o = peca(r, 'bola'); U = o.material.uniforms; const rb = .3 + 1.5 * (1 - Math.exp(-z * .3)); o.scale.setScalar(rb); U.uCam.value.copy(cam.position).sub(r.pos).multiplyScalar(1 / (r.R * rb)); U.uT.value = z; U.uH.value = .16 + 1.3 * Math.exp(-z * .28); U.uO.value = clamp(z / 14, 0, .8); U.uA.value = 1 - suave(8, 20, z); U.uAz.value = 1; }
+        if (z < 11) { o = peca(r, 'casca'); o.scale.setScalar(.2 + 1.15 * z); o.material.uniforms.uA.value = 1.2 * Math.pow(1 - z / 11, 1.6);
+          o = peca(r, 'onda', quadro); o.quaternion.copy(qz.setFromUnitVectors(Z, _d.copy(r.dir).addScaledVector(_b.set(.3, .9, -.2), 1.3).normalize())); o.scale.setScalar(2 * (.2 + 1.9 * z)); o.material.uniforms.uA.value = Math.pow(1 - z / 11, 1.3); } else { tira(r, 'casca'); tira(r, 'onda'); }
+        if (z < 7) { o = peca(r, 'clarao', quadro); o.position.set(0, 0, 0); U = o.material.uniforms; U.uTam.value = 4 + 7 * (1 - Math.exp(-z * 5)); U.uA.value = 1.3 * Math.exp(-z * 1.3); U.uCor.value.set(0xc9c4ff); } else tira(r, 'clarao');
+      } else if (r.inst && z >= 20) { for (const k of ['bola', 'casca', 'onda', 'clarao']) tira(r, k); }
+      else if (x >= 0 && x < 2.5) { o = peca(r, 'clarao', quadro); o.position.set(0, 0, 0); U = o.material.uniforms; U.uTam.value = 2.5 + 3 * x; U.uA.value = .9 * Math.exp(-x * 2.4); U.uCor.value.set(0xc9b8ff); o = peca(r, 'casca'); o.scale.setScalar(.2 + 2.4 * x); o.material.uniforms.uA.value = .7 * (1 - x / 2.5); } else { tira(r, 'clarao'); tira(r, 'casca'); }
     }
     // pedaços: na explosão a partir do estouro; no colapso, os poucos que escapam no meio da queda. Ficam para sempre.
     const eP = r.modo ? e - QUEDA * .55 : x;
@@ -307,7 +323,9 @@ vec4 mv=modelViewMatrix*vec4(p,1.);gl_Position=projectionMatrix*mv;float z=s*len
       U = f.pedras.material.uniforms; U.uE.value = eP; U.uXc.value.setScalar(r.brilho * .5); U.uTam.value = (r.astro ? .45 : 1) * suave(0, 2.2, eP); // saem de dentro do clarão
       U.uSol.value.copy(r.luzS).transformDirection(cam.matrixWorldInverse); U.uLz.value = r.luzK === undefined ? 1 : r.luzK;
     }
-    if (r.modo ? e > .3 && x < 0 : x >= 0 && x < 260) { o = peca(r, 'brasas'); U = o.material.uniforms; U.uE.value = r.modo ? e : x; U.uModo.value = r.modo ? 1 : 0; U.uK.value = K; U.uPx.value = Cena.ren.domElement.height / (2 * Math.tan(cam.fov * Math.PI / 360)); U.uA.value = r.modo ? suave(0, 2, e) : 1; } else tira(r, 'brasas');
+    const zB = r.inst ? x - VIDA : -1;
+    if (zB >= 0 && zB < 200) { o = peca(r, 'brasas'); U = o.material.uniforms; o.scale.setScalar(.6); U.uE.value = zB; U.uModo.value = 0; U.uK.value = 1; U.uPx.value = Cena.ren.domElement.height / (2 * Math.tan(cam.fov * Math.PI / 360)); U.uA.value = 1; }
+    else if (r.modo ? e > .3 && x < 0 : x >= 0 && x < 260) { o = peca(r, 'brasas'); U = o.material.uniforms; U.uE.value = r.modo ? e : x; U.uModo.value = r.modo ? 1 : 0; U.uK.value = K; U.uPx.value = Cena.ren.domElement.height / (2 * Math.tan(cam.fov * Math.PI / 360)); U.uA.value = r.modo ? suave(0, 2, e) : 1; } else tira(r, 'brasas');
   }
   // luz dos mundos: a estrela que ainda chega a cada um, mais o clarão das explosões perto dele
   function iluminar(dt) {
@@ -340,7 +358,7 @@ vec4 mv=modelViewMatrix*vec4(p,1.);gl_Position=projectionMatrix*mv;float z=s*len
   // onde o mundo nasceria: nos destroços mais próximos ou, sem eles, no vazio à frente da nave. Devolve { pos, de } ou { nao: motivo }
   function terreno(pos, nose) {
     if (criados.filter(c => !c.alvo.morre).length + brotos.length >= MAXN || criados.length >= 14) return { nao: 'já criou mundos demais' };
-    let de = null, m = 1e300; for (const r of regs) { if (r.modo || !r.fim || r.astro || r.usado || rel - r.t0 < 12) continue; const d = pos.distanceTo(r.pos); if (d < Math.max(r.R * 9, 9000) && d < m && !conflito(r.pos, clamp(r.R, 1400, 16000), r)) { m = d; de = r; } }
+    let de = null, m = 1e300; for (const r of regs) { if (r.modo && !(r.inst && !r.poco) || !r.fim || r.astro || r.usado || rel - r.t0 < 12) continue; const d = pos.distanceTo(r.pos); if (d < Math.max(r.R * 9, 9000) && d < m && !conflito(r.pos, clamp(r.R, 1400, 16000), r)) { m = d; de = r; } }
     if (de) return { pos: de.pos.clone(), de };
     const p = V().copy(pos).addScaledVector(nose, 26000), nao = conflito(p, 8000, null); return nao ? { nao } : { pos: p }; // 8000: o maior que pode nascer no vazio
   }
@@ -409,23 +427,23 @@ vec4 mv=modelViewMatrix*vec4(p,1.);gl_Position=projectionMatrix*mv;float z=s*len
     return m;
   }
   function chegada(p) { // segundos até a próxima onda de choque alcançar este ponto (Infinity: nenhuma a caminho)
-    let m = Infinity; for (const r of regs) { if (r.modo || r.passou) continue; const T = rel - r.t0 - BOOM * r.lento, d = p.distanceTo(r.pos), v = r.frente ? VF : r.R * 1.15 / r.lento; if (!r.frente && (T > 36 || d > r.R * 40)) continue; m = Math.min(m, Math.max(0, d - r.R) / v - T); }
+    let m = Infinity; for (const r of regs) { if (r.passou || r.modo && !r.inst) continue; const T = rel - r.t0 - estouro(r) * r.lento, d = p.distanceTo(r.pos), v = r.frente ? VF : r.R * 1.15 / r.lento; if (!r.frente && (T > 36 || d > r.R * 40)) continue; m = Math.min(m, Math.max(0, d - r.R) / v - T); }
     return m;
   }
   const guardar = () => regs.map(r => [r.id, r.modo ? 1 : 0, Math.round(Math.max(0, rel - r.t0)), +r.sem.toFixed(1), r.dir.toArray().map(n => +n.toFixed(2)), Math.round(r.d0), r.frente ? 1 : 0, r.usado ? 1 : 0]);
   function carregar(lista) { // já aconteceu: sem som, sem clarão; restam os pedaços e as consequências
     for (const [id, modo, t, sem, dir, d0, frente, usado] of Array.isArray(lista) ? lista : []) {
-      const r = porNome[id]; if (!r || r.morre) continue; const lento = lentidao(r), t1 = Math.max(+t || 0, (modo ? QUEDA + 3 : BOOM + 14) * lento); // quem fechou o jogo no meio volta com o fato consumado
+      const r = porNome[id]; if (!r || r.morre) continue; const lento = lentidao(r), t1 = Math.max(+t || 0, (modo ? QUEDA + 3 + (instavel(r) ? VIDA : 0) : BOOM + 14) * lento); // quem fechou o jogo no meio volta com o fato consumado
       consumar(r, modo, t1, lento, d0, dir, sem); r.frente = !!frente; r.usado = !!usado;
     }
     for (const r of [...regs]) if (r.frente) { const T = (rel - r.t0) - BOOM * r.lento; for (const b of doSistema(r)) { const q = (r.R + VF * T - distF(b)) / VF; if (q > 0 && b.R < GIGANTE && !b.morre) { consumar(b, 0, Math.max(q, (BOOM + 14) * lentidao(b)), lentidao(b), 0, null, b.R % 40); b.rastro = true; } } } // o que a frente já alcançou
   }
   function consumar(r, modo, t1, lento, d0, dir, sem) {
-      Object.assign(r, { morre: true, velho: true, passou: true, som: true, somF: true, modo: modo ? 1 : 0, t0: rel - t1, tv: 1, d0: +d0 || r.R * 2, dir: V().fromArray(dir || [0, 1, 0]), ini: V(), lento, sem: +sem || 0, fim: false, fx: null, tSolto: t1 });
+      Object.assign(r, { morre: true, velho: true, passou: true, som: true, somF: true, modo: modo ? 1 : 0, inst: !!modo && instavel(r), t0: rel - t1, tv: 1, d0: +d0 || r.R * 2, dir: V().fromArray(dir || [0, 1, 0]), ini: V(), lento, sem: +sem || 0, fim: false, fx: null, tSolto: t1 });
       regs.push(r); if (r.modo && r.corpo) r.corpo.R = r.R; morrer(r, true); if (r === rSol) tempoSemSol = Math.max(0, t1 - (Espaco.DSOL - r.d0) / C);
   }
   // luz que chega à nave: normal enquanto nenhuma estrela morreu; depois, conforme quem sobrou no céu
   const fatorLuz = A => A.fx ? clamp(A.pot, .15, ultra ? 4.5 : 3) : regs.some(r => r.astro) ? A.d < 1e8 ? clamp(A.pot * 25, .04, 1) : clamp(A.pot, .04, .12) : 1; // sem estrela por perto resta a luz das outras
   for (const a of Astros.lista) { const r = a.nome === 'Sol' ? rSol : porNome[a.nome + '*']; if (r) a.f = () => r.morre ? brilhoAstro(r, eDe(r, a.d)) : 1; }
-  return { terreno, plantar, criados, brotos, CLIMA, guardarNovos, carregarNovos, alvos, regs, chegada, mirar, disparar, passo, aquecer, guardar, carregar, fatorLuz, luzDe, ligar: a => { av = a; }, de: id => porNome[id], get relogio() { return rel; }, BOOM, QUEDA };
+  return { instavel, terreno, plantar, criados, brotos, CLIMA, guardarNovos, carregarNovos, alvos, regs, chegada, mirar, disparar, passo, aquecer, guardar, carregar, fatorLuz, luzDe, ligar: a => { av = a; }, de: id => porNome[id], get relogio() { return rel; }, BOOM, QUEDA };
 })();
