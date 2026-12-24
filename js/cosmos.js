@@ -574,6 +574,23 @@ const Cosmos = (() => {
   }
   // põe todos os mundos no lugar sem esperar o 1º quadro (carregar uma partida salva longe da Terra)
   function posicionar() { for (const sys of sistemas) { if (sys.criado) seguir(sys); for (const pl of sys.planetas) colocar(sys, pl, pl.solta, pl.solta === undefined ? 0 : pl.ang - pl.solta); } }
+  // OUTRO UNIVERSO: os mundos trocam de órbita e de lugar nela; arrumar() devolve cada um exatamente aonde estava
+  let casaO = null;
+  function embaralhar() {
+    if (casaO) arrumar(); casaO = [];
+    for (const sys of sistemas) {
+      if (sys.criado) continue; const L = sys.planetas.filter(p => !p.emTerra && p.solta === undefined); if (!L.length) continue;
+      for (const p of L) casaO.push([p, p.orbR, p.ang, p.inc, p.yOff]); const raios = L.map(p => p.orbR);
+      for (let k = 0; k < 40; k++) { // sorteia até ninguém ficar perto de ninguém
+        for (let i = raios.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)), x = raios[i]; raios[i] = raios[j]; raios[j] = x; }
+        L.forEach((p, i) => { p.orbR = raios[i]; p.ang = Math.random() * 6.283; if (sys === sysLocal) p.inc = (Math.random() - .5) * .5; colocar(sys, p); });
+        const fixos = sys === sysLocal ? [[Espaco.terra.position, Config.terraR * 30], [Espaco.solPos, Espaco.RSOL * 3]] : [];
+        if (L.every((p, i) => fixos.every(f => p.mesh.position.distanceTo(f[0]) > f[1] + p.R * 40) && L.every((q, j) => j <= i || p.mesh.position.distanceTo(q.mesh.position) > (p.R + q.R) * 40))) break;
+      }
+    }
+    fixo = null; posicionar();
+  }
+  function arrumar() { if (!casaO) return; for (const [p, r, a, i, y] of casaO) { p.orbR = r; p.ang = a; p.inc = i; p.yOff = y; } casaO = null; fixo = null; posicionar(); }
   function atualizar(dt, t, s) {
     // Céu e astros: planetas, estrelas e Via Láctea só aparecem à noite;
     // no espaço profundo, sempre (prof cobre o dia).
@@ -725,5 +742,5 @@ const Cosmos = (() => {
   }
   const espacoK = () => { let m = 0; for (const s of sistemas) m = Math.max(m, s.k || 0); return 1 - m; }; // 1 entre sistemas, 0 dentro de um
   const noSolar = () => !(sysLocal.k <= .02); // dentro do Sistema Solar nada de naves estranhas surgindo
-  return { posicionar, nascer, raioEstacao: () => estacao.position.distanceTo(CENTRO), semTerra, get estacaoViva() { return !(soltos && soltos.modo === 2); }, espacoK, ceuNaCamara, estacao, campos, sol, ciclar, destinos, fixar: d => (fixo = d), alvoAtual: escolherAlvo, fixoAtual: () => fixo, atualizar, contagem, sistemas, visAlvo, pontuar, velAproximacao, noSolar, pequenos, CENTRO, corpoProximo, aquecimento };
+  return { embaralhar, arrumar, posicionar, nascer, raioEstacao: () => estacao.position.distanceTo(CENTRO), semTerra, get estacaoViva() { return !(soltos && soltos.modo === 2); }, espacoK, ceuNaCamara, estacao, campos, sol, ciclar, destinos, fixar: d => (fixo = d), alvoAtual: escolherAlvo, fixoAtual: () => fixo, atualizar, contagem, sistemas, visAlvo, pontuar, velAproximacao, noSolar, pequenos, CENTRO, corpoProximo, aquecimento };
 })();

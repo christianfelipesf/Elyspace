@@ -642,6 +642,11 @@ Linha do hidrogênio|Hydrogen line|Línea del hidrógeno
 buraco de minhoca à frente|wormhole ahead|agujero de gusano al frente
 buraco de minhoca|wormhole|agujero de gusano
 UNIVERSO|UNIVERSE|UNIVERSO
+buraco de minhoca por perto|wormhole nearby|agujero de gusano cercano
+voltar para casa|return home|volver a casa
+CASA|HOME|CASA
+Buraco de minhoca|Wormhole|Agujero de gusano
+só há portal para casa|the only portal leads home|solo hay portal a casa
 NEGATIVO|NEGATIVE|NEGATIVO
 gravidade invertida|inverted gravity|gravedad invertida
 quase sem gravidade|almost no gravity|casi sin gravedad
@@ -716,7 +721,7 @@ combo perdido|combo lost|combo perdido
 Este navegador não conseguiu abrir o 3D|This browser could not open 3D|Este navegador no pudo abrir el 3D
 O jogo precisa de WebGL. Ligue a aceleração de hardware nas configurações do navegador, atualize-o ou tente outro (Chrome, Firefox, Edge ou Safari).|The game needs WebGL. Turn on hardware acceleration in your browser settings, update it or try another one (Chrome, Firefox, Edge or Safari).|El juego necesita WebGL. Activa la aceleración por hardware en los ajustes del navegador, actualízalo o prueba otro (Chrome, Firefox, Edge o Safari).
 `;
-  let T = s => s;
+  let T = s => s, AP = null, apRe = null, posto = false; const ap = s => AP && typeof s === 'string' ? s.replace(apRe, m => AP.get(m)) : s; // AP: em outro universo os mundos têm outros nomes (só na tela; por dentro continuam os mesmos)
   if (lang !== 'pt') {
     const k = lang === 'en' ? 1 : 2, D = new Map(); const L = TABELA.trim().split('\n').map(l => l.split('|'));
     for (const l of L) { D.set(l[0], l[k]); if (l[0].startsWith('anéis ')) D.set('— ' + l[0], '— ' + l[k]); } // senão o trecho '— anéis' ganharia, por começar antes
@@ -731,12 +736,17 @@ O jogo precisa de WebGL. Ligue a aceleração de hardware nas configurações do
       r = D.get(s); if (r === undefined) r = !re ? s : s.replace(re, m => D.get(m));
       if (memo.size > 1500) memo = new Map(); memo.set(s, r); return r;
     };
-    const html = s => typeof s !== 'string' ? s : s.replace(/(^|>)([^<]+)/g, (_, a, t) => a + T(t)).replace(/((?:aria-label|title|alt)=")([^"]+)/g, (_, a, t) => a + T(t));
+  }
+  // liga a troca em tudo que escreve na tela. Em português só é posta na primeira ida a outro universo
+  function por() { if (posto) return; posto = true; const X = s => T(ap(s)), html = s => typeof s !== 'string' ? s : s.replace(/(^|>)([^<]+)/g, (_, a, t) => a + X(t)).replace(/((?:aria-label|title|alt)=")([^"]+)/g, (_, a, t) => a + X(t));
     const troca = (proto, nome, f) => { const d = Object.getOwnPropertyDescriptor(proto, nome); Object.defineProperty(proto, nome, { ...d, set(v) { d.set.call(this, f(v, this)); } }); };
     const semCss = f => (v, el) => el.nodeName === 'STYLE' || el.nodeName === 'SCRIPT' ? v : f(v);
-    troca(Node.prototype, 'textContent', semCss(T)); troca(Element.prototype, 'innerHTML', semCss(html)); troca(HTMLElement.prototype, 'title', T); troca(HTMLImageElement.prototype, 'alt', T);
-    const sa = Element.prototype.setAttribute; Element.prototype.setAttribute = function (n, v) { return sa.call(this, n, n === 'aria-label' || n === 'title' ? T(v) : v); };
-    const C = CanvasRenderingContext2D.prototype; for (const n of ['fillText', 'strokeText', 'measureText']) { const o = C[n]; C[n] = function (s, ...a) { return o.call(this, T(s), ...a); }; }
+    troca(Node.prototype, 'textContent', semCss(X)); troca(Element.prototype, 'innerHTML', semCss(html)); troca(HTMLElement.prototype, 'title', X); troca(HTMLImageElement.prototype, 'alt', X);
+    const sa = Element.prototype.setAttribute; Element.prototype.setAttribute = function (n, v) { return sa.call(this, n, n === 'aria-label' || n === 'title' ? X(v) : v); };
+    const C = CanvasRenderingContext2D.prototype; for (const n of ['fillText', 'strokeText', 'measureText']) { const o = C[n]; C[n] = function (s, ...a) { return o.call(this, X(s), ...a); }; }
+  }
+  const apelidar = l => { if (!l) { AP = null; return; } const m = new Map(); for (const [a, b] of l) { m.set(a, b); m.set(a.toUpperCase(), b.toUpperCase()); } try { apRe = new RegExp('(?<![\\p{L}\\d])(?:' + [...m.keys()].sort((a, b) => b.length - a.length).map(s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')(?![\\p{L}])', 'gu'); AP = m; por(); } catch (_) {} };
+  if (lang !== 'pt') { por(); const sa = Element.prototype.setAttribute;
     // o que já está no HTML
     const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT), l = []; while (w.nextNode()) if (!/SCRIPT|STYLE/.test(w.currentNode.parentNode.nodeName)) l.push(w.currentNode);
     for (const n of l) { const t = T(n.data); if (t !== n.data) n.data = t; }
@@ -745,5 +755,5 @@ O jogo precisa de WebGL. Ligue a aceleração de hardware nas configurações do
   document.documentElement.lang = lang === 'pt' ? 'pt-BR' : lang;
   function mudar(l) { if (!TODOS.includes(l) || l === lang) return; try { localStorage.setItem(LS, l); } catch (_) {} const u = new URL(location.href); if (url || !ler()) u.searchParams.set('lang', l); if (u.href !== location.href) location.replace(u.href); else location.reload(); }
   for (const b of document.querySelectorAll('#mIdioma button')) { const v = b.dataset.l === lang; b.classList.toggle('on', v); b.setAttribute('aria-pressed', v); b.onclick = () => mudar(b.dataset.l); }
-  return { lang, T: s => T(s), mudar };
+  return { lang, T: s => T(s), apelidar, mudar };
 })();
