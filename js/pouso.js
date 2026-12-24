@@ -69,7 +69,7 @@ const Pouso = (() => {
     S.pos.addScaledVector(f, S.speed * dt).addScaledVector(u, -e.vs * dt).addScaledVector(P.v, dt);
     nivela(S, u, segura ? .03 : S.altS < 20 ? .07 : -.05, Math.min(1, 2.4 * dt));
     d.copy(S.pos).sub(cen); const r = d.length(); d.multiplyScalar(1 / r); e.agua = ehAgua(P, d); const h = r - S.superf(P, d) - (e.agua ? H_BOIA : H_RODA);
-    if (h <= 0) { S.pos.addScaledVector(d, -h); mudar('solo'); nOk = false; compV = Math.min(3.2, 1 + e.vs * .5); e.frear = true; e.auto = false; AudioFX.encaixe(1, true); if (e.vs > 2.5) AudioFX.pancada(.7); S.vibra(30); rastro(S, 20, e.agua ? AGUA : P.nome === 'Terra' && Planetas.pavimento(d.x, d.y, d.z) ? FUMO : POEIRA, 4); mostrar(e.agua ? (P.tipo === 'gas' ? 'flutuando nas nuvens' : 'pousou na água') : 'pousou · ' + P.nome); }
+    if (h <= 0) { S.pos.addScaledVector(d, -h); mudar('solo'); nOk = false; compV = Math.min(3.2, 1 + e.vs * .5); e.frear = true; e.auto = false; AudioFX.encaixe(1, true); if (e.vs > 2.5) AudioFX.pancada(.7); S.vibra(30); rastro(S, 20, e.agua ? AGUA : P.nome === 'Terra' && Planetas.pavimento(d.x, d.y, d.z) ? FUMO : POEIRA, 4); mostrar(e.agua ? (P.tipo === 'gas' && !Fundo.gelado(P) ? 'flutuando nas nuvens' : 'pousou na água') : 'pousou · ' + P.nome); }
   }
   function subir(S) {
     const { dt, P } = S, cen = centro(S); f.copy(S.nose).addScaledVector(u, -S.nose.dot(u)).normalize(); lado.crossVectors(f, u);

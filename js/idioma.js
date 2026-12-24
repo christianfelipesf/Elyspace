@@ -681,6 +681,9 @@ pouso cancelado|landing cancelled|aterrizaje cancelado
 procurando um lugar livre|looking for a clear spot|buscando un lugar libre
 flutuando nas nuvens|floating on the clouds|flotando en las nubes
 pousou na água|landed on water|amerizó
+a nave se adaptou · hidrojato|the ship adapted · hydrojet|la nave se adaptó · hidrojet
+subindo à tona|rising to the surface|subiendo a la superficie
+subida cancelada|ascent cancelled|subida cancelada
 pousou|landed|aterrizó
 não dá para pousar no Sol|you can't land on the Sun|no se puede aterrizar en el Sol
 chegue mais perto de um mundo para pousar|get closer to a world to land|acércate más a un mundo para aterrizar

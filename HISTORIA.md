@@ -10,6 +10,30 @@ A ABSOCORP faz mapas. Os mundos ainda não mapeados chegam ao painel em cinza, p
 
 Não há prazo nem chefe. O céu é bonito. O treinamento insiste em uma única coisa: **voe tranquilo**.
 
+## A nave
+
+Só existe uma. Não há outra igual em todo o mapa, e a ficha dela tem uma linha só: *modelo exclusivo*.
+
+A ABSOCORP a construiu há muitos anos em volta de uma inteligência adaptativa. A nave não obedece a um projeto: ela muda conforme o lugar. No vácuo, recolhe as asas. Na água, apaga o fogo e faz da turbina um hidrojato. No calor, na poeira e no gelo, ela aprende e guarda.
+
+Depois foi desativada. O relatório usa a palavra "perigosa" onze vezes e não explica nenhuma. Quem escreveu não trabalha mais lá.
+
+Agora foi religada. O motivo oficial cabe em uma palavra, entre aspas no original: testar o "Potencial".
+
+O treinamento não conta isso ao piloto. Diz apenas que a nave "se ajusta sozinha" e que não é preciso avisar quando ela fizer algo novo. Eles já sabem.
+
+- `ELA APRENDEU ISSO COM VOCÊ`
+- `NÃO FOI ENSINADA`
+- `DESLIGAR NÃO FUNCIONOU`
+
+## Quem vem atrás
+
+Às vezes há um ponto escuro na beira do céu. Não tem luz, não aparece no radar e chega sempre alguns segundos depois de você.
+
+É da ABSOCORP. Não está ali para ajudar e não está ali por sua causa: está assistindo ao teste, de uma distância que alguém calculou ser segura.
+
+Quando é encarada, vai embora. Tem ordem de não deixar que a nave a estude.
+
 ## O que os anéis são
 
 Os anéis não são um jogo. São sensores.
