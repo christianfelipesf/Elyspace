@@ -315,7 +315,7 @@ roughnessFactor=mix(roughnessFactor,.96,sj);metalnessFactor*=1.-sj;
     // eu: a nave leve do jogo (posição/rotação a copiar) · emp: empuxo 0..2 · t: segundos
     atualizar(eu, emp, t, q, jogo, calor, st) {
       g.visible = true; cup.visible = aro.visible = poco.visible = piloto.visible = !(st && st.dentro); const jt = Contempla.jeito;
-      { const c = jt.cupula * jt.cupula * (3 - 2 * jt.cupula) * .75, cs = Math.cos(c), sn = Math.sin(c); cup.rotation.x = c; cup.position.set(0, .3 + .5 * sn, -.1 - .5 * cs); aro.rotation.x = Math.PI / 2 + c; aro.position.set(0, .22 + .5 * sn, -.1 - .5 * cs); piloto.rotation.set(jt.pit, jt.yaw, 0, 'YXZ'); piloto.position.y = .412 + .07 * jt.cupula; } g.position.copy(eu.position); g.quaternion.copy(eu.quaternion);
+      { const c = jt.cupula * jt.cupula * (3 - 2 * jt.cupula) * .75, cs = Math.cos(c), sn = Math.sin(c); cup.rotation.x = c; cup.position.set(0, .3 + .5 * sn, -.1 - .5 * cs); aro.rotation.x = Math.PI / 2 + c; aro.position.set(0, .22 + .5 * sn, -.1 - .5 * cs); piloto.rotation.set(jt.pit + Gestos.pit, jt.yaw + Gestos.yaw, Gestos.rol, 'YXZ'); piloto.position.y = .412 + .07 * jt.cupula; } g.position.copy(eu.position); g.quaternion.copy(eu.quaternion);
       const dt = Math.min(.1, Math.max(0, t - tAnt)); tAnt = t; uTp.value = t;
       // vac: 0 no ar, 1 no vácuo (com margem no jogo). As asas dobram/abrem em ~1,5 s com início e fim suaves.
       trem(st);
@@ -327,7 +327,7 @@ roughnessFactor=mix(roughnessFactor,.96,sj);metalnessFactor*=1.-sj;
       for (const a of asas) {
         a.asa.rotation.y = -VARRE * vs; // no vácuo a asa varre para trás (no próprio plano, longe do casco); no ar ela abre
         const rol = Utils.clamp(-inc * 1.1 + yaw * .25 + jt.ail, -.6, .6) * a.s, prof = Utils.clamp(pit * .3, -.45, .45);
-        a.asa.rotation.z += (Utils.clamp((((st && st.g) || 1) - 1) * .028, 0, .13) * ar - a.asa.rotation.z) * Math.min(1, 5 * dt); // a asa verga com a força da curva
+        a.asa.rotation.z += (Utils.clamp((((st && st.g) || 1) - 1) * .028, 0, .13) * ar - a.asa.rotation.z) * Math.min(1, 5 * dt); a.asa.rotation.z += (Gestos.asa - (a.gz || 0)); a.gz = Gestos.asa; // a asa verga com a força da curva
         a.aileron.rotation.x += ((rol + prof) * ar - a.aileron.rotation.x) * Math.min(1, 10 * dt); // superfícies só trabalham no ar
         a.flap.rotation.x += ((prof * .6 + (st && st.lento ? .35 : 0) + jt.flap) * ar - a.flap.rotation.x) * Math.min(1, 6 * dt);
       }

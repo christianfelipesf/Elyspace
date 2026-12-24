@@ -41,7 +41,7 @@ const Miudezas = (() => {
   let molhada = 0, pingo = 0, vAnt = 0, somico = 0, coneT = 9, cone = null, farol = null, bAnt = false, bT = 0, pousT = 0;
   function nave(dt, s) {
     if (s.agua && s.solo || s.mar || s.chuva > .25) molhada = 7; else if (molhada > 0 && !s.hiper && s.rho > .02) { molhada -= dt; pingo -= dt; if (pingo <= 0) { pingo = .05 + (7 - molhada) * .05; const l = R() < .5 ? 1 : -1; Heroi.gas(a.set(l * rnd(.4, 3), -.1, rnd(.3, 1.5)), b.set(0, -1, s.speed > 15 ? 1.4 : .05).normalize(), 2.2, .4, .5); } }
-    somico -= dt; if (vAnt < 168 && s.speed >= 168 && s.rho > .3 && s.alt < 900 && somico <= 0 && !s.fp0) { somico = 25; coneT = 0; AudioFX.miudo('estrondo'); s.vibra([20, 30, 40]); } vAnt = s.speed;
+    somico -= dt; if (vAnt < 168 && s.speed >= 168 && s.rho > .3 && s.alt < 900 && somico <= 0 && !s.fp0) { somico = 25; coneT = 0; AudioFX.miudo('estrondo'); Gestos.silencio = 25; s.vibra([20, 30, 40]); } vAnt = s.speed;
     coneT += dt; if (coneT < .7 && !s.dentro) { if (!cone) { cone = new THREE.Mesh(new THREE.CylinderGeometry(.35, 2.3, 1.7, 40, 1, true).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: false, uniforms: { k: { value: 0 } }, vertexShader: 'varying vec2 u;void main(){u=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'uniform float k;varying vec2 u;void main(){gl_FragColor=vec4(vec3(.96,.98,1.),k*smoothstep(0.,.25,u.y)*smoothstep(1.,.55,u.y)*(.75+.25*sin(u.x*90.)*sin(u.x*37.)));}' })); Heroi.grupo.add(cone); }
       const k = coneT / .7; cone.visible = true; cone.scale.set(1 + k * .9, .75 + k * .8, 1 + k * .4); cone.position.set(0, 0, .3 + k * 1.5); cone.material.uniforms.k.value = .6 * Math.sin(Math.min(1, k * 1.25) * Math.PI); } else if (cone) cone.visible = false;
     bT = s.boost ? bT + dt : bT; if (bAnt && !s.boost) { if (bT > 2.2 && s.rho > .1) { AudioFX.miudo('pipoco'); for (const x of [.42, -.42]) Heroi.gas(a.set(x, -.04, 2.05), b.set(0, .05, 1).normalize(), 3.5, .5, .5); } bT = 0; } bAnt = s.boost;
@@ -109,7 +109,8 @@ const Miudezas = (() => {
     D.f.addScaledVector(D.p, -D.f.dot(D.p)).normalize(); lado.crossVectors(D.f, D.p); D.g.quaternion.setFromRotationMatrix(m4.makeBasis(lado, D.p, a.copy(D.f).negate())); D.g.position.copy(D.p).multiplyScalar(s.superf(s.terraC, D.p) + .02 + pul + Math.min(.1, D.v * .012) * Math.abs(Math.sin(D.fase))).add(C);
     const am = Math.min(.95, D.v * .13) * (1 - D.senta), S = D.senta, L = D.deita; D.pernas.forEach((p, i) => { const tr = i > 1; p.rotation.x = Math.sin(D.fase + (i === 0 || i === 3 ? 0 : Math.PI)) * am + (tr ? -1.35 * S : .12 * S) + (tr ? 1.4 : -1.4) * L; p.position.y = .47 - (tr ? .37 * S : 0) - .33 * L; if (!tr) p.position.z = -.28 + .13 * S; });
     D.corpo.rotation.x = .75 * S; D.corpo.position.set(0, -.05 * S - .33 * L, -.3 * S); D.cab.position.set(0, 1 + .04 * S - .55 * L, -.5 + .38 * S); D.cab.rotation.set(.12 * L + (D.pulo > 0 ? -.25 : 0), Math.sin(s.t * .5) * .35 * S * (baixo ? .3 : 1), S * Math.sin(s.t * .23) * .16); D.rabo.position.set(0, .74 - .52 * S - .33 * L, .35 + .05 * S); D.rabo.rotation.set(.7 - .5 * S, Math.sin(s.t * (baixo ? 19 : 5)) * (baixo ? .75 : .25) * (1 - L), 0);
-    D.late -= dt; if (baixo && dN < 45 && D.late <= 0) { D.late = rnd(12, 34); late(); }
+    Gestos.cao(D, s, dt);
+    D.late -= dt; if (baixo && dN < 45 && D.late <= 0) { D.late = rnd(12, 34); late(); if (R() < .35) Contempla.espanta(); }
   }
   const late = () => { if (!dog || !dog.g.visible) return; dog.pulo = .7; AudioFX.miudo('late', clamp(1 - dog.g.position.distanceTo(cam.position) / 120, .1, 1)); };
   // ---------- FOGOS (Ano-Novo; e na volta ao aeroporto depois de bater o recorde) e o trenó de Natal
@@ -131,7 +132,7 @@ const Miudezas = (() => {
   function sons(dt, s) {
     const u = s.radial.dot(sol); amanT -= dt; if (dAnt < -.02 && u >= -.02 && !s.hiper && s.alt < s.P.R * 1.2 && !s.P.sol && amanT <= 0) { amanT = 240; AudioFX.miudo('acorde', 0); } dAnt = u;
     if (!viuTerra && s.voando && !s.hiper && s.terra && s.alt > 4200) { a.copy(s.cen).sub(cam.position).normalize(); if (a.dot(b.set(0, 0, -1).applyQuaternion(cam.quaternion)) > .85) { viuTerra = true; AudioFX.miudo('acorde', 1); } }
-    if (s.terra && s.parada && s.noite) { noiteT -= dt; if (noiteT <= 0) { noiteT = rnd(9, 26); AudioFX.miudo(s.agua || R() < .35 ? 'sapo' : 'coruja'); } }
+    if (s.terra && s.parada && s.noite && !(Gestos.silencio > 0)) { noiteT -= dt; if (noiteT <= 0) { noiteT = rnd(9, 26); AudioFX.miudo(s.agua || R() < .35 ? 'sapo' : 'coruja'); } }
     const h = new Date().getHours(); if (h !== horaAnt) { horaAnt = h; if (s.terra && s.hs < 700 && !s.hiper) AudioFX.miudo('sino', h % 12 || 12); }
   }
   // s: dt, t, pos, q, radial, P, corpos, terraC, cen, terraOn, superf, solPos, speed, alt, hs, rho, dia, chuva, neve, boost, hiper, solo, parada, agua, mar, trem, freando, fp, best, voando, vibra
