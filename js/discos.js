@@ -13,9 +13,9 @@ const Discos = (() => {
   function anel(o) {
     const uSol = { value: V(0, 1, 0) }, uCam = { value: V() }, qi = new THREE.Quaternion(), mi = new THREE.Matrix4();
     const mat = Relat.shader(new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: false, extensions: { derivatives: true },
-      uniforms: { uT, uSol, uCam, uVis: o.vis || { value: 1 }, uCor: { value: new THREE.Color(o.cor) }, uD: { value: new THREE.Vector4(o.R, o.ri, o.ro, o.sem % 97) }, uOp: { value: o.op || 1 } },
+      uniforms: { uT, uSol, uCam, uFo: Planetas.uFo, uVis: o.vis || { value: 1 }, uCor: { value: new THREE.Color(o.cor) }, uD: { value: new THREE.Vector4(o.R, o.ri, o.ro, o.sem % 97) }, uOp: { value: o.op || 1 } },
       vertexShader: 'varying vec3 vL;void main(){vL=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-      fragmentShader: `precision highp float;uniform vec3 uSol,uCam,uCor;uniform vec4 uD;uniform float uT,uVis,uOp;varying vec3 vL;${RUI}
+      fragmentShader: `precision highp float;uniform vec3 uSol,uCam,uCor;uniform vec4 uD,uFo;uniform float uT,uVis,uOp;varying vec3 vL;${RUI}
 float oit(float x,float f,float w){float k=clamp(1.3-w*f*1.6,0.,1.);return k>0.?(n1(x*f+uD.w*f*.37)-.5)*k:0.;}
 void main(){float r=length(vL.xy),x=(r-uD.y)/(uD.z-uD.y);if(x<0.||x>1.)discard;float w=fwidth(x);vec3 E=vL-uCam;float dc=length(E);vec3 D=E/max(dc,1e-3),L=normalize(uSol);
 float fi=oit(x,9.,w)*.5+oit(x,27.,w)*.55+oit(x,83.,w)*.6+oit(x,260.,w)*.55${cru ? '' : '+oit(x,900.,w)*.5+oit(x,3100.,w)*.4'},d,to=1.;
@@ -23,6 +23,7 @@ ${o.tipo === 1 ? `float C=smoothstep(0.,.03,x),B=smoothstep(.25,.285,x),cs=smoot
 d=mix(.2*C,1.05,B)*(1.+fi*mix(1.1,.75,B));d=mix(d,.62*(1.+fi*.5),A);d*=1.-.93*cs;d*=1.-.9*en;d*=1.-smoothstep(.972,.98,x);d+=.35*smoothstep(.986,.99,x)*(1.-smoothstep(.993,.997,x));to=mix(.72,1.,B)*mix(1.,.86,A)+fi*.22;` :
   o.tipo === 2 ? `float g=n1(x*14.+uD.w);d=(.1+pow(n1(x*31.+uD.w*3.),5.)*1.5+oit(x,160.,w)*.12)*(.4+g)+smoothstep(.86,.89,x)*(1.-smoothstep(.93,.96,x))*.9;d*=smoothstep(0.,.05,x)*smoothstep(1.,.95,x);d=max(d,0.);` :
   `float g=n1(x*5.+uD.w),g2=n1(x*17.+uD.w*2.);d=(.25+1.1*smoothstep(.25,.7,g))*(1.+fi*1.1);d*=1.-.94*smoothstep(.78,.84,g2);d*=smoothstep(0.,.04,x)*(1.-smoothstep(.95,1.,x));to=.8+.4*g+fi*.25;`}
+d*=1.-min(uFo.x+uFo.y,1.);if(d<.002)discard; // sem gravidade puxando, o anel se espalhou
 // de perto: blocos de gelo e aglomerados que giram com o anel
 float pe=1.-smoothstep(${lite ? '900.,3500.' : '1800.,9000.'},dc),br=0.,fp=max(length(dFdx(vL.xy)),length(dFdy(vL.xy)));pe*=1.-smoothstep(5.,22.,fp);if(pe>0.){float a=uT*.0016;vec2 p=mat2(cos(a),-sin(a),sin(a),cos(a))*vL.xy;float m=n2(p*.012)*.6+n2(p*.047)*.4,p2=(1.-smoothstep(120.,900.,dc))*(1.-smoothstep(1.,3.2,fp));d*=1.+(m-.5)*1.3*pe;
  if(p2>0.){vec2 q=p*.16,i=floor(q),f=fract(q)-.5;float s=h2(i),b=smoothstep(.34*s,.1*s,length(f-(vec2(h2(i+7.),h2(i+13.))-.5)*.75))*step(.35,s);d=mix(d,d*(.45+1.5*b),p2);br=b*p2*step(.9,h2(i+3.));}}

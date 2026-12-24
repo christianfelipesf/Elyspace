@@ -13,14 +13,14 @@ const Universos = (() => {
   // n: desenho do céu · c: cores do túnel e da borda · tinta: multiplica a cena
   const T = {
     casa: { n: 0, c: [0x2a8cff, 0x8fe6ff] }, sistema: { n: 0, c: [0x12c98a, 0xb0ffe0] }, dano: { n: 6, c: [0xff3a1c, 0xffb08a] },
-    ESPELHO: { n: 1, c: [0x7a3cff, 0xe0b0ff], tinta: [.92, .8, 1.08] }, PLUMA: { n: 2, c: [0x3cc8ff, 0xe8fbff], tinta: [.88, 1.04, 1.08] }, OURO: { n: 3, c: [0xffa81c, 0xfff0b0], tinta: [1.1, .98, .72] },
+    ESPELHO: { n: 1, grav: -1, c: [0x7a3cff, 0xe0b0ff], tinta: [.92, .8, 1.08] }, PLUMA: { n: 2, grav: .25, c: [0x3cc8ff, 0xe8fbff], tinta: [.88, 1.04, 1.08] }, OURO: { n: 3, grav: 1.6, c: [0xffa81c, 0xfff0b0], tinta: [1.1, .98, .72] },
     'MELAÇO': { n: 4, c: [0xc8480c, 0xffb060], tinta: [1.06, .84, .66] }, NEGATIVO: { n: 5, inv: 1, c: [0xdfe6ee, 0x20242a] },
   };
   const CEU = `
 float hU(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
 float nU(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(hU(i),hU(i+vec3(1.,0.,0.)),f.x),mix(hU(i+vec3(0.,1.,0.)),hU(i+vec3(1.,1.,0.)),f.x),f.y),mix(mix(hU(i+vec3(0.,0.,1.)),hU(i+vec3(1.,0.,1.)),f.x),mix(hU(i+vec3(0.,1.,1.)),hU(i+vec3(1.,1.,1.)),f.x),f.y),f.z);}
 float est(vec3 d,float s,float c){vec3 p=d*s,i=floor(p),f=fract(p)-.5;float h=hU(i+7.);return step(c,h)*smoothstep(.34,.04,length(f+(vec3(hU(i+1.),hU(i+2.),hU(i+3.))-.5)*.4))*(.4+.6*fract(h*91.));}
-uniform vec4 gA,gB,gL[3];uniform vec3 pA,pB,pC,pD,gM[3];uniform float uIv;
+uniform vec4 gA,gB,gL[3];uniform vec3 pA,pB,pC,pD,gM[3];uniform float uIv,uLei;
 vec3 pal(float x){return max(pA+pB*cos(6.2832*(pC*x+pD)),0.);}
 ${cru ? 'float dg(float x){return floor(x*5.+.5)/5.;}' : 'float dg(float x){return x;}'}
 vec3 ceuU(vec3 d,float u,float t){
@@ -41,16 +41,18 @@ vec3 ceuU(vec3 d,float u,float t){
   else if(gA.w<5.){float h=atan(q.z,q.x),w=nU(vec3(cos(h)*gB.x,sin(h)*gB.x,s*2.));f=smoothstep(.25,.9,w)*smoothstep(-.5,.5,q.y+.5*b);g=pow(w,5.)*.7;} // cortinas
   else {vec3 i=floor(q*gB.x+a*.8);f=f*.55+hU(i+3.)*.22;g=step(.93,hU(i+9.))*(.5+.5*sin(t+f*40.));} // blocos
   vec3 c=pal(dg(f))+pal(.85)*dg(clamp(g,0.,1.))*.9;c+=est(d,40.,1.-gB.y*.2)*(1.-min(dot(c,vec3(.33)),1.));
-  for(int i=0;i<3;i++){float r=gL[i].w;if(r<=0.)continue;vec3 o=gL[i].xyz;float z=dot(d,o);if(z<.2)continue;vec3 x=normalize(cross(o,vec3(.21,.97,.13))),y=cross(x,o);vec2 p=vec2(dot(d,x),dot(d,y))/z/r;float l=length(p);
+  for(int i=0;i<3;i++){float r=gL[i].w;if(r<=0.)continue;vec3 o=gL[i].xyz;float z=dot(d,o);if(z<.2)continue;vec3 x=normalize(cross(o,vec3(.21,.97,.13))),y=cross(x,o);vec2 p=vec2(dot(d,x),dot(d,y))/z/r;float l=length(p),ab=0.;
+   if(uLei<-.5){vec2 e=p*1.5+gM[i].x*9.,b0=floor(e),mm=b0;float a=9.,cc=9.;for(int k=0;k<9;k++){vec2 w=b0+vec2(mod(float(k),3.)-1.,floor(float(k)/3.)-1.),oo=w+.5+(vec2(hU(vec3(w,1.)),hU(vec3(w,5.)))-.5)*.7;float t2=distance(e,oo);if(t2<a){cc=a;a=t2;mm=oo;}else cc=min(cc,t2);}vec2 ce=(mm-gM[i].x*9.)/1.5;ab=1.-smoothstep(.2,.32,cc-a+.25*(hU(vec3(mm,3.))-.5));l=length(ce)*.9+length(p-ce)*.25;if(ab>.5||l>1.)l=9.;} // empurra: só pedaços se afastando
+   else if(uLei>.5&&uLei<1.5)l*=1.+.75*(nU(vec3(p/max(l,1e-3)*1.1,gM[i].x*40.))-.5)+.2*(nU(vec3(p/max(l,1e-3)*3.,gM[i].x*17.))-.5); // sem peso: torto
    float an=gM[i].y>0.?length(vec2(p.x*.93+p.y*.36,(p.y*.93-p.x*.36)/gM[i].y)):9.,fr=step(p.y*.93-p.x*.36,0.),ra=smoothstep(1.35,1.42,an)*smoothstep(2.3,2.2,an)*(.45+.55*sin(an*26.)*sin(an*9.)); // anel: metade passa na frente
    vec3 cl=pal(gM[i].x);if(gM[i].z>.5){c=mix(c,vec3(0.),smoothstep(1.02,.97,l));c+=pal(.9)*(exp(-abs(l-1.02)*22.)*1.3+exp(-max(l-1.,0.)*3.)*.35*step(1.,l));} // sol negro
-   else{float k=smoothstep(1.02,.98,l);if(k>0.){vec3 n=vec3(p,sqrt(max(1.-l*l,0.)));float li=dg(clamp(dot(n,vec3(-.62,.5,.6)),0.,1.)),m=nU(vec3(p*vec2(1.6,gM[i].y>0.?5.:2.4)+gM[i].x*30.,1.));c=mix(c,(cl*.6+.25)*(.55+.75*dg(m))*(.08+1.05*li),k);}c+=cl*exp(-max(l-1.,0.)*7.)*.22*step(1.,l);}
+   else{float k=smoothstep(1.02,.98,l);if(k>0.){vec3 n=vec3(p,sqrt(max(1.-l*l,0.)));float li=dg(clamp(dot(n,vec3(-.62,.5,.6)),0.,1.)),m=nU(vec3(p*vec2(1.6,gM[i].y>0.?5.:2.4)+gM[i].x*30.,1.));c=mix(c,(cl*.6+.25)*(.55+.75*dg(m))*(.08+1.05*li),k);}c+=cl*exp(-max(l-1.,0.)*7.)*.22*step(1.,l)*step(abs(uLei),.5);}
    c=mix(c,cl*.8+.3,ra*max(fr,step(1.,l))*.85);}
   return min(c,vec3(1.3));}
  float n=nU(d*3.+t*.5),m=nU(d*9.-t);return mix(vec3(.08,.0,.0),vec3(1.,.3,.06),pow(n*.6+m*.4,3.)*2.);}`;
-  const gen = () => ({ gA: { value: new THREE.Vector4() }, gB: { value: new THREE.Vector4() }, gL: { value: [0, 1, 2].map(() => new THREE.Vector4()) }, gM: { value: [0, 1, 2].map(V) }, pA: { value: V() }, pB: { value: V() }, pC: { value: V() }, pD: { value: V() }, uIv: { value: 0 } });
+  const gen = () => ({ gA: { value: new THREE.Vector4() }, gB: { value: new THREE.Vector4() }, gL: { value: [0, 1, 2].map(() => new THREE.Vector4()) }, gM: { value: [0, 1, 2].map(V) }, pA: { value: V() }, pB: { value: V() }, pC: { value: V() }, pD: { value: V() }, uIv: { value: 0 }, uLei: { value: 0 } });
   // passa uma realidade para um dos dois desenhos (abóbada ou buraco)
-  function vestir(u, t) { u.uU.value = t.n; u.uIv.value = t.inv ? 1 : 0; if (!t.g) return; const g = t.g; u.gA.value.fromArray(g.A); u.gB.value.fromArray(g.B); g.L.forEach((l, i) => { u.gL.value[i].fromArray(l); u.gM.value[i].fromArray(g.M[i]); }); u.pA.value.fromArray(g.pA); u.pB.value.fromArray(g.pB); u.pC.value.fromArray(g.pC); u.pD.value.fromArray(g.pD); }
+  function vestir(u, t) { u.uU.value = t.n; u.uIv.value = t.inv ? 1 : 0; u.uLei.value = t.lei || 0; if (!t.g) return; const g = t.g; u.gA.value.fromArray(g.A); u.gB.value.fromArray(g.B); g.L.forEach((l, i) => { u.gL.value[i].fromArray(l); u.gM.value[i].fromArray(g.M[i]); }); u.pA.value.fromArray(g.pA); u.pB.value.fromArray(g.pB); u.pC.value.fromArray(g.pC); u.pD.value.fromArray(g.pD); }
   // ---------- gerador: a mesma semente dá sempre a mesma realidade
   const SA = ['VO', 'KE', 'ZAR', 'NU', 'THA', 'ORI', 'XE', 'MUL', 'QUA', 'ILU', 'DRE', 'SYN', 'OBE', 'RHO', 'UM', 'EKH'], SB = ['RA', 'LIS', 'NOTH', 'VEN', 'DAK', 'MIR', 'OS', 'UNA', 'GOR', 'TEX', 'LUM', 'ABRA', 'IX', 'EON'];
   const vistos = [];
@@ -66,15 +68,16 @@ vec3 ceuU(vec3 d,float u,float t){
     let grav = r() < .7 ? um([-1, -.5, .1, .25, 1.8, 2.4]) : 1; const arrasto = r() < .45 ? um([.25, .35, 2.2, 2.8]) : 1, tempo = r() < .5 ? um([-.5, 0, .5, 1.5]) : 1; if (grav === 1 && arrasto === 1 && tempo === 1) grav = um([-.5, .1]);
     const dif = (grav < 0 || grav > 2 ? 1 : 0) + (arrasto > 2 ? 1 : 0) + (tempo > 1 ? 2 : 0), aneis = dif > 2 ? 5 : dif > 1 ? 3 : dif || r() < .3 ? 2 : 1, tx = [];
     if (grav !== 1) tx.push(grav < 0 ? 'gravidade invertida' : grav < .5 ? 'quase sem gravidade' : 'gravidade pesada'); if (tempo !== 1) tx.push(tempo < 0 ? 'o tempo anda para trás' : !tempo ? 'o tempo parou' : tempo < 1 ? 'o tempo é lento' : 'o tempo corre'); if (arrasto !== 1 && tx.length < 2) tx.push(arrasto < 1 ? 'ar sem atrito' : 'ar grosso'); if (aneis > 1) tx.push('anéis ×' + aneis);
+    const lei = grav < 0 ? -1 : grav < .5 ? 1 : 0; if (lei) for (const v of g.M) v[1] = v[2] = 0; // sem gravidade puxando não há bola, anel nem buraco negro
     let nome = um(SA) + um(SB); if (r() < .4) nome += '-' + (2 + Math.floor(r() * 97)); while (T[nome]) nome += 'A'; const t1 = pal(.7), y = Math.max(...t1, .05);
-    const o = { nome, real: sem >>> 0, n: 7, g, inv: r() < .1, c: [forte(.3, .85), forte(.75, 1)], tinta: t1.map(v => .8 + .3 * v / y), mt: m, regra: tx.join(' · '), grav, arrasto, aneis, tempo }; o.cor = '#' + new THREE.Color(o.c[1]).lerp(new THREE.Color(1, 1, 1), .25).getHexString();
+    const o = { nome, real: sem >>> 0, n: 7, lei, g, inv: r() < .1, c: [forte(.3, .85), forte(.75, 1)], tinta: t1.map(v => .8 + .3 * v / y), mt: m, regra: tx.join(' · '), grav, arrasto, aneis, tempo }; o.cor = '#' + new THREE.Color(o.c[1]).lerp(new THREE.Color(1, 1, 1), .25).getHexString();
     T[nome] = o; vistos.push(nome); if (vistos.length > 6) delete T[vistos.shift()]; return o;
   }
   // o astro principal fica à frente de quem chega (e já aparece dentro do buraco)
   const vA = V(), vB = V();
   function apontar(nome, dir) { const t = T[nome]; if (!t || !t.g) return; vB.set(0, 1, 0).cross(dir); if (vB.lengthSq() < .01) vB.set(1, 0, 0); vB.normalize(); vA.crossVectors(dir, vB); vA.multiplyScalar(.42).addScaledVector(vB, (t.g.M[0][0] - .5) * .5).add(dir).normalize(); for (let i = 0; i < 3; i++) t.g.L[0][i] = vA.getComponent(i); }
   const mI = new THREE.Matrix3(); let mtOn = false;
-  const cores = v => { const m = U && U.mt; if (!m || v <= 0) { if (mtOn) { Planetas.uMt.value.identity(); mtOn = false; } return; } mtOn = true; for (let i = 0; i < 9; i++) Planetas.uMt.value.elements[i] = mI.elements[i] + (m.elements[i] - mI.elements[i]) * v; };
+  const cores = v => { const m = U && U.mt; { const g = U && v > 0 ? U.grav : 1, f = Planetas.uFo.value; f.set(g < 0 ? v * Math.min(1, .55 - g * .45) : 0, g >= 0 && g < .5 ? v * (1.2 - g) : 0, g > 1.4 ? v : 0, 0); } if (!m || v <= 0) { if (mtOn) { Planetas.uMt.value.identity(); mtOn = false; } return; } mtOn = true; for (let i = 0; i < 9; i++) Planetas.uMt.value.elements[i] = mI.elements[i] + (m.elements[i] - mI.elements[i]) * v; };
   const MIST = { blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor };
   // ---------- abóbada: cobre estrelas e clarão do Sol, fica atrás de todo o resto
   const uC = { uU: { value: 1 }, uK: { value: 0 }, uT, ...gen() }, domo = new THREE.Mesh(new THREE.SphereGeometry(cam.far * .5, 20, 14), new THREE.ShaderMaterial({ side: THREE.BackSide, transparent: true, depthWrite: false, fog: false, uniforms: uC, ...MIST,
