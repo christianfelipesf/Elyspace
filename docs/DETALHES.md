@@ -445,6 +445,10 @@ Da pista da Terra ao Abismo, em linha reta: chegar ao mundo, seguir os anéis at
 ## Quem vive por aí — `js/povo.js`
 Ninguém existe por causa do jogador. Cada mundo tem portos, e cargueiros e ônibus vão de um a outro, descem, esperam e voltam: a posição é função do relógio, com ou sem alguém olhando.
 - **Quem mora onde** (`GENTE`): na Terra só naves da Terra (visitante é raro); na Lua e em Marte passa um ou outro; longe do Sol há mais; em outra estrela quase todos são de lá.
+- **Titã**: única lua com ar; perto do chão o céu é laranja e esconde as estrelas, e some subindo (escala de 5 200 u). As luas são só para sobrevoar: pedir pouso nelas avisa isso.
+- **Europa e Io vistas do alto**: regiões de solo em tamanho real e, nas luas de gelo, rachaduras escuras.
+- **Tempestades de longe**: na noite, clarões piscam dentro do horizonte de quem olha.
+- **Rivais**: ao chegar a um mundo onde o jogador voa baixo, saem da dobra a 900–2 800 u dele.
 - **Rodovia**: anel de balizas com quatro faixas acima da Lua, de Júpiter, Urano, Netuno, Plutão e dos mundos de outras estrelas. Passa ao lado da base da missão (470 u para o lado, 340 u acima do morro mais alto do trecho), para quem pousa ver o trânsito inteiro.
 - **Corridas e brigas** têm lugar fixo no mundo. A patrulha persegue o contrabandista e só vem até o jogador se ele bater ou destruir um mundo. Ninguém machuca a nave.
 - **Quem passa a missão** chega voando e para ao lado da nave na base (`visitar`, `retrato`; nomes e falas em `DONOS`, `js/missoes.js`).
