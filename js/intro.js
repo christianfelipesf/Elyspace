@@ -25,7 +25,7 @@ const Intro = (() => {
     const fov = 46 + ((Brilho.camera ? 60 : 70) + ((c.speed || 0) - 24) * .22 - 46) * k; if (Math.abs(cam.fov - fov) > .01) { cam.fov = fov; cam.updateProjectionMatrix(); }
     if (tt >= DUR) { fase = 'pronto'; cam.up.set(0, 1, 0); document.body.classList.remove('titulo'); if (aoFim) aoFim(); }
   }
-  addEventListener('pointerdown', () => { if (fase === 'decola' && tt > .6) tt = DUR; });
-  return { iniciar, camera, segurar(v) { espera = v; }, // segurar: parada no primeiro quadro enquanto a tela de carregamento está na frente
+  const pular = () => { if (fase === 'decola' && tt > .6) tt = DUR; }; addEventListener('pointerdown', pular); addEventListener('keydown', e => { if (!e.repeat && (e.code === 'Space' || e.code === 'Enter')) pular(); });
+  return { iniciar, camera, pular, segurar(v) { espera = v; }, // segurar: parada no primeiro quadro enquanto a tela de carregamento está na frente
     fase: () => fase, ativa: () => fase !== 'pronto' };
 })();

@@ -445,6 +445,8 @@ segure o foguete para ir|hold the rocket to go|mantén el cohete para ir
 1: ações|1: actions|1: acciones
 AÇÕES|ACTIONS|ACCIONES
 Esc fecha|Esc closes|Esc cierra
+toque fora fecha|tap outside closes|toca fuera para cerrar
+B fecha|B closes|B cierra
 clique ou 1|click or 1|clic o 1
 não descoberto|undiscovered|no descubierto
 vá pela dobra|go by warp|ve por warp
@@ -526,6 +528,7 @@ Partida|Departure|Salida
 Chegada|Arrival|Llegada
 toque para pular|tap to skip|toca para saltar
 Espaço pula|Space skips|Espacio salta
+A pula|A skips|A salta
 portal para|portal to|portal a
 destino|destination|destino
 meta batida · enchendo o relógio antes de partir|goal reached · filling the clock before leaving|meta alcanzada · llenando el reloj antes de partir
@@ -932,6 +935,8 @@ dobra · solte o foguete para frear|warp · release the rocket to brake|warp · 
 freando…|braking…|frenando…
 formando a bolha de dobra…|forming the warp bubble…|formando la burbuja de warp…
 segure o foguete 1 s: hipervelocidade · T trava um alvo|hold the rocket 1 s: hyperspeed · T locks a target|mantén el cohete 1 s: hipervelocidad · T fija un objetivo
+segure o foguete 1 s: hipervelocidade · LB trava um alvo|hold the rocket 1 s: hyperspeed · LB locks a target|mantén el cohete 1 s: hipervelocidad · LB fija un objetivo
+suba o manche 1 s: hipervelocidade · ⌖ trava um alvo|push the lever up for 1 s: hyperspeed · ⌖ locks a target|sube la palanca 1 s: hipervelocidad · ⌖ fija un objetivo
 hipervelocidade|hyperspeed|hipervelocidad
 CARGA DOBRA|WARP CHARGE|CARGA WARP
 CARGA DA DOBRA|WARP CHARGE|CARGA DEL WARP
@@ -953,10 +958,15 @@ espaço|space|espacio
 órbita|orbit|órbita
 carregando dobra →|charging warp →|cargando warp →
 X para parar|X to stop|X para detener
+baixe o manche para parar|pull the lever down to stop|baja la palanca para parar
+LT para parar|LT to stop|LT para detener
 segure o foguete para a dobra|hold the rocket to warp|mantén el cohete para el warp
 segure de novo|hold again|mantén de nuevo
 rádio ligado · Q/E sintoniza · Z automático|radio on · Q/E tunes · Z automatic|radio encendida · Q/E sintoniza · Z automática
 rádio ligado · ouça na cabine (V)|radio on · listen in the cockpit (V)|radio encendida · escúchala en la cabina (V)
+rádio ligado · ouça na cabine (Y)|radio on · listen in the cockpit (Y)|radio encendida · escúchala en la cabina (Y)
+rádio ligado · ouça na cabine|radio on · listen in the cockpit|radio encendida · escúchala en la cabina
+rádio ligado · direcional sintoniza|radio on · D-pad tunes|radio encendida · la cruceta sintoniza
 rádio ligado|radio on|radio encendida
 rádio desligado|radio off|radio apagada
 rádio automático · estação do mundo mais próximo|automatic radio · station of the nearest world|radio automática · emisora del mundo más cercano

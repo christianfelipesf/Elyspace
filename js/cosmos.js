@@ -689,7 +689,7 @@ const Cosmos = (() => {
           _alvo.normalize();
           alvoDir = _alvo.clone();
           velAlvo = velAproximacao(dist); // desacelera chegando: curva fecha
-          destTxt = alvo.nome + ' · ' + (dist > 3.9e8 * Config.KD ? (dist / 1e8 / Config.KD).toFixed(1).replace('.', ',') + ' anos-luz' : (dist / Config.cLuz / 60).toFixed(1).replace('.', ',') + ' min-luz') + ' · X para parar';
+          destTxt = alvo.nome + ' · ' + (dist > 3.9e8 * Config.KD ? (dist / 1e8 / Config.KD).toFixed(1).replace('.', ',') + ' anos-luz' : (dist / Config.cLuz / 60).toFixed(1).replace('.', ',') + ' min-luz') + Controle.diz(' · X para parar', ' · baixe o manche para parar', ' · LT para parar');
         }
       } else warp = false;
     } else if (noEspaco) {

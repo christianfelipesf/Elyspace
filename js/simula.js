@@ -22,7 +22,7 @@ const Simula = (() => {
       if (chao !== noChao) { if (noChao) { por(0); e.queda = 0; e.estol = false; } else if (e.gas < .6) por(.6); chao = noChao; } // pousou: motor em marcha lenta · decolou (também pelo foguete): segue com força
       if (sobe && !desce) por(e.gas + .42 * dt); if (desce && !sobe) por(Math.min(e.gas, .97) - .5 * dt);
     },
-    roda(d) { por(Utils.clamp(e.gas - Math.sign(d) * .05, 0, 1)); },
+    roda(d) { por(e.gas - d * .05); },
     olhar(dx, dy) { yaw -= dx; pit = Utils.clamp(pit - dy, -1.35, 1.2); ocio = 0; if (Math.abs(yaw) > Math.PI) { const v = Math.sign(yaw) * 6.2832; yaw -= v; ys -= v; } },
     por, frente() { yaw = pit = 0; },
     vista(q, dt) { // câmera em volta da nave; parada há um tempo, volta sozinha para trás dela

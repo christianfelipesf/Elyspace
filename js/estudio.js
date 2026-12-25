@@ -44,7 +44,7 @@ const Estudio = (() => {
   });
   for (const n of ['pointerup', 'pointercancel']) addEventListener(n, e => pts.delete(e.pointerId));
   const zoom = k => { dist = Utils.clamp(dist * k, 6, modo === 'foto' ? 90 : 48); };
-  addEventListener('wheel', e => { if (modo) zoom(Math.exp(Math.sign(e.deltaY) * .12)); }, { passive: true });
+  addEventListener('wheel', e => { if (modo) zoom(Math.exp(Utils.dente(e) * .12)); }, { passive: true });
   // pos/nariz da nave e "para cima"; devolve a câmera pronta. chao(p): empurra p para fora do solo
   function camera(cam, pos, nose, cima, chao, dt) {
     dA += (dist - dA) * Math.min(1, 10 * dt); up.copy(cima); f.copy(nose).addScaledVector(up, -nose.dot(up)); if (f.lengthSq() < 1e-4) f.set(up.y, up.z, up.x).cross(up); f.normalize(); r.crossVectors(f, up);
