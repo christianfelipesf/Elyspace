@@ -10,12 +10,12 @@
 <link rel="icon" type="image/svg+xml" href="icons/icon.svg"><link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><link rel="manifest" href="manifest.webmanifest">
 <title>Elytra Infinito</title>
-<link rel="stylesheet" href="css/style.css?v=241">
+<link rel="stylesheet" href="css/style.css?v=242">
 </head><body>
 <div id="hud"><div id="hudL"><span class="n" id="n">0</span><span class="dim"> anéis</span><br><span class="dim">rec </span><span id="rec">0</span><br><span class="dim" id="prog"></span><br><span class="dim" id="zone">terra</span><span class="dim" id="sys"></span><br><span class="dim" id="mec"></span><div id="fx"></div></div><div id="hudR"><span class="n" id="sp">0</span> <span class="dim" id="un">m/s</span><br><span id="al">0</span><span class="dim"> m</span><br><span class="dim" id="dest"></span></div></div>
 <div id="tempo"></div>
 <div id="missao" hidden><b></b><span></span></div>
-<div id="conversa" hidden role="status" aria-live="polite"><canvas id="tMisR" aria-hidden="true"></canvas><div><p id="cvC"><b id="cvNome"></b><i aria-hidden="true"><u></u><u></u><u></u><u></u></i><span id="cvN"></span></p><p id="cvTxt"></p><button id="tMisVai" class="tbtn"><span>Aceitar missão</span><kbd>Enter</kbd></button></div></div>
+<div id="conversa" hidden role="dialog" aria-labelledby="cvNome"><div id="tMisC"><canvas id="tMisR" aria-hidden="true"></canvas><div><p id="cvC"><b id="cvNome"></b><i aria-hidden="true"><u></u><u></u><u></u><u></u></i></p><h2 id="tMisT"></h2><p id="tMisN"></p></div></div><div id="cvL" aria-live="polite"></div><canvas class="mapaM" id="tMapa" aria-hidden="true"></canvas><button id="tMisVai" class="tbtn"><span>Aceitar missão</span><kbd>Enter</kbd></button></div>
 <div id="boost"></div>
 <div id="flash"></div>
 <div id="fogo"></div>
@@ -50,94 +50,94 @@
 <div id="mIdioma" role="group" aria-label="Idioma"><button data-l="pt" lang="pt">Português</button><button data-l="en" lang="en">English</button><button data-l="es" lang="es">Español</button></div></div>
 <p id="mPe"><span id="mRecorde"></span><span id="mVersao"></span></p></div>
 <div id="sem3d" role="alert" hidden><b>Este navegador não conseguiu abrir o 3D</b><p>O jogo precisa de WebGL. Ligue a aceleração de hardware nas configurações do navegador, atualize-o ou tente outro (Chrome, Firefox, Edge ou Safari).</p></div>
-<script src="js/idioma.js?v=241"></script>
-<script src="vendor/three.global.min.js?v=241"></script>
-<script src="js/config.js?v=241"></script>
-<script src="js/utils.js?v=241"></script>
-<script src="js/audio.js?v=241"></script>
-<script src="js/scene.js?v=241"></script>
-<script src="js/hudgl.js?v=241"></script>
-<script src="js/reflexo.js?v=241"></script>
-<script src="js/terrain.js?v=241"></script>
-<script src="js/particles.js?v=241"></script>
-<script src="js/weather.js?v=241"></script>
-<script src="js/pbr.js?v=241"></script>
-<script src="js/mundos.js?v=241"></script>
-<script src="js/planetas.js?v=241"></script>
-<script src="js/discos.js?v=241"></script>
-<script src="js/sol.js?v=241"></script>
-<script src="js/raios.js?v=241"></script>
-<script src="js/space.js?v=241"></script>
-<script src="js/vento.js?v=241"></script>
-<script src="js/paisagem.js?v=241"></script>
-<script src="js/grama.js?v=241"></script>
-<script src="js/pedras.js?v=241"></script>
-<script src="js/vida.js?v=241"></script>
-<script src="js/monitor.js?v=241"></script>
-<script src="js/cabine.js?v=241"></script>
-<script src="js/rings.js?v=241"></script>
-<script src="js/boosts.js?v=241"></script>
-<script src="js/cosmos.js?v=241"></script>
-<script src="js/absocorp.js?v=241"></script>
-<script src="js/bots.js?v=241"></script>
-<script src="js/alienigenas.js?v=241"></script>
-<script src="js/feedback.js?v=241"></script>
-<script src="js/universos.js?v=241"></script>
-<script src="js/fenomenos.js?v=241"></script>
-<script src="js/pista.js?v=241"></script>
-<script src="js/mar.js?v=241"></script>
-<script src="js/pouso.js?v=241"></script>
-<script src="js/heroi.js?v=241"></script>
-<script src="js/intro.js?v=241"></script>
-<script src="js/poeira.js?v=241"></script>
-<script src="js/emissao.js?v=241"></script>
-<script src="js/sombra.js?v=241"></script>
-<script src="js/traco.js?v=241"></script>
-<script src="js/nuvens.js?v=241"></script>
-<script src="js/brilho.js?v=241"></script>
-<script src="js/bolha.js?v=241"></script>
-<script src="js/portal.js?v=241"></script>
-<script src="js/roda.js?v=241"></script>
-<script src="js/controle.js?v=241"></script>
-<script src="js/sensacoes.js?v=241"></script>
-<script src="js/ventania.js?v=241"></script>
-<script src="js/nuvleve.js?v=241"></script>
-<script src="js/furacao.js?v=241"></script>
-<script src="js/reentrada.js?v=241"></script>
-<script src="js/contempla.js?v=241"></script>
-<script src="js/miudezas.js?v=241"></script>
-<script src="js/ambiente.js?v=241"></script>
-<script src="js/gestos.js?v=241"></script>
-<script src="js/nuances.js?v=241"></script>
-<script src="js/matizes.js?v=241"></script>
-<script src="js/adapta.js?v=241"></script>
-<script src="js/observador.js?v=241"></script>
-<script src="js/manhas.js?v=241"></script>
-<script src="js/detalhes.js?v=241"></script>
-<script src="js/profundo.js?v=241"></script>
-<script src="js/maravilhas.js?v=241"></script>
-<script src="js/astros.js?v=241"></script>
-<script src="js/cristais.js?v=241"></script>
-<script src="js/armas.js?v=241"></script>
-<script src="js/fundo.js?v=241"></script><script src="js/mergulho.js?v=241"></script>
-<script src="js/debug.js?v=241"></script>
-<script src="js/teste.js?v=241"></script>
-<script src="js/vigia.js?v=241"></script>
-<script src="js/oficina.js?v=241"></script>
-<script src="js/musica.js?v=241"></script>
-<script src="js/conquistas.js?v=241"></script>
-<script src="js/menu.js?v=241"></script>
-<script src="js/telas.js?v=241"></script>
-<script src="js/casco.js?v=241"></script>
-<script src="js/cenas.js?v=241"></script>
-<script src="js/passagem.js?v=241"></script>
-<script src="js/visita.js?v=241"></script>
-<script src="js/conversa.js?v=241"></script>
-<script src="js/frota.js?v=241"></script>
-<script src="js/povo.js?v=241"></script>
-<script src="js/missoes.js?v=241"></script>
-<script src="js/estudio.js?v=241"></script>
-<script src="js/orbita.js?v=241"></script><script src="js/game.js?v=241"></script>
+<script src="js/idioma.js?v=242"></script>
+<script src="vendor/three.global.min.js?v=242"></script>
+<script src="js/config.js?v=242"></script>
+<script src="js/utils.js?v=242"></script>
+<script src="js/audio.js?v=242"></script>
+<script src="js/scene.js?v=242"></script>
+<script src="js/hudgl.js?v=242"></script>
+<script src="js/reflexo.js?v=242"></script>
+<script src="js/terrain.js?v=242"></script>
+<script src="js/particles.js?v=242"></script>
+<script src="js/weather.js?v=242"></script>
+<script src="js/pbr.js?v=242"></script>
+<script src="js/mundos.js?v=242"></script>
+<script src="js/planetas.js?v=242"></script>
+<script src="js/discos.js?v=242"></script>
+<script src="js/sol.js?v=242"></script>
+<script src="js/raios.js?v=242"></script>
+<script src="js/space.js?v=242"></script>
+<script src="js/vento.js?v=242"></script>
+<script src="js/paisagem.js?v=242"></script>
+<script src="js/grama.js?v=242"></script>
+<script src="js/pedras.js?v=242"></script>
+<script src="js/vida.js?v=242"></script>
+<script src="js/monitor.js?v=242"></script>
+<script src="js/cabine.js?v=242"></script>
+<script src="js/rings.js?v=242"></script>
+<script src="js/boosts.js?v=242"></script>
+<script src="js/cosmos.js?v=242"></script>
+<script src="js/absocorp.js?v=242"></script>
+<script src="js/bots.js?v=242"></script>
+<script src="js/alienigenas.js?v=242"></script>
+<script src="js/feedback.js?v=242"></script>
+<script src="js/universos.js?v=242"></script>
+<script src="js/fenomenos.js?v=242"></script>
+<script src="js/pista.js?v=242"></script>
+<script src="js/mar.js?v=242"></script>
+<script src="js/pouso.js?v=242"></script>
+<script src="js/heroi.js?v=242"></script>
+<script src="js/intro.js?v=242"></script>
+<script src="js/poeira.js?v=242"></script>
+<script src="js/emissao.js?v=242"></script>
+<script src="js/sombra.js?v=242"></script>
+<script src="js/traco.js?v=242"></script>
+<script src="js/nuvens.js?v=242"></script>
+<script src="js/brilho.js?v=242"></script>
+<script src="js/bolha.js?v=242"></script>
+<script src="js/portal.js?v=242"></script>
+<script src="js/roda.js?v=242"></script>
+<script src="js/controle.js?v=242"></script>
+<script src="js/sensacoes.js?v=242"></script>
+<script src="js/ventania.js?v=242"></script>
+<script src="js/nuvleve.js?v=242"></script>
+<script src="js/furacao.js?v=242"></script>
+<script src="js/reentrada.js?v=242"></script>
+<script src="js/contempla.js?v=242"></script>
+<script src="js/miudezas.js?v=242"></script>
+<script src="js/ambiente.js?v=242"></script>
+<script src="js/gestos.js?v=242"></script>
+<script src="js/nuances.js?v=242"></script>
+<script src="js/matizes.js?v=242"></script>
+<script src="js/adapta.js?v=242"></script>
+<script src="js/observador.js?v=242"></script>
+<script src="js/manhas.js?v=242"></script>
+<script src="js/detalhes.js?v=242"></script>
+<script src="js/profundo.js?v=242"></script>
+<script src="js/maravilhas.js?v=242"></script>
+<script src="js/astros.js?v=242"></script>
+<script src="js/cristais.js?v=242"></script>
+<script src="js/armas.js?v=242"></script>
+<script src="js/fundo.js?v=242"></script><script src="js/mergulho.js?v=242"></script>
+<script src="js/debug.js?v=242"></script>
+<script src="js/teste.js?v=242"></script>
+<script src="js/vigia.js?v=242"></script>
+<script src="js/oficina.js?v=242"></script>
+<script src="js/musica.js?v=242"></script>
+<script src="js/conquistas.js?v=242"></script>
+<script src="js/menu.js?v=242"></script>
+<script src="js/telas.js?v=242"></script>
+<script src="js/casco.js?v=242"></script>
+<script src="js/cenas.js?v=242"></script>
+<script src="js/passagem.js?v=242"></script>
+<script src="js/visita.js?v=242"></script>
+<script src="js/conversa.js?v=242"></script>
+<script src="js/frota.js?v=242"></script>
+<script src="js/povo.js?v=242"></script>
+<script src="js/missoes.js?v=242"></script>
+<script src="js/estudio.js?v=242"></script>
+<script src="js/orbita.js?v=242"></script><script src="js/game.js?v=242"></script>
 <script>(function(){var s=document.getElementById("splash");if(!s)return;var f=function(){if(s.parentNode)s.remove()};requestAnimationFrame(function(){requestAnimationFrame(function(){s.classList.add("go");setTimeout(function(){s.classList.add("sai");setTimeout(f,500)},1850)})});setTimeout(f,7000)})()</script>
 <script>try{if(!Cena.ren)throw 0}catch(e){document.getElementById("sem3d").hidden=false}</script>
 </body></html>

@@ -75,10 +75,10 @@ const Cabine = (() => {
 
   // ---------- painel e capa anti-reflexo
   const env = u => .17 * Math.pow(Math.abs(u), 2.2), topo = u => -.208 - .1 * Math.pow(Math.abs(u), 2.8), XP = .76;
-  { const perfil = [[-.052, .012], [-.044, .034], [-.018, .043], [0, .034], [.01, .0], [.008, -.09], [-.06, -.26], [-.21, -.62]];
+  { const perfil = [[-.034, .012], [-.029, .032], [-.012, .042], [0, .034], [.01, .0], [.008, -.09], [-.06, -.26], [-.21, -.62]];
     poe('couro', loft((a, v) => { const u = a * 2 - 1, i = Math.min(perfil.length - 2, v * (perfil.length - 1) | 0), f = v * (perfil.length - 1) - i, y = perfil[i][0] + (perfil[i + 1][0] - perfil[i][0]) * f, z = perfil[i][1] + (perfil[i + 1][1] - perfil[i][1]) * f; return [u * XP * (1 - .12 * U.clamp(-z, 0, 1)), topo(u) + y, -.63 + env(u) * (1 - U.clamp(-z * 1.4, 0, 1)) + z]; }, 64, 28), COURO);
     for (const dz of [-.022, -.03]) { const pts = []; for (let i = 0; i <= 20; i++) { const u = i / 10 - 1; pts.push([u * XP * .985, topo(u) + .0115, -.63 + env(u) + dz]); } poe('luz', cano(pts, .0011, 80, 4), 0x6b4a1c); } // costura
-    { const pts = []; for (let i = 0; i <= 20; i++) { const u = (i / 10 - 1) * .97; pts.push([u * XP, topo(u) - .05, -.626 + env(u)]); } poe('luz', cano(pts, .0017, 80, 5), LEDC); } } // filete de luz sob a capa
+    { const pts = []; for (let i = 0; i <= 20; i++) { const u = (i / 10 - 1) * .97; pts.push([u * XP, topo(u) - .032, -.626 + env(u)]); } poe('luz', cano(pts, .0017, 80, 5), LEDC); } } // filete de luz sob a capa
   const pyp = v => -.215 - v * .4, pzp = (u, v) => -.655 + env(u) + v * .085;
   const texP = (() => { // pintura do painel: chapas, parafusos e inscrições
     const w = coarse ? 1024 : 2048, k = w / 2048, c = mk2d(w, w * 540 / 2048), g = c.getContext('2d'); g.scale(k, k);
@@ -88,7 +88,6 @@ const Cabine = (() => {
       for (const [a, d] of [[18, 18], [W - 18, 18], [18, H2 - 18], [W - 18, H2 - 18]]) { g.fillStyle = '#10151f'; g.beginPath(); g.arc(x + a, y + d, 8, 0, 7); g.fill(); g.fillStyle = '#8b97b4'; g.beginPath(); g.arc(x + a, y + d, 6, 0, 7); g.fill(); g.strokeStyle = '#1a2030'; g.lineWidth = 2; g.beginPath(); g.moveTo(x + a - 4, y + d - 3); g.lineTo(x + a + 4, y + d + 3); g.stroke(); } };
     chapa(24, 24, 380, 490); chapa(424, 14, 420, 512); chapa(864, 14, 320, 512); chapa(1204, 14, 420, 512); chapa(1644, 24, 380, 490);
     g.textAlign = 'center'; g.fillStyle = '#cfdcf5'; g.font = fnt(21, 700); g.fillText('E L Y T R A   M K · I I', 1024, 496); g.font = fnt(17, 700); g.fillStyle = '#9fb2d8';
-    for (const [x, y, s] of [[214, 66, 'MOTORES'], [1834, 66, 'SISTEMAS'], [214, 318, 'COMBUSTÍVEL'], [1834, 318, 'DOBRA']]) g.fillText(s, x, y);
     const t = new THREE.CanvasTexture(c); t.anisotropy = 4; return t; })();
   { const m = PBR(.5, .45, .45, { map: texP }), g = loft((a, v) => { const u = a * 2 - 1; return [u * XP * .985, pyp(v) - (topo(0) - topo(u)) * (1 - v), pzp(u, v)]; }, 48, 6), n = g.attributes.position.count; g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(n * 3).fill(1), 3)); if (leve) m.color.setHex(0x8a94ac); const p = new THREE.Mesh(g, m); p.receiveShadow = !leve; raiz.add(p); }
   const noPainel = (x, y, ergue = .012) => { const u = x / (XP * .985), v = (-.215 - y) / .4; return V3(x, y, pzp(u, v) + ergue); };
@@ -106,13 +105,13 @@ const Cabine = (() => {
     const T = { cv, ctx: cv.getContext('2d'), tex, mat, mesh: g, w: tw, h: th, b: g.position.clone() }; telas.push(T); return T;
   }
   const TW = coarse ? 256 : 512, TH = Math.round(TW * .75), LH = Math.round(TW * 80 / 384);
-  const telaNav = mkTela(TW, TH, .232, .174, -.268, -.36, { teclas: 1, ergue: .042 }), telaVoo = mkTela(TW, TH, .232, .174, .268, -.36, { teclas: 1, ergue: .042 });
-  const lampE = mkTela(TW, LH, .2, .0417, -.268, -.2445, { e: .005, ergue: .036 }), lampD = mkTela(TW, LH, .2, .0417, .268, -.2445, { e: .005, ergue: .036 });
+  const telaNav = mkTela(TW, TH, .22, .165, -.25, -.406, { teclas: 1, ergue: .042 }), telaVoo = mkTela(TW, TH, .22, .165, .25, -.406, { teclas: 1, ergue: .042 });
+  const lampE = mkTela(TW, LH, .182, .038, -.25, -.276, { e: .004, ergue: .03 }), lampD = mkTela(TW, LH, .182, .038, .25, -.276, { e: .004, ergue: .03 }) /* tudo abaixo da aba da capa (topo - .034): senão a moldura atravessa ela */;
   const telaSis = mkTela(TW, TW * .375 | 0, .19, .0713, 0, -.495, { ergue: .03 });
 
   // rádio da cabine: dois botões de verdade ao lado da tela (sintonia e volume); o da esquerda gira com a frequência
   const giros = [];
-  for (const l of [-1, 1]) { const G = new THREE.Group(), g = new THREE.Group(); G.position.copy(noPainel(l * .136, -.5, .02)); G.lookAt(l * .04, -.07, .1); raiz.add(G); G.add(g); giros.push(g);
+  for (const l of [-1, 1]) { const G = new THREE.Group(), g = new THREE.Group(); G.position.copy(noPainel(l * .138, -.557, .016)); G.lookAt(l * .04, -.07, .1); raiz.add(G); G.add(g); giros.push(g);
     poe('metal', cil(.0185, .0195, .004, 32), ACO, null, [Math.PI / 2, 0, 0], 1, G); poe('metal', cil(.0125, .0145, .018, 24), GRAFITE, [0, 0, .01], [Math.PI / 2, 0, 0], 1, g); poe('luz', new THREE.BoxGeometry(.0018, .009, .001), l < 0 ? LEDA : LEDC, [0, .0065, .0194], null, 1, g);
     for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; poe('metal', new THREE.BoxGeometry(.0018, .0018, .014), 0x39435a, [Math.cos(a) * .0138, Math.sin(a) * .0138, .01], null, 1, g); } }
 
@@ -131,7 +130,7 @@ float t=smoothstep(.5,.56,n(d*2.6)*.65+n(d*6.)*.35),v=.82+.18*sin(gl_FragCoord.y
 
   // ---------- mostradores laterais do painel: relógios com ponteiro, botões e chaves
   const ponteiros = [];
-  for (const [x, y, r, id] of [[-.6, -.3, .036, 0], [-.6, -.425, .036, 1], [.6, -.3, .036, 2], [.6, -.425, .036, 3]]) {
+  for (const [x, y, r, id] of [[-.622, -.385, .035, 0], [-.522, -.375, .035, 1], [.522, -.375, .035, 2], [.622, -.385, .035, 3]]) {
     const c = mk2d(160, 160), g = c.getContext('2d'); g.fillStyle = '#060a14'; g.beginPath(); g.arc(80, 80, 80, 0, 7); g.fill();
     for (let i = 0; i <= 20; i++) { const a = Math.PI * (.75 + 1.5 * i / 20), l = i % 5 ? 8 : 16; g.strokeStyle = i > 16 ? VERM : '#dcebff'; g.lineWidth = i % 5 ? 2 : 4; g.beginPath(); g.moveTo(80 + Math.cos(a) * 70, 80 + Math.sin(a) * 70); g.lineTo(80 + Math.cos(a) * (70 - l), 80 + Math.sin(a) * (70 - l)); g.stroke(); }
     g.fillStyle = '#8fb6e6'; g.font = fnt(17, 700); g.textAlign = 'center'; g.fillText(['RPM', 'COMB', 'PRESSÃO', 'DOBRA'][id], 80, 122);
@@ -195,7 +194,7 @@ float t=smoothstep(.5,.56,n(d*2.6)*.65+n(d*6.)*.35),v=.82+.18*sin(gl_FragCoord.y
   const mapL = new THREE.InstancedMesh(new THREE.CircleGeometry(.0024, 10), new THREE.MeshBasicMaterial({ color: 0xffffff }), 60), corL = new THREE.Color(); mapL.count = 0; mapL.frustumCulled = false; raiz.add(mapL); let mapN = -1, mapT = 0;
   function mapeados() { // os mundos que você descobriu ficam acesos numa fileira na borda da capa
     const F = Mapa.guardar().f, A = Miudezas.est.achados.length, n = Math.min(54, F.length) + A; if (n === mapN) return; mapN = n; const m = new THREE.Object3D();
-    for (let i = 0; i < n; i++) { const re = i >= n - A, j = re ? i - (n - A) : i, col = j % 27, x = re ? -.012 * (A - 1) / 2 + j * .012 : (col - 13) * .0092, u = x / (XP * .985); m.position.set(x, topo(u) - (re ? .038 : .014 + (j / 27 | 0) * .0085), -.63 + env(u) + (re ? .04 : .0455)); m.lookAt(0, .02, .3); m.updateMatrix(); mapL.setMatrixAt(i, m.matrix); if (re) corL.set(0xffc23c); else { let h = 0; for (const c of F[i]) h = (h * 31 + c.charCodeAt(0)) >>> 0; corL.setHSL((h % 360) / 360, .75, .6); } mapL.setColorAt(i, corL); }
+    for (let i = 0; i < n; i++) { const re = i >= n - A, j = re ? i - (n - A) : i, col = j % 27, x = re ? -.012 * (A - 1) / 2 + j * .012 : (col - 13) * .0092, u = x / (XP * .985); m.position.set(x, topo(u) - (re ? .029 : .014 + (j / 27 | 0) * .0085), -.63 + env(u) + (re ? .04 : .0455)); m.lookAt(0, .02, .3); m.updateMatrix(); mapL.setMatrixAt(i, m.matrix); if (re) corL.set(0xffc23c); else { let h = 0; for (const c of F[i]) h = (h * 31 + c.charCodeAt(0)) >>> 0; corL.setHSL((h % 360) / 360, .75, .6); } mapL.setColorAt(i, corL); }
     mapL.count = n; mapL.instanceMatrix.needsUpdate = true; mapL.instanceColor.needsUpdate = true;
   }
   function miudos(dt, st, sol) {

@@ -35,7 +35,7 @@ const Controle = (() => {
     } else {
       S.x = lx; S.y = ly; S.rx = rx; S.ry = ry; S.freio = b(6);
       if (ac.cena()) { preso = true; if (ap(0)) ac.pular(); }
-      if (ap(0) && Conversa.on && Conversa.parada) { preso = true; Conversa.avancar(); }
+      if (ap(0) && Conversa.fase) { preso = true; if (Conversa.on) Conversa.aceitar(); else Conversa.avancar(); }
       if (!b(0) && !b(7)) preso = false; S.turbo = !preso && (b(0) || b(7)); // turbo segurado desde o menu, a roda ou o portal só vale depois de soltar
       if (ap(9)) ac.pausa();
       else if (!ac.cena()) { if (ap(1)) { if (ac.sede()) { ac.pintar(); preso = true; } else ac.pouso(); } if (ap(2)) ac.roda(); if (ap(3)) ac.vista(); if (ap(4)) ac.alvo(); if (ap(5)) ac.piloto(); if (ap(8)) ac.clean(); if (ap(10) || ap(11)) ac.frente(); if (ap(12)) ac.radio(); if (ap(13)) ac.foto(); if (ap(14)) ac.estacao(-1); if (ap(15)) ac.estacao(1); }
