@@ -1153,3 +1153,9 @@ Cada nuvem do Desempenho e do Médio era uma foto só num cartão virado para a 
 - **Duas peças por nuvem** (`NuvSprite.geo`, `CARTAO`): o corpo fica em pé para quem está de lado ou embaixo (inclina 20° no máximo) e só vira a vista de cima para quem está acima; a base é uma peça deitada, imóvel, que só aparece de baixo. Antes o cartão único se levantava quando a nave passava por baixo.
 - **Ordem**: `ordenar()` (planetas.js e nuvleve.js) desenha da mais distante para a mais próxima, refeita a cada 60 u andados. Antes as próximas vinham primeiro e as de trás eram pintadas por cima.
 - A rotação de cada nuvem passou a ser gravada na matriz da instância: sem ela os eixos eram os do planeta e a base saía torta.
+
+## Nuvens leves de perto (v296)
+
+- **`js/nuvperto.js` (`NuvPerto`)**: de longe a nuvem continua uma foto num cartão; de perto (até ~1 400 u no celular, 2 000 u no PC) ela vira as próprias bolotas com que foi esculpida (`NuvSprite.bolas`, desenhadas com `NuvSprite.floco`), cada uma parada no seu ponto do céu. Qualquer cartão tem de girar ou deitar para mostrar outro lado; as bolotas não. Usada na Terra e nos outros mundos com nuvens (Médio e Desempenho).
+- A troca é gradual e a distância é a mesma para nuvem grande e pequena: assim toda bolota está à frente de toda foto e a ordem não se quebra. As bolotas são ordenadas da mais longe para a mais perto.
+- **Custo** = área pintada. Limites: 3 nuvens no celular e 6 no PC (menos quando a qualidade automática baixa), poda das bolotas quase escondidas em outras (`PODA`) e sumiço das que estão coladas na câmera.
