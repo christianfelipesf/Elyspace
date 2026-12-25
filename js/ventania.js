@@ -10,7 +10,7 @@
    ============================================================ */
 const Ventania = (() => {
   const { scene } = Cena, lite = Cena.lite || Cena.coarse, V = () => new THREE.Vector3(), { clamp, suave } = Utils, sst = Paisagem.sst;
-  const uT = { value: 0 }, uVel = { value: 20 }, uSol = { value: V() }, uRel = { value: V() }, comum = { uT, uSol, uRel, uHaze: Planetas.uHaze, uHazeK: Planetas.uHazeK };
+  const uT = { value: 0 }, uVel = { value: 20 }, uSol = { value: V() }, uRel = { value: V() }, AV = Ancora.nova(), comum = { uT, uSol, uRel, uAnc: { value: AV.A }, uHaze: Planetas.uHaze, uHazeK: Planetas.uHazeK };
   const RUIDO = `float hP(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
 float nP(vec2 x){vec2 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(hP(i),hP(i+vec2(1.,0.)),f.x),mix(hP(i+vec2(0.,1.)),hP(i+vec2(1.,1.)),f.x),f.y);}`;
   // luz do pó: sol de cima, brilho quando o Sol está atrás dele (o pó fino acende), névoa do ar por cima
@@ -23,8 +23,8 @@ return mix(r,uHaze,clamp(1.-exp(-length(W)*uHazeK),0.,1.));}`;
   const NL = lite ? 16 : 44, TR = 8, VL = (TR + 1) * 2, gL = new THREE.BufferGeometry(), lp = new Float32Array(NL * VL * 3), ls = new Float32Array(NL * VL * 4).fill(-1e3), lc = new Float32Array(NL * VL * 4);
   { const ix = []; for (let i = 0; i < NL; i++) for (let k = 0; k < TR; k++) { const a = i * VL + k * 2; ix.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } gL.setIndex(ix); }
   const atL = [['position', lp, 3], ['aS', ls, 4], ['aQ', lc, 4]].map(([n, a, k]) => { const b = new THREE.BufferAttribute(a, k).setUsage(THREE.DynamicDrawUsage); gL.setAttribute(n, b); return b; });
-  const lencol = por(gL, `attribute vec4 aS,aQ;uniform vec3 uRel;uniform float uT;varying vec3 vW,vU,vC;varying vec2 vS;varying float vA,vQ;
-void main(){float k=(uT-aS.z)/aS.w;vS=aS.xy;vC=aQ.rgb;vQ=aQ.a;vU=normalize(position);vW=position+uRel;float d=length(vW);
+  const lencol = por(gL, `attribute vec4 aS,aQ;uniform vec3 uRel,uAnc;uniform float uT;varying vec3 vW,vU,vC;varying vec2 vS;varying float vA,vQ;
+void main(){float k=(uT-aS.z)/aS.w;vS=aS.xy;vC=aQ.rgb;vQ=aQ.a;vU=normalize(position+uAnc);vW=position+uRel;float d=length(vW);
 vA=k<0.||k>1.?0.:smoothstep(0.,.25,k)*smoothstep(1.,.6,k)*smoothstep(10.,34.,d)*smoothstep(270.,110.,d);
 if(vA<.004){gl_Position=vec4(2.,2.,2.,1.);return;}gl_Position=projectionMatrix*vec4(mat3(viewMatrix)*(vW+vU*(.3+d*.008)),1.);}`,
   RUIDO + LUZ + `uniform float uT,uVel;varying vec3 vW,vU,vC;varying vec2 vS;varying float vA,vQ;
@@ -38,9 +38,9 @@ a*=smoothstep(0.,.22,vS.x)*smoothstep(1.,.7,vS.x)*smoothstep(1.,.8,abs(vS.y))*vA
   const NP = lite ? 46 : Cena.ultra ? 190 : 130, gP = new THREE.InstancedBufferGeometry(); gP.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, -1, 1, 0, 1, 1, 0], 3)); gP.setIndex([0, 1, 2, 1, 3, 2]); gP.instanceCount = NP;
   const [pP, pV, pC, pH] = ['aP', 'aV', 'aC', 'aH'].map(n => { const b = new THREE.InstancedBufferAttribute(new Float32Array(NP * 4), 4).setUsage(THREE.DynamicDrawUsage); gP.setAttribute(n, b); return b; }); for (let i = 0; i < NP; i++) pP.array[i * 4 + 3] = -1e3;
   // aP: nascimento · aV: até onde vai / vida · aC: cor, tamanho · aH: quanto sobe, semente, força, base
-  const poeira = por(gP, `attribute vec4 aP,aV,aC,aH;uniform vec3 uRel;uniform float uT;varying vec2 vQ;varying vec3 vW,vU,vC;varying float vA,vK,vH;
+  const poeira = por(gP, `attribute vec4 aP,aV,aC,aH;uniform vec3 uRel,uAnc;uniform float uT;varying vec2 vQ;varying vec3 vW,vU,vC;varying float vA,vK,vH;
 void main(){float t=uT-aP.w,k=t/aV.w;if(k<0.||k>1.){gl_Position=vec4(2.,2.,2.,1.);return;}
-vec3 b=aP.xyz+aV.xyz*k;vU=normalize(b);float s=aC.w*(.35+.65*sqrt(k)),al=s*.34+aH.x*k*k;vec3 c=b+uRel+vU*al;float d=length(c);vec3 D=c/d,r=normalize(cross(vU,D)),u=normalize(cross(D,r));if(dot(u,vU)<0.)u=-u;
+vec3 b=aP.xyz+aV.xyz*k;vU=normalize(b+uAnc);float s=aC.w*(.35+.65*sqrt(k)),al=s*.34+aH.x*k*k;vec3 c=b+uRel+vU*al;float d=length(c);vec3 D=c/d,r=normalize(cross(vU,D)),u=normalize(cross(D,r));if(dot(u,vU)<0.)u=-u;
 float cs=cos((k-.5)*(fract(aH.y*3.7)-.5)*1.6),sn=sin((k-.5)*(fract(aH.y*3.7)-.5)*1.6);vec2 q=mat2(cs,sn,-sn,cs)*position.xy;vW=c+r*q.x*s*2.1+u*q.y*s*.78;vH=dot(vW-(b+uRel),vU);
 vQ=(position.xy*.49+.5)*.5+.5*vec2(mod(floor(aH.y*4.),2.),floor(aH.y*2.));vC=aC.rgb;vK=k;vA=aH.z*smoothstep(0.,.14,k)*smoothstep(1.,.45,k)*smoothstep(s*.5+3.,s*1.6+16.,d)*smoothstep(420.,230.,d);
 if(vA<.004){gl_Position=vec4(2.,2.,2.,1.);return;}gl_Position=projectionMatrix*vec4(mat3(viewMatrix)*vW,1.);}`,
@@ -50,7 +50,7 @@ void main(){float n=texture2D(tP,vQ).r,e=vK*.34,a=smoothstep(.06+e,.62+e*.7,n)*v
   // ---------- REDEMOINHOS: funil torto, duas cascas girando
   const ND = lite ? 2 : 3, gD = new THREE.CylinderGeometry(1, 1, 1, 28, 16, true).translate(0, .5, 0), funis = [];
   for (let i = 0; i < ND; i++) funis.push({ dir: V(), vida: 0, max: 1, cor: new THREE.Color(), r: 1, m: por(gD, `uniform vec3 uRel,uB;uniform float uT,uAlt,uRa,uSe,uEsc;uniform vec3 uE,uN,uU;varying vec3 vW,vU,vN;varying vec2 vS;
-void main(){float h=position.y,w=uRa*(.42+1.35*pow(h,1.3)+.8*exp(-h*13.)+uEsc*4.*pow(h,9.));vec2 c=position.xz*w+vec2(sin(uT*.7+uSe+h*2.6),cos(uT*.53+uSe+h*2.1))*h*uRa*1.5;vU=uU;vW=uB+uRel+uE*c.x+uN*c.y+uU*(h*uAlt-1.);vN=uE*position.x+uN*position.z;vS=vec2(0.,h);gl_Position=projectionMatrix*vec4(mat3(viewMatrix)*vW,1.);}`,
+void main(){float h=position.y,w=uRa*(.42+1.35*pow(h,1.3)+.8*exp(-h*13.)+uEsc*4.*pow(h,9.));vec2 c=position.xz*w+vec2(sin(uT*.7+uSe+h*2.6),cos(uT*.53+uSe+h*2.1))*h*uRa*1.5;vU=uU;vW=uRel+uE*c.x+uN*c.y+uU*(h*uAlt-1.);vN=uE*position.x+uN*position.z;vS=vec2(0.,h);gl_Position=projectionMatrix*vec4(mat3(viewMatrix)*vW,1.);}`,
   RUIDO + LUZ + `uniform float uT,uSe,uA,uGi,uEsc;uniform vec3 uCor,uE,uN;varying vec3 vW,vU,vN;varying vec2 vS;
 void main(){vec3 nn=normalize(vN);float vF=abs(dot(nn,normalize(vW)));float an=atan(dot(nn,uN),dot(nn,uE))+uT*uGi-vS.y*4.,h=vS.y;vec2 p=vec2(cos(an),sin(an));float n=nP(p*1.5+vec2(uSe+h*2.2,h*2.6-uT*1.1))*.55+nP(p*3.4+vec2(h*3.6-uT*1.9,uSe-h*3.))*.45;
 float a=smoothstep(.12,.62,n)*smoothstep(.0,.6,vF)*(1.-smoothstep(mix(.35,.86,uEsc),1.,h))*uA*mix(1.,smoothstep(12.,75.,length(vW)),uEsc);a=mix(a,min(1.,a*1.5),uEsc);if(a<.01)discard;gl_FragColor=vec4(luzP(uCor*(.8+.4*n)*mix(1.,.55+.45*vF*n+.25*(1.-h),uEsc),vU,vW),a);}`, { uB: { value: V() }, uE: { value: V() }, uN: { value: V() }, uU: { value: V() }, uAlt: { value: 60 }, uRa: { value: 6 }, uSe: { value: i * 13.7 }, uA: { value: 0 }, uCor: { value: new THREE.Color() }, uGi: { value: 4.2 }, uEsc: { value: 0 } }, 4) });
@@ -87,11 +87,11 @@ float a=smoothstep(.12,.62,n)*smoothstep(.0,.6,vF)*(1.-smoothstep(mix(.35,.86,uE
   function limpar() { for (let i = 0; i < NP; i++) pP.array[i * 4 + 3] = -1e3; for (let i = 0; i < NL * VL; i++) ls[i * 4 + 2] = -1e3; for (const x of [pP, ...atL]) { x.clearUpdateRanges(); x.needsUpdate = true; } for (const u of funis) { u.vida = 0; u.m.visible = false; } frente = null; }
   // nuvem: p (relativo ao centro, já no chão) · vel: quanto anda por segundo · tam, sobe, alfa, vida
   function nuvem(p, vx, tam, sobe, alfa, vida, s) {
-    const i = iP++ % NP, j = i * 4; b.copy(p).addScaledVector(vx, vida); assentar(b); pP.array.set([p.x, p.y, p.z, uT.value], j); pV.array.set([b.x - p.x, b.y - p.y, b.z - p.z, vida], j); pC.array.set([s.c[0], s.c[1], s.c[2], tam], j); pH.array.set([sobe, Math.random(), alfa, 0], j); for (const x of [pP, pV, pC, pH]) { x.addUpdateRange(j, 4); x.needsUpdate = true; }
+    const i = iP++ % NP, j = i * 4; b.copy(p).addScaledVector(vx, vida); assentar(b); pP.array.set([p.x - AV.A.x, p.y - AV.A.y, p.z - AV.A.z, uT.value], j); pV.array.set([b.x - p.x, b.y - p.y, b.z - p.z, vida], j); pC.array.set([s.c[0], s.c[1], s.c[2], tam], j); pH.array.set([sobe, Math.random(), alfa, 0], j); for (const x of [pP, pV, pC, pH]) { x.addUpdateRange(j, 4); x.needsUpdate = true; }
   }
   function fita(p, L, W, s, k) { // p: começo da fita; segue o vento
     const i = iL++ % NL, vida = 2.6 + Math.random() * 2.2, q = Math.random(); let o = i * VL;
-    for (let t = 0; t <= TR; t++) for (let w = -1; w <= 1; w += 2) { a.copy(p).addScaledVector(dir, L * t / TR).addScaledVector(lado, W * w); assentar(a); lp.set([a.x, a.y, a.z], o * 3); ls.set([t / TR, w, uT.value, vida], o * 4); lc.set([s.c[0], s.c[1], s.c[2], Math.floor(q * 40) + Math.min(.95, k)], o * 4); o++; }
+    for (let t = 0; t <= TR; t++) for (let w = -1; w <= 1; w += 2) { a.copy(p).addScaledVector(dir, L * t / TR).addScaledVector(lado, W * w); assentar(a); lp.set([a.x - AV.A.x, a.y - AV.A.y, a.z - AV.A.z], o * 3); ls.set([t / TR, w, uT.value, vida], o * 4); lc.set([s.c[0], s.c[1], s.c[2], Math.floor(q * 40) + Math.min(.95, k)], o * 4); o++; }
     for (const x of atL) { x.addUpdateRange(i * VL * x.itemSize, VL * x.itemSize); x.needsUpdate = true; }
   }
   for (const x of [pP, pV, pC, pH, ...atL]) x.onUpload(() => x.clearUpdateRanges());
@@ -106,7 +106,7 @@ float a=smoothstep(.12,.62,n)*smoothstep(.0,.6,vF)*(1.-smoothstep(mix(.35,.86,uE
     let perto = 0; if (m) { cen.copy(P.mesh.position); up.copy(s.cam.position).sub(cen); const r = up.length(); up.multiplyScalar(1 / r); superf0 = s.superf; const h = r - s.superf(P, up); perto = suave(420, 160, h); }
     if (!(perto > 0)) { if (ativo) { ativo = false; limpar(); lencol.visible = poeira.visible = false; } raj = 0; res.k = res.po = 0; res.som = res.tor; return; }
     const cl = s.clima; molha = cl.chuva; neva = cl.neve; tempest = cl.tipo === 'areia' ? cl.v : cl.tipo === 'cinza' ? cl.v * .35 : 0;
-    entrar(P, m); ativo = true; if (!(dt > 0)) return;
+    entrar(P, m); if (AV.em(loc.copy(s.cam.position).sub(cen))) { Ancora.mover(pP.array, 4, AV.d); Ancora.mover(lp, 3, AV.d); for (const x of [pP, atL[0]]) { x.clearUpdateRanges(); x.needsUpdate = true; } } ativo = true; if (!(dt > 0)) return;
     uSol.value = m.sol.value;
     // direção e força: o mesmo vento da grama e das nuvens; mundos com vento próprio sopram para leste, como o empurrão deles
     const pf = Sensacoes.perfil(P), W = Vento.u.uVD.value; if (pf.vento) { a.crossVectors(Y, up); if (a.lengthSq() > 1e-4) W.lerp(a.normalize(), Math.min(1, dt * .5)).normalize(); }
@@ -129,10 +129,10 @@ float a=smoothstep(.12,.62,n)*smoothstep(.0,.6,vF)*(1.-smoothstep(mix(.35,.86,uE
       if (u.vida <= 0) { u.m.visible = false; u.esp = (u.esp === undefined ? 2 + Math.random() * 9 : u.esp) - dt; if (u.esp > 0) continue; u.esp = 4 + Math.random() * 14; if (k < .1) continue; sortear(p1, 110, 330); d3.copy(p1).normalize(); const g = solo(d3, seca); if (g.k < .85 || g.neve || g.nev || d3.dot(uSol.value) < .1) continue;
         u.dir.copy(d3); u.vida = u.max = 11 + Math.random() * 12; u.cor.setRGB(g.c[0], g.c[1], g.c[2]); u.r = 4.5 + Math.random() * 6; u.vira = Math.random() * 6; u.ac = 0; }
       u.vida -= dt; const U = u.m.material.uniforms, e = suave(0, 2.5, u.max - u.vida) * suave(0, 2.5, u.vida); u.vira += dt * .6; u.dir.addScaledVector(dir, vel * .42 * dt / P.R).addScaledVector(lado, Math.sin(u.vira) * 5 * dt / P.R).normalize();
-      const h = altura(u.dir); U.uB.value.copy(u.dir).multiplyScalar(h); U.uU.value.copy(u.dir); U.uE.value.copy(dir).addScaledVector(u.dir, -dir.dot(u.dir)).normalize(); U.uN.value.crossVectors(U.uE.value, u.dir); U.uAlt.value = u.r * 12 * (.4 + .6 * e); U.uRa.value = u.r * (.5 + .5 * e); U.uA.value = .9 * e; U.uCor.value.copy(u.cor); u.m.visible = true; u.m.position.copy(cen);
+      const h = altura(u.dir); U.uB.value.copy(u.dir).multiplyScalar(h); U.uU.value.copy(u.dir); U.uE.value.copy(dir).addScaledVector(u.dir, -dir.dot(u.dir)).normalize(); U.uN.value.crossVectors(U.uE.value, u.dir); U.uAlt.value = u.r * 12 * (.4 + .6 * e); U.uRa.value = u.r * (.5 + .5 * e); U.uA.value = .9 * e; U.uCor.value.copy(u.cor); u.m.visible = true; u.m.position.copy(cen).add(U.uB.value);
       u.ac += dt * (lite ? 1.2 : 3); if (u.ac > 1) { u.ac--; const an = Math.random() * 6.283; p1.copy(U.uB.value).addScaledVector(U.uE.value, Math.cos(an) * u.r * 1.4).addScaledVector(U.uN.value, Math.sin(an) * u.r * 1.4); assentar(p1); nuvem(p1, c2.copy(dir).multiplyScalar(vel * .42), 3 + u.r, 4, .42 * e, 2 + Math.random(), { c: [u.cor.r, u.cor.g, u.cor.b] }); }
     }
-    lencol.visible = poeira.visible = true; lencol.position.copy(cen); poeira.position.copy(cen); res.som = Math.max(res.tor, clamp(raj * .8 + k * .25, 0, 1) * perto); res.raj = raj;
+    lencol.visible = poeira.visible = true; lencol.position.copy(cen).add(AV.A); poeira.position.copy(lencol.position); res.som = Math.max(res.tor, clamp(raj * .8 + k * .25, 0, 1) * perto); res.raj = raj;
     // quanto pó bate no casco agora (0..1 no vento comum, mais na rajada, no redemoinho e no tornado)
     { let fu = 0; for (const u of funis) if (u.vida > 0) { const d = a.copy(u.m.material.uniforms.uB.value).add(cen).distanceTo(s.pos); fu = Math.max(fu, suave(u.r * 7, u.r * 2, d)); } const h = s.pos.distanceTo(cen) - altura(d3.copy(s.pos).sub(cen).normalize()); res.po = po * k * suave(130, 15, h) * (.35 + 2.2 * raj) + fu * 5; }
   }
@@ -148,7 +148,7 @@ float a=smoothstep(.12,.62,n)*smoothstep(.0,.6,vF)*(1.-smoothstep(mix(.35,.86,uE
     }
     o.vida -= dt; if (o.vida <= 0) { sumir(); return; } const e = suave(0, 9, o.max - o.vida) * suave(0, 8, o.vida), W = Vento.u.uVD.value; cen.copy(P.mesh.position); superf0 = s.superf; entrar(P, m); tE.copy(W).addScaledVector(o.dir, -W.dot(o.dir)).normalize(); tN.crossVectors(tE, o.dir); o.vira += dt * .22;
     o.dir.addScaledVector(tE, 11 * dt / P.R).addScaledVector(tN, Math.sin(o.vira) * 9 * dt / P.R).normalize(); const h = altura(o.dir); tP.copy(o.dir).multiplyScalar(h); const vis = e * suave(1500, 800, alto);
-    o.m.forEach((x, i) => { const U = x.material.uniforms, k = i ? 1.7 : 1; U.uB.value.copy(tP); U.uU.value.copy(o.dir); U.uE.value.copy(tE); U.uN.value.copy(tN); U.uAlt.value = o.alt; U.uRa.value = o.r * k * (.35 + .65 * e); U.uA.value = (i ? .42 : 1) * vis; U.uCor.value.copy(o.cor); x.position.copy(cen); x.visible = vis > .01; });
+    o.m.forEach((x, i) => { const U = x.material.uniforms, k = i ? 1.7 : 1; U.uB.value.copy(tP); U.uU.value.copy(o.dir); U.uE.value.copy(tE); U.uN.value.copy(tN); U.uAlt.value = o.alt; U.uRa.value = o.r * k * (.35 + .65 * e); U.uA.value = (i ? .42 : 1) * vis; U.uCor.value.copy(o.cor); x.position.copy(cen).add(tP); x.visible = vis > .01; });
     if (vis < .05) return; uSol.value = m.sol.value;
     o.ac += dt * (lite ? 5 : 13) * e; while (o.ac > 1) { o.ac--; const an = Math.random() * 6.283, q = o.r * (.9 + Math.random() * 1.4); c2.copy(tE).multiplyScalar(Math.cos(an)).addScaledVector(tN, Math.sin(an)); p1.copy(tP).addScaledVector(c2, q); assentar(p1); b.crossVectors(o.dir, c2); nuvem(p1, c4.copy(b).multiplyScalar(17).addScaledVector(c2, -3), 12 + Math.random() * 14, 14 + Math.random() * 26, .62 * e, 2.4 + Math.random() * 1.6, { c: o.molhado ? [o.c[0] * .5 + .22, o.c[1] * .5 + .24, o.c[2] * .5 + .27] : o.c }); }
     // quem chega perto é arrastado em volta e puxado para dentro

@@ -184,13 +184,13 @@ const Bots = (() => {
         b.prev.copy(b.pos); b.pos.addScaledVector(b.nose, b.vel * dt);
         for (const o of C.corpos) { if (o === c) continue; tmp2.copy(b.pos).sub(o.mesh.position); const l = tmp2.length(); if (l < o.R + 60) b.pos.copy(o.mesh.position).addScaledVector(tmp2.multiplyScalar(1 / l), o.R + 60); } // nunca atravessa um mundo
         passou(b, dt);
-        if (alt < Math.max(500, c.R * .067)) { coletar(b, c); chegou(b); }
+        if (alt < Math.max(500, RJ(c.R) * .067)) { coletar(b, c); chegou(b); }
       } else {
         const pf = Aneis.perfilDe(c), tier = pf.t;
         b.vel += ((60 + 40 * b.hab) * (b.penal > 0 ? .6 : 1) - b.vel) * Math.min(1, 2 * dt);
         b.rel.applyAxisAngle(b.axis, b.vel / b.r * dt);
         b.supT -= dt; if (b.sup === null || b.supT <= 0) { b.sup = C.superf(c, b.rel); b.supT = .2 + Math.random() * .1; } // relevo da Terra é caro: atualiza ~5x por segundo
-        const folga = b.curioso ? (c.sol ? 9000 : 450 + c.R * .027) : (c === C.terra ? 130 : 150) + (b.penal > 0 ? 90 : 0); // no Sol, curiosos ficam acima da zona de calor
+        const folga = b.curioso ? (c.sol ? 9000 : 450 + RJ(c.R) * .027) : (c === C.terra ? 130 : 150) + (b.penal > 0 ? 90 : 0); // no Sol, curiosos ficam acima da zona de calor
         b.r += (b.sup + folga - b.r) * Math.min(1, 2 * dt);
         b.pos.copy(c.mesh.position).addScaledVector(b.rel, b.r);
         b.nose.crossVectors(b.axis, b.rel).normalize(); up = b.rel;

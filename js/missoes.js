@@ -46,7 +46,7 @@ const Missoes = (() => {
   let cenaOk = false, st = novo(), ac = null, ligado = true, vivo = false, corpos = [], corpo = null, foraT = 0, frio = 0, tos = 0, abrirT = 0, guiaT = 0, dica = '', painelT = 0, dBase = 0, S = null;
   const M = () => LISTA[Math.min(st.i, N - 1)], on = () => ligado && !st.zerou, abismo = () => Profundo.porNome.Abismo;
   const nomeDe = m => m === 'Trappist' ? (achar(m) || { nome: 'Trappist' }).nome : m, achar = m => corpos.find(c => m === 'Trappist' ? c.sistema === m : c.nome === m) || null;
-  const zonaDe = c => c.sol ? 3000 : clamp(c.R * .4, 1800, 6000), raio = () => base.c ? base.c === ac.terra ? 480 : Math.min(420, base.c.R * .35) : 0;
+  const zonaDe = c => c.sol ? 3000 : clamp(RJ(c.R) * .4, 1800, 6000), raio = () => base.c ? base.c === ac.terra ? 480 : Math.min(420, base.c.R * .35) : 0;
   const a = V(), b = V(), c0 = V(), d0 = V(), e0 = V();
 
   // ---------- A BASE: plataforma, coluna de luz e o contorno da área. Uma só, que muda de lugar
@@ -76,7 +76,7 @@ const Missoes = (() => {
   // onde a base fica: na Terra, um aeroporto do outro lado; nos outros mundos, à frente da nave, na distância que os anéis pedem, em terreno plano
   function escolher(c) {
     const h = d0.copy(S.nose).addScaledVector(S.radial, -S.nose.dot(S.radial)); if (h.lengthSq() < 1e-3) h.set(S.radial.y, -S.radial.x, .1); h.normalize(); const u = c0.copy(S.radial), f = V().copy(h);
-    if (c === ac.terra) { let mel = null, mk = -9; for (const p of Planetas.PISTAS) { a.fromArray(p.d); const g = Math.acos(clamp(a.dot(u), -1, 1)); b.copy(a).addScaledVector(u, -a.dot(u)).normalize(); const k = -Math.abs(g - .85) * 1.6 + b.dot(f) * .5 + clamp(a.dot(S.sol) * 3, -.3, .5); if (k > mk) { mk = k; mel = p; } } por(c, V().fromArray(mel.d)); return; }
+    if (c === ac.terra) { let mel = null, mk = -9; for (const p of Planetas.portosPerto(u.x, u.y, u.z, 3)) { a.fromArray(p.d); const g = a.distanceTo(u) * Config.K; /* mesma distância em u de antes: ~12 mil */  b.copy(a).addScaledVector(u, -a.dot(u)).normalize(); const k = -Math.abs(g - .85) * 1.6 + b.dot(f) * .5 + clamp(a.dot(S.sol) * 3, -.3, .5); if (k > mk) { mk = k; mel = p; } } por(c, V().fromArray(mel.d)); return; }
     const ei = V().crossVectors(u, f).normalize(), g0 = clamp(M().n * 205 / c.R, .06, 2.7); let mel = null, mk = 1e9;
     for (let i = 0; i < 9; i++) { const d = V().copy(u).applyAxisAngle(ei, g0 + (i % 3 - 1) * Math.min(.12, g0 * .15)).applyAxisAngle(u, ((i / 3 | 0) - 1) * .16); lados(d); const h0 = ac.superf(c, d); let k = agua(c, d) ? 60 : 0; for (let j = 0; j < 6; j++) k += Math.abs(ac.superf(c, volta(d, 60 / c.R, j * 1.047, e0)) - h0); if (k < mk) { mk = k; mel = d; } }
     por(c, mel);
@@ -232,7 +232,7 @@ const Missoes = (() => {
   let tentou = 0;
   function acontece(e) {
     if (e.fim) { if (S.noChao || S.P && S.P.nome === e.fim) return false; /* espera o jogador sair de lá */ const r = Armas.alvos.find(r => r.nome === e.fim); if (r && !r.morre) Armas.disparar(r, e.modo, a.copy(r.pos).addScaledVector(eixoY, r.R * 4), true) && r.corpo && (r.corpo.morre = true); }
-    if (e.nasce) { if (S.noChao) return false; if (++tentou > 400) { tentou = 0; return true; } a.copy(S.nose).addScaledVector(S.radial, .5 + r3() * .6).add(b.set(r3(), r3(), r3()).multiplyScalar(.8)).normalize(); const t = Armas.terreno(S.pos, a, 26000 + Math.random() * 90000); if (t.nao || t.de || !Armas.plantar(t, S.pos)) return false; tentou = 0; Cenas.faixas(5); }
+    if (e.nasce) { if (S.noChao) return false; if (++tentou > 400) { tentou = 0; return true; } a.copy(S.nose).addScaledVector(S.radial, .5 + r3() * .6).add(b.set(r3(), r3(), r3()).multiplyScalar(.8)).normalize(); const t = Armas.terreno(S.pos, a, (26000 + Math.random() * 90000) * Config.K); if (t.nao || t.de || !Armas.plantar(t, S.pos)) return false; tentou = 0; Cenas.faixas(5); }
     ac.guardar(); return true;
   }
   const r3 = () => Math.random() - .5;
@@ -279,7 +279,7 @@ const Missoes = (() => {
       const R = 86, X = w / 2, g = Math.acos(clamp(S.radial.dot(base.d), -1, 1)), a0 = -Math.PI / 2 - g / 2, a1 = a0 + g; globo(X, Y + 6, R, CORES[m.m]); x.setLineDash([3, 9]); x.lineCap = 'round'; x.lineWidth = 4; x.strokeStyle = '#8fe6ff'; x.beginPath(); x.arc(X, Y + 6, R + 11, a0, a1); x.stroke(); x.setLineDash([]);
       const P = (an, r) => [X + Math.cos(an) * r, Y + 6 + Math.sin(an) * r], [bx, by] = P(a1, R + 4), [nx, ny] = P(a0, R + 11); area(bx, by, 17); x.save(); x.translate(nx, ny); x.rotate(a0 + Math.PI / 2); nave(0, 0); x.restore();
       x.textAlign = bx > X + 20 ? 'left' : 'right'; const lx = bx + (bx > X + 20 ? 28 : -28); nome('Área da missão', lx, by - 10 - en, G); nome('faltam ' + km(dBase), lx, by + 12 + en); x.textAlign = 'right'; nome('você', nx - 18, ny - 4);
-    } else { const an = S && S.P && S.P.nome && S.alt < S.P.R * 3 ? S.P.nome : '', de = LISTA.find(l => nomeDe(l.m) === an), r1 = 44, r2 = m.m === 'Sol' || m.m === 'Júpiter' ? 64 : 52, X1 = 130, X2 = w - 150;
+    } else { const an = S && S.P && S.P.nome && S.alt < RJ(S.P.R) * 3 ? S.P.nome : '', de = LISTA.find(l => nomeDe(l.m) === an), r1 = 44, r2 = m.m === 'Sol' || m.m === 'Júpiter' ? 64 : 52, X1 = 130, X2 = w - 150;
       if (an !== nomeDe(m.m)) { globo(X1, Y, r1, de ? CORES[de.m] : '#8294ad'); nome(an || 'Espaço', X1, Y + r1 + 20); x.setLineDash([3, 10]); x.lineCap = 'round'; x.lineWidth = 4; x.strokeStyle = '#8fe6ff'; x.beginPath(); x.moveTo(X1 + r1 + 14, Y - 8); x.quadraticCurveTo(w / 2, Y - 62, X2 - r2 - 22, Y - 8); x.stroke(); x.setLineDash([]); nave(X1 + r1 + 18, Y - 14); }
       if (m.m === 'Abismo') { x.fillStyle = '#000'; x.strokeStyle = CORES.Abismo; x.lineWidth = 6; x.beginPath(); x.arc(X2, Y, r2 - 14, 0, 7); x.fill(); x.stroke(); } else globo(X2, Y, r2, CORES[m.m]); area(X2, Y, r2 + 10); nome('Área da missão', X2, Y - r2 - 26, G); nome(nomeDe(m.m), X2, Y + r2 + 26); }
   }
@@ -299,7 +299,7 @@ const Missoes = (() => {
     comandos, consertada() { st.dano = 0; }, recomecar() { Conversa.parar(); st = novo(); corpo = null; base.c = null; abrirT = .6; Cenas.limpar(); }, atrasar(s) { abrirT = s; },
     guardar: () => ({ v: 2, i: st.i, f: st.f === 'fuga' ? 'aneis' : st.f, n: st.n, vida: st.vida, pane: st.pane, dano: st.dano, zerou: st.zerou, guia: st.guia, ev: st.ev, b: base.c ? [base.c.nome, base.d.x, base.d.y, base.d.z, st.base === st.i ? 1 : 0] : null }),
     carregar(p) { Conversa.parar(); st = novo(); corpo = null; base.c = null; abrirT = 1; if (!p) return; if (!(p.v >= 2)) { const k = i => i < 6 ? i : i < 11 ? i + 1 : i + 2; p = { ...p, i: k(p.i | 0), ev: k(p.ev | 0) }; } /* partida de quando eram treze mundos: Ceres e Éris entraram no meio */ Object.assign(st, { i: clamp(p.i | 0, 0, N - 1), f: ['aneis', 'pousar', 'mergulho'].includes(p.f) ? p.f : 'viajar', n: p.n | 0, vida: p.vida || 3, pane: !!p.pane, dano: +p.dano || 0, zerou: !!p.zerou, guia: !!p.guia, ev: p.ev | 0 }); st.lida = st.i; // a missão já foi lida: não abre de novo ao carregar
-      const c = p.b && corpos.find(c => c.nome === p.b[0]); if (c) { Planetas.garantir(c.mesh); por(c, V().set(p.b[1], p.b[2], p.b[3])); st.base = p.b[4] ? st.i : null; } if ((st.f === 'aneis' || st.f === 'pousar') && !['Sol', 'Abismo'].includes(M().m) && st.base === null) st.f = 'viajar'; },
+      const c = p.b && corpos.find(c => c.nome === p.b[0]); if (c) { por(c, V().set(p.b[1], p.b[2], p.b[3])); st.base = p.b[4] ? st.i : null; } if ((st.f === 'aneis' || st.f === 'pousar') && !['Sol', 'Abismo'].includes(M().m) && st.base === null) st.f = 'viajar'; },
   };
   return API;
 })();

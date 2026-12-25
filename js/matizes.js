@@ -35,7 +35,7 @@ const Matizes = (() => {
     if (s.terra && s.parada && !s.agua && s.chuva < .02 && o.manha && Math.abs(e) < .12) { orvT -= dt; if (orvT <= 0) { orvT = rnd(2.5, 7); AudioFX.miudo('gota', .1); } }
   }
   function vista(dt, s) { // só a abertura da lente, devagar: a câmera não sai do lugar
-    soco = Math.max(0, soco - dt * 1.6); let f = 0; if (!s.fp && !s.hiper) { f = soco * soco * 4; if (s.rho < .004) f += 4 * suave(s.P.R * .3, s.P.R * .067, s.alt); else if (!s.solo && s.hs < 40 && s.speed < 45) f -= 3 * (1 - s.hs / 40); } o.fov += (f - o.fov) * Math.min(1, dt * 2);
+    soco = Math.max(0, soco - dt * 1.6); let f = 0; if (!s.fp && !s.hiper) { f = soco * soco * 4; if (s.rho < .004) f += 4 * suave(RJ(s.P.R) * .3, RJ(s.P.R) * .067, s.alt); else if (!s.solo && s.hs < 40 && s.speed < 45) f -= 3 * (1 - s.hs / 40); } o.fov += (f - o.fov) * Math.min(1, dt * 2);
   }
   // ---------- PILOTO
   let buscaT = 14, relo = 0, tmAnt = 30, terraC = null, luaC = null;

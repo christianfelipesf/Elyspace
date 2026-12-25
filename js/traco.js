@@ -18,13 +18,13 @@ const Traco = (() => {
   const alvo = () => new THREE.WebGLRenderTarget(1, 1, opt);
   const rtL = alvo(), rtL2 = alvo(), rtS = alvo(), rtS2 = alvo(), rtF = alvo(), hL = [alvo(), alvo()], hS = [alvo(), alvo()], w0 = { x: 0, y: 0 };
   const U = { tC: { value: null }, tD: { value: null }, tL: { value: null }, tS: { value: null }, t: { value: null }, uD: { value: new THREE.Vector2() },
-    uP: { value: new THREE.Vector4() }, uSol: { value: new THREE.Vector3() }, uCen: { value: new THREE.Vector3() }, uRaio: { value: 0 }, uAr: { value: 0 }, uPx: { value: new THREE.Vector2() }, uT: { value: 0 }, uInv: { value: new THREE.Matrix3() },
+    uP: { value: new THREE.Vector4() }, uSol: { value: new THREE.Vector3() }, uCen: { value: new THREE.Vector3() }, uCl: { value: new THREE.Vector3() }, uRaio: { value: 0 }, uAr: { value: 0 }, uPx: { value: new THREE.Vector2() }, uT: { value: 0 }, uInv: { value: new THREE.Matrix3() },
     uQ: { value: 0 }, uSo: { value: 0 }, uA: { value: 1 }, tH: { value: null }, tZ: { value: null }, uAnt: { value: new THREE.Matrix4() }, uPA: { value: new THREE.Vector4() }, tV: { value: null }, ...Sombra.u };
   const VS = 'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}';
   // uP: (1/P00, 1/P11, near, far). Tudo no espaço da câmera (olhando para -z)
   const BASE = `precision highp float;precision highp sampler2D;varying vec2 vUv;
 uniform sampler2D tSM;uniform mat4 uSM;uniform float uSmK,uSmT;
-uniform sampler2D tC,tD;uniform vec4 uP;uniform vec3 uSol,uCen;uniform vec2 uPx;uniform float uRaio,uAr,uT,uQ,uSo;uniform mat3 uInv;
+uniform sampler2D tC,tD;uniform vec4 uP;uniform vec3 uSol,uCen;uniform vec2 uPx;uniform float uRaio,uAr,uT,uQ,uSo;uniform mat3 uInv;uniform vec3 uCl;
 float zD(vec2 u){float d=texture2D(tD,u).r;return uP.z/max(1.-d*(1.-uP.z/uP.w),uP.z*1e-6);} // o céu (d = 1) vira 1 milhão, sem dividir por zero
 vec3 pos(vec2 u,float z){return vec3((u*2.-1.)*uP.xy*z,-z);}
 vec2 cx(vec2 u){vec2 s=vec2(textureSize(tD,0));return (floor(u*s)+.5)/s;} // centro do pixel: a profundidade vale ali; lida fora do centro, o chão visto de raspão virava degraus e fazia faixas de sombra
@@ -74,7 +74,7 @@ gl_FragColor=ok>.5?vec4(mix(texture2D(tH,u),n,uA).rgb,mix(texture2D(tH,u).a,n.a,
   // desfoque que não atravessa bordas (compara a profundidade)
   const mBorra = mk(`uniform sampler2D t;uniform vec2 uD;void main(){float z=zD(vUv);vec4 s=texture2D(t,vUv);float w=1.;
 for(int i=1;i<4;i++){for(int k=-1;k<2;k+=2){vec2 u=vUv+uD*float(i*k);float q=exp(-float(i*i)*.12)*max(0.,1.-abs(zD(u)-z)/(z*.02+.05));s+=texture2D(t,u)*q;w+=q;}}gl_FragColor=s/w;}`);
-  const mFimFS = `uniform sampler2D tL,tS,tNv,tNz;uniform mat3 uGi;uniform float uNuv,uPot;__DENS__
+  const mFimFS = `uniform sampler2D tL,tS,tNv,tNz;uniform float uNuv,uPot;__DENS__
 __VIS__
 __EMITE__
 float hs(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
@@ -89,11 +89,11 @@ if(agua<.98){ // meia resolução -> cheia: 4 vizinhos, pesando só os da mesma 
  if(z<90.&&uSo<2.){vec3 m=normal(vUv,p);float q=smoothstep(.03,.2,dot(m,uSol))*dia(p)*(1.-smoothstep(45.,90.,z)); // SOMBRA DE CONTATO: raio curto em resolução cheia (rodas, pedras, pé da grama)
   if(q>0.){float cp=clamp(z*.045,.22,1.5),j=ru(gl_FragCoord.xy);vec3 o=p+m*(.008+z*.0011);for(int i=0;i<12;i++){float f=(float(i)+j)/12.;vec3 e=o+uSol*cp*f*f;vec2 u=tela(e);if(fora(u))break;float d=-e.z-zD(u);if(d>.004+z*.0009&&d<cp*.35&&!marcador(u)){S=min(S,mix(1.,.42+.58*f,q*smoothstep(.1,.4,dot(normalize(p-uCen),uSol)+1.-uAr)));break;}}}}
  float br=1.-smoothstep(.9,1.6,max(c.r,max(c.g,c.b))),k=(1.-agua)*br; // chamas e luzes não escurecem
- if(uNuv>.5){vec3 q=p-uCen;float r=length(q),m=dot(q/r,uSol);if(m>.05&&r<uCs.y+60.){float t=(uCs.y+100.-r)/max(m,.25);float s=dens(uGi*(q+uSol*t),false)*.8+dens(uGi*(q+uSol*(t+70./max(m,.25))),false)*.6;c*=mix(vec3(1.),vec3(.34,.4,.54),smoothstep(.04,.75,s)*smoothstep(.05,.2,m)*max(k,br*.6)*exp(-z*.00022)*(1.-cob));}} // sombra das nuvens no chão
+ if(uNuv>.5){float r=altN(p),m=dot(normalize(p-uCen),uSol);if(m>.05&&r<60.){float t=(100.-r)/max(m,.25);float s=dens(p+uSol*t,false)*.8+dens(p+uSol*(t+70./max(m,.25)),false)*.6;c*=mix(vec3(1.),vec3(.34,.4,.54),smoothstep(.04,.75,s)*smoothstep(.05,.2,m)*max(k,br*.6)*exp(-z*.00022)*(1.-cob));}} // sombra das nuvens no chão
  vec3 alb=c/max(.25,max(c.r,max(c.g,c.b)));
  vec3 esc=mix(vec3(.16,.17,.2),vec3(.31,.36,.48),uAr); // com ar, a sombra ainda recebe a luz azul do céu; no vácuo é quase preta
  c*=mix(vec3(1.),esc,(1.-S)*k);c*=mix(1.,L.a,.75*k)*mix(1.,uPot,S*k);c+=L.rgb*alb*.55*k;}
-if(agua>.02){vec3 V=normalize(p),up=normalize(p-uCen),M=uInv*(p-uCen);float pe=1.-smoothstep(150.,1600.,z),tw=uT*.9;
+if(agua>.02){vec3 V=normalize(p),up=normalize(p-uCen),M=uInv*p+uCl;float pe=1.-smoothstep(150.,1600.,z),tw=uT*.9;
  vec3 on=(vec3(vn(M*.13+tw*.5),vn(M*.13+17.-tw*.4),vn(M*.13+31.+tw*.3))-.5)*.05+(vec3(vn(M*.6+tw),vn(M*.6+13.-tw),vn(M*.6+29.+tw))-.5)*.035*(1.-smoothstep(40.,500.,z));
  vec3 n=normalize(up+on*pe*uInv);on0=n;float nv=max(dot(-V,n),0.);vec3 d=reflect(V,n);if(dot(d,up)<.015)d=normalize(d+up*(.015-dot(d,up)));
  vec3 o=p+up*(.05+z*.002),cor=vec3(0.);float ok=0.,t=z*.004+.3,ant=0.,j=ru(gl_FragCoord.xy);t*=1.+j*.3;
@@ -121,7 +121,8 @@ vec3 m=vec3(0.),d=vec3(0.);for(int y=-1;y<2;y++)for(int x=-1;x<2;x++){vec3 c=min
 float v=length((u-vUv)/uPx);a=mix(a,.45,smoothstep(6.,60.,v));vec3 h=clamp(max(hist(u),vec3(0.)),m-d*1.1,m+d*1.1);
 float wn=a/(1.+max(n.r,max(n.g,n.b))),wh=(1.-a)/(1.+max(h.r,max(h.g,h.b)));gl_FragColor=vec4((n*wn+h*wh)/(wn+wh),zg);}`), hT = [alvo(), alvo()]; let vT = 0, tVale = false;
   let mFim = null; // montado no primeiro uso: precisa do ruído das nuvens (nuvens.js vem depois)
-  const montar = () => { Object.assign(U, Emissao.u, { tN: Nuvens.u.tN, uCob: Nuvens.u.uCob, uVen: Nuvens.u.uVen, uGi: Nuvens.u.uGi, uCs: Nuvens.u.uCs, tNv: Nuvens.imagem, tNz: Nuvens.fundo, uNuv: { value: 0 }, uPot: { value: 1 } }); mFim = mk(mFimFS.replace('__DENS__', Nuvens.DENS).replace('__VIS__', Nuvens.VIS).replace('__EMITE__', Emissao.GLSL)); };
+  const qCl = new THREE.Quaternion();
+  const montar = () => { Object.assign(U, Emissao.u, { tN: Nuvens.u.tN, uCob: Nuvens.u.uCob, uVen: Nuvens.u.uVen, uGi: Nuvens.u.uGi, uCs: Nuvens.u.uCs, uPl: Nuvens.u.uPl, uHc: Nuvens.u.uHc, tNv: Nuvens.imagem, tNz: Nuvens.fundo, uNuv: { value: 0 }, uPot: { value: 1 } }); mFim = mk(mFimFS.replace('__DENS__', Nuvens.DENS).replace('__VIS__', Nuvens.VIS).replace('__EMITE__', Emissao.GLSL)); };
   const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mSombra); quad.frustumCulled = false;
   const cq = new THREE.Scene(); cq.add(quad); const camQ = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), m4 = new THREE.Matrix4();
   const passo = (m, a) => { quad.material = m; ren.setRenderTarget(a); ren.render(cq, camQ); };
@@ -137,7 +138,7 @@ float wn=a/(1.+max(n.r,max(n.g,n.b))),wh=(1.-a)/(1.+max(h.r,max(h.g,h.b)));gl_Fr
     if (w !== w0.x || h !== w0.y) { w0.x = w; w0.y = h; valido = false; for (const r of [rtL, rtL2, rtS, rtS2, ...hL, ...hS]) r.setSize(hw, hh); rtF.setSize(w, h); if (amostras === 1) for (const r of hT) r.setSize(w, h); tVale = false; }
     U.tC.value = rt.texture; U.tD.value = rt.depthTexture; U.uP.value.set(1 / e[0], 1 / e[5], cam.near, cam.far); U.uPx.value.set(1 / w, 1 / h); U.uT.value = (performance.now() * .001) % 3600;
     Relat.aberrar(U.uSol.value.copy(Astros.atual.pos), cam.position).sub(cam.position).normalize(); Sombra.passar(cam, U.uSol.value, corpo && mundo.mesh.position, corpo && cam.position.distanceTo(mundo.mesh.position) - mundo.R < 420); U.uSol.value.transformDirection(cam.matrixWorldInverse);
-    if (corpo) { U.uCen.value.copy(mundo.mesh.position).applyMatrix4(cam.matrixWorldInverse); U.uInv.value.setFromMatrix4(m4.multiplyMatrices(cam.matrixWorldInverse, mundo.mesh.matrixWorld)).transpose(); }
+    if (corpo) { U.uCen.value.copy(mundo.mesh.position).applyMatrix4(cam.matrixWorldInverse); U.uInv.value.setFromMatrix4(m4.multiplyMatrices(cam.matrixWorldInverse, mundo.mesh.matrixWorld)).transpose(); U.uCl.value.copy(cam.position).sub(mundo.mesh.position).applyQuaternion(qCl.copy(mundo.mesh.quaternion).invert()); const l = U.uCl.value; for (const e of ['x', 'y', 'z']) l[e] %= 2000; }
     U.uRaio.value = corpo ? mundo.R : 0; U.uAr.value = mundo.ar;
     // ponto na câmera de agora -> preso ao planeta -> câmera do quadro anterior
     mAgora.copy(cam.matrixWorldInverse); if (corpo) mAgora.multiply(corpo.matrixWorld);

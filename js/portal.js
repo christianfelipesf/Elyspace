@@ -87,7 +87,7 @@ gl_FragColor=vec4(c*uA*fim,1.);}`;
   }
   const A = criar(), B = criar(), boca = criar();
   // ---------- FOTO do outro lado: desenha a cena uma vez, pequena, de um lugar qualquer. O que anda junto da câmera (céu, estrelas) vai junto
-  const corA = new THREE.Color(), LADO = cru ? 256 : coarse ? 384 : 768, fotos = {}, camF = new THREE.PerspectiveCamera(90, 1, 1, 6e8);
+  const corA = new THREE.Color(), LADO = cru ? 256 : coarse ? 384 : 768, fotos = {}, camF = new THREE.PerspectiveCamera(90, 1, 1, Config.camLonge);
   function foto(nome, p, dir, up, corpo, camJogo) {
     const rt = fotos[nome] || (fotos[nome] = new THREE.WebGLRenderTarget(LADO, LADO, { depthBuffer: true })), ant = ren.getRenderTarget(), jx = [], vis = [], us = [], fundo = scene.background, nev = scene.fog, ca = ren.getClearAlpha(); ren.getClearColor(corA);
     camF.near = camJogo.near; camF.far = camJogo.far; camF.position.copy(p); camF.up.copy(up); camF.lookAt(V().copy(p).add(dir)); camF.layers.mask = camJogo.layers.mask; camF.updateProjectionMatrix(); camF.updateMatrixWorld();
@@ -97,7 +97,7 @@ gl_FragColor=vec4(c*uA*fim,1.);}`;
       vis.push([Heroi.g, Heroi.g.visible]); Heroi.g.visible = false;
       if (corpo) { // destino: só o mundo (e sua atmosfera), sem o céu do lugar de onde se sai; as estrelas são do shader da janela
         for (const o of corpo.parent === scene ? scene.children : [...scene.children, ...corpo.parent.children]) { if (o === corpo.parent) continue; const dele = o.position.distanceToSquared(corpo.position) < 4; if (!dele && !o.isLight) { vis.push([o, o.visible]); o.visible = false; continue; }
-          o.traverse(x => { const u = x.material && x.material.uniforms; if (u && u.uVis) { us.push([u.uVis, u.uVis.value]); u.uVis.value = 1; } }); if (o === corpo || (o.material && o.material.uniforms && o.material.uniforms.uTop)) { vis.push([o, o.visible]); o.visible = o === corpo || o.material.uniforms.uInt.value > 0; } }
+          o.traverse(x => { const u = x.material && x.material.uniforms; if (u && u.uVis) { us.push([u.uVis, u.uVis.value]); u.uVis.value = 1; } }); if (o === corpo || (o.material && o.material.uniforms && o.material.uniforms.uEspA)) { vis.push([o, o.visible]); o.visible = o === corpo || o.material.uniforms.uInt.value > 0; } }
         us.push([Planetas.uHazeK, Planetas.uHazeK.value]); Planetas.uHazeK.value = 0; camF.near = 10; camF.updateProjectionMatrix(); ren.setClearColor(0, 0); scene.background = null; scene.fog = null;
       }
       Planetas.recortar(Espaco.terra, camF); ren.setRenderTarget(rt); ren.clear(); ren.render(scene, camF);

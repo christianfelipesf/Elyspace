@@ -65,7 +65,7 @@ const Observador = (() => {
       S.espera -= dt * (perto ? 2.5 : 1); if (S.espera > 0 || m.mar || m.boost || m.solo && !m.parada) return;
       S.lado = Math.random() < .5 ? -1 : 1; S.olhado = 0; S.t = 0; S.radio = Math.random() < .4; S.op = 1; S.vezes++; S.vista = 0;
       const R = m.P.R, dC = b.copy(m.P.mesh.position).sub(m.pos).length();
-      if (!m.P.sol && Planetas.uFo.value.x + Planetas.uFo.value.y < .1 && m.alt > R * .067 && dC < R * 7 && b.normalize().dot(f) > .5) { S.fase = 5; S.astro = m.P; S.dur = rnd(7, 11); return; }
+      if (!m.P.sol && Planetas.uFo.value.x + Planetas.uFo.value.y < .1 && m.alt > RJ(R) * .067 && dC < R * 7 && b.normalize().dot(f) > .5) { S.fase = 5; S.astro = m.P; S.dur = rnd(7, 11); return; }
       S.fase = 2; S.dur = rnd(6, 10); S.d.copy(f).applyAxisAngle(u, S.lado * (meio() + .1)); if (chao) acimaDoChao(S.d, .28); return;
     }
     if (S.fase === 5) { // espia pela borda da lua ou do planeta e volta a se esconder; do tamanho que teria a distância dela
