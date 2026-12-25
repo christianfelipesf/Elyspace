@@ -446,6 +446,7 @@ Da pista da Terra ao Abismo, em linha reta: chegar ao mundo, seguir os anéis at
 Ninguém existe por causa do jogador. Cada mundo tem portos, e cargueiros e ônibus vão de um a outro, descem, esperam e voltam: a posição é função do relógio, com ou sem alguém olhando.
 - **Quem mora onde** (`GENTE`): na Terra só naves da Terra (visitante é raro); na Lua e em Marte passa um ou outro; longe do Sol há mais; em outra estrela quase todos são de lá.
 - **Sol visto de longe**: o disco tem o tamanho real (2 pontos de tela na Terra), com um ofuscamento em volta que encolhe nos mundos distantes. Um planeta na frente esconde o Sol e deixa o brilho em volta.
+- **Planetas vizinhos no céu**: vistos de dentro do ar, aparecem com as próprias faixas e fases, só um pouco lavados pela bruma. Nos desertos sorteados, rocha nua só em encosta e neve só em pico alto.
 - **Titã**: única lua com ar; perto do chão o céu é laranja e esconde as estrelas, e some subindo (escala de 5 200 u). As luas são só para sobrevoar: pedir pouso nelas avisa isso.
 - **Europa e Io vistas do alto**: regiões de solo em tamanho real e, nas luas de gelo, rachaduras escuras.
 - **Tempestades de longe**: na noite, clarões piscam dentro do horizonte de quem olha.
