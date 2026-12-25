@@ -481,6 +481,9 @@ Cada anel vira a normal para acompanhar o caminho da cadeia (média da direção
 - **Chão em blocos** (`js/mundos.js`, `js/planetas.js`): cada mundo é um cubo dividido em quadrados (quadtree). Os blocos nascem num processo à parte, mais finos quanto mais perto da câmera; a colisão usa a malha mais fina. De longe a cor sai da altura sem as cristas (`aC.y`), para um bloco fino e um grosso terem a mesma cor.
 - **Âncora** (`js/ancora.js`): a placa de vídeo só tem 7 algarismos. Tudo o que é desenhado perto do chão é medido de um ponto vizinho da câmera, nunca do centro do mundo.
 - **Raio de jogo** (`RJ`, em `js/config.js`): os limites de altitude (sair do ar, dobra, órbita) continuam os de quando a Terra tinha 14 400 u; assim, subir ao espaço leva os mesmos segundos.
+- **Sair e voltar da Terra**: a velocidade cresce com a altura (`longe` em `js/game.js`), então o chão se afasta sempre no mesmo ritmo: ~10 s no ar e mais ~16 s até ver o globo inteiro. Na volta é o contrário. O ar da Terra ficou mais alto (`H` em `planetas.js`).
+- **Tempo de cada lugar** (`js/meteo.js`): regiões limpas, nubladas, de chuva e de ventania, com ~18 mil u, que andam devagar e não seguem a nave. A nuvem já nasce escura onde chove. No deserto quase não chove. Um furacão por vez fica sobre o mar, a 35–70 mil u de onde se voa (`js/furacao.js`).
+- **Nuvens**: no desempenho são cartões grandes com cúmulos esculpidos ao abrir o jogo (`js/nuvsprite.js`); no ultra, volumétricas com base reta, torres e bolhas, de 300 a 1050 u (`js/nuvens.js`).
 - **Perto da partida**: estação, satélites, sede, bases de missão e trânsito de naves ficam na região do jogador; espalhados pelo globo inteiro, ninguém os encontraria.
 - Partidas antigas são convertidas ao abrir: mesma altitude; quem estava parado na Terra volta no aeroporto mais próximo.
 

@@ -439,7 +439,7 @@ gl_FragColor=vec4(max(uMt*c,0.),a*uVis${Cena.cru ? '*mix(.45,1.,smoothstep(.5,1.
   const RHOT = { vivo: 1, oceano: 1, deserto: .3, gelo: .8, lava: 1.6, gas: 1.5 };
   function fisica(nome, tipo, R) {
     const g = G[nome] || GT[tipo] || 15, rho0 = RHO[nome] !== undefined ? RHO[nome] : (RHOT[tipo] || 0);
-    const H = Math.max(8, R / Config.escMundo * .036) * (nome === 'Vênus' ? 1.5 : nome === 'Terra' ? 2.2 : 1);
+    const H = Math.max(8, R / Config.escMundo * .036) * (nome === 'Vênus' ? 1.5 : nome === 'Terra' ? 8 : 1);
     return { g, GM: g * R * R, H, rho0, soi: R * 7, atmoR: R + (rho0 > 0 ? 4.5 * H : 0) };
   }
   // ---------- CHÃO EM ESCALA REAL ----------
@@ -475,7 +475,7 @@ gl_FragColor=vec4(max(uMt*c,0.),a*uVis${Cena.cru ? '*mix(.45,1.,smoothstep(.5,1.
   // ---- fábrica de blocos
   const IND = (() => { const n1 = NB + 1, ix = []; for (let j = 0; j < NB; j++) for (let i = 0; i < NB; i++) { const a = j * n1 + i; ix.push(a, a + 1, a + n1 + 1, a, a + n1 + 1, a + n1); } const nv = n1 * n1, ns = 4 * NB, bor = k => { k %= ns; const l = k / NB | 0, t = k % NB; return l === 0 ? t : l === 1 ? t * n1 + NB : l === 2 ? NB * n1 + NB - t : (NB - t) * n1; }; for (let k = 0; k < ns; k++) { const a = bor(k), b = bor(k + 1), c = nv + k, d = nv + (k + 1) % ns; ix.push(a, c, b, b, c, d); } return new THREE.BufferAttribute(new Uint16Array(ix), 1); })();
   let nRel = 0, nPed = 0, usina = null; const NW = Cena.coarse ? 2 : 3, pedidos = new Map(), fila = [];
-  function abrir() { usina = []; try { for (let i = 0; i < NW; i++) { const w = new Worker('js/mundos.js?v=249'); w.sabe = new Set(); w.n = 0; w.onmessage = ({ data: m }) => { w.n--; const q = pedidos.get(m.id); pedidos.delete(m.id); if (q) { q.pede = 0; if (q.solo.vivo) erguer(q, m); } }; w.onerror = () => { usina = []; for (const q of pedidos.values()) q.pede = 0; pedidos.clear(); }; usina.push(w); } } catch (e) { usina = []; } }
+  function abrir() { usina = []; try { for (let i = 0; i < NW; i++) { const w = new Worker('js/mundos.js?v=250'); w.sabe = new Set(); w.n = 0; w.onmessage = ({ data: m }) => { w.n--; const q = pedidos.get(m.id); pedidos.delete(m.id); if (q) { q.pede = 0; if (q.solo.vivo) erguer(q, m); } }; w.onerror = () => { usina = []; for (const q of pedidos.values()) q.pede = 0; pedidos.clear(); }; usina.push(w); } } catch (e) { usina = []; } }
   const encomenda = no => ({ R: no.solo.rel.R, f: no.f, l: no.l, x: no.x, y: no.y, N: NB, L: no.solo.rel.L }), semente = rel => rel.liso ? null : rel.S || 't';
   function erguer(no, m) { // os números viram uma malha
     const S = no.solo, g = new THREE.BufferGeometry(), at = (k, v, n) => g.setAttribute(k, new THREE.BufferAttribute(v, n)); at('position', m.P, 3); at('normal', m.N, 3); at('aH', m.aH, 1); at('aQ', m.aQ, 3); at('aC', m.aC, 2); at('aA', m.aA, 1); g.setIndex(IND); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), m.raio);
@@ -540,37 +540,34 @@ gl_FragColor=vec4(max(uMt*c,0.),a*uVis${Cena.cru ? '*mix(.45,1.,smoothstep(.5,1.
   // O shader reconstrói a normal de uma esfera em cada puff e ilumina pelo Sol real: topo claro, base azulada,
   // crepúsculo alaranjado e noite escura. Puffs somem suavemente perto da câmera (dá para atravessar a nuvem).
   function nuvens3D(R, lite) {
-    const MAXI = Cena.cru ? 760 : lite ? 1800 : 6400, NC = Cena.cru ? 60 : lite ? 120 : 380; // celular: menos puffs (cada um é transparente e sobrepõe muito)
-    const uMaxD = { value: 1e9 }, vestirN = (uEsc, uFx) => { const uni = THREE.UniformsUtils.merge([THREE.UniformsLib.fog]); uni.uSol = uSol; uni.uFo = uFo; uni.uMaxD = uMaxD; uni.uEsc = uEsc; uni.uFx = uFx; uni.uUpN = uUpN; return uni; }, uUpN = { value: new THREE.Vector3(0, 1, 0) }; // uSol compartilhado: não clonar
-    const molde = (uEsc, uFx) => new THREE.ShaderMaterial({ uniforms: vestirN(uEsc, uFx), transparent: !Cena.cru, depthWrite: Cena.cru, fog: true, // desempenho: nuvem cartoon OPACA, sem misturar camadas (bem mais barata)
-      vertexShader: `uniform float uMaxD,uEsc;uniform vec4 uFo;uniform vec4 uFx;attribute vec4 aS;varying vec2 vUv;varying vec3 vC;varying float vSeed,vH,vD,vSz,vBr;
+    const MAXI = Cena.cru ? 260 : lite ? 1800 : 6400, NC = Cena.cru ? 100 : lite ? 120 : 380; // celular: menos puffs (cada um é transparente e sobrepõe muito)
+    const uMaxD = { value: 1e9 }, vestirN = (uEsc, uFx) => { const uni = THREE.UniformsUtils.merge([THREE.UniformsLib.fog]); uni.uSol = uSol; uni.uFo = uFo; uni.uMaxD = uMaxD; uni.uEsc = uEsc; uni.uFx = uFx; uni.uUpN = uUpN; if (Cena.cru) uni.uNvT = { value: NuvSprite.tex }; return uni; }, uUpN = { value: new THREE.Vector3(0, 1, 0) }; // uSol compartilhado: não clonar
+    const molde = (uEsc, uFx) => new THREE.ShaderMaterial({ uniforms: vestirN(uEsc, uFx), transparent: true, depthWrite: false, fog: true, // desempenho: poucos cartões grandes com nuvem pronta (nuvsprite.js)
+      vertexShader: `uniform float uMaxD,uEsc;uniform vec4 uFo;uniform vec4 uFx;attribute vec4 aS;varying vec2 vUv;varying vec3 vC;varying float vSeed,vH,vD,vSz,vBr,vCg;uniform vec3 uUpN;${Cena.cru ? NuvSprite.VAR + 'varying vec3 vV;' : ''}
 #include <fog_pars_vertex>
 void main(){vec3 c=(modelViewMatrix*instanceMatrix*vec4(0.,0.,0.,1.)).xyz*mat3(viewMatrix);vC=mod(instanceMatrix[3].xyz,4000.); // c: a partir da câmera, nos eixos do mundo
 vec3 rt=vec3(viewMatrix[0][0],viewMatrix[1][0],viewMatrix[2][0]),up=vec3(viewMatrix[0][1],viewMatrix[1][1],viewMatrix[2][1]);
-vUv=position.xy;vSeed=aS.y;vH=aS.z;float dH=length(c);vBr=smoothstep(uFx.x*.8,uFx.x,dH)*(1.-smoothstep(uFx.y*.65,uFx.y,dH)); // cada conjunto tem a sua faixa: perto (pequenas) e longe (grandes, até a bruma)
-vSz=aS.x*uEsc${Cena.cru ? '*vBr' : ''};vec3 w=c+(rt*position.x+up*position.y)*vSz;
+vUv=position.xy;vSeed=aS.y;vH=aS.z;vCg=aS.w;float dH=length(c);vBr=smoothstep(uFx.x*.8,uFx.x,dH)*(1.-smoothstep(uFx.y*.65,uFx.y,dH)); // cada conjunto tem a sua faixa: perto (pequenas) e longe (grandes, até a bruma)
+vSz=aS.x*uEsc;${Cena.cru ? NuvSprite.EIXOS.replaceAll('UPN', 'uUpN') + NuvSprite.CARTAO('aS.y') : ''}vec3 w=c+${Cena.cru ? '(Ub*position.x+Uc*position.y*.5)*vSz;vV=-w' : '(rt*position.x+up*position.y)*vSz'};
 vec4 mvPosition=vec4(mat3(viewMatrix)*w,1.);vD=length(mvPosition.xyz);gl_Position=uEsc<.02||vBr<.01||vD>uMaxD||uFo.x+uFo.y>.3?vec4(2.,2.,2.,1.):projectionMatrix*mvPosition; // além da névoa: nem rasteriza
 #include <fog_vertex>
 }`,
       fragmentShader: `precision highp float;
 #define NUV3 ${lite ? '.06' : 'n3(W*.17)*.12'}
-uniform vec3 uSol,uUpN;varying vec2 vUv;varying vec3 vC;varying float vSeed,vH,vD,vSz,vBr;
+uniform vec3 uSol,uUpN;varying vec2 vUv;varying vec3 vC;varying float vSeed,vH,vD,vSz,vBr,vCg;
 #include <fog_pars_fragment>
-#define TOON ${Cena.cru ? 1 : 0}
+${Cena.cru ? NuvSprite.VAR + 'varying vec3 vV;' + NuvSprite.LUZ : ''}
 float h3(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
 float n3(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);
 return mix(mix(mix(h3(i),h3(i+vec3(1.,0.,0.)),f.x),mix(h3(i+vec3(0.,1.,0.)),h3(i+vec3(1.,1.,0.)),f.x),f.y),mix(mix(h3(i+vec3(0.,0.,1.)),h3(i+vec3(1.,0.,1.)),f.x),mix(h3(i+vec3(0.,1.,1.)),h3(i+vec3(1.,1.,1.)),f.x),f.y),f.z);}
-void main(){float r2=dot(vUv,vUv);if(r2>1.)discard;
+${Cena.cru ? `void main(){float cl;vec4 t=nuvemT(uSol,uUpN,normalize(vV),cl);float a=t.a*smoothstep(.12,.55,vD/vSz)*vBr;if(a<.01)discard;
+float nz=dot(uUpN,uSol),dy=smoothstep(-.1,.28,nz);t.rgb*=mix(vec3(1.),vec3(.42,.46,.54)+.25*cl*cl,vCg);vec3 k=mix(t.rgb*vec3(.13,.17,.32),t.rgb,dy)+vec3(.8,.34,.12)*exp(-pow(nz*5.,2.))*cl*.5;gl_FragColor=vec4(k,a);
+#include <fog_fragment>
+}` : `void main(){float r2=dot(vUv,vUv);if(r2>1.)discard;
 // o puff é uma ESFERA de verdade: normal e ponto da superfície em coordenadas do MUNDO. Ruído e luz não dependem de como a câmera gira
 vec3 rt=vec3(viewMatrix[0][0],viewMatrix[1][0],viewMatrix[2][0]),up=vec3(viewMatrix[0][1],viewMatrix[1][1],viewMatrix[2][1]),fw=vec3(viewMatrix[0][2],viewMatrix[1][2],viewMatrix[2][2]);
 vec3 N=normalize(rt*vUv.x+up*vUv.y+fw*sqrt(1.-r2));
 vec3 W=vC+N*vSz;
-if(TOON==1){float r=sqrt(r2),q=atan(vUv.y,vUv.x),bo=.9+.07*sin(q*5.+vSeed*40.);if(r>bo*smoothstep(40.,190.,vD))discard; // de perto a bolota encolhe até sumir
- vec3 Ru=uUpN;float nz=dot(Ru,uSol),dy=smoothstep(-.1,.28,nz),l=dot(N,uSol)*.45+dot(N,Ru)*.4+vH*.25;
- vec3 k=mix(vec3(.66,.78,.95),vec3(.86,.93,1.),smoothstep(-.02,.02,l));k=mix(k,vec3(1.),smoothstep(.28,.32,l));k=mix(k*vec3(.13,.17,.32),k,dy)+vec3(.8,.3,.1)*exp(-pow(nz*5.,2.))*.4;
- gl_FragColor=vec4(k,1.);
-#include <fog_fragment>
- return;}
 float n=n3(W*.028+vSeed*19.)*.6+n3(W*.07+3.)*.28+NUV3;
 float a=smoothstep(1.,.25,sqrt(r2)+(n-.5)*.62);if(a<.02)discard;
 a*=smoothstep(40.,190.,vD)*vBr;
@@ -578,33 +575,35 @@ vec3 Rr=uUpN;float nl=dot(Rr,uSol),day=smoothstep(-.1,.28,nl);
 float lam=dot(N,uSol)*.5+.5;
 float vol=.6+.4*clamp(.6*lam+.4*(.3+.7*vH),0.,1.)+(n-.5)*.1;
 vec3 dayC=mix(vec3(.6,.68,.84),vec3(1.,.99,.96),vol);
+dayC*=mix(vec3(1.),vec3(.42,.46,.54)+.22*vol,vCg);
 vec3 nightC=mix(vec3(.05,.07,.14),vec3(.14,.17,.27),.5*vH+.25*lam);
 vec3 c=mix(nightC,dayC,day);
 c+=vec3(.9,.4,.14)*exp(-pow(nl*5.,2.))*lam*.5;
 gl_FragColor=vec4(c,a*.92);
 #include <fog_fragment>
-}` });
+}`}` });
     // Dois conjuntos em volta da câmera, refeitos conforme ela anda: PERTO, as nuvens pequenas; LONGE, um anel de nuvens grandes até a bruma.
     // O lugar de cada uma sai do endereço do quadrado (volta sempre igual). Do espaço quem aparece são as nuvens pintadas no globo (uNuv).
     const d = new THREE.Object3D(), up = new THREE.Vector3(0, 1, 0), dir = new THREE.Vector3(), qa = new THREE.Quaternion(), qy = new THREE.Quaternion(), off = new THREE.Vector3(), rr = R + AMP + 200, h3 = Mundos.h3;
     const conjunto = (cel, k, r0, r1, anda) => { const geo = new THREE.PlaneGeometry(2, 2), aS = new THREE.InstancedBufferAttribute(new Float32Array(MAXI * 4), 4), uEsc = { value: 1 }, uFx = { value: new THREE.Vector4(r0, r1, 0, 0) }; geo.setAttribute('aS', aS); const im = Ancora.malha(new THREE.InstancedMesh(geo, molde(uEsc, uFx), MAXI)); im.frustumCulled = false; im.renderOrder = 1; /* sempre depois do chão: antes, o chão cobria a nuvem e as árvores não */ im.count = 0; return { im, aS, uEsc, cel, k, r0, r1, anda, NG: 2 * Math.round(R * Math.PI / 4 / cel), n: 0, ult: new THREE.Vector3(9, 9, 9) }; };
-    function nuvem(C, n, sem) { const k = C.k;
+    function nuvem(C, n, sem, cg) { const k = C.k;
       let a = sem | 0; const r = () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
       qa.setFromUnitVectors(up, dir); qy.setFromAxisAngle(up, r() * 6.283); qa.multiply(qy); // "chão" da nuvem paralelo à superfície
-      const L = (160 + r() * 330) * k, W = L * (.45 + r() * .4), alt = (60 + r() * 90) * (k > 1 ? 2 : 1), np = 7 + ((r() * (lite ? 6 : 10)) | 0);
+      if (Cena.cru) { const T = (330 + r() * 430) * (k > 1 ? 2.2 : 1) * (1 + .9 * cg), np = 2 + (r() * 2 | 0); for (let q = 0; q < np && n < MAXI; q++) { const e = q ? .45 + r() * .3 : 1, t = r() * 6.283; off.set(Math.cos(t) * (q ? T * .75 : 0), T * e * .36, Math.sin(t) * (q ? T * .6 : 0)).applyQuaternion(qa); d.position.copy(dir).multiplyScalar(rr).add(off); d.updateMatrix(); C.im.setMatrixAt(n, d.matrix); C.aS.setXYZW(n, T * e, r(), 0, cg); n++; } return n; } /* desempenho: um corpo grande e um ou dois menores ao lado */
+      const L = (240 + r() * 420) * k * (1 + .5 * cg), W = L * (.45 + r() * .4), alt = (110 + r() * 190) * (k > 1 ? 1.6 : 1), np = 7 + ((r() * (lite ? 6 : 10)) | 0);
       for (let q = 0; q < np && n < MAXI; q++) {
         const t = r() * 6.283, rad = Math.sqrt(r()), ox = Math.cos(t) * rad, oz = Math.sin(t) * rad, h = Math.max(0, 1 - rad * rad); // aglomerado em domo: centro mais alto, borda baixa e achatada
         off.set(ox * L, h * alt * (.4 + r() * .6), oz * W).applyQuaternion(qa);
         d.position.copy(dir).multiplyScalar(rr).add(off); d.updateMatrix(); C.im.setMatrixAt(n, d.matrix);
-        C.aS.setXYZW(n, (70 + r() * 90) * (.7 + .5 * h) * (k > 1 ? 2.4 : 1), r(), h, 0); n++;
+        C.aS.setXYZW(n, (105 + r() * 125) * (.7 + .5 * h) * (k > 1 ? 2.4 : 1), r(), h, cg); n++;
       } return n;
     }
-    const dens = Cena.cru ? 2200 : lite ? 1550 : 870, vaoP = dens * Math.sqrt(MAXI / 11 / Math.PI) * 1.05, perto = conjunto(dens, 1, .001, vaoP, 420), longe = conjunto(dens * 3.6, 3, vaoP * .72, vaoP * 3.4, 2400), cl = new THREE.Vector3(), fc = [0, 0, 0], dv = [0, 0, 0], quais = [];
+    const dens = Cena.cru ? 2200 : lite ? 1550 : 870, vaoP = dens * Math.sqrt((Cena.cru ? 70 : MAXI / 11) / Math.PI) * 1.05, perto = conjunto(dens, 1, .001, vaoP, 420), longe = conjunto(dens * 3.6, 3, vaoP * .72, vaoP * 3.4, 2400), cl = new THREE.Vector3(), fc = [0, 0, 0], dv = [0, 0, 0], quais = [];
     function encher(C) {
       C.ult.copy(cl); Mundos.faceDe(cl.x, cl.y, cl.z, fc); const f = fc[0], I = Math.floor((fc[1] + 1) / 2 * C.NG), J = Math.floor((fc[2] + 1) / 2 * C.NG), m = Math.ceil(C.r1 / C.cel * 1.3); quais.length = 0;
       for (let i = I - m; i <= I + m; i++) for (let j = J - m; j <= J + m; j++) { if (i < 0 || j < 0 || i >= C.NG || j >= C.NG) continue; const sm = f * 7 + C.k; Mundos.dirFace(f, ((i + .15 + .7 * h3(i, j, sm)) / C.NG) * 2 - 1, ((j + .15 + .7 * h3(i, j, sm + 50)) / C.NG) * 2 - 1, dv); const q = ((dv[0] - cl.x) ** 2 + (dv[1] - cl.y) ** 2 + (dv[2] - cl.z) ** 2) * R * R; if (q > C.r1 * C.r1 || q < C.r0 * C.r0 * .5) continue;
-        if (h3(i, j, sm + 90) > .25 + 1.3 * Mundos.vn3(dv[0] * 420 + 3, dv[1] * 420, dv[2] * 420)) continue; quais.push([q, dv[0], dv[1], dv[2], Math.imul(i, 73856093) ^ Math.imul(j, 19349663) ^ sm]); } // há regiões limpas e regiões fechadas
-      quais.sort((a, b) => a[0] - b[0]); let n = 0; for (const c of quais) { if (n >= MAXI) break; dir.set(c[1], c[2], c[3]); n = nuvem(C, n, c[4]); } C.n = n; C.im.instanceMatrix.needsUpdate = C.aS.needsUpdate = true;
+        const uv = Meteo.em(dv[0], dv[1], dv[2]); if (h3(i, j, sm + 90) > .2 + .5 * Mundos.vn3(dv[0] * 420 + 3, dv[1] * 420, dv[2] * 420) + .6 * Meteo.nub(uv)) continue; quais.push([q, dv[0], dv[1], dv[2], Math.imul(i, 73856093) ^ Math.imul(j, 19349663) ^ sm, Meteo.chu(uv)]); } // há regiões limpas, nubladas e de chuva (nuvem escura): meteo.js
+      quais.sort((a, b) => a[0] - b[0]); let n = 0; for (const c of quais) { if (n >= MAXI) break; dir.set(c[1], c[2], c[3]); n = nuvem(C, n, c[4], c[5]); } C.n = n; C.im.instanceMatrix.needsUpdate = C.aS.needsUpdate = true;
     }
     const g = new THREE.Group(); g.add(perto.im, longe.im); g.userData = { uMaxD, q: 1, seguir(camPos) {
       cl.copy(camPos).sub(g.position); const h = cl.length() - R; uUpN.value.copy(cl).normalize(); cl.applyQuaternion(qa.copy(g.quaternion).invert()).normalize(); const k = Utils.suave(5000, 12000, h); let fez = false;

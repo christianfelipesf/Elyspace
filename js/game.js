@@ -1411,21 +1411,21 @@ const Jogo = (() => {
     if (hiper) { // VIAGEM LIVRE: você pilota; o limite de velocidade cai com a distância ao chão (freio automático)
       // freio do poço gravitacional: só conta a parte da velocidade que vai EM DIREÇÃO ao mundo (≈ 1/3 s até o chão);
       // saindo dele ou passando de lado, a bolha acelera livre (antes ficava presa em ~3× a altitude mesmo se afastando)
-      const aprox = -radial.dot(nose), wMax = Math.min(Config.warpVel * (1 + 1.5 * Cosmos.espacoK()), Profundo.limite(pos, nose)), vLim = vLimAtual = aprox > .02 ? Utils.clamp(alt * 3 / aprox, 240, wMax) : wMax; // entre sistemas a bolha chega a 2,5× (≈ 270 c)
+      const aprox = -radial.dot(nose), wMax = Math.min(Config.warpVel * (1 + 1.5 * Cosmos.espacoK()), Profundo.limite(pos, nose)), longe = P.sol || P.R < 2e5 ? 1 : Utils.suave(.15, 1.6, alt / P.R), vLim = vLimAtual = aprox > .02 ? Utils.clamp(alt * (.8 + 2.2 * longe) / aprox, 240, wMax) : longe < .999 ? Math.min(wMax, 300 + alt * (.6 + 2.4 * longe) / (1 - longe)) : wMax; /* longe: perto de um mundo grande a bolha cresce (e freia) devagar, para dar tempo de ver o globo se formar */ // entre sistemas a bolha chega a 2,5× (≈ 270 c)
       // só acelera ENQUANTO o propulsor está apertado; soltou, a nave freia rápido e suave até a velocidade normal
       // MOTOR DE DOBRA: a nave fica parada numa bolha de espaço plano; o espaço encolhe à frente e estica atrás.
       // Sem força G, sem dilatação do tempo e sem a barreira da luz: a bolha só ganha velocidade (mais rápido acima de c).
       // O céu deformado (Relat) agora é a luz atravessando a parede da bolha, que age como lente.
       const C = Config.cLuz;
       if (boost) {
-        const v0 = speed; speed = Math.min(speed * Math.exp((speed < C ? 2.4 : 3) * dt), vLim);
+        const v0 = speed; speed = Math.min(speed * Math.exp((speed < C ? .9 + 1.5 * longe : 3) * dt), vLim);
         if (v0 < C && speed >= C) { elFlash.style.opacity = .45; vibra(40); Boosts.mostrar('acima da luz · a bolha segura a nave'); }
       } else speed = Math.min(speed * Math.exp(-5 * dt), vLim);
       pos.addScaledVector(nose, speed * dt); Maravilhas.ancorar(pos);
       const pocoP = escudo ? null : Profundo.poco(pos); // buraco negro / pulsar: a bolha não resiste ao poço
-      if (alt < (escudo ? 500 : Math.max(500, Math.min(RJ(P.R) * .067, 1500))) || keys.KeyX || Controle.freio || (!boost && speed < 400) || pocoP || mvR.rompe) { // chegou perto de um mundo (ou X): sai da hipervelocidade
-        if (pocoP) Boosts.mostrar((pocoP.campo || 'poço gravitacional de ' + pocoP.nome) + ' · bolha desfeita'); else if (alt < (escudo ? 500 : Math.max(500, Math.min(RJ(P.R) * .067, 1500))) && P.nome) Boosts.mostrar('poço gravitacional de ' + P.nome + ' · bolha desfeita');
-        hiper = false; speed = Math.min(speed, 220); AudioFX.warpOut(); elFlash.style.opacity = boost ? .6 : .35; Bolha.estourar(nose, pos); // ao estourar, a bolha solta à frente a luz que acumulou
+      const piso = escudo ? 500 : Math.max(500, Math.min(RJ(P.R) * .067, 1500), P === terra ? P.H * 4.5 : 0); if (alt < piso || keys.KeyX || Controle.freio || (!boost && speed < 400) || pocoP || mvR.rompe) { // chegou perto de um mundo (ou X): sai da hipervelocidade
+        if (pocoP) Boosts.mostrar((pocoP.campo || 'poço gravitacional de ' + pocoP.nome) + ' · bolha desfeita'); else if (alt < piso && P.nome) Boosts.mostrar('poço gravitacional de ' + P.nome + ' · bolha desfeita');
+        hiper = false; if (P === terra && alt < piso && boost) { sc = 1; scT = 9; scDito = true; speed = Math.min(speed, 800); } else speed = Math.min(speed, 220); /* na Terra a volta continua em supercruzeiro, freando com o ar */ AudioFX.warpOut(); elFlash.style.opacity = boost ? .6 : .35; Bolha.estourar(nose, pos); // ao estourar, a bolha solta à frente a luz que acumulou
         if (P !== terra && alt < P.R * 2 && !Fenomenos.estado.uni && !visitados.has(P.nome) && P.nome) { visitados.add(P.nome); bonus(P.nome + ' · +' + (P.sol ? 10 : 5), P.sol ? 10 : 5); timer = Math.min(40, timer + 8); }
         vel.copy(nose).multiplyScalar(speed); Aneis.reiniciar(pos, vel); Pprev = null;
         autoCancelWarp = false;
@@ -1449,9 +1449,9 @@ const Jogo = (() => {
       }
       { // SUPERCRUZEIRO: propulsor preso e nariz firme, a nave pega embalo. Subindo entra logo e, nivelando depois, continua; no plano, só para quem largou os anéis. Rente ao chão não há embalo
         const hs = pd - superf(P, radial), firme = boost && started && !Fundo.em && !Missoes.fx.zona && !Orbita.on && !Orbita.atracando && !P.sol && (!autoPilot || autoTravel) && hs > 40 && Math.hypot(ctlYaw, ctlPitch) < .75, sobe = radial.dot(nose);
-        scT = firme ? scT + dt : Math.max(0, scT - 3 * dt); const quer = firme && !livre && (sobe > .34 ? scT > 1 : sobe > -.5 && (sc > .25 || scT > 2.5 && t - anelT > 6000));
-        sc = Utils.clamp(sc + (quer ? dt / 2.6 : -dt / 1.2), 0, 1); scV = sc * sc * (3 - 2 * sc) * (480 * Utils.suave(30, 330, hs) + (P.sol ? 0 : .6 * Utils.clamp(alt - 1600, 0, P.R))); /* acima do ar o limite cresce com a altura: em segundos a Terra inteira aparece, e na volta a nave freia sozinha */ if (sc > .3 && !scDito) { scDito = true; Boosts.mostrar('supercruzeiro · relógio parado'); vibra(30); }
-        if (quer) speed += (300 + scV * 1.2) * sc * dt; }
+        scT = firme ? scT + dt : Math.max(0, scT - 3 * dt); const quer = firme && (!livre || P === terra && sc > .25) && (sobe > .34 ? scT > 1 : (sobe > -.5 || P === terra && alt > 900) && (sc > .25 || scT > 2.5 && t - anelT > 6000));
+        sc = Utils.clamp(sc + (quer ? dt / 2.6 : -dt / 1.2), 0, 1); scV = sc * sc * (3 - 2 * sc) * (P === terra ? 100 * Utils.suave(30, 330, hs) + .16 * Utils.clamp(alt, 0, 6000) + .4 * Utils.clamp(alt - 6000, 0, P.R) : 480 * Utils.suave(30, 330, hs) + (P.sol ? 0 : .6 * Utils.clamp(alt - 1600, 0, P.R))); /* Terra: a velocidade cresce com a altura, então o chão se afasta no mesmo ritmo do começo ao fim (e na descida, o contrário) */ /* acima do ar o limite cresce com a altura: em segundos a Terra inteira aparece, e na volta a nave freia sozinha */ if (sc > .3 && !scDito) { scDito = true; Boosts.mostrar('supercruzeiro · relógio parado'); vibra(30); }
+        if (quer) speed += (P === terra ? 90 + scV * .8 : 300 + scV * 1.2) * sc * dt; }
       const vmax = (rho > .05 ? Config.velMax : Config.velMaxEspaco) + scV;
       speed = Utils.clamp(speed, Config.velMin, boost ? vmax : Math.max(100, speed));
       merS.boost = boost; if (Fundo.em && !Fundo.tunel) speed = Mergulho.fisica(dt, nose, radial, speed, boost); // densidade, inércia e empuxo: mergulho.js
