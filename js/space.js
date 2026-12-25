@@ -37,7 +37,7 @@ if(uFo.x+uFo.y+uFo.z>.004){c=corSol(c);if(vEs>.25&&vn(N*24.+t*6.)+.25<vEs)discar
 gl_FragColor=vec4(c,1.);}` }));
   Relat.shader(solMesh.material, 'sol');
   solMesh.frustumCulled = false; solMesh.position.copy(solPos); Planetas.relCam(solMesh, solMesh.material.uniforms.uRel); // sem tremida longe da origem
-  const solGlow = new THREE.Sprite(Relat.pronto(new THREE.SpriteMaterial({ map: discoSol([[0, 'rgba(255,230,160,.9)'], [.15, 'rgba(255,205,120,.35)'], [.5, 'rgba(255,170,80,.08)'], [1, 'rgba(255,150,60,0)']]), fog: false, depthWrite: false, blending: THREE.AdditiveBlending })));
+  const solGlow = new THREE.Sprite(Relat.pronto(new THREE.SpriteMaterial({ map: discoSol([[0, 'rgba(255,250,238,1)'], [.05, 'rgba(255,238,200,.95)'], [.16, 'rgba(255,205,120,.38)'], [.5, 'rgba(255,170,80,.08)'], [1, 'rgba(255,150,60,0)']]), fog: false, depthWrite: false, blending: THREE.AdditiveBlending })));
   
 
   const solCoroa = Sol.criar(RSOL); if (solCoroa) scene.add(solCoroa);
@@ -138,7 +138,7 @@ gl_FragColor=vec4(c,al*(1.-smoothstep(-.03,-.3,x)));}` }));
     scene.fog.near = Utils.lerp(400, 2000, espacial);
     scene.fog.far = Utils.lerp(6000, 500000, espacial);
     estrelas.material.opacity = Math.max(1 - dia, 0) * (1 - climaA * noTerra) * .9 * (.1 + .9 * espacial) * Gestos.est * Nuances.est;
-    solGlow.position.copy(solPos); solGlow.scale.set(RSOL * 7, RSOL * 7, 1); solGlow.scale.multiplyScalar(luz.esc); solGlow.visible = luz.vis; solMesh.visible = luz.vis; solMesh.scale.setScalar(luz.esc); if (solCoroa) { solCoroa.material.uniforms.uEsc.value = luz.esc * (1 - .3 * Planetas.uFo.value.z * Utils.suave(1.3, 3, dSol / RSOL)); if (Cena.ultra) solCoroa.visible = luz.vis; else if (!luz.vis) solCoroa.visible = false; } solGlow.material.opacity = luz.esc * (1 - .45 * dia) * Utils.clamp((dSol - RSOL) / (RSOL * 4), .08, 1);
+    solGlow.position.copy(solPos); { const g = Math.max(RSOL * 7, dSol * (Cena.ultra ? .12 : .26) * (1 - .6 * atm) * Utils.clamp(Math.pow(DSOL / dSol, .35), .4, 1.3)); solGlow.scale.set(g, g, 1); } /* no tamanho real o disco tem 2 pontos de tela e sumia entre as estrelas: o ofuscamento mostra que é o Sol, e encolhe nos mundos distantes */ solGlow.scale.multiplyScalar(luz.esc); solGlow.visible = luz.vis; solMesh.visible = luz.vis; solMesh.scale.setScalar(luz.esc); if (solCoroa) { solCoroa.material.uniforms.uEsc.value = luz.esc * (1 - .3 * Planetas.uFo.value.z * Utils.suave(1.3, 3, dSol / RSOL)); if (Cena.ultra) solCoroa.visible = luz.vis; else if (!luz.vis) solCoroa.visible = false; } solGlow.material.opacity = luz.esc * (1 - .45 * dia) * Utils.clamp((dSol - RSOL) / (RSOL * 4), .08, 1);
     Matizes.corSol(solGlow.material.color.copy(solCor0)).lerp(solVerde, Nuances.verde * .85);
     estrelas.position.copy(cp);
     Cena.solReal.position.copy(cp).addScaledVector(sdc, 10000);
