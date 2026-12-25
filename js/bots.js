@@ -22,8 +22,8 @@ const Bots = (() => {
   const cx = cv.getContext('2d'), gr = cx.createRadialGradient(16, 16, 0, 16, 16, 16);
   gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(.35, 'rgba(255,255,255,.5)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
   cx.fillStyle = gr; cx.fillRect(0, 0, 32, 32); const tex = new THREE.CanvasTexture(cv);
-  const gCorpo = new THREE.ConeGeometry(.6, 3.2, 5); gCorpo.rotateX(-Math.PI / 2);
-  const gAsa = new THREE.BoxGeometry(4, .12, 1.3), gAnel = new THREE.TorusGeometry(Config.anelRaio - 2, .6, 4, 28); // anel do bot: aro fino
+  let casco = null; const qR = new THREE.Quaternion(), eZ = new THREE.Vector3(0, 0, 1);
+  const gAnel = new THREE.TorusGeometry(Config.anelRaio - 2, .6, 4, 28); // anel do bot: aro fino
   const matErro = new THREE.MeshBasicMaterial({ color: 0xff2a2a, fog: false });
   const css = c => '#' + c.toString(16).padStart(6, '0');
   const tierDe = c => Aneis.perfilDe(c).t, nomeDe = c => c.nome || 'sistema distante';
@@ -79,8 +79,8 @@ const Bots = (() => {
   function iniciar(ctx) {
     C = ctx;
     DEF.forEach(([nome, hab, ousadia, cor, corp], idx) => {
-      const mat = Reflexo.material('pintura', cor, { emissive: cor, emissiveIntensity: .22, fog: true }), mesh = new THREE.Group(); // com luz do Sol e reflexo (antes: cor chapada); o leve brilho próprio mantém a cor do bot legível no lado noturno
-      mesh.add(new THREE.Mesh(gCorpo, mat)); const asa = new THREE.Mesh(gAsa, mat); asa.position.z = .5; mesh.add(asa); mesh.scale.setScalar(2.4);
+      const mesh = new THREE.Group(); // com luz do Sol e reflexo (antes: cor chapada); o leve brilho próprio mantém a cor do bot legível no lado noturno
+      const nv = Visita.rival(cor); mesh.add(new THREE.Mesh(nv.casco, casco = casco || Visita.lataria(1))); const fogo = Heroi.fogo.mat(0, nv.jato[0], cor, 1.5, 0, 3), fogos = nv.fogos.map(([x, y, z, R]) => { const f = new THREE.Mesh(Heroi.fogo.geo, fogo); f.position.set(x, y, z); f.R = R; f.renderOrder = 6; mesh.add(f); return f; }); if (Cena.ultra) mesh.traverse(o => o.layers.set(1)); mesh.scale.setScalar(.8);
       const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, color: cor, transparent: true, opacity: .85, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
       // o anel do bot é um aro FINO e translúcido na cor dele: nunca parece o anel do jogador (que é grosso, ciano/amarelo)
       const anelMat = new THREE.MeshBasicMaterial({ color: cor, transparent: true, opacity: .45, fog: false, depthWrite: false }), anelFech = anelMat; // fechado: igual ao aberto (não some nem escurece)
@@ -90,7 +90,7 @@ const Bots = (() => {
       const lab = document.createElement('div');
       lab.style.cssText = 'position:fixed;left:0;top:0;pointer-events:none;font:600 11px sans-serif;z-index:2;display:none;text-shadow:0 0 4px #000;white-space:nowrap;color:' + css(cor);
       document.body.appendChild(lab); scene.add(mesh, glow, anel, rastro);
-      const b = { nome, corp, hab, ousadia, cor, mesh, glow, anel, anelMat, anelFech, rastro, lab, pos: V(), nose: V(0, 0, -1), rel: V(), axis: V(), vel: 90, r: 1, pts: 0, estado: 'coletar', alvo: null,
+      const b = { fogo, fogos, rolo: 0, emp: 1, va: 90, na: V(0, 0, -1), nome, corp, hab, ousadia, cor, mesh, glow, anel, anelMat, anelFech, rastro, lab, pos: V(), nose: V(0, 0, -1), rel: V(), axis: V(), vel: 90, r: 1, pts: 0, estado: 'coletar', alvo: null,
         tAcao: 0, tRest: 4, penal: 0, erroT: 0, mem: {}, ph: Math.random() * 6.28, seq: 0, carga: -1, saltoT: 0, passT: 0, bol: null, prev: V() };
       // espalhados pelo sistema inteiro: só 2 na Terra, e do OUTRO lado do globo (longe do jogador e dos anéis dele no início);
       // os ousados podem começar no Sol
@@ -226,7 +226,10 @@ const Bots = (() => {
         }
       }
       // visual: nave, brilho, rastro de hipervelocidade, etiqueta
-      m4.lookAt(Z0, b.nose, up); b.mesh.quaternion.setFromRotationMatrix(m4); b.mesh.position.copy(b.pos);
+      m4.lookAt(Z0, b.nose, up); b.mesh.quaternion.setFromRotationMatrix(m4);
+      { // deita na curva e a chama acompanha a força do motor
+        const w = tmp.crossVectors(b.na, b.nose).dot(up) / dt, ac = (b.vel - b.va) / dt; b.na.copy(b.nose); b.va = b.vel; b.rolo += (Utils.clamp(w * Math.min(b.vel, 200) / 11, -1, 1) - b.rolo) * Math.min(1, 2 * dt); if (Math.abs(b.rolo) > .002) b.mesh.quaternion.multiply(qR.setFromAxisAngle(eZ, b.rolo));
+        b.emp += (Utils.clamp(.45 + ac / 60 + (b.estado === 'viajar' ? .8 : 0), .25, 1.5) - b.emp) * Math.min(1, 3 * dt); const pt = b.pos.distanceToSquared(cam.position) < 4e6; b.fogo.uniforms.uT.value = t * .001 % 1000; b.fogo.uniforms.uI.value = .7 + .6 * b.emp; for (const f of b.fogos) if (f.visible = pt) f.scale.set(f.R, f.R, f.R * (1 + 4 * b.emp) * (.94 + .06 * Math.sin(t * .043 + f.position.x))); } b.mesh.position.copy(b.pos);
       const d = b.pos.distanceTo(cam.position), viaja = b.estado === 'viajar';
       cenaDobra(b, d, dt, t);
       b.glow.position.copy(b.pos); b.glow.scale.setScalar(Utils.clamp(d * .012, 8, 500) * (viaja ? 1.6 : 1));

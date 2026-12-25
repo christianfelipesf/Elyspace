@@ -212,7 +212,7 @@ const Missoes = (() => {
     fx.auto = pediu; if (pediu || st.f === 'pousar' && dBase < 700 && Aneis.lista.length < 2) fx.semTurbo = true; // no último anel o foguete já solta: ela não passa da base
     if (dt > 0) guiaOn = false;
     // ---- primeira decolagem: assim que o primeiro anel está à vista, o jogo para e mostra o que seguir
-    if (st.i === 0 && !st.zerou && !st.guia && st.n < 3 && st.lida === 0 && st.f === 'aneis' && voando && !s.cena && !s.hiper && Pouso.e.modo === 'voo' && dt > 0 && s.alt > 30) { const n = ac.anel(); if (n) { guiaT += dt; if (guiaT > .8 && !Aneis.apagando() && Aneis.lista[0].escAtual > Aneis.lista[0].esc * .75 && (t => t && t.d > 90 && Math.abs(t.x) < t.tx * .7 && Math.abs(t.y) < t.ty * .6)(naTela(s.cam, n))) { st.guia = guiaOn = true; ac.abrir('guia'); return; } } } else guiaT = 0;
+    if (st.i === 0 && !st.zerou && !st.guia && st.n < 3 && st.lida === 0 && !Conversa.fase && st.f === 'aneis' && voando && !s.cena && !s.hiper && Pouso.e.modo === 'voo' && dt > 0 && s.alt > 30) { const n = ac.anel(); if (n) { guiaT += dt; if (guiaT > .8 && !Aneis.apagando() && Aneis.lista[0].escAtual > Aneis.lista[0].esc * .75 && (t => t && t.d > 90 && Math.abs(t.x) < t.tx * .7 && Math.abs(t.y) < t.ty * .6)(naTela(s.cam, n))) { st.guia = guiaOn = true; ac.abrir('guia'); return; } } } else guiaT = 0;
     // ---- pouso
     if (st.f === 'pousar' && s.parada && s.P === base.c && dBase <= raio()) { concluir(); return; }
     // ---- a dobra já aponta para o destino da missão
@@ -226,7 +226,7 @@ const Missoes = (() => {
       else if (trilho.ponto) { alvoG = pG.copy(trilho.ponto); fx.setaAnel = true; } }
     trilho.quadro(s, (st.f === 'viajar' || st.f === 'mergulho') && voando && !s.zona && !s.cena ? destino() : null);
     // ---- abre a tela da missão: no começo e ao chegar numa base
-    if (st.lida < st.i && !s.cena) { if (s.parada && st.i && !Povo.vis) fx.giro = .3; abrirT -= dt; if (abrirT <= 0 && !(s.parada && Visita.espera)) { /* espera quem vem falar chegar e parar */ st.lida = st.i; ac.abrir(); return; } }
+    if (st.lida < st.i && !s.cena) { if (s.parada && st.i && !Povo.vis) fx.giro = .3; abrirT -= dt; if (abrirT <= 0 && !(s.parada && Visita.espera)) { /* espera quem vem falar chegar e parar */ st.lida = st.i; ac.guardar(); Conversa.comecar(API.ordem()); } else if (s.parada && Visita.perto) Conversa.chamar(API.ordem()); } Conversa.quadro(s, dt);
     estudar(s); if ((painelT -= dt) <= 0) { painelT = .5; escrever(texto()); }
   }
   let tentou = 0;
@@ -283,7 +283,7 @@ const Missoes = (() => {
       if (an !== nomeDe(m.m)) { globo(X1, Y, r1, de ? CORES[de.m] : '#8294ad'); nome(an || 'Espaço', X1, Y + r1 + 20); x.setLineDash([3, 10]); x.lineCap = 'round'; x.lineWidth = 4; x.strokeStyle = '#8fe6ff'; x.beginPath(); x.moveTo(X1 + r1 + 14, Y - 8); x.quadraticCurveTo(w / 2, Y - 62, X2 - r2 - 22, Y - 8); x.stroke(); x.setLineDash([]); nave(X1 + r1 + 18, Y - 14); }
       if (m.m === 'Abismo') { x.fillStyle = '#000'; x.strokeStyle = CORES.Abismo; x.lineWidth = 6; x.beginPath(); x.arc(X2, Y, r2 - 14, 0, 7); x.fill(); x.stroke(); } else globo(X2, Y, r2, CORES[m.m]); area(X2, Y, r2 + 10); nome('Área da missão', X2, Y - r2 - 26, G); nome(nomeDe(m.m), X2, Y + r2 + 26); }
   }
-  return { guia, sinal, trilho,
+  const API = { guia, sinal, trilho,
     fx, LISTA, N, piso, naBase, base, anel, errou, bateu, falhou, quadro, destino, mapa, texto,
     ligar(o) { ac = o; corpos = o.corpos; }, ligada(v) { ligado = v; }, get on() { return on(); }, get vivo() { return vivo; }, get i() { return st.i; }, get fase() { return st.f; }, get st() { return st; }, get viajando() { return vivo && st.f === 'viajar'; },
     // para o radar e o controle da dobra
@@ -294,9 +294,10 @@ const Missoes = (() => {
     engolida: o => vivo && M().tipo === 'abismo' && st.f === 'mergulho' && o.nome === 'Abismo', fim() { Cenas.limpar(); st.zerou = true; st.i = N - 1; st.f = 'viajar'; st.n = 0; Conquistas.marcar('campanha'); },
     dificuldade: () => vivo || on() ? { nivel: Math.min(6, st.i * .5), fac: Math.max(.74, 1 - st.i * .02) } : null,
     ordem: () => { const m = M(); return { num: st.i + 1, nome: nomeDe(m.m), ordem: m.ordem, nota: m.nota, n: m.n, de: m.de || null, noticia: (EVENTOS.find(e => e.i === st.i) || {}).noticia || '' }; },
-    comandos, consertada() { st.dano = 0; }, recomecar() { st = novo(); corpo = null; base.c = null; abrirT = 0; Cenas.limpar(); }, atrasar(s) { abrirT = s; },
+    comandos, consertada() { st.dano = 0; }, recomecar() { Conversa.parar(); st = novo(); corpo = null; base.c = null; abrirT = 2.5; Cenas.limpar(); }, atrasar(s) { abrirT = s; },
     guardar: () => ({ v: 2, i: st.i, f: st.f === 'fuga' ? 'aneis' : st.f, n: st.n, vida: st.vida, pane: st.pane, dano: st.dano, zerou: st.zerou, guia: st.guia, ev: st.ev, b: base.c ? [base.c.nome, base.d.x, base.d.y, base.d.z, st.base === st.i ? 1 : 0] : null }),
-    carregar(p) { st = novo(); corpo = null; base.c = null; abrirT = 1; if (!p) return; if (!(p.v >= 2)) { const k = i => i < 6 ? i : i < 11 ? i + 1 : i + 2; p = { ...p, i: k(p.i | 0), ev: k(p.ev | 0) }; } /* partida de quando eram treze mundos: Ceres e Éris entraram no meio */ Object.assign(st, { i: clamp(p.i | 0, 0, N - 1), f: ['aneis', 'pousar', 'mergulho'].includes(p.f) ? p.f : 'viajar', n: p.n | 0, vida: p.vida || 3, pane: !!p.pane, dano: +p.dano || 0, zerou: !!p.zerou, guia: !!p.guia, ev: p.ev | 0 }); st.lida = st.i; // a missão já foi lida: não abre de novo ao carregar
+    carregar(p) { Conversa.parar(); st = novo(); corpo = null; base.c = null; abrirT = 1; if (!p) return; if (!(p.v >= 2)) { const k = i => i < 6 ? i : i < 11 ? i + 1 : i + 2; p = { ...p, i: k(p.i | 0), ev: k(p.ev | 0) }; } /* partida de quando eram treze mundos: Ceres e Éris entraram no meio */ Object.assign(st, { i: clamp(p.i | 0, 0, N - 1), f: ['aneis', 'pousar', 'mergulho'].includes(p.f) ? p.f : 'viajar', n: p.n | 0, vida: p.vida || 3, pane: !!p.pane, dano: +p.dano || 0, zerou: !!p.zerou, guia: !!p.guia, ev: p.ev | 0 }); st.lida = st.i; // a missão já foi lida: não abre de novo ao carregar
       const c = p.b && corpos.find(c => c.nome === p.b[0]); if (c) { Planetas.garantir(c.mesh); por(c, V().set(p.b[1], p.b[2], p.b[3])); st.base = p.b[4] ? st.i : null; } if ((st.f === 'aneis' || st.f === 'pousar') && !['Sol', 'Abismo'].includes(M().m) && st.base === null) st.f = 'viajar'; },
   };
+  return API;
 })();

@@ -845,6 +845,32 @@ pouso automático|automatic landing|aterrizaje automático
 Quinze mundos, um caminho de anéis e um lugar de onde ninguém volta.|Fifteen worlds, a trail of rings and a place no one returns from.|Quince mundos, un camino de anillos y un lugar del que nadie vuelve.
 Siga os anéis|Follow the rings|Sigue los anillos
 O anel amarelo é o próximo. Passe por dentro dele e siga até a base.|The yellow ring is next. Fly through it and keep going to the base.|El anillo amarillo es el próximo. Pasa por dentro y sigue hasta la base.
+Chamada de rádio|Incoming call|Llamada de radio
+GLOBO|GLOBE|GLOBO
+LATITUDE|LATITUDE|LATITUD
+LONGITUDE|LONGITUDE|LONGITUD
+DIA|DAY|DÍA
+NOITE|NIGHT|NOCHE
+PREVISÃO DO TEMPO|WEATHER FORECAST|PRONÓSTICO DEL TIEMPO
+VENTO|WIND|VIENTO
+SEM AR|NO AIR|SIN AIRE
+TRÁFEGO|TRAFFIC|TRÁFICO
+CÉU LIVRE|CLEAR SKY|CIELO LIBRE
+CARGUEIRO|FREIGHTER|CARGUERO
+TRANSPORTE|TRANSPORT|TRANSPORTE
+CORREDOR|RACER|CORREDOR
+PATRULHA|PATROL|PATRULLA
+DESCONHECIDA|UNKNOWN|DESCONOCIDA
+SISTEMA SOLAR|SOLAR SYSTEM|SISTEMA SOLAR
+DISTÂNCIA|DISTANCE|DISTANCIA
+RAIO|RADIUS|RADIO
+RELEVO|TERRAIN|RELIEVE
+REVISÃO|SHIP CHECK|REVISIÓN
+MOTOR|ENGINE|MOTOR
+ASAS|WINGS|ALAS
+OXIGÊNIO|OXYGEN|OXÍGENO
+ESCUTA|LISTENING|ESCUCHA
+RUÍDO|NOISE|RUIDO
 ▲ ATENÇÃO|▲ WARNING|▲ ATENCIÓN
 ● SISTEMAS NORMAIS|● SYSTEMS NORMAL|● SISTEMAS NORMALES
 × luz|× light|× luz
