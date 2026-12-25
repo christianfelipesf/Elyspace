@@ -874,6 +874,8 @@ RUÍDO|NOISE|RUIDO
 VARRENDO|SCANNING|ESCANEANDO
 supercruzeiro · relógio parado|supercruise · clock stopped|supercrucero · reloj detenido
 esta lua é só para sobrevoar|this moon is for flyovers only|esta luna es solo para sobrevolar
+passou do anel · siga o próximo|ring missed · follow the next one|pasaste el anillo · sigue el próximo
+Siga os anéis e pouse na base.|Follow the rings and land at the base.|Sigue los anillos y aterriza en la base.
 ▲ ATENÇÃO|▲ WARNING|▲ ATENCIÓN
 ● SISTEMAS NORMAIS|● SYSTEMS NORMAL|● SISTEMAS NORMALES
 × luz|× light|× luz

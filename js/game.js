@@ -667,10 +667,10 @@ const Jogo = (() => {
   // Um anel novo nasce à frente na sua linha de voo; ao passar por ele a cadeia é gerada de novo. Nunca é preciso voltar.
   function errou(txt, custo, r) {
     if (custo) timer -= custo;
-    combo = Manhas.errou(combo, !custo); comboT = combo ? 6 : 0; atrasT = 0; Boosts.mostrar(txt); AudioFX.bate(); vibra(custo ? [40, 30, 40] : 25);
+    const segue = Aneis.pular(pos, nose); combo = Manhas.errou(combo, !custo); comboT = combo ? 6 : 0; atrasT = 0; Boosts.mostrar(segue && !custo ? 'passou do anel · siga o próximo' : txt); AudioFX.bate(); vibra(custo ? [40, 30, 40] : 25);
     Feedback.erro(custo); Missoes.errou();
     if (r) Faiscas.estouro(r.p, 14, .0, 14);
-    Aneis.recuperar(pos, nose, vel, speed);
+    if (!segue) Aneis.recuperar(pos, nose, vel, speed);
   }
   let fimP = null; // o recomeço espera o começo do próximo quadro: no meio dele a nave ia para a Terra ainda presa ao chão do mundo anterior, e era jogada longe
   function fim(msg) {
@@ -1609,11 +1609,11 @@ const Jogo = (() => {
         if ((dP < 0) !== (dN < 0)) {
           const f = dP / (dP - dN), dist = tmp.copy(prev).sub(tmp2.copy(r.p).sub(r.dp)).lerp(tmp3.copy(pos).sub(r.p), f).length(), raio = RR * Aneis.raioFator(r, nose) * (Boosts.tem('ima') ? 1.8 : Missoes.fx.ima);
           if (Manhas.passa(dist, raio)) { if (Manhas.aberto(r) || autoPilot) aoAtravessar(r, dist / raio); else errou('ANEL FECHADO · -2s', 2, r); }
-          else errou('PASSOU BATIDO · anéis renovados', 0, r);
+          else r.fora = true; // cruzou o plano do anel ao lado dele, numa curva: ele continua lá. Só conta como perdido quando fica para trás
         } else { // ficou para trás sem cruzar (curva larga, meia-volta): também conta como errado, sem precisar voltar
           tmp.copy(r.p).sub(pos); const dd = tmp.length();
           if (dd > 1800) errou('ANEL PERDIDO · anéis renovados', 0, r);
-          else if (dd > 380 && tmp.dot(nose) < -.1 * dd) { atrasT += dt; if (atrasT > .8) errou('ANEL PERDIDO · anéis renovados', 0, r); } else atrasT = 0;
+          else if (dd > (r.fora ? 60 : 380) && tmp.dot(nose) < (r.fora ? -.35 : -.1) * dd) { atrasT += dt; if (atrasT > (r.fora ? .3 : .8)) errou(r.fora ? 'PASSOU BATIDO · anéis renovados' : 'ANEL PERDIDO · anéis renovados', 0, r); } else atrasT = 0;
         }
       }
     }
