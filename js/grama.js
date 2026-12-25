@@ -5,8 +5,8 @@
    fixa no buffer: ao voar, só os quadrados novos são calculados e enviados. O vento e o sopro da nave são da placa.
    ============================================================ */
 const Grama = (() => {
-  if (!Cena.ultra || Cena.coarse) return { atualizar() {}, mover() {}, info: () => 0 };
-  const { scene } = Cena, Q = 30, L = 23, POR = L * L, RAIO = 145, VAGAS = 106, N = VAGAS * POR, PLACA = 2.6; // Q: lado do quadrado; PLACA: ms por quadro para gerar
+  if (!Cena.ultra || Cena.coarse || !Cena.op.grama) return { atualizar() {}, mover() {}, info: () => 0 };
+  const { scene } = Cena, Q = 30, L = 23, POR = L * L, RAIO = Cena.op.grama === 1 ? 95 : 145, VAGAS = Cena.op.grama === 1 ? 56 : 106, N = VAGAS * POR, PLACA = 2.6; // Q: lado do quadrado; PLACA: ms por quadro para gerar
   // tufo: 6 lâminas curvas de 2 trechos (18 triângulos)
   const geo = new THREE.InstancedBufferGeometry(); {
     const p = [], ix = []; let k = 0;

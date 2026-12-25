@@ -8,7 +8,7 @@
    Quem faz sombra: objetos na camada 4 (o.layers.enable(4)). O terreno não entra: o relevo já tem a sombra de traco.js.
    ============================================================ */
 const Sombra = (() => {
-  const { ren, scene } = Cena, E = 190, Z = 460, T = 2048, u = { tSM: { value: null }, uSM: { value: new THREE.Matrix4() }, uSmK: { value: 0 }, uSmT: { value: 1 / T } };
+  const { ren, scene } = Cena, E = 190, Z = 460, T = Cena.op.sombra === 1 ? 1024 : 2048, u = { tSM: { value: null }, uSM: { value: new THREE.Matrix4() }, uSmK: { value: 0 }, uSmT: { value: 1 / T } };
   if (!Cena.ultra || Cena.coarse || !ren.capabilities.isWebGL2) return { u, passar() {}, soltar() {}, aliviar: () => false, testar: () => null, ativa: false };
   const cam = new THREE.OrthographicCamera(-E, E, E, -E, -Z, Z), X = new THREE.Vector3(), Y = new THREE.Vector3(), W = new THREE.Vector3(), O = new THREE.Vector3(), m = new THREE.Matrix4(), c = new THREE.Color(); cam.layers.set(4); cam.matrixAutoUpdate = false;
   let rt = null, ligada = true, luzT = 0, quem = [];
@@ -18,7 +18,7 @@ const Sombra = (() => {
   function juntar() { quem = []; scene.traverse(o => { if (o.isLight) o.layers.enable(4); /* as mesmas luzes nas duas câmeras: o three não refaz os materiais a cada quadro */ else if (o.layers.isEnabled(4)) { const m = [].concat(o.material || [])[0]; if (o.isMesh && m && !m.transparent) quem.push(o); else if (o.material) o.layers.disable(4); } }); }
   // sol: direção no mundo · cen: centro do planeta (a grade do mapa é presa a ele)
   function passar(jogo, sol, cen, vale) {
-    u.uSmK.value = 0; if (!ligada || !vale) return;
+    u.uSmK.value = 0; if (!ligada || !vale || !Cena.op.sombra) return;
     if (!rt) { rt = new THREE.WebGLRenderTarget(T, T, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, generateMipmaps: false }); rt.depthTexture = new THREE.DepthTexture(T, T, THREE.UnsignedIntType); }
     if (luzT-- <= 0) { luzT = 240; juntar(); }
     m.lookAt(sol, O.set(0, 0, 0), W.set(Math.abs(sol.y) < .9 ? 0 : 1, Math.abs(sol.y) < .9 ? 1 : 0, 0)); X.setFromMatrixColumn(m, 0); Y.setFromMatrixColumn(m, 1);

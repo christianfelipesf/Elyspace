@@ -10,7 +10,8 @@
 const Paisagem = (() => {
   const { scene } = Cena, lite = Cena.lite;
   const U = Cena.ultra; // ultra: árvores, rochas e prédios até mais longe (menos coisas "surgindo" no horizonte)
-  const RAIO = lite ? 950 : U ? 2300 : 1500, CEL = lite ? 44 : U ? 23 : 34, FAZ = (CEL / 520) ** 2 /* uma fazenda a cada ~500 u */, MAXI = lite ? 1400 : U ? 15000 : 3800, DET = 750, MAXR = lite ? 260 : U ? 1500 : 700, MAXB = lite ? 2600 : U ? 13000 : 6000, MAXC = lite ? 2200 : U ? 10000 : 5000;
+  const QT = Cena.op.paisagem; // quantidade: 0 poucos · 1 médio · 2 muitos (gráficos avançados)
+  const RAIO = QT < 1 ? 950 : QT > 1 ? 2300 : 1500, CEL = QT < 1 ? 44 : QT > 1 ? 23 : 34, FAZ = (CEL / 520) ** 2 /* uma fazenda a cada ~500 u */, MAXI = QT < 1 ? 1400 : QT > 1 ? 15000 : 3800, DET = 750, MAXR = QT < 1 ? 260 : QT > 1 ? 1500 : 700, MAXB = QT < 1 ? 2600 : QT > 1 ? 13000 : 6000, MAXC = QT < 1 ? 2200 : QT > 1 ? 10000 : 5000;
   const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 
   // geometria low-poly com "parte" por vértice (0 tronco, 1 copa) — tudo numa malha só por tipo
@@ -121,7 +122,7 @@ vec3 den=mix(vec3(.05,.06,.075),vec3(.2,.18,.15),hs(id*1.7+sd)*.6)*(dia*.8+.1);v
 float aceso=step(.5,hs(id+vec2(sd,abs(nF.z)*7.+nF.x*3.+sd*.37)))*jan;
 c+=aceso*mix(vec3(1.,.78,.42),vec3(.8,.9,1.),step(.75,hs(id.yx+sd*1.3+5.)))*1.25*smoothstep(.15,.85,night);
 ${U ? `{float nz=smoothstep(.2,.8,night),n1=hs(vec2(sd,3.1)),tt=uT*.001,alt=f.y,meia=abs(f.x);vec3 cn=.5+.5*cos(6.2832*(n1*3.7+vec3(0.,.33,.67)));cn=mix(cn,vec3(1.,.82,.55),.25);
-if(torre&&vH>24.){float fx=smoothstep(.55,.2,abs(alt-vH+1.1))*lado;if(n1>.45)c+=cn*fx*2.6*nz;else if(n1>.25){float sb=lado*smoothstep(.5,.15,abs(fract(alt/11.)-.5)*11.)*step(vH*.55,alt);c+=cn*sb*1.5*nz;}} // friso e anéis de néon no alto das torres
+${Pbr.GLSL ? "" : "bool torre=fract(vS*7.31)>.62;"}if(torre&&vH>24.){float fx=smoothstep(.55,.2,abs(alt-vH+1.1))*lado;if(n1>.45)c+=cn*fx*2.6*nz;else if(n1>.25){float sb=lado*smoothstep(.5,.15,abs(fract(alt/11.)-.5)*11.)*step(vH*.55,alt);c+=cn*sb*1.5*nz;}} // friso e anéis de néon no alto das torres
 if(n1<.3&&vH>17.&&nF.x+nF.z>.5){vec2 o=vec2(meia/3.2,(alt-vH*.62)/(vH*.2));float in1=smoothstep(1.,.96,abs(o.x))*smoothstep(1.,.96,abs(o.y));if(in1>0.){float cena=floor(tt*.25+n1*40.);vec3 a1=.5+.5*cos(6.2832*(hs(vec2(cena,sd))+vec3(0.,.35,.62))),a2=.5+.5*cos(6.2832*(hs(vec2(cena+9.,sd))+vec3(.1,.4,.7)));
 float ds=smoothstep(.1,.0,abs(length(o*vec2(1.,.8)-vec2(sin(tt*.7+sd)*.3,0.))-.42))+step(.72,fract(o.y*2.5+tt*.2))*.5;vec3 pn=mix(a1*(.35+.4*(o.y*.5+.5)),a2,clamp(ds,0.,1.));c=mix(c,pn*mix(.55,1.9,nz),in1);}}} // painel luminoso que troca de anúncio` : ''}
 ${BRUMA}gl_FragColor=vec4(c,1.);}` });

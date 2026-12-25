@@ -5,7 +5,7 @@
    · folhas que se soltam das copas próximas e caem rodopiando: quanto mais vento, mais folhas e mais longe elas vão.
    ============================================================ */
 const Vida = (() => {
-  if (!Cena.ultra || Cena.coarse) return { atualizar() {}, mover() {}, info: () => '' };
+  if (!Cena.ultra || Cena.coarse || !Cena.op.vida) return { atualizar() {}, mover() {}, info: () => '' };
   const { scene } = Cena, V = () => new THREE.Vector3(), rnd = (a, b) => a + Math.random() * (b - a);
   const LUZ = `uniform vec3 uSol,uHaze;uniform float uHazeK;vec3 luz(vec3 col,vec3 W,vec3 up,vec3 N){vec3 L=normalize(uSol);float e=dot(up,L),night=1.-smoothstep(-.12,.2,e);vec3 c=col*((abs(dot(N,L))*.55+.55)*smoothstep(-.1,.2,e)+.035)+col*vec3(.1,.19,.29)*night;return mix(c,uHaze,clamp(1.-exp(-length(W)*uHazeK),0.,1.));}`;
   const uni = () => ({ uRel: { value: V() }, uSol: Planetas.uSol, uHaze: Planetas.uHaze, uHazeK: Planetas.uHazeK, ...Vento.u, ...Ancora.u });

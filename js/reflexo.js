@@ -31,8 +31,8 @@ const Reflexo = (() => {
   pm.dispose();
   // ULTRA: cubo dinâmico
   let rtC = null, camC = null, face = 0, cheio = false, voltas = 0;
-  if (Cena.ultra) {
-    rtC = new THREE.WebGLCubeRenderTarget(256, { format: THREE.RGBAFormat, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter });
+  if (Cena.ultra && Cena.op.reflexo) {
+    rtC = new THREE.WebGLCubeRenderTarget(Cena.op.reflexo === 1 ? 128 : 256, { format: THREE.RGBAFormat, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter });
     camC = new THREE.CubeCamera(1, Config.camLonge, rtC); scene.add(camC);
   }
   const mats = []; let atual = null, ctxAtual = '';

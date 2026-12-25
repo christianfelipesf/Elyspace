@@ -88,7 +88,11 @@ gl_FragColor=vec4(c,al*(1.-smoothstep(-.03,-.3,x)));}` }));
   const R = Config.terraR;
   const T = Planetas.criar('Terra', 'oceano', 3, R, 0x4aa8ff);
   const terra = T.mesh, brilho = T.casca, nuvens = T.nuvens;
-  const nuvensQ = q => { nuvens.userData.q = q; }; // menos nuvens quando o FPS cai
+  function verNuvens(cp) { // também chamada com o jogo pausado, quando o tipo de nuvem muda no menu (gráficos avançados)
+    nuvens.visible = luz.terra && !(luz.k < .05 && cp.distanceTo(CEN) > R * 1.25) && !Nuvens.on && Cena.op.nuvens !== 'nao' && cam.position.distanceTo(terra.position) < Config.terraR * 14; // longe da Terra as nuvens nem entram no desenho
+    nuvens.userData.uMaxD.value = scene.fog.far * 1.05; if (nuvens.visible) nuvens.userData.seguir(cam.position); else if (Cena.op.nuvens === 'nao') nuvens.userData.apagar();
+  }
+  const nuvensQ = q => { nuvens.userData.q = q * Cena.op.nuvQtd; }; // menos nuvens quando o FPS cai
   // Sem planetas falsos no céu: todos os planetas do jogo são reais,
   // orbitam de verdade e podem ser visitados com a dobra espacial.
   if (Cena.ultra) { terra.renderOrder = -50; brilho.renderOrder = -55; /* o halo vem antes do chão (de longe a profundidade não separa os dois e o branco dele furava o globo em chuvisco) e das nuvens: por cima, ele as cortava num arco na linha do horizonte */ solGlow.renderOrder = -80; } // ordem: céu, clarão do Sol, Terra, nuvens volumétricas (-40), o resto
@@ -132,7 +136,7 @@ gl_FragColor=vec4(c,al*(1.-smoothstep(-.03,-.3,x)));}` }));
       domo.material.uniforms.uUp.value.copy(corpo.up); domo.material.uniforms.uSun.value.copy(sdL);
       Nuances.ceu(domo.material.uniforms, corpo, sdL, climaA * noTerra, scene.background);
       const dipF = 1 - Utils.suave(.1, .3, corpo.dip || 0); // acima da atmosfera real (~300 km) o domo some: do espaço só se vê o planeta e o fino halo dele
-      domo.material.uniforms.uA.value = atm * dipF; domo.material.uniforms.uDay.value = dia; domo.material.uniforms.uDip.value = corpo.dip || 0; { const hC = cam.position.distanceTo(CEN) - Config.terraR; domo.material.uniforms.uLi.value = noTerra * luz.k * Utils.suave(-.12, .2, udn) * Utils.suave(700, 2600, hC) * (1 - Utils.suave(60000, 250000, hC)); if (!noTerra && corpo.ar) { domo.material.uniforms.uLi.value = corpo.ar * (1 - atm) * (1 - Utils.suave(60000, 250000, corpo.alt)); const h = domo.material.uniforms.uHor.value; domo.material.uniforms.uLc.value.set(h.r, h.g, h.b, 1); } else domo.material.uniforms.uLc.value.w = 0; /* outros mundos: a mesma faixa de ar colada no horizonte, na cor do céu deles; sem ela o planeta acabava num corte seco contra o fundo */ domo.material.uniforms.uBn.value = noTerra * atm * (1 - .75 * Math.max(climaA, nubA * .6)) * (1 - Utils.suave(6000, 24000, hC)); } domo.visible = atm * dipF > .01 || domo.material.uniforms.uLi.value > .01 || domo.material.uniforms.uMa.value > .01;
+      domo.material.uniforms.uA.value = atm * dipF; domo.material.uniforms.uDay.value = dia; domo.material.uniforms.uDip.value = corpo.dip || 0; { const hC = cam.position.distanceTo(CEN) - Config.terraR; domo.material.uniforms.uLi.value = noTerra * luz.k * Utils.suave(-.12, .2, udn) * Utils.suave(700, 2600, hC) * (1 - Utils.suave(60000, 250000, hC)); if (!noTerra && corpo.ar) { domo.material.uniforms.uLi.value = corpo.ar * (1 - atm) * (1 - Utils.suave(60000, 250000, corpo.alt)); const h = domo.material.uniforms.uHor.value; domo.material.uniforms.uLc.value.set(h.r, h.g, h.b, 1); } else domo.material.uniforms.uLc.value.w = 0; /* outros mundos: a mesma faixa de ar colada no horizonte, na cor do céu deles; sem ela o planeta acabava num corte seco contra o fundo */ domo.material.uniforms.uBn.value = Cena.op.nuvens === 'nao' ? 0 : noTerra * atm * (1 - .75 * Math.max(climaA, nubA * .6)) * (1 - Utils.suave(6000, 24000, hC)); } domo.visible = atm * dipF > .01 || domo.material.uniforms.uLi.value > .01 || domo.material.uniforms.uMa.value > .01;
       Planetas.uHaze.value.copy(domo.material.uniforms.uHor.value).lerp(cBr2.copy(cBr).lerp(cPo, (1 - Utils.suave(.05, .4, Math.abs(udn))) * .75), noTerra * domo.material.uniforms.uLi.value * .9); /* no alto, a bruma do chão tem a cor da faixa do horizonte: chão e céu se encontram sem risco */ Planetas.uHazeK.value = atm * (noTerra ? .00005 : .00012); /* sem as torres de nuvem da Terra no horizonte, é a bruma que junta chão e céu */
     } else { domo.visible = false; Planetas.uHazeK.value = 0; }
     scene.fog.color.copy(ceu); Planetas.uTem.value = noTerra * atm * Math.min(1, Math.max(climaA, nubA * .8));
@@ -148,14 +152,13 @@ gl_FragColor=vec4(c,al*(1.-smoothstep(-.03,-.3,x)));}` }));
     Planetas.uT.value = t;
     terra.visible = brilho.visible = luz.terra; terra.position.set(0, Mundo_Gen.SEA * Mundo_Gen.B - R, 0);
     brilho.position.copy(terra.position); nuvens.position.copy(terra.position); nuvens.rotation.y += dt * 14 / R;
-    nuvens.visible = luz.terra && !(luz.k < .05 && cp.distanceTo(CEN) > R * 1.25) && !Nuvens.on && cam.position.distanceTo(terra.position) < Config.terraR * 14; // longe da Terra as nuvens nem entram no desenho
-    nuvens.userData.uMaxD.value = scene.fog.far * 1.05; if (nuvens.visible) nuvens.userData.seguir(cam.position);
+    verNuvens(cp);
     const alvoClima = climaA * noTerra * (1 - Utils.suave(250, 700, pyM));
     const fria = Utils.vn(cp.x * .003 + 300, cp.z * .003 + 300) - pyM / 900 < .3;
     const cm = climaF === null && corpo && corpo.clima; Clima.atualizar(dt, cm ? corpo.climaK : alvoClima, (friaF === null ? fria : friaF) && alvoClima > .02, cp, t, corpo && corpo.up, cm);
     return { espacial, dia, clarão };
   }
   const ceuNaCamara = p => estrelas.position.copy(p);
-  return { get chuva() { return climaA; }, get forcado() { return climaF; }, luz, brilhoTerra: brilho, nuvensTerra: nuvens, terra, forcarClima, ceuNaCamara, atualizar, nuvensQ, solPos, solV, solMesh, RSOL, DSOL,
+  return { get chuva() { return climaA; }, get forcado() { return climaF; }, luz, brilhoTerra: brilho, nuvensTerra: nuvens, terra, forcarClima, ceuNaCamara, atualizar, nuvensQ, verNuvens, solPos, solV, solMesh, RSOL, DSOL,
     qDia, S0, EIXO, CEN };
 })();

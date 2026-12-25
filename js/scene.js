@@ -9,31 +9,35 @@ const Cena = (() => {
   // aprendido fica guardado em 'elyAutoNivel'. Forçar por URL: ?q=ultra | ?q=medio | ?q=desempenho (?q=normal = médio).
   const ls = k => { try { return localStorage.getItem(k); } catch (_) { return null; } };
   const NIVEIS = ['desempenho', 'medio', 'ultra']; // do mais leve ao mais bonito
+  const travouNovo = !new URLSearchParams(location.search).has('q') && Grafico.conferir(); // o gráfico recém-escolhido travou o jogo: o anterior já voltou
   let qp = new URLSearchParams(location.search).get('q'); if (qp === 'normal') qp = 'medio';
-  const modo = NIVEIS.includes(qp) ? qp : (['auto', ...NIVEIS].includes(ls('elyGrafico')) ? ls('elyGrafico') : 'auto');
+  let modo = NIVEIS.includes(qp) || qp === 'opcional' ? qp : (['auto', 'opcional', ...NIVEIS].includes(ls('elyGrafico')) ? ls('elyGrafico') : 'auto'); // 'opcional': gráficos avançados (grafico.js); nada se ajusta sozinho
+  const opBase = modo === 'opcional' ? Grafico.base() : '', opSer = modo === 'opcional' ? (() => { try { return JSON.parse(ls('elyOpc')).serrilhado; } catch (_) {} })() : undefined; // o serrilhado se decide ao criar o canvas
   // celular: canvas opaco (sem transparência), para o navegador não precisar misturar a tela inteira com o fundo
   if (coarse) document.documentElement.classList.add('leve'); // HUD leve (style.css)
-  const opaco = (() => { if (!coarse) return {}; const canvas = document.createElement('canvas'), context = canvas.getContext('webgl2', { alpha: false, depth: true, stencil: false, antialias: false, premultipliedAlpha: true, preserveDrawingBuffer: false, powerPreference: 'high-performance' }); return context ? { canvas, context } : {}; })();
-  const ren = new THREE.WebGLRenderer({ ...opaco, antialias: !coarse && !(modo === 'desempenho' || (modo === 'auto' && ls('elyAutoNivel') === 'desempenho')), powerPreference: 'high-performance' });
+  const opaco = (() => { if (!coarse) return {}; const canvas = document.createElement('canvas'), context = canvas.getContext('webgl2', { alpha: false, depth: true, stencil: false, antialias: opSer > 0, premultipliedAlpha: true, preserveDrawingBuffer: false, powerPreference: 'high-performance' }); return context ? { canvas, context } : {}; })();
+  const ren = new THREE.WebGLRenderer({ ...opaco, antialias: opSer !== undefined ? !!opSer : !coarse && opBase !== 'desempenho' && !(modo === 'desempenho' || (modo === 'auto' && ls('elyAutoNivel') === 'desempenho')), powerPreference: 'high-performance' });
   // capacidade: PC forte (8+ núcleos, WebGL2, placa que não é de software/integrada básica) aguenta o ULTRA
   const gpu = (() => { try { const gl = ren.getContext(), ext = gl.getExtension('WEBGL_debug_renderer_info'); return ext ? String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL)) : ''; } catch (_) { return ''; } })();
   const fraco = /swiftshader|llvmpipe|software|microsoft basic/i.test(gpu) || (navigator.hardwareConcurrency || 4) <= 2 || (navigator.deviceMemory || 4) <= 2; // sem placa de vídeo de verdade ou muito fraco
   const capaz = fraco ? 'desempenho' : !coarse && ren.capabilities.isWebGL2 && (navigator.hardwareConcurrency || 4) >= 8 && !/swiftshader|llvmpipe|software|microsoft basic|intel\(r\) (hd|uhd) graphics/i.test(gpu) ? 'ultra' : 'medio';
   const aprendido = ls('elyAutoNivel');
-  const nivel0 = modo !== 'auto' ? modo : (NIVEIS.includes(aprendido) && NIVEIS.indexOf(aprendido) <= NIVEIS.indexOf(capaz) ? aprendido : capaz);
+  const nivel0 = opBase || (modo !== 'auto' ? modo : (NIVEIS.includes(aprendido) && NIVEIS.indexOf(aprendido) <= NIVEIS.indexOf(capaz) ? aprendido : capaz));
   // ARRANQUE: a marca só é apagada depois de 3 s desenhando (vigia.js). Se ela ficou de duas aberturas seguidas, o jogo
   // travou antes de abrir: começa num nível mais leve em vez de travar de novo.
-  let avisoBoot = '', falhas = 0; { const a = String(ls('elyBoot') || '').split(':'); if (a[0] === nivel0) falhas = (+a[1] || 0) + 1; }
+  let avisoBoot = travouNovo ? 'o gráfico novo travou: voltou o anterior' : '', falhas = 0, rebaixou = false; { const a = String(ls('elyBoot') || '').split(':'); if (a[0] === nivel0) falhas = (+a[1] || 0) + 1; }
   const nivel = falhas >= 2 && !qp ? NIVEIS[Math.max(0, NIVEIS.indexOf(nivel0) - 1)] : nivel0;
-  try { if (nivel !== nivel0) { avisoBoot = 'o jogo travou ao abrir: gráfico reduzido'; localStorage.setItem(modo === 'auto' ? 'elyAutoNivel' : 'elyGrafico', nivel); falhas = 0; } if (!document.hidden) localStorage.setItem('elyBoot', nivel + ':' + falhas); } catch (_) {}
-  const ultra = nivel === 'ultra', cru = nivel === 'desempenho', lite = coarse || cru; // cru: DESEMPENHO — sombreamento simples, sem detalhe fino // lite: menos detalhe (planetas, partículas, paisagem)
+  const caiu = falhas >= 2 && !qp && modo === 'opcional'; // o conjunto do jogador travou duas vezes ao abrir: volta a um nível pronto (o que ele montou continua guardado)
+  try { if (nivel !== nivel0 || caiu) { rebaixou = true; avisoBoot = 'o jogo travou ao abrir: gráfico reduzido'; localStorage.setItem(modo === 'auto' ? 'elyAutoNivel' : 'elyGrafico', nivel); falhas = 0; } if (!document.hidden) localStorage.setItem('elyBoot', nivel + ':' + falhas); } catch (_) {}
+  if (caiu) modo = nivel; const op = Grafico.iniciar(nivel, modo === 'opcional', ren.capabilities.isWebGL2);
+  const ultra = nivel === 'ultra', cru = op.visual === 'cartoon', lite = coarse || cru && !ultra; // cru: DESEMPENHO — sombreamento simples, sem detalhe fino // lite: menos detalhe (planetas, partículas, paisagem)
   const dpr = window.devicePixelRatio || 1;
   const prMax = ultra ? Math.min(2, Math.max(dpr, 1.5)) : cru ? Math.min(dpr, .85) : Math.min(dpr, 1.5); // desempenho: abaixo de 1× (imagem um pouco mais macia, bem mais leve) // ultra: até 2× (supersampling numa tela comum)
   // resolução escolhida pelo jogador, em fração da resolução real da tela (null = dinâmica); ver o menu de pausa
   // padrão: resolução fixa (PC em 100%; celular no máximo do nível, porque 100% de uma tela 2,6× são até 9 vezes mais pontos). A dinâmica só para quem ligar.
-  const resLida = parseFloat(ls('elyRes')), resFixa = resLida >= .2 && resLida <= 2 ? resLida : ls('elyRes') === 'dinamica' ? null : coarse ? Math.min(1, Math.max(.2, prMax / dpr)) : 1;
+  const resLida = parseFloat(ls('elyRes')), resFixa = resLida >= .2 && resLida <= 2 ? resLida : ls('elyRes') === 'dinamica' && modo !== 'opcional' ? null : coarse ? Math.min(1, Math.max(.2, prMax / dpr)) : 1;
   ren.setPixelRatio(resFixa ? resFixa * dpr : Math.min(prMax, coarse ? 1 : 1.5)); // celular começa leve; a resolução adaptativa sobe se sobrar
-  const aniso = ultra ? ren.capabilities.getMaxAnisotropy() : 4; // filtro de textura (nitidez vista de lado)
+  const aniso = Math.min(op.filtro, ren.capabilities.getMaxAnisotropy()); // filtro de textura (nitidez vista de lado)
   const viewport = () => ({ w: Math.round(window.visualViewport?.width || innerWidth), h: Math.round(window.visualViewport?.height || innerHeight) });
   const vp = viewport();
   ren.setSize(vp.w, vp.h);
@@ -66,5 +70,5 @@ const Cena = (() => {
   scene.add(solReal, solReal.target, amb);
   // celular usa manche; teclado, mouse e controle usam botão: o mesmo aviso, com a palavra certa
   const cmd = t => coarse && !(typeof Controle !== 'undefined' && Controle.meio !== 'toque') ? t.replace('segure o foguete até', 'deixe o manche em cima até').replace('segure o foguete', 'suba o manche').replace('Segure o foguete', 'Suba o manche').replace('solte o foguete', 'baixe o manche') : t;
-  return { cmd, resFixa, get prFixa() { return this.resFixa ? this.resFixa * (window.devicePixelRatio || 1) : 0; }, avisoBoot, gpu, ren, scene, cam, solReal, amb, coarse, prMax, ajustar, ultra, aniso, lite, cru, modo: avisoBoot && modo !== 'auto' ? nivel : modo, nivel, capaz, NIVEIS };
+  return { cmd, resFixa, get prFixa() { return this.resFixa ? this.resFixa * (window.devicePixelRatio || 1) : 0; }, avisoBoot, gpu, ren, scene, cam, solReal, amb, coarse, prMax, ajustar, ultra, aniso, lite, cru, modo: rebaixou && modo !== 'auto' ? nivel : modo, op, nivel, capaz, NIVEIS };
 })();

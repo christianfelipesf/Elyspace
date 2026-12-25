@@ -7,7 +7,7 @@
    ============================================================ */
 const Pbr = (() => {
   const u = { uPa: { value: null }, uPn: { value: null }, uPbr: { value: 0 } };
-  if (!Cena.ultra || !Cena.ren.capabilities.isWebGL2) return { u, GLSL: '', passo() {}, falta: () => false, salvas: () => false, info: () => 'desligado', C: {} };
+  if (!Cena.op.texturas || !Cena.ren.capabilities.isWebGL2) return { u, GLSL: '', passo() {}, falta: () => false, salvas: () => false, info: () => 'desligado', C: {} };
   const C = { GRAMA: 0, SECO: 1, ROCHA: 2, CASCALHO: 3, AREIA: 4, ONDAS: 5, NEVE: 6, ROCHA2: 7, MARTE: 8, QUEIMADO: 9, ASFALTO: 10, CALCADA: 11, CONCRETO: 12, CASCA: 13, BARRO: 14, SOLO: 15 }, NC = 16;
   // p: ponto (u) · w: peso de cada plano (triplanar) · dx,dy: derivadas de p. Acumula em gA (cor), gN (inclinação), gH (altura), gW (peso)
   const GLSL = `
@@ -34,7 +34,7 @@ float brilhoPbr(vec3 N,vec3 V,vec3 L,float r){vec3 H=normalize(L+V);float a=r*r,
   const pct = () => Math.round(veio / NC * 100), falha = e => { erro = String(e); console.warn('texturas:', erro); aviso('Texturas não baixaram · tentar de novo', true); };
   function abrir() { comecou = true; t0 = performance.now(); try {
     if (typeof OffscreenCanvas === 'undefined') throw Error('sem OffscreenCanvas');
-    const w = new Worker('js/pbr-worker.js?v=296'); w.onmessage = ({ data: d }) => { if (d.salvas) salvas = true; else if (d.erro) { w.terminate(); falha(d.erro); } else if (d.fim) { w.terminate(); if (chip) { aviso('Texturas prontas'); setTimeout(() => { if (chip) chip.remove(); chip = null; }, 1800); } } else { chegou.push(d); veio++; if (!salvas && (chip || performance.now() - t0 > 800)) aviso('Baixando texturas · ' + pct() + '%'); } }; w.onerror = e => falha('worker ' + (e.message || ''));
+    const w = new Worker('js/pbr-worker.js?v=297'); w.onmessage = ({ data: d }) => { if (d.salvas) salvas = true; else if (d.erro) { w.terminate(); falha(d.erro); } else if (d.fim) { w.terminate(); if (chip) { aviso('Texturas prontas'); setTimeout(() => { if (chip) chip.remove(); chip = null; }, 1800); } } else { chegou.push(d); veio++; if (!salvas && (chip || performance.now() - t0 > 800)) aviso('Baixando texturas · ' + pct() + '%'); } }; w.onerror = e => falha('worker ' + (e.message || ''));
     w.postMessage({ n: NC, de: veio, lado: L, base: new URL('img/pbr/', location.href).href });
   } catch (e) { erro = String(e); } } // navegador sem suporte: fica o visual simples, sem aviso
   // uma camada por quadro para a placa; no fim, os níveis menores (mipmaps) e a entrada suave

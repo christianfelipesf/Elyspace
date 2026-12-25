@@ -132,7 +132,7 @@ float a=smoothstep(.12,.62,n)*smoothstep(.0,.6,vF)*(1.-smoothstep(mix(.35,.86,uE
       const h = altura(u.dir); U.uB.value.copy(u.dir).multiplyScalar(h); U.uU.value.copy(u.dir); U.uE.value.copy(dir).addScaledVector(u.dir, -dir.dot(u.dir)).normalize(); U.uN.value.crossVectors(U.uE.value, u.dir); U.uAlt.value = u.r * 12 * (.4 + .6 * e); U.uRa.value = u.r * (.5 + .5 * e); U.uA.value = .9 * e; U.uCor.value.copy(u.cor); u.m.visible = true; u.m.position.copy(cen).add(U.uB.value);
       u.ac += dt * (lite ? 1.2 : 3); if (u.ac > 1) { u.ac--; const an = Math.random() * 6.283; p1.copy(U.uB.value).addScaledVector(U.uE.value, Math.cos(an) * u.r * 1.4).addScaledVector(U.uN.value, Math.sin(an) * u.r * 1.4); assentar(p1); nuvem(p1, c2.copy(dir).multiplyScalar(vel * .42), 3 + u.r, 4, .42 * e, 2 + Math.random(), { c: [u.cor.r, u.cor.g, u.cor.b] }); }
     }
-    lencol.visible = poeira.visible = true; lencol.position.copy(cen).add(AV.A); poeira.position.copy(lencol.position); res.som = Math.max(res.tor, clamp(raj * .8 + k * .25, 0, 1) * perto); res.raj = raj;
+    lencol.visible = poeira.visible = !!Cena.op.vento; gP.instanceCount = Math.ceil(NP * Cena.op.vento); lencol.position.copy(cen).add(AV.A); poeira.position.copy(lencol.position); res.som = Math.max(res.tor, clamp(raj * .8 + k * .25, 0, 1) * perto); res.raj = raj;
     // quanto pó bate no casco agora (0..1 no vento comum, mais na rajada, no redemoinho e no tornado)
     { let fu = 0; for (const u of funis) if (u.vida > 0) { const d = a.copy(u.m.material.uniforms.uB.value).add(cen).distanceTo(s.pos); fu = Math.max(fu, suave(u.r * 7, u.r * 2, d)); } const h = s.pos.distanceTo(cen) - altura(d3.copy(s.pos).sub(cen).normalize()); res.po = po * k * suave(130, 15, h) * (.35 + 2.2 * raj) + fu * 5; }
   }
