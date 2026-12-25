@@ -8,7 +8,7 @@ const Espaco = (() => {
   const DIA = new THREE.Color(0x9ad0f0), NOITE = new THREE.Color(0x0a1330),
     CREP = new THREE.Color(0xff8a50), TEMPESTADE = new THREE.Color(0x4a5260),
     VAZIO = new THREE.Color(0x02030a), ceu = new THREE.Color();
-  let hora = .3, climaT = 0, climaA = 0, proxClima = 80 + Math.random() * 80, clarão = 0, proxRaio = 4;
+  let hora = .3, nubA = 0, climaA = 0, clarão = 0, proxRaio = 4;
 
   function discoSol(stops) {
     const cv = document.createElement('canvas'); cv.width = cv.height = 128;
@@ -87,7 +87,7 @@ gl_FragColor=vec4(c,al*(1.-smoothstep(-.03,-.3,x)));}` }));
   scene.add(domo, solGlow, solMesh, estrelas, terra, brilho, nuvens);
 
   const solCor0 = solGlow.material.color.clone(), solVerde = new THREE.Color(.25, 1, .45);
-  const olhaV = new THREE.Vector3(), vT = new THREE.Vector3(), chuvaEm = new THREE.Vector3(0, 1, 0); let climaF = null, friaF = null; const forcarClima = (v, neva = null) => { climaF = v; friaF = neva; if (v === null) climaT = 0; };
+  const olhaV = new THREE.Vector3(), vT = new THREE.Vector3(); let climaF = null, friaF = null; const forcarClima = (v, neva = null) => { climaF = v; friaF = neva; };
   const sdT2 = new THREE.Vector3(), cExp = new THREE.Color(1, .82, .6), sdT = new THREE.Vector3(), sdcT = new THREE.Vector3();
   // luz do Sol depois das armas: k = quanto ainda chega à câmera, vis/esc = o Sol ainda existe e o tamanho dele, cla = clarão de explosão no céu, terra = false quando ela já não existe
   const luz = { k: 1, vis: true, esc: 1, cla: 0, terra: true };
@@ -96,11 +96,10 @@ gl_FragColor=vec4(c,al*(1.-smoothstep(-.03,-.3,x)));}` }));
     // altitude e todos os planetas escorregavam juntos no HUD, mesmo estando a milhões de km)
     const fDia = luz.terra ? 1 - Utils.suave(Config.terraR + 500, Config.terraR + 1300, cam.position.distanceTo(CEN)) : 0; // sem a Terra não há dia: o céu fica parado
     hora += dt * 6.283 / 1500 * fDia; qDia.setFromAxisAngle(EIXO, hora);
-    if (climaF !== null) { climaT = climaA = climaF; proxClima = 30; } // clima forçado pelo teste do aparelho
-    proxClima -= dt;
-    // a chuva é uma tempestade num LUGAR (raio ~1000 u), de vez em quando: dá para voar para fora dela; no deserto não chove
-    vT.copy(cam.position).sub(CEN); if (proxClima <= 0) { if (climaT > 0 || fDia < .5) { climaT = 0; proxClima = 120 + Math.random() * 130; } else { chuvaEm.copy(vT).normalize(); const seco = Planetas.campoTerra(chuvaEm.x, chuvaEm.y, chuvaEm.z).u > .58; climaT = seco ? 0 : .4 + Math.random() * .6; proxClima = seco ? 40 : 30 + Math.random() * 25; } }
-    const alvoT = climaF !== null ? climaF : climaT > 0 ? climaT * (1 - Utils.suave(700, 1200, vT.normalize().distanceTo(chuvaEm) * Config.terraR)) : 0;
+    if (climaF !== null) climaA = climaF; // clima forçado pelo teste do aparelho
+    // o tempo é de cada LUGAR (meteo.js): dá para entrar na chuva e sair dela
+    vT.copy(cam.position).sub(CEN); const mt = luz.terra && fDia > .01 ? Meteo.passo(dt, vT) : null;
+    const alvoT = climaF !== null ? climaF : mt ? Math.max(mt.chu, .9 * Furacao.estado.k) * (1 - Furacao.estado.olho) : 0; nubA += ((climaF !== null ? climaF : mt ? mt.nub * .5 * (1 - Furacao.estado.olho) : 0) - nubA) * Math.min(1, .4 * dt);
     climaA += (alvoT - climaA) * Math.min(1, .4 * dt);
     const sa = Math.sin(hora), cp = cam.position, sd = sdT.copy(S0).applyQuaternion(qDia);
     solPrev.copy(solPos); solPos.copy(CEN).addScaledVector(sd, DSOL); if (dt > 0) solV.copy(solPos).sub(solPrev).multiplyScalar(1 / dt); solMesh.position.copy(solPos); if (solCoroa) { solCoroa.position.copy(solPos); if (!Cena.ultra) solCoroa.visible = cam.position.distanceTo(solPos) < RSOL * 45; } // fora do ultra: de longe o Sol é um pontinho, a coroa nem é desenhada
@@ -111,7 +110,7 @@ gl_FragColor=vec4(c,al*(1.-smoothstep(-.03,-.3,x)));}` }));
     const udn = corpo ? corpo.up.dot(sdL) : 0, dia = corpo ? Utils.clamp(udn * 2.5 + .3, 0, 1) * atm * luz.k : 0;
     ceu.copy(NOITE).lerp(corpo ? corpo.cor : DIA, dia)
       .lerp(CREP, Math.max(0, 1 - Math.abs(udn) / .25) * .5 * atm * luz.k)
-      .lerp(TEMPESTADE, climaA * .75 * atm * noTerra)
+      .lerp(TEMPESTADE, Math.max(climaA * .75, nubA * .5) * atm * noTerra)
       .lerp(VAZIO, espacial);
     clarão = Raios.atualizar(dt, atm > .5 && noTerra ? climaA : 0, cp, olhaV.set(0, 0, -1).applyQuaternion(cam.quaternion), AudioFX.trovão);
     ceu.multiplyScalar(1 + clarão * 1.2); if (luz.cla > .01 && atm > .02) ceu.lerp(cExp, Math.min(.75, luz.cla * .5) * atm);
@@ -120,7 +119,7 @@ gl_FragColor=vec4(c,al*(1.-smoothstep(-.03,-.3,x)));}` }));
       const tdia = noTerra ? TOPD : cTop.copy(corpo.cor).multiplyScalar(.75), hdia = noTerra ? HORD : corpo.hor ? cHor.setRGB(...corpo.hor) : cHor.copy(corpo.cor).lerp(HORD, .4);
       domo.material.uniforms.uTop.value.copy(TOPN).lerp(tdia, dia); domo.material.uniforms.uHor.value.copy(HORN).lerp(hdia, dia);
       domo.material.uniforms.uTop.value.lerp(ZEN_ALTO, Utils.clamp((1 - atm) * 1.4, 0, 1) * .85); // subindo: o zênite vira azul-escuro antes do preto (o horizonte ainda brilha)
-      if (noTerra) { domo.material.uniforms.uTop.value.lerp(cGr, climaA * .6 * dia); domo.material.uniforms.uHor.value.lerp(cGr, climaA * .6 * dia); const nt = climaA * .7 * (1 - dia); domo.material.uniforms.uTop.value.lerp(cNt, nt); domo.material.uniforms.uHor.value.lerp(cNh, nt); domo.material.uniforms.uRc.value.copy(Temporal.u.uRc.value); }
+      if (noTerra) { domo.material.uniforms.uTop.value.lerp(cGr, Math.max(climaA, nubA * .8) * .6 * dia); domo.material.uniforms.uHor.value.lerp(cGr, Math.max(climaA, nubA * .8) * .6 * dia); const nt = climaA * .7 * (1 - dia); domo.material.uniforms.uTop.value.lerp(cNt, nt); domo.material.uniforms.uHor.value.lerp(cNh, nt); domo.material.uniforms.uRc.value.copy(Temporal.u.uRc.value); }
       domo.material.uniforms.uUp.value.copy(corpo.up); domo.material.uniforms.uSun.value.copy(sdL);
       Nuances.ceu(domo.material.uniforms, corpo, sdL, climaA * noTerra, scene.background);
       const dipF = 1 - Utils.suave(.1, .3, corpo.dip || 0); // acima da atmosfera real (~300 km) o domo some: do espaço só se vê o planeta e o fino halo dele
@@ -148,6 +147,6 @@ gl_FragColor=vec4(c,al*(1.-smoothstep(-.03,-.3,x)));}` }));
     return { espacial, dia, clarão };
   }
   const ceuNaCamara = p => estrelas.position.copy(p);
-  return { luz, brilhoTerra: brilho, nuvensTerra: nuvens, terra, forcarClima, ceuNaCamara, atualizar, nuvensQ, solPos, solV, solMesh, RSOL, DSOL,
+  return { get chuva() { return climaA; }, get forcado() { return climaF; }, luz, brilhoTerra: brilho, nuvensTerra: nuvens, terra, forcarClima, ceuNaCamara, atualizar, nuvensQ, solPos, solV, solMesh, RSOL, DSOL,
     qDia, S0, EIXO, CEN };
 })();

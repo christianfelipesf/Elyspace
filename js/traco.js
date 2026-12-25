@@ -89,7 +89,7 @@ if(agua<.98){ // meia resolução -> cheia: 4 vizinhos, pesando só os da mesma 
  if(z<90.&&uSo<2.){vec3 m=normal(vUv,p);float q=smoothstep(.03,.2,dot(m,uSol))*dia(p)*(1.-smoothstep(45.,90.,z)); // SOMBRA DE CONTATO: raio curto em resolução cheia (rodas, pedras, pé da grama)
   if(q>0.){float cp=clamp(z*.045,.22,1.5),j=ru(gl_FragCoord.xy);vec3 o=p+m*(.008+z*.0011);for(int i=0;i<12;i++){float f=(float(i)+j)/12.;vec3 e=o+uSol*cp*f*f;vec2 u=tela(e);if(fora(u))break;float d=-e.z-zD(u);if(d>.004+z*.0009&&d<cp*.35&&!marcador(u)){S=min(S,mix(1.,.42+.58*f,q*smoothstep(.1,.4,dot(normalize(p-uCen),uSol)+1.-uAr)));break;}}}}
  float br=1.-smoothstep(.9,1.6,max(c.r,max(c.g,c.b))),k=(1.-agua)*br; // chamas e luzes não escurecem
- if(uNuv>.5){float r=altN(p),m=dot(normalize(p-uCen),uSol);if(m>.05&&r<60.){float t=(100.-r)/max(m,.25);float s=dens(p+uSol*t,false)*.8+dens(p+uSol*(t+70./max(m,.25)),false)*.6;c*=mix(vec3(1.),vec3(.34,.4,.54),smoothstep(.04,.75,s)*smoothstep(.05,.2,m)*max(k,br*.6)*exp(-z*.00022)*(1.-cob));}} // sombra das nuvens no chão
+ if(uNuv>.5){float r=altN(p),m=dot(normalize(p-uCen),uSol);if(m>.05&&r<60.){float t=(100.-r)/max(m,.25);float s=dens(p+uSol*t,false)*.8+dens(p+uSol*(t+190./max(m,.25)),false)*.6;c*=mix(vec3(1.),vec3(.34,.4,.54),smoothstep(.04,.75,s)*smoothstep(.05,.2,m)*max(k,br*.6)*exp(-z*.00022)*(1.-cob));}} // sombra das nuvens no chão
  vec3 alb=c/max(.25,max(c.r,max(c.g,c.b)));
  vec3 esc=mix(vec3(.16,.17,.2),vec3(.31,.36,.48),uAr); // com ar, a sombra ainda recebe a luz azul do céu; no vácuo é quase preta
  c*=mix(vec3(1.),esc,(1.-S)*k);c*=mix(1.,L.a,.75*k)*mix(1.,uPot,S*k);c+=L.rgb*alb*.55*k;}
@@ -122,7 +122,7 @@ float v=length((u-vUv)/uPx);a=mix(a,.45,smoothstep(6.,60.,v));vec3 h=clamp(max(h
 float wn=a/(1.+max(n.r,max(n.g,n.b))),wh=(1.-a)/(1.+max(h.r,max(h.g,h.b)));gl_FragColor=vec4((n*wn+h*wh)/(wn+wh),zg);}`), hT = [alvo(), alvo()]; let vT = 0, tVale = false;
   let mFim = null; // montado no primeiro uso: precisa do ruído das nuvens (nuvens.js vem depois)
   const qCl = new THREE.Quaternion();
-  const montar = () => { Object.assign(U, Emissao.u, { tN: Nuvens.u.tN, uCob: Nuvens.u.uCob, uVen: Nuvens.u.uVen, uGi: Nuvens.u.uGi, uCs: Nuvens.u.uCs, uPl: Nuvens.u.uPl, uHc: Nuvens.u.uHc, tNv: Nuvens.imagem, tNz: Nuvens.fundo, uNuv: { value: 0 }, uPot: { value: 1 } }); mFim = mk(mFimFS.replace('__DENS__', Nuvens.DENS).replace('__VIS__', Nuvens.VIS).replace('__EMITE__', Emissao.GLSL)); };
+  const montar = () => { Object.assign(U, Emissao.u, { tN: Nuvens.u.tN, uCob: Nuvens.u.uCob, uNub: Nuvens.u.uNub, uVen: Nuvens.u.uVen, uGi: Nuvens.u.uGi, uCs: Nuvens.u.uCs, uPl: Nuvens.u.uPl, uHc: Nuvens.u.uHc, tNv: Nuvens.imagem, tNz: Nuvens.fundo, uNuv: { value: 0 }, uPot: { value: 1 } }); mFim = mk(mFimFS.replace('__DENS__', Nuvens.DENS).replace('__VIS__', Nuvens.VIS).replace('__EMITE__', Emissao.GLSL)); };
   const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mSombra); quad.frustumCulled = false;
   const cq = new THREE.Scene(); cq.add(quad); const camQ = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), m4 = new THREE.Matrix4();
   const passo = (m, a) => { quad.material = m; ren.setRenderTarget(a); ren.render(cq, camQ); };
