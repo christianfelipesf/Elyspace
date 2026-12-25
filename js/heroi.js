@@ -319,7 +319,7 @@ roughnessFactor=mix(roughnessFactor,.96,sj);metalnessFactor*=1.-sj;
   const corL = C(0); let faseL = 0; const CI = ciano.color.clone(), BR_AR = C(0xffc890), BR_VAC = C(0xa9c2ff);
   if (Cena.ultra) g.traverse(o => o.layers.enable(4)); // faz sombra (sombra.js)
   return {
-    g,
+    g, fogo: { geo: gChama, mat: fogoMat },
     // eu: a nave leve do jogo (posição/rotação a copiar) · emp: empuxo 0..2 · t: segundos
     atualizar(eu, emp, t, q, jogo, calor, st) {
       g.visible = true; cup.visible = aro.visible = poco.visible = piloto.visible = !(st && st.dentro); const jt = Contempla.jeito;
