@@ -6,7 +6,7 @@
    O foguete vence o vento com folga. Raios caem mais (raios.js) e a nave sente como vendaval (adapta.js).
    ============================================================ */
 const Furacao = (() => {
-  const V = () => new THREE.Vector3(), { suave, clamp } = Utils, N = Cena.cru ? 84 : Cena.lite ? 110 : 190, rd = (a, b) => a + Math.random() * (b - a);
+  const V = () => new THREE.Vector3(), { suave, clamp } = Utils, N = Cena.cru ? 84 : 120, rd = (a, b) => a + Math.random() * (b - a);
   const w = NuvLeve.novo(N), n = V(), F = V(), a = V(), b = V(), e1 = V(), e2 = V(), C0 = V(), qa = new THREE.Quaternion(), qg = new THREE.Quaternion(), m4 = new THREE.Matrix4();
   const res = { k: 0, olho: 0, perto: 0, puxa: V(), nome: '' }; let P0 = null, D = null, D0 = null, giro = 0;
   // parede: anéis de nuvem que se abrem para cima, e dois braços em espiral por fora
@@ -14,7 +14,7 @@ const Furacao = (() => {
     const R = P.R, o = D.olho; F.set(...D.dir).normalize(); e1.set(0, 1, 0).cross(F).normalize(); e2.crossVectors(F, e1); const par = Math.floor(N * .68);
     for (let i = 0; i < N; i++) {
       let r, h, s, q; if (i < par) { const l = i % 4; q = i / par * 6.283 * 7 + rd(-.08, .08); h = 110 + l * o * .24 + rd(-40, 40); r = o * (1.12 + l * .2) + rd(-.05, .05) * o; s = o * (.2 + l * .035) * rd(.85, 1.2); } else { const t = (i - par) / (N - par), br = i & 1; q = br * 3.1416 - t * 4.6 + rd(-.12, .12); r = o * (1.75 + t * 3.2); h = 190 + rd(0, 160); s = o * .24 * rd(.7, 1.25); }
-      const x = r / R; a.copy(F).multiplyScalar(Math.cos(x)).addScaledVector(e1, Math.cos(q) * Math.sin(x)).addScaledVector(e2, Math.sin(q) * Math.sin(x)).multiplyScalar(R + h).addScaledVector(F, -R); w.P.array.set([a.x, a.y, a.z], i * 3); w.S.array.set([s * (Cena.cru ? 2.6 : 1.5), Math.random(), clamp(h / (o * .9), 0, 1), h], i * 4);
+      const x = r / R; a.copy(F).multiplyScalar(Math.cos(x)).addScaledVector(e1, Math.cos(q) * Math.sin(x)).addScaledVector(e2, Math.sin(q) * Math.sin(x)).multiplyScalar(R + h).addScaledVector(F, -R); w.P.array.set([a.x, a.y, a.z], i * 3); w.S.array.set([s * 2.6, Math.random(), clamp(h / (o * .9), 0, 1), h], i * 4);
     }
     w.P.needsUpdate = w.S.needsUpdate = true; w.g.instanceCount = N; D0 = D; w.u.uAnc.value.copy(F).multiplyScalar(R); /* medida do olho, não do centro do mundo: na escala real tremeria */ w.u.uRa.value = D.olho * 7; w.u.uTom.value.set(...D.tom);
   }
