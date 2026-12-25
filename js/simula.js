@@ -1,7 +1,7 @@
 'use strict';
 /* ============================================================
    MÓDULO: Simula — jogabilidade de simulador (Configurações → Controles → "Modo simulador"). Só teclado, mouse e controle.
-   Potência: Shift sobe, X desce, roda do mouse ajusta. Ela fica onde foi deixada; no fim do curso liga o turbo.
+   Potência: Shift sobe, Ctrl (ou X) desce, roda do mouse ajusta. Com ela no zero e a nave devagar, continuar no Ctrl pousa. Na dobra, qualquer redução sai dela. Ela fica onde foi deixada; no fim do curso liga o turbo.
    Nave: W/S nariz, A/D inclinam as asas (inclinada, ela curva), Q/E leme. O mouse só olha em volta (B volta para a frente).
    Pouca velocidade no ar: estol. As asas param de segurar, o nariz cai e a nave desce até ganhar velocidade de novo.
    Aqui ficam potência, estol e câmera; quem aplica é game.js. A barra só muda na página quando o número muda.
@@ -24,7 +24,7 @@ const Simula = (() => {
     },
     roda(d) { por(Utils.clamp(e.gas - Math.sign(d) * .05, 0, 1)); },
     olhar(dx, dy) { yaw -= dx; pit = Utils.clamp(pit - dy, -1.35, 1.2); ocio = 0; if (Math.abs(yaw) > Math.PI) { const v = Math.sign(yaw) * 6.2832; yaw -= v; ys -= v; } },
-    frente() { yaw = pit = 0; },
+    por, frente() { yaw = pit = 0; },
     vista(q, dt) { // câmera em volta da nave; parada há um tempo, volta sozinha para trás dela
       ocio += dt; if (ocio > 3.5) { const k = Math.exp(-1.6 * dt); yaw *= k; pit *= k; } const k = 1 - Math.exp(-18 * dt); ys += (yaw - ys) * k; ps += (pit - ps) * k;
       return q.multiply(qo.setFromEuler(eo.set(ps, ys, 0)));

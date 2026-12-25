@@ -910,7 +910,7 @@ Testar desempenho|Test performance|Probar rendimiento
 Voa sozinho por um lugar pesado durante um minuto e meio e baixa um arquivo.|Flies itself through a heavy area for a minute and a half and downloads a file.|Vuela solo por una zona pesada durante un minuto y medio y descarga un archivo.
 voo livre de teste · nada é gravado|test free flight · nothing is saved|vuelo libre de prueba · no se guarda nada
 Modo simulador|Simulator mode|Modo simulador
-Shift e X sobem e descem a potência (ou a roda do mouse), W S movem o nariz, A D inclinam, Q E leme. O mouse só olha. Devagar demais, a nave cai.|Shift and X raise and lower thrust (or the mouse wheel), W S move the nose, A D roll, Q E rudder. The mouse only looks around. Too slow and the ship falls.|Shift y X suben y bajan la potencia (o la rueda del ratón), W S mueven el morro, A D inclinan, Q E timón. El ratón solo mira. Demasiado lento y la nave cae.
+Shift e Ctrl sobem e descem a potência (ou a roda do mouse). No zero e devagar, Ctrl pousa. W S movem o nariz, A D inclinam, Q E leme. O mouse só olha. Devagar demais, a nave cai.|Shift and Ctrl raise and lower thrust (or the mouse wheel). At zero and slow, Ctrl lands. W S move the nose, A D roll, Q E rudder. The mouse only looks around. Too slow and the ship falls.|Shift y Ctrl suben y bajan la potencia (o la rueda del ratón). En cero y despacio, Ctrl aterriza. W S mueven el morro, A D inclinan, Q E timón. El ratón solo mira. Demasiado lento y la nave cae.
 ESTOL|STALL|PÉRDIDA
 TURBO|TURBO|TURBO
 estol · baixe o nariz e dê potência|stall · nose down and add thrust|pérdida · baja el morro y da potencia

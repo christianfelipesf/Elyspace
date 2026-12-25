@@ -170,7 +170,7 @@ const Jogo = (() => {
     }
     if (!e.repeat && (e.code === 'Digit1' || e.code === 'Numpad1')) { abrirRoda(); return; }
     if (!e.repeat && (e.code === 'Digit3' || e.code === 'Numpad3')) { abrirArmas(); return; }
-    if (e.code === 'ControlLeft' || e.code === 'ControlRight' || e.code === 'KeyG') { if (!e.repeat && started) { if (e.code !== 'KeyG') guardarAba(); pedirPouso(); } return; }
+    if (e.code === 'ControlLeft' || e.code === 'ControlRight' || e.code === 'KeyG') { if (e.code !== 'KeyG' && simOn()) { e.preventDefault(); if (!e.repeat) guardarAba(); keys[e.code] = 1; return; } /* simulador: Ctrl baixa a potência */ if (!e.repeat && started) { if (e.code !== 'KeyG') guardarAba(); pedirPouso(); } return; }
     if (e.ctrlKey && started) e.preventDefault(); // Ctrl+S, Ctrl+D... não podem abrir nada do navegador no meio do voo
     keys[e.code] = 1; if (e.code === 'Space') e.preventDefault();
     if (!e.repeat && e.code === 'KeyH') mudarClean();
@@ -635,7 +635,7 @@ const Jogo = (() => {
   document.body.appendChild(mira); const miraM = document.createElement('div'); miraM.id = 'marcaMissao'; miraM.className = 'rmk alvo missao'; miraM.style.display = 'none'; const mmI = miraM.appendChild(document.createElement('i')), mmB = miraM.appendChild(document.createElement('b')), mmS = miraM.appendChild(document.createElement('span')); document.body.appendChild(miraM); // destino da campanha: a mesma marca do espaço, também dentro do ar
   const arEl = $('ar'), elZone = $('zone'), elFlash = HudGL.camada('flash', $('flash')), elFogo = HudGL.camada('fogo', $('fogo')); if (!HudGL.on) { Utils.soVisivel(elFlash); Utils.soVisivel(elFogo); } else arEl.remove(); // celular: seta e efeitos de tela são desenhados no 3D
   let hudN = 0, alT = 0, miraV = false, miraX = -1, miraY = -1; // celular: os números do HUD mudam ~4 vezes por segundo (cada troca de texto refaz a página por cima do jogo)
-  let altC = 0, simRl = 0; const alS = {};
+  let altC = 0, simRl = 0, hiperA = false, pousoT = 0, naRota = true, foraT = 0; const alS = {};
   function atualizarCamera(dt) {
     Terreno.eu.position.copy(pos);
     qB.setFromAxisAngle(Za, bank); Terreno.eu.quaternion.copy(q).multiply(qB);
@@ -1303,7 +1303,8 @@ const Jogo = (() => {
       }
     }
     const kL = keys.KeyA || keys.ArrowLeft, kR = keys.KeyD || keys.ArrowRight, kU = keys.KeyW || keys.ArrowUp, kD = keys.KeyS || keys.ArrowDown;
-    const pX = Controle.x, pY = Controle.y, sim = simOn(); simRl = 0; Simula.painel(sim); if (sim) { if (olharLivre || curvaOn) { olharLivre = curvaOn = false; } if (dt > 0) Simula.comandos(dt, !freio && !Missoes.fx.presa && (keys.ShiftLeft || keys.ShiftRight || Controle.turbo), keys.KeyX || Controle.freio, Pouso.noChao); }
+    const pX = Controle.x, pY = Controle.y, sim = simOn(); simRl = 0; Simula.painel(sim); if (sim) { if (olharLivre || curvaOn) { olharLivre = curvaOn = false; } const desce = keys.ControlLeft || keys.ControlRight || keys.KeyX || Controle.freio; if (tAba && (keys.ControlLeft || keys.ControlRight)) guardarAba(); if (hiperA && !hiper) Simula.por(Math.min(Simula.e.gas, .6)); hiperA = hiper; /* saiu da dobra por qualquer motivo: a potência no máximo a religaria */ if (hiperA && !hiper) Simula.por(Math.min(Simula.e.gas, .6)); hiperA = hiper; /* saiu da dobra por qualquer motivo: a potência no máximo a religaria */ if (hiper && desce) Simula.por(.6); else if (dt > 0) Simula.comandos(dt, !freio && !Missoes.fx.presa && (keys.ShiftLeft || keys.ShiftRight || Controle.turbo), desce, Pouso.noChao);
+      pousoT -= dt; if (desce && !keys.KeyX && !hiper && !Pouso.noChao && Simula.e.gas <= 0 && speed < 58 && pousoT <= 0) { pousoT = 1.5; pedirPouso(); } } // motor no zero e nave devagar: segurar Ctrl pousa
     if (pX || pY) desligarPiloto();
     if (olharLivre || curvaOn) { const vx = pX || Controle.rx, vy = pY || Controle.ry; if (vx || vy) girarVista(-vx * 2 * dt, -vy * 1.5 * dt); }
     else {
@@ -1324,6 +1325,13 @@ const Jogo = (() => {
       if (kU) pitch(-1.2 * inv() * kf * dt);
       if (kD) pitch(1.2 * inv() * kf * dt); }
     }
+    if (dt > 0 && !autoPilot && !olharLivre && !curvaOn && !Pouso.noChao && !cena && !Fundo.em && !freio) { // ESTRADA DE ANÉIS: a caminho do próximo mundo o nariz é puxado para o anel seguinte. Quem insiste em virar sai dela
+      const tp = Missoes.trilho.ponto, r = !tp && Missoes.on && Missoes.st.f === 'viajar' ? Aneis.lista[0] : null; // no ar, a subida segue a fila do planeta
+      if (tp || r) { const d = tmp.copy(tp || r.p).sub(pos).length(); if (d < Math.max(tp ? 120 : 40, speed * .5)) tmp.copy(tp ? Missoes.trilho.eixo : r.d); else tmp.multiplyScalar(1 / d);
+      const an = Math.acos(Utils.clamp(nose.dot(tmp), -1, 1)); const mao = Math.min(1, (Math.abs(yawAcc) + Math.abs(pitchAcc)) / dt / 1.6);
+      // na dobra o caminho faz viradas grandes: a nave acompanha todas. Só larga a rota quem vira para longe dela por mais de um segundo; volta a valer ao apontar para um anel
+      if (an < .5 || !hiper && !tp) { naRota = true; foraT = 0; } else if (mao > .35 && an > .75) { if ((foraT += dt) > 1.1) naRota = false; } else foraT = Math.max(0, foraT - dt * .4); const larga = hiper && tp && naRota;
+      if (an > .002 && (an < .75 || larga)) { const gi = Math.min(an, Math.min(1.5, .12 + an * 1.7) * (1 - .55 * mao) * (larga ? 1 : 1 - Utils.suave(.5, .75, an)) * dt); tmp3.crossVectors(nose, tmp); if (tmp3.lengthSq() < 1e-6) tmp3.set(0, 1, 0).applyQuaternion(q); tmp3.normalize(); qd.setFromAxisAngle(tmp3, gi); q.premultiply(qd).normalize(); nose.set(0, 0, -1).applyQuaternion(q); } } }
     mchQuadro(); const boostManual = sim ? !!(keys.Space || Simula.turbo || Pouso.noChao && Simula.e.gas > .2) && !freio : !!(keys.Space || keys.ShiftLeft || keys.ShiftRight || mouseR || tb || (Controle.turbo && !freio)), turbo = Boosts.tem('turbo') && !pairar(); // manche em parada: nem o prêmio de turbo empurra a nave
     let boost = (boostManual || turbo) && !Missoes.fx.semTurbo;
     if (Pouso.noChao) autoBrakeT = 0;
@@ -1494,9 +1502,9 @@ const Jogo = (() => {
       } else speed = Math.min(speed * Math.exp(-5 * dt), vLim);
       pos.addScaledVector(nose, speed * dt).addScaledVector(P.v, dt * (1 - Utils.suave(Math.max(P.R, 6000), Math.max(P.R * 2.5, 14000), alt))); /* junto de um mundo a bolha anda com ele: os de órbita rápida atropelavam a nave na saída */ Maravilhas.ancorar(pos);
       const pocoP = Missoes.beira(pos) || (escudo ? null : Profundo.poco(pos)); // buraco negro / pulsar: a bolha não resiste ao poço
-      const piso = escudo ? 500 : Math.max(500, Math.min(RJ(P.R) * .067, 1500), P === terra ? P.H * 4.5 : 0); if (alt < piso || keys.KeyX || Controle.freio || (!boost && speed < 400) || pocoP || mvR.rompe) { // chegou perto de um mundo (ou X): sai da hipervelocidade
+      const piso = escudo ? 500 : Math.max(500, Math.min(RJ(P.R) * .067, 1500), P === terra ? P.H * 4.5 : 0); if (alt < piso || cfg.sim && simOn() && !boost || keys.KeyX || Controle.freio || (!boost && speed < 400) || pocoP || mvR.rompe) { // chegou perto de um mundo (ou X): sai da hipervelocidade
         if (pocoP) Boosts.mostrar((pocoP.campo || 'poço gravitacional de ' + pocoP.nome) + ' · bolha desfeita'); else if (alt < piso && P.nome) Boosts.mostrar('poço gravitacional de ' + P.nome + ' · bolha desfeita');
-        hiper = false; if (P === terra && alt < piso && boost) { sc = 1; scT = 9; scDito = true; speed = Math.min(speed, 800); } else speed = Math.min(speed, 220); /* na Terra a volta continua em supercruzeiro, freando com o ar */ AudioFX.warpOut(); elFlash.style.opacity = boost ? .6 : .35; Bolha.estourar(nose, pos); // ao estourar, a bolha solta à frente a luz que acumulou
+        hiper = false; if (cfg.sim) Simula.por(Math.min(Simula.e.gas, .6)); /* a potência no máximo religava a dobra em seguida */ if (P === terra && alt < piso && boost) { sc = 1; scT = 9; scDito = true; speed = Math.min(speed, 800); } else speed = Math.min(speed, 220); /* na Terra a volta continua em supercruzeiro, freando com o ar */ AudioFX.warpOut(); elFlash.style.opacity = boost ? .6 : .35; Bolha.estourar(nose, pos); // ao estourar, a bolha solta à frente a luz que acumulou
         if (P !== terra && alt < P.R * 2 && !Fenomenos.estado.uni && !visitados.has(P.nome) && P.nome) { visitados.add(P.nome); bonus(P.nome + ' · +' + (P.sol ? 10 : 5), P.sol ? 10 : 5); timer = Math.min(40, timer + 8); }
         vel.copy(nose).multiplyScalar(speed); Aneis.reiniciar(pos, vel); Pprev = null;
         autoCancelWarp = false;
@@ -1511,7 +1519,7 @@ const Jogo = (() => {
       // física arcade leve: subir cansa, mergulhar acelera; o ar puxa para o cruzeiro; o propulsor é forte
       const d = pd, grav = Fundo.em ? 0 : (6 + P.g * .6) * (P.R / d) * (P.R / d) * (1 - Utils.suave(RJ(P.R) * .67, RJ(P.R) * 1.67, alt));
       speed += -radial.dot(nose) * grav * Fenomenos.fx.grav * Adapta.ganho('peso', -.35) * (Boosts.tem('leve') ? .5 : 1) * dt;
-      if (sim && !Fundo.em && !Orbita.on) { if (!boost) speed = Simula.motor(speed, dt, rho, livre, keys.KeyX || Controle.freio); }
+      if (sim && !Fundo.em && !Orbita.on) { if (!boost) speed = Simula.motor(speed, dt, rho, livre, Simula.e.gas <= 0 && (keys.ControlLeft || keys.ControlRight || keys.KeyX || Controle.freio)); }
       else speed += (Missoes.fx.base - speed) * (.12 + 1.1 * Math.min(1, rho)) * Fenomenos.fx.arrasto * (boost ? .25 * (1 - .85 * sc) : 1) * dt;
       if (boost) speed += Missoes.fx.motor * (45 + 60 * (1 - Math.min(1, rho))) * (Boosts.tem('nitro') ? 1.5 : 1) * dt;
       else if (!sim && livre && speed > 60) speed += (60 - speed) * Math.min(1, 1.6 * dt); // no espaço, sem o propulsor a nave volta logo à velocidade normal

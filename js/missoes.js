@@ -129,7 +129,7 @@ const Missoes = (() => {
   const trilho = (() => {
     const K = Cena.coarse ? 6 : 8, geo = new THREE.TorusGeometry(1, .05, 8, 44), mt = [[.95, 0xffd740], [.5, 0x44ddff]].map(([o, c]) => new THREE.MeshBasicMaterial({ color: Cena.ultra ? new THREE.Color(c).multiplyScalar(1.3) : c, transparent: true, opacity: o, fog: false, depthWrite: false }));
     const ms = Array.from({ length: K }, () => { const m = new THREE.Mesh(geo, mt[1]); m.visible = false; m.frustumCulled = false; if (Cena.ultra) m.layers.set(1); scene.add(m); return m; });
-    const A = V(), D = V(), T = V(), c = V(), z = new THREE.Vector3(0, 0, 1), Q = new THREE.Quaternion(), api = { quadro, sumir, ponto: null, get faltam() { return ds.length - i; } }, pt = V(), pAnt = V(), q0p = V(), d0p = V(), sh = V(), h3r = V(); let qA = null, ds = [], vAnt = 0, i = 0, tras = 0, alvo = null, fim = 0, espera = 0, somT = 0, curva = false, on = false;
+    const A = V(), D = V(), T = V(), c = V(), z = new THREE.Vector3(0, 0, 1), Q = new THREE.Quaternion(), api = { quadro, sumir, ponto: null, eixo: D, get faltam() { return ds.length - i; } }, pt = V(), pAnt = V(), q0p = V(), d0p = V(), sh = V(), h3r = V(); let qA = null, ds = [], vAnt = 0, i = 0, tras = 0, alvo = null, fim = 0, espera = 0, somT = 0, curva = false, on = false;
     const parada = d => d.nome === 'Abismo' ? abismo().Rh * 2 : d.pl ? d.pl.R + zonaDe(d.pl) * 1.08 : /* antes da zona: dentro dela estes anéis somem, e o último sumia na cara */ d.chegada;
     const s0h = u => { T.copy(S.nose).addScaledVector(u, -S.nose.dot(u)); if (T.lengthSq() < 1e-4) T.set(u.y, -u.x, .1); return T; };
     const raioDe = a => Math.max(46, .075 * Math.min(a, curva ? a : L - a + 900)); let L = 0;
@@ -157,7 +157,7 @@ const Missoes = (() => {
       let h = 0, lat = 0; const mede = () => { c.copy(s.pos).sub(A).sub(anda(i < ds.length ? ds[i] : L)); h = c.dot(D); lat = Math.sqrt(Math.max(0, c.lengthSq() - h * h)); }; mede();
       // um anel à frente nunca é remarcado: só sai quando a nave passa por ele ou o deixa para trás. O caminho é refeito se ela der as costas por 2 s
       const rumoA = () => { lugar(i, T).sub(s.pos); return T.dot(s.nose) / (T.length() || 1); };
-      while (i < ds.length && h >= ds[i]) { const dentro = lat < raioDe(ds[i]) * 1.1; if (!dentro && rumoA() > 0) break; if (dentro && somT <= 0) { somT = .12; ac.coletar(lugar(i, T), s.hiper); } i++; mede(); espera = Math.min(espera, 0); }
+      while (i < ds.length && h >= ds[i]) { const dentro = lat < raioDe(ds[i]) * 1.3; if (!dentro && rumoA() > 0) break; if (dentro && somT <= 0) { somT = .12; ac.coletar(lugar(i, T), s.hiper); } i++; mede(); espera = Math.min(espera, 0); }
       tras = i < ds.length && rumoA() < .1 ? tras + dt : 0;
       if (espera <= 0 && (i < ds.length ? tras > 2 : s.pos.distanceTo(d.pos) - fim > 1500)) { montar(s, d); espera = .6; tras = 0; }
       for (let k = 0; k < K; k++) { const m = ms[k], a = ds[i + k]; m.visible = a !== undefined; if (!m.visible) continue; lugar(i + k, m.position); m.quaternion.copy(Q); m.scale.setScalar(raioDe(a)); m.material = mt[k ? 1 : 0]; }

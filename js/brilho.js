@@ -108,6 +108,6 @@ if(uCam>.5){vec2 q=uv-.5,k=q*dot(q,q)*.006;c.r+=texture2D(tC,uv+k).r-texture2D(t
     get ligado() { return ligado; }, get camera() { return camera && ligado; },
     cam(v) { const a = camera; if (v === undefined) return camera; camera = v; return () => { camera = a; }; },
     // ms: tempo médio do quadro. Lento por 4 s seguidos (já na resolução mínima do ultra) → desliga o brilho de vez
-    quadro(dt, ms) { if (!ligado) return; if (Traco.quadro(dt, ms)) { pesou = 6; lentoT = 0; Boosts.mostrar('path tracing desligado: estava pesando'); } if (Debug.testando) return; if ((pesou -= dt) > 0) return; lentoT = ms > 22 ? lentoT + dt : Math.max(0, lentoT - dt * 2); if (lentoT > 4) { lentoT = 0; pesou = 6; if (!Nuvens.aliviar() && ms > (Cena.modo === 'ultra' ? 70 : 40) && !Nuvens.desligar()) desligar(); /* só um pouco lento: as nuvens ficam mais simples, mas nunca somem. Trocavam pelas do modo leve no meio da subida */ } },
+    quadro(dt, ms) { if (!ligado) return; if (Traco.quadro(dt, ms)) { pesou = 6; lentoT = 0; Boosts.mostrar('path tracing desligado: estava pesando'); } if (Debug.testando) return; Nuvens.ritmo(dt, ms); if ((pesou -= dt) > 0) return; lentoT = ms > 22 ? lentoT + dt : Math.max(0, lentoT - dt * 2); if (lentoT > 4) { lentoT = 0; pesou = 6; if (ms > (Cena.modo === 'ultra' ? 70 : 40) && !Nuvens.desligar()) desligar(); /* só um pouco lento: as nuvens ficam mais simples, mas nunca somem. Trocavam pelas do modo leve no meio da subida */ } },
   };
 })();

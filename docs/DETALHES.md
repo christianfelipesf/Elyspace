@@ -1103,3 +1103,9 @@ O campo da Terra (`terra` em `js/mundos.js`) devolve `por`, o porte do lugar, e 
 - **Anéis em música** (`AudioFX.anel`): quatro melodias no tom da trilha. Cada anel toca o próximo pedaço; com 4, 8, 16 e 28 seguidos entram grave, acorde, segunda voz e brilho. 6 s sem anel recomeça.
 - **Nuvens do Ultra não somem mais**: com o quadro acima de 22 ms por alguns segundos elas eram trocadas pelas leves, sem volta. Agora só ficam mais simples.
 - **Céu de Marte e Vênus**: o alto do céu usa a cor do próprio mundo (o azul da Terra deixava Marte roxo) e há uma faixa de ar no horizonte visto de cima. Nuvens dos outros mundos vistas de cima perdem o detalhe miúdo (`uSu`), que virava granulado. Na Terra não muda nada.
+
+## Estrada de anéis com assistente, nuvens que acompanham o aparelho e Ctrl no simulador (v289)
+
+- **Nuvens (nuvens.js, `ritmo`)**: dentro da camada (250 a 900 u) o passe custava até 15 vezes mais que rente ao chão. A luz distante usa menos amostras e o vazio é pulado mais rápido. Em queda forte (acima de 32, 40 e 50 ms por quadro) o cálculo desce de grau, até 3, e volta sozinho. As nuvens nunca são trocadas pelas do modo leve por causa disso.
+- **Estrada (game.js, "ESTRADA DE ANÉIS")**: a caminho do próximo mundo, o nariz é puxado para o anel seguinte (fila do planeta na subida, `Missoes.trilho` no espaço). Na dobra ele acompanha até as viradas grandes. Virar para longe por mais de um segundo larga a rota; apontar para um anel a retoma.
+- **Simulador**: Shift sobe e Ctrl (ou X) desce a potência; no zero e devagar, continuar no Ctrl pousa. Na dobra, qualquer redução sai dela, e a potência cai a 60% ao sair, para não religar.
