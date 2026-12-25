@@ -137,7 +137,7 @@ gl_FragColor=vec4(c,al*(1.-smoothstep(-.03,-.3,x)));}` }));
     scene.fog.color.copy(ceu); Planetas.uTem.value = noTerra * atm * Math.min(1, Math.max(climaA, nubA * .8));
     scene.fog.near = Utils.lerp(400, 2000, espacial);
     scene.fog.far = Utils.lerp(6000, 500000, espacial);
-    estrelas.material.opacity = Math.max(1 - dia, 0) * (1 - climaA * noTerra) * .9 * (.1 + .9 * espacial) * Gestos.est * Nuances.est;
+    estrelas.material.opacity = Math.max(1 - dia, 0) * (1 - climaA * noTerra) * .9 * (.1 + .9 * espacial) * Gestos.est * Nuances.est * (1 - .55 * Altura.k * (corpo && corpo.up ? Utils.clamp(sdL.dot(corpo.up) * 3 + .3, 0, 1) : 0)); /* a Terra acesa ofusca as estrelas */
     solGlow.position.copy(solPos); { const g = Math.max(RSOL * 7, dSol * (Cena.ultra ? .12 : .26) * (1 - .6 * atm) * Utils.clamp(Math.pow(DSOL / dSol, .35), .4, 1.3)); solGlow.scale.set(g, g, 1); } /* no tamanho real o disco tem 2 pontos de tela e sumia entre as estrelas: o ofuscamento mostra que é o Sol, e encolhe nos mundos distantes */ solGlow.scale.multiplyScalar(luz.esc); solGlow.visible = luz.vis; solMesh.visible = luz.vis; solMesh.scale.setScalar(luz.esc); if (solCoroa) { solCoroa.material.uniforms.uEsc.value = luz.esc * (1 - .3 * Planetas.uFo.value.z * Utils.suave(1.3, 3, dSol / RSOL)); if (Cena.ultra) solCoroa.visible = luz.vis; else if (!luz.vis) solCoroa.visible = false; } solGlow.material.opacity = luz.esc * (1 - .45 * dia) * Utils.clamp((dSol - RSOL) / (RSOL * 4), .08, 1);
     Matizes.corSol(solGlow.material.color.copy(solCor0)).lerp(solVerde, Nuances.verde * .85);
     estrelas.position.copy(cp);

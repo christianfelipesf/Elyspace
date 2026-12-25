@@ -1080,3 +1080,12 @@ O campo da Terra (`terra` em `js/mundos.js`) devolve `por`, o porte do lugar, e 
 - **Mergulho**: na escala real a água rasa ia longe demais e a nave não entrava; a fundura agora cresce logo depois da praia e o mínimo caiu de 12 para 8 u. Rios continuam sem mergulho.
 - **Raridades** (`js/colossos.js`): vulcão ativo, arco de pedra, fonte termal com gêiser, jato de gelo, árvore gigante, cristais e basalto. Cada uma só onde o lugar explica, sorteada pelo endereço, sem colisão nem texto. Nascem uma por vez, só perto da nave.
 - **Anéis da missão**: subir 1 s com o propulsor preso ligava o supercruzeiro, que desliga a geração de anéis até a nave frear perto da base. Com a fila da missão valendo (`fx.fila`) não há supercruzeiro abaixo do teto da zona.
+
+## A Terra vista de cima (`js/altura.js`)
+- **Subida**: na Terra, com o foguete preso, a dobra só começa a se formar perto de 450 km. Acima do ar a velocidade é uma fração da altura (38% por segundo), então o planeta encolhe num ritmo constante, por uns 13 s. Os 30 s dentro do ar não mudaram. Soltar o foguete e apertar de novo pula a espera.
+- **Câmera de fora**: conforme sobe, ela olha mais para baixo (até 66°) para o horizonte ficar 17° abaixo do centro, e o campo de visão abre 14°. Soltou o foguete: a vista fica. Mexeu nela: segue de onde está. A cabine não muda. Na prática é da Terra: em mundos de ar fino a dobra abre antes de a curva aparecer.
+- **Som**: o lado de fora some com a altura, o piloto respira fundo aos 40 km e toca a música `altura` (fá maior, abre a cada acorde, um único tambor).
+- **Tela**: placar, radar e botões se apagam na subida (classe `altura` no body, trocada uma vez) e voltam na dobra ou ao mexer na vista.
+- **Terra**: borda do ar mais acesa; no crepúsculo, laranja, rosa e azul; à noite, linha azul e fio esverdeado; nuvens com luar (eram buracos pretos). De dia a Terra ofusca as estrelas.
+- **Rota**: quando o destino está a pino, os anéis de viagem saem da Terra inclinados (42°), para o próximo anel e o horizonte caberem na mesma tela. Lá em cima a rota é refeita, reta.
+- **Piloto automático**: com o destino a pino, ele tomava o próprio mundo de onde saía por obstáculo e dava voltas (`rotaAuto`).

@@ -222,7 +222,8 @@ body.estudio > *:not(canvas):not(#estudio):not(#flash):not(script){opacity:0!imp
 #hud,#tempo,#rank,#feed,#radar,#quick,#radioBtns,#alerta,#ar{transition:opacity .35s}
 body.calmo #hud,body.calmo #tempo,body.calmo #rank,body.calmo #feed,body.calmo #radar,body.calmo #quick,body.calmo #radioBtns,body.calmo #alerta,body.calmo #ar{opacity:0!important;transition:opacity 1.4s}
 body.calmo #b,body.calmo #tc{opacity:.28}
-@media (pointer:coarse){#hud,#tempo,#rank,#feed,#radar,#quick,#radioBtns,#alerta,#ar,body.calmo #hud,body.calmo #tempo,body.calmo #rank,body.calmo #feed,body.calmo #radar,body.calmo #quick,body.calmo #radioBtns,body.calmo #alerta,body.calmo #ar{transition:none}}
+body.altura #hud,body.altura #tempo,body.altura #rank,body.altura #feed,body.altura #radar,body.altura #quick,body.altura #radioBtns{opacity:0!important;transition:opacity 1.4s} /* subindo da Terra: só a vista (altura.js) */
+@media (pointer:coarse){#hud,#tempo,#rank,#feed,#radar,#quick,#radioBtns,#alerta,#ar,body.calmo #hud,body.calmo #tempo,body.calmo #rank,body.calmo #feed,body.calmo #radar,body.calmo #quick,body.calmo #radioBtns,body.calmo #alerta,body.calmo #ar{transition:none}body.altura #hud,body.altura #tempo,body.altura #rank,body.altura #feed,body.altura #radar,body.altura #quick,body.altura #radioBtns{transition:none}}
 
 /* ---------- MENUS: menu principal (fotos ao fundo), pausa e telas. Só cores chapadas e degradês: nada de desfoque, que pesa no celular ---------- */
 #menu{position:fixed;inset:0;z-index:15;background:#060a1c;transition:opacity .45s}
