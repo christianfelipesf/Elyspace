@@ -83,7 +83,7 @@ if(uCam>.5){vec2 q=uv-.5,k=q*dot(q,q)*.006;c.r+=texture2D(tC,uv+k).r-texture2D(t
     }
     if (solK > .01 || !pronto) { pronto = true; /* 1º quadro: compila já, para não engasgar quando o Sol aparecer */ raios.uniforms.t.value = rtB.texture; raios.uniforms.uAsp.value = sz.x / sz.y; passo(raios, rtC); // desfoca um pouco: some o pontilhado das amostras
       borra.uniforms.t.value = rtC.texture; borra.uniforms.uD.value.set(1.5 / bw, 0); passo(borra, rtR); borra.uniforms.t.value = rtR.texture; borra.uniforms.uD.value.set(0, 1.5 / bh); passo(borra, rtC); }
-    const S = soma.uniforms, ag = performance.now(), dq = ag - tAnt; tAnt = ag; S.uCam.value = camera ? 1 : 0; S.uMv.value = 0; S.uNv.value = Nuvens.ativa ? 1 : 0; S.uSf.value = solF;
+    const S = soma.uniforms, ag = performance.now(), dq = Math.max(0, ag - tAnt); tAnt = ag; S.uCam.value = camera ? 1 : 0; S.uMv.value = 0; S.uNv.value = Nuvens.ativa ? 1 : 0; S.uSf.value = solF;
     if (camera) {
       medir.uniforms.t.value = cor; medir.uniforms.tX.value = rtX[vx].texture; medir.uniforms.uA.value = 1 - Math.exp(-Math.min(dq, 200) * .0016); const M = medir.uniforms; M.uZs.value = Traco.pode && solF > .001 ? solZ : 0; M.uAsp.value = sz.x / sz.y; M.uS.value.copy(S.uS.value); M.tD.value = rtA.depthTexture; { const e = cam.projectionMatrix.elements; M.uP.value.set(1 / e[0], 1 / e[5], cam.near, cam.far); }
       passo(medir, rtX[1 - vx]); vx = 1 - vx; S.tX.value = rtX[vx].texture;

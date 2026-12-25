@@ -42,8 +42,8 @@ const Missoes = (() => {
   const REGRA = { pane: 'motor falhando · siga até a base', rasante: 'anéis rente ao chão', cego: 'sem instrumentos · siga a luz', planar: 'motor desligado · desça para acelerar', gelo: 'cada anel derrete o gelo', precisao: 'passe perto do centro', sequencia: 'não erre a sequência', abismo: 'siga os anéis' };
   // o que muda na nave neste instante (lido pelo jogo a cada quadro)
   const fx = { semTurbo: false, leme: 1, cego: false, zona: false, relogio: 1, base: 40, vento: 0, calor: 1, motor: 1, ima: 1, giro: 0, velho: 0, auto: false };
-  const novo = () => ({ i: 0, f: 'viajar', n: 0, base: null, lida: -1, zerou: false, t: 0, vida: 3, pane: false, dano: 0, ev: 0 });
-  let cenaOk = false, st = novo(), ac = null, ligado = true, vivo = false, corpos = [], corpo = null, foraT = 0, frio = 0, tos = 0, abrirT = 0, dica = '', painelT = 0, dBase = 0, S = null;
+  const novo = () => ({ i: 0, f: 'viajar', n: 0, base: null, lida: -1, zerou: false, guia: false, t: 0, vida: 3, pane: false, dano: 0, ev: 0 });
+  let cenaOk = false, st = novo(), ac = null, ligado = true, vivo = false, corpos = [], corpo = null, foraT = 0, frio = 0, tos = 0, abrirT = 0, guiaT = 0, dica = '', painelT = 0, dBase = 0, S = null;
   const M = () => LISTA[Math.min(st.i, N - 1)], on = () => ligado && !st.zerou, abismo = () => Profundo.porNome.Abismo;
   const nomeDe = m => m === 'Trappist' ? (achar(m) || { nome: 'Trappist' }).nome : m, achar = m => corpos.find(c => m === 'Trappist' ? c.sistema === m : c.nome === m) || null;
   const zonaDe = c => c.sol ? 3000 : clamp(c.R * 1.2, 1800, 6000), raio = () => base.c ? base.c === ac.terra ? 480 : Math.min(420, base.c.R * .35) : 0;
@@ -63,7 +63,7 @@ const Missoes = (() => {
     const g = new THREE.CylinderGeometry(5, 3, 1500, 12, 1, true); g.translate(0, 750, 0); const y = g.attributes.position, k = new Float32Array(y.count * 4); for (let i = 0; i < y.count; i++) { k[i * 4] = 1; k[i * 4 + 1] = .78; k[i * 4 + 2] = .3; k[i * 4 + 3] = y.getY(i) > 700 ? 0 : 1; }
     g.setAttribute('color', new THREE.BufferAttribute(k, 4)); facho = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: .55, side: THREE.DoubleSide, depthWrite: false, fog: false, blending: THREE.AdditiveBlending })); facho.renderOrder = 6; marcas.add(facho);
     const NA = 40, ga = new THREE.BufferGeometry(); ga.setAttribute('position', new THREE.BufferAttribute(new Float32Array(NA * 3), 3)); area = new THREE.Points(ga, new THREE.PointsMaterial({ size: 9, color: 0xffc64a, transparent: true, opacity: .9, depthWrite: false, fog: false })); area.frustumCulled = false; area.renderOrder = 6; marcas.add(area);
-    if (Cena.ultra) for (const g of [grupo, marcas]) g.traverse(o => o.layers.set(1)); }
+    if (Cena.ultra) { for (const g of [grupo, marcas]) g.traverse(o => o.layers.set(1)); grupo.traverse(o => o.layers.enable(4)); for (const o of grupo.children) Planetas.molhar(o.material); } }
   const eixoY = new THREE.Vector3(0, 1, 0), agua = (c, d) => c.nome === 'Terra' ? Planetas.agua(d.x, d.y, d.z) : !!(c.mesh.userData && c.mesh.userData.rel && Planetas.aguaDe(c.mesh.userData.rel, d.x, d.y, d.z));
   const lados = d => { a.set(Math.abs(d.y) < .9 ? 0 : 1, Math.abs(d.y) < .9 ? 1 : 0, 0).cross(d).normalize(); b.crossVectors(d, a); }, volta = (d, r, w, out) => out.copy(d).addScaledVector(a, Math.cos(w) * r).addScaledVector(b, Math.sin(w) * r).normalize();
   function por(c, d) { // monta a base neste ponto do mundo
@@ -199,11 +199,13 @@ const Missoes = (() => {
     fumaca(dt, s.hiper || s.cena || s.parada ? 0 : ruim);
     // ---- perto da base a missão assume: o foguete desliga, os comandos ficam presos e a nave pousa sozinha. O controle volta quando ela para
     if (st.f === 'pousar' && s.P === base.c && !s.hiper && !s.cena) {
-      if (!pediu && !s.noChao && dBase < 1800 && s.alt < Math.max(1450, Math.min(2600, base.c.R * 1.1))) { pediu = true; ac.pousar(); diz('pouso automático'); }
+      if (!pediu && !s.noChao && dBase < clamp(420 + s.speed * 2, 560, 900) && s.alt < 1000) { pediu = true; ac.pousar(); diz('pouso automático'); }
       else if (pediu && !s.solo && !Pouso.descendo && dt > 0) pediu = false; // algo tirou a nave do pouso: tenta de novo
       if (pediu && s.parada && dBase > raio()) pediu = false; // parou fora da área: devolve o controle
     } else pediu = false;
     fx.auto = pediu; if (pediu) fx.semTurbo = true;
+    // ---- primeira decolagem: assim que o primeiro anel está à vista, o jogo para e mostra o que seguir
+    if (st.i === 0 && !st.zerou && !st.guia && st.n < 3 && st.lida === 0 && st.f === 'aneis' && voando && !s.cena && !s.hiper && Pouso.e.modo === 'voo' && dt > 0 && s.alt > 30) { const n = ac.anel(); if (n) { guiaT += dt; if (guiaT > 4 || guiaT > .8 && a.copy(n).sub(s.cam.position).normalize().dot(s.nose) > .9) { st.guia = true; ac.abrir('guia'); return; } } } else guiaT = 0;
     // ---- pouso
     if (st.f === 'pousar' && s.parada && s.P === base.c && dBase <= raio()) { concluir(); return; }
     // ---- a dobra já aponta para o destino da missão
@@ -285,8 +287,8 @@ const Missoes = (() => {
     dificuldade: () => vivo || on() ? { nivel: Math.min(6, st.i * .5), fac: Math.max(.74, 1 - st.i * .02) } : null,
     ordem: () => { const m = M(); return { num: st.i + 1, nome: nomeDe(m.m), ordem: m.ordem, nota: m.nota, n: m.n, de: m.de || null, noticia: (EVENTOS.find(e => e.i === st.i) || {}).noticia || '' }; },
     consertada() { st.dano = 0; }, recomecar() { st = novo(); corpo = null; base.c = null; abrirT = 0; Cenas.limpar(); }, atrasar(s) { abrirT = s; },
-    guardar: () => ({ v: 2, i: st.i, f: st.f === 'fuga' ? 'aneis' : st.f, n: st.n, vida: st.vida, pane: st.pane, dano: st.dano, zerou: st.zerou, ev: st.ev, b: base.c ? [base.c.nome, base.d.x, base.d.y, base.d.z, st.base === st.i ? 1 : 0] : null }),
-    carregar(p) { st = novo(); corpo = null; base.c = null; abrirT = 1; if (!p) return; if (!(p.v >= 2)) { const k = i => i < 6 ? i : i < 11 ? i + 1 : i + 2; p = { ...p, i: k(p.i | 0), ev: k(p.ev | 0) }; } /* partida de quando eram treze mundos: Ceres e Éris entraram no meio */ Object.assign(st, { i: clamp(p.i | 0, 0, N - 1), f: ['aneis', 'pousar', 'mergulho'].includes(p.f) ? p.f : 'viajar', n: p.n | 0, vida: p.vida || 3, pane: !!p.pane, dano: +p.dano || 0, zerou: !!p.zerou, ev: p.ev | 0 }); st.lida = st.i; // a missão já foi lida: não abre de novo ao carregar
+    guardar: () => ({ v: 2, i: st.i, f: st.f === 'fuga' ? 'aneis' : st.f, n: st.n, vida: st.vida, pane: st.pane, dano: st.dano, zerou: st.zerou, guia: st.guia, ev: st.ev, b: base.c ? [base.c.nome, base.d.x, base.d.y, base.d.z, st.base === st.i ? 1 : 0] : null }),
+    carregar(p) { st = novo(); corpo = null; base.c = null; abrirT = 1; if (!p) return; if (!(p.v >= 2)) { const k = i => i < 6 ? i : i < 11 ? i + 1 : i + 2; p = { ...p, i: k(p.i | 0), ev: k(p.ev | 0) }; } /* partida de quando eram treze mundos: Ceres e Éris entraram no meio */ Object.assign(st, { i: clamp(p.i | 0, 0, N - 1), f: ['aneis', 'pousar', 'mergulho'].includes(p.f) ? p.f : 'viajar', n: p.n | 0, vida: p.vida || 3, pane: !!p.pane, dano: +p.dano || 0, zerou: !!p.zerou, guia: !!p.guia, ev: p.ev | 0 }); st.lida = st.i; // a missão já foi lida: não abre de novo ao carregar
       const c = p.b && corpos.find(c => c.nome === p.b[0]); if (c) { Planetas.garantir(c.mesh); por(c, V().set(p.b[1], p.b[2], p.b[3])); st.base = p.b[4] ? st.i : null; } if ((st.f === 'aneis' || st.f === 'pousar') && !['Sol', 'Abismo'].includes(M().m) && st.base === null) st.f = 'viajar'; },
   };
 })();

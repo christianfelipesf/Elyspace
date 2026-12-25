@@ -78,6 +78,7 @@ ${LUZ}
 ${U ? 'if(vP>.5&&vP<1.5||vP>2.5)c+=vC*vec3(1.,1.05,.3)*(pow(max(dot(-V,L),0.),3.)*.6+.12)*dia;' : ''} // luz atravessando a folha
 c+=col*.1*dia*max(dot(N,up),0.); // céu iluminando o topo da copa
 ${BRUMA}gl_FragColor=vec4(c,1.);}` });
+  if (U) mat.userData.furo = { dec: 'uniform sampler2D uFol;varying vec2 vF;varying float vP;', cod: 'if(vP>2.5&&texture2D(uFol,vF).a<.42)discard;' }; // na sombra, a folha continua recortada
   if (U) mat.side = THREE.DoubleSide; // folhas vistas dos dois lados
   // Prédios: fachada com andares e janelas (coordenadas locais em u). De dia, vidro escuro que reflete o céu;
   // à noite, cerca de metade das janelas acende (amarelo quente / branco frio), sorteadas por janela e por prédio.
@@ -145,7 +146,7 @@ vec4 w=instanceMatrix*vec4(p,1.);vW=w.xyz+uCen;vN=mat3(instanceMatrix)*n;gl_Posi
 gl_FragColor=vec4(vC*d*pow(1.-min(vA,1.),1.7)*nz*.34*smoothstep(2.,30.,length(vW)),0.);}` });
   const feixes = U && malha(cone2(1, 420, 17), 60, matF), holofotes = U && malha(cone2(2, 380, 13), 60, matF); if (U) feixes.m.renderOrder = holofotes.m.renderOrder = 4;
   const todas = U ? [pinhos, copas, pedras, predios, pinhosL, copasL, postes, torresTV, antenas, farois, feixes, holofotes] : [pinhos, copas, pedras, predios];
-  if (U) for (const g of todas) g.m.layers.set(1); // o reflexo da nave (câmera cúbica) não precisa redesenhar a floresta
+  if (U) for (const g of todas) { g.m.layers.set(1); if (g !== feixes && g !== holofotes) g.m.layers.enable(4); } // o reflexo da nave (câmera cúbica) não precisa redesenhar a floresta
 
   // sorteio determinístico por célula
   const hsh = (a, b, c, s) => { let n = Math.imul(a | 0, 374761393) + Math.imul(b | 0, 668265263) + Math.imul(c | 0, 1274126177) + Math.imul(s, 362437) | 0; n = Math.imul(n ^ (n >>> 13), 1274126177); return ((n ^ (n >>> 16)) >>> 0) / 4294967296; };
@@ -236,7 +237,7 @@ gl_FragColor=vec4(vC*d*pow(1.-min(vA,1.),1.7)*nz*.34*smoothstep(2.,30.,length(vW
     if (S.flora === 'pinho' || S.flora === 'misto' && (lat > .45 || hN > .24 || v < .3)) poe(perto ? pinhos : pinhosL, nx, ny, nz, e, a, e, yaw, ch[0] * k, ch[1] * k, ch[2] * k, d); else poe(perto ? copas : copasL, nx, ny, nz, e, a, e, yaw, ch[0] * k * 1.1, ch[1] * k * 1.1, ch[2] * k * 1.1, d);
   }
   // formas de fora da Terra: feitas só quando um mundo precisa delas
-  let gCo = null, gCr = null; const extra = g => { if (U) g.m.layers.set(1); g.m.visible = ativo; g.m.position.copy(CEN); todas.push(g); return g; };
+  let gCo = null, gCr = null; const extra = g => { if (U) { g.m.layers.set(1); g.m.layers.enable(4); } g.m.visible = ativo; g.m.position.copy(CEN); todas.push(g); return g; };
   const cogumelos = () => gCo || (gCo = extra(malha(junta([[(() => { const g = new THREE.CylinderGeometry(.42, .7, 7.2, 7); g.translate(0, 3, 0); return g; })(), 0], [(() => { const g = new THREE.SphereGeometry(3.1, 11, 6, 0, 6.2832, 0, 1.75); g.scale(1, .72, 1); g.translate(0, 6.1, 0); return g; })(), 2], [(() => { const g = new THREE.CircleGeometry(3, 11); g.rotateX(Math.PI / 2); g.translate(0, 6.2, 0); return g; })(), 0]]), Math.round(MAXI * .5))));
   const cristais = () => gCr || (gCr = extra(malha(junta([[0, 0, 0, 1], [.5, .3, .9, .62], [-.55, .4, 2.6, .5], [.35, -.55, 4.4, .72]].map(([x, z, r, k]) => { const g = new THREE.CylinderGeometry(.06, .75, 8.5, 5), p = g.attributes.position; for (let q = 0; q < p.count; q++) if (p.getY(q) > 4) p.setY(q, 4.25); g.scale(k, k, k); g.translate(0, 4.2 * k, 0); g.rotateZ(x * .55); g.rotateX(z * .5); g.rotateY(r); g.translate(x * 1.2, -.3, z * 1.2); return [g, 2]; })), Math.round(MAXI * .5))));
   function* gerar(cx, cy, cz) { // (cx,cy,cz): ponto da superfície (relativo ao centro da Terra) sob a câmera

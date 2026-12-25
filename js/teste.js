@@ -39,6 +39,7 @@ const Teste = (() => {
     ['chovendo', '', () => { Espaco.forcarClima(1, false); return () => Espaco.forcarClima(null); }, 1800],
     ['tempestade sem as gotas', '', () => { Espaco.forcarClima(1, false); const v = some(o => o === Clima.chuva); return () => { v(); Espaco.forcarClima(null); }; }, 1800],
     ['nevando', '', () => { Espaco.forcarClima(1, true); return () => Espaco.forcarClima(null); }, 1800],
+    ['sem mapa de sombra', '', () => Sombra.testar(false)],
     ['sem path tracing', '', () => Traco.pode ? Traco.testar(false) : null],
     ['sem nuvens volumétricas', '', () => Nuvens.testar(false)],
     ['sem luz emitida', '', () => Traco.pode ? Emissao.testar(false) : null],
