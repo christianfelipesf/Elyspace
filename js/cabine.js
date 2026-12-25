@@ -424,7 +424,7 @@ float ris=sin(az*2.6+el*5.2+.6),fx=smoothstep(.93,1.,ris)*.05+smoothstep(.975,1.
       c.font = fnt(un * 1.3, 600); c.globalAlpha = .75; c.fillText(rot, x0, cy - by - un * 1.1); c.globalAlpha = 1;
     }
     // faixa superior: modo e avisos
-    { const y0 = h * .15; c.textAlign = 'center'; c.font = fnt(un * 2.7, 800, true); if (st.timer < 8) c.fillStyle = Math.sin(t * 12) > -.3 ? VERM : cor; c.fillText('⏱ ' + Math.ceil(st.timer) + 's', cx, y0); c.fillStyle = cor; c.font = fnt(un * 1.7, 700, true); c.globalAlpha = .9; c.textAlign = 'right'; c.fillText('ANÉIS ' + st.pontos, cx - un * 7, y0); for (let i = 0; i < st.seqN; i++) { c.beginPath(); c.arc(cx + (i - (st.seqN - 1) / 2) * un * 2, y0 + un * 2.7, un * .5, 0, 7); if (i < st.seq) c.fill(); else c.stroke(); } c.textAlign = 'left'; c.fillText(String(st.local || '').toUpperCase(), cx + un * 7, y0); c.globalAlpha = 1; }
+    { const y0 = h * .15; c.textAlign = 'center'; c.font = fnt(un * 2.7, 800, true); if (st.timer < 8) c.fillStyle = Math.sin(t * 12) > -.3 ? VERM : cor; c.fillText('⏱ ' + Math.ceil(st.timer) + 's', cx, y0); c.fillStyle = cor; c.font = fnt(un * 1.7, 700, true); c.globalAlpha = .9; c.textAlign = 'right'; if (!Missoes.campanha) c.fillText('ANÉIS ' + st.pontos, cx - un * 7, y0); /* na campanha não há placar */ for (let i = 0; i < (Missoes.campanha ? 0 : st.seqN); i++) { c.beginPath(); c.arc(cx + (i - (st.seqN - 1) / 2) * un * 2, y0 + un * 2.7, un * .5, 0, 7); if (i < st.seq) c.fill(); else c.stroke(); } c.textAlign = 'left'; c.fillText(String(st.local || '').toUpperCase(), cx + un * 7, y0); c.globalAlpha = 1; }
     let msg = '', aviso = false;
     if (st.calor > .45) { msg = 'REENTRADA · CASCO ' + Math.round(20 + st.calor * 2600) + '°C'; aviso = true; }
     else if (st.sunHeat > .3) { msg = 'CALOR SOLAR'; aviso = true; }
@@ -557,7 +557,7 @@ float ris=sin(az*2.6+el*5.2+.6),fx=smoothstep(.93,1.,ris)*.05+smoothstep(.975,1.
 
   function desenharSis(st, t) { // tela de baixo: pontos, relógio e rádio
     const T = telaSis, c = T.ctx, w = 384, h = 144; c.setTransform(1, 0, 0, 1, 0, 0); fundoTela(c, CIANO, T); c.setTransform(T.w / w, 0, 0, T.h / h, 0, 0); c.textBaseline = 'alphabetic';
-    const b = st.timer < 8 ? VERM : '#eaf9ff'; for (const [x, r, v, cor] of [[70, 'ANÉIS', st.pontos, '#ffd740'], [192, 'TEMPO', Math.ceil(st.timer) + 's', b], [314, 'GELO', Math.round(gelo * 100) + '%', '#8fe9ff']]) { c.textAlign = 'center'; c.font = fnt(14, 700); c.fillStyle = '#7fb4d6'; c.fillText(r, x, 30); c.font = fnt(34, 800, true); c.fillStyle = cor; c.fillText(String(v), x, 68, 116); }
+    const b = st.timer < 8 ? VERM : '#eaf9ff'; const ca = Missoes.campanha; for (const [x, r, v, cor] of [...(ca ? [] : [[70, 'ANÉIS', st.pontos, '#ffd740']]), [ca ? 112 : 192, 'TEMPO', Math.ceil(st.timer) + 's', b], [ca ? 272 : 314, 'GELO', Math.round(gelo * 100) + '%', '#8fe9ff']]) { c.textAlign = 'center'; c.font = fnt(14, 700); c.fillStyle = '#7fb4d6'; c.fillText(r, x, 30); c.font = fnt(34, 800, true); c.fillStyle = cor; c.fillText(String(v), x, 68, 116); }
     const r = st.radio; c.font = fnt(17, 700, true); c.fillStyle = r && r.on ? VERDE : '#5b7596'; c.fillText(r && r.on ? '♪ ' + r.txt + (r.trava > .6 ? ' · ' + r.nome.toUpperCase() : ' · SEM SINAL') : 'RÁDIO DESLIGADO · F', w / 2, 116, w - 30); T.tex.needsUpdate = true;
   }
 
