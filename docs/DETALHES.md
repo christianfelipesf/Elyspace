@@ -488,10 +488,9 @@ O espaço é um modelo jogável **heliocêntrico**, com proporções coerentes:
 
 - **Os planetas orbitam o Sol.** A Terra fica parada no centro do jogo (a órbita dela levaria um ano para se notar) e a Lua gira em volta dela na distância real (60 raios terrestres).
 - **O Sol do tamanho real no céu**: ele fica a 215 raios solares da Terra, então visto daqui tem 0,53°, o mesmo tamanho da Lua.
-- **Tamanhos reais entre si**: diâmetros de planetas, luas e planetas-anões na proporção real (Terra = 14400 u = 6371 km). O Sol tem 25 raios terrestres (o real seria 109).
-- **Distâncias**: Mercúrio, Vênus e Terra nas UA reais; de Marte para fora as órbitas são comprimidas (na ordem real) para dar para viajar. A hipervelocidade chega a 36 milhões de u/s longe de tudo e freia sozinha perto dos mundos: a viagem até qualquer planeta leva poucos segundos.
+- **Tamanhos reais entre si**: diâmetros de planetas, luas e planetas-anões na proporção real (Terra = 6371 km). O Sol tem 109 raios terrestres, como o de verdade.
+- **Distâncias**: Mercúrio, Vênus e Terra nas UA reais; de Marte para fora as órbitas são comprimidas (na ordem real) para dar para viajar. A hipervelocidade chega a ~100 bilhões de u/s longe de tudo e freia sozinha perto dos mundos: a viagem até qualquer planeta leva poucos segundos.
 - **Dia e noite** são a rotação da Terra: perto dela, o céu inteiro (Sol, planetas) gira em volta do eixo da Terra. Ao sair da atmosfera (acima de ~1 300 m) o giro para e tudo fica parado nas suas órbitas: os ícones dos planetas não escorregam mais no HUD.
-- **Mundos 3× maiores** (`Config.escMundo` 6): a nave, a base, a pista e os anéis ficaram do mesmo tamanho. Montanhas, rios e crateras se repetem mais vezes em vez de esticar. Perto da câmera, os blocos do chão são trocados por blocos 3× mais finos (`detalhar` em `planetas.js`), e a colisão usa a mesma altura fina. Partidas antigas são convertidas.
 - **Supercruzeiro**: propulsor preso e nariz firme, longe do chão, levam a nave a ~660–700 u/s. Subindo entra em 1 s; no plano, em 2,5 s e só sem anel recente. Os anéis somem e o relógio para enquanto dura.
 - **Nuvens e horizonte**: as nuvens somem na bruma antes de mergulhar na linha do horizonte; quanto mais alto, mais longe se vê. No médio e no desempenho há um conjunto perto da câmera e outro, de nuvens grandes, para ver do espaço.
 - **Cinturões** de asteroides e de Kuiper são enormes e quase vazios, como os reais: de longe aparecem como uma faixa de poeira; ao entrar neles, as rochas próximas aparecem em volta da nave (com colisão).
