@@ -883,8 +883,12 @@ Próximo destino: a Lua|Next destination: the Moon|Próximo destino: la Luna
 A Lua está atrás do horizonte, nesta direção.|The Moon is beyond the horizon, in this direction.|La Luna está tras el horizonte, en esta dirección.
 Os anéis sobem até o espaço e seguem até ela.|The rings climb to space and lead to it.|Los anillos suben al espacio y siguen hasta ella.
 Manche|Lever|Palanca
-para cima: foguete, decolar e dobra; para baixo: voo normal|up: rocket, take off and warp; down: normal flight|arriba: cohete, despegar y warp; abajo: vuelo normal
-Suba o manche para acelerar|Push the lever up to speed up|Sube la palanca para acelerar
+embaixo: parada; no meio: voo normal; em cima: foguete e dobra|down: stopped; middle: normal flight; up: rocket and warp|abajo: parada; en medio: vuelo normal; arriba: cohete y warp
+manche|lever|palanca
+Suba o manche para decolar|Push the lever up to take off|Sube la palanca para despegar
+Aperte A para decolar|Press A to take off|Pulsa A para despegar
+Aperte ESPAÇO para decolar|Press SPACE to take off|Pulsa ESPACIO para despegar
+Suba o manche até o topo para acelerar|Push the lever all the way up to speed up|Sube la palanca hasta el tope para acelerar
 a nave decola sozinha|the ship takes off by itself|la nave despega sola
 suba o manche para decolar|push the lever up to take off|sube la palanca para despegar
 deixe o manche em cima até chegar|keep the lever up until you arrive|deja la palanca arriba hasta llegar

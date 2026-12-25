@@ -124,8 +124,9 @@ const Jogo = (() => {
     if (Math.abs(u.dot(d)) > .98) { if (upV.lengthSq() > .5 && Math.abs(upV.dot(d)) < .9) u.copy(upV); else u.set(Math.abs(d.x) < .8 ? 1 : 0, 0, Math.abs(d.x) < .8 ? 0 : 1); }
     m4.lookAt(Z0, d, u); return out.setFromRotationMatrix(m4);
   }
+  let manNovo = true; // partida nova ou carregada: o manche se acerta sozinho (no chão, parada; no ar, voo normal)
   let freio = null; // { c, fora }: parada automática da dobra antes de abrir um portal
-  function respawn() { tb = 0; freio = null; // na cabeceira de um aeroporto que esteja de dia, pronta para decolar
+  function respawn() { tb = 0; manNovo = true; freio = null; // na cabeceira de um aeroporto que esteja de dia, pronta para decolar
     if (cena) { Portal.A.fechar(); Portal.B.fechar(); fimCena(); } // recomeço no meio da cena do portal: encerra a cena
     Fenomenos.reiniciar(); Alienigenas.reiniciar(); Detalhes.novaCorrida();
     if (!Espaco.luz.terra || terra.morre) { nascerNoEspaco(); return; }
@@ -210,19 +211,29 @@ const Jogo = (() => {
   const fimToque = e => { for (const t of e.changedTouches) { if (t.identifier === sid) soltarMan(); if (t.identifier === hid) hid = null; } };
   addEventListener('touchend', fimToque); addEventListener('touchcancel', fimToque);
   const bt = $('b');
-  // MANCHE (celular): em cima é foguete e dobra, embaixo é voo normal. Fica onde o dedo deixou, então tirar a mão sem querer não apaga o motor
-  const mch = { id: null, y0: 0, k0: 0, k: 0, on: false, mexeu: false, noGrip: false }, mchK = bt.querySelector('i'), mchCurso = () => bt.clientHeight - mchK.offsetHeight - 8;
-  const mchPor = k => { mch.k = k; mchK.style.transform = 'translateY(' + (-k * mchCurso()).toFixed(1) + 'px)'; };
-  const mchVer = () => { if (mch.on === !!tb) return; mch.on = !!tb; bt.classList.toggle('on', mch.on); bt.setAttribute('aria-checked', mch.on); if (mch.id === null) mchPor(tb); }; // só mexe na página quando a posição muda
-  const mchMudar = v => { if (v === tb) return; tb = v; vibra(v ? 25 : 12); Som.toca(v ? 'sobe' : 'desce'); mchVer(); };
-  bt.onpointerdown = e => { if (!started || cena || mch.id !== null) return; e.preventDefault(); mch.id = e.pointerId; mch.y0 = e.clientY; mch.k0 = tb; mch.mexeu = false; bt.classList.add('pega'); try { bt.setPointerCapture(e.pointerId); } catch (_) {} };
-  bt.onpointermove = e => { if (e.pointerId !== mch.id) return; const d = mch.y0 - e.clientY; if (Math.abs(d) > 6) mch.mexeu = true; if (!mch.mexeu) return; const k = Utils.clamp(mch.k0 + d / Math.max(30, mchCurso()), 0, 1); mchPor(k); if (k > .55) mchMudar(1); else if (k < .4) mchMudar(0); };
-  const mchFim = e => { if (e.pointerId !== mch.id) return; mch.id = null; bt.classList.remove('pega'); if (!mch.mexeu && !tb && e.type === 'pointerup') mchMudar(1); mchPor(tb); }; // toque simples só sobe: para baixar é preciso puxar
-  bt.onpointerup = bt.onpointercancel = mchFim; bt.onclick = e => { if (started && !e.detail && !e.pointerType) mchMudar(tb ? 0 : 1); }; // leitor de tela
-  const mchBaixar = () => { if (tb && started) Som.toca('desce'); tb = 0; if (mch.id !== null) { try { bt.releasePointerCapture(mch.id); } catch (_) {} mch.id = null; bt.classList.remove('pega'); } mch.on = true; mchVer(); };
-  let docaAnt = false; const mchQuadro = () => { const f = Missoes.fx, dc = !!Orbita.atracando && !Orbita.saindo; if (tb && (f.presa || f.auto || f.semTurbo && Missoes.fase === 'pousar' || Pouso.descendo && !mch.pouso || dc && !docaAnt || Cosmos.soltar)) mchBaixar(); mch.pouso = Pouso.descendo; docaAnt = dc; if (tb) mch.usou = true; mchVer();
+  // MANCHE (celular), três posições: 0 parada, 1 voo normal, 2 foguete e dobra. Fica onde o dedo deixou, então tirar a mão sem querer não apaga o motor
+  const mch = { id: null, y0: 0, k0: 0, p: 0, ver: -1, mexeu: false, usou: false, dica: false, hip: false, chao: null, doca: false }, mchK = bt.querySelector('i'), mchCurso = () => bt.clientHeight - mchK.offsetHeight - 8, MCH = ['■', '▲', '▲▲'], MCHN = ['parada', 'voo normal', 'foguete'];
+  const mchPor = k => { mchK.style.transform = 'translateY(' + (-k * mchCurso()).toFixed(1) + 'px)'; };
+  const mchVer = () => { const p = mch.p; if (mch.ver === p) return; mch.ver = p; bt.classList.toggle('on', p === 2); bt.classList.toggle('meio', p === 1); mchK.textContent = MCH[p]; bt.setAttribute('aria-valuenow', p); bt.setAttribute('aria-valuetext', MCHN[p]); if (mch.id === null) mchPor(p / 2); }; // só mexe na página quando a posição muda
+  const mchIr = (p, quieto) => { const a = mch.p; if (p === a) return; mch.p = p; tb = p === 2 ? 1 : 0; if (started && !quieto) { vibra(p > a ? 25 : 12); Som.toca(p > a ? 'sobe' : 'desce'); } mchVer(); };
+  const mchMao = p => { const a = mch.p; mchIr(p); if (p > a && Pouso.descendo && !Missoes.fx.auto) Pouso.pedir(stP); }; // a mão subiu o manche no meio do pouso: desiste dele
+  bt.onpointerdown = e => { if (!started || cena || mch.id !== null) return; e.preventDefault(); mch.id = e.pointerId; mch.y0 = e.clientY; mch.k0 = mch.p / 2; mch.mexeu = false; bt.classList.add('pega'); try { bt.setPointerCapture(e.pointerId); } catch (_) {} };
+  bt.onpointermove = e => { if (e.pointerId !== mch.id) return; const d = mch.y0 - e.clientY; if (Math.abs(d) > 6) mch.mexeu = true; if (!mch.mexeu) return; const k = Utils.clamp(mch.k0 + d / Math.max(30, mchCurso()), 0, 1); mchPor(k); if (Math.abs(k - mch.p / 2) > .3) mchMao(Math.round(k * 2)); };
+  const mchFim = e => { if (e.pointerId !== mch.id) return; mch.id = null; bt.classList.remove('pega'); if (!mch.mexeu && mch.p < 2 && e.type === 'pointerup') mchMao(mch.p + 1); mchPor(mch.p / 2); }; // toque simples sobe uma posição: para baixar é preciso puxar
+  bt.onpointerup = bt.onpointercancel = mchFim; bt.onclick = e => { if (started && !e.detail && !e.pointerType) mchMao((mch.p + 1) % 3); }; // leitor de tela
+  const mchForca = (p, quieto) => { if (p === mch.p) return; if (mch.id !== null) { try { bt.releasePointerCapture(mch.id); } catch (_) {} mch.id = null; bt.classList.remove('pega'); } mchIr(p, quieto); };
+  const mchBaixar = () => mchForca(Pouso.noChao ? 0 : Math.min(mch.p, 1));
+  const mchVale = () => Cena.coarse && !Controle.ativo; // com controle ou teclado quem manda são os botões
+  const pairar = () => mchVale() && mch.p === 0 && started && !autoPilot && !Pouso.noChao && !Missoes.fx.auto && !Orbita.on && !Orbita.atracando && !cena && !keys.Space;
+  const mchQuadro = () => {
+    if (manNovo) { manNovo = false; mch.chao = null; } const f = Missoes.fx, chao = Pouso.noChao, dc = !!Orbita.atracando && !Orbita.saindo;
+    if (chao !== mch.chao || Pouso.descendo && !mch.desce) { if (mch.chao === null || !started || Pouso.descendo || chao && Pouso.solo) mchForca(chao ? 0 : 1, !started || mch.chao === null); else if (!chao && mch.p === 0) mchForca(1); mch.chao = chao; } mch.desce = Pouso.descendo; // pousou: parada. Saiu do chão: pelo menos voo normal
+    if (!tb && mch.p === 2) mchBaixar(); else if (tb && (f.presa || f.auto || f.semTurbo && Missoes.fase === 'pousar' || dc && !mch.doca || Cosmos.soltar)) mchBaixar(); mch.doca = dc; if (chao && f.presa) mchForca(0);
+    if (mchVale() && Pouso.solo && !autoPilot && !f.presa) { if (mch.p) Pouso.e.auto = true; else if (Pouso.e.auto) { Pouso.e.auto = false; Pouso.e.frear = true; } } // no chão, o manche solta ou aciona os freios
+    if (mch.p && started) mch.usou = true; mchVer();
     if (mch.hip !== hiper) { mch.hip = hiper; bt.classList.toggle('dobra', hiper); } // na dobra ele fica roxo, como a bolha
-    const dica = Cena.coarse && !mch.usou && !tb && !f.presa && !cena && Missoes.on && Missoes.i === 0 && Pouso.noChao; if (mch.dica !== dica) { mch.dica = dica; bt.classList.toggle('dica', dica); } }; // primeira missão: uma seta mostra o manche até ele subir pela primeira vez // quando a nave pousa, atraca ou chega, ele volta para baixo
+    const dica = Cena.coarse && !mch.usou && !f.presa && !cena && Missoes.on && Missoes.i === 0 && chao; if (mch.dica !== dica) { mch.dica = dica; bt.classList.toggle('dica', dica); }
+  }; // primeira missão: uma seta mostra o manche até ele subir pela primeira vez
   const alvoT = () => { const a = Cosmos.ciclar(pos); Boosts.mostrar(a ? 'alvo da dobra: ' + a.nome : 'sem alvo'); };
   function atualizarBotoesModo() {
     document.body.classList.toggle('clean', cleanMode);
@@ -442,7 +453,7 @@ const Jogo = (() => {
   setInterval(() => { if (!pausadoMenu && !document.hidden) guardarPartida(); }, 6000); addEventListener('pagehide', guardarPartida);
   let ancora = null;
   function carregarPartida(p) {
-    fimVisto = !!p.fim; let novaP = null;
+    manNovo = true;    fimVisto = !!p.fim; let novaP = null;
     Armas.carregarNovos(p.mundos, Config.escMundo / (p.esc || 1)); Armas.carregar(p.armas); Casco.carregar(p.suj); Cosmos.posicionar();
     const P = corpos.find(c => c.nome === p.corpo && c.ativo !== false); if (!P && !(p.armas && p.armas.length)) return false;
     if (P) { 
@@ -867,7 +878,7 @@ const Jogo = (() => {
       let ang = 0;
       if (!vis) { nBorda++; const k2 = 1 / Math.max(Math.abs(mx) / .9, Math.abs(my) / .86, 1e-4); mx *= k2; my *= k2; ang = Math.atan2(-my * H, mx * W); }
       let sx = (mx * .5 + .5) * W, sy = (-my * .5 + .5) * H;
-      if (!vis) { sx = Utils.clamp(sx, 16, W - 16); sy = Utils.clamp(sy, peq ? H > W ? 236 : 128 : 176, H - (peq ? H > W ? 190 : 110 : 72)); } // fora dos painéis do HUD
+      if (!vis) { sx = Utils.clamp(sx, 16, W - 16); sy = Utils.clamp(sy, peq ? H > W ? 236 : 128 : 176, H - (peq ? H > W ? 216 : 110 : 72)); } // fora dos painéis do HUD
       const esq = sx > W * .62; // na direita o nome vai para o lado de dentro da tela
       // rótulo só se não colar em outro (o mais perto fica com o nome; o resto vira só o ícone)
       let livreTxt = true; for (const o of ocupados) if (Math.abs(o[0] - sx) < 70 && Math.abs(o[1] - sy) < 16) { livreTxt = false; break; }
@@ -1052,7 +1063,7 @@ const Jogo = (() => {
     chegada(cena); cena.de = alt < Math.max((Pprev || terra).R * 2.5, 14000) ? Pprev || terra : null; if (cena.de) cena.deP = cena.de.mesh.position.clone(); // o mundo de partida também anda na órbita
     AudioFX.portalSobe && AudioFX.portalSobe(T);
     if (naCabine) cabecaFrente();
-    keys = {}; down = false; mouseR = 0; tb = 0; olharLivre = false; curvaOn = false; Pouso.sair();
+    keys = {}; down = false; mouseR = 0; tb = 0; manNovo = true; olharLivre = false; curvaOn = false; Pouso.sair();
     if (naCabine) Boosts.mostrar('piloto automático · portal para ' + (c.nome || 'destino')); else Portal.cinema(true, 'PORTAL  →  ' + (c.nome || 'destino').toUpperCase());
   }
   const TUNEL = 2.6, cP0 = V(), cP1 = V(), cM = new THREE.Matrix4();
@@ -1414,7 +1425,7 @@ const Jogo = (() => {
     if (dt > 0) { Manhas.tick(dt, Pouso.noChao || !!cena || hiper || !started, hiper); if (started) Manhas.aceno(dt, ctlYaw, pos, Bots.bots); if (Pouso.parada && !autoPilot && started) timer = Manhas.descanso(timer, dt); }
     if (hiper || Pouso.noChao || cena) sc = scT = 0;
     if (started && !hiper && !cena && !Pouso.noChao && !(livre && !boost) && sc < .3) { // relógio (parado no chão): cada anel dá tempo; sem tempo, recomeça (no espaço sem o propulsor ele para)
-      if (!Debug.testando && !Fundo.em && !Orbita.on && !Orbita.atracando) timer -= dt * (Conversa.on ? 0 : 1) * Manhas.taxa(timer) * Missoes.fx.relogio * (1 + sunHeat * Missoes.fx.calor * (1 - protK) * Adapta.ganho('calor', -.3)) * Fenomenos.fx.dil * Profundo.tempoK(pos); impT -= dt; comboT = Math.max(0, comboT - dt * Manhas.ritmo(Aneis.lista[0], pos, nose) * Fenomenos.fx.dil); if (!comboT) combo = 0;
+      if (!Debug.testando && !Fundo.em && !Orbita.on && !Orbita.atracando) timer -= dt * (Conversa.on || pairar() ? 0 : 1) * Manhas.taxa(timer) * Missoes.fx.relogio * (1 + sunHeat * Missoes.fx.calor * (1 - protK) * Adapta.ganho('calor', -.3)) * Fenomenos.fx.dil * Profundo.tempoK(pos); impT -= dt; comboT = Math.max(0, comboT - dt * Manhas.ritmo(Aneis.lista[0], pos, nose) * Fenomenos.fx.dil); if (!comboT) combo = 0;
       if (timer < 8 && timer > 0) { tickT -= dt; if (tickT <= 0) { tickT = timer < 4 ? .4 : .8; AudioFX.tick(); Feedback.tique(timer < 4); } }
       if (timer <= 0) fimP = fimP || '-';
     }
@@ -1461,7 +1472,7 @@ const Jogo = (() => {
       stP.dt = dt; stP.speed = speed; stP.P = P; stP.alt = alt; stP.boost = boost; stP.freio = keys.KeyS || keys.ArrowDown || Controle.freio; stP.fp = cfg.fp; stP.radial = radial; stP.hiper = false; stP.sol = Planetas.uSol.value; if (P !== terra) stP.sol = tmpP.copy(Espaco.solPos).sub(pos).normalize();
       if (dt > 0) { if (autoPilot && Pouso.solo) Pouso.e.auto = true; const v = Pouso.passo(stP); speed = v; }
       pousado = true; Aneis.ventoF = 0; yawAcc *= .3; Pouso.e.dir *= Math.exp(-6 * dt);
-    } else if (Missoes.fx.presa && !cena) { // no ar, ouvindo a missão: para e paira, acompanhando o mundo
+    } else if ((Missoes.fx.presa || !boost && !Fundo.em && pairar()) && !cena) { // manche em "parada", ou no ar ouvindo a missão: para e paira, acompanhando o mundo
       speed *= Math.exp(-2.5 * dt); const h = pd - superf(P, tmp3.copy(radial)); pos.addScaledVector(nose, speed * dt).addScaledVector(P.v, dt * (1 - Utils.suave(Math.max(P.R, 6000), Math.max(P.R * 2.5, 14000), alt))); if (h < 30) pos.addScaledVector(radial, (30 - h) * Math.min(1, 2 * dt)); vel.copy(nose).multiplyScalar(speed); Aneis.ventoF = 0;
     } else {
       // física arcade leve: subir cansa, mergulhar acelera; o ar puxa para o cruzeiro; o propulsor é forte
@@ -1693,7 +1704,7 @@ const Jogo = (() => {
     if (marcaM && !livre && !Pouso.noChao) { // na campanha, dentro do ar: anel dourado em volta do destino, nome em cima e distância embaixo; fora da tela, uma seta na borda
       const W = innerWidth, H = innerHeight, peq = H < 480 || W < 640; mira.style.display = 'none'; tmp2.copy(al.pos).sub(cam.position); const atras = tmp2.dot(tmpFw.set(0, 0, -1).applyQuaternion(cam.quaternion)) < 0; tmp.copy(al.pos).project(cam); let mx = tmp.x, my = tmp.y; if (atras) { mx = -mx; my = -my; }
       const vis = !atras && Math.abs(mx) < .9 && Math.abs(my) < .86; let ang = 0; if (!vis) { const k2 = 1 / Math.max(Math.abs(mx) / .9, Math.abs(my) / .86, 1e-4); mx *= k2; my *= k2; ang = Math.atan2(-my * H, mx * W); }
-      let sx = (mx * .5 + .5) * W, sy = (-my * .5 + .5) * H; if (!vis) { sx = Utils.clamp(sx, 16, W - 16); sy = Utils.clamp(sy, peq ? H > W ? 236 : 128 : 176, H - (peq ? H > W ? 190 : 110 : 72)); }
+      let sx = (mx * .5 + .5) * W, sy = (-my * .5 + .5) * H; if (!vis) { sx = Utils.clamp(sx, 16, W - 16); sy = Utils.clamp(sy, peq ? H > W ? 236 : 128 : 176, H - (peq ? H > W ? 216 : 110 : 72)); }
       const esq = sx > W * .62, c = 'rmk alvo missao' + (vis ? '' : ' borda') + (esq ? ' esq' : ''); if (miraM.className !== c) miraM.className = c; setT(mmI, !vis ? '➤' : al.nome === 'Lua' ? '☾' : '●'); setT(mmB, al.nome); if (hudQ) setT(mmS, fmtKm(Math.max(0, pos.distanceTo(al.pos) - al.pl.R)));
       const tr = 'translate(' + Math.round(sx) + 'px,' + Math.round(sy) + 'px)' + (esq ? ' translateX(calc(-100% + 18px))' : ''); if (tr !== miraM._tr) miraM.style.transform = miraM._tr = tr; const ro = vis ? '' : 'rotate(' + ang.toFixed(2) + 'rad)'; if (ro !== mmI._ro) mmI.style.transform = mmI._ro = ro; if (miraM.style.display) miraM.style.display = '';
     } else if (miraM.style.display !== 'none') miraM.style.display = 'none';

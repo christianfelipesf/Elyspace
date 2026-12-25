@@ -37,6 +37,7 @@ const Pouso = (() => {
   }
   function solo(S) {
     const { dt, P } = S, cen = centro(S); if (!nOk) { n.copy(u); nOk = true; }
+    if (e.espera && S.boost && !Missoes.fx.presa) { e.espera = false; e.auto = true; } // na cabeceira, um toque no foguete basta: ela completa a decolagem
     const preso = Missoes.fx.presa, gas = !preso && (S.boost || e.auto); // esperando o piloto aceitar a missão
     if (gas && Missoes.naBase(P, u)) { mudar('subindo'); e.vert = true; e.vs = 0; AudioFX.sobePouso && AudioFX.sobePouso(); S.vibra(30); mostrar('decolagem vertical'); return; } // sem pista para correr
     if (gas) { e.frear = false; if (S.speed < 78) S.speed += (e.agua ? 9.5 : P.nome === 'Terra' && Planetas.pavimento(u.x, u.y, u.z) ? 11.5 : 9.8) * dt; } else S.speed = Math.max(0, S.speed - (preso || S.freio || e.frear ? (e.agua ? 13 : P.tipo === 'gelo' ? 9 * Adapta.ganho('frio', .8) : 20) : /* no asfalto corre mais; no gelo escorrega */ e.agua ? 2.5 + S.speed * .12 : 3.5) * dt);
@@ -57,7 +58,7 @@ const Pouso = (() => {
     nivela(S, n, fl, Math.min(1, 14 * dt));
     if (S.speed > 9 && Math.random() < dt * 60) { const pv = P.nome === 'Terra' && Planetas.pavimento(d.x, d.y, d.z); if (e.agua) rastro(S, 2, AGUA, 2 + S.speed * .07); else if (!pv && S.speed > 14) rastro(S, 1, POEIRA, 2 + S.speed * .03); }
     if (gas && S.speed >= VDEC) { mudar('subindo'); e.vs = 0; AudioFX.sobePouso && AudioFX.sobePouso(); if (e.agua) rastro(S, 16, AGUA, 6); mostrar('decolou'); return; }
-    const pa = S.speed === 0 && !gas; if (pa && !e.parada) { mostrar(S.fp ? 'parada · foguete decola' : Cena.coarse ? 'parada · arraste para ver em volta · manche para cima decola' : 'parada · mouse gira a câmera · ESPAÇO decola'); } e.parada = pa;
+    const pa = S.speed === 0 && !gas; if (pa && !e.parada) { mostrar(S.fp && !Cena.coarse ? 'parada · foguete decola' : Cena.coarse ? 'parada · arraste para ver em volta · manche para cima decola' : 'parada · mouse gira a câmera · ESPAÇO decola'); } e.parada = pa;
   }
   function descer(S) {
     const { dt, P } = S, cen = centro(S); f.copy(S.nose).addScaledVector(u, -S.nose.dot(u)); if (f.lengthSq() < 1e-4) f.set(0, 1, 0).applyQuaternion(S.q).addScaledVector(u, -a.set(0, 1, 0).applyQuaternion(S.q).dot(u)); f.normalize(); lado.crossVectors(f, u);
@@ -93,11 +94,11 @@ const Pouso = (() => {
     e, get noChao() { return e.modo !== 'voo'; }, get solo() { return e.modo === 'solo'; }, get parada() { return e.parada; }, get descendo() { return e.modo === 'descendo'; },
     // resposta do leme no chão: parada não gira; devagar vira muito, rápido vira pouco
     leme: v => e.modo === 'solo' ? .55 * Math.min(1, v / 10) / (1 + Math.max(0, v - 25) * .03) : .5,
-    // na cabeceira da pista, pronta para correr sozinha
-    alinhar() { mudar('solo'); e.auto = true; e.frear = false; e.trem = 1; e.boia = 0; e.agua = false; e._ag = false; e.comp = 0; compV = 0; nOk = false; },
+    // na cabeceira da pista, parada, à espera do foguete ou do manche
+    alinhar() { mudar('solo'); e.auto = false; e.espera = true; e.frear = false; e.trem = 1; e.boia = 0; e.agua = false; e._ag = false; e.comp = 0; compV = 0; nOk = false; },
     // restaurar uma partida salva com a nave pousada
-    assentar(agua) { mudar('solo'); e.auto = false; e.frear = true; e.agua = e._ag = !!agua; e.trem = agua ? 0 : 1; e.boia = agua ? 1 : 0; nOk = false; },
-    sair() { mudar('voo'); e.auto = false; e.rampa = 1; },
+    assentar(agua) { mudar('solo'); e.espera = false; e.auto = false; e.frear = true; e.agua = e._ag = !!agua; e.trem = agua ? 0 : 1; e.boia = agua ? 1 : 0; nOk = false; },
+    sair() { mudar('voo'); e.espera = false; e.auto = false; e.rampa = 1; },
     espirro(p, cima, qt, lava) { u.copy(cima); for (let i = 0; i < qt; i++) { c.copy(cima).multiplyScalar(5 + Math.random() * 11).add(a.set(Math.random() - .5, Math.random() - .5, Math.random() - .5).multiplyScalar(13)); solta(p, c, lava ? BRASA : AGUA, 6, .7 + Math.random() * .8); } }, // entrou ou saiu do mar
     // Ctrl/G: no ar pousa; descendo, desiste; no chão, freia
     pedir(S) {
