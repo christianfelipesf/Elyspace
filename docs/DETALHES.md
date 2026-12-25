@@ -1147,3 +1147,9 @@ O campo da Terra (`terra` em `js/mundos.js`) devolve `por`, o porte do lugar, e 
 ## Nuvens leves com lados (v294)
 
 Cada nuvem do Desempenho e do Médio era uma foto só num cartão virado para a câmera: ao passar perto, a mesma face girava junto com a nave. Agora `nuvsprite.js` esculpe duas nuvens em 3D (Worker, uma vez, fora do caminho do jogo) e as fotografa de 16 lados e de cima. O cartão continua de frente para a câmera, mas o shader escolhe o lado pelo ângulo entre a câmera e os eixos fixos da nuvem e mistura os dois lados vizinhos; a vista de cima gira ao contrário do cartão e fica parada no mundo. Metade das nuvens é espelhada. Textura: 1536×1728 (era 768×768).
+
+## Nuvens leves por baixo e por dentro (v295)
+
+- **Duas peças por nuvem** (`NuvSprite.geo`, `CARTAO`): o corpo fica em pé para quem está de lado ou embaixo (inclina 20° no máximo) e só vira a vista de cima para quem está acima; a base é uma peça deitada, imóvel, que só aparece de baixo. Antes o cartão único se levantava quando a nave passava por baixo.
+- **Ordem**: `ordenar()` (planetas.js e nuvleve.js) desenha da mais distante para a mais próxima, refeita a cada 60 u andados. Antes as próximas vinham primeiro e as de trás eram pintadas por cima.
+- A rotação de cada nuvem passou a ser gravada na matriz da instância: sem ela os eixos eram os do planeta e a base saía torta.
