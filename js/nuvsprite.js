@@ -3,7 +3,7 @@
    MÓDULO: NuvSprite — as nuvens prontas do Desempenho e do Médio (no Ultra, reserva das volumétricas)
    Duas nuvens (cúmulos) são "esculpidas" em 3D uma única vez, ao abrir o jogo, com centenas de bolas de vários tamanhos, e fotografadas de 16 lados em volta e de cima.
    RG = para onde a superfície aponta (a luz do Sol se move nela) · B = claro/sombra própria · A = opacidade, com borda macia.
-   No jogo cada nuvem são poucos cartões grandes. O cartão fica de frente para a câmera, mas mostra o LADO da nuvem que se vê dali: dar a volta nela mostra os outros lados,
+   No jogo cada nuvem são poucos cartões grandes. O cartão em pé gira para a câmera, mas mostra o LADO da nuvem que se vê dali: dar a volta nela mostra os outros lados,
    como num objeto de verdade. Com uma foto só, a mesma face girava junto com a nave. Quem esculpe é um Worker: o jogo não espera.
    ============================================================ */
 const NuvSprite = (() => {
@@ -31,22 +31,26 @@ const NuvSprite = (() => {
     try { const url = URL.createObjectURL(new Blob(['const f=' + esculpir + ';const r=f();postMessage(r,[r.o.buffer])'], { type: 'text/javascript' })), w = new Worker(url); w.onmessage = e => { pronta(e.data); w.terminate(); URL.revokeObjectURL(url); }; w.onerror = () => { w.terminate(); pronta(esculpir()); }; } catch (_) { pronta(esculpir()); }
     return tex;
   }
-  // eixos do cartão: a base fica para baixo mesmo com a nave inclinada. Ele se vira para o LUGAR da câmera, nunca para onde ela olha: girar a câmera não mexe na nuvem. A pino, vale um lado fixo do mundo. Ub = lado, Uc = alto, Uf = para a câmera
-  const EIXOS = `vec3 Uf=normalize(-CEN_),rt_=normalize(cross(UPN,abs(UPN.y)<.9?vec3(0.,1.,0.):vec3(1.,0.,0.)));
-vec3 ub_=cross(UPN,Uf)+rt_*.35*smoothstep(.78,.97,abs(dot(Uf,UPN))),Ub=normalize(ub_-Uf*dot(ub_,Uf)),Uc=normalize(cross(Uf,Ub));vTopo=smoothstep(.3,.72,dot(Uf,UPN));float asp_=mix(.5,.8,vTopo);`;
-  const VAR = 'varying vec3 vUb,vUc,vUf;varying vec4 vTx,vTc;varying vec2 vLo,vGi;varying float vEsp,vTopo,vMx;';
-  // s: sorteio da nuvem (0–1) · E, N: eixos dela no mundo (X e Z), que não mudam. fi: de que lado a câmera está
-  const CARTAO = (s, E, N) => `vUb=Ub;vUc=Uc;vUf=Uf;{float sd=${s}*4.,fo=min(1.,floor(sd*.5));vEsp=fract(sd*2.)<.5?1.:-1.;float fi=atan(-dot(Ub,${N}),dot(Ub,${E}))*vEsp,k=fract(fi/6.2831853)*${LADOS}.,k0=min(floor(k),${LADOS - 1}.);vGi=vec2(cos(fi),sin(fi));vMx=smoothstep(.1,.9,k-k0);
-vec2 p=vec2(position.x*vEsp,position.y*asp_);vLo=p;vec2 lo=vec2(p.x*.5+.5,p.y+.5);float c0=fo*${LADOS}.+k0,c1=fo*${LADOS}.+mod(k0+1.,${LADOS}.),c2=${2 * LADOS}.+fo;
-vTx=vec4((lo+vec2(mod(c0,${COL}.),floor(c0/${COL}.)))/vec2(${COL}.,${LIN}.),(lo+vec2(mod(c1,${COL}.),floor(c1/${COL}.)))/vec2(${COL}.,${LIN}.));
-vec2 g=vec2(p.x*vGi.x-p.y*vGi.y,p.x*vGi.y+p.y*vGi.x);vTc=vec4((vec2(g.x*.5+.5,g.y+.5)+vec2(mod(c2,${COL}.),floor(c2/${COL}.)))/vec2(${COL}.,${LIN}.),g);}`;
-  // luz: L = Sol, U = para cima, V = do ponto para a câmera · devolve cor (dia) e opacidade
+  // Cada nuvem são duas peças (position.z). 0 = CORPO: visto de lado ou de baixo fica em pé (inclina 20° no máximo) e gira em volta do eixo vertical, mostrando o lado certo; visto do alto
+  // ele se inclina e vira a vista de cima, que fica parada no mundo. 1 = BASE: deitada, imóvel, só para quem está embaixo. Inclinar o corpo também para quem está embaixo
+  // fazia a nuvem se levantar quando a nave passava por baixo ou por dentro.
+  const geo = g => { g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 1, 1, -1, 1, -1, 1, 1, 1, 1, 1, -1, -1, 0, 1, -1, 0, -1, 1, 0, 1, 1, 0], 3)); g.setIndex([0, 2, 1, 1, 2, 3, 4, 5, 6, 5, 7, 6]); return g; };
+  const VAR = 'varying vec3 vUb,vUc,vUf;varying vec4 vTx,vTc;varying vec2 vLo,vGi;varying float vEsp,vPl,vMx,vLado,vTopo,vAci;', cel = c => `vec2(mod(${c},${COL}.),floor(${c}/${COL}.))`, QT = `vec2(${COL}.,${LIN}.)`;
+  // c: centro a partir da câmera · T: tamanho · s: sorteio da nuvem (0–1) · E, N: eixos dela no mundo (X e Z), que não mudam · U: para cima · A: altura (0–1). Devolve of_, o deslocamento do vértice
+  const CARTAO = (c, T, s, E, N, U, A) => `vec3 of_=vec3(0.);{float sd=${s}*4.,fo=min(1.,floor(sd*.5)),c2=${2 * LADOS}.+fo;vEsp=fract(sd*2.)<.5?1.:-1.;vPl=position.z;
+vec3 ch=-(${c}-${U}*dot(${c},${U})),hd=normalize(ch+${E}*.001),pc=normalize(-${c});float el=dot(pc,${U});vLado=smoothstep(.12,.6,length(ch)/${T});vAci=smoothstep(0.,.2,el);vTopo=smoothstep(.3,.72,el);vMx=0.;vGi=vec2(1.,0.);vTc=vec4(0.);
+if(vPl>.5){vUb=${E};vUc=-${N};vUf=-${U};vLo=vec2(0.);vec2 lo=vec2(position.x*vEsp,position.y)*.5+.5;vTx.xy=(lo+${cel('c2')})/${QT};vTx.zw=vTx.xy;if(vAci<1.)of_=vUb*position.x+vUc*position.y*.5-${U}*.18*${A};}
+else{vUb=cross(${U},hd);float tl=max(el,-.35);vUf=normalize(hd*sqrt(max(.0001,1.-tl*tl))+${U}*tl);vUc=cross(vUf,vUb);float asp=mix(.5,.8,vTopo),fi=atan(-dot(vUb,${N}),dot(vUb,${E}))*vEsp,k=fract(fi/6.2831853)*${LADOS}.,k0=min(floor(k),${LADOS - 1}.);vMx=smoothstep(.1,.9,k-k0);vGi=vec2(cos(fi),sin(fi));
+float c0=fo*${LADOS}.+k0,c1=fo*${LADOS}.+mod(k0+1.,${LADOS}.);vec2 p=vec2(position.x*vEsp,position.y*asp),lo=vec2(p.x*.5+.5,p.y+.5);vLo=p;vTx=vec4((lo+${cel('c0')})/${QT},(lo+${cel('c1')})/${QT});
+vec2 g=vec2(p.x*vGi.x-p.y*vGi.y,p.x*vGi.y+p.y*vGi.x);vTc=vec4((vec2(g.x*.5+.5,g.y+.5)+${cel('c2')})/${QT},g);of_=vUb*position.x+vUc*position.y*asp*mix(${A},1.,vTopo);}}`;
+  // luz: L = Sol, U = para cima, V = do ponto para a câmera, d = distância em tamanhos da nuvem · devolve cor (dia) e opacidade
   const LUZ = `uniform sampler2D uNvT;
 vec4 junta(vec4 a,vec4 b,float k){float x=a.a*(1.-k),y=b.a*k,s=x+y;return vec4((a.rgb*x+b.rgb*y)/max(s,.001),s);}
-vec4 nuvemT(vec3 L,vec3 U,vec3 V,out float cl){vec4 t=junta(texture2D(uNvT,vTx.xy),texture2D(uNvT,vTx.zw),vMx);t.a*=step(abs(vLo.y),.495);
-if(vTopo>.01){vec4 c=texture2D(uNvT,vTc.xy);c.a*=step(abs(vTc.z),.99)*step(abs(vTc.w),.495);vec2 m=c.xy*2.-1.;c.xy=vec2(vGi.x*m.x+vGi.y*m.y,vGi.x*m.y-vGi.y*m.x)*.5+.5;t=junta(t,c,vTopo);}
-vec2 n=t.xy*2.-1.;n.x*=vEsp;vec3 N=vUb*n.x+vUc*n.y+vUf*sqrt(max(0.,1.-dot(n,n)));
+vec4 nuvemT(vec3 L,vec3 U,vec3 V,float d,out float cl){float ev=-dot(U,V),pz=vPl>.5?smoothstep(.36,.68,ev)*smoothstep(.03,.2,d)*(1.-vAci):mix(1.-smoothstep(.42,.74,ev),1.,vAci)*mix(vLado,1.,vTopo)*smoothstep(.12,.55,d);if(pz<.01)discard;
+vec4 t=texture2D(uNvT,vTx.xy);if(vMx>.001)t=junta(t,texture2D(uNvT,vTx.zw),vMx);
+if(vPl>.5)t.b=.2+.3*t.b; /* por baixo: a base, mais escura */else{t.a*=step(abs(vLo.y),.495);if(vTopo>.01){vec4 c=texture2D(uNvT,vTc.xy);c.a*=step(abs(vTc.z),.99)*step(abs(vTc.w),.495);vec2 m=c.xy*2.-1.;c.xy=vec2(vGi.x*m.x+vGi.y*m.y,vGi.x*m.y-vGi.y*m.x)*.5+.5;t=junta(t,c,vTopo);}}
+t.a*=pz;vec2 n=t.xy*2.-1.;n.x*=vEsp;vec3 N=vUb*n.x+vUc*n.y+vUf*sqrt(max(0.,1.-dot(n,n)));
 float l=dot(N,L)*.5+.5;cl=clamp(t.b*.62+l*.5-.06-vTopo*(.12-.5*(dot(N,L)-dot(U,L))*step(0.,dot(U,L))),0.,1.);float co=pow(max(0.,dot(-V,L)),12.)*(1.-t.a*.75);
 vec3 c=mix(vec3(.55,.63,.76),vec3(.86,.9,.96),smoothstep(.12,.55,cl));c=mix(c,vec3(1.,.995,.97),smoothstep(.45,.9,cl))+vec3(1.,.93,.8)*co*.5;return vec4(c,t.a);}`;
-  return { EIXOS, VAR, CARTAO, LUZ, get tex() { return tex || assar(); } };
+  return { geo, VAR, CARTAO, LUZ, get tex() { return tex || assar(); } };
 })();
