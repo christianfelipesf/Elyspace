@@ -419,6 +419,19 @@ O que a chuva, o vento e o raio fazem com o que já existe. Nenhum objeto novo.
 40. A rajada entorta os filetes no vidro da cabine
 41. O vidro embaça nas bordas com a chuva e limpa depois
 
+## Paisagens (planetas.js, mundos.js, paisagem.js, space.js, grama.js)
+
+1. Campos floridos na Terra (lilás e amarelo) e em mundos vivos (duas cores sorteadas por mundo)
+2. Bosques de outono nas latitudes frias; ipês e jacarandás nas quentes; no Ultra, flores na grama
+3. Matas fechadas: onde a floresta é densa, cada árvore ganha companheiras; de vez em quando, uma gigante
+4. Terra seca em faixas de minério nas encostas
+5. Mundos gerados: montanhas mais altas, torres de pedra (`S.torre`) e vulcões com caldeira (`S.cone`). Lua, Marte e os outros conhecidos têm o MESMO relevo de antes
+6. Céu em dois tons nos mundos gerados (`S.hor`), véu rosado acima do poente e luz dourada com Sol baixo
+7. A sombra das encostas recebe a luz do céu; a névoa só fecha ao longe
+8. Ar fino (Marte, desertos) tem céu de dia, e o alto da montanha não escurece como o espaço
+
+Corrigido: árvores e prédios saíam cobertos de névoa fora do Ultra; em outros sistemas o céu seguia o nosso Sol, não a estrela de lá.
+
 ## Campanha: quinze mundos — `js/missoes.js`, `js/cenas.js`
 Da pista da Terra ao Abismo, em linha reta: chegar ao mundo, seguir os anéis até a base (coluna de luz) e pousar. Cada mundo muda o jeito de voar: motor falhando (Vênus), contra o tempo (Mercúrio), fuga da erupção (Sol), rasante (Marte e Éris), chuva de asteroides (Ceres), sem instrumentos (Júpiter), planado (Saturno), comandos presos no gelo (Urano), carga frágil (Netuno), precisão (Plutão), sequência (Trappist). Errar tira metade dos anéis da missão, nunca o progresso.
 - **Cenas** (`Cenas`): guerra, esquadrilha, nave gigante, meteoros, lua que explode, erupção, naufrágio. Uma por mundo e nem em todos.
