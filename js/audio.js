@@ -303,7 +303,7 @@ const AudioFX = (() => {
   function criarCtx() { // celular: 32 mil amostras por segundo (2/3 do trabalho; o que se perde fica acima de 16 kHz) e blocos um pouco maiores
     const AC = window.AudioContext || window.webkitAudioContext;
     if (matchMedia('(pointer:coarse)').matches) try { return new AC({ sampleRate: 32000, latencyHint: 'balanced' }); } catch (_) {}
-    return new AC();
+    return new AC({ latencyHint: 'balanced' });
   }
   function pronta() {
     if (!ctx) {

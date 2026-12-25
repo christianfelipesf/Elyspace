@@ -189,9 +189,9 @@ const Mundos = (() => {
   const AMP = 260, RT = 14400 * KR, T = { h: 0, v: 0, u: 0, rio: 1, lago: -1, cid: 0, pista: 0 };
   function terraNat(x, y, z) {
     let a = .5, M = -.5, f = 1.55; for (let i = 0; i < 9; i++) { M += a * vl(x, y, z, f, 3.7, 2.6, 4.8); f *= 2.07; a *= .52; } M -= .015; // continentes
-    let l = -.5, F = 1.6 * KR; a = .5; for (let i = 0; i < 6; i++) { l += a * vl(x, y, z, F, 3.7, 2.6, 4.8); F *= 2.03; a *= .5; } // o relevo que se vê voando
+    let l = -.5, lS = 0, F = 1.6 * KR; a = .5; for (let i = 0; i < 6; i++) { l += a * vl(x, y, z, F, 3.7, 2.6, 4.8); F *= 2.03; a *= .5; if (i === 1) lS = l + .117; } // o relevo que se vê voando
     let W = -.471; for (let i = 0, f = 52, a = .42; i < 4; i++) { W += a * vl(x, y, z, f, 6.1, 1.7, 8.3); f *= 3.6; a *= .62; } // médio porte (4 a 180 mil u): planaltos, baixadas e mares interiores
-    const Mo = M > 0 ? .3 * Math.tanh(M * 7) + (W * .5 + .02) * Math.min(1, M * 9) : .85 * Math.tanh(M * 4.5), v = Mo + l * 1.15 * (M > 0 ? 1 : 1 - .45 * Math.min(1, -M * 6)), K = KR;
+    const Mo = M > 0 ? .3 * Math.tanh(M * 7) + (W * .5 + .02) * Math.min(1, M * 9) : .85 * Math.tanh(M * 4.5), km = 1.15 * (M > 0 ? 1 : 1 - .45 * Math.min(1, -M * 6)), v = Mo + l * km, K = KR; T.vs = Mo + lS * km; // vs: o mesmo sem o recorte miúdo, para as formas grandes subirem devagar
     const pr = pesoA(12 * K), rn = vn3(x * 12 * K + 40, y * 12 * K + 7, z * 12 * K + 1) - .5 /* sem o filtro de vl: ele levaria a .5, que é o meio do rio */, rio = mix(.3, Math.abs(rn), pr), l0 = mix(-.35, vn3(x * 15 * K + 20, y * 15 * K + 3, z * 15 * K + 9) - .74, pesoA(15 * K)); /* o peso segue o tamanho do lago (~900 u): ele só se desfaz quando já é um ponto na tela */
     T.u = vl(x, y, z, 6 * K, 1, 8, 4) * .34 + sst(.4, .8, vl(x, y, z, 3.4, 8, 1, 6) * .75 + vl(x, y, z, 17, 2, 5, 3) * .25) * .46 + (vl(x, y, z, 95, 4, 1, 9) - .5) * .3 + (vl(x, y, z, 640, 7, 3, 2) - .5) * .22 + .1; // seco: desertos do tamanho de países
     T.rio = rio + sst(.4, .6, v) * .6; T.rs = rn < 0 ? -Math.abs(rn) - sst(.4, .6, v) * .6 : rn + sst(.4, .6, v) * .6; /* com o lado da margem: na malha grossa o rio continua inteiro */ T.lago = l0 - .35 * sst(.3, .45, v); T.cid = 0; T.pista = 0; // na montanha o rio se afasta do limiar devagar (sem degrau)
@@ -232,25 +232,36 @@ const Mundos = (() => {
     ult.f = pf[0]; ult.i = i; ult.j = j; const p = porto(pf[0], i, j); return ult.l = p ? [p] : []; // a margem de 15% da célula (1500 u) guarda a pista inteira longe da borda
   }
   function portosPerto(x, y, z, n) { faceDe(x, y, z, pf); const [f, a, b] = pf, i = Math.floor((a + 1) / 2 * GP), j = Math.floor((b + 1) / 2 * GP), l = []; for (let p = -n; p <= n; p++) for (let q = -n; q <= n; q++) { const u = i + p, v = j + q; if (u < 0 || v < 0 || u >= GP || v >= GP) continue; const o = porto(f, u, v); if (o) l.push([(o.d[0] - x) ** 2 + (o.d[1] - y) ** 2 + (o.d[2] - z) ** 2, o]); } return l.sort((p, q) => p[0] - q[0]).map(p => p[1]); }
+  // crista de uma frequência: 1 no fio, 0 no vale, e a média (.42) quando não cabe na malha
+  const crista = (x, y, z, f, a, b, c) => { const p = pesoL(f); if (p <= 0) return .42; const r = 1 - Math.abs(2 * vn3(x * f + a, y * f + b, z * f + c) - 1); return .42 + (r * r - .42) * p; };
   // FORMAS GRANDES da Terra: serras altas, vulcões, cânions com rio, mesas do deserto e picos de mata que saem do mar. Somam na altura depois de tudo
   // escolhido (aeroporto, cidade, rio e lago não mudam de lugar) e se afastam deles. O que é menor que a malha some aos poucos, como o resto
   const LP = RT * Math.PI / 2 / GP; // lado do quadrado de cada aeroporto
   function formas(x, y, z) {
-    const v = T.v; if (v < -.3) return; const K = KR, seco = T.u, ay = Math.abs(y);
+    const v = T.v, vs = T.vs; if (v < -.3) return; const K = KR, seco = T.u, ay = Math.abs(y);
     let q = 1; for (const p of portosDe(x, y, z)) { const l = Math.hypot(x - p.d[0], y - p.d[1], z - p.d[2]) * RT; if (l < 3600) { const b = Math.min(1 - Math.abs((pf[1] + 1) / 2 * GP % 1 * 2 - 1), 1 - Math.abs((pf[2] + 1) / 2 * GP % 1 * 2 - 1)) * LP / 2; q = 1 - (1 - sst(1300, 3500, l)) * sst(0, 700, b) - (1 - sst(1000, 1400, l)) * (1 - sst(0, 700, b)); } }
     if (q <= 0) return; let m = 0; const terra_ = sst(.02, .07, v), agua = sst(-.04, -.16, T.lago) * sst(.06, .15, T.rio);
     // VULCÃO: 3 km de encosta, neve só no alto e caldeira. A encosta inteira é dele: sem rio, lago nem braço de mar; no mar raso, vira ilha
     const c = q > 0 ? cone(x * 171, y * 171, z * 171, [11.3, 4.7, 23.1], 171, 530.1) * sst(-.28, -.14, v) : 0;
-    if (c > 0) { const k = c * q, s = sst(.0, .16, c) * q; T.h = mix(T.h, 20 + .12 * T.h, s); T.rio = mix(T.rio, .5, s); T.rs = mix(T.rs, T.rs < 0 ? -.5 : .5, s); T.lago = mix(T.lago, Math.min(T.lago, -.3), s); T.h += k * 950; m = Math.max(m, k); T.v = mix(v, Math.max(.6 * v, .1), s) + k * .74; T.s = T.v; }
+    if (c > 0) { const k = c * q, s = sst(.0, .16, c) * q; T.h = mix(T.h, 20 + .12 * T.h, s); T.rio = mix(T.rio, .5, s); T.rs = mix(T.rs, T.rs < 0 ? -.5 : .5, s) + (T.rs < 0 ? -40 : 40) * sst(.3, .9, s); T.lago = mix(T.lago, Math.min(T.lago, -.3), s); T.h += k * 950; m = Math.max(m, k); T.v = mix(v, Math.max(.6 * v, .1), s) + k * .74; T.s = T.v; }
+    {
+      // encosta já alta ganha ravinas; a serra nova tem crista afiada, esporões e ravinas em cinco tamanhos (era uma soma de curvas redondas: parecia massinha)
+      const rg = sst(.37, .52, vl(x, y, z, .3 * K, 3, 9, 5)) * sst(.0, .4, vs) * q * (1 - sst(0, .3, c)), mi = sst(.12, .5, rg), larg = sst(-.02, -.3, T.lago) * sst(.045, .36, T.rio), reg = rg * mix(larg, 1, mi), ps = pesoL(3.2 * K), en = sst(.3, .75, T.h / AMP) * q * agua * (1 - sst(0, .3, c));
+      if (rg > 0) { const mr = sst(0, .16, rg); T.rio = mix(T.rio, .5, mr); T.rs = mix(T.rs, T.rs < 0 ? -.5 : .5, mr) + (T.rs < 0 ? -40 : 40) * sst(.3, .9, mr); /* bem longe de zero: entre um lado e outro da antiga margem a malha passava por 0 e riscava um fio de água na encosta */ T.lago = mix(T.lago, Math.min(T.lago, -.3), mr); if (v < .12) { T.v = T.s = mix(v, .12, mr); T.h = Math.max(T.h, 14 * mr); } } // o miolo da serra é inteiro: um rio a cada 1200 u a fatiava em blocos de paredes retas. Eles correm nos vales em volta
+      if (reg * ps > 0 || en > 0) { const ow = .055 / K, wx = x + (vl(x, y, z, 6 * K, 4, 4, 1) - .5) * ow, wy = y + (vl(x, y, z, 6 * K, 9, 2, 6) - .5) * ow, wz = z + (vl(x, y, z, 6 * K, 1, 7, 7) - .5) * ow;
+        const c1 = crista(wx, wy, wz, 18 * K, 2, 7, 4), c2 = crista(wx, wy, wz, 43 * K, 6, 1, 3), c3 = crista(wx, wy, wz, 101 * K, 3, 8, 5), ero = .55 * c1 + .3 * c2 + .15 * c3; let k = 0;
+        if (reg * ps > 0) { const a = Math.max(0, (1 - Math.abs(2 * vl(wx, wy, wz, 3.2 * K, 8, 3, 6) - 1) - .28) / .72), b = crista(wx, wy, wz, 7.7 * K, 5, 1, 9), p = Math.pow(a, 1.45); k = reg * ps * (p * (.5 + .28 * b) + Math.min(1, p * 2) * .22 * ero); }
+        T.h += k * 2000 + en * (1 - sst(0, .12, k)) * (ero - .4) * 95; m = Math.max(m, k); T.v += k * .85 + (ero - .42) * .3 * Math.max(sst(.06, .3, k), en * .4); } // neve e rocha descem pelas cristas, mata sobe pelas ravinas
+    }
     if (v > .02) {
-      const reg = sst(.44, .58, vl(x, y, z, .3 * K, 3, 9, 5)) * sst(.16, .4, v) * q * agua * (1 - sst(0, .3, c)), ps = pesoL(4 * K);
-      if (reg > 0 && ps > 0) { const a = 1 - Math.abs(2 * vl(x, y, z, 3.6 * K, 8, 3, 6) - 1), b = 1 - Math.abs(2 * vl(x, y, z, 8.7 * K, 5, 1, 9) - 1), d = 1 - Math.abs(2 * vl(x, y, z, 21 * K, 2, 7, 4) - 1), k = reg * ps * sst(.35, 1, a) * (.42 + .4 * b * b + .18 * d); T.h += k * 620; m = Math.max(m, k); T.v += k * .75; } // serra: cristas em três tamanhos
       if (seco > .46 && v < .5) { const w = sst(.46, .56, seco) * terra_ * (1 - sst(.34, .5, v)) * q, lg = sst(-.03, -.12, T.lago), cn = sst(.42, .52, vl(x, y, z, .8 * K, 7, 2, 1));
         const k = w * lg * cn * (.55 * sst(.06, .085, T.rio) + .45 * sst(.12, .145, T.rio)) * pesoA(12 * K); T.h += k * 170; m = Math.max(m, k); // cânion: dois degraus de parede com o rio no fundo
         const tz = w * agua * sst(.46, .58, vl(x, y, z, .9 * K, 1, 6, 8)); if (tz > 0) { const t = Math.max(torre(x, y, z, RT / 1150, [5.1, 8.3, 2.7], true), .75 * torre(x, y, z, RT / 520, [1.9, 3.3, 7.7], true)) * tz; T.h += t * 210; m = Math.max(m, t); } }
     }
-    if (seco < .42 && ay < .55 && v < .4) { const w = sst(.42, .36, seco) * sst(.55, .45, ay) * (1 - sst(.28, .4, v)) * sst(-.3, -.2, v) * sst(.5, .6, vl(x, y, z, .55 * K, 4, 4, 2)) * q * mix(1, agua, sst(0, .06, v));
-      if (w > 0) { const t = Math.max(torre(x, y, z, RT / 760, [3.7, 6.1, 9.9], false), .7 * torre(x, y, z, RT / 430, [8.8, 1.2, 4.4], false)) * w; if (t > 0) { T.h += t * 260; m = Math.max(m, t); if (v < .1) T.s = T.v = mix(v, .1, sst(.0, .12, t)); } } }
+    if (seco < .42 && ay < .55 && v < .4) { const w = sst(.42, .36, seco) * sst(.55, .45, ay) * (1 - sst(.16, .42, vs)) * sst(-.32, -.12, vs) * sst(.5, .6, vl(x, y, z, .55 * K, 4, 4, 2)) * q * mix(1, agua, sst(0, .06, v));
+      if (w > 0) { // picos de mata: paredão rasgado de alto a baixo e topo quebrado, em grupos (um por casa e todos lisos pareciam bolinhas)
+        const f = RT / 300, n1 = vl(x, y, z, f, 3, 5, 8) - .5, n2 = vl(x, y, z, f * 2.6, 7, 1, 2) - .5, o = (n1 * .62 + n2 * .24) * 250 / RT, gr = sst(.4, .52, vl(x, y, z, 2.6 * K, 8, 5, 3));
+        const t = gr * Math.max(torre(x + o, y - o, z + o, RT / 900, [3.7, 6.1, 9.9], false), .6 * torre(x - o, y + o, z + o, RT / 470, [8.8, 1.2, 4.4], false)) * w; if (t > 0) { const h = t * (1 + n1 * .5 + n2 * .35); T.h += h * 300; m = Math.max(m, t); if (v < .1) T.s = T.v = mix(v, .1, sst(.0, .12, t)); } } }
     // CACHOEIRAS: nos rios de serra o vale desce em degraus de 62 u, e a água cai de um para o outro
     if (v > .1 && T.h > 30 && T.rio < .2 && T.lago < -.05) { const w = (1 - sst(.09, .19, T.rio)) * sst(.1, .16, v) * sst(30, 60, T.h) * q * pesoA(12 * K) * pesoL(3 * K); if (w > 0) { const n = T.h / 62, i = Math.floor(n); T.h += (62 * (i + sst(.76, 1, n - i)) - T.h) * w; } }
     if (m > 0) T.cid *= 1 - sst(0, .06, m); T.v = Math.min(1.2, T.v);

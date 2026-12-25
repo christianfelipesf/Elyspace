@@ -1089,3 +1089,10 @@ O campo da Terra (`terra` em `js/mundos.js`) devolve `por`, o porte do lugar, e 
 - **Terra**: borda do ar mais acesa; no crepúsculo, laranja, rosa e azul; à noite, linha azul e fio esverdeado; nuvens com luar (eram buracos pretos). De dia a Terra ofusca as estrelas.
 - **Rota**: quando o destino está a pino, os anéis de viagem saem da Terra inclinados (42°), para o próximo anel e o horizonte caberem na mesma tela. Lá em cima a rota é refeita, reta.
 - **Piloto automático**: com o destino a pino, ele tomava o próprio mundo de onde saía por obstáculo e dava voltas (`rotaAuto`).
+
+## Serras com tamanho e Ultra mais leve
+- **Serras da Terra** (`formas` em `js/mundos.js`): crista afiada, esporões e ravinas em cinco tamanhos, até ~2000 u (1,3 km). Eram curvas redondas de 400 m. Sobem ao longo de uns 2 km usando `T.vs` (o relevo sem o recorte miúdo da costa), senão viravam paredão. O miolo da serra não tem rio: um a cada 1200 u a fatiava em blocos.
+- **Picos de mata** do litoral: em grupos e rasgados, não mais uma cúpula lisa por quadrado.
+- **Neve e rocha** descem pelas cristas; a mata sobe pelas ravinas. A bruma fica no vale e o pico sai limpo.
+- **Ultra, medido no teste de um PC com GTX 980** (limitado pela pintura do chão): blocos do chão do mais perto para o mais longe (`setTransparentSort`); pedras de 14 para 6 por quadrado e 180 triângulos em vez de 320; grama não ocupa vaga onde não nasce (era 1 milhão de triângulos até na neve); malha do chão um pouco menos densa (FAT 2,2). Nuvens e vento não mudaram.
+- **Som**: contextos de áudio com folga maior (`latencyHint`): naquele teste o FPS subia com o som desligado.
