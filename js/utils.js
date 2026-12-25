@@ -89,6 +89,9 @@ ${COR}
 vec3 relCor(vec3 col){return uRelB<1e-4?col:doppler(col,vRelD);}
 `;
   const troca = (src, a, b, nome) => { if (src.indexOf(a) < 0) { console.warn('Relat: trecho não achado em', nome, a); return src; } return src.replace(a, b); };
+  const plana = v => v.replace(/}\s*$/, 'if(gl_Position.w>1e9)gl_Position=vec4(gl_Position.xy/gl_Position.w,min(gl_Position.z/gl_Position.w,.9999998),1.);}'); // imagem plana tem a mesma distância inteira: normalizada, o brilho do Sol visto de Plutão e as galáxias não se partem em dois triângulos
+  THREE.ShaderLib.sprite.vertexShader = plana(THREE.ShaderLib.sprite.vertexShader);
+  const noFundo = v => { const i = v.lastIndexOf('}'); return v.slice(0, i) + 'gl_Position.z=min(gl_Position.z,gl_Position.w*.9999998);' + v.slice(i); }; // a bilhões de unidades o arredondamento passava do plano do fundo e cortava pedaços do Sol e dos mundos
   // ShaderMaterial próprio: projeção "gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);" e main() como última função
   function shader(mat, nome) {
     mat.uniforms.uRelB = uB; mat.uniforms.uRelV = uV;
@@ -98,7 +101,7 @@ vec3 relCor(vec3 col){return uRelB<1e-4?col:doppler(col,vRelD);}
     else v = troca(v, 'gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);', 'vec4 mvR=modelViewMatrix*vec4(position,1.);mvR.xyz=relV(mvR.xyz);gl_Position=projectionMatrix*mvR;', nome);
     f = f.indexOf('precision highp float;') >= 0 ? f.replace('precision highp float;', 'precision highp float;' + FS) : FS + f;
     const i = f.lastIndexOf('}'); f = f.slice(0, i) + 'gl_FragColor.rgb=relCor(gl_FragColor.rgb);' + f.slice(i);
-    mat.vertexShader = v; mat.fragmentShader = f; mat.needsUpdate = true; return mat;
+    mat.vertexShader = noFundo(v); if (v.indexOf('vec4 mv=modelViewMatrix*vec4(0.,0.,0.,1.);') >= 0) mat.vertexShader = plana(mat.vertexShader); mat.fragmentShader = f; mat.needsUpdate = true; return mat;
   }
   // materiais prontos do three (Points, Sprite, Basic, Lambert): injeta no compilador
   function pronto(mat) {
@@ -108,7 +111,7 @@ vec3 relCor(vec3 col){return uRelB<1e-4?col:doppler(col,vRelD);}
       if (v.indexOf('#include <project_vertex>') >= 0) v = v.replace('#include <project_vertex>', '#include <project_vertex>\nmvPosition.xyz=relV(mvPosition.xyz);gl_Position=projectionMatrix*mvPosition;');
       else v = v.replace('vec4 mvPosition = modelViewMatrix * vec4( 0.0, 0.0, 0.0, 1.0 );', 'vec4 mvPosition = modelViewMatrix * vec4( 0.0, 0.0, 0.0, 1.0 );\nmvPosition.xyz=relV(mvPosition.xyz);'); // sprite
       v = v.replace('gl_PointSize = size;', 'gl_PointSize = size*clamp(pow(vRelD,.4),.5,1.8);');
-      sh.vertexShader = v;
+      sh.vertexShader = noFundo(v);
       sh.fragmentShader = FS + sh.fragmentShader.replace('#include <tonemapping_fragment>', 'gl_FragColor.rgb=relCor(gl_FragColor.rgb);\n#include <tonemapping_fragment>');
     };
     mat.customProgramCacheKey = () => 'relat'; mat.needsUpdate = true; return mat;
