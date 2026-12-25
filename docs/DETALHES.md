@@ -1058,3 +1058,11 @@ O campo da Terra (`terra` em `js/mundos.js`) devolve `por`, o porte do lugar, e 
 - **Altura**: `Planetas.altoPredios` diz até onde as construções sobem; anéis e pouso usam. Mudou uma altura em `quarteirao`, mude lá. Em vilarejo dá para pousar entre as casas.
 - **Som**: em vilarejo não há trânsito, sirene nem alarme.
 - **Terreno que chega depois**: `alturas()` confere o chão perto da nave a cada 0,9 s; se ele ganhou detalhe, casas e árvores são assentadas de novo.
+
+## Subida sem saltos, furacões na escala real e pouso no vilarejo
+- **Troca de blocos do chão** (`js/mundos.js`, `js/planetas.js`): cada bloco leva também os números do nível acima (`B`, `Bq`, `Bn`). O vertex shader passa de um para o outro conforme a distância (`uMo`), e a troca acontece quando os dois já são iguais.
+- **Rios e lagos de longe**: a malha guarda de que lado da margem está cada ponto (`T.rs`), então o rio continua inteiro na malha grossa; `uRi` só o afina. Rio e lago usam `vn3` direto: `vl` leva a .5, que é o meio do rio.
+- **Cidades de longe**: povoados somem com a distância e ficam as cidades grandes, com a mesma forma. A média por região, que pintava países de cinza, saiu.
+- **Furacões** (`js/meteo.js`): `PERTO` (raio 9 mil u, a 35–70 mil u) e `GIG` (raio 450 mil u = 300 km, a 1,2–3 milhões de u, no mar), visto do espaço. A espiral é pintada nas nuvens do globo (`uFu`, `uFg`).
+- **Tornado**: a espera dentro do temporal caiu de 80–240 s para 30–100 s, porque a nave atravessa um temporal em cerca de 1 min.
+- **Decolagem com casa no caminho** (`Paisagem.noCaminho`): sobe na vertical, como na base. No chão, as paredes param a nave.

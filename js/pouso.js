@@ -39,12 +39,14 @@ const Pouso = (() => {
     const { dt, P } = S, cen = centro(S); if (!nOk) { n.copy(u); nOk = true; }
     if (e.espera && S.boost && !Missoes.fx.presa) { e.espera = false; e.auto = true; } // na cabeceira, um toque no foguete basta: ela completa a decolagem
     const preso = Missoes.fx.presa, gas = !preso && (S.boost || e.auto); // esperando o piloto aceitar a missão
-    if (gas && Missoes.naBase(P, u)) { mudar('subindo'); e.vert = true; e.vs = 0; AudioFX.sobePouso && AudioFX.sobePouso(); S.vibra(30); mostrar('decolagem vertical'); return; } // sem pista para correr
+    if (gas && (Missoes.naBase(P, u) || S.speed < 12 && !e.agua && P.nome === 'Terra' && !Planetas.pavimento(u.x, u.y, u.z) && (a.copy(S.nose).addScaledVector(u, -S.nose.dot(u)).normalize(), Paisagem.noCaminho(b.copy(S.pos).sub(cen), a, 330, 6)))) { mudar('subindo'); e.vert = true; e.vs = 0; AudioFX.sobePouso && AudioFX.sobePouso(); S.vibra(30); mostrar('decolagem vertical'); return; } // sem pista para correr
     if (gas) { e.frear = false; if (S.speed < 78) S.speed += (e.agua ? 9.5 : P.nome === 'Terra' && Planetas.pavimento(u.x, u.y, u.z) ? 11.5 : 9.8) * dt; } else S.speed = Math.max(0, S.speed - (preso || S.freio || e.frear ? (e.agua ? 13 : P.tipo === 'gelo' ? 9 * Adapta.ganho('frio', .8) : 20) : /* no asfalto corre mais; no gelo escorrega */ e.agua ? 2.5 + S.speed * .12 : 3.5) * dt);
     if (S.speed < .12 && !gas) { S.speed = 0; e.frear = false; }
     // rumo: para onde o nariz aponta, no plano do chão
     f.copy(S.nose).addScaledVector(n, -S.nose.dot(n)).normalize(); lado.crossVectors(f, n);
-    S.pos.addScaledVector(f, S.speed * dt); d.copy(S.pos).sub(cen).normalize();
+    S.pos.addScaledVector(f, S.speed * dt);
+    if (P.nome === 'Terra' && S.speed > 0) { const fu = Paisagem.bater(a.copy(S.pos).sub(cen), 2.4, b); if (fu > 0) { b.addScaledVector(u, -b.dot(u)); S.pos.addScaledVector(b, fu); S.speed = Math.min(S.speed, 3); } } // parede: a nave encosta e para, não atravessa
+    d.copy(S.pos).sub(cen).normalize();
     e.agua = ehAgua(P, d);
     // inclinação: três pontos de apoio (ou ondas)
     if (e.agua) { const k = .018 + Math.min(.02, S.speed * .0004); nA.copy(d).addScaledVector(f, Math.sin(tempo * 1.1) * k).addScaledVector(lado, Math.sin(tempo * .83 + 1) * k * 1.4).normalize(); }

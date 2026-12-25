@@ -340,6 +340,10 @@ gl_FragColor=vec4(vC*d*pow(1.-min(vA,1.),1.7)*nz*.34*smoothstep(2.,30.,length(vW
   function obstaculo(u, r, Rt) {
     const ax = u.x * Rt, ay = u.y * Rt, az = u.z * Rt; if (!ativo) return false; for (const g of todas) { if (g === pedras) continue; const A = g.m.instanceMatrix.array; for (let i = 0; i < g.m.count; i++) { const j = i * 16, x = A[j + 12] + AN.x, y = A[j + 13] + AN.y, z = A[j + 14] + AN.z, l = Rt / (Math.hypot(x, y, z) || 1), rr = r + (g.cx ? Math.hypot(A[j], A[j + 1], A[j + 2]) * .7 * g.cx[0] : 0);
       if ((x * l - ax) ** 2 + (y * l - ay) ** 2 + (z * l - az) ** 2 < rr * rr) return true; } } return false; }
+  // há construção no corredor à frente? p: relativo ao centro · f: direção rente ao chão
+  function noCaminho(p, f, comp, larg) {
+    if (!ativo) return false; for (const g of todas) { if (!g.cx) continue; const A = g.m.instanceMatrix.array; for (let i = 0; i < g.m.count; i++) { const j = i * 16, x = A[j + 12] + AN.x - p.x, y = A[j + 13] + AN.y - p.y, z = A[j + 14] + AN.z - p.z, l = x * f.x + y * f.y + z * f.z; if (l < 0 || l > comp) continue;
+      const q = x * x + y * y + z * z - l * l, r = larg + Math.hypot(A[j], A[j + 1], A[j + 2]) * .7 * g.cx[0]; if (q < r * r) return true; } } return false; }
   // batida nos prédios e casas. p: relativo ao centro da Terra · r: folga da nave · nrm: recebe a direção de saída. Devolve quanto a nave entrou (0 = livre)
   // A lista dos que estão perto é refeita a cada 60 u andados ou meio segundo; por quadro só ela é testada
   const cx = [], cxP = V(); let cxT = -1;
@@ -351,5 +355,5 @@ gl_FragColor=vec4(vC*d*pow(1.-min(vA,1.),1.7)*nz*.34*smoothstep(2.,30.,length(vW
       const k = fy < fx && fy < fz ? 1 : fx < fz ? 0 : 2, f = k === 1 ? fy : k ? fz : fx, g = k !== 1 && d[k] < 0 ? -1 : 1; if (f > fundo) { fundo = f; nrm.set(...b.e[k]).multiplyScalar(g); } }
     return fundo;
   }
-  return { atualizar, chao, obstaculo, bater, copasPerto, sst, corChao, inclinacao, info: () => todas.map(g => g.k) };
+  return { atualizar, chao, obstaculo, noCaminho, bater, copasPerto, sst, corChao, inclinacao, info: () => todas.map(g => g.k) };
 })();

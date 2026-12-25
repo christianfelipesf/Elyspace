@@ -56,7 +56,7 @@ void main(){vec3 nn=normalize(vN);float vF=abs(dot(nn,normalize(vW)));float an=a
 float a=smoothstep(.12,.62,n)*smoothstep(.0,.6,vF)*(1.-smoothstep(mix(.35,.86,uEsc),1.,h))*uA*mix(1.,smoothstep(12.,75.,length(vW)),uEsc);a=mix(a,min(1.,a*1.5),uEsc);if(a<.01)discard;gl_FragColor=vec4(luzP(uCor*(.8+.4*n)*mix(1.,.55+.45*vF*n+.25*(1.-h),uEsc),vU,vW),a);}`, { uB: { value: V() }, uE: { value: V() }, uN: { value: V() }, uU: { value: V() }, uAlt: { value: 60 }, uRa: { value: 6 }, uSe: { value: i * 13.7 }, uA: { value: 0 }, uCor: { value: new THREE.Color() }, uGi: { value: 4.2 }, uEsc: { value: 0 } }, 4) });
 
   // TORNADO: o mesmo funil, enorme, em duas cascas; uEsc = 1 é a coluna cheia até a nuvem
-  const tor = { vida: 0, max: 1, esp: 80 + Math.random() * 160, dir: V(), cor: new THREE.Color(), r: 20, alt: 330, vira: 0, ac: 0, c: [1, 1, 1], m: [0, 1].map(i => { const m = funis[0].m.clone(); m.material = funis[0].m.material.clone(); Object.assign(m.material.uniforms, comum); m.material.uniforms.uEsc.value = 1; m.material.uniforms.uGi.value = i ? 1.5 : 2.3; m.material.uniforms.uSe.value = 5 + i * 9; m.renderOrder = 4; m.visible = false; scene.add(m); return m; }) };
+  const tor = { vida: 0, max: 1, esp: 30 + Math.random() * 70 /* s dentro do temporal: a nave atravessa um em ~1 min */, dir: V(), cor: new THREE.Color(), r: 20, alt: 330, vira: 0, ac: 0, c: [1, 1, 1], m: [0, 1].map(i => { const m = funis[0].m.clone(); m.material = funis[0].m.material.clone(); Object.assign(m.material.uniforms, comum); m.material.uniforms.uEsc.value = 1; m.material.uniforms.uGi.value = i ? 1.5 : 2.3; m.material.uniforms.uSe.value = 5 + i * 9; m.renderOrder = 4; m.visible = false; scene.add(m); return m; }) };
 
   // ---------- CHÃO: cor e quanto pó solta (0 = nada) na direção d
   const chaoR = { k: 0, c: [1, 1, 1], neve: false, mar: false };
@@ -139,7 +139,7 @@ float a=smoothstep(.12,.62,n)*smoothstep(.0,.6,vF)*(1.-smoothstep(mix(.35,.86,uE
   // ---------- TORNADO: tem o próprio alcance (vê-se de longe e de cima)
   const tE = V(), tN = V(), tP = V();
   function tornado(s, m, P) {
-    res.puxa.set(0, 0, 0); res.tor = 0; const dt = s.dt, cl = s.clima, o = tor; if (!(dt > 0)) return; const alto = m ? s.alt : 1e9, sumir = () => { o.vida = 0; o.esp = 200 + Math.random() * 260; for (const x of o.m) x.visible = false; };
+    res.puxa.set(0, 0, 0); res.tor = res.puxou = 0; const dt = s.dt, cl = s.clima, o = tor; if (!(dt > 0)) return; const alto = m ? s.alt : 1e9, sumir = () => { o.vida = 0; o.esp = 150 + Math.random() * 200; for (const x of o.m) x.visible = false; };
     if (o.vida > 0 && (!m || P !== o.P)) { sumir(); return; } if (!m) return;
     if (o.vida <= 0) {
       const pf = Sensacoes.perfil(P), seco = cl.tipo === 'areia' ? cl.v : (pf.vento || 0) > 24 && P.tipo === 'deserto' || P.nome === 'Marte' ? .55 : 0, pot = o.forcar ? 1 : Math.max(suave(.45, .9, cl.chuva), seco); o.esp -= dt * pot; if (!o.forcar && (o.esp > 0 || pot < .2 || alto > 600)) return;
