@@ -60,7 +60,7 @@ const Casco = (() => {
       sv.voou = false; sv.on = true; sv.t = 0; sv.taxa = Math.max(.11, e.s / 3.4); lugar(campo); relC.copy(o.pos).sub(o.P.mesh.position); p1.copy(o.nose).addScaledVector(o.cima, -o.nose.dot(o.cima)).normalize();
       campo.quaternion.setFromRotationMatrix(m4.lookAt(O, p1, o.cima)); const pe = innerHeight > innerWidth; for (const n of naves) { n.casa.x = n.x0 * (pe ? .62 : 1); /* celular em pé: mais perto, para caber na tela */ n.p.copy(n.casa); n.alvo.copy(n.casa); n.t = 1 + Math.random(); }
     }
-    if (dk !== campo) return; if (!o.on) sv.on = false;
+    if (dk !== campo) { AudioFX.operarias(0, 0); return; } if (!o.on) sv.on = false;
     sv.k = clamp(sv.k + (sv.on ? dt / 1.1 : -dt / (o.on ? 1.8 : .9)), 0, 1); const lon = 1 - sv.k, fo = lon * lon; // chegam freando e saem acelerando, cada uma para o seu lado
     campo.position.copy(o.P.mesh.position).add(relC);
     for (const n of naves) {
@@ -68,12 +68,13 @@ const Casco = (() => {
       n.p.lerp(n.alvo, Math.min(1, 1.8 * dt)); n.g.position.copy(n.p); n.g.position.y += Math.sin(t * 2.1 + n.f) * .12; if (fo) { n.g.position.x += n.casa.x * fo * 13; n.g.position.z += n.casa.z * fo * 9; n.g.position.y += fo * 34; }
       if (sv.k < 1) { p1.copy(n.g.position); if (sv.on) p1.negate(); p1.y *= .35; n.g.quaternion.setFromRotationMatrix(m4.lookAt(p1.normalize(), O, p2.set(0, 1, 0))); }
     }
-    campo.updateMatrixWorld(true);
+    campo.updateMatrixWorld(true); AudioFX.operarias(dt > 0 ? sv.k : 0, sv.on && vivo ? acesos() : 0, o.ar);
     if (!sv.on) { apagar(); if (!sv.k) lugar(doca); return; }
     sv.t += dt; if (sv.k === 1) consertar(dt, t, campo, sv.taxa); if (sv.t > 5 && !e.s) { sv.on = false; o.pronta(); }
   }
+  const acesos = () => { let n = 0; for (let i = 0; i < nF; i++) if (feixes[i].on) n++; return Math.min(1, n / 2.5); };
   function consertar(dt, t, onde = doca, taxa = .11) {
-    lugar(onde);
+    lugar(onde); if (onde === doca) AudioFX.operarias(dt > 0 ? .8 : 0, acesos(), 0);
     if (!pts) amostrar(); if (!pts.length) return; vivo = true; fa.visible = true; Heroi.grupo.updateMatrixWorld(true); inv.copy(dk.matrixWorld).invert();
     if (e.s > 0) { e.s = Math.max(0, e.s - dt * taxa); if (e.s < .02) e.s = 0; e.pico = e.s; if (!e.s) e.avisou = false; Heroi.sujar(e.s, cor); }
     for (let i = 0; i < nF; i++) { const f = feixes[i];

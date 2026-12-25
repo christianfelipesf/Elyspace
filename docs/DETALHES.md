@@ -377,7 +377,7 @@ Ficam em `js/matizes.js`, também sem nenhum objeto.
 Da pista da Terra ao Abismo, em linha reta: chegar ao mundo, seguir os anéis até a base (coluna de luz) e pousar. Cada mundo muda o jeito de voar: motor falhando (Vênus), contra o tempo (Mercúrio), fuga da erupção (Sol), rasante (Marte e Éris), chuva de asteroides (Ceres), sem instrumentos (Júpiter), planado (Saturno), comandos presos no gelo (Urano), carga frágil (Netuno), precisão (Plutão), sequência (Trappist). Errar tira metade dos anéis da missão, nunca o progresso.
 - **Cenas** (`Cenas`): guerra, esquadrilha, nave gigante, meteoros, lua que explode, erupção, naufrágio. Uma por mundo e nem em todos.
 - **Anéis até o destino**: a cadeia termina na base (`gerar` devolve false) e não nasce anel depois dela. Entre mundos, os anéis sobem na direção do próximo (`RV`) e viram o `trilho`: anéis parados no espaço, cada vez maiores e mais espaçados, que também servem em dobra. Sem campanha, os anéis são livres.
-- **Pouso automático**: com os anéis prontos, a 560–900 da base (mais longe quanto mais rápida a nave) e abaixo de 1000 de altura, a missão assume (`fx.auto`): foguete e comandos ficam presos e a nave pousa. O controle volta quando ela para.
+- **Pouso automático**: só depois do último anel, que fica quase em cima da base (nunca com anel ainda à frente), a 340–600 dela e abaixo de 1000 de altura, a missão assume (`fx.auto`): foguete e comandos ficam presos e a nave pousa. O controle volta quando ela para.
 - **Primeira decolagem**: com o primeiro anel à vista, o jogo para e mostra o que seguir (`data-tela="guia"`): uma seta no anel amarelo e os comandos de quem joga por teclado, toque ou controle. Uma vez por partida (`st.guia`).
 - **A galáxia muda** (`EVENTOS`; o mundo só acaba depois que o jogador sai dele): Ceres explode, um mundo novo nasce, Éris vira buraco negro, o Sol envelhece, Vega vira supernova. A tela da missão dá a notícia e o mapa muda de verdade.
 - **Armas**: só depois do fim da campanha (`armasOk` em `js/game.js`). Quem já terminou uma vez continua com elas se desligar as missões.
@@ -820,7 +820,7 @@ branco/balança e inclina · Órion coral/redemoinho · Hélios lima/balança e 
 
 ## Aeroportos, pouso e decolagem (js/pista.js, js/pouso.js)
 
-- **Oficina nas bases** (js/casco.js, `Casco.base`): ao parar numa plataforma ou aeroporto, quatro navinhas operárias chegam voando e, com lasers, limpam a sujeira e consertam o dano em cerca de 5 s; depois vão embora. Só acontece de novo depois de voar.
+- **Oficina nas bases** (js/casco.js, `Casco.base`): ao parar numa plataforma ou aeroporto, quatro navinhas operárias chegam voando e, com lasers, limpam a sujeira e consertam o dano em cerca de 5 s; depois vão embora. Têm som próprio: motores, chiado da solda e estalos (`AudioFX.operarias`). Só acontece de novo depois de voar.
 - **Decolagem vertical** (js/pouso.js, `e.vert`): na plataforma das missões, que é curta, a nave sobe reto até passar das construções e só então inclina e acelera. Em pista e terreno aberto ela continua correndo.
 A nave começa na cabeceira de um dos 12 aeroportos da Terra (sempre um que esteja de dia), acelera sozinha, sai do chão a 62 m/s e
 recolhe o trem. Os lugares ficam em `PISTAS` (js/planetas.js): o terreno é aplainado ali na mesma função que gera a malha e a colisão.

@@ -67,11 +67,12 @@ const Pouso = (() => {
     // lugar ocupado (árvore, prédio, cidade): segura a altura e segue até achar um livre
     if (!bA && (obstT -= dt) < 0) { obstT = .12; const p = S.altS < 140 && !ehAgua(P, d) ? Math.max(P.nome === 'Terra' && Planetas.cidade(d.x, d.y, d.z) > .1 ? 130 : 0, Paisagem.obstaculo(deslocado(S, 5 + S.altS * .5, 0, c), 9 + S.altS * .06, P.R) ? 24 : 0) : 0; obst = p; }
     if (bA) obst = 0; const segura = obst && S.altS < obst + 15 && e.procura < 25; e.procura = segura ? e.procura + dt : Math.max(0, e.procura - dt * .2); if (segura && tempo - aviso > 6 && obst > 30) { aviso = tempo; mostrar('procurando um lugar livre'); }
-    const vA = segura ? 36 : bA ? Utils.clamp(5 + dB * .22, 6, 110) : Utils.clamp(7 + S.altS * .5, 7, 95); S.speed += Utils.clamp(vA - S.speed, -42 * dt, 20 * dt);
+    const vA = segura ? 36 : bA ? Utils.clamp(6 + dB * .3, 7, 110) : Utils.clamp(7 + S.altS * .5, 7, 95); S.speed += Utils.clamp(vA - S.speed, (bA ? -75 : -42) * dt, 20 * dt);
     const vs = bA && piB ? Utils.clamp((S.altS - piB) * .7, -26, 130) : segura ? Utils.clamp((S.altS - obst) * .8, -22, 12) : Utils.clamp(S.altS * .5, 1.1, 130); e.vs += (vs - e.vs) * Math.min(1, 2.6 * dt);
     S.pos.addScaledVector(f, S.speed * dt).addScaledVector(u, -e.vs * dt).addScaledVector(P.v, dt);
     nivela(S, u, segura ? .03 : S.altS < 20 ? .07 : -.05, Math.min(1, 2.4 * dt));
     d.copy(S.pos).sub(cen); const r = d.length(); d.multiplyScalar(1 / r); e.agua = ehAgua(P, d); const h = r - S.superf(P, d) - (e.agua ? H_BOIA : H_RODA);
+    if (bA && dB > 30 && h < 5) { S.pos.addScaledVector(d, Math.min(5 - h, Math.max(-h, 40 * dt))); e.vs = Math.min(e.vs, 0); return; } // morro no caminho da base: passa por cima, não pousa longe dela
     if (h <= 0) { S.pos.addScaledVector(d, -h); mudar('solo'); nOk = false; compV = Math.min(3.2, 1 + e.vs * .5); e.frear = true; e.auto = false; AudioFX.encaixe(1, true); if (e.vs > 2.5) AudioFX.pancada(.7); S.vibra(30); rastro(S, 20, e.agua ? AGUA : P.nome === 'Terra' && Planetas.pavimento(d.x, d.y, d.z) ? FUMO : POEIRA, 4); mostrar(e.agua ? (P.tipo === 'gas' && !Fundo.gelado(P) ? 'flutuando nas nuvens' : 'pousou na água') : 'pousou · ' + P.nome); }
   }
   function subir(S) {
