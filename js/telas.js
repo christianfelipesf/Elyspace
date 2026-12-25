@@ -6,7 +6,7 @@
    Nada aqui roda por quadro: só no toque. Com um menu aberto o painel do jogo some (body.pausado).
    ============================================================ */
 const Telas = (() => {
-  const $ = id => document.getElementById(id), el = $('pausa'), N = 3, TIT = { missao: 'Missão', guia: 'Siga os anéis', pausa: 'Pausado', config: 'Configurações', salvos: 'Partidas salvas', conquistas: 'Conquistas', novidades: 'Novidades', creditos: 'Créditos' };
+  const $ = id => document.getElementById(id), el = $('pausa'), N = 3, TIT = { guia: 'Siga os anéis', pausa: 'Pausado', config: 'Configurações', salvos: 'Partidas salvas', conquistas: 'Conquistas', novidades: 'Novidades', creditos: 'Créditos' };
   let ac = {}, tela = '', raiz = '', foco = null;
   const ler = i => { try { const p = JSON.parse(localStorage.getItem('elySlot' + i)); return p && p.v === 1 && Array.isArray(p.r) && p.r.concat(p.q).every(Number.isFinite) ? p : null; } catch (_) { return null; } };
   const novo = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt !== undefined) e.textContent = txt; return e; };
@@ -33,15 +33,15 @@ const Telas = (() => {
   const focaveis = r => [...r.querySelectorAll('button,input,a')].filter(b => !b.disabled && b.getClientRects().length);
   const focar = r => { if (Cena.coarse && !Controle.ativo) return; const f = focaveis(r)[0]; if (f) f.focus({ preventScroll: true }); };
   function mostrar(n) {
-    tela = n; el.style.display = 'flex'; el.className = 't-' + n; document.body.classList.add('pausado'); $('tTit').textContent = TIT[n]; $('tVolta').style.display = n === 'pausa' || n === 'missao' || n === 'guia' ? 'none' : '';
+    tela = n; el.style.display = 'flex'; el.className = 't-' + n; document.body.classList.add('pausado'); $('tTit').textContent = TIT[n]; $('tVolta').style.display = n === 'pausa' || n === 'guia' ? 'none' : '';
     for (const s of el.querySelectorAll('[data-tela]')) s.hidden = s.dataset.tela !== n;
-    if (n === 'pausa') { $('pObj').textContent = ac.objetivo(); const m = ac.temMissao(); $('pMapa').hidden = !m; if (m) Missoes.mapa($('pMapa')); } else if (n === 'missao') { const m = ac.missao(); $('tMisN').textContent = m.num + '/' + Missoes.N + (m.de ? ' · ' + m.de.nome : ''); $('tMisR').hidden = !m.de; if (m.de) Povo.retrato($('tMisR'), m.de); $('tMisT').textContent = m.nome; $('tMisO').textContent = m.ordem; $('tMisD').textContent = m.nota; $('tMisJ').textContent = m.noticia; $('tMisJ').hidden = !m.noticia; Missoes.mapa($('tMapa')); } else if (n === 'guia') { const c = Missoes.comandos(); $('tGuiaA').textContent = c[0]; $('tGuiaB').textContent = c[1]; } else if (n === 'config') { aba('video'); ac.config(); } else if (n === 'salvos') { $('tSalvosInfo').textContent = ''; salvos(); } else if (n === 'conquistas') conquistas(); $('tCorpo').scrollTop = 0;
+    if (n === 'pausa') { $('pObj').textContent = ac.objetivo(); const m = ac.temMissao(); $('pMapa').hidden = !m; if (m) Missoes.mapa($('pMapa')); } else if (n === 'guia') { const c = Missoes.comandos(); $('tGuiaA').textContent = c[0]; $('tGuiaB').textContent = c[1]; } else if (n === 'config') { aba('video'); ac.config(); } else if (n === 'salvos') { $('tSalvosInfo').textContent = ''; salvos(); } else if (n === 'conquistas') conquistas(); $('tCorpo').scrollTop = 0;
     focar(el.querySelector('[data-tela="' + n + '"]'));
   }
   function fechar() { if (!tela) return; tela = raiz = ''; el.style.display = 'none'; document.body.classList.remove('pausado'); if (foco && foco.isConnected && !Cena.coarse) foco.focus({ preventScroll: true }); foco = null; }
   // devolve true se só voltou um nível (a pausa continua aberta)
   const voltar = () => { if (tela && tela !== raiz) { mostrar(raiz); return true; } return false; };
-  $('tMisVai').onclick = $('tGuiaVai').onclick = () => ac.fechar();
+  $('tGuiaVai').onclick = () => ac.fechar();
   // carregamento do Ultra: o jogo só abre com as texturas prontas; sem internet, dá para tentar de novo ou jogar sem elas
   // da partida escolhida ao primeiro voo: a tela aparece no toque e só sai quando o 3D já está correndo solto (o primeiro desenho monta tudo e trava)
   let prep = false; function preparar(fn) { const c = $('carga'); $('gFoto').src = Menu.foto; prep = true; $('gT').textContent = 'Preparando o voo'; $('gB').removeAttribute('value'); $('gP').textContent = ''; $('gO').hidden = true; c.hidden = false; Intro.segurar(true);

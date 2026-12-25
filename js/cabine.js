@@ -466,10 +466,11 @@ float ris=sin(az*2.6+el*5.2+.6),fx=smoothstep(.93,1.,ris)*.05+smoothstep(.975,1.
       g2.strokeStyle = cor; g2.globalAlpha = .55; g2.lineWidth = 3; g2.strokeRect(2, 2, 380, 284); }
     c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(f, 0, 0); c.restore();
   }
-  const seta = (v, pos, neg) => v > 0 ? pos : neg;
+  const seta = (v, pos, neg) => v > 0 ? pos : neg, SEM = () => {};
   function desenharNav(st, t) { // RADAR: nariz no centro, borda = atrás de você; mostra os próximos anéis e o alvo
     const T = telaNav, c = T.ctx, w = 384, h = 288, cor = st.cor || CIANO;
     c.setTransform(1, 0, 0, 1, 0, 0); fundoTela(c, cor, T); c.setTransform(T.w / w, 0, 0, T.h / h, 0, 0);
+    if (Monitor.pagina('esq', c, st, t, SEM)) { efeitosTela(c, w, h, st, t); T.tex.needsUpdate = true; return; } // nave parada: js/monitor.js
     c.textBaseline = 'alphabetic'; c.textAlign = 'left'; c.font = fnt(20, 700); c.fillStyle = '#7fb4d6'; c.fillText('RADAR', 16, 30);
     c.textAlign = 'right'; c.fillStyle = cor; c.fillText(st.modo || 'VOO', w - 16, 30); barra(c, 16, 40, w - 32, 6, st.barra, cor);
     const rx2 = 108, ry2 = 170, R = 84;
@@ -507,6 +508,7 @@ float ris=sin(az*2.6+el*5.2+.6),fx=smoothstep(.93,1.,ris)*.05+smoothstep(.975,1.
   function desenharVoo(st, t) {
     const T = telaVoo, c = T.ctx, w = 384, h = 288, cor = st.hiper ? AMBAR : st.calor > .45 ? VERM : CIANO;
     c.setTransform(1, 0, 0, 1, 0, 0); fundoTela(c, cor, T); c.setTransform(T.w / w, 0, 0, T.h / h, 0, 0);
+    if (Monitor.pagina('dir', c, st, t, SEM)) { efeitosTela(c, w, h, st, t); T.tex.needsUpdate = true; return; }
     c.textBaseline = 'alphabetic'; c.textAlign = 'left'; c.font = fnt(20, 700); c.fillStyle = '#7fb4d6'; c.fillText('VOO', 16, 30);
     c.textAlign = 'right'; c.fillStyle = st.autoPilot ? '#51ff9a' : '#47607d'; c.fillText(st.autoPilot ? 'PILOTO AUTO' : 'MANUAL', w - 16, 30);
     const gx2 = 104, gy2 = 170, R = 76, a0 = Math.PI * .75, a1 = Math.PI * 2.25, f = U.clamp(st.hiper ? st.speed / Config.warpVel : st.speed / Config.velMaxEspaco, 0, 1);

@@ -1,7 +1,7 @@
 'use strict';
 /* ============================================================
    MÓDULO: Povo — quem vive por aí. Ninguém existe por causa do jogador: cada nave tem trabalho, rota e hora; ninguém machuca a nave.
-   FORMAS: seis cascos — humanos (viatura, cargueiro, corredor) e de outros povos (disco, foice, agulha) — com luzes próprias que acendem à noite.
+   CASCOS (js/visita.js, desenhados por js/frota.js): sete — humanos (viatura, cargueiro, corredor) e de outros povos (disco, foice, agulha) — com luzes próprias que acendem à noite.
    ONDE: cada mundo tem a sua gente. Na Terra só naves da Terra (um visitante de fora é raro); na Lua e em Marte passa um ou outro; longe do Sol
    há mais; em outra estrela quase todos são de lá. O trânsito pesado fica na RODOVIA: um anel de balizas e quatro faixas acima de alguns mundos.
    VIDAS: cada mundo tem portos, e cargueiros e ônibus vão de um a outro, descem, esperam e voltam. A posição é função do relógio: elas
@@ -9,7 +9,6 @@
    BRIGA: duas naves disputam um ponto fixo até uma fugir soltando fumaça. PATRULHA: persegue o contrabandista que cruza o céu, prende e leva;
    só vem até o jogador se ele bater ou destruir um mundo.
    VISITA: quem passa a missão chega voando e para ao lado da nave na base (js/visita.js); o rosto é desenhado aqui (retrato).
-   Cada casco é um desenho por quadro.
    ============================================================ */
 const Povo = (() => {
   const { scene, coarse } = Cena, V = () => new THREE.Vector3(), { clamp } = Utils, r = Math.random, rr = (a, b) => a + r() * (b - a);
@@ -17,19 +16,10 @@ const Povo = (() => {
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e1 = V(), a = V(), b = V(), c = V(), O = V(), eu = V(), u = V(), f = V(), l = V(), cen = V(), off = V(), cor = new THREE.Color();
   let T = null, S = null, corpo = null, t = 0, alerta = 0, calma = 0, avisou = false, n0 = 0;
   const NAVES = [], CORES = { policia: 0xffffff, fora: 0xb8372a, civil: [0xe0c36a, 0x8fb7c9, 0xc9886a, 0x9dbb8a, 0xd8d8d2, 0xa08cc0] };
-  // peças: [geometria, cor, brilho próprio]
-  const pc = (G, k, lz) => [G.index ? G.toNonIndexed() : G, k, lz ? 2.6 : 1], cx = (w, h, d, x, y, z, k, lz) => pc(new THREE.BoxGeometry(w, h, d).translate(x, y, z), k, lz), cone = (R, h, n, x, y, z, k, tras, lz) => pc(new THREE.ConeGeometry(R, h, n).rotateX(tras ? Math.PI / 2 : -Math.PI / 2).translate(x, y, z), k, lz), bola = (sx, sy, sz, x, y, z, k, lz) => pc(new THREE.SphereGeometry(1, 12, 8).scale(sx, sy, sz).translate(x, y, z), k, lz);
-  const dois = fn => [fn(1), fn(-1)], roda = (n, fn) => Array.from({ length: n }, (_, i) => fn(i / n * Math.PI * 2)), W = 0xffffff, ESC = 0x2a323c, VID = 0x142430;
-  const FORMAS = {
-    viatura: () => [cone(1.1, 4.5, 6, 0, 0, -4.4, W), cx(2.1, 1.3, 5, 0, 0, .3, W), cx(1.3, .7, 1.8, 0, .85, -1.2, VID), cx(2.2, .35, 5.1, 0, 0, .3, 0x2456c8), ...dois(i => cx(3.4, .25, 2.4, i * 2.6, -.1, 1.2, W)), ...dois(i => cx(.4, 1.1, 3.8, i * 4.3, 0, .8, ESC)), cx(1.5, .8, .3, 0, 0, 2.95, 0x7fc4ff, 1)],
-    cargueiro: () => [cx(2.6, 2.4, 3.2, 0, .4, -6.4, W), cx(2.2, .7, .3, 0, 1, -8.05, 0xffe2a8, 1), cx(1, 1, 11, 0, .4, 0, ESC), ...[-3, 0, 3].flatMap((z, i) => dois(l => cx(2, 2, 2.6, l * 1.6, .4, z, [0xc46a3a, 0x4f7f9c, 0xb8a04c][i]))), cx(5.4, 2.8, 2, 0, .4, 5.8, W), ...dois(i => cx(1.4, 1.4, .3, i * 1.5, .4, 6.95, 0xffb066, 1))],
-    corredor: () => [cone(.75, 7, 5, 0, 0, -2.6, W), cx(.9, .5, 3, 0, .1, 2, W), cx(.6, .4, 1.4, 0, .5, .2, VID), ...dois(i => cone(.62, 5.4, 6, i * 2.3, -.1, 1.2, W)), ...dois(i => cx(1.7, .16, .9, i * 1.3, 0, 2.2, ESC)), ...dois(i => cx(.7, .7, .3, i * 2.3, -.1, 4, 0x66f0ff, 1)), ...dois(i => cx(.14, .1, 3.6, i * .72, .28, 1, 0xff4fa0, 1))],
-    onibus: () => [cone(1.2, 2.4, 8, 0, 0, -6.2, W), pc(new THREE.CylinderGeometry(1.2, 1.2, 9, 8).rotateX(Math.PI / 2).translate(0, 0, -.5), W), cx(2.44, .32, 7, 0, .35, -.8, 0xffe9b0, 1), cx(2.5, .22, 9, 0, -.25, -.5, 0x2f6fae), ...dois(i => cx(4.2, .2, 2.4, i * 3, -.5, 1.6, 0xd2d6da)), cx(.22, 2.2, 1.8, 0, 1.9, 3.2, 0x2f6fae), ...dois(i => cone(.55, 2.2, 6, i * 2.4, -.8, 1.8, ESC)), ...dois(i => cx(.7, .7, .2, i * 2.4, -.8, 2.95, 0x9fd8ff, 1))],
-    disco: () => [bola(4.6, .85, 4.6, 0, 0, 0, W), bola(1.7, 1.4, 1.7, 0, .7, 0, 0x7ef0c8, 1), pc(new THREE.TorusGeometry(4.5, .28, 5, 22).rotateX(Math.PI / 2), ESC), ...roda(9, a => bola(.3, .2, .3, Math.cos(a) * 3.5, -.6, Math.sin(a) * 3.5, 0xb6ff5a, 1)), bola(1.2, .5, 1.2, 0, -.75, 0, 0x7ef0c8, 1)],
-    foice: () => [pc(new THREE.TorusGeometry(4.2, .85, 5, 16, Math.PI).rotateX(-Math.PI / 2).scale(1, .6, 1.5).translate(0, 0, 2), W), bola(1.2, .8, 2.4, 0, .1, -3.6, ESC), bola(.5, .35, .8, 0, .65, -4.6, 0xd06bff, 1), ...dois(i => cone(.5, 3, 5, i * 4.2, 0, 3.2, 0xd06bff, 1, 1))],
-    agulha: () => [pc(new THREE.OctahedronGeometry(1, 0).scale(1, 1, 7), W), ...roda(3, a => pc(new THREE.OctahedronGeometry(1, 0).scale(.4, .4, 2.6).translate(Math.cos(a) * 2.3, Math.sin(a) * 2.3, 2), 0xff8a3c, 1)), pc(new THREE.TorusGeometry(2.3, .16, 5, 18).translate(0, 0, 2), ESC)],
-  };
-  const NOMES = Object.keys(FORMAS), ESCALA = { viatura: 1.5, cargueiro: 3.6, corredor: 1.5, onibus: 2, disco: 2.6, foice: 2.1, agulha: 2.2 }, HUM = ['cargueiro', 'corredor', 'onibus'], ALI = ['disco', 'foice', 'agulha'];
+  // peças do porto e das balizas: [geometria, cor, brilho próprio]. Os cascos das naves ficam em js/visita.js e são desenhados por js/frota.js
+  const pc = (G, k, lz) => [G.index ? G.toNonIndexed() : G, k, lz ? 2.6 : 1], cx = (w, h, d, x, y, z, k, lz) => pc(new THREE.BoxGeometry(w, h, d).translate(x, y, z), k, lz), bola = (sx, sy, sz, x, y, z, k, lz) => pc(new THREE.SphereGeometry(1, 12, 8).scale(sx, sy, sz).translate(x, y, z), k, lz);
+  const roda = (n, fn) => Array.from({ length: n }, (_, i) => fn(i / n * Math.PI * 2)), W = 0xffffff, ESC = 0x2a323c;
+  const PESADAS = ['cargueiro', 'cargueiro', 'onibus'], RAPIDAS = ['corredor', 'corredor', 'onibus'], HUM = ['cargueiro', 'corredor', 'onibus'], ALI = ['disco', 'foice', 'agulha'];
   // quem mora onde: n = quantas naves soltas por perto; fora = chance de cada uma ser de outro povo; via = parte alienígena do trânsito da rodovia
   const GENTE = { Terra: { n: coarse ? 2 : 3, fora: .03 }, Lua: { n: 3, fora: .15, via: .2 }, 'Mercúrio': { n: 2, fora: .1 }, 'Vênus': { n: 2, fora: .1 }, Marte: { n: 3, fora: .15 }, 'Júpiter': { n: 4, fora: .35, via: .5 }, Saturno: { n: 3, fora: .35 }, Urano: { n: 3, fora: .45, via: .6 }, Netuno: { n: 4, fora: .4, via: .5 }, 'Plutão': { n: 2, fora: .6 } }, LONGE = { n: coarse ? 3 : 6, fora: .85, via: .9 };
   const gente = P => GENTE[P.nome] || LONGE, naTerra = () => corpo && corpo.nome === 'Terra', calmo = () => Missoes.on && Missoes.i === 0; // na primeira missão ninguém atrapalha
@@ -42,17 +32,16 @@ const Povo = (() => {
   function montar() {
     // cor acima de 1 é luz própria
     const mat = new THREE.MeshLambertMaterial({ vertexColors: true, emissive: 0x1a1e24, fog: false }); mat.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance+=max(vColor.rgb-.95,0.)*.9;'); };
-    const M = {}; for (const k of NOMES) { const m = M[k] = new THREE.InstancedMesh(casco(FORMAS[k]()), mat, ND); m.frustumCulled = false; m.count = 0; g.add(m); m.setColorAt(0, cor.set(W)); }
     for (let i = 0; i < NN; i++) { const papel = i < 2 ? 'policia' : i === 2 ? 'fora' : 'duelo'; NAVES.push({ papel, forma: papel === 'policia' ? 'viatura' : papel === 'fora' ? 'corredor' : 'cargueiro', cor: new THREE.Color(papel === 'duelo' ? CORES.civil[i % 6] : CORES[papel]), p: V(), v: V(), rumo: V(), est: 'passeio', t: rr(3, 12), h: 100, vel: rr(60, 110), ph: r() * 9, on: false, dano: 0, espera: rr(25, 70), lado: i & 1 ? 1 : -1 }); }
     const tiro = new THREE.InstancedMesh(new THREE.OctahedronGeometry(.5, 0), new THREE.MeshBasicMaterial({ fog: false }), NT); tiro.frustumCulled = false; g.add(tiro); for (let i = 0; i < NT; i++) tiro.setColorAt(i, cor.set(W));
     const fumo = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 0), new THREE.MeshLambertMaterial({ color: 0x4a4744, emissive: 0x141210, transparent: true, opacity: .6, depthWrite: false, fog: false }), NF); fumo.frustumCulled = false; g.add(fumo);
     // sirenes: dois pontos de luz por viatura
     const cv = document.createElement('canvas'); cv.width = cv.height = 32; const x = cv.getContext('2d'), gr = x.createRadialGradient(16, 16, 0, 16, 16, 16); gr.addColorStop(0, '#fff'); gr.addColorStop(.3, 'rgba(255,255,255,.6)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = gr; x.fillRect(0, 0, 32, 32); const tx = new THREE.CanvasTexture(cv);
     const luz = [0xff2a2a, 0x2a6bff, 0xff2a2a, 0x2a6bff].map(k => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tx, color: k, transparent: true, depthWrite: false, fog: false, blending: THREE.AdditiveBlending })); s.visible = false; g.add(s); return s; });
-    T = { M, luz, tiro, fumo, tiros: Array.from({ length: NT }, () => ({ v: 0, p: V(), d: V() })), fumos: Array.from({ length: NF }, () => ({ v: 0, p: V() })), it: 0, jf: 0 };
+    T = { luz, tiro, fumo, tiros: Array.from({ length: NT }, () => ({ v: 0, p: V(), d: V() })), fumos: Array.from({ length: NF }, () => ({ v: 0, p: V() })), it: 0, jf: 0 };
     const porto = new THREE.InstancedMesh(casco([pc(new THREE.CylinderGeometry(24, 26, 3, 10), 0x5a646e), pc(new THREE.CylinderGeometry(3, 5, 60, 6).translate(0, -30, 0), ESC), cx(7, 12, 7, 0, 7, 21, 0xc9d0d6), cx(7.4, 1.4, 7.4, 0, 10, 21, 0xffdf9a, 1), ...roda(8, w => bola(.7, .7, .7, Math.cos(w) * 23, 2, Math.sin(w) * 23, 0x7fe3ff, 1))]), mat, NP); porto.frustumCulled = false; g.add(porto);
     const marco = new THREE.InstancedMesh(new THREE.OctahedronGeometry(1, 0), new THREE.MeshBasicMaterial({ color: 0xffb03a, fog: false }), 16); marco.frustumCulled = false; g.add(marco); T.porto = porto; T.marco = marco;
-    if (Cena.ultra) g.traverse(o => o.layers.set(1));
+    if (Cena.ultra) g.traverse(o => o.layers.set(1)); T.F = Frota.nova(g, ND);
   }
   const lugar = (z, x, y, o) => o.copy(eu).addScaledVector(f, z).addScaledVector(l, x).addScaledVector(u, y);
   const cima = (p, o) => o.copy(p).sub(cen).normalize(), chao = p => { cima(p, e1); return p.distanceTo(cen) - S.superf(corpo, e1); };
@@ -65,27 +54,28 @@ const Povo = (() => {
   function trocar(P) { // povoa o mundo onde a nave chegou. Lugares e rotas saem do nome dele: sempre os mesmos
     corpo = P; off.copy(S.pos).sub(P.mesh.position); for (const n of NAVES) n.on = false; briga = null; for (const k of [...T.tiros, ...T.fumos]) k.v = 0; let n = 7; for (const x of P.nome) n = n * 31 + x.charCodeAt(0) & 65535;
     const G = gente(P), B = Missoes.base, base = B.c === P ? B.d : null, portos = []; for (let i = 0, k = 0; portos.length < NP && k < 90; k++) { const d = dirDe(n, k * 3 + 11, V()); if (base && k < 2) { px.crossVectors(base, Math.abs(base.y) < .9 ? eixo : px.set(1, 0, 0)).normalize(); d.copy(base).addScaledVector(px, (k ? -1 : 1) * 650 / P.R).normalize(); } if (base && d.angleTo(base) * P.R < 420 || S.radial.angleTo(d) * P.R < 420 || portos.some(p => p.angleTo(d) * P.R < 500)) continue; portos.push(d); i++; }
-    T.portos = portos; T.porto.count = portos.length; T.alt = portos.map(topo); const N = Math.round(clamp(G.n * 4 * P.R * P.R / 2.6e6, 8, coarse ? 46 : 120)); VD = [];
+    T.portos = portos; T.porto.count = portos.length; T.alt = portos.map(topo); const N = Math.round(clamp(G.n * 4 * P.R * P.R / 2.6e6, 8, coarse ? 46 : 120)); VD = []; const fila = portos.map(() => 0);
     for (let i = 0; i < N; i++) { const w = n + i * 53, ali = h01(w, 1) < G.fora, L = ali ? ALI : ['cargueiro', 'cargueiro', 'onibus', 'onibus', 'corredor'], p = h01(w, 3) * portos.length | 0; let q2 = -1, m = 9; for (let j = 0; j < portos.length; j++) { const a = portos[p].angleTo(portos[j]), x = Math.abs(a - .25 - h01(w, 4) * .9); if (j !== p && a < 2.6 && x < m) { m = x; q2 = j; } } if (q2 < 0) continue;
-      const an = portos[p].angleTo(portos[q2]), forma = L[h01(w, 2) * L.length | 0], vel = { cargueiro: 32, onibus: 46, corredor: 62 }[forma] || 50, D = an * P.R; VD.push({ forma, p, q: q2, an, D, T: D / vel, w: 10 + h01(w, 5) * 22, C: 90 + h01(w, 6) * 240, ph: h01(w, 7) * 9e3, cor: new THREE.Color(CORES.civil[h01(w, 8) * 6 | 0]), lado: (h01(w, 9) - .5) * 30, y: null, d: 9e9, i }); }
+      const an = portos[p].angleTo(portos[q2]), forma = L[h01(w, 2) * L.length | 0], vel = { cargueiro: 32, onibus: 46, corredor: 74, disco: 44, foice: 60, agulha: 52 }[forma], D = an * P.R; VD.push({ forma, p, q: q2, an, D, T: D / vel, w: (forma === 'cargueiro' ? 20 : 10) + h01(w, 5) * 22, C: 90 + h01(w, 6) * 240, ph: h01(w, 7) * 9e3, cor: new THREE.Color(CORES.civil[h01(w, 8) * 6 | 0]), lado: (h01(w, 9) - .5) * 30, y: null, d: 9e9, i, vp: fila[p]++, vq: fila[q2]++ }); }
     const no = (k, lado) => { const o = V(); if (base) o.copy(S.radial).lerp(base, k).normalize(); else dirDe(n, 5 + k, o); px.crossVectors(o, base || eixo).normalize(); return o.addScaledVector(px, lado / P.R).normalize(); }; // no caminho da missão, mas de lado: dá para ver sem atrapalhar
     pista = calmo() ? null : { d: no(.45, 620), ra: 330, ys: [], pts: [] }; if (pista) { pista.x = V().crossVectors(pista.d, eixo).normalize(); pista.z = V().crossVectors(pista.d, pista.x); let m = topo(pista.d); for (let i = 0; i < 8; i++) m = Math.max(m, topo(ponto(i / 8 * 6.2832, 0, 0, pd).normalize())); pista.R = m + 95; }
-    arena = naTerra() || calmo() ? null : { d: no(.72, -560), fim: false }; if (arena) { arena.R = topo(arena.d) + 190; const [x, y] = [NAVES[3], NAVES[4]]; x.forma = um(HUM.slice(0, 2)); y.forma = um(ALI); }
+    arena = naTerra() || calmo() ? null : { d: no(.72, -560), fim: false }; if (arena) { arena.R = topo(arena.d) + 190; const [x, y] = [NAVES[3], NAVES[4]]; x.forma = 'corredor'; y.forma = um(ALI); /* cargueira não briga: não tem agilidade para isso */ }
   }
-  const eixo = new THREE.Vector3(0, 1, 0);
+  const eixo = new THREE.Vector3(0, 1, 0), EIX = new THREE.Vector3(1, 0, 0);
   const ponto = (w, lado, y, o) => { const k = (pista.ra + lado) / corpo.R; return o.copy(pista.d).addScaledVector(pista.x, Math.cos(w) * k).addScaledVector(pista.z, Math.sin(w) * k).normalize().multiplyScalar((pista.R || corpo.R) + y); }; // do centro do mundo
-  const por = (forma, p, cr, o) => { if (o) Passagem.ouvir(o, l0.copy(p).add(g.position), forma); const k = 1, m = T.M[forma]; if (m.count >= ND) return; m.setColorAt(m.count, cr); m.setMatrixAt(m.count++, m4.compose(p, q, es.setScalar(ESCALA[forma] * k))); };
+  const por = (forma, p, cr, o, dt) => { Passagem.ouvir(o, l0.copy(p).add(g.position), forma); T.F.por(forma, p, og, e1, pd, cr, o, dt, eu); }; // e1: nariz · pd: para cima
   function vidas(dt) {
     const rel = b.copy(eu).sub(cen).clone(), ALC = coarse ? 1900 : 3000;
     for (let i = 0; i < T.portos.length; i++) { const d = T.portos[i]; po.copy(d).multiplyScalar(T.alt[i] + 12); q.setFromUnitVectors(eixo, d); T.porto.setMatrixAt(i, m4.compose(c.copy(po).add(cen), q, es.setScalar(po.distanceTo(rel) < 6000 ? 1 : 0))); } T.porto.instanceMatrix.needsUpdate = true;
     for (const k of VD) { if (k.d > ALC * 1.6 && (n0 + k.i) % 20) continue; // longe: confere três vezes por segundo
       const ciclo = 2 * (k.T + k.w), x = (tv + k.ph) % ciclo, volta = x >= k.T + k.w, y = volta ? x - k.T - k.w : x, anda = y < k.T, A = T.portos[volta ? k.q : k.p], Z = T.portos[volta ? k.p : k.q], e = anda ? y / k.T : 1, f0 = e - Math.sin(e * 6.2832) / 6.2832 * .9, s = Math.sin(k.an), wa = Math.sin((1 - f0) * k.an) / s, wb = Math.sin(f0 * k.an) / s;
-      pd.copy(A).multiplyScalar(wa).addScaledVector(Z, wb).normalize(); px.crossVectors(A, Z).normalize(); const perfil = clamp(Math.min(f0, 1 - f0) * k.D / 420, 0, 1), sobe = perfil * perfil * (3 - 2 * perfil); pd.addScaledVector(px, k.lado * (volta ? -1 : 1) * sobe / corpo.R * 2).normalize(); k.d = po.copy(pd).multiplyScalar(corpo.R).distanceTo(rel); if (k.d > ALC) { k.y = null; continue; }
-      if (k.y === null || (n0 + k.i) % 8 === 0) { k.a = topo(pd); if (k.y === null) k.y = k.a; } k.y += (k.a - k.y) * Math.min(1, dt * 1.5); const alt = Math.max(k.y, k.a + (sobe > .5 ? 25 : 0)), ch = T.alt[f0 < .5 ? (volta ? k.q : k.p) : (volta ? k.p : k.q)], R0 = Utils.lerp(ch + 18, alt + k.C, sobe);
-      e1.crossVectors(px, pd).normalize(); if (!anda) { const w = (y - k.T) / k.w; e1.applyAxisAngle(pd, Math.PI * clamp((w - .3) * 2.5, 0, 1)); } else { const g = perfil < 1 ? 6 * perfil * (1 - perfil) * (k.C / 420) * (f0 < .5 ? 1 : -1) * .5 : 0; e1.addScaledVector(pd, g).normalize(); } virar(e1, pd, 0); por(k.forma, po.copy(pd).multiplyScalar(R0).add(cen), k.cor, k); }
+      pd.copy(A).multiplyScalar(wa).addScaledVector(Z, wb).normalize(); px.crossVectors(A, Z).normalize(); const perfil = clamp(Math.min(f0, 1 - f0) * k.D / 420, 0, 1), sobe = perfil * perfil * (3 - 2 * perfil); pd.addScaledVector(px, k.lado * (volta ? -1 : 1) * sobe / corpo.R * 2).normalize(); const V1 = f0 < .5 !== volta, vg = V1 ? k.vp : k.vq; { const D = V1 ? T.portos[k.p] : T.portos[k.q], w = (vg % 5) * 1.2566 + (vg / 5 | 0) * .6, z = (1 - sobe) * 40 / corpo.R; po.crossVectors(D, Math.abs(D.y) < .95 ? eixo : EIX).normalize(); e1.crossVectors(D, po); pd.addScaledVector(po, Math.cos(w) * z).addScaledVector(e1, Math.sin(w) * z).normalize(); } // cada nave tem a sua vaga em volta do porto
+      k.d = po.copy(pd).multiplyScalar(corpo.R).distanceTo(rel); if (k.d > ALC) { k.y = null; continue; }
+      if (k.y === null || (n0 + k.i) % 8 === 0) { k.a = topo(pd); if (k.y === null) k.y = k.a; } k.y += (k.a - k.y) * Math.min(1, dt * 1.5); const alt = Math.max(k.y, k.a + 25 * sobe), novo = k.vis !== n0 - 1, ch = T.alt[f0 < .5 ? (volta ? k.q : k.p) : (volta ? k.p : k.q)], R0 = Utils.lerp(ch + 16 + (vg / 5 | 0) % 4 * 17, alt + k.C, sobe); k.vis = n0; k.r = novo ? R0 : k.r + (R0 - k.r) * Math.min(1, dt * 1.3); // sobe e desce sem degraus
+      e1.crossVectors(px, pd).normalize(); if (!anda) { const w = (y - k.T) / k.w; e1.applyAxisAngle(pd, Math.PI * Utils.suave(.12, .9, w)); } else { const g = perfil < 1 ? 6 * perfil * (1 - perfil) * (k.C / 420) * (f0 < .5 ? 1 : -1) * .5 : 0; e1.addScaledVector(pd, g).normalize(); } por(k.forma, po.copy(pd).multiplyScalar(k.r).add(cen), k.cor, k, dt); }
     T.marco.visible = !!pista && ponto(0, 0, 0, po).distanceTo(rel) < 5000; if (T.marco.visible) { // circuito
       for (let i = 0; i < 16; i++) { const w = (i >> 1) / 8 * 6.2832; T.marco.setMatrixAt(i, m4.compose(ponto(w, i & 1 ? 46 : -46, 0, po).add(cen), q.identity(), es.setScalar(3.4))); } T.marco.instanceMatrix.needsUpdate = true;
-      for (let j = 0; j < 4; j++) { const w = tv * .25 + Math.sin(tv * .13 + j * 1.9) * .3 - j * .1, lado = (j - 1.5) * 17 + Math.sin(tv * .5 + j * 2) * 7, y = Math.sin(tv * .8 + j * 1.3) * 7; ponto(w, lado, y, po); ponto(w + .03, lado, y, e1).sub(po).normalize(); virar(e1, pd.copy(po).normalize(), .75); por(j === 3 && gente(corpo).fora > .3 ? 'agulha' : 'corredor', po.add(cen), CORRE[j], CO[j]); } }
+      for (let j = 0; j < 4; j++) { const w = tv * .25 + Math.sin(tv * .13 + j * 1.9) * .3 - j * .1, lado = (j - 1.5) * 17 + Math.sin(tv * .5 + j * 2) * 7, y = Math.sin(tv * .8 + j * 1.3) * 7; ponto(w, lado, y, po); ponto(w + .03, lado, y, e1).sub(po).normalize(); pd.copy(po).normalize(); por(j === 3 && gente(corpo).fora > .3 ? 'foice' : 'corredor', po.add(cen), CORRE[j], CO[j], dt); } }
   }
   const CO = [{}, {}, {}, {}], VO = [], CORRE = [0xff4a4a, 0xffd23a, 0x3a9bff, 0x5fe08a].map(k => new THREE.Color(k));
   function nascer(n) { // o contrabandista e a patrulha cruzam o céu longe do jogador, com rumo próprio
@@ -115,9 +105,9 @@ const Povo = (() => {
   }
   function mover(n, dt, i, v, gira, hMin, hMax) { // vira aos poucos, segue a curva do mundo e não bate no chão nem na nave
     cima(n.p, c); if ((n0 + i) % 9 === 0) n.h = chao(n.p); const livre = n.est === 'escolta'; if (n.pego === 1 || !livre) a.addScaledVector(c, -a.dot(c) * (n.pego ? 0 : 1)); if (n.h < hMin) a.addScaledVector(c, (hMin - n.h) / hMin * 1.6); else if (n.h > hMax && !n.pego && !livre) a.addScaledVector(c, -.35);
-    b.copy(n.p).sub(eu); const d = b.length(); if (d < 14) a.addScaledVector(b, 1.5 / (d || 1)); a.normalize(); e1.copy(n.v).normalize(); const antes = e1.dot(l0.crossVectors(a, c)); e1.lerp(a, Math.min(1, gira * dt)).normalize(); const vv = n.v.length(); n.v.copy(e1).multiplyScalar(vv + (v - vv) * Math.min(1, 1.2 * dt)); n.p.addScaledVector(n.v, dt); n.rolo = (n.rolo || 0) + (clamp(-antes * 1.3, -.9, .9) - (n.rolo || 0)) * Math.min(1, 3 * dt); return d;
+    b.copy(n.p).sub(eu); const d = b.length(); if (d < 14) a.addScaledVector(b, 1.5 / (d || 1)); a.normalize(); e1.copy(n.v).normalize(); l0.crossVectors(e1, c); const A = Frota.AGIL[n.forma], an = Math.acos(clamp(e1.dot(a), -1, 1)); n.om = (n.om || 0) + (Math.min(an * gira, A.giro) - (n.om || 0)) * Math.min(1, 4 * dt); if (an > 1e-4) { if (an > 3.1) e1.addScaledVector(l0, .05).normalize(); e1.lerp(a, Math.min(1, n.om * dt / an)).normalize(); } const vv = n.v.length(); n.v.copy(e1).multiplyScalar(vv + clamp((v - vv) * 1.2, -A.a, A.a) * dt); /* cada casco vira e acelera só o que o peso dele deixa */ n.p.addScaledVector(n.v, dt); return d;
   }
-  const l0 = V();
+  const l0 = V(), og = V();
   // ---------- briga e corrida ----------
   let briga = null; const es = V();
   function atirar(n, o) { const k = T.tiros[T.it++ % NT]; k.v = 1.6; k.p.copy(n.p); k.d.copy(o.p).addScaledVector(o.v, n.p.distanceTo(o.p) / 520).sub(n.p).normalize(); k.d.x += rr(-.025, .025); k.d.y += rr(-.025, .025); k.de = n; k.em = o; T.tiro.setColorAt((T.it - 1) % NT, cor.set(n.forma === 'cargueiro' || n.forma === 'corredor' ? 0xff5a2a : 0x5cff9a)); T.tiro.instanceColor.needsUpdate = true; const d = n.p.distanceTo(eu); if (d < 420 && AudioFX.laser) AudioFX.laser(1 - d / 420); }
@@ -135,8 +125,7 @@ const Povo = (() => {
   const via = new THREE.Group(); via.visible = false; scene.add(via); let R = null, tv = 0; const VX = V(), VY = V(), VZ = V(), VL = coarse ? 1700 : 2800, NV = coarse ? 14 : 44, NBZ = coarse ? 56 : 120;
   const h01 = (n, k) => { const x = Math.sin(n * 127.1 + k * 311.7) * 43758.5453; return x - Math.floor(x); };
   function montarVia() {
-    const mat = T.M.viatura.material, M = {}; for (const k of [...HUM, ...ALI]) { const m = M[k] = new THREE.InstancedMesh(T.M[k].geometry, mat, NV); m.frustumCulled = false; m.setColorAt(0, cor.set(W)); via.add(m); }
-    const bz = new THREE.InstancedMesh(new THREE.OctahedronGeometry(1, 0), new THREE.MeshBasicMaterial({ fog: false }), NBZ); bz.frustumCulled = false; bz.setColorAt(0, cor.set(W)); via.add(bz); if (Cena.ultra) via.traverse(o => o.layers.set(1)); R = { M, bz, chave: '' };
+    const bz = new THREE.InstancedMesh(new THREE.OctahedronGeometry(1, 0), new THREE.MeshBasicMaterial({ fog: false }), NBZ); bz.frustumCulled = false; bz.setColorAt(0, cor.set(W)); via.add(bz); if (Cena.ultra) via.traverse(o => o.layers.set(1)); R = { F: Frota.nova(via, NV), bz, chave: '' };
   }
   function rodovia(s, P, dt) {
     const G = P && P.nome && !P.sol && P.ativo !== false && !P.morre && !s.uni && !s.cena && !s.hiper && s.started ? gente(P) : null, H = P ? clamp(P.R * .5, 800, 2400) : 0;
@@ -145,11 +134,11 @@ const Povo = (() => {
     if (R.chave !== ch) { R.chave = ch; let n = 0; for (const x of P.nome) n = n * 31 + x.charCodeAt(0) & 65535; if (B.c === P) VX.copy(B.d); else VX.set(h01(n, 1) - .5, h01(n, 2) - .5, h01(n, 3) - .5); VX.normalize(); VZ.set(h01(n, 4) - .5, h01(n, 5) - .5, h01(n, 6) - .5).cross(VX).normalize(); VY.crossVectors(VZ, VX); }
     const Rv = P.R + H; a.copy(s.pos).sub(P.mesh.position); const th = Math.atan2(a.dot(VY), a.dot(VX)), s0 = th * Rv; cen.copy(VX).multiplyScalar(Math.cos(th) * Rv).addScaledVector(VY, Math.sin(th) * Rv); via.visible = a.distanceTo(cen) < VL * 2.2; if (!via.visible) return; via.position.copy(P.mesh.position).add(cen); eu.copy(a).sub(cen);
     const no = (x, lado, alto, o) => { const w = x / Rv, k = Math.cos(w), z = Math.sin(w); o.copy(VX).multiplyScalar(k * (Rv + alto)).addScaledVector(VY, z * (Rv + alto)).addScaledVector(VZ, lado).sub(cen); return e1.copy(VX).multiplyScalar(-z).addScaledVector(VY, k); }, volta = Rv * Math.PI * 2;
-    for (const k in R.M) R.M[k].count = 0; const F = coarse ? 2 : 4, K = Math.round(volta / (coarse ? 260 : 210)), E = volta / K;
+    R.F.comecar(tv); const F = coarse ? 2 : 4, K = Math.round(volta / (coarse ? 260 : 210)), E = volta / K;
     for (let j = 0; j < F; j++) { const sen = j % 2 ? -1 : 1, corre = sen * (j < 2 ? 78 : 118) * tv, i0 = Math.ceil((s0 - VL - corre) / E), i1 = Math.floor((s0 + VL - corre) / E);
-      for (let i = i0; i <= i1; i++) { const n = ((i % K) + K) % K + j * 7919, x = h01(n, 1); if (x < .22) continue; const ali = h01(n, 2) < G.via, l = ali ? ALI : HUM, k = l[h01(n, 3) * l.length | 0], m = R.M[k]; if (m.count >= NV) continue;
-        no(i * E + corre + (h01(n, 4) - .5) * E * .6, sen * (j < 2 ? 32 : 66) + (h01(n, 5) - .5) * 12, (h01(n, 6) - .5) * 22, b); if (b.distanceTo(eu) < 560) Passagem.ouvir(VO[n] || (VO[n] = {}), l0.copy(b).add(via.position), k); c.copy(b).add(cen).normalize(); e1.multiplyScalar(sen); virar(e1, c, 0); m.setColorAt(m.count, cor.set(CORES.civil[h01(n, 7) * 6 | 0])); m.setMatrixAt(m.count++, m4.compose(b, q, es.setScalar(ESCALA[k] * 1.25))); } }
-    for (const k in R.M) { const m = R.M[k]; m.visible = m.count > 0; if (m.count) { m.instanceMatrix.needsUpdate = true; m.instanceColor.needsUpdate = true; } }
+      for (let i = i0; i <= i1; i++) { const n = ((i % K) + K) % K + j * 7919, x = h01(n, 1); if (x < .22) continue; const ali = h01(n, 2) < G.via, l = ali ? j < 2 ? ALI : ['foice', 'agulha'] : j < 2 ? PESADAS : RAPIDAS, k = l[h01(n, 3) * l.length | 0]; // as pesadas vão na faixa lenta
+        no(i * E + corre + (h01(n, 4) - .5) * E * .6, sen * (j < 2 ? 32 : 66) + (h01(n, 5) - .5) * 12, (h01(n, 6) - .5) * 22, b); if (b.distanceTo(eu) < 560) Passagem.ouvir(VO[n] || (VO[n] = {}), l0.copy(b).add(via.position), k); c.copy(b).add(cen).normalize(); e1.multiplyScalar(sen); R.F.por(k, b, cen, e1, c, cor.set(CORES.civil[h01(n, 7) * 6 | 0]), VO[n] || (VO[n] = {}), dt, eu); } }
+    R.F.terminar();
     const KB = Math.round(volta / (VL * 4 / NBZ)), EB = volta / KB, ib = Math.round(s0 / EB) - (NBZ >> 2), onda = Math.floor(tv * 6); q.identity(); // luzes que correm no sentido de cada lado
     for (let i = 0; i < NBZ; i++) { const lado = i % 2 ? -1 : 1, k = ib + (i >> 1), z = ((k - onda * lado) % 8 + 8) % 8; no(k * EB, lado * 96, 0, b); const d = b.distanceTo(eu); R.bz.setMatrixAt(i, m4.compose(b, q, es.setScalar(clamp(d / 230, 1.6, 9) * (z ? .7 : 1.25)))); R.bz.setColorAt(i, cor.set(z ? lado > 0 ? 0x2f9fd0 : 0xd07a2f : W)); } R.bz.instanceMatrix.needsUpdate = true; R.bz.instanceColor.needsUpdate = true;
   }
@@ -201,15 +190,14 @@ const Povo = (() => {
     x.globalAlpha = .05; for (let i = 0; i < 900; i++) { x.fillStyle = i & 1 ? '#fff' : '#000'; x.fillRect(h01(i, 8) * n, h01(i, 9) * n, 2, 2); } x.globalAlpha = 1; { const g = x.createRadialGradient(128, 118, 70, 128, 128, 185); g.addColorStop(0, '#0000'); g.addColorStop(1, '#000a'); x.fillStyle = g; x.fillRect(0, 0, n, n); }
   }
   function naves(dt, calar) {
-    for (const k of NOMES) T.M[k].count = 0;
-    vidas(dt);
+    og.copy(cen).negate(); T.F.comecar(t); vidas(dt);
     for (let i = 0; i < NN; i++) { const n = NAVES[i];
       if (!n.on) { if (n.papel === 'duelo') continue; n.espera -= dt; if (alerta > 0 && n.papel === 'policia') { nascer(n); lugar(-260, n.lado * 120, 60, n.p); n.v.copy(f).multiplyScalar(S.speed + 60); } else if (n.espera <= 0 && !calar && !(n.papel === 'fora' && calmo()) && (n.papel !== 'policia' || NAVES[2].on || briga && briga.t > 40)) { nascer(n); if (n.papel === 'policia') n.p.copy((NAVES[2].on ? NAVES[2] : briga.a).p).addScaledVector(l, n.lado * 90).addScaledVector(f, 320); } }
       if (!n.on) continue;
       const [v, gi] = pensar(n, dt, i), d = mover(n, dt, i, v, gi, n.papel === 'fora' ? 28 : 45, n.papel === 'fora' ? 120 : 420); if (d > 2800) { n.on = false; if (briga && n.papel === 'duelo') { briga.a.on = briga.b.on = false; briga = null; } n.espera = n.papel === 'fora' ? rr(60, 140) : 0; }
-      Passagem.ouvir(n, l0.copy(n.p).add(g.position), n.forma); if (i < 2 && n.est !== 'passeio') Passagem.sirene(l0); virar(e1.copy(n.v).normalize(), cima(n.p, c), n.rolo || 0); { const m = T.M[n.forma]; m.setColorAt(m.count, n.cor); m.setMatrixAt(m.count++, m4.compose(n.p, q, es.setScalar(ESCALA[n.forma]))); if (n.dano && (n0 + i) % 5 === 0) soltar(n.p); }
-      if (i < 2) { const liga = n.est !== 'passeio', k = Math.sin(t * 14 + i * 2) > 0; for (let j = 0; j < 2; j++) { const s = T.luz[i * 2 + j]; s.visible = liga; if (liga) { s.position.set(j ? 1.1 : -1.1, 1.7, 0).applyQuaternion(q).add(n.p); s.scale.setScalar(k === !!j ? 9 : 1.6); } } } }
-    for (const k of NOMES) { const m = T.M[k]; m.visible = m.count > 0; if (m.count) { m.instanceMatrix.needsUpdate = true; m.instanceColor.needsUpdate = true; } } for (let i = 0; i < 2; i++) if (!NAVES[i].on) T.luz[i * 2].visible = T.luz[i * 2 + 1].visible = false;
+      Passagem.ouvir(n, l0.copy(n.p).add(g.position), n.forma); if (i < 2 && n.est !== 'passeio') Passagem.sirene(l0); q.copy(T.F.por(n.forma, n.p, og, e1.copy(n.v).normalize(), cima(n.p, c), n.cor, n, dt, eu)); if (n.dano && (n0 + i) % 5 === 0) soltar(n.p);
+      if (i < 2) { const liga = n.est !== 'passeio', k = Math.sin(t * 14 + i * 2) > 0; for (let j = 0; j < 2; j++) { const s = T.luz[i * 2 + j]; s.visible = liga; if (liga) { s.position.set(j ? .62 : -.62, 2.1, .4).applyQuaternion(q).add(n.p); s.scale.setScalar(k === !!j ? 7 : 1.2); } } } }
+    T.F.terminar(); for (let i = 0; i < 2; i++) if (!NAVES[i].on) T.luz[i * 2].visible = T.luz[i * 2 + 1].visible = false;
   }
   function quadro(s, dt) { // s: o mesmo estado das missões
     if (dt > 0) tv += dt; rodovia(s, s.P, dt); S = s; const P = s.P, on = s.started && !s.uni && !s.cena && !s.hiper && P && P.nome && !P.sol && P.ativo !== false && !P.morre && s.alt < Math.min(1600, P.R * .9) && !s.mar;
@@ -217,7 +205,7 @@ const Povo = (() => {
     if (!T) montar(); { const B = Missoes.base; if (P !== corpo || (B.c === P && !B.pista) !== comBase) { comBase = B.c === P && !B.pista; u.copy(s.radial); trocar(P); } } g.visible = true; t += dt; n0++; g.position.copy(P.mesh.position).add(off); eu.copy(s.pos).sub(g.position); if (eu.lengthSq() > 4e7) { off.add(eu); g.position.add(eu); for (const n of [...NAVES, ...T.tiros, ...T.fumos]) n.p.sub(eu); eu.set(0, 0, 0); } // só muda a origem das contas
     cen.copy(P.mesh.position).sub(g.position); u.copy(s.radial); a.copy(s.nose).addScaledVector(u, -s.nose.dot(u)); if (a.lengthSq() < .01) a.copy(f); f.copy(a).normalize(); l.crossVectors(f, u).normalize();
     if (alerta > 0) { if (!avisou && NAVES[0].on && NAVES[0].p.distanceTo(eu) < 90) { avisou = true; Boosts.mostrar('PATRULHA · voe com calma'); } calma = s.speed < 65 ? calma + dt : 0; alerta -= dt; if (calma > 4 || alerta <= 0) { if (avisou) Boosts.mostrar('patrulha · pode seguir'); alerta = 0; for (const n of NAVES.slice(0, 2)) { n.est = 'passeio'; n.rumo.copy(f).addScaledVector(l, n.lado * 2).normalize(); n.t = 20; } } }
-    const guerra = Cenas.tipo === 'guerra'; if (guerra) { for (const s of T.luz) s.visible = false; for (const k of NOMES) T.M[k].visible = false; T.tiro.visible = T.fumo.visible = T.porto.visible = T.marco.visible = false; } else { T.tiro.visible = T.fumo.visible = T.porto.visible = true; encontros(dt); naves(dt, false); }
+    const guerra = Cenas.tipo === 'guerra'; if (guerra) { for (const s of T.luz) s.visible = false; T.F.esconder(); T.tiro.visible = T.fumo.visible = T.porto.visible = T.marco.visible = false; } else { T.tiro.visible = T.fumo.visible = T.porto.visible = true; encontros(dt); naves(dt, false); }
   }
   return { visitar, retrato, via, get vis() { return Visita.vis; }, quadro, get vidas() { return VD; }, get pista() { return pista; }, get arena() { return arena; }, apartar, get briga() { return briga; }, NAVES, get T() { return T; }, alertar(s = 26) { if (alerta > 0) return; alerta = s; calma = 0; avisou = false; }, get alerta() { return alerta; } };
 })();
