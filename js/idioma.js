@@ -873,6 +873,7 @@ ESCUTA|LISTENING|ESCUCHA
 RUÍDO|NOISE|RUIDO
 VARRENDO|SCANNING|ESCANEANDO
 supercruzeiro · relógio parado|supercruise · clock stopped|supercrucero · reloj detenido
+esta lua é só para sobrevoar|this moon is for flyovers only|esta luna es solo para sobrevolar
 ▲ ATENÇÃO|▲ WARNING|▲ ATENCIÓN
 ● SISTEMAS NORMAIS|● SYSTEMS NORMAL|● SISTEMAS NORMALES
 × luz|× light|× luz

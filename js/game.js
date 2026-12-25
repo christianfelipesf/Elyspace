@@ -71,6 +71,7 @@ const Jogo = (() => {
   const giro = (ax, a) => { qd.setFromAxisAngle(ax, a); q.multiply(qd).normalize(); };
   // NIVELAR: rente a um corpo (planeta, lua, Miller, Mann) a nave guarda a inclinação que o piloto escolheu em relação ao CHÃO dele; perto de zero, voa reta.
   // Só levanta o bico o que o relevo à frente pede, e volta sozinha. (Antes o bico subia sem parar abaixo de 90 u, até ficar na vertical.)
+  const COR_TITA = new THREE.Color(.86, .56, .2), HOR_TITA = [.93, .68, .34];
   const refN = { k: null, c: null, R: 1, n: V(), h: null }, nvT = V(), nvD = V(), rolP = V(), refC = V(); let pitT = 0, pAlvo = 0, nvOn = null, refAnt = null;
   function referencia(P) { // o corpo que manda no "para cima": o planeta, ou a lua em volta da qual se voa
     refN.k = null; const usar = (k, c, R, h) => { const d = pos.distanceTo(c); if (d > R * 2.2 + 180) return false; refN.k = k; refN.c = c; refN.R = R; refN.h = h; refN.n.copy(pos).sub(c).multiplyScalar(1 / Math.max(d, 1e-3)); refN.d = d; return true; };
@@ -221,6 +222,7 @@ const Jogo = (() => {
     if (!started || cena || freio || pausadoMenu || Intro.ativa()) return;
     if (!Pouso.noChao) { if (hiper) { Boosts.mostrar('saia da dobra para pousar'); return; } desligarPiloto(); olharLivre = curvaOn = false; autoBrakeT = 0; }
     if (Fundo.em) { if (!Fundo.tunel) { emergir = !emergir; Boosts.mostrar(emergir ? 'subindo à tona' : 'subida cancelada'); } return; } // pousar debaixo d'água: sobe, nivela e fica boiando
+    if (!Pouso.noChao && refN.k && refN.k !== Pprev && refN.d - refN.R < 6000) { Boosts.mostrar('esta lua é só para sobrevoar'); return; }
     stP.P = Pprev || terra; stP.speed = speed; stP.alt = alt; stP.hiper = hiper; stP.radial = radial; Pouso.pedir(stP);
   }
   function mudarClean() { cleanMode = !cleanMode; atualizarBotoesModo(); }
@@ -1345,6 +1347,9 @@ const Jogo = (() => {
     Pprev = P;
     nose.set(0, 0, -1).applyQuaternion(q); upV.set(0, 1, 0).applyQuaternion(q);
     const hC = P === terra ? P.H * 4 : Math.min(4200, Math.max(P.H * 4, RJ(P.R) * .35)); info.rho = P.rho0 * Math.exp(-alt / hC); /* altura do céu em u: em Marte o dia virava noite estrelada a 400 u do chão */ info.cor = P.sky; info.terra = P === terra; info.veu = P.rho0 > .1 && P.rho0 < .55 ? .75 / P.rho0 : 1; /* ar fino com poeira ainda pinta o céu de dia */ if (P !== terra && P.rho0 > .1 && alt < 2000 && P.mesh.userData && P.mesh.userData.rel) info.veu *= Math.exp(Utils.clamp(chaoDe(P, radial) - P.R, 0, 300) * .9 / hC); /* no alto de uma montanha o céu continua céu */ info.sol = P !== terra && P.solU ? P.solU.value : null; info.hor = P.mesh.userData && P.mesh.userData.rel && P.mesh.userData.rel.S && P.mesh.userData.rel.S.hor || null; { const rS = P.mesh.userData && P.mesh.userData.rel && P.mesh.userData.rel.S; info.clima = rS && rS.clima && alt < P.R ? rS.clima : null; /* o tempo muda de lugar para lugar e com as horas */ if (info.clima) info.climaK = Utils.suave(.62 - info.clima.freq * .5, .8 - info.clima.freq * .5, Utils.vn(radial.x * 5 + radial.y * 3 + t * .000006 + rS.seed, radial.z * 5 - radial.y * 2)) * (1 - Utils.suave(450, 900, alt)); } info.up.copy(radial); info.dip = Math.acos(Utils.clamp(P.R / (P.R + alt), 0, 1)); // inclinação do horizonte real (planeta curvo)
+    if (refN.k && refN.k.nome === 'Titã') { // a única lua com ar de verdade: bruma alaranjada que esconde as estrelas e some subindo
+      info.rho = .66 * Math.exp(-Math.max(0, refN.d - refN.R) / 5200); info.cor = COR_TITA; info.hor = HOR_TITA; info.up.copy(refN.n); info.veu = 1; info.clima = null; info.dip = 0; info.terra = false; info.sol = null;
+    }
     const esp = Espaco.atualizar(dt, pos.x, pos.z, P === terra ? alt / Config.bloco : 1e5, 0, t, info);
     { // VÁCUO: sem ar não há luz difusa — sombras bem pretas e o Sol mais duro
       const vac = Utils.clamp(esp.espacial || 0, 0, 1); luzAmb = .36 * (1 - .72 * vac); luzBase = 1.15 * (1 + .3 * vac);
