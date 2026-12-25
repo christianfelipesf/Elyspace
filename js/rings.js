@@ -82,7 +82,7 @@ const Aneis = (() => {
     u0 = new THREE.Vector3(), side = new THREE.Vector3(), up2 = new THREE.Vector3(), pf = new THREE.Vector3(), r2 = new THREE.Vector3(), tv = new THREE.Vector3(), tw = new THREE.Vector3(), dirN = new THREE.Vector3(), dn2 = new THREE.Vector3();
   const api = { corpos: [], nivel: 0, fac: 1, ventoF: 0, ventoX: 0, rumo: null, seca: false, baixo: false /* missão: rumo { c, d } leva a cadeia até a direção d do mundo c; { p, perf } até um ponto do espaço; baixo: rente ao chão */ };
   let gAnt = 1e9, nEm = 0, passo = 0, manobra = 'reto', restante = 4, agora = 0, recuperando = false;
-  const saindo = []; // anéis em animação de saída
+  const saindo = [], passados = []; // anéis em animação de saída
   const piso = (c, d) => api.solo ? api.solo(c, d) : c.R;
   function corpoPerto(p) {
     let b = null, bd = 1e18;
@@ -172,6 +172,8 @@ const Aneis = (() => {
       if (q >= 1) { scene.remove(o.m); saindo.splice(i, 1); continue; }
       if (q > 0) { o.m.scale.setScalar(Math.max(.001, o.esc * (1 - q) * (1 - q))); o.m.rotation.z += .22; }
     }
+    for (let i = passados.length - 1; i >= 0; i--) { const { r, t: t0 } = passados[i], c = Cena.cam; if (r.corpo) r.m.position.copy(r.corpo.mesh.position).add(r.off);
+      tw.copy(r.m.position).sub(c.position); if (tw.dot(tv.set(0, 0, -1).applyQuaternion(c.quaternion)) < 0 || t - t0 > 700) { scene.remove(r.m); passados.splice(i, 1); } }
     for (let i = 0; i < lista.length; i++) {
       const r = lista[i];
       if (r.corpo) r.base.copy(r.corpo.mesh.position).add(r.off);
@@ -199,7 +201,7 @@ const Aneis = (() => {
     out.normalize().multiplyScalar(fv * g * sg); api.ventoF = g; return out;
   }
   function marcar() { lista.forEach((r, i) => { r.m.material = i ? mats[r.ci][0] : matAlvo; }); } // o próximo é sempre amarelo e sólido, aberto ou fechado
-  function limpar() { for (const r of lista) scene.remove(r.m); for (const o of saindo) scene.remove(o.m); lista.length = 0; saindo.length = 0; recuperando = false; }
+  function limpar() { for (const r of lista) scene.remove(r.m); for (const o of saindo) scene.remove(o.m); for (const o of passados) scene.remove(o.r.m); passados.length = 0; lista.length = 0; saindo.length = 0; recuperando = false; }
   // apaga TODOS os anéis em sequência (do mais próximo ao mais distante)
   function apagarTudo() {
     for (let i = 0; i < lista.length; i++) { const r = lista[i]; saindo.push({ m: r.m, esc: Math.max(r.escAtual, r.esc * .3), ini: agora + i * 90, dur: 320 }); }
@@ -228,7 +230,7 @@ const Aneis = (() => {
   function soltar() { const r = lista.shift(); if (r) saindo.push({ m: r.m, esc: Math.max(r.escAtual, r.esc * .3), ini: agora, dur: 320 }); }
   // anel acertado: sai da lista; se era o anel de recuperação, nasce a cadeia inteira à frente (em sequência), senão só repõe um
   function consumir(r) {
-    scene.remove(r.m); lista.shift();
+    lista.shift(); passados.push({ r, t: agora }); // continua à vista até a câmera, que vem atrás da nave, atravessar também: sumir na hora era um clarão amarelo de um quadro
     const seq = recuperando || lista.length < 4; recuperando = false; for (let i = 0; lista.length < 6 && gerar(seq ? i * 140 : 0); i++);
   }
   function reiniciar(pos, vel) {

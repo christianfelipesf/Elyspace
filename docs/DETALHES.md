@@ -1113,8 +1113,17 @@ O campo da Terra (`terra` em `js/mundos.js`) devolve `por`, o porte do lugar, e 
 ## Subida sem piscadas, música que se compõe, rostos e buraco negro com volume (v290)
 
 - **Fogo na saída da atmosfera** (game.js, `fogoS`): cresce e some aos poucos, também na subida. Antes triplicava quando o nariz cruzava o horizonte. As nuvens do Ultra guardam a imagem anterior ao mudar de tamanho (nuvens.js, `preparar`): não há mais quadro granulado.
-- **Música dos anéis** (`AudioFX.anel`): composta na hora, com motivos, progressões e ritmos sorteados. Uma parte nova a cada 32 notas; camadas entram com 4, 8, 12, 18 e 28 anéis.
+- **Música dos anéis**: a versão composta na hora foi retirada na v291 a pedido do jogador; valem as quatro melodias (seção acima).
 - **Rostos** (povo.js, `EXPR`; missoes.js, `HUM`): dez expressões, a maioria das falas em neutro.
 - **Destino da missão** (game.js, `mundoFoco`, `tampa`, `atrasDe`): em viagem de missão, a mira assistida e o radar só consideram o mundo da missão, e nada escondido atrás de um globo é marcado. Sem missão, as marcas ficam sempre, até na dobra.
 - **Desempenho**: as nuvens se viram para o lugar da câmera, não para onde ela olha; o Sol é um disco pequeno com clarão macio, sem o halo grande.
 - **Buraco negro** (discos.js): o disco tem espessura (`H`), somada com a conta exata em cada passo. O gás usa duas voltas que se revezam em todos os níveis: a versão antiga do Desempenho enrolava sem fim e virava chiado.
+
+## Piscadas de um quadro (v291)
+
+- **Partículas** (utils.js, `ShaderLib.points`): nenhuma passa de 6% da altura da tela; a que passaria fica transparente. Uma fumaça ou faísca rente à câmera cobria meia tela por um quadro.
+- **Estrelas**: ponto redondo e macio em vez de quadrado duro, que mudava de brilho ao se mover.
+- **Anel pego** (rings.js, `passados`): continua à vista até a câmera atravessá-lo.
+- **Câmera nas montanhas** (game.js): a trava que a mantém fora do chão vale até o topo das serras (`rel.hmax`), não só até 460 u.
+- **Bloco de terreno atrasado** (planetas.js, `nasce`): entra com a forma do nível de cima e se ajusta em 0,55 s.
+- **Poeira espacial** (poeira.js): some aos poucos quando a nave anda mais de 8 u por quadro. Acima de 70 u por quadro os grãos eram sorteados de novo a cada imagem.

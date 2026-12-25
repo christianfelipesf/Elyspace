@@ -45,7 +45,7 @@ vA=(1.-aT)*smoothstep(3.,12.,d)*(1.-smoothstep(uB*.6,uB,r))*(1.+2.6*pow(max(dot(
     }
     linhas.position.copy(naveP);
     if (solP) mat.uniforms.uSol.value.copy(sv.copy(solP).sub(naveP).normalize()).transformDirection(Cena.cam.matrixWorldInverse);
-    mat.uniforms.uOp.value = op * Utils.clamp(v / 40, .35, 1) * .55;
+    mat.uniforms.uOp.value = op * Utils.clamp(v / 40, .35, 1) * .55 * (1 - Utils.suave(B * .12, B * .36, dist)); // o grão precisa ficar à vista por vários quadros: rápido demais, cada risco durava um quadro só e o céu piscava
     g.attributes.position.needsUpdate = true;
   }
   return { atualizar };
