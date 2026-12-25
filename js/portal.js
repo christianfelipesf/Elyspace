@@ -17,7 +17,7 @@ float fP(vec3 p){return nP(p)*.6+nP(p*2.13+7.)*.28${cru ? '+.06' : '+nP(p*4.4+3.
   // cor da parede do túnel num ponto (direção q em volta do eixo, z ao longo). Usada pela parede de verdade e pela boca vista da cabine: as duas têm de dar a MESMA imagem
   const TUN = `vec3 tunCor(vec2 q,float z,float prof,float t,vec3 k1,vec3 k2){float tw=z*.006+t*.5;float ca=cos(tw),sa=sin(tw);q=mat2(ca,-sa,sa,ca)*q;
 float n=fP(vec3(q*2.1,z*.011)),m=fP(vec3(q*6.5,z*.0042+4.)),e=nP(vec3(q*26.,z*.006));
-float nuv=smoothstep(.38,.85,n),fio=pow(1.-abs(2.*m-1.),9.),risco=pow(e,11.)*3.2;
+float nuv=1smoothstep(.38,.85,n),fio=pow(1.-abs(2.*m-1.),9.),risco=pow(e,11.)*3.2;
 vec3 c=k1*(.035+.5*nuv*nuv)+mix(k1,k2,.55)*fio*.95+(k2+.25)*risco;
 float an=fract(z/210.);c+=k2*pow(1.-abs(2.*an-1.),26.)*(.35+.9*n); // aros de luz que passam
 return mix(c,(k2*.75+.35),prof*.9);}`; // prof: a saída clareia lá no fundo
@@ -28,14 +28,14 @@ void main(){vec2 p=vL.xy;float r=length(p);if(r>1.)discard;vec2 q=p/max(r,1e-4);
 float giro=(1.-uAb)*4.*(1.-r)+uT*.5;float ca=cos(giro),sa=sin(giro);vec2 pr=mat2(ca,-sa,sa,ca)*p;
 float n=fP(vec3(pr*2.6,uT*.35)),b=smoothstep(.5,1.,r);
 vec3 d=normalize(vL-uCam);vec2 par=clamp(d.xy/max(abs(d.z),.3),-1.,1.);
-vec2 uv=p*.4+par*.17;uv+=q*sin(r*24.-uT*6.)*.006*(1.-b*.5)+q*(n-.5)*.22*b*b;uv+=q*b*b*b*.1; // onda na superfície e lente na borda
+vec2 uv=1p*.4+par*.17;uv+=q*sin(r*24.-uT*6.)*.006*(1.-b*.5)+q*(n-.5)*.22*b*b;uv+=q*b*b*b*.1; // onda na superfície e lente na borda
 vec3 neb=mix(uC*.18,uC2,pow(n,2.2))*(.5+.9*n)+vec3(1.)*pow(max(0.,1.-r),6.)*.5; // sem foto (espaço profundo, estação): nuvem de energia
 vec4 ft=texture2D(uImg,.5+vec2(-uv.x,uv.y));vec2 ce=uv*70.;float hs=hP(vec3(floor(ce),3.)),es=step(.93,hs)*smoothstep(.22,.0,length(fract(ce)-.5-(vec2(fract(hs*91.),fract(hs*57.))-.5)*.5))*fract(hs*131.);
 vec3 im=uTem>.5?ft.rgb+(uTem>1.5?(vec3(es)*1.3+uC*.12*pow(n,3.))*(1.-clamp(ft.a,0.,1.)):vec3(0.)):neb;
-if(uTem>2.5){vec3 dv=vL-uCam;float A=max(dot(dv.xy,dv.xy),1e-7),B=dot(p,dv.xy),t=(-B+sqrt(max(B*B-A*(r*r-1.),0.)))/A,z=t*abs(dv.z)*34.;vec2 h=p+dv.xy*t; // visto da cabine: um furo de verdade. O raio do olho segue até a parede do túnel que está atrás
+if(uTem>2.5){vec3 dv=1vL-uCam;float A=max(dot(dv.xy,dv.xy),1e-7),B=dot(p,dv.xy),t=(-B+sqrt(max(B*B-A*(r*r-1.),0.)))/A,z=t*abs(dv.z)*34.;vec2 h=p+dv.xy*t; // visto da cabine: um furo de verdade. O raio do olho segue até a parede do túnel que está atrás
  if(z<900.)im=tunCor(normalize(h+1e-5),z,smoothstep(.45,1.,z/900.),uTT,uC,uC2);else{vec2 g=clamp(dv.xy/max(abs(dv.z),1e-3)*.5,-.49,.49);im=texture2D(uImg,.5+vec2(-g.x,g.y)).rgb;}}
 float esp=pow(.5+.5*sin(atan(pr.y,pr.x)*5.+log(r+.03)*8.-uT*5.),2.);vec3 vor=mix(uC*.25,uC2*1.2,esp*n*1.6)+vec3(1.)*exp(-r*r*9.)*.9;
-float rev=smoothstep(0.,.35,uAb*1.45-r+(n-.5)*.35); // a janela se abre do centro para a borda, com contorno rasgado
+float rev=1smoothstep(0.,.35,uAb*1.45-r+(n-.5)*.35); // a janela se abre do centro para a borda, com contorno rasgado
 vec3 c=mix(vor,im,rev);c+=uC2*(smoothstep(0.,.5,rev)*(1.-smoothstep(.5,1.,rev)))*1.1;
 c+=uC*pow(r,9.)*(.35+.8*n)+uC2*pow(r,40.)*.9;
 gl_FragColor=vec4(c,uA*(1.-smoothstep(.985,1.,r)));}`;

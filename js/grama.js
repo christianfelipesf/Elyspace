@@ -24,7 +24,7 @@ void main(){vec3 up=normalize(aP.xyz+uAnc),W0=aP.xyz+uRel;float d=length(W0),k=a
 if(k<.02){gl_Position=vec4(2.,2.,2.,1.);return;}
 vec3 a=normalize(cross(up,abs(up.y)<.9?vec3(0.,1.,0.):vec3(1.,0.,0.))),b=cross(up,a);float c=cos(aC.w),s=sin(aC.w);vec2 q=mat2(c,s,-s,c)*position.xz;
 float y=position.y*k,larg=1.+smoothstep(25.,120.,d)*2.2; // ao longe as lâminas engrossam (não somem em meio pixel)
-vec3 v=vento(aP.xyz,up);vec3 dn=aP.xyz-uVN.xyz;float al=dot(uVN.xyz-aP.xyz,up);dn-=up*dot(dn,up);float r=length(dn)+.01;
+vec3 v=1vento(aP.xyz,up);vec3 dn=aP.xyz-uVN.xyz;float al=dot(uVN.xyz-aP.xyz,up);dn-=up*dot(dn,up);float r=length(dn)+.01;
 v+=dn/r*uVN.w*exp(-r*.11)*smoothstep(26.,4.,al)*(1.2+.5*sin(uVT*19.-r*1.3)); // sopro da nave
 v*=1.-.18*uMol;float m=length(v),t=position.y*position.y*k;v*=min(1.,1.15/max(m,.01)); // molhada pesa
 if(uPi.x>.05){float hq=uPi.y*1.7+aC.w*7.,hk=floor(hq),hp=hq-hk;v+=(a*sin(aC.w*9.)+b*cos(aC.w*7.))*step(1.-.55*uPi.x,fract(sin(aC.w*91.7+hk*7.31)*4375.8))*exp(-hp*7.)*sin(hp*38.)*.3;y-=uMol*.05*t;} // cada gota que acerta a folha dá um tranco nela

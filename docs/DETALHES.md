@@ -445,7 +445,7 @@ Da pista da Terra ao Abismo, em linha reta: chegar ao mundo, seguir os anéis at
 ## Quem vive por aí — `js/povo.js`
 Ninguém existe por causa do jogador. Cada mundo tem portos, e cargueiros e ônibus vão de um a outro, descem, esperam e voltam: a posição é função do relógio, com ou sem alguém olhando.
 - **Quem mora onde** (`GENTE`): na Terra só naves da Terra (visitante é raro); na Lua e em Marte passa um ou outro; longe do Sol há mais; em outra estrela quase todos são de lá.
-- **Rodovia**: anel de balizas com quatro faixas acima da Lua, de Júpiter, Urano, Netuno, Plutão e dos mundos de outras estrelas. Passa por cima da base da missão.
+- **Rodovia**: anel de balizas com quatro faixas acima da Lua, de Júpiter, Urano, Netuno, Plutão e dos mundos de outras estrelas. Passa ao lado da base da missão (470 u para o lado, 340 u acima do morro mais alto do trecho), para quem pousa ver o trânsito inteiro.
 - **Corridas e brigas** têm lugar fixo no mundo. A patrulha persegue o contrabandista e só vem até o jogador se ele bater ou destruir um mundo. Ninguém machuca a nave.
 - **Quem passa a missão** chega voando e para ao lado da nave na base (`visitar`, `retrato`; nomes e falas em `DONOS`, `js/missoes.js`).
 - **A nave de quem passa a missão** (`js/visita.js`): seis cascos próprios (`CASCOS`), com propulsores que giram (para trás em cruzeiro, para a frente ao frear, para baixo ao pairar), motores principais e luzes. O voo tem massa (`VOO`: aceleração, giro, inclinação, altura parada): surge a cerca de 1 km, freia, desce e paira em ~15 s; a tela da missão espera ela parar. Depois sobe na vertical, vira o nariz e parte. O jato levanta poeira, deita a grama e as árvores no Ultra (`Vento.u.uVJ`), ilumina o chão (`Visita.emissores`) e tem som próprio (`AudioFX.visitante`).
@@ -489,6 +489,7 @@ Cada anel vira a normal para acompanhar o caminho da cadeia (média da direção
 - **Nuvens do Médio e do Desempenho**: cartões com a nuvem pronta (`nuvsprite.js`), com um desenho de lado e outro visto de cima. Todas fazem sombra no chão: um mapa de 256×256 em volta da nave (`sombrear`, em `planetas.js`), refeito só quando elas mudam.
 - **Tempo de cada lugar** (`js/meteo.js`): regiões limpas, nubladas, de chuva e de ventania, com ~18 mil u, que andam devagar e não seguem a nave. A nuvem já nasce escura onde chove. No deserto quase não chove. Um furacão por vez fica sobre o mar, a 35–70 mil u de onde se voa (`js/furacao.js`).
 - **Nuvens**: no desempenho são cartões grandes com cúmulos esculpidos ao abrir o jogo (`js/nuvsprite.js`); no ultra, volumétricas com base reta, torres e bolhas, de 300 a 1050 u (`js/nuvens.js`).
+- **Distâncias em u, não em % do raio**: com mundos de milhões de u, "2% do raio" são dezenas de km. Base da missão, órbita automática (`orbita.js`), rodovia, relíquias (`miudezas.js`) e túnel usam medidas em u ou o raio de jogo.
 - **Perto da partida**: estação, satélites, sede, bases de missão e trânsito de naves ficam na região do jogador; espalhados pelo globo inteiro, ninguém os encontraria.
 - Partidas antigas são convertidas ao abrir: mesma altitude; quem estava parado na Terra volta no aeroporto mais próximo.
 
@@ -839,7 +840,7 @@ Perto de um planeta, lua ou estrela, **3** abre a roda de armas (no celular, o b
 ## Mar e túnel (`js/fundo.js`)
 
 - **Mar**: aponte o nariz para água funda (Terra, Kepler b, Trappist d e mundos oceânicos criados) e a nave mergulha; para sair, suba. O leito, as plantas e os cardumes existem só em volta da câmera e o relógio dos anéis para. Lagos, rios e praias rasas não contam. Miller continua só para voo rente.
-- **Túnel de gelo**: atravessa Plutão de um lado a outro; de perto, o radar mostra a boca.
+- **Túnel de gelo**: ~6 mil u por baixo do gelo de Plutão, com a saída 4200 u adiante da entrada (com o mundo em tamanho real, de lado a lado levaria horas); de perto, o radar mostra a boca.
 
 ## Modo foto e pintura (`js/estudio.js`)
 

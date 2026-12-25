@@ -27,7 +27,7 @@ const Sensacoes = (() => {
   for (let i = 0; i < N * 3; i++) off[i] = (Math.random() * 2 - 1) * B; for (let i = 0; i < N; i++) { aT[i * 2] = 0; aT[i * 2 + 1] = 1; }
   const gP = new THREE.BufferGeometry(); gP.setAttribute('position', new THREE.BufferAttribute(posP, 3).setUsage(THREE.DynamicDrawUsage)); gP.setAttribute('aT', new THREE.BufferAttribute(aT, 1));
   const matP = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, fog: false, uniforms: { uOp: { value: 0 }, uB: { value: B }, uC: { value: new THREE.Color(1, 1, 1) } },
-    vertexShader: 'attribute float aT;varying float vA;uniform float uB;void main(){vec4 mv=modelViewMatrix*vec4(position,1.);float d=length(mv.xyz),r=max(max(abs(position.x),abs(position.y)),abs(position.z));vA=(1.-aT*.85)*smoothstep(2.,8.,d)*(1.-smoothstep(uB*.55,uB,r));gl_Position=projectionMatrix*mv;}',
+    vertexShader: 'attribute float aT;varying float vA;uniform float uB;void main(){vec4 mv=1modelViewMatrix*vec4(position,1.);float d=length(mv.xyz),r=max(max(abs(position.x),abs(position.y)),abs(position.z));vA=(1.-aT*.85)*smoothstep(2.,8.,d)*(1.-smoothstep(uB*.55,uB,r));gl_Position=projectionMatrix*mv;}',
     fragmentShader: 'uniform float uOp;uniform vec3 uC;varying float vA;void main(){gl_FragColor=vec4(uC,vA*uOp);}' });
   const riscos = new THREE.LineSegments(gP, matP); riscos.frustumCulled = false; riscos.visible = false; scene.add(riscos);
   let opP = 0; const ant = V(), mvR = V(), rel = V(); let temAnt = false;

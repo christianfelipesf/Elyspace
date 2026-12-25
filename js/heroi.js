@@ -109,12 +109,12 @@ const Heroi = (() => {
   const gLuva = pele([[.3, .5, RAIZ - .004, RAIZ, ...faixaX(.75, 1.54, 6)].map(x => corte([x, -.01, LEr(x) + .012], [x, -.01, Math.min(1.2, 1.938 - (x - .3) * 1.789) + .013], .07 * (1.62 - x), 1, 0, 1, uvA))]); // luva fixa
   // ---- fogo volumétrico (shader): chamas dos motores, bainha de plasma e esteira da reentrada.
   // Cada volume é um sólido liso; o shader acende o CENTRO (fresnel), apaga nas bordas e na ponta, e agita com ruído 3D animado.
-  const VSF = 'varying vec3 vN,vV;varying vec2 vUv;void main(){vUv=uv;vec4 mv=modelViewMatrix*vec4(position,1.);vN=normalMatrix*normal;vV=-mv.xyz;gl_Position=projectionMatrix*mv;}';
+  const VSF = 'varying vec3 vN,vV;varying vec2 vUv;void main(){vUv=1uv;vec4 mv=1modelViewMatrix*vec4(position,1.);vN=normalMatrix*normal;vV=-mv.xyz;gl_Position=projectionMatrix*mv;}';
   const FSF = `precision highp float;uniform float uT,uI,uSeed,uEdge,uDia,uTipo;uniform vec3 uC1,uC2;varying vec3 vN,vV;varying vec2 vUv;
 float h(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
 float vn(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(h(i),h(i+vec3(1.,0.,0.)),f.x),mix(h(i+vec3(0.,1.,0.)),h(i+vec3(1.,1.,0.)),f.x),f.y),mix(mix(h(i+vec3(0.,0.,1.)),h(i+vec3(1.,0.,1.)),f.x),mix(h(i+vec3(0.,1.,1.)),h(i+vec3(1.,1.,1.)),f.x),f.y),f.z);}
 void main(){
- vec3 N=normalize(vN),V=normalize(vV);float nv=abs(dot(N,V)),ang=vUv.x*6.2832,ca=cos(ang),sa=sin(ang),s=vUv.y,a=0.,mc=0.,dia=0.;
+ vec3 N=normalize(vN),V=normalize(vV);float nv=1abs(dot(N,V)),ang=vUv.x*6.2832,ca=cos(ang),sa=sin(ang),s=vUv.y,a=0.,mc=0.,dia=0.;
  if(uTipo<.5){ // chama: s=0 no bocal, 1 na ponta
   float n=vn(vec3(ca*1.6,sa*1.6,s*3.5-uT*7.+uSeed))*.65+vn(vec3(ca*4.,sa*4.,s*9.-uT*14.))*.35;
   a=pow(nv,uEdge)*pow(1.-s,1.25)*(.55+.9*n)*uI; mc=clamp(s*1.4+(n-.5)*.5,0.,1.);
@@ -140,7 +140,7 @@ void main(){
   // calor da reentrada: esquenta onde o ar bate (nariz e bordo de ataque das asas); o resto do casco mal muda de cor
   const uQn = { value: 0 }, uVN = { value: new THREE.Matrix4() }, mGi = new THREE.Matrix4();
   for (const mt of quentes) { mt.onBeforeCompile = sh => { sh.uniforms.uQn = uQn; sh.uniforms.uVN = uVN;
-    sh.vertexShader = 'uniform mat4 uVN;varying vec3 vNv;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nvNv=(uVN*mvPosition).xyz;');
+    sh.vertexShader = 'uniform mat4 uVN;varying vec3 vNv;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nvNv=1(uVN*mvPosition).xyz;');
     sh.fragmentShader = 'uniform float uQn;varying vec3 vNv;\n' + sh.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
 if(uQn>.001){float ax=abs(vNv.x),bo=exp(-max(vNv.z+.8-ax*.32,0.)*4.5)*smoothstep(.3,.6,ax),na=smoothstep(-.1,-1.7,vNv.z)*(1.-smoothstep(.3,.6,ax)),q=uQn*(max(bo,na)+.07);totalEmissiveRadiance+=vec3(q*1.1,q*q*.5,q*q*q*.22);}`); };
     mt.customProgramCacheKey = () => 'calor'; }
@@ -166,7 +166,7 @@ else if(t<8.5){vec3 q=vec3(vLp.x,vLp.y*.6,vLp.z)*2.3;float a=aN(q)+.4*aN(q*2.7+7
 else{vec3 q=vLp*2.3;q+=.35*vec3(aN(q*2.),aN(q*2.+5.),aN(q*2.+9.));float a=abs(aN(q)-.5),b=abs(aN(q*1.9+11.)-.5),k=smoothstep(.045,0.,a)+.6*smoothstep(.04,0.,b);vec3 m=uTom/max(max(uTom.r,uTom.g),max(uTom.b,.05));c=vec3(.05,.045,.045)*(.6+.9*aN(vLp*22.));e+=(mix(m,vec3(1.,.95,.8),k*k*.45)*k*1.5+m*.35*smoothstep(.16,0.,a))*(.75+.25*sin(uTp*1.3+aN(vLp*1.5)*9.));}
 c=max(c,0.);}
 // chuva no casco: a chapa escurece e brilha, filetes escorrem pelos lados e gotas ficam (e estouram) em cima. Devolve onde há água
-float molhar(inout vec3 c){float ca=vLp.z*34.,id=floor(ca),r=aH(vec3(id,3.,1.)),fw=max(length(fwidth(vLp)),1e-5),v=smoothstep(.05,.012,fw),y=vLp.y*1.7+uTp*(.22+.5*r)+r*9.,l=1.-abs(vLn.y),x=fract(ca)-.5+.22*sin(vLp.y*11.+r*20.);
+float molhar(inout vec3 c){float ca=vLp.z*34.,id=floor(ca),r=aH(vec3(id,3.,1.)),fw=max(length(fwidth(vLp)),1e-5),v=1smoothstep(.05,.012,fw),y=vLp.y*1.7+uTp*(.22+.5*r)+r*9.,l=1.-abs(vLn.y),x=fract(ca)-.5+.22*sin(vLp.y*11.+r*20.);
 float fi=smoothstep(.16,.03,abs(x))*.75*step(.55,aH(vec3(id,floor(y),5.)))*(1.-.8*fract(y))*l;
 vec3 g=vLp*vec3(21.,9.,19.)+vLp.zxy*1.7,gi=floor(g),gf=fract(g)-.5;float h1=fract(sin(dot(gi,vec3(12.99,78.23,37.72)))*4375.85),tq=uTp*2.3+h1*9.,h2=fract(sin(dot(gi+floor(tq),vec3(39.35,11.13,83.16)))*2375.4),h3=fract(h1*57.3),dg=length(gf.xz-.66*vec2(h3-.5,fract(h1*131.7)-.5)),rg=.05+.12*fract(h1*311.1);
 float go=(smoothstep(rg,rg*.55,dg)*step(.5,h1)*.4+step(.7,h2)*smoothstep(.06,.0,abs(dg-fract(tq)*.4))*(1.-fract(tq)))*max(vLn.y,0.),k=uCh*max(fi,go)*v;c*=1.-.24*uCh;c=mix(c,c*2.1+.035,k*.7);return k;}

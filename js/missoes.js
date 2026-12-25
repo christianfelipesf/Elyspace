@@ -77,7 +77,7 @@ const Missoes = (() => {
   function escolher(c) {
     const h = d0.copy(S.nose).addScaledVector(S.radial, -S.nose.dot(S.radial)); if (h.lengthSq() < 1e-3) h.set(S.radial.y, -S.radial.x, .1); h.normalize(); const u = c0.copy(S.radial), f = V().copy(h);
     if (c === ac.terra) { let mel = null, mk = -9; for (const p of Planetas.portosPerto(u.x, u.y, u.z, 3)) { a.fromArray(p.d); const g = a.distanceTo(u) * Config.K; /* mesma distância em u de antes: ~12 mil */  b.copy(a).addScaledVector(u, -a.dot(u)).normalize(); const k = -Math.abs(g - .85) * 1.6 + b.dot(f) * .5 + clamp(a.dot(S.sol) * 3, -.3, .5); if (k > mk) { mk = k; mel = p; } } por(c, V().fromArray(mel.d)); return; }
-    const ei = V().crossVectors(u, f).normalize(), g0 = clamp(M().n * 205 / c.R, .06, 2.7); let mel = null, mk = 1e9;
+    const ei = V().crossVectors(u, f).normalize(), g0 = clamp(M().n * 205 / c.R, Math.min(.06, 900 / c.R), 2.7) /* o mínimo é em u: em ângulo, num mundo de tamanho real, a base caía a 150 mil u */; let mel = null, mk = 1e9;
     for (let i = 0; i < 9; i++) { const d = V().copy(u).applyAxisAngle(ei, g0 + (i % 3 - 1) * Math.min(.12, g0 * .15)).applyAxisAngle(u, ((i / 3 | 0) - 1) * .16); lados(d); const h0 = ac.superf(c, d); let k = (agua(c, d) ? 60 : 0) + (c === ac.terra && Planetas.cidade(d.x, d.y, d.z) > .05 ? 60 : 0); /* nem na água, nem no meio dos prédios */ for (let j = 0; j < 6; j++) k += Math.abs(ac.superf(c, volta(d, 60 / c.R, j * 1.047, e0)) - h0); if (k < mk) { mk = k; mel = d; } }
     por(c, mel);
   }

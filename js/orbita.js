@@ -13,10 +13,10 @@ const Orbita = (() => {
   const largar = () => { o.a = null; o.on = false; o.k = 0; o.parado = 0; };
   // o corpo pequeno mais perto (medido em relação ao alcance de cada um)
   function achar(s) {
-    let m = null, mk = 1; const ver = (c, p) => { const k = s.pos.distanceTo(p) / c.alc; if (k < mk) { mk = k; m = c; } };
+    let m = null, mk = 1; const ver = (c, p) => { const k = c.chao ? Math.max(0, s.pos.distanceTo(p) - c.R) / (c.alc - c.R) : s.pos.distanceTo(p) / c.alc; if (k < mk) { mk = k; m = c; } };
     for (const c of fixos) if (!c.vivo || c.vivo()) ver(c, c.pos);
     if (!m && s.livre) { // chão de verdade: mantém a altura em que a nave está, e só se ela não estiver descendo nele
-      lua.length = 0; const P = s.P, por = (nome, mesh, R) => { if (R > 4500 * Config.K || !mesh.visible) return; lua.push({ nome, pos: mesh.position, R, min: R * 1.03 + 20, alc: R * 5 + 300, chao: true }); };
+      lua.length = 0; const P = s.P, por = (nome, mesh, R) => { if (R > 4500 * Config.K || !mesh.visible) return; lua.push({ nome, pos: mesh.position, R, min: R + Math.min(R * .03, 120) + 20, alc: R + RJ(R) * 4 + 300, chao: true }); };
       if (!P.vazio && !P.sol) { por(P.nome, P.mesh, P.R); if (P.luas) for (const l of P.luas) if (l.mesh.scale.x > .999) por(l.nome, l.mesh, l.r); }
       for (const c of lua) { t1.copy(s.pos).sub(c.pos).normalize(); if (s.nose.dot(t1) > -.4) ver(c, c.pos); }
     }
@@ -31,14 +31,14 @@ const Orbita = (() => {
     const espera = s.livre ? .35 : 1.6; // no olhar livre o mouse só gira a vista; fora dele, espera o piloto largar o comando
     if (!o.a) { if (o.parado > espera) { const c = achar(s); if (c) { o.a = c; o.ult.copy(c.pos); } } if (!o.a) { qFim.copy(s.q); return -1; } }
     const a = o.a; dl.copy(a.pos).sub(o.ult); o.ult.copy(a.pos); let v = -1; const d = s.prev.distanceTo(o.ult);
-    if (dl.lengthSq() > 4e6 || d > a.alc * 1.25 || a.vivo && !a.vivo()) { largar(); qFim.copy(s.q); return -1; }
+    if (dl.lengthSq() > 4e6 || (a.chao ? d - a.R > (a.alc - a.R) * 1.25 : d > a.alc * 1.25) || a.vivo && !a.vivo()) { largar(); qFim.copy(s.q); return -1; }
     if (o.parado > espera) {
       rel.copy(s.prev).add(dl).sub(a.pos); const r = Math.max(1, rel.length()); er.copy(rel).multiplyScalar(1 / r);
-      if (!o.on) { o.on = true; o.k = 0; o.vira = 4; o.rT = clamp(r, a.min, a.alc * .8); o.n.crossVectors(er, s.nose); if (o.n.lengthSq() < .02) o.n.crossVectors(er, t1.set(0, 1, 0).applyQuaternion(s.q)); if (o.n.lengthSq() < 1e-4) o.n.set(0, 1, 0); o.n.normalize();
+      if (!o.on) { o.on = true; o.k = 0; o.vira = 4; o.rT = clamp(r, a.min, a.chao ? a.R + (a.alc - a.R) * .8 : a.alc * .8); o.n.crossVectors(er, s.nose); if (o.n.lengthSq() < .02) o.n.crossVectors(er, t1.set(0, 1, 0).applyQuaternion(s.q)); if (o.n.lengthSq() < 1e-4) o.n.set(0, 1, 0); o.n.normalize();
         if (o.dito !== a) { o.dito = a; Boosts.mostrar('em órbita · ' + a.nome + ' · segure o foguete para sair'); } }
       o.k = Math.min(1, o.k + s.dt / 2.2); const k = o.k * o.k * (3 - 2 * o.k), vO = clamp(o.rT * .06, 14, 60); v = s.speed + (vO - s.speed) * Math.min(1, 1.2 * s.dt);
       tg.crossVectors(o.n, er).normalize(); dv.copy(tg).multiplyScalar(v).addScaledVector(er, clamp((o.rT - r) * .4, -v * .8, v * .8)).normalize().lerp(s.nose, 1 - k).normalize();
-      s.pos.copy(a.pos).add(rel).addScaledVector(dv, v * s.dt); if (s.pos.distanceTo(a.pos) < a.R * 1.02) { t1.copy(s.pos).sub(a.pos).setLength(a.R * 1.02); s.pos.copy(a.pos).add(t1); }
+      s.pos.copy(a.pos).add(rel).addScaledVector(dv, v * s.dt); const chao = a.chao ? a.R + Math.min(a.R * .02, 40) : a.R * 1.02; /* em u, não em % do raio: na Lua de tamanho real 2% são 52 mil u, e a nave era jogada lá para cima */ if (s.pos.distanceTo(a.pos) < chao) { t1.copy(s.pos).sub(a.pos).setLength(chao); s.pos.copy(a.pos).add(t1); }
       if (o.vira > 0 && !s.fp) { // o corpo estava fora da vista: a câmera vira devagar até ele, uma vez só
         o.vira -= s.dt; t2.copy(a.pos).sub(s.pos).normalize(); t1.set(0, 0, -1).applyQuaternion(s.lookQ); if (t1.dot(t2) > .93) o.vira = 0; else { m4.lookAt(O, t2, t1.set(0, 1, 0).applyQuaternion(s.lookQ)); s.lookQ.slerp(qf.setFromRotationMatrix(m4), Math.min(1, 1.8 * s.dt)); } }
       t1.copy(s.pos).sub(a.pos).normalize(); girarTudo(s, qr.setFromUnitVectors(er, t1)); // a vista e a nave giram com a órbita
