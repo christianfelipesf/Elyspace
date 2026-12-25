@@ -1010,4 +1010,4 @@ luz em degraus (`scene.js` troca a conta do Lambert), chão em tons chapados, ma
 - **Missão e progresso**: um cartão no estilo dos outros quadros, com a barra como uma linha de 3 px na borda de baixo. No celular ele fica na coluna da esquerda; só a lição da primeira missão é grande e central.
 - **Marcas de planetas**: com o foguete ligado só aparecem o destino e o que está na mira. As outras voltam ao soltar (no celular, as 4 mais próximas).
 - **"Sistemas normais"** não aparece mais: o aviso só vem quando há problema. No celular as mensagens ficam numa faixa fina no alto, o mostrador da dobra só aparece ao carregar ou quando algo a segura, e as falas dos rivais saíram.
-- **Campanha sem placar**: rank, recorde, contador de boost, combo, nível e falas dos rivais só aparecem depois que a campanha termina ou no voo sem missões (`body.campanha`).
+- **Campanha sem placar**: rank, recorde, contador de boost, combo, nível e falas dos rivais só aparecem depois que a campanha termina ou no voo sem missões (`body.campanha`). Na cabine, o contador de anéis do vidro e do console segue a mesma regra.
