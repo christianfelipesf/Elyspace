@@ -97,7 +97,7 @@ const Ambiente = (() => {
   const mapaDe = c => { let m = mapas.get(c); if (!m) mapas.set(c, m = new Map()); return m; };
 
   // ---------- CENAS VIVAS
-  const vivas = []; let buscaT = 0, mundo = null; const LARD = V().set(-.6, .35, .7).normalize();
+  const vivas = []; let buscaT = 0, mundo = null; const LARD = V().set(.35368495, .28098518, .8921666).normalize() /* a uns 900 u da saída do túnel de gelo (fundo.js) */;
   const luzMat = cor => new THREE.SpriteMaterial({ map: macio, color: cor, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, fog: false });
   function nasce(o, c) {
     const D = def(o.tipo), g = new THREE.Group(); g.add(new THREE.Mesh(D.geo, mat())); const v = { o, c, D, g, t: R() * 50, k: 0, m: [], l: [], f: [], apaga: 0, acorda: 0, somT: rnd(1, 4), sopro: 0, dist: 999 };

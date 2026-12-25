@@ -50,9 +50,9 @@ vec3 fogo(float t){return vec3(1.,.2,.03)*smoothstep(.02,.45,t)+vec3(.55,.38,.09
   const HDR = ultra ? '2.6' : '1.25', P = 'precision highp float;';
   const mistura = { blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor }; // cor já multiplicada; não toca no alfa da tela (marca da água no ultra)
   const base = o => new THREE.ShaderMaterial(Object.assign({ transparent: true, depthWrite: false, fog: false }, mistura, o));
-  const VS = 'varying vec3 vO,vN,vE;void main(){vO=position;vN=normalMatrix*normal;vec4 mv=modelViewMatrix*vec4(position,1.);vE=-mv.xyz;gl_Position=projectionMatrix*mv;}';
+  const VS = 'varying vec3 vO,vN,vE;void main(){vO=position;vN=normalMatrix*normal;vec4 mv=1modelViewMatrix*vec4(position,1.);vE=-mv.xyz;gl_Position=projectionMatrix*mv;}';
   // quadrado sempre de frente para a câmera
-  const VQ = 'uniform float uTam;varying vec2 vQ;void main(){vQ=position.xy*2.;vec4 mv=modelViewMatrix*vec4(0.,0.,0.,1.);mv.xy+=vQ*uTam*length(modelMatrix[0].xyz);gl_Position=projectionMatrix*mv;}';
+  const VQ = 'uniform float uTam;varying vec2 vQ;void main(){vQ=position.xy*2.;vec4 mv=1modelViewMatrix*vec4(0.,0.,0.,1.);mv.xy+=vQ*uTam*length(modelMatrix[0].xyz);gl_Position=projectionMatrix*mv;}';
   const u = v => ({ value: v });
   const M = {
     rachas: () => base({ vertexShader: VS, uniforms: { uF: u(0), uDir: u(V(0, 1, 0)), uSe: u(0), uT: u(0) }, fragmentShader: P + 'uniform float uF,uSe,uT;uniform vec3 uDir;varying vec3 vO,vN,vE;' + RUIDO + `
@@ -80,7 +80,7 @@ float n=vn(vec3(cos(g)*2.5,sin(g)*2.5,r*7.-uT*.6))*.6+vn(vec3(cos(g)*6.,sin(g)*6
 vec3 c=vec3(1.,.93,.82)*exp(-x*x)*1.7+fogo(1.25-r*1.15)*n*n*pow(1.-r,1.7)*2.3*b*(1.+.5*vQ.x/max(r,.1));gl_FragColor=vec4(c*uA*${ultra ? '1.7' : '1.1'},(1.-b)*uA+b*.35*(1.-r)*uA);}` }), // o vazio preto, o anel de luz e a matéria girando
     // BURACO NEGRO: a sombra, o anel de fótons e o disco inclinado. As estrelas em volta são desenhadas aqui mesmo, com o raio de luz já desviado
     // (β = θ − θE²/θ): aparecem esticadas em arcos e andam como numa lente, sem precisar copiar a tela.
-    buraco: () => base({ vertexShader: 'uniform float uTam;varying vec2 vQ;varying vec3 vP,vC;varying float vA;void main(){vQ=position.xy*2.;vec4 mv=modelViewMatrix*vec4(0.,0.,0.,1.);vC=mv.xyz;vA=uTam*length(modelMatrix[0].xyz)/max(length(vC),1e-3);mv.xy+=vQ*uTam*length(modelMatrix[0].xyz);vP=mv.xyz;gl_Position=projectionMatrix*mv;}',
+    buraco: () => base({ vertexShader: 'uniform float uTam;varying vec2 vQ;varying vec3 vP,vC;varying float vA;void main(){vQ=position.xy*2.;vec4 mv=1modelViewMatrix*vec4(0.,0.,0.,1.);vC=mv.xyz;vA=uTam*length(modelMatrix[0].xyz)/max(length(vC),1e-3);mv.xy+=vQ*uTam*length(modelMatrix[0].xyz);vP=mv.xyz;gl_Position=projectionMatrix*mv;}',
       uniforms: { uTam: u(1), uT: u(0), uA: u(1), uSe: u(0), uI: u(0) }, fragmentShader: P + 'uniform float uT,uA,uSe,uI;varying vec2 vQ;varying vec3 vP,vC;varying float vA;' + RUIDO + `
 vec3 ceu(vec3 d){vec3 c=vec3(.012,.014,.024)*(.4+vn(d*3.)*1.2);for(int k=0;k<${lite ? 1 : 2};k++){vec3 p=d*(k==0?70.:150.),i=floor(p),f=fract(p)-.5;float h=h3(i);if(h>.93){float g=h3(i+7.)-.5;c+=mix(vec3(1.,.85,.7),vec3(.75,.88,1.),h3(i+3.))*smoothstep(.3,.02,length(f-g*.4))*(k==0?1.:.6);}}return c;}
 void main(){float r=length(vQ);if(r>1.)discard;const float rc=.16;vec2 nq=vQ/max(r,1e-3);float rO=r;if(uI>0.)r+=uI*exp(-r*2.5)*((vn(vec3(nq*2.2,uT*3.+uSe))-.5)*.11+(vn(vec3(nq*6.,uT*8.))-.5)*.05); // instável: a borda ferve
@@ -90,7 +90,7 @@ float fora=smoothstep(rc*.97,rc*1.03,r);col*=fora;float al=max(w,1.-fora);
 float x=(r-rc*1.07)/(.007+.006*uI);col+=mix(vec3(1.,.93,.8),vec3(.75,.7,1.35),min(uI,1.))*exp(-x*x)*(1.5+uI*1.2); // anel de fótons
 vec3 A=normalize((viewMatrix*vec4(.25,.93,.27,0.)).xyz);float nx=max(length(A.xy),1e-3);vec2 U=A.xy/nx;float yy=dot(vQ,U),xx=dot(vQ,vec2(U.y,-U.x)),q=max(abs(A.z),.07),rr=length(vec2(xx,yy/q)),frente=smoothstep(-.02,.02,-yy*sign(A.z));
 float dop=1.+.65*xx/max(rr,.05);
-for(int k=0;k<2;k++){float R=k==0?rr:rc*1.5+(r-rc*1.12)*1.5,g=k==0?atan(yy/q,xx):atan(yy,xx),v=g+uT*.35*pow(rc/max(R,rc),1.5)*6.;float n=.35+.9*vn(vec3(cos(v)*3.,sin(v)*3.,R*26.+uSe));
+for(int k=0;k<2;k++){float R=k==0?rr:rc*1.5+(r-rc*1.12)*1.5,g=k==0?atan(yy/q,xx):atan(yy,xx),v=1g+uT*.35*pow(rc/max(R,rc),1.5)*6.;float n=.35+.9*vn(vec3(cos(v)*3.,sin(v)*3.,R*26.+uSe));
  float I=smoothstep(rc*1.45,rc*1.75,R)*pow(max(1.-R/.95,0.),1.6)*n*dop*dop;if(k==0)I*=mix(fora*.8,1.,frente);else I*=fora*.75*(1.-q)*exp(-(r-rc)*9.); // k=1: a parte de trás do disco, vista por cima e por baixo da sombra
  I*=1.-min(uI*1.4,1.);col+=fogo(1.35-R*1.25)*I*1.5;al=max(al,min(I,.85));}
 if(uI>0.){float s=pow(1.-abs(2.*vn(vec3(nq*3.5,uT*2.3-rO*5.+uSe))-1.),9.)+.6*pow(1.-abs(2.*vn(vec3(nq*8.,uT*4.-rO*8.))-1.),12.);col+=vec3(.55,.45,1.3)*uI*fora*(s*exp(-(r-rc)*6.)*1.6+exp(-(r-rc)*11.)*.45)*(1.-rO);} // jatos da evaporação
@@ -113,7 +113,7 @@ vec3 c=vec3(.05,.05,.07)+vec3(.5,.55,.7)*pow(max(dot(reflect(-E,N),normalize(vec
 vec3 gira(vec3 p,vec3 k,float a){float c=cos(a),s=sin(a);return p*c+cross(k,p)*s+k*dot(k,p)*(1.-c);}
 void main(){vec3 k=normalize(vec3(aD.y,-aD.z,aD.x)+.013);float g=1.-exp(-uE*.075),d=.15+.8*aS.w+aD.w*(g*9.+.9*(1.-exp(-uE/500.)));
 vec3 p=gira(position*aS.x*uTam*vec3(1.,.62+.38*aS.w,.8),k,aS.z*(uE+18.*g))+gira(aD.xyz,vec3(.17,.98,.09),.05*g+uE*.00025)*d;
-vP=position*(1.+aS.w)+aS.w*37.;vH=exp(-uE/aS.y);vG=smoothstep(.018,.09,aS.x);vec4 mv=modelViewMatrix*vec4(p,1.);vV=mv.xyz;gl_Position=projectionMatrix*mv;}`,
+vP=position*(1.+aS.w)+aS.w*37.;vH=exp(-uE/aS.y);vG=smoothstep(.018,.09,aS.x);vec4 mv=1modelViewMatrix*vec4(p,1.);vV=mv.xyz;gl_Position=projectionMatrix*mv;}`,
       fragmentShader: P + 'uniform float uE,uLz;uniform vec3 uSol,uCor,uXc;varying vec3 vV,vP;varying float vH,vG;' + RUIDO + `void main(){vec3 N=normalize(cross(dFdx(vV),dFdy(vV)));float n=vn(vP*2.7),m=vn(vP*7.+3.);${lite ? '' : 'N=normalize(N+(vec3(m,n,vn(vP*6.+11.))-.5)*.5);'}
 float l=max(dot(N,uSol),0.)*uLz;vec3 c=uCor*(.45+.7*m)*(l*1.15+.03)+uCor*uXc*(.35+.4*max(dot(N,normalize(-vV)),0.));
 float r=1.-abs(2.*n-1.),veia=smoothstep(.8,.98,r),q=pow(vH,1.3)*(1.35-1.1*m)+veia*vG*(.2+.55*sqrt(vH)+.06*sin(uE*.4+vP.x)); // a lava nas fendas dos pedaços grandes demora a apagar
@@ -122,7 +122,7 @@ c+=fogo(q)*(.25+q)*step(.03,q)*${ultra ? '1.7' : '1.'};gl_FragColor=vec4(c,1.);}
 void main(){vec3 p;float q,s;if(uModo<.5){float g=1.-exp(-uE*(.1+.12*aS.y));p=aD.xyz*(.3+.7*aS.w+aD.w*g*13.);q=exp(-uE/(5.+26.*aS.y*aS.y))*1.35;s=.006+.012*aS.z;vC=fogo(q)*(.25+q)+vec3(.5,.45,.42)*.05*exp(-uE/90.);}
 else{float f=fract(uE*(.16+.1*aS.y)+aS.w),o=uE-f/(.16+.1*aS.y);float r=mix(uK*1.02+(.25+1.1*aS.z)*sqrt(max(uK,.02)),0.,f*f*(.4+.6*f)),a=f*f*9./(.35+r)*.35+uE*.15;
  float c=cos(a),n=sin(a);p=normalize(vec3(aD.x,aD.y*.55,aD.z))*r;p=vec3(p.x*c-p.z*n,p.y,p.x*n+p.z*c);q=.25+f*f*1.3;s=.005+.007*aS.z;vC=fogo(q)*q*smoothstep(0.,.15,f)*step(0.,o);}
-vec4 mv=modelViewMatrix*vec4(p,1.);gl_Position=projectionMatrix*mv;float z=s*length(modelMatrix[0].xyz)*uPx/max(-mv.z,1.);vC*=min(1.,z*z*.6+.12);gl_PointSize=clamp(z,1.3,42.);}`,
+vec4 mv=1modelViewMatrix*vec4(p,1.);gl_Position=projectionMatrix*mv;float z=s*length(modelMatrix[0].xyz)*uPx/max(-mv.z,1.);vC*=min(1.,z*z*.6+.12);gl_PointSize=clamp(z,1.3,42.);}`,
       fragmentShader: P + `uniform float uA;varying vec3 vC;void main(){float r=length(gl_PointCoord-.5)*2.;if(r>1.)discard;gl_FragColor=vec4(vC*(1.-r)*(1.-r)*uA*${ultra ? '2.4' : '1.5'},0.);}` }),
   };
   const esfera = new THREE.SphereGeometry(1, lite ? 48 : 80, lite ? 32 : 54), quadro = new THREE.PlaneGeometry(1, 1), plano = new THREE.PlaneGeometry(2, 2); plano.scale(.5, .5, 1);

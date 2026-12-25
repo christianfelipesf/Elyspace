@@ -79,7 +79,7 @@ float n3(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(h
 void main(){float rim=1.-abs(dot(normalize(vN),normalize(vV)));float f=n3(normalize(vP)*7.+uT*.03)*.65+n3(normalize(vP)*16.-uT*.02)*.35;
 float fil=smoothstep(.5,.85,f);float gap=smoothstep(.35,.7,n3(normalize(vP)*3.+7.)); // filamentos esparsos e rasgados, sem contorno liso de esfera
 vec3 c=mix(uC1,uC2,f);float al=fil*fil*gap*(.08+.3*rim)*uA;gl_FragColor=vec4(c*al,1.);}`;
-  const VS_CASCA = 'varying vec3 vN,vV,vP;void main(){vN=normalize(normalMatrix*normal);vec4 mv=modelViewMatrix*vec4(position,1.);vV=-mv.xyz;vP=position;gl_Position=projectionMatrix*mv;}';
+  const VS_CASCA = 'varying vec3 vN,vV,vP;void main(){vN=normalize(normalMatrix*normal);vec4 mv=1modelViewMatrix*vec4(position,1.);vV=-mv.xyz;vP=position;gl_Position=projectionMatrix*mv;}';
   function casca(R, c1, c2, esc) {
     const m = new THREE.ShaderMaterial({ vertexShader: VS_CASCA, fragmentShader: FS_CASCA, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, fog: false,
       uniforms: { uC1: { value: new THREE.Color(c1) }, uC2: { value: new THREE.Color(c2) }, uT: { value: 0 }, uA: { value: 1 } } });
@@ -87,7 +87,7 @@ vec3 c=mix(uC1,uC2,f);float al=fil*fil*gap*(.08+.3*rim)*uA;gl_FragColor=vec4(c*a
   }
 
   // feixe/jato: afina na origem, abre e some com a distância; mais forte no eixo (por causa da vista de lado)
-  const VS_FX = 'varying vec3 vN,vV;varying float vL;void main(){vN=normalize(normalMatrix*normal);vec4 mv=modelViewMatrix*vec4(position,1.);vV=-mv.xyz;vL=uv.y;gl_Position=projectionMatrix*mv;}';
+  const VS_FX = 'varying vec3 vN,vV;varying float vL;void main(){vN=normalize(normalMatrix*normal);vec4 mv=1modelViewMatrix*vec4(position,1.);vV=-mv.xyz;vL=uv.y;gl_Position=projectionMatrix*mv;}';
   const FS_FX = 'uniform vec3 uC;uniform float uA,uP;varying vec3 vN,vV;varying float vL;void main(){float e=abs(dot(normalize(vN),normalize(vV)));float a=pow(1.-vL,1.25)*(.15+pow(e,1.6)*.85)*uA;gl_FragColor=vec4(mix(uC,vec3(1.),pow(1.-vL,5.)*.7)*a*(1.+uP),1.);}';
   function feixeMat(cor) { return new THREE.ShaderMaterial({ vertexShader: VS_FX, fragmentShader: FS_FX, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, fog: false, uniforms: { uC: { value: new THREE.Color(cor) }, uA: { value: 1 }, uP: { value: 0 } } }); }
   function feixeGeo(L, r0, r1) { const g = new THREE.CylinderGeometry(r1, r0, L, 20, 1, true); g.translate(0, L / 2, 0); return g; }

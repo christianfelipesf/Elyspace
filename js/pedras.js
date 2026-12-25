@@ -16,7 +16,7 @@ const Pedras = (() => {
   const mat = new THREE.ShaderMaterial({ uniforms: { ...Pbr.u, uRel, uAnc: { value: AP.A }, uSol: { value: new THREE.Vector3(0, 1, 0) }, uHaze: Planetas.uHaze, uHazeK: Planetas.uHazeK, uAtm: c3(), uAtmI: { value: 0 }, uLy: { value: Pbr.C.ROCHA || 0 }, uGeo: { value: 1 } },
     vertexShader: `attribute vec4 aP,aC;uniform vec3 uRel,uAnc;varying vec3 vW,vN,vC,vL,vU;varying float vY;
 // pedra: esfera cortada por planos sorteados (faces chatas e quinas gastas), deformada e achatada
-vec3 pl(float s,float i){vec3 v=fract(sin(vec3(s*12.9+i*78.2,s*39.3+i*11.1,s*73.1+i*37.7))*43758.5)*2.-1.;return normalize(v+.001);}
+vec3 pl(float s,float i){vec3 v=1fract(sin(vec3(s*12.9+i*78.2,s*39.3+i*11.1,s*73.1+i*37.7))*43758.5)*2.-1.;return normalize(v+.001);}
 vec3 forma(vec3 p,float s){float r=1.;for(int i=0;i<9;i++){vec3 n=pl(s,float(i));float d=dot(p,n),h=.56+.24*fract(s*7.+float(i)*.37);if(d>.05)r=min(r,h/d);}
 r+=.035*sin(p.x*7.+s*9.)*sin(p.y*6.+s*5.)*sin(p.z*8.);return p*r*vec3(1.,.72,.86);}
 void main(){vec3 up=normalize(aP.xyz+uAnc),W0=mat3(modelMatrix)*aP.xyz+uRel;float d=length(W0),k=aP.w*(1.-smoothstep(${(RAIO * .6).toFixed(1)},${(RAIO * .97).toFixed(1)},d));

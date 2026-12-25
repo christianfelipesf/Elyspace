@@ -124,11 +124,12 @@ vec3 p=q+vec3(sin(t*.7+aQ.z*6.)*(4.+aQ.x*9.),(aQ.z-.5)*9.+sin(t)*1.5,(aQ.y-.5)*2
   // ---------- túnel de gelo de Plutão
   let tun = null; const RT = 30, NC = 220;
   function prepararTunel(c) { // só a conta do caminho e os dois buracos na casca; a malha nasce ao chegar perto
-    const R = c.R, A = V(.35, .28, .89).normalize(), B = V(-.62, -.1, -.78).normalize(), P = (x, y, z, k) => V(x, y, z).normalize().multiplyScalar(R * k);
-    const cur = new THREE.CatmullRomCurve3([A.clone().multiplyScalar(R * 1.03), A.clone().multiplyScalar(R * .8), P(.75, .45, .55, .62), P(.95, -.3, -.05, .5), P(.2, -.75, -.35, .45), P(-.55, -.35, .1, .42), P(-.7, .25, -.5, .6), B.clone().multiplyScalar(R * .82), B.clone().multiplyScalar(R * 1.03)], false, 'centripetal');
+    // tudo medido a partir da boca A (O): do centro do mundo, a placa de vídeo não teria precisão. O túnel serpenteia por baixo do gelo e sai 4200 u adiante
+    const R = c.R, A = V(.35123147, .28098518, .89313145).normalize(), X = V().crossVectors(V(0, 1, 0), A).normalize(), Z = V().crossVectors(X, A), O = A.clone().multiplyScalar(R), B = A.clone().addScaledVector(X, 4200 / R).normalize(), Bl = B.clone().multiplyScalar(R).sub(O), P = (x, y, z) => V().addScaledVector(X, x).addScaledVector(A, y).addScaledVector(Z, z);
+    const cur = new THREE.CatmullRomCurve3([A.clone().multiplyScalar(7), P(0, -240, 0), P(420, -620, 420), P(1250, -880, -120), P(1950, -600, -720), P(2650, -960, -240), P(3350, -680, 460), Bl.clone().addScaledVector(B, -260), Bl.clone().addScaledVector(B, 7)], false, 'centripetal');
     const pts = cur.getSpacedPoints(NC), raio = i => { const s = i / NC, f = Math.max(0, 1 - Math.min(s, 1 - s) / .05); return RT * (1 + .28 * Math.sin(s * 23) * (1 - f)) + f * f * 22; }, tg = pts.map((p, i) => V().subVectors(pts[Math.min(NC, i + 1)], pts[Math.max(0, i - 1)]).normalize());
-    const cb = Math.cos((raio(2) - 1) / R), U = c.mesh.material.uniforms; U.uBa.value.set(A.x, A.y, A.z, cb); U.uBb.value.set(B.x, B.y, B.z, cb);
-    tun = { c, cur, pts, tg, raio, A, B, cb, i: 0, g: null, boca: V(), uni: { uT: { value: 0 }, uBo: { value: [A.clone().multiplyScalar(R), B.clone().multiplyScalar(R)] }, uNv: { value: V() } } };
+    const rb = raio(2) - 1;
+    tun = { c, cur, pts, tg, raio, A, B, O, Bl, rb, i: 0, g: null, boca: V(), uni: { uT: { value: 0 }, uBo: { value: [V(), Bl] }, uNv: { value: V() } } };
   }
   function criarTunel() {
     const g = tun.g = new THREE.Group(), NR = lite ? 14 : 24, P = [], I = [], nn = V(), e = V(0, 1, 0), f = V(); const h = (i, j) => Utils.hash(i * 57 + 5, j * 13 + 1); let sai = null; const crist = [];
@@ -136,23 +137,23 @@ vec3 p=q+vec3(sin(t*.7+aQ.z*6.)*(4.+aQ.x*9.),(aQ.z-.5)*9.+sin(t)*1.5,(aQ.y-.5)*2
     const G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); G.setIndex(I);
     const NZ = 'float hs(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}float vn(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(hs(i),hs(i+vec3(1,0,0)),f.x),mix(hs(i+vec3(0,1,0)),hs(i+vec3(1,1,0)),f.x),f.y),mix(mix(hs(i+vec3(0,0,1)),hs(i+vec3(1,0,1)),f.x),mix(hs(i+vec3(0,1,1)),hs(i+vec3(1,1,1)),f.x),f.y),f.z);}';
     const VS = 'varying vec3 vP,vE;void main(){vP=position;vec4 m=modelViewMatrix*vec4(position,1.);vE=m.xyz;gl_Position=projectionMatrix*m;}';
-    const par = new THREE.Mesh(G, new THREE.ShaderMaterial({ side: THREE.DoubleSide, fog: false, uniforms: tun.uni, vertexShader: VS, fragmentShader: 'precision highp float;uniform float uT;uniform vec3 uBo[2],uNv;varying vec3 vP,vE;' + NZ + `void main(){vec3 n=normalize(cross(dFdx(vE),dFdy(vE))),v=normalize(-vE);if(dot(n,v)<0.)n=-n;float m=vn(vP*.045),f=vn(vP*.35)*.6+vn(vP*1.1)*.4,r=1.-abs(2.*vn(vP*.06+9.)-1.),d=dot(n,v);
+    const par = new THREE.Mesh(G, new THREE.ShaderMaterial({ side: THREE.DoubleSide, fog: false, uniforms: tun.uni, vertexShader: VS, fragmentShader: 'precision highp float;uniform float uT;uniform vec3 uBo[2],uNv;varying vec3 vP,vE;' + NZ + `void main(){vec3 n=normalize(cross(dFdx(vE),dFdy(vE))),v=1normalize(-vE);if(dot(n,v)<0.)n=-n;float m=vn(vP*.045),f=vn(vP*.35)*.6+vn(vP*1.1)*.4,r=1.-abs(2.*vn(vP*.06+9.)-1.),d=dot(n,v);
 vec3 q=vP-uNv;float nave=exp(-dot(q,q)*.00055),boca=max(exp(-distance(vP,uBo[0])*.017),exp(-distance(vP,uBo[1])*.017));
 vec3 c=mix(vec3(.1,.27,.42),vec3(.55,.8,.92),f*.6+m*.4)*(.2+.8*d*d);c*=.16+1.15*nave+boca*1.7;c+=vec3(.12,.75,1.)*smoothstep(.93,1.,r)*(.55+.45*sin(uT*.8+m*30.))*.9;c+=vec3(.75,.95,1.)*pow(f,7.)*nave*${cru ? '0.' : '3.'};c+=vec3(.02,.09,.16)*pow(1.-d,2.);gl_FragColor=vec4(c,1.);}` }));
     const gc = new THREE.ConeGeometry(.24, 1, 5, 1).translate(0, .42, 0), mc = new THREE.ShaderMaterial({ fog: false, uniforms: tun.uni, vertexShader: 'varying vec3 vE;varying float vY,vS;void main(){vY=position.y;vS=instanceMatrix[3].x+instanceMatrix[3].z;vec4 m=modelViewMatrix*instanceMatrix*vec4(position,1.);vE=m.xyz;gl_Position=projectionMatrix*m;}', fragmentShader: 'precision highp float;uniform float uT;varying vec3 vE;varying float vY,vS;void main(){vec3 n=normalize(cross(dFdx(vE),dFdy(vE)));float d=max(dot(n,normalize(-vE)),0.);gl_FragColor=vec4(mix(vec3(.1,.55,.95),vec3(.6,.35,1.),fract(vS*.013))*(.35+.5*pow(1.-d,2.)+.35*d+.2*sin(uT+vS))*(.6+.8*vY)*1.2,1.);}' });
-    const im = new THREE.InstancedMesh(gc, mc, crist.length), Y = V(0, 1, 0); crist.forEach(([p, n, s], i) => im.setMatrixAt(i, mx.compose(p, qa.setFromUnitVectors(Y, n), a.set(s, s * 1.6, s)))); par.frustumCulled = im.frustumCulled = false; g.add(par, im); tun.c.mesh.add(g); g.visible = false;
+    const im = new THREE.InstancedMesh(gc, mc, crist.length), Y = V(0, 1, 0); crist.forEach(([p, n, s], i) => im.setMatrixAt(i, mx.compose(p, qa.setFromUnitVectors(Y, n), a.set(s, s * 1.6, s)))); par.frustumCulled = im.frustumCulled = false; g.add(par, im); g.position.copy(tun.O); tun.c.mesh.add(g); g.visible = false;
   }
-  const local = p => a.copy(p).sub(tun.c.mesh.position).applyQuaternion(qi.copy(tun.c.mesh.quaternion).invert());
+  const local = p => a.copy(p).sub(tun.c.mesh.position).applyQuaternion(qi.copy(tun.c.mesh.quaternion).invert()).sub(tun.O); // relativo à boca A
   function maisPerto(p, i0) { let m = 1e18, k = i0; const de = i0 < 0 ? 0 : Math.max(0, i0 - 14), ate = i0 < 0 ? NC : Math.min(NC, i0 + 14); for (let i = de; i <= ate; i++) { const q = tun.pts[i].distanceToSquared(p); if (q < m) { m = q; k = i; } } return k; }
   // mantém p dentro da galeria; devolve quanto passou da parede (0: estava dentro). Em b fica o rumo do túnel ali (referencial do mundo)
   function conter(p, folga, i0) {
     const l = local(p), i = maisPerto(l, i0), t = tun.tg[i]; d.copy(l).sub(tun.pts[i]); d.addScaledVector(t, -d.dot(t)); const r = d.length(), lim = tun.raio(i) * .86 - folga, ex = r - lim; tun.k = i;
-    if (ex > 0) { l.addScaledVector(d, -ex / r); p.copy(l).applyQuaternion(tun.c.mesh.quaternion).add(tun.c.mesh.position); } b.copy(t).applyQuaternion(tun.c.mesh.quaternion); return Math.max(0, ex);
+    if (ex > 0) { l.addScaledVector(d, -ex / r); p.copy(l).add(tun.O).applyQuaternion(tun.c.mesh.quaternion).add(tun.c.mesh.position); } b.copy(t).applyQuaternion(tun.c.mesh.quaternion); return Math.max(0, ex);
   }
   // ---------- o que o jogo chama
   // chegando à superfície: pode entrar? (nariz para baixo sobre água funda, ou na boca do túnel)
   function entrada(c, n, nose) {
-    if (tun && tun.c === c && !c.morre) { const l = d.copy(n).applyQuaternion(qi.copy(c.mesh.quaternion).invert()), f = tun.cb + (1 - tun.cb) * .12; if (l.dot(tun.A) > f || l.dot(tun.B) > f) return 'tunel'; }
+    if (tun && tun.c === c && !c.morre) { const l = d.copy(n).applyQuaternion(qi.copy(c.mesh.quaternion).invert()).multiplyScalar(c.R).sub(tun.O), f = tun.rb * .94; if (l.length() < f || l.distanceTo(tun.Bl) < f) return 'tunel'; }
     return temMar(c) && !c.morre && nose.dot(n) < -.08 && prof(c, n) > 12 ? 'mar' : '';
   }
   function entrar(c, tipo, pos) { S.em = c; S.tunel = tipo === 'tunel'; if (S.tunel) { tun.i = tun.i0 = maisPerto(local(pos), -1); } }
@@ -161,8 +162,9 @@ vec3 c=mix(vec3(.1,.27,.42),vec3(.55,.8,.92),f*.6+m*.4)*(.2+.8*d*d);c*=.16+1.15*
     const c = S.em; let alvo = 1;
     if (!tun) { const p = corpos.find(k => k.nome === 'Plutão'); if (p) prepararTunel(p); }
     if (tun) { // boca mais próxima (radar) e malha só perto do planeta
-      const m = tun.c.mesh, dp = cam.position.distanceTo(m.position); if (dp < tun.c.R * 40 && !tun.g) criarTunel(); if (tun.g) { tun.g.visible = m.visible && dp < tun.c.R * 40; tun.uni.uT.value = t; if (tun.g.visible) tun.uni.uNv.value.copy(local(pos)); }
-      const l = local(pos); tun.boca.copy(l.dot(tun.A) > l.dot(tun.B) ? tun.A : tun.B).multiplyScalar(tun.c.R + 4).applyQuaternion(m.quaternion).add(m.position); if (c && S.tunel) alvo = .1;
+      const m = tun.c.mesh, l = local(pos), dA = l.length(), dB = l.distanceTo(tun.Bl), perto = Math.min(dA, dB) < 12000; if (perto && !tun.g) criarTunel(); if (tun.g) { tun.g.visible = m.visible && perto; tun.uni.uT.value = t; if (perto) tun.uni.uNv.value.copy(l); }
+      const U = m.material.uniforms, k = local(cam.position); U.uBa.value.set(-k.x, -k.y, -k.z, perto ? tun.rb : 0); U.uBb.value.set(tun.Bl.x - k.x, tun.Bl.y - k.y, tun.Bl.z - k.z, perto ? tun.rb : 0); // os dois buracos na casca, a partir da câmera
+      tun.boca.copy(dA < dB ? tun.A : tun.B).multiplyScalar(tun.c.R + 4).applyQuaternion(m.quaternion).add(m.position); if (c && S.tunel) alvo = .1;
     }
     for (const k of corpos) if (gelado(k)) k.mesh.material.visible = !(c === k && cam.position.distanceTo(k.mesh.position) < k.R - .3); // por dentro, a bola do planeta não é desenhada
     // perto de um líquido o fundo já vai sendo preparado, para o mergulho não engasgar

@@ -28,7 +28,7 @@ const Mapa = (() => {
 
 const Absocorp = (() => {
   // LOGO: img/absocorp.webp é o da abertura recortado, branco com transparência (a cor vem de quem usa)
-  const img = new Image(), espera = []; img.onload = () => { for (const f of espera) f(); espera.length = 0; }; img.src = 'img/absocorp.webp?v=1';
+  const img = new Image(), espera = []; img.onload = () => { for (const f of espera) f(); espera.length = 0; }; img.src = 'img/absocorp.webp?v=11';
   function textura(w, h, desenhar) { const cv = document.createElement('canvas'); cv.width = w; cv.height = h; const t = new THREE.CanvasTexture(cv); t.anisotropy = Cena.aniso || 1; const f = () => { desenhar(cv.getContext('2d'), w, h); t.needsUpdate = true; }; if (img.complete && img.naturalWidth) f(); else espera.push(f); return t; }
   const marca = () => textura(512, 322, (c, w, h) => c.drawImage(img, 0, 0, w, h)); // para o casco da nave
   // ---------- SEDE: uma estação grande (~300 u; a estação espacial tem 46). Torre central, anel habitado que gira devagar, painéis solares e doca.

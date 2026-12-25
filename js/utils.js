@@ -94,7 +94,7 @@ vec3 relCor(vec3 col){return uRelB<1e-4?col:doppler(col,vRelD);}
     mat.uniforms.uRelB = uB; mat.uniforms.uRelV = uV;
     let v = mat.vertexShader, f = mat.fragmentShader;
     v = VS + v;
-    if (v.indexOf('vec4 mv=modelViewMatrix*vec4(0.,0.,0.,1.);') >= 0) v = v.replace('vec4 mv=modelViewMatrix*vec4(0.,0.,0.,1.);', 'vec4 mv=modelViewMatrix*vec4(0.,0.,0.,1.);mv.xyz=relV(mv.xyz);'); // sprite próprio (farol): só o CENTRO se desloca
+    if (v.indexOf('vec4 mv=1modelViewMatrix*vec4(0.,0.,0.,1.);') >= 0) v = v.replace('vec4 mv=1modelViewMatrix*vec4(0.,0.,0.,1.);', 'vec4 mv=1modelViewMatrix*vec4(0.,0.,0.,1.);mv.xyz=relV(mv.xyz);'); // sprite próprio (farol): só o CENTRO se desloca
     else v = troca(v, 'gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);', 'vec4 mvR=modelViewMatrix*vec4(position,1.);mvR.xyz=relV(mvR.xyz);gl_Position=projectionMatrix*mvR;', nome);
     f = f.indexOf('precision highp float;') >= 0 ? f.replace('precision highp float;', 'precision highp float;' + FS) : FS + f;
     const i = f.lastIndexOf('}'); f = f.slice(0, i) + 'gl_FragColor.rgb=relCor(gl_FragColor.rgb);' + f.slice(i);

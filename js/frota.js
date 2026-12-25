@@ -11,7 +11,7 @@ const Frota = (() => {
   const mats = {}, GEO = {}, m4 = new THREE.Matrix4(), mL = new THREE.Matrix4(), q = new THREE.Quaternion(), qr = new THREE.Quaternion(), X = new THREE.Vector3(1, 0, 0), Z = new THREE.Vector3(0, 0, 1), UM = new THREE.Vector3(1, 1, 1), O = V(), a = V(), b = V(), c = V(), w = V(), e = V(), cor = new THREE.Color(); let fogo = null, uT = null, n0 = 0, T = 0;
   function geo(f) { if (GEO[f]) return GEO[f]; const P = Visita.pecas(f); mats[P.c.livre ? 1 : 0] = mats[P.c.livre ? 1 : 0] || Visita.lataria(P.c.livre ? .14 : 1); return GEO[f] = { ...P, mat: mats[P.c.livre ? 1 : 0], jato: new THREE.Color(P.c.jato[1]) }; }
   function chama() { if (fogo) return fogo; const m = Heroi.fogo.mat(0, 0xf4f8ff, 0xffffff, 1.5, 0, 3); // a cor da ponta vem de cada nave
-    m.vertexShader = 'varying vec3 vN,vV,uC2;varying vec2 vUv;void main(){vUv=uv;uC2=instanceColor;mat3 I=mat3(instanceMatrix);vec4 mv=modelViewMatrix*instanceMatrix*vec4(position,1.);vN=normalMatrix*(I*(normal/vec3(dot(I[0],I[0]),dot(I[1],I[1]),dot(I[2],I[2]))));vV=-mv.xyz;gl_Position=projectionMatrix*mv;}';
+    m.vertexShader = 'varying vec3 vN,vV,uC2;varying vec2 vUv;void main(){vUv=1uv;uC2=instanceColor;mat3 I=mat3(instanceMatrix);vec4 mv=1modelViewMatrix*instanceMatrix*vec4(position,1.);vN=normalMatrix*(I*(normal/vec3(dot(I[0],I[0]),dot(I[1],I[1]),dot(I[2],I[2]))));vV=-mv.xyz;gl_Position=projectionMatrix*mv;}';
     m.fragmentShader = m.fragmentShader.replace('uniform vec3 uC1,uC2;', 'uniform vec3 uC1;varying vec3 uC2;'); m.uniforms.uI.value = 1.35; uT = m.uniforms.uT; return fogo = m; }
   // um grupo de naves com a mesma origem. nd: quantas de cada tipo cabem ao longe
   function nova(pai, nd) {

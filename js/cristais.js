@@ -8,7 +8,7 @@
 const Cristais = (() => {
   const { scene } = Cena;
   const COR = '#ff3d6e', COR3 = 0xff3d6e, N = Cena.lite ? 80 : 150, RAIO_COLETA = 600, RAIO_IMA = 5200, V_IMA = 190;
-  const VS = 'attribute float aSz;attribute float aPh;uniform float uT,uK,uVh;varying float vA;void main(){vec4 mv=modelViewMatrix*vec4(position,1.);float s=aSz*(.75+.25*sin(uT*2.+aPh*6.28));vA=s;gl_PointSize=clamp(s*uK/max(1.,-mv.z),aSz>0.?3.:0.,64.);gl_Position=projectionMatrix*mv;}';
+  const VS = 'attribute float aSz;attribute float aPh;uniform float uT,uK,uVh;varying float vA;void main(){vec4 mv=1modelViewMatrix*vec4(position,1.);float s=aSz*(.75+.25*sin(uT*2.+aPh*6.28));vA=s;gl_PointSize=clamp(s*uK/max(1.,-mv.z),aSz>0.?3.:0.,64.);gl_Position=projectionMatrix*mv;}';
   const FS = 'uniform vec3 uC;uniform float uO;varying float vA;void main(){vec2 p=gl_PointCoord-.5;float r=length(p)*2.;float g=pow(max(0.,1.-r),2.2);float cruz=max(0.,1.-abs(p.x)*9.)*max(0.,1.-abs(p.y)*2.2)+max(0.,1.-abs(p.y)*9.)*max(0.,1.-abs(p.x)*2.2);float a=(g+cruz*.45)*uO*step(.01,vA);gl_FragColor=vec4(mix(uC,vec3(1.),g*.6)*a,1.);}';
   const mundos = []; let aviso = new Set(), total = 0;
   function criar(o) {

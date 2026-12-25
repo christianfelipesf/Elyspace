@@ -51,8 +51,8 @@ vW=aP.xyz+uRel+(r*p.x+u*p.y+f*p.z)*aP.w;vU=up;vN=normalize(u-r*sign(p.x)*b*step(
   const [fP, fI, fC] = inst(gF, [['aP', 4], ['aI', 4], ['aC', 3]], NF); // origem+instante · altura até o chão, tamanho, sorteio, vento na hora
   const uAg = { value: 0 }, folhas = malha(gF, new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: { ...uni(), uAg },
     vertexShader: `uniform vec3 uRel,uVD,uAnc;uniform float uAg;attribute vec4 aP,aI;attribute vec3 aC;varying vec3 vW,vC,vU,vN;
-void main(){float t=uAg-aP.w,s=aI.z*6.2832;vec3 up=normalize(aP.xyz+uAnc),d=normalize(uVD-up*dot(uVD,up)),l=cross(up,d);float cai=min(t*(1.25+.5*aI.z),aI.x),no=step(aI.x,t*(1.25+.5*aI.z)),tv=min(t,aI.x/(1.25+.5*aI.z));
-float viv=smoothstep(0.,.4,t)*(1.-smoothstep(2.,4.,t-tv));if(viv<=0.||aI.y<=0.){gl_Position=vec4(2.,2.,2.,1.);return;}
+void main(){float t=uAg-aP.w,s=aI.z*6.2832;vec3 up=normalize(aP.xyz+uAnc),d=normalize(uVD-up*dot(uVD,up)),l=cross(up,d);float cai=min(t*(1.25+.5*aI.z),aI.x),no=step(aI.x,t*(1.25+.5*aI.z)),tv=1min(t,aI.x/(1.25+.5*aI.z));
+float viv=1smoothstep(0.,.4,t)*(1.-smoothstep(2.,4.,t-tv));if(viv<=0.||aI.y<=0.){gl_Position=vec4(2.,2.,2.,1.);return;}
 vec3 W=aP.xyz+uRel-up*cai+d*(tv*aI.w*6.5+sin(tv*2.1+s)*.9)+l*(cos(tv*1.7+s*2.)*1.1);
 float a=tv*(2.4+aI.z*3.)+s,b=mix(sin(tv*3.1+s)*1.2,.1,no);vec3 x=normalize(d*cos(a)+l*sin(a)),z=cross(x,up),n=normalize(up*cos(b)+z*sin(b)),y=cross(n,x);
 vW=W+(x*position.x+y*position.z+n*(position.y+.05))*aI.y*viv;vN=n;vU=up;vC=aC;gl_Position=projectionMatrix*vec4(mat3(viewMatrix)*vW,1.);}`,
