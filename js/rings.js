@@ -79,7 +79,7 @@ const Aneis = (() => {
   const rel = new THREE.Vector3(), eixo = new THREE.Vector3(), np = new THREE.Vector3(), nd = new THREE.Vector3(),
     u0 = new THREE.Vector3(), side = new THREE.Vector3(), up2 = new THREE.Vector3(), pf = new THREE.Vector3(), r2 = new THREE.Vector3(), tv = new THREE.Vector3(), tw = new THREE.Vector3(), dirN = new THREE.Vector3(), dn2 = new THREE.Vector3();
   const api = { corpos: [], nivel: 0, fac: 1, ventoF: 0, ventoX: 0, rumo: null, baixo: false /* missão: rumo { c, d } leva a cadeia até a direção d do mundo c; { p, perf } até um ponto do espaço; baixo: rente ao chão */ };
-  let nEm = 0, passo = 0, manobra = 'reto', restante = 4, agora = 0, recuperando = false;
+  let gAnt = 1e9, nEm = 0, passo = 0, manobra = 'reto', restante = 4, agora = 0, recuperando = false;
   const saindo = []; // anéis em animação de saída
   const piso = (c, d) => api.solo ? api.solo(c, d) : c.R;
   function corpoPerto(p) {
@@ -117,7 +117,7 @@ const Aneis = (() => {
   // rumo.falta: anéis que a missão ainda pede. Se a base está mais perto do que eles, a cadeia dá uma volta antes de ir para ela
   function gerar(atraso) {
     const c = corpoPerto(ultimoP), pf0 = perfilDe(c), rm = api.rumo, base = c && rm && rm.c === c ? rm : null; let vira = !!base, calma = 1;
-    if (base) { const g = tw.copy(ultimoP).sub(c.mesh.position).normalize().angleTo(rm.d) * ultimoP.distanceTo(c.mesh.position), f = Math.max(0, (rm.falta || 0) - lista.length); if (!f && g < 460) return false; vira = !f || g > f * (pf0.arc + 35 + api.nivel * 8) * .85; if (g < 900) calma = .3; }
+    if (base) { const g = tw.copy(ultimoP).sub(c.mesh.position).normalize().angleTo(rm.d) * ultimoP.distanceTo(c.mesh.position), f = Math.max(0, (rm.falta || 0) - lista.length); if (!f && (g < 230 || g < 460 && g > gAnt - 40)) return false; gAnt = g; /* o último fica quase em cima da base (menos se a curva não deixar chegar mais perto) */ vira = !f || g > f * (pf0.arc + 35 + api.nivel * 8) * .85; if (g < 900) calma = .3; }
     let solta = false; if (c && rm && rm.alvo) { nd.copy(rm.alvo).sub(ultimoP).normalize(); solta = nd.dot(u0.copy(ultimoP).sub(c.mesh.position).normalize()) > .12; }
     if (solta) { // o próximo mundo já está acima do horizonte: os anéis sobem direto para ele, virando aos poucos
       const an = ultimoD.angleTo(nd); if (an > .4) { eixo.crossVectors(ultimoD, nd); if (eixo.lengthSq() < 1e-6) eixo.copy(u0); nd.copy(ultimoD).applyAxisAngle(eixo.normalize(), .4); }

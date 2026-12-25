@@ -204,11 +204,12 @@ const Missoes = (() => {
     fumaca(dt, s.hiper || s.cena || s.parada ? 0 : ruim);
     // ---- perto da base a missão assume: o foguete desliga, os comandos ficam presos e a nave pousa sozinha. O controle volta quando ela para
     if (st.f === 'pousar' && s.P === base.c && !s.hiper && !s.cena) {
-      if (!pediu && !s.noChao && dBase < clamp(420 + s.speed * 2, 560, 900) && s.alt < 1000) { pediu = true; ac.pousar(); diz('pouso automático'); }
+      // nunca com anel ainda à frente: primeiro ele passa pelo último, que fica quase em cima da base
+      if (!pediu && !s.noChao && !Aneis.lista.length && dBase < clamp(260 + s.speed * 1.2, 340, 600) && s.alt < 1000) { pediu = true; ac.pousar(); diz('pouso automático'); }
       else if (pediu && !s.solo && !Pouso.descendo && dt > 0) pediu = false; // algo tirou a nave do pouso: tenta de novo
       if (pediu && s.parada && dBase > raio()) pediu = false; // parou fora da área: devolve o controle
     } else pediu = false;
-    fx.auto = pediu; if (pediu) fx.semTurbo = true;
+    fx.auto = pediu; if (pediu || st.f === 'pousar' && dBase < 700 && Aneis.lista.length < 2) fx.semTurbo = true; // no último anel o foguete já solta: ela não passa da base
     if (dt > 0) guiaOn = false;
     // ---- primeira decolagem: assim que o primeiro anel está à vista, o jogo para e mostra o que seguir
     if (st.i === 0 && !st.zerou && !st.guia && st.n < 3 && st.lida === 0 && st.f === 'aneis' && voando && !s.cena && !s.hiper && Pouso.e.modo === 'voo' && dt > 0 && s.alt > 30) { const n = ac.anel(); if (n) { guiaT += dt; if (guiaT > .8 && !Aneis.apagando() && Aneis.lista[0].escAtual > Aneis.lista[0].esc * .75 && (t => t && t.d > 90 && Math.abs(t.x) < t.tx * .7 && Math.abs(t.y) < t.ty * .6)(naTela(s.cam, n))) { st.guia = guiaOn = true; ac.abrir('guia'); return; } } } else guiaT = 0;
