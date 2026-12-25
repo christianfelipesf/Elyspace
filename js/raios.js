@@ -28,11 +28,11 @@ vec3 p=aK.x>1.5?b:a,n=normalize(cross(b-a,p)+1e-6);float w=max(aK.z*5.,-p.z*uPx*
     for (let j = 1; j < p.length; j++) trecho(p[j - 1], p[j], k0 + (k1 - k0) * j / p.length, w * (1 - .4 * j / p.length)); return p;
   }
   // cp: câmera · c: centro da Terra · frente: direção em que se olha · alt: altura da nuvem
-  let naNave = null; // nave no caminho: { pos, f } quando o próximo raio é nela (adapta.js decide)
+  const alvo = { p: V(), d: 1e4, toca: false }; let naNave = null; // nave no caminho: { pos, f } quando o próximo raio é nela (adapta.js decide)
   function cair(cp, c, R, frente, trovao) {
     bate = gruda = null;
     cen.copy(c); up.copy(cp).sub(c).normalize(); a1.copy(frente).addScaledVector(up, -frente.dot(up)); if (a1.lengthSq() < .01) a1.set(up.y, -up.x, .01); a1.normalize(); // três em cada quatro à frente de quem olha
-    const ang = Math.random() < .75 ? rd(.6, -.6) : rd(3.14, -3.14), alt = Math.max(0, cp.distanceTo(c) - R), d = rd(1500, 260) * (1 + alt / 1400); // de cima, eles aparecem espalhados pelo horizonte a1.applyAxisAngle(up, ang);
+    const ang = Math.random() < .75 ? rd(.6, -.6) : rd(3.14, -3.14), alt = Math.max(0, cp.distanceTo(c) - R), d = rd(1500, 260) * (1 + alt / 1400); /* de cima, eles aparecem espalhados pelo horizonte */ a1.applyAxisAngle(up, ang);
     a2.copy(up).multiplyScalar(R).addScaledVector(a1, d).normalize(); // vertical do lugar do raio
     const nuvem = onde.b + rd(100, 45); toca = Math.random() < .62; ini.copy(a2).multiplyScalar(R + nuvem);
     if (toca) { fim.copy(a2).addScaledVector(a1, rd(.05, -.05)).normalize(); const h = Math.max(0, onde.altura(fim)); fim.multiplyScalar(R + h); }
@@ -43,13 +43,14 @@ vec3 p=aK.x>1.5?b:a,n=normalize(cross(b-a,p)+1e-6);float w=max(aK.z*5.,-p.z*uPx*
     caminho(ini, meio.copy(ini).add(a1.set(rd(160, -160), rd(160, -160), rd(160, -160))), 4, 0, .2, .5); // raiz espalhada dentro da nuvem
     for (const k of ['position', 'aB', 'aK']) geo.attributes[k].needsUpdate = true; geo.setDrawRange(0, n * 6);
     m.position.copy(c); t = 0; const r = 2 + (Math.random() * 3 | 0); golpes = []; let x = toca ? .11 : .05; for (let i = 0; i < r; i++) { golpes.push([x, i ? rd(.9, .45) : 1]); x += rd(.13, .05); } dur = x + .35;
-    meio.copy(ini).lerp(fim, toca ? .06 : .4); a1.copy(meio); u.uRa.value.set(...lugar(a1), 0); setTimeout(trovao, Math.min(9000, ini.add(c).distanceTo(cp) * 2.9)); ini.sub(c);
+    meio.copy(ini).lerp(fim, toca ? .06 : .4); a1.copy(meio); u.uRa.value.set(...lugar(a1), 0); const D = toca ? fim : ini, dist = Math.hypot(D.x + c.x - cp.x, D.y + c.y - cp.y, D.z + c.z - cp.z), tq = toca, lado = a1.copy(D).add(c).sub(cp).normalize().dot(a2.set(1, 0, 0).applyQuaternion(Cena.cam.quaternion)); alvo.p.copy(D).add(c); alvo.d = dist; alvo.toca = toca;
+    setTimeout(() => trovao(dist, lado, tq), Math.min(9000, dist * 2.9));
   }
   // onde caem agora: { mesh, R, b (base da nuvem), carga, raio (frequência), altura(x,y,z) }
   let onde = null; const TERRA = { b: 300 }, MUNDOS = { Terra: TERRA, 'Vênus': { b: 380, carga: .75, raio: 1 }, 'Júpiter': { b: 260, carga: .5, raio: 1.7 }, 'Saturno': { b: 260, carga: .47, raio: .5 }, 'Netuno': { b: 260, carga: .47, raio: .45 } };
   const lugar = p => { const v = p.clone().applyQuaternion(q.copy(onde.mesh.quaternion).invert()); return [v.x, v.y, v.z]; };
   return {
-    u, malha: m, get brilho() { return brilho; },
+    u, malha: m, golpe: alvo, get brilho() { return brilho; },
     // carga: 0..1 (chuva forte) · devolve o clarão do momento (0..1) para o céu
     // c: { nome, tipo, mesh, R } do mundo com ar mais próximo · altura: relevo naquela direção
     mundo(c, altura) { if (!c) { onde = null; return; } if (onde && onde.mesh === c.mesh) return; const rS = c.mesh.userData && c.mesh.userData.rel && c.mesh.userData.rel.S, k = MUNDOS[c.nome] || (rS && rS.perfil ? { b: 320, carga: rS.raio ? .7 : 0, raio: rS.raio || (rS.clima && rS.clima.nome === 'chuva' ? .8 : 0), chove: rS.clima && rS.clima.nome === 'chuva' } : c.tipo === 'gas' ? { b: 260, carga: .5, raio: .8 } : c.tipo === 'lava' ? { b: 320, carga: .8, raio: 1.4 } : { b: 300, carga: 0, raio: 0 }); onde = { nome: c.nome, mesh: c.mesh, R: c.R, altura, ...k }; t = -1; },

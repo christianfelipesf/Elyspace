@@ -278,7 +278,8 @@ const AudioFX = (() => {
     N.eO1 = osc('sawtooth', 52); N.eO2 = osc('sawtooth', 55.2); N.eG3 = G(0); const eLP2 = bq('lowpass', 240, .7); ligar(N.eO1, eLP2, N.eG3, busExt); N.eO2.connect(eLP2);
     N.eG4 = G(0); ligar(laco(B.rosa), bq('bandpass', 900, .5), N.eG4, busExt);
     // ----- CHUVA / CALOR / URAIVO / PAD
-    N.rG = G(0); ligar(laco(B.chuva), bq('bandpass', 4300, .5), N.rG, busExt);
+    N.rG = G(0); N.rB = bq('bandpass', 4300, .5); ligar(laco(B.chuva), N.rB, N.rG, busExt);
+    N.mB = bq('bandpass', 2600, .45); N.mG = G(0); N.mP = pan(0); ligar(laco(B.rosa), N.mB, N.mG, N.mP, busExt); // grama e folhas no vento
     N.hG = G(0); N.hG2 = G(0); ligar(laco(B.rosa), bq('bandpass', 700, .6), N.hG, busExt); ligar(laco(B.estalo), bq('bandpass', 3200, .5), N.hG2, busExt);
     N.howB = bq('bandpass', 400, 13); N.howG = G(0); ligar(laco(B.rosa), N.howB, N.howG, busExt);
     const hl = osc('sine', .13), hlg = G(120); hl.connect(hlg); hlg.connect(N.howB.frequency); N.howLg = hlg;
@@ -296,7 +297,7 @@ const AudioFX = (() => {
     N.rcG = G(0); ligar(laco(B.chuva), bq('bandpass', 2600, .6), N.rcG, busCab);                                // chuva na canopy
     porta(cabG, mg); porta(radioG, mg); // cabine e rádio inteiros dormem na 3ª pessoa
     for (const g of [N.eG1, N.eG2, N.eG3, N.eG4, N.rG, N.hG, N.hG2, N.howG, N.cG, N.cSg]) porta(g, busExt);
-    porta(N.whG, N.panW); porta(N.wBg, N.gust); porta(N.wHg, N.gust); porta(N.cGc, busCab); porta(N.rcG, busCab);
+    porta(N.whG, N.panW); porta(N.mG, N.mP); porta(N.wBg, N.gust); porta(N.wHg, N.gust); porta(N.cGc, busCab); porta(N.rcG, busCab);
     pronto = true;
   }
   function criarCtx() { // celular: 32 mil amostras por segundo (2/3 do trabalho; o que se perde fica acima de 16 kHz) e blocos um pouco maiores
@@ -349,15 +350,17 @@ const AudioFX = (() => {
     if (!pronto) return;
     if (tipo === 'rad') { bip(1100, .1, .04, busCab, 0, 'square'); bip(780, .1, .04, busCab, .14, 'square'); } else if (tipo === 'solo') { bip(620, .2, .035, busCab, 0, 'sine'); } else { bip(900, .12, .03, busCab, 0, 'sine'); }
   }
-  function trovao() {
-    if (!pronto && !pronta()) return; const t = ctx.currentTime + .01, d = rnd(.8, 1.6);
-    sopro(busExt, t, B.branco, .05, 2200, 600, .6, .5, 'highpass', .002);                                        // estalo
-    sopro(busExt, t + .03, B.marrom, 2.6, 520, 70, .4, .9, 'lowpass', .05);                                      // rolagem grave
-    sopro(busExt, t + d, B.marrom, 2.2, 360, 60, .4, .55, 'lowpass', .2); sopro(busExt, t + d * 1.7, B.marrom, 1.8, 280, 50, .4, .3, 'lowpass', .3);
-    if (fp) pip(busCab, t + .02, 90, 36, .6, .18, 'sine', .01);
+  // d: distância do raio · p: lado (-1..1) · toca: foi ao chão. Perto rasga e estoura; longe só rola, grave e comprido, indo de um lado para o outro
+  function trovao(d = 800, p = 0, toca = true) {
+    if (!pronto && !pronta()) return; const t = ctx.currentTime + .01, k = clamp(1 - d / 1700, 0, 1), lado = clamp(p * .8, -.8, .8);
+    if (toca && k > .45) { const n = 3 + Math.floor(k * 5); for (let i = 0; i < n; i++) sopro(busExt, t + i * rnd(.02, .055), B.branco, rnd(.03, .08), rnd(1800, 4200), 500, .7, (.2 + .4 * k) * rnd(.5, 1), 'highpass', .001, lado); } // o ar rasgando
+    sopro(busExt, t + .06 + (1 - k) * .3, B.marrom, 1.6 + 1.6 * (1 - k), 160 + 460 * k, 60, .4, .4 + .6 * k, 'lowpass', .03 + .5 * (1 - k), lado * .7);
+    let q = .5, v = .55 + .15 * k, l = lado; const n = 3 + Math.floor(Math.random() * 3); for (let i = 0; i < n; i++) { q += rnd(.45, 1.5); v *= rnd(.6, .92); l = clamp(l + rnd(-.7, .7), -.9, .9); sopro(busExt, t + q, B.marrom, rnd(1.4, 3), rnd(130, 210) + 190 * k, 50, .4, v, 'lowpass', rnd(.15, .6), l); } // o eco volta de vários lugares
+    if (k > .5) { pip(busExt, t + .05, 74, 27, 1.1, .3 * k, 'sine', .01); if (fp) pip(busCab, t + .02, 90, 32, .7, .2 * k, 'sine', .01); }
   }
 
   // ---------- ATUALIZAÇÃO POR QUADRO ----------
+  const CALMO = { mato: 0, vento: 0, lado: 0, f: 4300, k: 1 }; let tempo = CALMO; // temporal.js
   let rateS = 0, rateP = 0, creakT = 0, rattleT = 0, tinkT = 0, geloT = 0, alarmeT = 0, geigerT = 0, respT = 0, pingT = 6, blipT = 14, rcsCool = 0, onsetCool = 0, wasB = 0, cargaV = -1, ambInst = null, ambId = null, perfAtual = '', trovT = 0;
   function atualizar(dt, s) {
     if (!ctx || !pronto) return;
@@ -371,7 +374,7 @@ const AudioFX = (() => {
     set(extLP.frequency, s.agua ? 460 : fp ? 520 + 1500 * rhoE * clamp(sp * 1.2, 0, 1) : Gestos.neve > .05 ? 20000 - 16500 * Math.sqrt(Gestos.neve) : Math.min(20000, ctx.sampleRate * .49), .15); // a neve abafa tudo; na cabine o som de fora chega abafado
     // --- vento
     const wL = hiper || s.agua ? 0 : rhoE * Math.pow(sp, 1.3), wg = pf.wg === 0 ? 0 : (pf.wg || 1) * (pn === 'vazio' ? 0 : 1);
-    set(N.wB.frequency, (170 + sp * 640) * (pf.wf || 1), .15); set(N.wBg.gain, .85 * wL * Math.max(wg, 0), .12); set(N.wHg.gain, .3 * Math.pow(wL, 1.7) * (pf.hiss || 0), .12);
+    const tp = s.agua || hiper ? CALMO : tempo; set(N.wB.frequency, (170 + sp * 640 + tp.vento * 520) * (pf.wf || 1), .15); set(N.wBg.gain, Math.max(.85 * wL * Math.max(wg, 0), tp.vento), .18); set(N.mG.gain, tp.mato, .16); set(N.mB.frequency, 1900 + tp.mato * 9000, .2); set(N.mP.pan, tp.lado, .4); set(N.rB.frequency, tp.f, .5); set(N.wHg.gain, .3 * Math.pow(wL, 1.7) * (pf.hiss || 0), .12);
     const gd = clamp(.1 + turb * .36 + (s.vento || 0) * .3, 0, .46); set(N.gust.gain, 1 - gd, .3); N.lfo.forEach((lg, i) => set(lg.gain, gd * (i ? .45 : .6), .3));
     set(N.panV.pan, clamp((s.ventoLado || 0) * .7, -.9, .9), .2);
     // --- giro: o fluxo de ar muda de lado / sopros de manobra no vácuo
@@ -392,7 +395,7 @@ const AudioFX = (() => {
     set(N.whiG.gain, (.008 + .03 * Bs) * (hiper ? 1.4 : 1) * (.5 + .5 * sp), .2); set(N.whiB.frequency, 330 + sp * 650 + Bs * 140, .2);
     set(N.canG.gain, .028 * Math.pow(wL, 1.4), .15); set(N.canB.frequency, 1100 + sp * 1800, .15);
     set(N.rmG.gain, .2 * (turb * 1.0 + .55 * Bs + sp * rhoE * .25 + (hiper ? .22 : 0) + calor * .4), .15);
-    const chuva = s.chuva || 0; set(N.rG.gain, .24 * chuva * rhoE, .3); set(N.rcG.gain, .2 * chuva * rhoE, .3);
+    const chuva = s.chuva || 0; set(N.rG.gain, .24 * chuva * rhoE * tp.k, .3); set(N.rcG.gain, .2 * chuva * rhoE, .3);
     // --- calor (reentrada, Sol) e "uivo" do mundo, pad, chuva
     const q = Math.max(calor, sunH * .9), qf = Math.max(q, s.fogo || 0); set(N.hG.gain, .26 * qf, .15); set(N.hG2.gain, .22 * qf * qf, .12);
     if (pf.howl) { set(N.howG.gain, pf.howlG * wL * (.6 + turb), .25); set(N.howB.frequency, (pf.howl[0] + pf.howl[1]) / 2, 1.5); set(N.howLg.gain, (pf.howl[1] - pf.howl[0]) / 2, 1.5); } else set(N.howG.gain, 0, .3);
@@ -507,7 +510,7 @@ const AudioFX = (() => {
     bate() { if (!pronta()) return; const t = ctx.currentTime; pip(busExt, t, 150, 34, .35, .3, 'sine', .003); pip(busCab, t, 120, 30, .4, .3, 'sine', .003); sopro(busExt, t, B.branco, .12, 2200, 700, 1.1, .22, 'bandpass', .002); sopro(busExt, t, B.marrom, .4, 500, 90, .5, .35, 'lowpass', .004);
       if (fp) { chacoalhar(1); setTimeout(() => rangido(1), 70); setTimeout(() => rangido(.7), 330); } },
     falha() { if (!pronta()) return; const t = ctx.currentTime; pip(busFx, t, 440, 55, 1, .14, 'sawtooth', .01); pip(busFx, t + .15, 330, 40, 1.1, .1, 'sawtooth', .01); pip(busExt, t, 80, 26, 1.4, .35, 'sine', .01); [0, .3, .6].forEach(k => bip(880, .14, .06, busFx, k, 'triangle')); },
-    trovão: trovao,
+    trovão: trovao, temporal(x) { tempo = x; }, estatica(k = 1) { if (!pronto) return; const t = ctx.currentTime + .003; for (let i = 0; i < 4; i++) sopro(busRadio, t + i * rnd(.02, .07), B.branco, rnd(.02, .09), rnd(1400, 3600), 900, .6, .3 * k * rnd(.4, 1), 'bandpass', .001); },
     bolha(lava) { if (!pronta()) return; const t = ctx.currentTime + .005, n = 1 + (Math.random() * 3 | 0), f = lava ? .28 : 1; for (const b of [busExt, busCab]) for (let i = 0; i < n; i++) pip(b, t + i * .07 + Math.random() * .04, (240 + Math.random() * 260) * f, (520 + Math.random() * 480) * f, lava ? .22 : .08, (b === busCab ? .5 : 1) * .035, 'sine', .01); },
     mergulho(entra, f = .7) { if (!pronta()) return; const t = ctx.currentTime + .005; for (const b of [busExt, busCab]) { const k = (b === busCab ? .5 : 1) * (.45 + .6 * f); sopro(b, t, B.branco, .8 + .6 * f, entra ? 2400 : 900, entra ? 260 : 3200, .7, .5 * k, 'lowpass', .01); pip(b, t, 95, 34, .8, .4 * k, 'sine', .005); if (entra) for (let i = 0; i < 7; i++) pip(b, t + .3 + i * .13 + Math.random() * .08, 260 + Math.random() * 300, 620 + Math.random() * 500, .09, .05 * k, 'sine', .01); } },
     jato() { const f = () => { if (!pronta()) return; const t = ctx.currentTime + .02; for (const [q, d] of [[0, .5], [.55, .32], [.92, .5]]) { sopro(busFx, t + q, B.branco, d, 5200, 6800, .8, .22, 'bandpass', .04); sopro(busFx, t + q, B.rosa, d, 1500, 2300, .7, .1, 'bandpass', .04); } }; if (ctx && ctx.state === 'suspended') setTimeout(f, 90); else f(); }, // spray da oficina
@@ -595,6 +598,7 @@ const AudioFX = (() => {
       else if (tipo === 'alarme') for (let i = 0; i < 7; i++) { pip(e, t + i * .36, 1150, 820, .17, .012 * k, 'square', .01); if (i > 1) pip(e, t + i * .36 + .11, 900, 1300, .16, .006 * k, 'square', .01); }
       else if (tipo === 'revoada') { for (let i = 0; i < 16; i++) sopro(e, t + i * .06 + Math.random() * .05, B.rosa, .07, rnd(700, 1500), 500, .9, .05 * k * (1 - i / 18), 'bandpass', .008); for (let i = 0; i < 6; i++) { const f = rnd(1900, 3200); pip(e, t + rnd(.1, 1.2), f, f * rnd(.7, 1.2), .09, .012 * k, 'sine', .008); } }
       else if (tipo === 'escuta') { sopro(busFx, t, B.branco, .5, 2300, 3100, 2.2, .035, 'bandpass', .02); sopro(busFx, t + .62, B.branco, .12, 2700, 2700, 2.5, .03, 'bandpass', .004); pip(busFx, t + .8, 610, 604, .07, .008, 'sine', .004); }
+      else if (tipo === 'abalo') { rangido(.5 + k * .7); chacoalhar(k); }
       else if (tipo === 'chia') sopro(e, t, B.branco, 3, 5200, 1900, .6, .11 * k, 'bandpass', .02);
       else if (tipo === 'respiro') { sopro(busCab, t, B.rosa, 1.3, 700, 1300, 1, .035, 'bandpass', .5); sopro(busCab, t + 1.6, B.rosa, 1.9, 1000, 420, 1, .03, 'bandpass', .4); }
       else if (tipo === 'assobio') { const f = rnd(520, 760); pip(e, t, f, f * .86, 3.2, .007 * k, 'sine', 1.1); sopro(e, t, B.rosa, 3.4, f * 2, f * 1.6, 6, .03 * k, 'bandpass', 1.2); }

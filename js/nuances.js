@@ -45,7 +45,7 @@ const Nuances = (() => {
     if (s.combo !== cAnt) { if (s.combo > cAnt && s.combo % 10 === 0) { Contempla.jeito.pisca = Math.max(Contempla.jeito.pisca, 1.2); simT = 1; } cAnt = s.combo; }
   }
   // ---------- PILOTO: soma-se ao que gestos.js já faz
-  let simT = 0, susto = 0, frT = 0, tremeT = 0; const trv = AudioFX.trovão; AudioFX.trovão = (...x) => { susto = 1.1; return trv(...x); };
+  let simT = 0, susto = 0, frT = 0, tremeT = 0; const trv = AudioFX.trovão; AudioFX.trovão = (...x) => { if (!(x[0] > 700)) susto = 1.1; /* só o de perto assusta */ return trv(...x); };
   function mira(p, s) { a.copy(p).sub(s.pos).applyQuaternion(qi); b.set(clamp(Math.atan2(-a.x, -a.z), -1.3, 1.3), clamp(Math.atan2(a.y, Math.hypot(a.x, a.z)), -.6, .5), a.z); return b; }
   function piloto(dt, s, frio) {
     let y = 0, p = 0, r = 0; const an = !s.hiper && !s.solo && Aneis.lista[0];

@@ -276,7 +276,7 @@ float ris=sin(az*2.6+el*5.2+.6),fx=smoothstep(.93,1.,ris)*.05+smoothstep(.975,1.
     const chuva = st.chuva, neve = st.neve, calor = Math.max(st.calor, st.sunHeat * .85), warp = st.hiper ? 1 : 0;
     // gelo: cresce com neve, derrete com calor
     gelo = U.clamp(gelo + (neve > .05 ? neve * .1 * dt : -.03 * dt) - calor * .5 * dt, 0, 1);
-    const algo = chuva > .02 || neve > .02 || calor > .03 || glare > .02 || st.raio > .02 || warp || gelo > .01 || st.alNivel > 0;
+    const algo = chuva > .02 || neve > .02 || calor > .03 || glare > .02 || st.raio > .02 || warp || gelo > .01 || st.alNivel > 0 || Temporal.embaca > .02;
     let vivos = 0; for (const o of gotas) vivos += o.on; for (const o of flocos) vivos += o.on; for (const o of riscos) vivos += o.on;
     if (!algo && !vivos) { if (!vidroLimpo) { c.clearRect(0, 0, GW, GH); vidroLimpo = true; } return; }
     vidroLimpo = false;
@@ -294,7 +294,7 @@ float ris=sin(az*2.6+el*5.2+.6),fx=smoothstep(.93,1.,ris)*.05+smoothstep(.975,1.
       if (o.age > o.life) { o.on = 0; continue; }
       if (!o.mov && o.r > (5.2 - 3.4 * sp) * k * (.7 + .6 * Math.random()) && Math.random() < dt * 2.5) o.mov = 1;
       if (o.mov) {
-        const v = (30 + 700 * sp * sp + 90 * (1 - sp)) * k * (.45 + o.r / (5 * k)), dir = -Math.PI / 2 * subir + Math.PI / 2 * (1 - subir) + ((o.x - GW / 2) / (GW / 2)) * .6 * sp + (Math.sin(t * 1.3 + o.x) * .12);
+        const v = (30 + 700 * sp * sp + 90 * (1 - sp)) * k * (.45 + o.r / (5 * k)), dir = -Math.PI / 2 * subir + Math.PI / 2 * (1 - subir) + ((o.x - GW / 2) / (GW / 2)) * .6 * sp + (Math.sin(t * 1.3 + o.x) * .12) - Temporal.lado * Temporal.raj * .75 * (1 - sp); // parada, a rajada entorta os filetes
         o.vx += (Math.cos(dir) * v - o.vx) * Math.min(1, 6 * dt); o.vy += (Math.sin(dir) * v - o.vy) * Math.min(1, 6 * dt);
         o.x += o.vx * dt; o.y += o.vy * dt; o.r *= 1 - .22 * dt * (.4 + sp);
         if (o.y < -10 * k || o.y > GH + 10 * k || o.x < -10 || o.x > GW + 10 || o.r < .45 * k) o.on = 0;
@@ -306,6 +306,7 @@ float ris=sin(az*2.6+el*5.2+.6),fx=smoothstep(.93,1.,ris)*.05+smoothstep(.975,1.
     c.clearRect(0, 0, GW, GH);
     c.save();
     if (gelo > .01) { if (!geloCv) geloCv = criaGelo(); c.globalAlpha = Math.min(1, gelo * 1.1); c.drawImage(geloCv, 0, 0, GW, GH); c.globalAlpha = 1; }
+    if (Temporal.embaca > .02) { const e = Temporal.embaca, g = c.createRadialGradient(GW / 2, GH * .42, GH * .34, GW / 2, GH * .46, GH * .95); g.addColorStop(0, 'rgba(190,205,220,0)'); g.addColorStop(1, 'rgba(190,205,220,' + (.17 * e).toFixed(3) + ')'); c.fillStyle = g; c.fillRect(0, 0, GW, GH); } // vidro embaçado nas bordas
     c.lineCap = 'round';
     for (const o of gotas) { // rastros d'água
       if (!o.on || !o.mov) continue; const m = Math.hypot(o.vx, o.vy) || 1, l = Math.min(m * .16, 60 * k), al = .16 * Math.min(1, (o.life - o.age) * 2);
@@ -526,6 +527,7 @@ float ris=sin(az*2.6+el*5.2+.6),fx=smoothstep(.93,1.,ris)*.05+smoothstep(.975,1.
     efeitosTela(c, w, h, st, t); T.tex.needsUpdate = true;
   }
   function efeitosTela(c, w, h, st, t) { // interferência quando o calor sobe
+    if (Temporal.choque > .05) { const k = Temporal.choque; for (let i = 0; i < 5; i++) { c.fillStyle = 'rgba(190,215,255,' + (.14 * k * Math.random()).toFixed(3) + ')'; c.fillRect(0, Math.random() * h, w, 2 + Math.random() * 14 * k); } c.fillStyle = 'rgba(0,0,0,' + (.45 * k * Math.random()).toFixed(3) + ')'; c.fillRect(0, 0, w, h); } // trovão perto: a imagem falha um instante
     const q = Math.max(st.calor, st.sunHeat * .6); if (q < .35) return;
     for (let i = 0; i < Math.floor(q * 6); i++) { const y = Math.random() * h; c.fillStyle = 'rgba(' + (Math.random() < .5 ? '255,120,60' : '200,230,255') + ',' + (.08 + Math.random() * .12) + ')'; c.fillRect(0, y, w, 1 + Math.random() * 5); }
     if (Math.random() < q * .12) { c.fillStyle = 'rgba(0,0,0,.5)'; c.fillRect(0, 0, w, h); }

@@ -6,7 +6,7 @@ const Config = {
   bloco: 2, chunk: 16, raio: 8, mar: 16, anelRaio: 30,
   velBase: 30, velMin: 9, velMax: 180, velMaxEspaco: 220,
   // clima (partículas finas e discretas)
-  chuvaQtd: 650, chuvaOp: 0.26, chuvaTam: 0.9,
+  chuvaQtd: 900, chuvaOp: 0.26, chuvaTam: 0.9,
   neveQtd: 450, neveTam: 0.32, neveOp: 0.6,
   caixaClima: 120,
   // espaço (altitudes em metros)
