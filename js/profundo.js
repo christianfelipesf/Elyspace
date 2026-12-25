@@ -254,7 +254,7 @@ float jan=step(.72,h(i))*pn*step(.55,f.y)*(.6+.4*sin(uT*.7+h(i)*30.));vec3 c=m+v
   // mergulha em segundos, mas nunca o atravessa num quadro só; saindo dele, a bolha acelera livre
   function limite(p, nose) {
     let m = Infinity;
-    for (const o of buracos) { _a.copy(o.pos).sub(p); const d = _a.length(); if (d > o.Rh * 60) continue; const k = _a.dot(nose) / d; if (k > .05) m = Math.min(m, Math.max(240, (d - o.Rh * 1.05) * 2.5 / k)); }
+    for (const o of buracos) { _a.copy(o.pos).sub(p); const d = _a.length(); const k = _a.dot(nose) / d; if (d > o.Rh * 60 && !(k > .5 && d * Math.sqrt(Math.max(0, 1 - k * k)) < Math.max(o.Rh * 40, d * .05))) continue; /* quem vai para ele freia de longe: em dobra cheia a nave anda mais que isso num quadro só, e passava por cima do buraco negro */ if (k > .05) m = Math.min(m, Math.max(240, (d - o.Rh * 1.05) * 2.5 / k)); }
     for (const o of objs) if (o.freia) { _a.copy(o.pos).sub(p); const d = _a.length(), k = _a.dot(nose) / d; if (k > .5 && d > o.freia && d * Math.sqrt(Math.max(0, 1 - k * k)) < Math.max(o.chegada * 1.5, d * .012)) m = Math.min(m, Math.max(240, (d - o.freia) * 2.5)); } // lugar pequeno: só freia quem vai para ele (quem passa ao lado segue)
     return m;
   }

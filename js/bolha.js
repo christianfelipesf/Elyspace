@@ -136,6 +136,7 @@ gl_FragColor=vec4(c*a+vec3(.72,.88,1.)*(hot*uNosA*.55+frente*uNosA*.35),1.);}`;
     }
     function fechar(atrasoExtra) {
       modo = 'fechar';
+      for (const p of pecas) if (p.dentro) p.fase = 'slot'; // ainda esperava a vez de sair: fica. Antes ela saía sozinha depois e nunca voltava, e a proteção "fechando" para sempre não deixava a dobra se formar
       const ordem = [0, 1, 2, 3].sort(() => Math.random() - .5);
       ordem.forEach((m, n) => {
         const atr = atrasoExtra + n * rnd(.05, .16), k = rnd(16, 30), z = rnd(.8, 1), tSep = rnd(.4, .6);
@@ -185,7 +186,7 @@ gl_FragColor=vec4(c*a+vec3(.72,.88,1.)*(hot*uNosA*.55+frente*uNosA*.35),1.);}`;
         }
         const dist = p.L.distanceTo(T), vel = p.VL.length();
         if (p.fase === 'dest' && dist < 1.2) noLugar++;
-        if (p.fase === 'slot' && dist < .14 && vel < 2.5) { // ENCAIXOU
+        if (p.fase === 'slot' && (dist < .14 && vel < 2.5 || p.tF > p.tSep + 1.6)) { // ENCAIXOU (ou já tentou demais: junto do Sol a inércia segurava a peça fora da vaga e a dobra nunca se formava)
           p.dentro = true; p.L.copy(SLOT[p.m]); p.VL.set(0, 0, 0); p.g.visible = false;
           if (p.j === 1) { faisca.position.copy(SLOT[p.m]).multiplyScalar(esc).applyQuaternion(s.q).add(s.pos); faiscaT = 1; if (o.som) o.som('encaixe', 1); }
           guardadas++; continue;
