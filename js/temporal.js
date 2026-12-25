@@ -23,7 +23,7 @@ const Temporal = (() => {
     const dt = s.dt; if (!(dt > 0)) return; const ar = clamp(s.rho * 2, 0, 1) * (s.hiper || s.mar ? 0 : 1), ch = s.neve ? 0 : s.chuva * ar; o.chuva = ch; o.nuvem += ((s.terra ? Math.min(1, ch * 1.4) : 0) - o.nuvem) * Math.min(1, dt * .4); // nuvem: quanto do céu está fechado (esconde as estrelas)
     u.uPi.value.set(ch, s.t % 1000); u.uCh.value = clamp(u.uCh.value + (ch > .08 ? dt * ch / 5 : -dt / (s.speed > 60 ? 14 : 45)), 0, 1); // o casco molha em segundos e seca devagar (voando, mais depressa)
     // ---------- vento no lugar da nave
-    a.copy(s.pos).sub(s.cen); const F = s.hs < 400 && ar > 0 ? rajada(a) * ar : 0; o.forca += (F - o.forca) * Math.min(1, dt * 5); o.raj = clamp(o.forca / 1.1, 0, 1); qi.copy(s.q).conjugate(); a.copy(Vento.u.uVD.value).applyQuaternion(qi); o.lado = a.x;
+    a.copy(s.pos).sub(s.cen).sub(Ancora.mundo.A); const F = s.hs < 400 && ar > 0 ? rajada(a) * ar : 0; o.forca += (F - o.forca) * Math.min(1, dt * 5); o.raj = clamp(o.forca / 1.1, 0, 1); qi.copy(s.q).conjugate(); a.copy(Vento.u.uVD.value).applyQuaternion(qi); o.lado = a.x;
     const pousada = s.solo && s.parada && !s.agua, w = pousada ? o.raj * o.raj : 0, treme = Math.sin(s.t * 11) * Math.sin(s.t * 3.7) + .5 * Math.sin(s.t * 17.3); // parada: o vento mexe nas superfícies soltas, nas pontas das asas e na suspensão
     o.ail = treme * .11 * w; o.asa += ((pousada ? o.raj * .022 + treme * .006 * w : 0) - o.asa) * Math.min(1, dt * 6); o.bal += ((pousada ? -o.lado * o.raj * .011 + Math.sin(s.t * 2.1) * .003 * w : 0) - o.bal) * Math.min(1, dt * 2.5);
     // ---------- raio

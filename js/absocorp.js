@@ -93,15 +93,15 @@ const Absocorp = (() => {
   const garras = k => { for (const p of garra) p.rotation.x = .95 * (1 - k); }; garras(0);
   const luzes = k => { if (k === luzK) return; luzK = k; feixeM.uniforms.uK.value = k; for (const c of feixes) c.visible = k > .01; piso.uniforms.uK.value = k; casco.color.copy(cascoA).multiplyScalar(1 - .6 * k); /* a torre atrás também não estoura */ lampada.color.setRGB(.2 + 1.6 * k, .18 + 1.45 * k, .16 + 1.2 * k); }; luzes(0);
   Cosmos.estacao.parent.add(g);
-  const DIST = 40000; let ang = .55;
+  const lugar = new THREE.Vector3(0, 40000, 0), sobre = (u, h) => { const l = new THREE.Vector3().crossVectors(u, h).normalize(); lugar.copy(u).multiplyScalar(Config.terraR + 17500).addScaledVector(h, 21000).addScaledVector(l, 13500); }; // u: para cima no aeroporto de partida · h: rumo da pista
   const q = new THREE.Quaternion(), qi = new THREE.Quaternion(), w = new THREE.Vector3(), oP = new THREE.Vector3(), Z = new THREE.Vector3(0, 0, 1);
   function atualizar(dt, camPos) {
-    ang += dt * .0004; g.position.set(Math.cos(ang) * .82, .57, Math.sin(ang) * .82).multiplyScalar(DIST).add(Cosmos.CENTRO); // ~35° acima do horizonte de quem sai da pista, sempre em pé
+    g.position.copy(lugar).add(Cosmos.CENTRO); // ~35° acima do horizonte de quem sai da pista, sempre em pé
     const vis = Cosmos.estacao.visible ? Cosmos.estacao.children[0].material.opacity : 0; g.visible = vis > .02; if (!g.visible) return;
     for (const m of mats) m.opacity = vis; piso.uniforms.uV.value = vis; dk.visible = g.position.distanceToSquared(camPos) < 1.4e8;
     g.lookAt(Cosmos.CENTRO); g.updateMatrixWorld(); roda.rotation.y += dt * .05; // de frente para a Terra
     w.copy(camPos).sub(olho.getWorldPosition(oP)).normalize().applyQuaternion(qi.copy(g.quaternion).conjugate()); q.setFromUnitVectors(Z, w); olho.quaternion.slerp(q, Math.min(1, dt * 1.2)); // atrasado de propósito: dá para ver que ele se vira
   }
   atualizar(0, new THREE.Vector3());
-  return { atualizar, marca, g, DOCA, doca: dk, torres, abrirVista, garras, luzes, get luz() { return luzK; }, sede: { nome: 'ABSOCORP', mesh: { position: g.position }, R: RAIO, sol: true, estrela: true, saidaD: 1200 } };
+  return { sobre, atualizar, marca, g, DOCA, doca: dk, torres, abrirVista, garras, luzes, get luz() { return luzK; }, sede: { nome: 'ABSOCORP', mesh: { position: g.position }, R: RAIO, sol: true, estrela: true, saidaD: 1200 } };
 })();

@@ -105,7 +105,7 @@ const Pouso = (() => {
       if (e.modo === 'descendo') { mudar('subindo'); mostrar('pouso cancelado'); return; }
       if (e.modo === 'subindo' && S.altS < 8) return;
       if (S.P.sol) { mostrar('não dá para pousar no Sol'); return; } if (S.hiper) { mostrar('saia da dobra para pousar'); return; }
-      if (S.alt > Math.max(1500, S.P.R * .4)) { mostrar('chegue mais perto de um mundo para pousar'); return; }
+      if (S.alt > Math.max(1500, RJ(S.P.R) * .4)) { mostrar('chegue mais perto de um mundo para pousar'); return; }
       mudar('descendo'); e.auto = false; e.procura = 0; e.vs = Utils.clamp(-S.speed * S.nose.dot(S.radial), -40, 130); mostrar('pousando · ' + (Cena.coarse ? '▲ cancela' : 'ESPAÇO cancela'));
     },
     passo(S) { // S: pos, q, nose, speed, P, superf, boost, freio, dt... devolve a nova velocidade

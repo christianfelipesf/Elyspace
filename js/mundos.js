@@ -14,6 +14,13 @@ const Mundos = (() => {
     const p = a + (h3(ix + 1, iy, iz) - a) * fx, q = b + (h3(ix + 1, iy + 1, iz) - b) * fx, r = c + (h3(ix + 1, iy, iz + 1) - c) * fx, s = d + (h3(ix + 1, iy + 1, iz + 1) - d) * fx;
     const u = p + (q - p) * fy, v = r + (s - r) * fy; return u + (v - u) * fz;
   }
+  // ESCALA REAL: 1 m = 1,5 u. KR: quantas vezes os mundos são maiores que na escala em que o relevo foi desenhado (Terra R 14 400 u).
+  // Todo relevo LOCAL (montanha, rio, cratera, duna) guarda o tamanho em u: a frequência cresce KR vezes. Os continentes crescem com o mundo.
+  const KR = 6371000 * 1.5 / 14400;
+  // LX: distância entre as amostras (em raios; 0 = chão de verdade). Detalhe menor que ela vira a média, senão o globo visto do espaço chuviscava
+  let LX = 0;
+  const vl = (nx, ny, nz, f, a, b, c) => { if (LX > 0) { const q = 1 / (f * LX); if (q <= 2) return .5; const v = vn3(nx * f + a, ny * f + b, nz * f + c); return q >= 5 ? v : .5 + (v - .5) * (q - 2) / 3; } return vn3(nx * f + a, ny * f + b, nz * f + c); };
+  const pesoL = f => LX > 0 ? Math.min(1, Math.max(0, (1 / (f * LX) - 2) / 3)) : 1; // quanto de um detalhe de frequência f aparece com este espaçamento
   const sst = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); }, mix = (a, b, t) => a + (b - a) * t;
   const cor = (h, s, l) => { h = (h % 1 + 1) % 1; const f = n => { const k = (n + h * 12) % 12; return l - s * Math.min(l, 1 - l) * Math.max(-1, Math.min(k - 3, 9 - k, 1)); }; return [f(0), f(8), f(4)]; };
   const hex = c => (Math.round(c[0] * 255) << 16) | (Math.round(c[1] * 255) << 8) | Math.round(c[2] * 255), esc = (c, k) => c.map(v => Math.min(1, v * k)), mx = (a, b, t) => a.map((v, i) => mix(v, b[i], t));
@@ -110,46 +117,124 @@ const Mundos = (() => {
       if (tipo !== 'lua') { const t = r(136), v = r(137); S.mont *= 1.2; if (tipo === 'lava') S.cone = v < .75 ? entre(138, .7, 1) : 0; else if (tipo === 'oceano') { S.cone = v < .5 ? entre(138, .6, .95) : 0; S.torre = t < .5 ? entre(139, .6, 1) : 0; }
         else if (tipo === 'vivo') { S.torre = t < .5 ? entre(139, .6, 1) : 0; S.cone = v < .3 ? entre(138, .6, .9) : 0; } else if (tipo === 'gelo') S.torre = t < .45 ? entre(139, .5, 1) : 0; else S.torre = S.duna === 1 ? 0 : t < .6 ? entre(139, .6, 1) : 0; }
     }
-    S.R = R; S.e = nome === 'Miller' || nome === 'Mann' ? 1 : 3; S.e2 = (S.e + 1) / 2; // mundos 3× maiores: montanhas, rios, dunas e crateras se repetem mais vezes em vez de esticar; só os continentes crescem
-    const r3 = R / S.e; S.A = F ? Math.min(S.e > 1 ? 260 : 185, r3 * (S.e > 1 ? .08 : .042) * S.amp) : Math.min(tipo === 'lua' ? 220 : 340, r3 * .07 * S.amp); return S;
+    S.R = R; S.pq = nome === 'Miller' || nome === 'Mann'; S.kr = S.pq ? 1 : KR; S.e = S.pq ? 1 : 3 * KR; S.e2 = S.pq ? 1 : 2 * KR;
+    const r3 = R / S.e; S.A = F ? Math.min(S.pq ? 185 : 260, r3 * (S.pq ? .042 : .08) * S.amp) : Math.min(tipo === 'lua' ? 220 : 340, r3 * .07 * S.amp); return S;
   }
   const NOMES_FORA = ['Terra', 'Vênus', 'Júpiter', 'Saturno', 'Urano', 'Netuno', 'Sol'], nomeLivre = n => NOMES_FORA.indexOf(n) < 0;
 
   // cratera: uma por célula, bacia funda e borda levantada
   function crat(x, y, z, f, sd) {
+    const pw = pesoL(f * 3); if (pw <= 0) return 0;
     x = x * f + sd; y = y * f + sd * 1.7; z = z * f + sd * .6; const i = Math.floor(x), j = Math.floor(y), k = Math.floor(z); if (h3(i, j, k + 17) < .38) return 0;
     const cx = h3(i + 3, j, k) * .36 + .32, cy = h3(i, j + 7, k) * .36 + .32, cz = h3(i, j, k + 11) * .36 + .32, d = Math.hypot(x - i - cx, y - j - cy, z - k - cz) / (.12 + .18 * h3(i + 23, j, k)); if (d > 1.7) return 0;
-    const b = .4 * Math.exp(-Math.pow((d - 1) * 4, 2)); return d < 1 ? (d * d - 1) * .85 + b : b * (1 - sst(1.2, 1.7, d));
+    const b = .4 * Math.exp(-Math.pow((d - 1) * 4, 2)); return pw * (d < 1 ? (d * d - 1) * .85 + b : b * (1 - sst(1.2, 1.7, d)));
   }
   // torre de pedra (0..1): uma por célula, paredes a pique e topo largo · vulcão (0..1): cone com caldeira
   function torre(x, y, z, f, o, reto) {
+    if (pesoL(f * 3) <= 0) return 0;
     x = x * f + o[1]; y = y * f + o[2]; z = z * f + o[0]; const i = Math.floor(x), j = Math.floor(y), k = Math.floor(z); if (h3(i, j, k + 29) < .3) return 0;
     const cx = h3(i + 5, j, k) * .3 + .35, cy = h3(i, j + 9, k) * .3 + .35, cz = h3(i, j, k + 13) * .3 + .35, d = Math.hypot(x - i - cx, y - j - cy, z - k - cz) / (.2 + .14 * h3(i + 31, j, k)); return d >= 1 ? 0 : (1 - sst(reto ? .6 : .25, 1, d)) * (reto ? .75 + .25 * h3(i, j, k + 3) : .4 + .6 * h3(i, j, k + 3));
   }
-  function cone(x, y, z, o) {
+  function cone(x, y, z, o, e) {
+    if (pesoL(3.1 * e * 4) <= 0) return 0;
     x = x * 3.1 + o[0]; y = y * 3.1 + o[1]; z = z * 3.1 + o[2]; const i = Math.floor(x), j = Math.floor(y), k = Math.floor(z); if (h3(i, j, k + 41) < .35) return 0;
     const r = .13 + .13 * h3(i + 7, j, k), d = Math.hypot(x - i - .3 - .4 * h3(i + 1, j, k), y - j - .3 - .4 * h3(i, j + 1, k), z - k - .3 - .4 * h3(i, j, k + 1)) / r; if (d >= 1) return 0; return Math.pow(1 - d, 1.35) * 1.15 - .42 * (1 - sst(.08, .17, d));
   }
   // saída em c: h altura (u) · v forma/sinal (<0 mar) · u secura · r campo do rio · l campo do lago. Tudo contínuo (sem degraus entre vértices)
   const c = { h: 0, v: 0, u: 0, rio: 1, lago: -1, cid: 0, pista: 0 };
   function campo(S, nx, ny, nz) {
-    const [ox, oy, oz] = S.o, E = S.e, E2 = S.e2; let a = .5, h = 0, f = S.f; for (let i = 0; i < 7; i++) { h += a * vn3(nx * f + ox, ny * f + oy, nz * f + oz); f *= 2.03; a *= .5; }
-    const v = (h - S.mar) / S.esc; c.u = vn3(nx * 3 * E2 + oy, ny * 3 * E2 + oz, nz * 3 * E2 + ox) + S.umid;
-    let rio = 1, l0 = -1; if (S.molhado) { rio = Math.abs(vn3(nx * 4 * E + ox + 40, ny * 4 * E + oy, nz * 4 * E + oz) - .5); l0 = vn3(nx * 5 * E + oz + 20, ny * 5 * E + ox, nz * 5 * E + oy) - .74; c.rio = rio + sst(.4, .6, v) * .6; c.lago = l0 - .35 * sst(.3, .45, v); } else { c.rio = 1; c.lago = -1; }
+    const [ox, oy, oz] = S.o, E = S.e, E2 = S.e2, KL = S.kr; let a = .5, h = 0, f = S.f; for (let i = 0; i < 7; i++) { h += a * vl(nx, ny, nz, f, ox, oy, oz); f *= 2.03; a *= .5; }
+    if (!S.pq) { h = .5 + (h - .5) * .85; let l = 0; a = .5; f = S.f * KL; for (let i = 0; i < 6; i++) { l += a * (vl(nx, ny, nz, f, oy, oz, ox) - .5); f *= 2.03; a *= .5; } h += l * .5; } // costas, ilhas e lagos do tamanho que se vê voando
+    const v = (h - S.mar) / S.esc; c.u = vl(nx, ny, nz, 3 * E2, oy, oz, ox) * (S.pq ? 1 : .6) + S.umid; if (!S.pq) c.u += .4 * vl(nx, ny, nz, 4.3, oz, ox, oy);
+    let rio = 1, l0 = -1; if (S.molhado) { const pr = pesoL(20 * E), pl = pesoL(12 * E); rio = mix(.3, Math.abs(vl(nx, ny, nz, 4 * E, ox + 40, oy, oz) - .5), pr); l0 = mix(-.35, vl(nx, ny, nz, 5 * E, oz + 20, ox, oy) - .74, pl); c.rio = rio + sst(.4, .6, v) * .6; c.lago = l0 - .35 * sst(.3, .45, v); } else { c.rio = 1; c.lago = -1; }
     if (S.molhado && v <= 0) { c.h = 0; c.v = Math.max(-1, (h - S.mar) * 2.5); return c; }
-    const vv = Math.max(0, Math.min(1, v)), m = S.fm * E, r = vn3(nx * m + ox + 11, ny * m + oy, nz * m + oz), r1 = 1 - Math.pow(Math.abs(2 * r - 1), 1.6), r2 = 1 - Math.pow(Math.abs(2 * vn3(nx * m * 2.1 + oz, ny * m * 2.1 + ox, nz * m * 2.1 + oy) - 1), 1.4);
-    const mont = r1 * r1 * (.78 + .22 * r2 * r2) * sst(.18, .6, vv) * S.mont; let k = Math.pow(vv, 1.5) * .5 + mont * .7;
+    const vv = Math.max(0, Math.min(1, v)), m = S.fm * E, r = vl(nx, ny, nz, m, ox + 11, oy, oz), r1 = 1 - Math.pow(Math.abs(2 * r - 1), 1.6), r2 = 1 - Math.pow(Math.abs(2 * vl(nx, ny, nz, m * 2.1, oz, ox, oy) - 1), 1.4);
+    let mt = r1 * r1 * (.78 + .22 * r2 * r2); if (LX > 0) mt = mix(.45, mt, pesoL(m)); // de longe, a cordilheira entra pela média
+    if (!S.pq) { const g = 1 - Math.abs(2 * vl(nx, ny, nz, 5.3, oy + 9, oz, ox) - 1), g2 = 1 - Math.abs(2 * vl(nx, ny, nz, 23, oz + 5, ox, oy) - 1); mt *= .55 + .75 * sst(.45, .95, g * .7 + g2 * .3); } // cordilheiras de milhares de km
+    const mont = mt * sst(.18, .6, vv) * S.mont; let k = Math.pow(vv, 1.5) * .5 + mont * .7;
     if (S.mesa) { const q = k * 5.5, i = Math.floor(q), t = (i + sst(.55, .95, q - i)) / 5.5; k = mix(k, t, S.mesa * .85); }
-    if (S.can) { const d = Math.abs(vn3(nx * 3.1 * E2 + oy + 60, ny * 3.1 * E2 + oz, nz * 3.1 * E2 + ox) - .5) + (vn3(nx * 17 * E + ox, ny * 17 * E + oy, nz * 17 * E + oz) - .5) * .025; k = k + (.17 - (1 - sst(.012, .05, d)) * .36) * S.can * sst(.02, .14, vv); }
-    if (S.duna) { const w = vn3(nx * 6 * E + oz, ny * 6 * E + ox, nz * 6 * E + oy) * 5, d = Math.abs(2 * vn3(nx * 23 * E + w, ny * 9 * E + oz, nz * 17 * E + w) - 1); k += (1 - d) * (1 - d * .4) * .07 * S.duna * (1 - sst(.12, .3, mont)); }
-    if (S.torre) { const q = sst(.44, .6, vn3(nx * 5 * E2 + oz + 7, ny * 5 * E2 + ox, nz * 5 * E2 + oy)) * sst(.03, .12, vv); if (q > 0) k += torre(nx, ny, nz, S.ft, S.o, S.tipo === 'deserto' || S.mesa) * q * S.torre * .6; }
-    if (S.cone) k = Math.max(k, k * .4 + cone(nx * E2, ny * E2, nz * E2, S.o) * S.cone * sst(0, .06, vv));
-    if (S.cr) k += S.cr * (crat(nx, ny, nz, 2.6 * E2, ox) * .36 + crat(nx, ny, nz, 5.7 * E, oy) * .24 + crat(nx, ny, nz, 12 * E, oz) * .15) + .12 * S.cr;
+    if (S.can) { const pc = pesoL(12 * E2), d = Math.abs(vl(nx, ny, nz, 3.1 * E2, oy + 60, oz, ox) - .5) + (vl(nx, ny, nz, 17 * E, ox, oy, oz) - .5) * .025; k = k + (.17 - (1 - sst(.012, .05, d)) * .36 * pc) * S.can * sst(.02, .14, vv);
+      if (!S.pq) { const D = Math.abs(vl(nx, ny, nz, 3.1, oy + 30, oz, ox) - .5) + (vl(nx, ny, nz, 40, ox, oy, oz) - .5) * .02; k -= (1 - sst(.006, .02, D)) * .16 * S.can; } } // e um cânion continental, visível do espaço
+    if (S.duna) { const pd = pesoL(23 * E), w = vl(nx, ny, nz, 6 * E, oz, ox, oy) * 5, d = pd > 0 ? Math.abs(2 * vn3(nx * 23 * E + w, ny * 9 * E + oz, nz * 17 * E + w) - 1) : 0; k += mix(.03, (1 - d) * (1 - d * .4) * .07, pd) * S.duna * (1 - sst(.12, .3, mont)); }
+    if (S.torre) { const q = sst(.44, .6, vl(nx, ny, nz, 5 * E2, oz + 7, ox, oy)) * sst(.03, .12, vv); if (q > 0) k += torre(nx, ny, nz, S.ft, S.o, S.tipo === 'deserto' || S.mesa) * q * S.torre * .6; }
+    if (S.cone) k = Math.max(k, k * .4 + cone(nx * E2, ny * E2, nz * E2, S.o, E2) * S.cone * sst(0, .06, vv));
+    if (S.cr) { k += S.cr * (crat(nx, ny, nz, 2.6 * E2, ox) * .36 + crat(nx, ny, nz, 5.7 * E, oy) * .24 + crat(nx, ny, nz, 12 * E, oz) * .15) + .12 * S.cr;
+      if (!S.pq) k += S.cr * (crat(nx, ny, nz, 3.1, oz) * .2 + crat(nx, ny, nz, 7.7, ox) * .2 + crat(nx, ny, nz, 21, oy) * .17 + crat(nx, ny, nz, 67, oz) * .14 + crat(nx, ny, nz, 230, ox) * .12); } // crateras de dezenas a centenas de km
     k = Math.max(0, Math.min(1.15, k));
     if (S.molhado) { k *= sst(0, .05, v) * .85 + .15; if (v < .6) k *= 1 - (1 - sst(.02, .2, rio)) * .55 * (1 - sst(.4, .6, v)); if (v < .45) { const t = Math.min(1, Math.max(0, -l0 / .1)); k *= 1 - (1 - sst(.35, .45, v)) * (1 - t); } }
     if (S.marcos && S.marcos.length) { mk = k; mu = 0; for (const m of S.marcos) marcar(m, nx, ny, nz); k = Math.max(0, Math.min(1.15, mk)); c.u += mu; }
     if (S.planos) for (const p of S.planos) k *= sst(.985, .955, nx * p[0] + ny * p[1] + nz * p[2]); // bocas do túnel: chão plano
     c.h = k * S.A; c.v = Math.max(.02, k); return c;
+  }
+  // ---------- TERRA: a MESMA função gera a malha, a cor, a floresta e a colisão. Cordilheiras largas, lagos e rios.
+  // Todos os campos são CONTÍNUOS (sem saltos de valor): a placa de vídeo interpola entre vértices, e um salto virava linhas retas e quadrados de água.
+  const AMP = 260, RT = 14400 * KR, T = { h: 0, v: 0, u: 0, rio: 1, lago: -1, cid: 0, pista: 0 };
+  function terraNat(x, y, z) {
+    let a = .5, M = -.5, f = 1.55; for (let i = 0; i < 9; i++) { M += a * vl(x, y, z, f, 3.7, 2.6, 4.8); f *= 2.07; a *= .52; } M -= .015; // continentes
+    let l = -.5, F = 1.6 * KR; a = .5; for (let i = 0; i < 6; i++) { l += a * vl(x, y, z, F, 3.7, 2.6, 4.8); F *= 2.03; a *= .5; } // o relevo que se vê voando
+    let W = -.471; for (let i = 0, f = 52, a = .42; i < 4; i++) { W += a * vl(x, y, z, f, 6.1, 1.7, 8.3); f *= 3.6; a *= .62; } // médio porte (4 a 180 mil u): planaltos, baixadas e mares interiores
+    const Mo = M > 0 ? .3 * Math.tanh(M * 7) + (W * .5 + .02) * Math.min(1, M * 9) : .85 * Math.tanh(M * 4.5), v = Mo + l * 1.15 * (M > 0 ? 1 : 1 - .45 * Math.min(1, -M * 6)), K = KR;
+    const pr = pesoL(60 * K), rio = mix(.3, Math.abs(vl(x, y, z, 12 * K, 40, 7, 1) - .5), pr), l0 = mix(-.35, vl(x, y, z, 15 * K, 20, 3, 9) - .74, pesoL(36 * K));
+    T.u = vl(x, y, z, 6 * K, 1, 8, 4) * .34 + sst(.4, .8, vl(x, y, z, 3.4, 8, 1, 6) * .75 + vl(x, y, z, 17, 2, 5, 3) * .25) * .46 + (vl(x, y, z, 95, 4, 1, 9) - .5) * .3 + (vl(x, y, z, 640, 7, 3, 2) - .5) * .22 + .1; // seco: desertos do tamanho de países
+    T.rio = rio + sst(.4, .6, v) * .6; T.lago = l0 - .35 * sst(.3, .45, v); T.cid = 0; T.pista = 0; // na montanha o rio se afasta do limiar devagar (sem degrau)
+    if (v <= 0) { T.h = 0; T.s = T.v = Math.max(-1, v * .75); return T; }
+    const g = 1 - Math.abs(2 * vl(x, y, z, 2.7, 9, 4, 7) - 1), g2 = 1 - Math.abs(2 * vl(x, y, z, 11, 1, 6, 2) - 1), serra = sst(.62, .95, g * .75 + g2 * .25), vv = Math.min(1, v + serra * .3 * sst(.05, .25, v)); // cordilheiras de milhares de km
+    const r = vl(x, y, z, 21 * K, 11, 5, 2), ridge = 1 - Math.pow(Math.abs(2 * r - 1), 1.6), r2 = vl(x, y, z, 45 * K, 2, 9, 6), ridge2 = 1 - Math.pow(Math.abs(2 * r2 - 1), 1.4); // crista arredondada
+    let mt = ridge * ridge * (.78 + .22 * ridge2 * ridge2); if (LX > 0) mt = mix(.42, mt, pesoL(21 * K)); const mont = mt * sst(.2, .6, vv);
+    let k = Math.min(1, Math.pow(vv, 1.5) * .5 + mont * .7), ks = Math.min(1, Math.pow(vv, 1.5) * .5 + .42 * sst(.2, .6, vv) * .7); // ks: a altura sem as cristas, igual em bloco fino e grosso (a cor vista do alto sai dela)
+    if (v < .6) k *= 1 - (1 - sst(.02, .2, rio)) * .55 * (1 - sst(.4, .6, v)); // rio: vale estreito
+    if (v < .45) { const t = Math.min(1, Math.max(0, -l0 / .1)); k *= 1 - (1 - sst(.35, .45, v)) * (1 - t); } // lago: bacia plana
+    T.h = k * AMP; T.v = Math.max(.02, k); T.s = Math.max(.02, ks);
+    // cidades: manchas em terra baixa, longe do gelo, do deserto fundo, dos lagos e da beira dos rios. De longe, só as regiões povoadas
+    const pc = pesoL(40 * K), povo = sst(.42, .62, vl(x, y, z, 9, 4, 2, 7) * .6 + vl(x, y, z, 37, 6, 1, 3) * .4);
+    let cz = 0; if (pc > 0) cz = sst(.6, .74, vl(x, y, z, 27 * K, 3, 3, 3) * .7 + vl(x, y, z, 69 * K, 7, 1, 5) * .3); if (LX > 0) cz = mix(sst(.45, .75, vl(x, y, z, 140, 5, 9, 1) * .5 + vl(x, y, z, 600, 2, 2, 8) * .5) * .55, cz, pc);
+    T.cid = cz * (.35 + .65 * povo) * sst(.02, .06, k) * (1 - sst(.18, .32, k)) * (1 - sst(.68, .8, Math.abs(y))) * (1 - sst(.62, .8, T.u) * .8) * sst(-.05, -.15, T.lago) * sst(.03, .07, T.rio); return T;
+  }
+  // FACES DO CUBO: o globo é um cubo inflado; cada face vira uma árvore de blocos (o chão perto da nave é dividido, o de longe não)
+  const FACES = [[[1, 0, 0], [0, 0, -1], [0, 1, 0]], [[-1, 0, 0], [0, 0, 1], [0, 1, 0]], [[0, 1, 0], [1, 0, 0], [0, 0, -1]], [[0, -1, 0], [1, 0, 0], [0, 0, 1]], [[0, 0, 1], [1, 0, 0], [0, 1, 0]], [[0, 0, -1], [-1, 0, 0], [0, 1, 0]]], QP = Math.PI / 4;
+  const pd = [0, 0, 0]; function dirFace(f, a, b, o = pd) { const [n, u, v] = FACES[f], p = Math.tan(a * QP), q = Math.tan(b * QP), l = 1 / Math.sqrt(1 + p * p + q * q); o[0] = (n[0] + u[0] * p + v[0] * q) * l; o[1] = (n[1] + u[1] * p + v[1] * q) * l; o[2] = (n[2] + u[2] * p + v[2] * q) * l; return o; }
+  const fa = [0, 0, 0]; function faceDe(x, y, z, o = fa) { const ax = Math.abs(x), ay = Math.abs(y), az = Math.abs(z), f = ax >= ay && ax >= az ? (x > 0 ? 0 : 1) : ay >= az ? (y > 0 ? 2 : 3) : z > 0 ? 4 : 5, [n, u, v] = FACES[f], d = 1 / (x * n[0] + y * n[1] + z * n[2]); o[0] = f; o[1] = Math.atan((x * u[0] + y * u[1] + z * u[2]) * d) / QP; o[2] = Math.atan((x * v[0] + y * v[1] + z * v[2]) * d) / QP; return o; }
+  // AEROPORTOS: um lugar por quadrado de ~10 mil u, escolhido no relevo (terra baixa, longe da água); onde não cabe, não há. O chão é aplainado
+  // ali na MESMA função que gera tudo. Quem desenha a pista é pista.js.
+  const P_L = 290, P_W = 105, P_B = 130, GP = 2 * Math.round(RT * Math.PI / 4 / 10000), portos = new Map(), nat = (x, y, z) => { const g = LX; LX = 0; terraNat(x, y, z); LX = g; };
+  function porto(f, i, j) {
+    const ch = f + ',' + i + ',' + j; let p = portos.get(ch); if (p !== undefined) return p; p = null; let mel = 0;
+    if (portos.size > 3000) portos.clear();
+    for (let k = 0; k < 12; k++) { const a = ((i + .15 + .7 * h3(i * 7 + k, j, f + 91)) / GP) * 2 - 1, b = ((j + .15 + .7 * h3(i, j * 7 + k, f + 137)) / GP) * 2 - 1, d = dirFace(f, a, b, []); if (Math.abs(d[1]) > .72) break; nat(...d); if (T.v < .03 || T.v > .28 || T.lago > -.1 || T.rio < .1 || T.cid > .25) continue; const nota = 1 - Math.abs(T.v - .1) * 3 - T.cid; if (nota > mel) { mel = nota; p = { d, alt: Math.max(3, T.h), v: Math.max(.05, Math.min(.2, T.v)), u: Math.min(.42, T.u) }; } }
+    if (p) { const d = p.d, g = h3(i, j, f + 7) * 6.283, e = Math.abs(d[1]) < .9 ? [0, 1, 0] : [1, 0, 0]; let u = [e[1] * d[2] - e[2] * d[1], e[2] * d[0] - e[0] * d[2], e[0] * d[1] - e[1] * d[0]]; const m = Math.hypot(...u); u = u.map(v => v / m); const w = [d[1] * u[2] - d[2] * u[1], d[2] * u[0] - d[0] * u[2], d[0] * u[1] - d[1] * u[0]], c = Math.cos(g), s = Math.sin(g);
+      p.h = u.map((v, q) => v * c + w[q] * s); const h = p.h; p.s = [h[1] * d[2] - h[2] * d[1], h[2] * d[0] - h[0] * d[2], h[0] * d[1] - h[1] * d[0]]; }
+    portos.set(ch, p); return p;
+  }
+  const pf = [0, 0, 0], ult = { f: -1, i: 0, j: 0, l: [] };
+  function portosDe(x, y, z) { // aeroportos que podem tocar este ponto
+    faceDe(x, y, z, pf); const i = Math.floor((pf[1] + 1) / 2 * GP), j = Math.floor((pf[2] + 1) / 2 * GP); if (ult.f === pf[0] && ult.i === i && ult.j === j) return ult.l;
+    ult.f = pf[0]; ult.i = i; ult.j = j; const p = porto(pf[0], i, j); return ult.l = p ? [p] : []; // a margem de 15% da célula (1500 u) guarda a pista inteira longe da borda
+  }
+  function portosPerto(x, y, z, n) { faceDe(x, y, z, pf); const [f, a, b] = pf, i = Math.floor((a + 1) / 2 * GP), j = Math.floor((b + 1) / 2 * GP), l = []; for (let p = -n; p <= n; p++) for (let q = -n; q <= n; q++) { const u = i + p, v = j + q; if (u < 0 || v < 0 || u >= GP || v >= GP) continue; const o = porto(f, u, v); if (o) l.push([(o.d[0] - x) ** 2 + (o.d[1] - y) ** 2 + (o.d[2] - z) ** 2, o]); } return l.sort((p, q) => p[0] - q[0]).map(p => p[1]); }
+  function terra(x, y, z) {
+    terraNat(x, y, z); if (LX * RT > 150) return T;
+    for (const p of portosDe(x, y, z)) { const ex = (x - p.d[0]) * RT, ey = (y - p.d[1]) * RT, ez = (z - p.d[2]) * RT; if (ex * ex + ey * ey + ez * ez > 3e5) continue;
+      const a = ex * p.h[0] + ey * p.h[1] + ez * p.h[2], b = ex * p.s[0] + ey * p.s[1] + ez * p.s[2], k = 1 - sst(0, P_B, Math.hypot(Math.max(0, Math.abs(a) - P_L), Math.max(0, Math.abs(b) - P_W))); if (k <= 0) continue;
+      T.h += (p.alt - T.h) * k; T.v += (p.v - T.v) * k; T.s += (p.v - T.s) * k; T.u += (p.u - T.u) * k; T.rio += .2 * k; T.lago += (Math.min(T.lago, -.2) - T.lago) * k; T.cid *= 1 - k; T.pista = k; }
+    return T;
+  }
+  // chão pavimentado (pista, táxi e pátio): sem grama
+  function pavimento(x, y, z) { for (const p of portosDe(x, y, z)) { const ex = (x - p.d[0]) * RT, ey = (y - p.d[1]) * RT, ez = (z - p.d[2]) * RT, a = ex * p.h[0] + ey * p.h[1] + ez * p.h[2], b = ex * p.s[0] + ey * p.s[1] + ez * p.s[2]; if (Math.abs(a) < 214 && Math.abs(b) < 15 || b > 12 && b < 48 && Math.abs(a) < 192 && (b > 32 || Math.abs(a) > 170) || b >= 44 && b < 99 && Math.abs(a) < 73) return true; } return false; }
+  // BLOCO do chão: N×N quadrados do nó (face f, nível l, lugar x,y), com posições relativas ao centro do bloco (float32 não dá conta do raio inteiro)
+  // e uma saia em volta que tapa a fresta com o vizinho de outro nível. S: mundo · 't': Terra · null: bola lisa (gigantes de gás)
+  function bloco(o) {
+    const { S, R, f, l, x, y, N } = o, n1 = N + 1, g = N + 3, tam = 2 / (1 << l), e = R * tam * QP / N, nv = n1 * n1, ns = 4 * N, n = nv + ns, H = new Float64Array(g * g), D = new Float64Array(g * g * 3), P = new Float32Array(n * 3), No = new Float32Array(n * 3), aH = new Float32Array(n), aQ = new Float32Array(n * 3), aC = new Float32Array(n * 2), aA = new Float32Array(n);
+    const c = dirFace(f, -1 + (x + .5) * tam, -1 + (y + .5) * tam, []), O = c.map(v => v * R), d = []; LX = l >= o.L ? 0 : e / R; let hx = 0;
+    for (let j = -1, k = 0; j <= N + 1; j++) for (let i = -1; i <= N + 1; i++, k++) { dirFace(f, -1 + (x + i / N) * tam, -1 + (y + j / N) * tam, d); D[k * 3] = d[0]; D[k * 3 + 1] = d[1]; D[k * 3 + 2] = d[2]; if (!S) continue;
+      const q = S === 't' ? terra(d[0], d[1], d[2]) : campo(S, d[0], d[1], d[2]); H[k] = q.h; if (i < 0 || j < 0 || i > N || j > N) continue; const m = j * n1 + i; aH[m] = q.v; aQ[m * 3] = q.u; aQ[m * 3 + 1] = q.rio; aQ[m * 3 + 2] = q.lago; aC[m * 2] = q.cid; aC[m * 2 + 1] = S === 't' ? q.s : q.v; if (q.h > hx) hx = q.h; }
+    LX = 0; let raio = 0; const xg = Math.pow(Math.max(1, e / 40), .8), G = new Float32Array(nv); // de longe o relevo sombreado é exagerado: na escala real, montanha vista do espaço é lisa
+    for (let j = 0, m = 0; j <= N; j++) for (let i = 0; i <= N; i++, m++) { const k = (j + 1) * g + i + 1, h = H[k], px = D[k * 3], py = D[k * 3 + 1], pz = D[k * 3 + 2]; G[m] = h; aA[m] = h;
+      const X = px * R - O[0] + px * h, Y = py * R - O[1] + py * h, Z = pz * R - O[2] + pz * h; P[m * 3] = X; P[m * 3 + 1] = Y; P[m * 3 + 2] = Z; raio = Math.max(raio, X * X + Y * Y + Z * Z);
+      const E = k + 1, W = k - 1, A = k + g, B = k - g, w = (q, r) => { const hq = H[q] * xg, hr = H[r] * xg; return [(D[q * 3] - D[r * 3]) * R + D[q * 3] * hq - D[r * 3] * hr, (D[q * 3 + 1] - D[r * 3 + 1]) * R + D[q * 3 + 1] * hq - D[r * 3 + 1] * hr, (D[q * 3 + 2] - D[r * 3 + 2]) * R + D[q * 3 + 2] * hq - D[r * 3 + 2] * hr]; }, u = w(E, W), v = w(A, B);
+      let a = u[1] * v[2] - u[2] * v[1], b = u[2] * v[0] - u[0] * v[2], z = u[0] * v[1] - u[1] * v[0]; const s = (a * px + b * py + z * pz < 0 ? -1 : 1) / (Math.hypot(a, b, z) || 1); No[m * 3] = a * s; No[m * 3 + 1] = b * s; No[m * 3 + 2] = z * s; }
+    const cai = Math.min(e * .6, 320) + e * e / R; let m = nv; const saia = (i, j) => { const q = j * n1 + i, k = ((j + 1) * g + i + 1) * 3; for (let t = 0; t < 3; t++) { P[m * 3 + t] = P[q * 3 + t] - D[k + t] * cai; No[m * 3 + t] = No[q * 3 + t]; aQ[m * 3 + t] = aQ[q * 3 + t]; } aH[m] = aH[q]; aC[m * 2] = aC[q * 2]; aC[m * 2 + 1] = aC[q * 2 + 1]; aA[m] = aA[q]; m++; };
+    for (let i = 0; i < N; i++) saia(i, 0); for (let j = 0; j < N; j++) saia(N, j); for (let i = N; i > 0; i--) saia(i, N); for (let j = N; j > 0; j--) saia(0, j);
+    return { P, N: No, aH, aQ, aC, aA, G, O, raio: Math.sqrt(raio) + cai, hx };
   }
   // superfície inteira: posição, normal suave, altura/forma e os campos que o shader pinta. W×H quadrados em volta do globo
   function malha(S, W, H) {
@@ -163,6 +248,6 @@ const Mundos = (() => {
       N[i * 3] = a; N[i * 3 + 1] = b; N[i * 3 + 2] = d; }
     return { P, N, aH, aQ, G, W, H };
   }
-  return { sortear, campo, malha, FIXOS };
+  return { sortear, campo, malha, FIXOS, KR, AMP, terra, pavimento, portosPerto, bloco, dirFace, faceDe, h3, vn3 };
 })();
-if (typeof document === 'undefined') self.onmessage = ({ data: d }) => { const t = Date.now(), m = Mundos.malha(d.S, d.W, d.H); m.id = d.id; m.ms = Date.now() - t; self.postMessage(m, [m.P.buffer, m.N.buffer, m.aH.buffer, m.aQ.buffer, m.G.buffer]); };
+if (typeof document === 'undefined') { const mundos = new Map(); self.onmessage = ({ data: d }) => { if (d.S) mundos.set(d.w, d.S); const t = Date.now(), S = mundos.get(d.w), m = Mundos.bloco({ ...d, S: S === 'liso' ? null : S }); m.id = d.id; m.ms = Date.now() - t; self.postMessage(m, [m.P.buffer, m.N.buffer, m.aH.buffer, m.aQ.buffer, m.aC.buffer, m.aA.buffer, m.G.buffer]); }; }

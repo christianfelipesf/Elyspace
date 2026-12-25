@@ -26,8 +26,8 @@ const Pista = (() => {
     }
     const t = new THREE.CanvasTexture(c); t.anisotropy = Cena.aniso || 4; return t;
   }
-  // leva a geometria do plano local para a esfera (origem do grupo = centro do planeta)
-  function curvar(g, liso) { const P = g.attributes.position, v = V(); for (let i = 0; i < P.count; i++) { const y = P.getY(i); v.set(P.getX(i), R, P.getZ(i)).setLength(R + y); P.setXYZ(i, v.x, v.y, v.z); } if (!liso) g.computeVertexNormals(); return g; } // liso: guarda as normais da peça redonda (sem elas o cilindro fica todo facetado)
+  // leva a geometria do plano local para a curva da esfera (origem do grupo = meio da pista, no chão)
+  function curvar(g, liso) { const P = g.attributes.position, v = V(); for (let i = 0; i < P.count; i++) { const y = P.getY(i); v.set(P.getX(i), R, P.getZ(i)).setLength(R + y); P.setXYZ(i, v.x, v.y - R, v.z); } if (!liso) g.computeVertexNormals(); return g; } // liso: guarda as normais da peça redonda (sem elas o cilindro fica todo facetado)
   const chao = (x0, x1, z0, z1, y, nx, nz) => { const g = new THREE.PlaneGeometry(x1 - x0, z1 - z0, nx, nz); g.rotateX(-Math.PI / 2); g.translate((x0 + x1) / 2, y, (z0 + z1) / 2); return curvar(g); };
   const frente = k => ({ polygonOffset: true, polygonOffsetFactor: -k, polygonOffsetUnits: -k * 2 });
   function pecas(l) { // junta muitas peças numa malha só, com cor por vértice
@@ -77,10 +77,10 @@ const Pista = (() => {
     for (const [z, c] of [[8, 0xd9b22c], [36, 0xb5b5b5]]) l.push([B(5, 1.9, 2.3), c, 66, 1.3, z], [B(1.6, 1.4, 2.2), 0x2a3340, 62.9, 1.2, z]); // carros de apoio
     add(pecas(l), M({ vertexColors: true, side: THREE.DoubleSide }));
     janelas = add(pecas(jan), noite(new THREE.MeshLambertMaterial({ color: 0x35566e, emissive: 0xffd58a, emissiveIntensity: 0 })));
-    { const g = pecas([[B(3.6, .75, .22), 0xe6e8e8, 0, .55, .3], [B(.24, .5, .3), 0x2f363d, 0, .1, 0]]); g.translate(0, -R, 0); radar = new THREE.Mesh(g, M({ vertexColors: true })); radar.position.copy(V(82, R, 52).setLength(R + 26.75)); grupo.add(radar); } // o radar do telhado gira
-    { const g = new THREE.ConeGeometry(.75, 4.2, 10, 1, true); g.rotateZ(Math.PI / 2); g.translate(2.1, 0, 0); biruta = new THREE.Mesh(g, M({ color: 0xff6a1a, side: THREE.DoubleSide })); biruta.position.copy(V(-22, R, 60).setLength(R + 5.7)); grupo.add(biruta); }
+    { const g = pecas([[B(3.6, .75, .22), 0xe6e8e8, 0, .55, .3], [B(.24, .5, .3), 0x2f363d, 0, .1, 0]]); radar = new THREE.Mesh(g, M({ vertexColors: true })); radar.position.copy(V(82, R, 52).setLength(R + 26.75)); radar.position.y -= R; grupo.add(radar); } // o radar do telhado gira
+    { const g = new THREE.ConeGeometry(.75, 4.2, 10, 1, true); g.rotateZ(Math.PI / 2); g.translate(2.1, 0, 0); biruta = new THREE.Mesh(g, M({ color: 0xff6a1a, side: THREE.DoubleSide })); biruta.position.copy(V(-22, R, 60).setLength(R + 5.7)); biruta.position.y -= R; grupo.add(biruta); }
     // luzes de balizamento: bordas brancas, cabeceira verde, fim vermelho, táxi azul, aproximação
-    const P = [], C = [], luz = (x, z, c, y = .35) => { const v = V(x, R, z).setLength(R + y), k = new THREE.Color(c); P.push(v.x, v.y, v.z); C.push(k.r, k.g, k.b); };
+    const P = [], C = [], luz = (x, z, c, y = .35) => { const v = V(x, R, z).setLength(R + y), k = new THREE.Color(c); P.push(v.x, v.y - R, v.z); C.push(k.r, k.g, k.b); };
     for (let z = -L / 2; z <= L / 2; z += 20) { luz(-13.6, z, 0xfff0cc); luz(13.6, z, 0xfff0cc); }
     for (let x = -12; x <= 12; x += 3) { luz(x, L / 2 + 1.5, 0x35ff7a); luz(x, -L / 2 - 1.5, 0xff3a2a); }
     for (let k = 1; k < 7; k++) for (let x = -3; x <= 3; x += 2) luz(x, L / 2 + 4 + k * 14, 0xffffff);
@@ -92,17 +92,17 @@ const Pista = (() => {
     if (ultra) grupo.traverse(o => { o.layers.set(1); o.layers.enable(4); }); // fora do cubo de reflexo da nave, como a floresta
   }
   const m = new THREE.Matrix4(), cL = V(), dir = V(), rumo = V(), lado = V();
-  function por(p) { atual = p; dir.fromArray(p.d); rumo.fromArray(p.h); lado.crossVectors(rumo, dir); m.makeBasis(lado, dir, rumo.clone().negate()); grupo.quaternion.setFromRotationMatrix(m); grupo.scale.setScalar((R + p.alt) / R); }
+  const noChao = V(); function por(p) { atual = p; dir.fromArray(p.d); rumo.fromArray(p.h); lado.crossVectors(rumo, dir); m.makeBasis(lado, dir, rumo.clone().negate()); grupo.quaternion.setFromRotationMatrix(m); noChao.copy(dir).multiplyScalar(R + p.alt); }
   return {
     L, W, PISTAS: Planetas.PISTAS, get atual() { return atual; }, grupo,
     // melhor pista para começar: de dia, com o Sol de lado
-    escolher(sol) { let b = null, m = -9; for (const p of Planetas.PISTAS) { const s = p.d[0] * sol.x + p.d[1] * sol.y + p.d[2] * sol.z, k = -Math.abs(s - .72) - (s < .35 ? 2 : 0) - Math.max(0, p.h[0] * sol.x + p.h[1] * sol.y + p.h[2] * sol.z - .4) * .5; if (k > m) { m = k; b = p; } } return b; },
+    escolher(sol) { let b = null, m = -9; for (const p of Planetas.praias(sol)) { const s = p.d[0] * sol.x + p.d[1] * sol.y + p.d[2] * sol.z, k = -Math.abs(s - .72) - (s < .35 ? 2 : 0) - Math.max(0, p.h[0] * sol.x + p.h[1] * sol.y + p.h[2] * sol.z - .4) * .5; if (k > m) { m = k; b = p; } } return b; },
     // ponto da pista a "z" u do meio (negativo = perto da cabeceira de largada), direção unitária em out
     ponto(p, z, out) { return out.set(p.d[0] * R + p.h[0] * z, p.d[1] * R + p.h[1] * z, p.d[2] * R + p.h[2] * z).normalize(); },
     atualizar(t, camPos, cen, sol) {
       cL.copy(camPos).sub(cen); const d = cL.length(); if (d > R + 2600) { grupo.visible = false; return; }
-      cL.multiplyScalar(1 / d); let b = null, c = .72; for (const p of Planetas.PISTAS) { const k = p.d[0] * cL.x + p.d[1] * cL.y + p.d[2] * cL.z; if (k > c) { c = k; b = p; } }
-      grupo.visible = !!b; if (!b) return; if (!feito) montar(); if (b !== atual) por(b); grupo.position.copy(cen);
+      cL.multiplyScalar(1 / d); let b = null, c = 1 - .5 * (9000 / R) ** 2; for (const p of Planetas.PISTAS) { const k = p.d[0] * cL.x + p.d[1] * cL.y + p.d[2] * cL.z; if (k > c) { c = k; b = p; } }
+      grupo.visible = !!b; if (!b) return; if (!feito) montar(); if (b !== atual) por(b); grupo.position.copy(cen).add(noChao);
       const n = 1 - Utils.clamp((dir.dot(sol) + .05) / .25, 0, 1); luzes.material.opacity = .35 + .65 * n; luzes.material.size = 1.2 + 1.6 * n; janelas.material.emissiveIntensity = .9 * n; uDia.value = Utils.suave(-.05, .07, dir.dot(sol)); radar.rotation.y = t * 1.4 % 6.2832;
       biruta.rotation.set(0, .6 + Math.sin(t * .37) * .5, -.12 + Math.sin(t * 5) * .05);
     },

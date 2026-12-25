@@ -20,7 +20,8 @@ vec3 p=aK.x>1.5?b:a,n=normalize(cross(b-a,p)+1e-6);float w=max(aK.z*5.,-p.z*uPx*
   m.frustumCulled = false; m.visible = false; m.renderOrder = 7; scene.add(m);
   let gruda = null, bate = null, n = 0, t = -1, dur = 0, toca = false, golpes = [], brilho = 0, espera = 3;
   const up = V(), cen = V(), ini = V(), fim = V(), meio = V(), a1 = V(), a2 = V(), q = new THREE.Quaternion(), COR = new THREE.Color(.72, .82, 1);
-  const trecho = (a, b, k, w) => { if (n >= MAXS) return; for (let i = 0; i < 4; i++) { const o = (n * 4 + i) * 3; A[o] = a.x; A[o + 1] = a.y; A[o + 2] = a.z; B[o] = b.x; B[o + 1] = b.y; B[o + 2] = b.z; K[o] = (i > 1 ? 2 : 0) + (i & 1); K[o + 1] = k; K[o + 2] = w; } n++; };
+  const bs = V(); // os pontos vão para a placa medidos do começo do raio (ancora.js explica por quê)
+  const trecho = (a, b, k, w) => { if (n >= MAXS) return; for (let i = 0; i < 4; i++) { const o = (n * 4 + i) * 3; A[o] = a.x - bs.x; A[o + 1] = a.y - bs.y; A[o + 2] = a.z - bs.z; B[o] = b.x - bs.x; B[o + 1] = b.y - bs.y; B[o + 2] = b.z - bs.z; K[o] = (i > 1 ? 2 : 0) + (i & 1); K[o + 1] = k; K[o + 2] = w; } n++; };
   // caminho quebrado de a até b: cada divisão desloca o meio (fractal); alguns pontos soltam galhos
   function caminho(a, b, niv, k0, k1, w) {
     let p = [a.clone(), b.clone()], amp = a.distanceTo(b) * .17;
@@ -38,11 +39,11 @@ vec3 p=aK.x>1.5?b:a,n=normalize(cross(b-a,p)+1e-6);float w=max(aK.z*5.,-p.z*uPx*
     if (toca) { fim.copy(a2).addScaledVector(a1, rd(.05, -.05)).normalize(); const h = Math.max(0, onde.altura(fim)); fim.multiplyScalar(R + h); }
     else fim.copy(ini).addScaledVector(up.crossVectors(a2, a1), rd(420, -420)).addScaledVector(a1, rd(180, -180));
     if (naNave) { fim.copy(naNave.pos).sub(c); a2.copy(fim).normalize(); ini.copy(a2).multiplyScalar(Math.max(R + nuvem, fim.length() + 170)).addScaledVector(a1, rd(90, -90)); toca = true; bate = naNave.f; gruda = naNave.pos; naNave = null; }
-    n = 0; const p = caminho(ini, fim, 6, 0, 1, bate ? .3 : toca ? 1.5 : .9);
+    n = 0; bs.copy(ini); const p = caminho(ini, fim, 6, 0, 1, bate ? .3 : toca ? 1.5 : .9);
     for (let i = 0, g = toca ? 6 : 4; i < g; i++) { const j = 4 + (Math.random() * (p.length - 14) | 0), f = j / p.length; meio.copy(fim).sub(ini).normalize().multiplyScalar(rd(130, 45) * (1.2 - f)).add(a1.set(rd(1, -1), rd(1, -1), rd(1, -1)).multiplyScalar(70 * (1.2 - f))).add(p[j]); caminho(p[j], meio, 4, f, Math.min(1, f + .25), bate ? .12 : .42); }
     caminho(ini, meio.copy(ini).add(a1.set(rd(160, -160), rd(160, -160), rd(160, -160))), 4, 0, .2, .5); // raiz espalhada dentro da nuvem
     for (const k of ['position', 'aB', 'aK']) geo.attributes[k].needsUpdate = true; geo.setDrawRange(0, n * 6);
-    m.position.copy(c); t = 0; const r = 2 + (Math.random() * 3 | 0); golpes = []; let x = toca ? .11 : .05; for (let i = 0; i < r; i++) { golpes.push([x, i ? rd(.9, .45) : 1]); x += rd(.13, .05); } dur = x + .35;
+    m.position.copy(c).add(bs); t = 0; const r = 2 + (Math.random() * 3 | 0); golpes = []; let x = toca ? .11 : .05; for (let i = 0; i < r; i++) { golpes.push([x, i ? rd(.9, .45) : 1]); x += rd(.13, .05); } dur = x + .35;
     meio.copy(ini).lerp(fim, toca ? .06 : .4); a1.copy(meio); u.uRa.value.set(...lugar(a1), 0); const D = toca ? fim : ini, dist = Math.hypot(D.x + c.x - cp.x, D.y + c.y - cp.y, D.z + c.z - cp.z), tq = toca, lado = a1.copy(D).add(c).sub(cp).normalize().dot(a2.set(1, 0, 0).applyQuaternion(Cena.cam.quaternion)); alvo.p.copy(D).add(c); alvo.d = dist; alvo.toca = toca;
     setTimeout(() => trovao(dist, lado, tq), Math.min(9000, dist * 2.9));
   }
@@ -59,7 +60,7 @@ vec3 p=aK.x>1.5?b:a,n=normalize(cross(b-a,p)+1e-6);float w=max(aK.z*5.,-p.z*uPx*
       u.uTemp.value += (Utils.clamp(carga * 1.5, 0, 1) - u.uTemp.value) * Math.min(1, dt * .5);
       if (t < 0) { m.visible = false; brilho = 0; u.uRa.value.w = 0; if (carga > .45 && (espera -= dt) < 0) { espera = rd(Cena.ultra ? 6 : 10, 1.6) / ((onde.raio || 1) * (1 + 2 * FU.k)); if (FU.olho < .5) cair(cp, onde.mesh.position, onde.R, frente, trovao); } return 0; }
       if (!onde) { t = -1; m.visible = false; return brilho = 0; } t += dt; let f = 0; const t0 = golpes[0][0]; for (const [x, k] of golpes) if (t >= x) f = Math.max(f, k * Math.exp(-(t - x) * 16));
-      const desce = t < t0; if (gruda) m.position.copy(gruda).sub(fim); /* o canal acompanha a nave */ if (!desce && bate) { bate(); bate = null; } U.uP.value = desce ? t / t0 : 2; U.uF.value = desce ? .22 : f; brilho = desce ? .06 : f; m.visible = U.uF.value > .02; u.uRa.value.w = brilho;
+      const desce = t < t0; if (gruda) m.position.copy(gruda).sub(fim).add(bs); /* o canal acompanha a nave */ if (!desce && bate) { bate(); bate = null; } U.uP.value = desce ? t / t0 : 2; U.uF.value = desce ? .22 : f; brilho = desce ? .06 : f; m.visible = U.uF.value > .02; u.uRa.value.w = brilho;
       const e = Cena.cam.projectionMatrix.elements; U.uPx.value = 1.1 / (e[5] * Math.max(300, Cena.ren.domElement.height)) * 2;
       if (t > dur) t = -1; return brilho;
     },

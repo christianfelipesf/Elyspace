@@ -15,16 +15,21 @@ const Config = {
   atmoFogo: 120,
   aneisParaBoost: 5,
   // dobra espacial (velocidade da luz)
-  warpVel: 36000000, warpCarga: 1, nSistemas: 5, errante: true, // 4: o Sistema Solar + Trappist, Cygnus e Lyra (binário); errante: planeta sem estrela; nSistemas 1 = só o Solar
+  warpVel: 36000000 * 9556500 * 109.2 / 360000, warpCarga: 1, nSistemas: 5, errante: true, // 4: o Sistema Solar + Trappist, Cygnus e Lyra (binário); errante: planeta sem estrela; nSistemas 1 = só o Solar
   // ESCALA (modelo jogável, geocêntrico):
-  // · tamanhos: diâmetros dos planetas, luas e planetas-anões em proporção REAL entre si (Terra R 14 400 u = 6371 km);
-  //   o Sol é o maior corpo de longe (R 360 000 u, 25 Terras; o real seria 109);
+  // · tamanhos: diâmetros dos planetas, luas e planetas-anões em proporção REAL entre si e com a nave (ESCALA REAL: 1 m = 1,5 u; a Terra tem 6371 km de raio);
+  //   K: quantas vezes os mundos cresceram desde a escala 3× (R 14 400 u); KD: quantas vezes cresceram o Sol e as distâncias;
+  //   o Sol tem 109 Terras de raio, como o de verdade;
   // · o Sol fica a 215 raios dele da Terra, como na vida real: visto daqui ele tem 0,53° (o mesmo tamanho da Lua);
   // · planetas em órbita do SOL (heliocêntrico), na ordem real; as órbitas de fora são comprimidas para caber no jogo;
   // · naves e estações: escala humana (a nave tem ~3 u; a estação ~45 u, como a ISS frente a uma nave pequena).
   empuxo: 70, arrasto: .0018, sustent: 2.2,
-  terraR: 14400, kmU: 14400 / 6371, escMundo: 6, // escMundo: quanto os mundos cresceram desde a 1ª escala (partidas antigas são convertidas por aqui)
-  solR: 360000, solDist: 360000 * 215, // raio do Sol e distância Terra–Sol (1 UA do jogo)
-  cLuz: 299792.458 * (14400 / 6371), // velocidade da luz na escala do mapa (≈ 677 600 u/s): abaixo dela vale a relatividade; acima, só a dobra (ficção)
-  camLonge: 600000000, // alcance da câmera: enxerga o sistema inteiro e as estrelas vizinhas
+  terraR: 9556500, kmU: 1500, escMundo: 6 * 9556500 / 14400, K: 9556500 / 14400, KD: 9556500 * 109.2 / 360000, // escMundo: quanto os mundos cresceram desde a 1ª escala (partidas antigas são convertidas por aqui)
+  solR: 9556500 * 109.2, solDist: 9556500 * 109.2 * 215, // raio do Sol e distância Terra–Sol (1 UA do jogo)
+  cLuz: 299792.458 * 1500, // velocidade da luz na escala do mapa (≈ 450 milhões de u/s): abaixo dela vale a relatividade; acima, só a dobra (ficção)
+  camLonge: 600000000 * 9556500 * 109.2 / 360000, // alcance da câmera: enxerga o sistema inteiro e as estrelas vizinhas
 };
+
+// RAIO DE JOGO: os limites de altitude (sair do ar, ligar a dobra, entrar em órbita) foram afinados com a Terra de 14 400 u. Na escala real eles
+// continuam os mesmos em u: sair de um mundo não pode levar 600 vezes mais tempo. Corpos pequenos (que não cresceram) usam o próprio raio.
+const RJ = R => Math.max(R / Config.K, Math.min(R, 3000));

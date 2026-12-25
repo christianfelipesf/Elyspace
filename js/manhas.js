@@ -21,7 +21,7 @@ const Manhas = (() => {
     if (est.solo > .3) rasa = Math.min(4, rasa + dt); else if (rasa > 0) { if (rasa > 1.5 && s.h > 32 && sobe > .12) { impulso(5 + rasa * 2.5); rasa = 0; } else rasa = Math.max(0, rasa - dt * .8); }
     // térmicas: de dia o chão quente sopra para cima em colunas; subir por dentro delas cansa menos. Na água não há
     est.termica = 0; if (ar && s.h > 25 && s.h < 600 && sobe > .02 && radial.dot(s.sol) > .15) {
-      a.copy(radial).multiplyScalar(P.R * .006); const k = clamp((Utils.vn(a.x + a.y * .7 + 40, a.z - a.y * .6 + 9) - .52) * 5, 0, 1);
+      a.copy(radial).multiplyScalar(P.R * .006 % 1e6); const k = clamp((Utils.vn(a.x + a.y * .7 + 40, a.z - a.y * .6 + 9) - .52) * 5, 0, 1);
       if (k > 0) { const r = P.mesh.userData && P.mesh.userData.rel, mar = P === s.terra ? Planetas.agua(radial.x, radial.y, radial.z) : r ? Planetas.aguaDe(r, radial.x, radial.y, radial.z) : false; if (!mar) est.termica = k; } }
     v += s.grav * Math.max(0, sobe) * .75 * est.termica * dt;
     // o vento da Terra empurra quem vai com ele e segura quem vai contra
@@ -32,7 +32,7 @@ const Manhas = (() => {
     // motor descansado: depois de uns segundos sem foguete, o primeiro empurrão vem mais forte
     if (s.boost) { if (!bAnt && frio > 1.5 && !s.auto) impulso(Math.min(5, frio) * 2.6); frio = 0; } else frio += dt; bAnt = s.boost;
     // fundo do poço: no vácuo, acelerar perto de um mundo rende mais do que longe dele
-    if (s.boost && s.livre) v += 18 * clamp(1 - s.alt / (P.R * .5), 0, 1) * dt;
+    if (s.boost && s.livre) v += 18 * clamp(1 - s.alt / (RJ(P.R) * .5), 0, 1) * dt;
     // escapar de um redemoinho ou tornado joga a nave para fora com velocidade
     const px = Ventania.estado.puxou || 0; if (px > .25) preso = Math.min(1.5, preso + dt); else if (preso > 0) { if (preso > .3 && px < .05) { impulso(10 + preso * 6); preso = 0; } else if (px < .05) preso = 0; }
     // rivais: atrás deles o ar já vem aberto; passar raspando dá um respiro no relógio

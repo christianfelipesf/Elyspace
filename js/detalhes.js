@@ -19,7 +19,7 @@ const Detalhes = (() => {
   // s: { pos, P, centro, superf(P,dir), alt, solPos, nose, ativo }
   function atualizarSombra(dt, s) {
     let alvo = 0;
-    if (s.ativo && s.P && !s.P.sol && s.alt < s.P.R * .067) {
+    if (s.ativo && s.P && !s.P.sol && s.alt < RJ(s.P.R) * .067) {
       sd.copy(s.solPos).sub(s.pos).normalize(); dS.copy(s.pos).sub(s.centro); const r = dS.length(); dS.multiplyScalar(1 / r);
       const cosS = sd.dot(dS);
       const h = r - s.superf(s.P, dS); // altura real sobre o chão (a Terra tem relevo)

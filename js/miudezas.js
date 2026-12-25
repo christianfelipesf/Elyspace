@@ -62,7 +62,7 @@ const Miudezas = (() => {
   // ---------- CLARÕES vistos de longe: tempestades no lado da noite, pedras batendo na Lua
   const clar = []; let clarT = 3;
   function claroes(dt, s) {
-    clarT -= dt; const P = s.P, longe = P && !P.sol && s.alt > Math.min(1800, P.R * .1) && s.alt < P.R * 9;
+    clarT -= dt; const P = s.P, longe = P && !P.sol && s.alt > Math.min(1800, RJ(P.R) * .1) && s.alt < RJ(P.R) * 9;
     if (clarT <= 0 && longe && !s.hiper) { const raio = /^(Terra|Vênus|Júpiter|Saturno|Netuno)$/.test(P.nome), pedra = !P.rho0; clarT = raio ? rnd(.4, 2.6) : pedra ? rnd(25, 70) : 5; if (raio || pedra) { a.set(R() - .5, R() - .5, R() - .5).normalize(); b.copy(cam.position).sub(P.mesh.position).normalize(); if (a.dot(b) < .25) a.addScaledVector(b, 1).normalize(); if (a.dot(sol) < -.08) { let x = clar.find(c => c.t < 0); if (!x && clar.length < 4) { const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: macio, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, fog: false })); scene.add(m); clar.push(x = { m, t: -1, d: V() }); }
       if (x) { x.t = 0; x.P = P; x.d.copy(a).multiplyScalar(P.R * 1.012); x.raio = raio; x.m.material.color.set(raio ? 0xbcd0ff : 0xffe6b8); x.m.scale.setScalar(P.R * (raio ? rnd(.03, .08) : .018)); } } } }
     for (const x of clar) { if (x.t < 0) continue; x.t += dt; const fim = x.raio ? .42 : .8; if (x.t > fim) { x.t = -1; x.m.visible = false; continue; } x.m.visible = true; x.m.position.copy(x.P.mesh.position).add(x.d); x.m.material.opacity = x.raio ? (x.t < .07 || x.t > .15 && x.t < .24 ? .9 : .15) : Math.exp(-x.t * 6); }
@@ -130,7 +130,7 @@ const Miudezas = (() => {
   // ---------- SOM: amanhecer, a primeira vez que se vê a Terra de longe, noite, hora cheia
   let dAnt = 0, amanT = 0, viuTerra = false, noiteT = 6, horaAnt = new Date().getHours();
   function sons(dt, s) {
-    const u = s.radial.dot(sol); amanT -= dt; if (dAnt < -.02 && u >= -.02 && !s.hiper && s.alt < s.P.R * .4 && !s.P.sol && amanT <= 0) { amanT = 240; AudioFX.miudo('acorde', 0); } dAnt = u;
+    const u = s.radial.dot(sol); amanT -= dt; if (dAnt < -.02 && u >= -.02 && !s.hiper && s.alt < RJ(s.P.R) * .4 && !s.P.sol && amanT <= 0) { amanT = 240; AudioFX.miudo('acorde', 0); } dAnt = u;
     if (!viuTerra && s.voando && !s.hiper && s.terra && s.alt > 4200) { a.copy(s.cen).sub(cam.position).normalize(); if (a.dot(b.set(0, 0, -1).applyQuaternion(cam.quaternion)) > .85) { viuTerra = true; AudioFX.miudo('acorde', 1); } }
     if (s.terra && s.parada && s.noite && !(Gestos.silencio > 0)) { noiteT -= dt; if (noiteT <= 0) { noiteT = rnd(9, 26); AudioFX.miudo(s.agua || R() < .35 ? 'sapo' : 'coruja'); } }
     const h = new Date().getHours(); if (h !== horaAnt) { horaAnt = h; if (s.terra && s.hs < 700 && !s.hiper) AudioFX.miudo('sino', h % 12 || 12); }

@@ -44,11 +44,11 @@ const Mar = (() => {
   };
   const MAXI = { carga: 5, cruzeiro: 3, pesqueiro: 7, veleiro: 12, lancha: 7, boia: 16, palmeira: 260, guardasol: 130, guarita: 14, pier: 10, farol: 8, golfinho: 6, baleia: 1 };
   const mat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), T = {};
-  function tipo(k) { let t = T[k]; if (t) return t; const n = Math.ceil(MAXI[k] * Math.max(1, QT)), m = new THREE.InstancedMesh(G[k](), mat, n); m.frustumCulled = false; m.count = 0; m.visible = false; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); if (ultra) m.layers.set(1); scene.add(m); return T[k] = { m, n, k: 0 }; }
+  function tipo(k) { let t = T[k]; if (t) return t; const n = Math.ceil(MAXI[k] * Math.max(1, QT)), m = new THREE.InstancedMesh(G[k](), mat, n); Ancora.malha(m).frustumCulled = false; m.count = 0; m.visible = false; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); if (ultra) m.layers.set(1); scene.add(m); return T[k] = { m, n, k: 0 }; }
   // esteira branca e clarão dos faróis
   const gE = new THREE.PlaneGeometry(1, 1, 1, 6); gE.rotateX(-Math.PI / 2); gE.translate(0, 0, .5);
   const cE = document.createElement('canvas'); cE.width = 64; cE.height = 128; { const x = cE.getContext('2d'); for (let y = 0; y < 128; y++) { const a = 1 - y / 128, w = 6 + y * .2; for (const s of [-1, 1]) { x.fillStyle = `rgba(255,255,255,${a * .6})`; x.fillRect(32 + s * (3 + y * .19) - 3, y, 6, 1); } x.fillStyle = `rgba(255,255,255,${a * a * .5})`; x.fillRect(32 - w / 2, y, w, 1); } for (let i = 0; i < 220; i++) x.clearRect(Math.random() * 64, Math.random() * 128, 1, 1); }
-  const esteira = new THREE.InstancedMesh(gE, new THREE.MeshLambertMaterial({ map: new THREE.CanvasTexture(cE), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -6 }), 40); esteira.frustumCulled = false; esteira.count = 0; esteira.visible = false; esteira.renderOrder = 1; if (ultra) esteira.layers.set(1); scene.add(esteira);
+  const esteira = new THREE.InstancedMesh(gE, new THREE.MeshLambertMaterial({ map: new THREE.CanvasTexture(cE), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -6 }), 40); Ancora.malha(esteira).frustumCulled = false; esteira.count = 0; esteira.visible = false; esteira.renderOrder = 1; if (ultra) esteira.layers.set(1); scene.add(esteira);
   const gL = new THREE.BufferGeometry(); gL.setAttribute('position', new THREE.BufferAttribute(new Float32Array(24 * 3).fill(0), 3));
   const cL = document.createElement('canvas'); cL.width = cL.height = 32; { const x = cL.getContext('2d'), g = x.createRadialGradient(16, 16, 0, 16, 16, 16); g.addColorStop(0, '#fff'); g.addColorStop(.3, 'rgba(255,236,170,.6)'); g.addColorStop(1, 'rgba(255,220,140,0)'); x.fillStyle = g; x.fillRect(0, 0, 32, 32); }
   const luz = new THREE.Points(gL, new THREE.PointsMaterial({ size: 16, map: new THREE.CanvasTexture(cL), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, opacity: 0 })); luz.frustumCulled = false; luz.visible = false; scene.add(luz);
@@ -58,7 +58,7 @@ const Mar = (() => {
   function poe(k, pos, cima, frente, e) { const t = tipo(k); if (t.k >= t.n) return -1; t.m.setMatrixAt(t.k, matriz(pos, cima, frente, e)); return t.k++; }
   const prof = d => { const c = Planetas.campoTerra(d.x, d.y, d.z); return c.v; }; // < 0: mar (mais negativo = mais fundo)
   // FIXOS (praia, faróis, boias): grade em latitude/longitude, refeita quando a câmera anda
-  const NLAT = cru ? 300 : 420, DL = Math.PI / NLAT, h1 = (i, j, s) => { const n = Math.sin(i * 127.1 + j * 311.7 + s * 74.7) * 43758.5453; return n - Math.floor(n); }, uRef = V(9, 9, 9), farois = [];
+  const NLAT = Math.round((cru ? 300 : 420) * Config.K), DL = Math.PI / NLAT, h1 = (i, j, s) => { const n = Math.sin(i * 127.1 + j * 311.7 + s * 74.7) * 43758.5453; return n - Math.floor(n); }, uRef = V(9, 9, 9), farois = [];
   const FIXOS = ['palmeira', 'guardasol', 'guarita', 'pier', 'farol', 'boia'], dMar = V();
   function rumoMar(d, passo) { let b = 9; for (let k = 0; k < 8; k++) { const an = k * .785; a.copy(d).addScaledVector(e1, Math.cos(an) * passo / R).addScaledVector(e2, Math.sin(an) * passo / R).normalize(); const v = prof(a); if (v < b) { b = v; dMar.copy(a).sub(d).normalize(); } } return b; }
   const e1 = V(), e2 = V();
@@ -83,7 +83,7 @@ const Mar = (() => {
   function* construir(cu) { // trabalha em fatias de ~1 ms por quadro; no fim troca tudo de uma vez, com os mais próximos primeiro
     const itens = [], i0 = Math.round(Math.acos(cu.y) / DL), n = Math.ceil(ALC_F / R / DL), lon = Math.atan2(cu.z, cu.x), cos = Math.cos(ALC_F / R), cR = cu.clone().multiplyScalar(R); if (cache.size > 90000) cache.clear();
     for (let i = Math.max(2, i0 - n); i <= Math.min(NLAT - 2, i0 + n); i++) { const th = i * DL, st = Math.sin(th), ct = Math.cos(th), nl = Math.max(8, Math.round(2 * NLAT * st)), dl = 6.283185 / nl, j0 = Math.round(lon / dl), m = Math.min(nl >> 1, Math.ceil(ALC_F / R / (dl * st)));
-      for (let j = j0 - m; j < j0 + m; j++) { const ph = j * dl; if (st * Math.cos(ph) * cu.x + ct * cu.y + st * Math.sin(ph) * cu.z < cos) continue; const jj = ((j % nl) + nl) % nl, ch = i * 4096 + jj; let L = cache.get(ch); if (L === undefined) { L = celula(i, jj, dl); cache.set(ch, L); if (performance.now() > prazo) yield; }
+      for (let j = j0 - m; j < j0 + m; j++) { const ph = j * dl; if (st * Math.cos(ph) * cu.x + ct * cu.y + st * Math.sin(ph) * cu.z < cos) continue; const jj = ((j % nl) + nl) % nl, ch = i * 1048576 + jj; let L = cache.get(ch); if (L === undefined) { L = celula(i, jj, dl); cache.set(ch, L); if (performance.now() > prazo) yield; }
         if (L) for (const x of L) { const di = x[1].distanceTo(cR); if (di < (LIM[x[0]] || ALC_F)) itens.push([di, x]); } }
       if (performance.now() > prazo) yield; }
     itens.sort((x, y) => x[0] - y[0]); for (const k of FIXOS) if (T[k]) T[k].k = 0; farois.length = 0;
@@ -123,7 +123,7 @@ const Mar = (() => {
       else { l.crossVectors(gol.r, gol.d); const la = l.clone(); for (let i = 0; i < gol.n; i++) { const c = ((gol.t + i * .43) % 2.6) / 1.15; if (c > 1) continue; const y = Math.sin(c * Math.PI) * 2.7 - .5, inc = Math.cos(c * Math.PI) * .95; o.copy(gol.d).multiplyScalar(R + y).addScaledVector(la, (i - 2) * 2.4).addScaledVector(gol.r, (i % 3) * 3.1); f.copy(gol.r).multiplyScalar(Math.cos(inc)).addScaledVector(gol.d, Math.sin(inc)); u.crossVectors(la, f).normalize(); poe('golfinho', o, u, f, 1.35); } } }
     if (!coarse || !cru) { if (!bal.vivo) { if ((bal.espera -= dt) < 0) { bal.espera = 4; if (perto(bal, cu, 90, 260, .12)) { bal.vivo = true; bal.t = 0; } } }
       else { bal.t += dt; const c = bal.t / 11; if (c > 1) { bal.vivo = false; bal.espera = rnd(20, 50); } else { bal.d.addScaledVector(bal.r, 3 * dt / R).normalize(); const y = Math.sin(Math.min(1, c * 1.15) * Math.PI) * 3 - 2.6, inc = Math.cos(c * Math.PI) * .22; f.copy(bal.r).multiplyScalar(Math.cos(inc)).addScaledVector(bal.d, Math.sin(inc)); l.crossVectors(bal.r, bal.d); u.crossVectors(l, f).normalize(); o.copy(bal.d).multiplyScalar(R + y); poe('baleia', o, u, f, 1.3);
-        const tj = bal.t - 3.6; if (tj > 0 && tj < 3) { jato.visible = true; jato.material.opacity = .5 * (1 - tj / 3) * dia; jato.position.set(0, 0, 0).add(gr); o.copy(bal.d).multiplyScalar(R + 1.4).addScaledVector(bal.r, 5); for (let i = 0; i < JN; i++) { const k = (i / JN), al = Math.max(0, Math.sin(Math.min(1, (tj + k * .8) / 2.6) * Math.PI)) * 9 * k; p.copy(o).addScaledVector(bal.d, al).addScaledVector(l, Math.sin(i * 7.1) * k * 1.7).addScaledVector(bal.r, Math.cos(i * 4.3) * k * 1.7); p.toArray(jP, i * 3); } gJ.attributes.position.needsUpdate = true; } } } }
+        const tj = bal.t - 3.6; if (tj > 0 && tj < 3) { jato.visible = true; jato.material.opacity = .5 * (1 - tj / 3) * dia; jato.position.copy(Ancora.mundo.A).add(gr); o.copy(bal.d).multiplyScalar(R + 1.4).addScaledVector(bal.r, 5); for (let i = 0; i < JN; i++) { const k = (i / JN), al = Math.max(0, Math.sin(Math.min(1, (tj + k * .8) / 2.6) * Math.PI)) * 9 * k; p.copy(o).addScaledVector(bal.d, al).addScaledVector(l, Math.sin(i * 7.1) * k * 1.7).addScaledVector(bal.r, Math.cos(i * 4.3) * k * 1.7); p.sub(Ancora.mundo.A).toArray(jP, i * 3); } gJ.attributes.position.needsUpdate = true; } } } }
     for (const k of ['golfinho', 'baleia']) if (T[k]) { const t0 = T[k]; t0.m.count = t0.k; t0.m.visible = t0.k > 0; t0.m.instanceMatrix.needsUpdate = true; }
   }
   let dia = 1, ativo = false, pronto = 0; const gr = V(), cu = V();
@@ -138,7 +138,7 @@ const Mar = (() => {
       if (obra) { prazo = performance.now() + (primeira ? 5 : coarse ? .8 : 1.2); if (obra.next().done) { obra = null; primeira = false; } }
       navegar(dt, t, cu, novo && ++pronto > 40); bichos(dt, t, cu, d - R);
       for (const k in T) T[k].m.position.copy(cen); esteira.position.copy(cen);
-      const n = 1 - Utils.clamp((cu.dot(sol) + .02) / .2, 0, 1); luz.visible = n > .02 && farois.length > 0; if (luz.visible) { luz.position.copy(cen); const A = gL.attributes.position; let q = 0; for (const x of farois) if (q < 24) A.setXYZ(q++, x.x, x.y, x.z); gL.setDrawRange(0, q); A.needsUpdate = true; luz.material.opacity = n * (.25 + .75 * Math.pow(Math.max(0, Math.sin(t * 1.4)), 6)); }
+      const n = 1 - Utils.clamp((cu.dot(sol) + .02) / .2, 0, 1); luz.visible = n > .02 && farois.length > 0; if (luz.visible) { const AN = Ancora.mundo.A; luz.position.copy(cen).add(AN); const A = gL.attributes.position; let q = 0; for (const x of farois) if (q < 24) A.setXYZ(q++, x.x - AN.x, x.y - AN.y, x.z - AN.z); gL.setDrawRange(0, q); A.needsUpdate = true; luz.material.opacity = n * (.25 + .75 * Math.pow(Math.max(0, Math.sin(t * 1.4)), 6)); }
     },
   };
 })();

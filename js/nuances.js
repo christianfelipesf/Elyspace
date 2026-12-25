@@ -50,7 +50,7 @@ const Nuances = (() => {
   function piloto(dt, s, frio) {
     let y = 0, p = 0, r = 0; const an = !s.hiper && !s.solo && Aneis.lista[0];
     if (an && an.p.distanceToSquared(s.pos) < 640000) { mira(an.p, s); if (b.z < 0) { y = b.x * .5; p = b.y * .5; } } // os olhos chegam ao anel antes da nave
-    else if (!s.solo && !s.hiper && s.rho < .004 && s.alt < s.P.R * 3 && Math.sin(s.t * .23) > .1) { mira(s.P.mesh.position, s); if (b.z < 0 || Math.abs(b.x) < 1.2) { y = b.x * .6; p = b.y * .5; } } // o mundo inteiro na janela
+    else if (!s.solo && !s.hiper && s.rho < .004 && s.alt < RJ(s.P.R) * 3 && Math.sin(s.t * .23) > .1) { mira(s.P.mesh.position, s); if (b.z < 0 || Math.abs(b.x) < 1.2) { y = b.x * .6; p = b.y * .5; } } // o mundo inteiro na janela
     if (s.hs < 16 && s.speed > 110 && !s.solo) p -= .2;
     if (susto > 0) { susto -= dt; p += .35 * Math.min(1, susto * 2); y += .25 * Math.sin(susto * 9) * Math.min(1, susto); }
     if (simT > 0) { simT -= dt; p += Math.sin((1 - simT) * 12) * .16 * Math.min(1, simT * 3); } // dez seguidos: aprova com a cabeça
@@ -63,7 +63,7 @@ const Nuances = (() => {
     rho0 += (s.rho - rho0) * Math.min(1, dt / 9); ouT -= dt; if (Math.abs(s.rho - rho0) > .4 && ouT <= 0 && !s.hiper) { ouT = 25; tapa = 3.2; } if (tapa > 0) { tapa -= dt; if (tapa <= 0) AudioFX.miudo('ouvido'); } o.ouvido += ((tapa > 0 ? 1 : 0) - o.ouvido) * Math.min(1, dt * (tapa > 0 ? 1.2 : 12)); // a pressão muda, o ouvido tapa... e destapa
     vuT -= dt; let m = null, d = 1e9; if (!s.hiper && s.rho > .05) for (const x of s.bots) if (x.mesh.visible) { const q = x.mesh.position.distanceToSquared(s.pos); if (q < d) { d = q; m = x; } } d = Math.sqrt(d);
     if (m && m === rvM && d < 85 && d > rvD && vuT <= 0 && s.speed > 30) { vuT = 5; AudioFX.miudo('vulto', 1 - d / 110); } rvM = m; rvD = d;
-    if (s.hiper || s.alt > s.P.R * 2.4) longe = s.P; else if (longe === s.P && s.alt < s.P.R * 1.4) { longe = null; if (!s.P.sol) AudioFX.miudo('orbe', clamp(200 * Math.pow(5000 / s.P.R, .45), 48, 330)); } // mundo grande, nota grave
+    if (s.hiper || s.alt > RJ(s.P.R) * 2.4) longe = s.P; else if (longe === s.P && s.alt < RJ(s.P.R) * 1.4) { longe = null; if (!s.P.sol) AudioFX.miudo('orbe', clamp(200 * Math.pow(5000 / RJ(s.P.R), .45), 48, 330)); } // mundo grande, nota grave
     const e = s.radial.dot(sol); if (des > .4 && s.parada && Math.abs(e - .05) < .14 && s.chuva < .05) { dunaT -= dt; if (dunaT <= 0) { dunaT = rnd(28, 55); AudioFX.miudo('duna', des); } }
     if (mar && !s.mar && s.hs < 45 && s.speed < 60) { ondaT -= dt; if (ondaT <= 0) { ondaT = rnd(5, 9); AudioFX.miudo('onda', 1 - s.hs / 60); } }
     if (s.terra && s.chuva > .45) chAnt = true; else if (chAnt && s.chuva < .08) { chAnt = false; rolN = 3; rolT = rnd(4, 9); } if (rolN > 0 && (rolT -= dt) <= 0) { AudioFX.miudo('rola', rolN / 3); rolN--; rolT = rnd(11, 20); } // a tempestade vai embora trovejando
