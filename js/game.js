@@ -217,9 +217,9 @@ const Jogo = (() => {
   const mchVer = () => { const p = mch.p; if (mch.ver === p) return; mch.ver = p; bt.classList.toggle('on', p === 2); bt.classList.toggle('meio', p === 1); mchK.textContent = MCH[p]; bt.setAttribute('aria-valuenow', p); bt.setAttribute('aria-valuetext', MCHN[p]); if (mch.id === null) mchPor(p / 2); }; // só mexe na página quando a posição muda
   const mchIr = (p, quieto) => { const a = mch.p; if (p === a) return; mch.p = p; tb = p === 2 ? 1 : 0; if (started && !quieto) { vibra(p > a ? 25 : 12); Som.toca(p > a ? 'sobe' : 'desce'); } mchVer(); };
   const mchMao = p => { const a = mch.p; mchIr(p); if (p > a && Pouso.descendo && !Missoes.fx.auto) Pouso.pedir(stP); }; // a mão subiu o manche no meio do pouso: desiste dele
-  bt.onpointerdown = e => { if (!started || cena || mch.id !== null) return; e.preventDefault(); mch.id = e.pointerId; mch.y0 = e.clientY; mch.k0 = mch.p / 2; mch.mexeu = false; bt.classList.add('pega'); try { bt.setPointerCapture(e.pointerId); } catch (_) {} };
-  bt.onpointermove = e => { if (e.pointerId !== mch.id) return; const d = mch.y0 - e.clientY; if (Math.abs(d) > 6) mch.mexeu = true; if (!mch.mexeu) return; const k = Utils.clamp(mch.k0 + d / Math.max(30, mchCurso()), 0, 1); mchPor(k); if (Math.abs(k - mch.p / 2) > .3) mchMao(Math.round(k * 2)); };
-  const mchFim = e => { if (e.pointerId !== mch.id) return; mch.id = null; bt.classList.remove('pega'); if (!mch.mexeu && mch.p < 2 && e.type === 'pointerup') mchMao(mch.p + 1); mchPor(mch.p / 2); }; // toque simples sobe uma posição: para baixar é preciso puxar
+  bt.onpointerdown = e => { if (!started || cena || mch.id !== null) return; e.preventDefault(); mch.id = e.pointerId; mch.y0 = e.clientY; mch.k0 = mch.p / 2; mch.p0 = mch.p; mch.mexeu = false; bt.classList.add('pega'); try { bt.setPointerCapture(e.pointerId); } catch (_) {} };
+  bt.onpointermove = e => { if (e.pointerId !== mch.id) return; const d = mch.y0 - e.clientY; if (Math.abs(d) > 9) mch.mexeu = true; if (!mch.mexeu) return; const k = Utils.clamp(mch.k0 + d / Math.max(30, mchCurso()), 0, 1); mchPor(k); if (Math.abs(k - mch.p / 2) > .3) mchMao(Math.round(k * 2)); };
+  const mchFim = e => { if (e.pointerId !== mch.id) return; mch.id = null; bt.classList.remove('pega'); const d = mch.y0 - e.clientY; if (e.type === 'pointerup') { if (!mch.mexeu) mchMao(mch.p === 1 ? 2 : 1); else if (mch.p === mch.p0 && Math.abs(d) > 14) mchMao(Utils.clamp(mch.p + Math.sign(d), 0, 2)); } mchPor(mch.p / 2); }; // toque simples: parada → voo normal, e daí alterna entre foguete e voo normal. Puxão curto também muda uma posição. Parar, só puxando
   bt.onpointerup = bt.onpointercancel = mchFim; bt.onclick = e => { if (started && !e.detail && !e.pointerType) mchMao((mch.p + 1) % 3); }; // leitor de tela
   const mchForca = (p, quieto) => { if (p === mch.p) return; if (mch.id !== null) { try { bt.releasePointerCapture(mch.id); } catch (_) {} mch.id = null; bt.classList.remove('pega'); } mchIr(p, quieto); };
   const mchBaixar = () => mchForca(Pouso.noChao ? 0 : Math.min(mch.p, 1));
@@ -1292,7 +1292,7 @@ const Jogo = (() => {
       if (kU) pitch(-1.2 * inv() * kf * dt);
       if (kD) pitch(1.2 * inv() * kf * dt);
     }
-    mchQuadro(); const boostManual = !!(keys.Space || keys.ShiftLeft || keys.ShiftRight || mouseR || tb || (Controle.turbo && !freio)), turbo = Boosts.tem('turbo');
+    mchQuadro(); const boostManual = !!(keys.Space || keys.ShiftLeft || keys.ShiftRight || mouseR || tb || (Controle.turbo && !freio)), turbo = Boosts.tem('turbo') && !pairar(); // manche em parada: nem o prêmio de turbo empurra a nave
     let boost = (boostManual || turbo) && !Missoes.fx.semTurbo;
     if (Pouso.noChao) autoBrakeT = 0;
     if (autoBrakeT > 0) {
