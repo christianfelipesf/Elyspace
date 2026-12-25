@@ -20,8 +20,7 @@ const Jogo = (() => {
   corpos.push(Cosmos.sol); // o Sol também é um destino
   for (const c of corpos) c.sky = new THREE.Color(c === terra ? 0x9ad0f0 : (c.atmoCor || 0x88aadd)).lerp(new THREE.Color(0xffffff), c === terra ? 0 : .25);
   for (const c of corpos) c.refl = new THREE.Color(c === terra ? 0x5c9be0 : c.atmoCor && c.rho0 > 0 ? c.atmoCor : 0x9a9a9a); // cor que o mundo reflete na nave por baixo
-  const predioMax = c => c > .27 ? 22 + 85 * c : 0; // ver a altura em Paisagem.quarteirao
-  Aneis.corpos = corpos; Aneis.solo = (c, d) => superf(c, d) + (c === terra ? predioMax(Planetas.cidade(d.x, d.y, d.z)) : 0); /* anel nunca nasce dentro de um prédio */
+  Aneis.corpos = corpos; Aneis.solo = (c, d) => superf(c, d) + (c === terra ? Planetas.altoPredios(d.x, d.y, d.z) : 0); /* anel nunca nasce dentro de um prédio */
   const superf = (c, d) => Missoes.piso(c, d, chaoDe(c, d)), chaoDe = (c, d) => Fundo.em === c ? Fundo.leito(c, d) : c === terra ? c.R + Planetas.alturaMalha(d.x, d.y, d.z) * (c.K || 1) : c.mesh.userData && c.mesh.userData.rel ? c.R + Planetas.alturaDe(c.mesh.userData.rel, d.x, d.y, d.z) * (c.K || 1) : c.R; // d = direção unitária
   // PONTO DE PARTIDA: a cabeceira do aeroporto com a melhor luz agora (Sol alto e de lado), com o rumo da pista
   const spawnDir = V(1, 0, 0), spawnRumo = V(0, 0, -1);

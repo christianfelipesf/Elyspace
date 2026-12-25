@@ -1041,3 +1041,20 @@ luz em degraus (`scene.js` troca a conta do Lambert), chão em tons chapados, ma
 - Sair no meio da conversa da missão: ela volta do começo (`l`, em `Missoes.guardar`).
 - Sair em outra estrela: volta para o mesmo lugar. Ao abrir, esses mundos ainda estão desligados pela distância, então `ativo` não serve para saber se existem.
 - Lugar estragado ou mundo que sumiu: recomeça na pista, sem perder a missão em que estava. O arquivo ruim fica em `elyPartidaRuim`.
+
+## Fazenda, vilarejo, cidade pequena, cidade e metrópole
+O campo da Terra (`terra` em `js/mundos.js`) devolve `por`, o porte do lugar, e `vila`. Vale para todos os níveis.
+
+| Porte | `por` | O que tem |
+|---|---|---|
+| Fazenda | fora das manchas | casa, celeiro vermelho e silo sozinhos no campo, uma a cada ~500 u |
+| Vilarejo | até .18 | **nenhum prédio**: casas viradas para qualquer lado, quintais, capela, moinho, caminhos de terra, roças em faixas e poucas luzes |
+| Cidade pequena | até .5 | ruas, casas, um ou outro prédio de até ~18 u, igreja na praça e caixa d'água |
+| Cidade | até .8 | prédios médios; a beira desce de porte e vira subúrbio |
+| Metrópole | acima | torres e arranha-céus em degraus |
+
+- **Chão**: em vilarejo, `aC.x` (`vCid`) vai negativo. O desenho das ruas exige valor positivo, então elas somem sem atributo novo; `js/planetas.js` pinta os caminhos e as roças. O sorteio das roças (`mod(x+2y,5)`) tem de ser igual ao de `js/paisagem.js`.
+- **Malhas** (`js/paisagem.js`): `igrejas`, `moinhos` (a parte 7 são as pás, giradas na placa de vídeo), `caixas`, `silos` e `escadas`. Cada tipo é uma única chamada de desenho. `g.cx` é a caixa de batida.
+- **Altura**: `Planetas.altoPredios` diz até onde as construções sobem; anéis e pouso usam. Mudou uma altura em `quarteirao`, mude lá. Em vilarejo dá para pousar entre as casas.
+- **Som**: em vilarejo não há trânsito, sirene nem alarme.
+- **Terreno que chega depois**: `alturas()` confere o chão perto da nave a cada 0,9 s; se ele ganhou detalhe, casas e árvores são assentadas de novo.
