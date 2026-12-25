@@ -477,6 +477,13 @@ Cada anel vira a normal para acompanhar o caminho da cadeia (média da direção
 
 ## Escala do espaço
 
+- **Escala real**: 1 m = 1,5 u. A Terra tem 6371 km de raio (9 556 500 u) e o Sol, 109 Terras. São reais as distâncias do Sol, de Mercúrio, de Vênus e da Lua; de Marte para fora as órbitas seguem encurtadas. Números das seções abaixo que falem de Terra com 4800 ou 14 400 u são da escala antiga.
+- **Chão em blocos** (`js/mundos.js`, `js/planetas.js`): cada mundo é um cubo dividido em quadrados (quadtree). Os blocos nascem num processo à parte, mais finos quanto mais perto da câmera; a colisão usa a malha mais fina. De longe a cor sai da altura sem as cristas (`aC.y`), para um bloco fino e um grosso terem a mesma cor.
+- **Âncora** (`js/ancora.js`): a placa de vídeo só tem 7 algarismos. Tudo o que é desenhado perto do chão é medido de um ponto vizinho da câmera, nunca do centro do mundo.
+- **Raio de jogo** (`RJ`, em `js/config.js`): os limites de altitude (sair do ar, dobra, órbita) continuam os de quando a Terra tinha 14 400 u; assim, subir ao espaço leva os mesmos segundos.
+- **Perto da partida**: estação, satélites, sede, bases de missão e trânsito de naves ficam na região do jogador; espalhados pelo globo inteiro, ninguém os encontraria.
+- Partidas antigas são convertidas ao abrir: mesma altitude; quem estava parado na Terra volta no aeroporto mais próximo.
+
 O espaço é um modelo jogável **heliocêntrico**, com proporções coerentes:
 
 - **Os planetas orbitam o Sol.** A Terra fica parada no centro do jogo (a órbita dela levaria um ano para se notar) e a Lua gira em volta dela na distância real (60 raios terrestres).
@@ -543,7 +550,7 @@ Até 20 bots (menos no celular), com habilidade e ousadia diferentes:
 - Rios, lagos e costas sem "quadrados de água": todos os campos do relevo são contínuos (antes o rio e o lago ligavam de repente e a interpolação da malha desenhava linhas retas), e a margem ganha um contorno irregular no shader.
 - Planetas e o Sol sem tremida: longe da origem (Marte fica a ~20 milhões de u) a posição em float32 errava 1–2 u por quadro; agora o shader calcula tudo relativo à câmera (o deslocamento vem do JS em precisão dupla).
 - Planetas rochosos (Lua, Mercúrio, Marte, Ceres, Plutão, Éris): crateras em várias escalas com sombra, manchas de albedo; Marte tem vales, regiões escuras e calotas. Gigantes gasosos: faixas com turbulência, redemoinhos e tempestades. Luz suave (sem faixas de desenho animado) e mais oitavas de detalhe conforme você chega perto.
-- Escala: os diâmetros de planetas, luas e planetas-anões já estão em proporção real entre si (Terra R 14400 u = 6371 km). A nave não está na mesma escala (na vida real a Terra seria ~400 mil vezes maior que ela: sair da atmosfera levaria horas e a precisão numérica quebraria no celular).
+- Escala: Sol, planetas, luas e planetas-anões estão no tamanho **real** também em relação à nave (ver "Escala do espaço").
 - Primeira pessoa opcional (`V` / 👁).
 - Clima (chuva, relâmpagos), atmosferas, estrelas e nebulosas.
 
@@ -708,7 +715,7 @@ Coisas baratas que quase ninguém nota de propósito, mas que fazem falta:
   - **aberração**: o céu se espreme para a frente;
   - **Doppler**: azul e violeta à frente, vermelho atrás;
   - **brilho relativístico**: a frente acende e a traseira apaga.
-- Escala: *c* ≈ 677 600 u/s (a mesma escala do mapa, 14400 u = 6371 km).
+- Escala: *c* ≈ 450 milhões de u/s (a mesma escala do mapa, 1 m = 1,5 u).
 - A dilatação perto de mundos pesados continua sendo um efeito de jogo, exagerado de propósito.
 
 ## Piloto automático mais esperto, anéis fechados visíveis (revisão)
@@ -818,7 +825,7 @@ Perto de um planeta, lua ou estrela, **3** abre a roda de armas (no celular, o b
 - **Semente**: cria um mundo (oceano, deserto, gelo, lava ou gás; no máximo 6 vivos). Com destroços por perto, junta os pedaços deles; sem, usa a poeira do espaço à frente da nave. O mundo novo entra no radar, no portal, na gravidade e no save (`mundos`). Ele nunca nasce dentro, colado ou na rota de outro corpo (luas, estação, sede, buracos negros) e acompanha o planeta vizinho na órbita, para nenhum atravessar o outro.
 - Os canhões ficam **escondidos nas asas**: as escotilhas abrem só para o tiro.
 - **Supernova**: estrela explodida com o laser solta uma onda de choque que varre o sistema a 70% da velocidade da luz (Terra em ~3 min, Netuno em ~8). Mundos rochosos e luas são destruídos, os cinturões somem e os gigantes sobrevivem queimados e sem anéis: é o que a conta da energia dá na vida real. (O Sol de verdade não tem massa para virar supernova.) Quando uma onda está a ~7 s da nave, a **proteção** (a bolha âmbar) fecha sozinha em volta dela, voando ou pousada em qualquer mundo, segura o tranco e abre uns 10 s depois; bipes aceleram até o impacto. Tempestade solar também a aciona. Com a esfera não há onda: os mundos ficam, no escuro.
-- **Consequências**: sem a estrela, a luz acaba à velocidade da luz (na escala do jogo a Terra ainda vê o Sol por ~2 min), os planetas dela saem em linha reta e a Terra congela em ~5 min. Sem o planeta, as luas se soltam. Explodir a Terra leva junto a estação e os satélites.
+- **Consequências**: sem a estrela, a luz acaba à velocidade da luz (na escala do jogo a Terra ainda vê o Sol por ~8 min), os planetas dela saem em linha reta e a Terra congela em ~5 min. Sem o planeta, as luas se soltam. Explodir a Terra leva junto a estação e os satélites.
 - Fica tudo na partida salva (`armas`); *Novo jogo* traz tudo de volta. Sem a Terra, o recomeço é perto de outro mundo; sem mundo nenhum, ao lado da ABSOCORP.
 - Buracos negros, pulsar, quasar, nebulosas e cinturões não são alvos.
 
