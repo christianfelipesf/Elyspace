@@ -994,5 +994,9 @@ luz em degraus (`scene.js` troca a conta do Lambert), chão em tons chapados, ma
 ## Anéis que não somem de perto, primeira missão curta e barra de progresso
 - **Anel de perto**: cruzar o *plano* do anel ao lado dele, numa curva, já contava como erro e apagava a fila inteira, com o anel ainda na frente da nave. Agora ele só é perdido quando fica para trás (`r.fora`, em `game.js`), e um erro tira só aquele anel: a fila continua (`Aneis.pular`). Só nasce uma fila nova se o anel seguinte também não estiver à frente.
 - **Rumo da fila**: em mundos de tamanho real a base fica a milésimos de radiano, e um limite antigo impedia a fila de virar para ela.
-- **Primeira missão**: 12 anéis e uma plataforma a uns 2,5 mil u, no lugar de 20 anéis e um aeroporto a 8,3 mil u. Partidas antigas com a base distante recebem a de perto.
+- **Primeira missão**: 20 anéis e uma plataforma a uns 4,1 mil u (a distância de 20 anéis), no lugar de um aeroporto a 8,3 mil u. Ao continuar uma partida, a base é marcada de novo na distância dos anéis que faltam.
 - **Barra de progresso** (`avanco()`, em `missoes.js`): anéis, depois a distância até a base; em viagem, o caminho até o mundo. Anda em degraus de 5%, então o HTML não muda a cada quadro.
+
+## Dobra que não prende perto do mundo
+- **Caminho**: com o destino do outro lado do mundo, os anéis de viagem apontavam para dentro dele, e a nave caía de volta. Agora sobem de lado até o globo sair da frente (`montar`, em `missoes.js`).
+- **Velocidade**: saindo de lado, o limite usa também o caminho já feito (`saiD`), não só a altura. Abaixo de 1% da luz o mostrador fala em km/s, no lugar de "0,00c".

@@ -418,7 +418,7 @@ float ris=sin(az*2.6+el*5.2+.6),fx=smoothstep(.93,1.,ris)*.05+smoothstep(.975,1.
     c.beginPath(); c.arc(rcx, rcy, un * .16, 0, 7); c.fill();
     // velocidade (esquerda) e altitude (direita)
     const bx = un * 13, by = un * 2.1;
-    for (const [lado, rot, val] of [[-1, st.hiper ? (st.speed < Config.cLuz ? 'c' : '× luz') : 'km/h', typeof st.vel === 'number' ? Math.round(velD) : st.vel], [1, 'ALT m', Math.round(altD)]]) {
+    for (const [lado, rot, val] of [[-1, st.hiper ? (st.speed < Config.cLuz * .01 ? 'km/s' : st.speed < Config.cLuz ? 'c' : '× luz') : 'km/h', typeof st.vel === 'number' ? Math.round(velD) : st.vel], [1, 'ALT m', Math.round(altD)]]) {
       const x0 = cx + lado * bx; c.beginPath(); c.rect(x0 - un * 4.6, cy - by, un * 9.2, by * 2); c.stroke();
       c.font = fnt(un * 2.5, 700, true); c.textAlign = 'center'; c.fillText(String(val), x0, cy + un * .1, un * 8.6);
       c.font = fnt(un * 1.3, 600); c.globalAlpha = .75; c.fillText(rot, x0, cy - by - un * 1.1); c.globalAlpha = 1;
@@ -516,7 +516,7 @@ float ris=sin(az*2.6+el*5.2+.6),fx=smoothstep(.93,1.,ris)*.05+smoothstep(.975,1.
     c.strokeStyle = cor; c.beginPath(); c.arc(gx2, gy2, R, a0, a0 + (a1 - a0) * f); c.stroke();
     c.lineWidth = 2; c.strokeStyle = 'rgba(200,230,255,.6)'; c.beginPath(); for (let i = 0; i <= 10; i++) { const a = a0 + (a1 - a0) * i / 10, r2 = R - (i % 5 ? 20 : 26); c.moveTo(gx2 + Math.cos(a) * (R - 14), gy2 + Math.sin(a) * (R - 14)); c.lineTo(gx2 + Math.cos(a) * r2, gy2 + Math.sin(a) * r2); } c.stroke();
     const an = a0 + (a1 - a0) * f; c.strokeStyle = '#eaf9ff'; c.lineWidth = 3; c.beginPath(); c.moveTo(gx2, gy2); c.lineTo(gx2 + Math.cos(an) * (R - 16), gy2 + Math.sin(an) * (R - 16)); c.stroke(); c.fillStyle = '#eaf9ff'; c.beginPath(); c.arc(gx2, gy2, 5, 0, 7); c.fill();
-    c.textAlign = 'center'; c.font = fnt(34, 700, true); c.fillText(String(st.vel), gx2, gy2 + 46, 120); c.font = fnt(14, 600); c.fillStyle = '#7fb4d6'; c.fillText(st.hiper ? (st.speed < Config.cLuz ? 'c · bolha' : '× luz · dobra') : 'km/h', gx2, gy2 + 64);
+    c.textAlign = 'center'; c.font = fnt(34, 700, true); c.fillText(String(st.vel), gx2, gy2 + 46, 120); c.font = fnt(14, 600); c.fillStyle = '#7fb4d6'; c.fillText(st.hiper ? (st.speed < Config.cLuz * .01 ? 'km/s · bolha' : st.speed < Config.cLuz ? 'c · bolha' : '× luz · dobra') : 'km/h', gx2, gy2 + 64);
     c.textAlign = 'left'; const x0 = 206;
     c.font = fnt(13, 600); c.fillStyle = '#7fb4d6'; c.fillText('ALTITUDE', x0, 78); c.font = fnt(28, 700, true); c.fillStyle = '#eaf9ff'; c.fillText(Math.round(st.alt) + ' m', x0, 108, w - x0 - 12);
     const vs = Math.round(st.vs); c.font = fnt(13, 600); c.fillStyle = '#7fb4d6'; c.fillText('RAZÃO', x0, 138); c.font = fnt(20, 700, true); c.fillStyle = vs < -25 && st.perto ? VERM : '#eaf9ff'; c.fillText((vs > 1 ? '▲ ' : vs < -1 ? '▼ ' : '– ') + Math.abs(vs) + ' m/s', x0, 162, w - x0 - 12);
