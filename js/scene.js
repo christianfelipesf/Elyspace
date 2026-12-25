@@ -65,6 +65,6 @@ const Cena = (() => {
   const amb = new THREE.AmbientLight(0x8a9ab5, .36); // lado escuro: azulado e legível
   scene.add(solReal, solReal.target, amb);
   // celular usa manche; teclado, mouse e controle usam botão: o mesmo aviso, com a palavra certa
-  const cmd = t => coarse && !(typeof Controle !== 'undefined' && Controle.ativo) ? t.replace('segure o foguete até', 'deixe o manche em cima até').replace('segure o foguete', 'suba o manche').replace('Segure o foguete', 'Suba o manche').replace('solte o foguete', 'baixe o manche') : t;
+  const cmd = t => coarse && !(typeof Controle !== 'undefined' && Controle.meio !== 'toque') ? t.replace('segure o foguete até', 'deixe o manche em cima até').replace('segure o foguete', 'suba o manche').replace('Segure o foguete', 'Suba o manche').replace('solte o foguete', 'baixe o manche') : t;
   return { cmd, resFixa, get prFixa() { return this.resFixa ? this.resFixa * (window.devicePixelRatio || 1) : 0; }, avisoBoot, gpu, ren, scene, cam, solReal, amb, coarse, prMax, ajustar, ultra, aniso, lite, cru, modo: avisoBoot && modo !== 'auto' ? nivel : modo, nivel, capaz, NIVEIS };
 })();

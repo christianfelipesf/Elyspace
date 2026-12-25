@@ -136,10 +136,10 @@ gl_FragColor=vec4(c*uA,1.);}` })); tubo.frustumCulled = false; tubo.visible = fa
   const ui = document.createElement('div'); ui.id = 'cenaUI';
   ui.innerHTML = '<div class="lbT"></div><div class="lbB"><span></span><small></small></div>';
   document.body.appendChild(ui);
-  const titulo = ui.querySelector('.lbB span'); ui.querySelector('.lbB small').textContent = coarse ? 'toque para pular' : 'Espaço pula';
+  const titulo = ui.querySelector('.lbB span'), pula = ui.querySelector('.lbB small');
   return {
     A, B, tunel, foto, COMP, RT,
     atualizar(dt, t) { A.atualizar(dt, t); B.atualizar(dt, t); boca.atualizar(dt, t); },
-    cinema(on, txt) { document.body.classList.toggle('cena', !!on); if (txt !== undefined) titulo.textContent = txt; },
+    cinema(on, txt) { if (on) { const s = Controle.diz('Espaço pula', 'toque para pular', 'A pula'); if (pula.textContent !== s) pula.textContent = s; } document.body.classList.toggle('cena', !!on); if (txt !== undefined) titulo.textContent = txt; },
   };
 })();

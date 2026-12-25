@@ -60,6 +60,7 @@ const Telas = (() => {
   const FICA = ['elytraCfg', 'elytraRadio', 'elyLang', 'elyGrafico', 'elyAutoNivel', 'elyRes', 'elyResInutil', 'elyCam', 'elyRaios', 'elyDebug', 'elyDebugHit', 'elyBoot'];
   confirmar($('cApagar'), 'Apaga tudo, sem volta. Tocar de novo', () => { ac.travar(); try { for (const k of Object.keys(localStorage)) if (k.startsWith('ely') && !FICA.includes(k)) localStorage.removeItem(k); } catch (_) {} location.reload(); });
 
+  addEventListener('keydown', e => { if (!fim.hidden && $('fOpcoes').hidden && !e.repeat && (e.code === 'Space' || e.code === 'Enter')) { e.preventDefault(); fim.click(); } }); // o texto do final também adianta pelo teclado
   // ---------- O FINAL: o mapa está completo (a história está em HISTORIA.md)
   const fim = $('final'); let fT = 0;
   function final(num, lugares, fn, campanha) {

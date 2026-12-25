@@ -1135,3 +1135,11 @@ O campo da Terra (`terra` em `js/mundos.js`) devolve `por`, o porte do lugar, e 
 - **Parar no ar**: manche embaixo, X segurado ou LT segurado (`pairar`). X também freia no chão.
 - **Desistir do portal**: o botão de pousar de cada aparelho (⤓, Ctrl/G, B), além do X.
 - **Janela sem foco**: as teclas são soltas; o foguete ficava preso ligado.
+
+## Compatibilidade entre aparelhos (v293)
+
+- **Toque**: com um menu, a roda ou o estúdio na frente o dedo é do menu (`menuNaFrente`); antes ele pilotava por trás e travava a rolagem. `perdidos()` solta dedos cujo fim não chegou; `lostpointercapture` faz o mesmo no manche.
+- **Gesto de voltar** (Android, iOS): pausa ou fecha o menu aberto (`guardarVolta`/`popstate`). No menu principal, sai.
+- **Gamepad**: sem o mapeamento "standard", `ler()` converte a ordem crua do Linux (gatilhos e direcional como eixos). Vários ligados: vale o último usado. Desligou em uso: pausa. Analógico gasto não desliga o piloto automático. Também pula a abertura, adianta o final e responde ao aviso de gráfico pesado.
+- **PC**: botão clicado não guarda o foco (Enter/Espaço o apertavam de novo); botão direito solto fora da janela desliga o foguete; `Utils.dente` iguala roda do mouse e touchpad; setas e Enter usam a roda de ações; em notebook com tela de toque, o dedo não prende o mouse.
+- **Teclado ligado a tablet** (`Controle.tec`): vale como PC até tocar na tela.

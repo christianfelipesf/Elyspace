@@ -26,7 +26,9 @@ const Utils = (() => {
   const suave = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
   // camada de tela que só existe enquanto aparece: com opacidade 0 ela sai da página (senão o celular a mistura à toa em todo quadro)
   const soVisivel = el => { const f = () => { const d = +el.style.opacity > 0 ? '' : 'none'; if (el.style.display !== d) el.style.display = d; }; new MutationObserver(f).observe(el, { attributes: true, attributeFilter: ['style'] }); f(); };
-  return { hash, vn, clamp, lerp, suave, soVisivel };
+  // roda do mouse em "dentes": um giro vale 1; o touchpad manda dezenas de eventos pequenos, que valem frações
+  const dente = e => { const m = e.deltaMode; return clamp(e.deltaY / (m === 1 ? 3 : m === 2 ? 1 : 100), -1, 1); };
+  return { hash, vn, dente, clamp, lerp, suave, soVisivel };
 })();
 
 const Paleta = {
