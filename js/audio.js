@@ -15,7 +15,13 @@
 const AudioFX = (() => {
   const clamp = (v, a, b) => v < a ? a : v > b ? b : v, rnd = (a, b) => a + Math.random() * (b - a), lerp = (a, b, t) => a + (b - a) * t;
   const sgn = v => v < 0 ? -1 : 1, suave = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
-  const PEN = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24];
+  const ACO = [[50, 62, 65, 69], [46, 62, 65, 70], [53, 60, 65, 69], [48, 60, 64, 67]], an = { t: -99, i: 0, n: 0, m: -1 }; // ré menor, si bemol, fá, dó: um acorde a cada 4 notas
+  const MEL = [
+    [74, 77, 81, 77, 74, 77, 82, 81, 77, 81, 84, 81, 79, 76, 79, 84, 81, 86, 84, 81, 82, 81, 77, 74, 72, 77, 81, 84, 84, 82, 79, 76],
+    [69, 74, 76, 77, 77, 76, 74, 70, 72, 77, 79, 81, 79, 76, 72, 76, 77, 81, 86, 81, 82, 86, 82, 77, 81, 84, 81, 77, 76, 79, 76, 72],
+    [81, 77, 74, 77, 82, 77, 74, 77, 81, 77, 72, 77, 79, 76, 72, 76, 86, 81, 77, 81, 86, 82, 77, 82, 84, 81, 77, 81, 84, 79, 76, 79],
+    [74, 74, 81, 79, 77, 74, 77, 82, 81, 77, 79, 81, 76, 79, 84, 83, 81, 86, 88, 89, 86, 82, 81, 77, 84, 81, 79, 77, 79, 76, 72, 73],
+  ].map(l => l.map(m => m === 83 ? 82 : m === 73 ? 76 : m)); // melodias dos anéis
   let ctx = null, pausado = false, mudo = false, geral = 1, pronto = false, fp = false, acc = 0, tAnt = 0;
   const nivelG = () => mudo ? 0 : .85 * geral * geral;
   let mg, comp, revIn, busExt, extLP, extG, busCab, cabG, busFx, busRadio, radioG;
@@ -482,9 +488,17 @@ const AudioFX = (() => {
     // compatibilidade com chamadas antigas (o jogo agora usa atualizar)
     motor() {}, vento() {},
     // eventos de jogo
-    anel(combo = 1) { if (!pronta()) return; const f = 523 * Math.pow(2, PEN[Math.min(Math.max(combo, 1) - 1, PEN.length - 1)] / 12), t = ctx.currentTime;
-      [[1, .22, .9], [2.76, .09, .45], [5.4, .05, .25], [8.93, .03, .16]].forEach(([r, v, dur]) => pip(busFx, t, f * r, f * r * 1.002, dur, v, 'sine', .003));
-      pip(busFx, t + .015, f * 2, f * 2, .22, .07, 'triangle', .004); if (combo >= 5) { pip(busFx, t + .05, f * 3, f * 3.01, .35, .05, 'sine', .004); pip(busFx, t + .09, f * 4, f * 4, .3, .03, 'sine', .004); } },
+    // ANÉIS EM MÚSICA: cada anel toca o próximo pedaço de uma melodia (mesmo tom da trilha). Anéis espaçados tocam uma frase curta; rápidos, uma nota cada um: quem voa embalado toca a música inteira.
+    // Sem errar, a banda entra: grave (4), acorde (8), segunda voz (16) e brilho (28). 6 s sem anel: recomeça com outra melodia
+    anel(n = 1) { if (!pronta()) return; const t = ctx.currentTime, HZ = m => 440 * Math.pow(2, (m - 69) / 12); if (!n) { pip(busFx, t, 1175, 1177, .5, .12, 'sine', .003); return; }
+      const d = t - an.t; an.t = t; if (d > 6) { an.i = an.n = 0; an.m = (an.m + 1) % MEL.length; } an.n++;
+      const N = MEL[an.m], passos = d > 6 || an.n < 2 ? 2 : d > 1.5 ? 4 : d > .75 ? 2 : 1, vao = Math.min(.14, d / (passos + 1)), forte = Math.min(1, .75 + an.n * .02);
+      for (let k = 0; k < passos; k++) { const i = an.i++ % N.length, m = N[i], x = t + k * vao, f = HZ(m), v = (k ? .15 : .2) * forte;
+        pip(busFx, x, f, f, .75, v, 'sine', .003); pip(busFx, x, f * 2, f * 2, .3, v * .3, 'triangle', .003); pip(busFx, x, f * 2.76, f * 2.76, .22, v * .16, 'sine', .002); pip(busFx, x + .19, f, f, .5, v * .22, 'sine', .01); // nota de sino, com um eco curto
+        if (an.n >= 16) pip(busFx, x, HZ(m - 12), HZ(m - 12), .5, .08, 'triangle', .004);
+        if (an.n >= 28) pip(busFx, x + .07, f * 4, f * 4, .18, .025, 'sine', .002);
+        if (!(i & 3)) { const A = ACO[(i >> 2) % ACO.length]; if (an.n >= 4) { pip(busFx, x, HZ(A[0]), HZ(A[0]), .9, .2, 'triangle', .006); pip(busFx, x, HZ(A[0] - 12), HZ(A[0] - 12), .8, .22, 'sine', .006); }
+          if (an.n >= 8) for (const a of A.slice(1)) pip(busFx, x, HZ(a), HZ(a), 1.1, .045, 'triangle', .02); } } },
     boost() { if (!pronta()) return; const t = ctx.currentTime; [392, 523, 659, 784].forEach((f, i) => pip(busFx, t + i * .07, f, f, .16, .09, 'triangle', .005)); pip(busFx, t + .3, 784, 1568, .3, .06, 'triangle', .01); sopro(busFx, t, B.rosa, .5, 600, 3000, 1, .05, 'bandpass', .05); },
     nivel() { if (!pronta()) return; const t = ctx.currentTime; [523, 659, 784, 1046].forEach((f, i) => { pip(busFx, t + i * .09, f, f, .5, .12, 'sine', .004); pip(busFx, t + i * .09, f * 2.76, f * 2.76, .25, .035, 'sine', .004); }); },
     warpIn() { if (!pronta()) return; const t = ctx.currentTime; sopro(busExt, t, B.rosa, 1, 300, 5200, 1.2, .35, 'bandpass', .5); pip(busExt, t, 60, 220, .9, .22, 'sawtooth', .3); pip(busExt, t + .75, 70, 28, 1.2, .5, 'sine', .01); sopro(busExt, t + .75, B.marrom, 1, 600, 80, .5, .5, 'lowpass', .01); pip(busCab, t + .75, 60, 26, 1.3, .3, 'sine', .01); },

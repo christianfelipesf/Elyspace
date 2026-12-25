@@ -903,6 +903,17 @@ Os anéis sobem até o espaço e seguem até a Lua. Suba o manche.|The rings cli
 arraste para guiar · manche para cima: foguete · ⤓ pousa|drag to steer · lever up: rocket · ⤓ land|arrastra para guiar · palanca arriba: cohete · ⤓ aterriza
 parada · arraste para ver em volta · manche para cima decola|stopped · drag to look around · lever up takes off|parada · arrastra para mirar alrededor · palanca arriba despega
 manche para cima cancela|lever up cancels|palanca arriba cancela
+Testes|Tests|Pruebas
+Voo livre com tudo liberado|Free flight with everything unlocked|Vuelo libre con todo desbloqueado
+Sem missões, sem relógio e com as armas. Nada é gravado: sua partida fica como está.|No missions, no clock, weapons on. Nothing is saved: your game stays as it is.|Sin misiones, sin reloj y con las armas. No se guarda nada: tu partida queda como está.
+Testar desempenho|Test performance|Probar rendimiento
+Voa sozinho por um lugar pesado durante um minuto e meio e baixa um arquivo.|Flies itself through a heavy area for a minute and a half and downloads a file.|Vuela solo por una zona pesada durante un minuto y medio y descarga un archivo.
+voo livre de teste · nada é gravado|test free flight · nothing is saved|vuelo libre de prueba · no se guarda nada
+Modo simulador|Simulator mode|Modo simulador
+Shift e X sobem e descem a potência (ou a roda do mouse), W S movem o nariz, A D inclinam, Q E leme. O mouse só olha. Devagar demais, a nave cai.|Shift and X raise and lower thrust (or the mouse wheel), W S move the nose, A D roll, Q E rudder. The mouse only looks around. Too slow and the ship falls.|Shift y X suben y bajan la potencia (o la rueda del ratón), W S mueven el morro, A D inclinan, Q E timón. El ratón solo mira. Demasiado lento y la nave cae.
+ESTOL|STALL|PÉRDIDA
+TURBO|TURBO|TURBO
+estol · baixe o nariz e dê potência|stall · nose down and add thrust|pérdida · baja el morro y da potencia
 ▲ ATENÇÃO|▲ WARNING|▲ ATENCIÓN
 ● SISTEMAS NORMAIS|● SYSTEMS NORMAL|● SISTEMAS NORMALES
 × luz|× light|× luz

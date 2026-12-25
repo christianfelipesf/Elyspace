@@ -6,7 +6,7 @@
    Nada aqui roda por quadro: só no toque. Com um menu aberto o painel do jogo some (body.pausado).
    ============================================================ */
 const Telas = (() => {
-  const $ = id => document.getElementById(id), el = $('pausa'), N = 3, TIT = { guia: 'Siga os anéis', pausa: 'Pausado', config: 'Configurações', salvos: 'Partidas salvas', conquistas: 'Conquistas', novidades: 'Novidades', creditos: 'Créditos' };
+  const $ = id => document.getElementById(id), el = $('pausa'), N = 3, TIT = { guia: 'Siga os anéis', pausa: 'Pausado', config: 'Configurações', salvos: 'Partidas salvas', conquistas: 'Conquistas', novidades: 'Novidades', creditos: 'Créditos', testes: 'Testes' };
   let ac = {}, tela = '', raiz = '', foco = null;
   const ler = i => { try { const p = JSON.parse(localStorage.getItem('elySlot' + i)); return p && p.v === 1 && Array.isArray(p.r) && p.r.concat(p.q).every(Number.isFinite) ? p : null; } catch (_) { return null; } };
   const novo = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt !== undefined) e.textContent = txt; return e; };
@@ -53,7 +53,7 @@ const Telas = (() => {
     const ver = () => { const agora = performance.now(); Pbr.passo(Math.min(.1, (agora - u) / 1000)); u = agora; const p = Pbr.pct(), er = !!Pbr.erro(); if (p !== v) { v = p; $('gB').value = p; $('gP').textContent = p + '%'; } if (er === $('gO').hidden) { $('gO').hidden = !er; $('gT').textContent = er ? 'As texturas não baixaram' : titulo(); if (er) focar(c); } if (!Pbr.falta()) { Pbr.pronta(); fim(); } };
     $('gDeNovo').onclick = () => { Pbr.tentar(); ver(); }; $('gSem').onclick = () => { Pbr.desistir(); fim(); }; gT = setInterval(ver, 60); ver(); }
   $('tVolta').onclick = () => { if (!voltar()) ac.fechar(); };
-  for (const [b, t] of [['pSalvos', 'salvos'], ['pConfig', 'config'], ['pConq', 'conquistas']]) $(b).onclick = () => mostrar(t);
+  for (const [b, t] of [['pSalvos', 'salvos'], ['pConfig', 'config'], ['pConq', 'conquistas'], ['pTestes', 'testes']]) $(b).onclick = () => mostrar(t);
   // setas sobem e descem pela lista; nos controles deslizantes, esquerda e direita mudam o valor
   addEventListener('keydown', e => { if (!tela || !/^Arrow(Up|Down)$/.test(e.code)) return; e.preventDefault(); const l = focaveis(el), i = l.indexOf(document.activeElement), d = e.code === 'ArrowDown' ? 1 : -1; if (l.length) l[(i + d + l.length) % l.length].focus(); });
   // apaga o que foi jogado e deixa as preferências do aparelho (gráficos, som, idioma)

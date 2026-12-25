@@ -42,17 +42,17 @@ const Nuvens = (() => {
     const t = new THREE.Data3DTexture(d, T, T, T); t.format = THREE.RGFormat; t.type = THREE.UnsignedByteType; t.minFilter = t.magFilter = THREE.LinearFilter; t.wrapS = t.wrapT = t.wrapR = THREE.RepeatWrapping; t.unpackAlignment = 1; t.needsUpdate = true; return t;
   })();
   // u: usado também por traco.js (sombra das nuvens no chão)
-  const u = { tN: { value: tex }, uCob: { value: .5 }, uNub: { value: new THREE.Vector4() }, uVen: { value: new THREE.Vector3() }, uCen: { value: new THREE.Vector3() }, uGi: { value: new THREE.Matrix3() }, uSolC: { value: new THREE.Vector3() }, uCs: { value: new THREE.Vector4(1, 1, 2, 1) }, uPl: { value: new THREE.Vector3() }, uHc: { value: new THREE.Vector4(0, 0, 0, 1) }, uRaR: { value: new THREE.Vector3() }, uTom: { value: new THREE.Vector3(1, 1, 1) }, ...Raios.u };
+  const u = { tN: { value: tex }, uCob: { value: .5 }, uNub: { value: new THREE.Vector4() }, uVen: { value: new THREE.Vector3() }, uCen: { value: new THREE.Vector3() }, uGi: { value: new THREE.Matrix3() }, uSolC: { value: new THREE.Vector3() }, uCs: { value: new THREE.Vector4(1, 1, 2, 1) }, uPl: { value: new THREE.Vector3() }, uHc: { value: new THREE.Vector4(0, 0, 0, 1) }, uRaR: { value: new THREE.Vector3() }, uTom: { value: new THREE.Vector3(1, 1, 1) }, uSu: { value: 0 }, ...Raios.u };
   // Tudo é medido DA CÂMERA: na escala real o centro do mundo está a milhões de unidades e o float32 da placa não daria conta.
   // uPl: câmera presa ao mundo, em resto de 6400 (todas as escalas do ruído cabem nele) · uHc: câmera acima do chão, da base e do topo da camada; distância ao centro
   // densidade no ponto p (da câmera, no referencial dela) · fino: 0..1, quanto do detalhe pequeno entra (longe entra só a média dele: a forma não muda ao chegar perto)
-  const DENS = `precision highp sampler3D;uniform sampler3D tN;uniform float uCob;uniform vec4 uNub;uniform vec3 uVen,uPl;uniform vec4 uCs,uHc;uniform mat3 uGi;float gCob;
+  const DENS = `precision highp sampler3D;uniform sampler3D tN;uniform float uCob,uSu;uniform vec4 uNub;uniform vec3 uVen,uPl;uniform vec4 uCs,uHc;uniform mat3 uGi;float gCob;
 float altN(vec3 p){float s=2.*uHc.w*dot(p,-normalize(uCen))+dot(p,p);return uHc.y+s/(uHc.w+sqrt(max(uHc.w*uHc.w+s,0.)));}
 float dens(vec3 p,float fino){gCob=0.;float h=altN(p)/(uCs.z-uCs.y);if(h<0.||h>1.)return 0.;vec3 s=uPl+uGi*p+uVen;
  // CÚMULO: base reta; a "massa" do lugar (manchas de ~1600 u) diz a que altura o topo chega: no meio uma torre, na borda quase nada. As bolhas (couve-flor) empurram e cavam a superfície
  // uNub: umidade do lugar (meteo.js) e para que lado ela cresce: a nuvem engrossa onde o tempo é ruim, não em volta da nave
  float um=smoothstep(.5,.72,uNub.w+dot(uNub.xyz,p)),m=texture(tN,s/6400.).r*.72+texture(tN,s/1600.+.3).r*.28,M=smoothstep(.5,.72,m+uCob*.3-.105+um*.13);gCob=M*(.45+.55*max(um,uCob-.4));if(M<=.01)return 0.;
- vec2 b=texture(tN,s/1280.).rg,c2=texture(tN,s/426.67+.17).rg;float d=M*(.8+.45*b.r)-pow(h,.85)*(.95-.25*um)-.1-(1.-b.g)*um*.12*(1.-smoothstep(0.,.3,h))+(b.g-.42)*.42+(c2.g-.42)*.2;d=min(d,(h-um*.16*b.g)*9.);if(d<=0.)return 0.;
+ vec2 b=texture(tN,s/1280.).rg,c2=texture(tN,s/426.67+.17).rg;if(uSu>.0){float l=length(p);c2=mix(c2,vec2(.45,.42),uSu*smoothstep(900.,2600.,l));b=mix(b,vec2(.5,.45),uSu*.75*smoothstep(3000.,9000.,l));} /* outros mundos (Vênus): visto de cima, o detalhe miúdo virava um granulado sujo */ float d=M*(.8+.45*b.r)-pow(h,.85)*(.95-.25*um)-.1-(1.-b.g)*um*.12*(1.-smoothstep(0.,.3,h))+(b.g-.42)*.42+(c2.g-.42)*.2;d=min(d,(h-um*.16*b.g)*9.);if(d<=0.)return 0.;
  float e=.5;if(fino>.01){vec2 f=texture(tN,s/128.).rg;e=mix(.5,1.-(f.g*.7+f.r*.3),fino);}
  d-=e*.17*(1.-smoothstep(0.,.3,d));
  return clamp(d*5.5,0.,1.)*uCs.w;}
@@ -82,7 +82,7 @@ vec4 cor=vec4(0.);float dm=0.,w=0.,ini=0.,fim=0.;
   if(x>.002){vaz=0.;float cb=gCob,s=0.,q=9.;int nl=tr>.35?5:3;for(int m=0;m<nl;m++){s+=dens(L+uSolC*q,0.)*q*.75;q*=nl==5?1.75:2.6;} // raio até o Sol
    float h=clamp(altN(L)/(uCs.z-uCs.y),0.,1.),bs=exp(-s*.02)*.85+exp(-s*.0035)*.5,po=1.-exp(-x*4.-.35); // luz direta + a que se espalha lá dentro
    float cg=max(uTemp,smoothstep(.62,.8,uNub.w+dot(uNub.xyz,L)))*smoothstep(.5,.95,cb)*smoothstep(.4,.56,texture(tN,(uPl+uGi*L+uVen)/6400.+.37).r+uTemp*.06); // carga: só nas células grandes e cheias; em volta, a nuvem segue clara
-   bs=mix(bs,bs*bs*bs*.52+.13,uEsp); // vista de cima, do espaço: a luz cheia do Sol estourava tudo num branco só; aqui o topo clareia e os vales escurecem
+   bs=mix(bs,uSu>0.?bs*.42+.34:bs*bs*bs*.52+.13,uEsp); // vista de cima, do espaço: a luz cheia do Sol estourava tudo num branco só; aqui o topo clareia e os vales escurecem
    vec3 li=(solC*bs*fase*po*1.15+amb*(.62+.46*h)*mix(1.,.5+.3*h*h,uEsp))*uTom*mix(1.,.27+.6*h*h,cg*smoothstep(0.,.4,x+.2)); // carregada: base cor de chumbo, topo ainda claro
    if(uRa.w>.01){vec3 dr=dl*t-uRaR;float r2=dot(dr,dr);li+=vec3(.7,.8,1.)*uRa.w*(2.6*exp(-r2/9000.)+.75*exp(-r2/90000.))*(.45+.55*po);} // o raio acende a nuvem por dentro
    float a=1.-exp(-x*dt*mix(.045,.07,cg));if(w<=0.)ini=max(t-dt*.5,0.);fim=t+dt*.5;cor.rgb+=tr*a*li;dm+=t*tr*a;w+=tr*a;tr*=1.-a;t+=dt;}
@@ -124,7 +124,7 @@ if(uRel.w>1e-4){float k=dot(vec3((vUv*2.-1.)*uP.xy,-1.)*cs,uRel.xyz);k=(k-uRel.w
     U.uAnt.value.copy(mN).invert().premultiply(mA); mA.copy(mN); if (!ok) U.uPA.value.copy(U.uP.value);
     u.uCen.value.copy(terra.position).applyMatrix4(c.matrixWorldInverse); u.uGi.value.setFromMatrix4(mN).transpose(); u.uSolC.value.copy(Astros.atual.pos).sub(c.position).normalize().transformDirection(c.matrixWorldInverse);
     { const l = rel.copy(c.position).sub(terra.position).applyQuaternion(qi.copy(terra.quaternion).invert()), P = 6400; u.uRaR.value.set(u.uRa.value.x - l.x, u.uRa.value.y - l.y, u.uRa.value.z - l.z); u.uPl.value.set(l.x % P, l.y % P, l.z % P); u.uHc.value.set(dm - R, dm - R - mundo.k.b, dm - R - mundo.k.t, dm); }
-    u.uCs.value.set(R, R + mundo.k.b, R + mundo.k.t, some); u.uTom.value.set(...mundo.k.tom); 
+    u.uCs.value.set(R, R + mundo.k.b, R + mundo.k.t, some); u.uTom.value.set(...mundo.k.tom); u.uSu.value = mT ? 0 : 1;
     cob += (mundo.k.cob + 0 + .3 * Furacao.estado.k - (mundo.k.cob + .2) * Furacao.estado.olho - cob) * Math.min(1, dt * .5); u.uCob.value = cob; { const f = Espaco.forcado, A = Meteo.aqui; if (!mT) u.uNub.value.set(0, 0, 0, 0); else if (f !== null) u.uNub.value.set(0, 0, 0, f * .8); else { rel.copy(A.grad).transformDirection(c.matrixWorldInverse).multiplyScalar(A.grad.length()); const n = u.uNub.value; nubG.lerp(rel, Math.min(1, dt)); n.set(nubG.x, nubG.y, nubG.z, n.w + (A.v - n.w) * Math.min(1, dt)); } } u.uVen.value.addScaledVector(Vento.u.uVD.value, -dt * 7 * Vento.u.uVF.value); for (const x of ['x', 'y', 'z']) u.uVen.value[x] %= 6400;
     U.uEsp.value = Utils.suave(500, 1500, c.position.distanceTo(terra.position) - R); U.uAlt.value = Utils.clamp(1.3 - (c.position.distanceTo(terra.position) - R) / 2500, 0, 1); U.uQ.value = (U.uQ.value + 1) % 1024; if (u.uRa.value.w > .03) piscou = 14; U.uMis.value = !ok ? 1 : piscou-- > 0 ? .5 : .1; /* durante o raio a nuvem responde na hora, sem rastro */ U.tH.value = rt[vez].textures[0]; U.tHd.value = rt[vez].textures[1];
     const a = ren.info.autoReset, t0 = ren.getRenderTarget(); ren.info.autoReset = false; ren.setRenderTarget(rt[1 - vez]); ren.render(cq, camQ); ren.setRenderTarget(t0); ren.info.autoReset = a; vez = 1 - vez; ok = true; U.uPA.value.copy(U.uP.value);
