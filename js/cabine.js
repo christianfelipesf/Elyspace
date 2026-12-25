@@ -611,7 +611,7 @@ float ris=sin(az*2.6+el*5.2+.6),fx=smoothstep(.93,1.,ris)*.05+smoothstep(.975,1.
     qInv.copy(st.cabQ).conjugate(); sunL.copy(vt2).applyQuaternion(qInv);
     const az = Math.atan2(sunL.x, -sunL.z), el = Math.asin(U.clamp(sunL.y, -1, 1)), cosA = vt3.set(0, 0, -1).applyQuaternion(cam.quaternion).dot(sunL); miudos(dt, st, oculto ? 0 : U.clamp(el * 2, 0, 1) * (dSol > 0 ? 1 : 0));
     let alvoG = 0;
-    if (!oculto && Math.abs(az) < 1.396) { alvoG = U.suave(.34, .985, cosA) * U.clamp(1.25 - dSol / 2.8e6, .4, 1) * (st.dia > 0 || st.noEspaco ? 1 : .6); glareX = az / 1.396; glareY = el / .8727 + .08; } alvoG *= Espaco.luz.k;
+    if (!oculto && Math.abs(az) < 1.396) { alvoG = U.suave(.34, .985, cosA) * U.clamp(1.25 - dSol / 8.4e6, .4, 1) * (st.dia > 0 || st.noEspaco ? 1 : .6); glareX = az / 1.396; glareY = el / .8727 + .08; } alvoG *= Espaco.luz.k;
     const kPt = st.portal || 0; alvoG *= 1 - kPt;
     glare += (alvoG - glare) * Math.min(1, 6 * dt);
     const dd = U.clamp(st.dia, 0, 1), poente = Math.max(0, 1 - Math.abs(dd - .3) / .22), ceu = st.noEspaco ? 0 : dd;

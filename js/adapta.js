@@ -25,7 +25,7 @@ const Adapta = (() => {
       const d = m.real; forma.varre += ((m.fase < 2 ? 1 : 0) - forma.varre) * Math.min(1, d * 2.2); COR.portal.set(m.corP); forma.luz.lerp(COR.portal, Math.min(1, d * 6)); forma.k += (1 - forma.k) * Math.min(1, d * 3); forma.apaga = 0; return; }
     const dt = m.dt; if (!dt) return; const ar = m.rho > .05 && !m.hiper, P = m.P;
     agora.agua = m.mar ? 1 : 0; agora.calor = lim(m.calor * 1.6, 0, 1); agora.vento = !m.hiper && !m.mar && !m.parada ? lim(m.ventoF, 0, 1) : 0; agora.po = !m.hiper && !m.mar ? lim(m.po * 1.5, 0, 1) : 0; agora.frio = !m.mar && !m.hiper && agora.calor < .1 && (P.tipo === 'gelo' && m.alt < P.R * .3 || ar && m.neve) ? 1 : 0;
-    const perto = !P.sol && m.alt < P.R * .5 && !m.hiper; agora.peso = perto && !m.solo ? lim((P.g - 23) / 20, 0, 1) : 0; const leve = perto && !m.mar && P.g < 12 ? 1 : 0;
+    const perto = !P.sol && m.alt < P.R * .17 && !m.hiper; agora.peso = perto && !m.solo ? lim((P.g - 23) / 20, 0, 1) : 0; const leve = perto && !m.mar && P.g < 12 ? 1 : 0;
     for (const k of CH) if (agora[k] > .15 && n[k] < 1) { n[k] = Math.min(1, n[k] + agora[k] * dt / (k === 'vento' || k === 'po' ? T / 2 : T)); sujo = true; if (n[k] === 1) { salvar(); forma.ritmo = 4; Boosts.mostrar('a nave aprendeu · ' + NOMES[k]); } }
     if (sujo && (salvoT += dt) > 10) salvar();
     piloto(m, dt); proprio(m, dt); rotas(m, dt); raios(m, dt);

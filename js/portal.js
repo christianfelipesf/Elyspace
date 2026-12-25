@@ -87,7 +87,7 @@ gl_FragColor=vec4(c*uA*fim,1.);}`;
   }
   const A = criar(), B = criar(), boca = criar();
   // ---------- FOTO do outro lado: desenha a cena uma vez, pequena, de um lugar qualquer. O que anda junto da câmera (céu, estrelas) vai junto
-  const corA = new THREE.Color(), LADO = cru ? 256 : coarse ? 384 : 768, fotos = {}, camF = new THREE.PerspectiveCamera(90, 1, 1, 2e8);
+  const corA = new THREE.Color(), LADO = cru ? 256 : coarse ? 384 : 768, fotos = {}, camF = new THREE.PerspectiveCamera(90, 1, 1, 6e8);
   function foto(nome, p, dir, up, corpo, camJogo) {
     const rt = fotos[nome] || (fotos[nome] = new THREE.WebGLRenderTarget(LADO, LADO, { depthBuffer: true })), ant = ren.getRenderTarget(), jx = [], vis = [], us = [], fundo = scene.background, nev = scene.fog, ca = ren.getClearAlpha(); ren.getClearColor(corA);
     camF.near = camJogo.near; camF.far = camJogo.far; camF.position.copy(p); camF.up.copy(up); camF.lookAt(V().copy(p).add(dir)); camF.layers.mask = camJogo.layers.mask; camF.updateProjectionMatrix(); camF.updateMatrixWorld();

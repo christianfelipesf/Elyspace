@@ -58,7 +58,7 @@ const Profundo = (() => {
     objs.push(o); return o;
   }
   const VER = { mundoBN: 90, mega: 14, buraco: 170, quasar: 420, pulsar: 3.2, globular: 5 }; // em raios do objeto
-  const polar = (grau, raioM, yM) => new THREE.Vector3(Math.cos(grau * Math.PI / 180) * raioM * 1e6, yM * 1e6, Math.sin(grau * Math.PI / 180) * raioM * 1e6);
+  const polar = (grau, raioM, yM) => new THREE.Vector3(Math.cos(grau * Math.PI / 180) * raioM * 3e6, yM * 3e6, Math.sin(grau * Math.PI / 180) * raioM * 3e6);
   const sprite = (mapa, cor, esc, op, aditivo) => { const s = new THREE.Sprite(pronto(new THREE.SpriteMaterial({ map: mapa, color: cor, transparent: true, depthWrite: false, fog: false, opacity: op, blending: aditivo === false ? THREE.NormalBlending : THREE.AdditiveBlending }))); s.scale.set(esc, esc, 1); return s; };
 
   // ---------- nebulosas ----------
@@ -99,7 +99,7 @@ vec3 c=mix(uC1,uC2,f);float al=fil*fil*gap*(.08+.3*rim)*uA;gl_FragColor=vec4(c*a
     fx.scale.set(R * 1.1, R * .035, 1); fy.scale.set(R * .035, R * 1.1, 1);
     g.add(shell, halo, fx, fy, nucleo);
     const spin = new THREE.Group(), tilt = new THREE.Group(); spin.add(tilt); tilt.rotation.z = .95; g.add(spin);
-    const LB = Math.min(R * .5, 9e6), geo = feixeGeo(LB, LB * .004, LB * .05), mb = feixeMat(0x8fd0ff);
+    const LB = Math.min(R * .5, 2.7e7), geo = feixeGeo(LB, LB * .004, LB * .05), mb = feixeMat(0x8fd0ff);
     const b1 = new THREE.Mesh(geo, mb), b2 = new THREE.Mesh(geo, mb); b2.rotation.z = Math.PI; tilt.add(b1, b2);
     const anel = Discos.espiral(R * .05, R * .16, 0xcfeaff, 0x4a9cff);
     anel.rotation.x = Math.PI / 2; tilt.add(anel); // vento do pulsar: disco equatorial, ortogonal aos feixes
@@ -183,16 +183,16 @@ float jan=step(.72,h(i))*pn*step(.55,f.y)*(.6+.4*sin(uT*.7+h(i)*30.));vec3 c=m+v
   }
   const nome2 = {}; // por nome
   const reg = o => (nome2[o.nome] = o);
-  reg(nebulosa('Berçário Aurora', polar(20, 600, 20), 60e6, [255, 90, 150], [90, 150, 255], false, 'nebulosa de emissão · berçário de estrelas'));
-  reg(nebulosa('Saco de Carvão', polar(325, 700, -15), 45e6, [60, 44, 34], [80, 60, 48], true, 'nebulosa escura · poeira que esconde as estrelas'));
-  reg(pulsar('Pulsar da Garra', polar(60, 800, 10), 30e6, 'pulsar em remanescente de supernova · feixes varrem o espaço'));
-  reg(planetaria('Anel Cinzento', polar(150, 650, -25), 14e6, 'nebulosa planetária · anã branca no centro'));
-  reg(globular('Aglomerado Velho', polar(215, 1100, 60), 18e6, 'aglomerado globular · milhares de estrelas antigas'));
+  reg(nebulosa('Berçário Aurora', polar(20, 600, 20), 180e6, [255, 90, 150], [90, 150, 255], false, 'nebulosa de emissão · berçário de estrelas'));
+  reg(nebulosa('Saco de Carvão', polar(325, 700, -15), 135e6, [60, 44, 34], [80, 60, 48], true, 'nebulosa escura · poeira que esconde as estrelas'));
+  reg(pulsar('Pulsar da Garra', polar(60, 800, 10), 90e6, 'pulsar em remanescente de supernova · feixes varrem o espaço'));
+  reg(planetaria('Anel Cinzento', polar(150, 650, -25), 42e6, 'nebulosa planetária · anã branca no centro'));
+  reg(globular('Aglomerado Velho', polar(215, 1100, 60), 54e6, 'aglomerado globular · milhares de estrelas antigas'));
   reg(buracoNegro('Abismo', polar(100, 1800, 40), 120000, 'buraco negro · horizonte de eventos, disco de acreção'));
   reg(mundoBN(nome2.Abismo, 'Miller', 3.1, 6200, 0x0d3a66, 0x9fd8ff, 20, .00003, 'mundo oceânico rente ao horizonte · o tempo passa devagar'));
   reg(mundoBN(nome2.Abismo, 'Mann', 11, 5000, 0x6a8fb0, 0xf2f8ff, 200, .00001, 'mundo de gelo em órbita do buraco negro'));
-  reg(quasar('Farol Distante', polar(300, 2600, -120), 700000, 'quasar · núcleo ativo com jatos'));
-  if (sCyg) reg(megaestrutura('Anel de Cygnus', sCyg.pos, 5.5e6, 'megaestrutura · anel artificial em volta da estrela'));
+  reg(quasar('Farol Distante', polar(300, 2600, -120), 2100000, 'quasar · núcleo ativo com jatos'));
+  if (sCyg) reg(megaestrutura('Anel de Cygnus', sCyg.pos, 16.5e6, 'megaestrutura · anel artificial em volta da estrela'));
 
   // destinos (dobra, T), radar e portal ficam a cargo do jogo: ele lê Profundo.objetos
   const estado = { feixe: false, feixeT: 0, perto: null };

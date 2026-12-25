@@ -63,7 +63,7 @@ const Sensacoes = (() => {
   function atualizar(s) {
     const dt = s.dt, P = s.P, pf = perfil(P), ativo = s.started && !s.hiper && P && !P.sol;
     const ar = ativo && P.rho0 > 0 ? Utils.clamp(Math.exp(-s.alt / ((P.H || 300) * 4)) * 1.3, 0, 1) : 0, // ar RELATIVO à superfície do mundo (Marte tem ar fino, mas a tempestade é dele)
-      perto = ativo ? Utils.clamp(1 - s.alt / (P.R * .35 + 600), 0, 1) : 0;
+      perto = ativo ? Utils.clamp(1 - s.alt / (P.R * .117 + 600), 0, 1) : 0;
     fx.empurra.set(0, 0, 0); fx.ctl = 1; fx.turb = 1; fx.turbAdd = 0; fx.chuva = 0; fx.gelo = 0; fx.frio = 0; fx.calorCasco = 0;
     leste.crossVectors(Y, s.radial); if (leste.lengthSq() < 1e-4) leste.set(1, 0, 0); leste.normalize();
     // vento lateral (Marte, Saturno, Netuno) + rajadas (Netuno)
@@ -112,7 +112,7 @@ const Sensacoes = (() => {
     sombraA += (sombra - sombraA) * Math.min(1, 1.5 * dt);
     // camada de tela: névoa do mundo, sombra dos anéis, calor do Sol
     let cr = 0, cg = 0, cb = 0, a = 0;
-    if (pf.nevoa && ar > 0) { const k = pf.nevoa[3] * ar * Utils.clamp(1 - s.alt / (P.R * .25 + 400), .25, 1); cr = pf.nevoa[0]; cg = pf.nevoa[1]; cb = pf.nevoa[2]; a = k; }
+    if (pf.nevoa && ar > 0) { const k = pf.nevoa[3] * ar * Utils.clamp(1 - s.alt / (P.R * .083 + 400), .25, 1); cr = pf.nevoa[0]; cg = pf.nevoa[1]; cb = pf.nevoa[2]; a = k; }
     if (s.sunHeat > .05) { const k = s.sunHeat * .3; cr = cr * a + 1 * k; cg = cg * a + .45 * k; cb = cb * a + .1 * k; a = a + k; cr /= a; cg /= a; cb /= a; }
     if (sombraA > .02) { cr *= 1 - sombraA; cg *= 1 - sombraA; cb *= 1 - sombraA; a = Math.max(a, sombraA * .7); }
     const sig = a < .01 ? '0' : Math.round(cr * 255) + ',' + Math.round(cg * 255) + ',' + Math.round(cb * 255) + ',' + a.toFixed(2);

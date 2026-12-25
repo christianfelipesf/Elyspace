@@ -872,6 +872,7 @@ OXIGÊNIO|OXYGEN|OXÍGENO
 ESCUTA|LISTENING|ESCUCHA
 RUÍDO|NOISE|RUIDO
 VARRENDO|SCANNING|ESCANEANDO
+supercruzeiro · relógio parado|supercruise · clock stopped|supercrucero · reloj detenido
 ▲ ATENÇÃO|▲ WARNING|▲ ATENCIÓN
 ● SISTEMAS NORMAIS|● SYSTEMS NORMAL|● SISTEMAS NORMALES
 × luz|× light|× luz

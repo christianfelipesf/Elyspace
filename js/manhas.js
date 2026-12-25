@@ -32,7 +32,7 @@ const Manhas = (() => {
     // motor descansado: depois de uns segundos sem foguete, o primeiro empurrão vem mais forte
     if (s.boost) { if (!bAnt && frio > 1.5 && !s.auto) impulso(Math.min(5, frio) * 2.6); frio = 0; } else frio += dt; bAnt = s.boost;
     // fundo do poço: no vácuo, acelerar perto de um mundo rende mais do que longe dele
-    if (s.boost && s.livre) v += 18 * clamp(1 - s.alt / (P.R * 1.5), 0, 1) * dt;
+    if (s.boost && s.livre) v += 18 * clamp(1 - s.alt / (P.R * .5), 0, 1) * dt;
     // escapar de um redemoinho ou tornado joga a nave para fora com velocidade
     const px = Ventania.estado.puxou || 0; if (px > .25) preso = Math.min(1.5, preso + dt); else if (preso > 0) { if (preso > .3 && px < .05) { impulso(10 + preso * 6); preso = 0; } else if (px < .05) preso = 0; }
     // rivais: atrás deles o ar já vem aberto; passar raspando dá um respiro no relógio

@@ -182,7 +182,7 @@ const Fenomenos = (() => {
   }
 
   function spawnWormhole(s) { // longe e fora do rumo: quem está viajando passa reto, quem quiser vai até ele (o radar mostra). Na dobra nunca aparece
-    if (s.hiper || Mapa.semSinal || !s.P || s.alt < s.P.R * .6) return false; const dist = rnd(6000, 9000);
+    if (s.hiper || Mapa.semSinal || !s.P || s.alt < s.P.R * .2) return false; const dist = rnd(6000, 9000);
     for (let i = 0; i < 8; i++) { tA.set(Math.random() - .5, Math.random() - .5, Math.random() - .5); tA.addScaledVector(s.nose, -tA.dot(s.nose)).normalize(); const a = rnd(32, 55) * D2R; tC.copy(s.pos).addScaledVector(s.nose, Math.cos(a) * dist).addScaledVector(tA, Math.sin(a) * dist);
       if (livreDeCorpos(tC, s.corpos)) { criaWormhole(tC, rnd(420, 620), tD.copy(s.pos).sub(tC), 120); S.wh.dist0 = dist; return true; } }
     return false;
@@ -479,7 +479,7 @@ const Fenomenos = (() => {
   function dilatacao(dt, s) {
     const b = 0; // dentro da bolha não há γ
     lorentz = Math.sqrt(Math.max(0, 1 - b * b));
-    const P = s.P, prox = P && P.nome !== 'Terra' && s.alt >= 0 ? suave(.45, .04, s.alt / P.R) * (P.sol ? 1 : clamp((P.g || 1) / 10, .3, 1)) : 0;
+    const P = s.P, prox = P && P.nome !== 'Terra' && s.alt >= 0 ? suave(.15, .0133, s.alt / P.R) * (P.sol ? 1 : clamp((P.g || 1) / 10, .3, 1)) : 0;
     const alvo = Math.min(lorentz, 1 - .22 * prox);
     S.dil = s.hiper ? alvo : S.dil + (alvo - S.dil) * Math.min(1, 1.5 * dt); fx.dil = S.trans > 0 ? 0 : S.dil * (S.uni && S.uni.tempo !== undefined && (S.uni.tempo > 0 || S.uniT > 0) ? S.uni.tempo : 1); // na travessia o cronômetro para; no NEGATIVO ele volta
   }

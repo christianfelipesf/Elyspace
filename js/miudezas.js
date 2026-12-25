@@ -62,7 +62,7 @@ const Miudezas = (() => {
   // ---------- CLARÕES vistos de longe: tempestades no lado da noite, pedras batendo na Lua
   const clar = []; let clarT = 3;
   function claroes(dt, s) {
-    clarT -= dt; const P = s.P, longe = P && !P.sol && s.alt > Math.min(1800, P.R * .3) && s.alt < P.R * 9;
+    clarT -= dt; const P = s.P, longe = P && !P.sol && s.alt > Math.min(1800, P.R * .1) && s.alt < P.R * 9;
     if (clarT <= 0 && longe && !s.hiper) { const raio = /^(Terra|Vênus|Júpiter|Saturno|Netuno)$/.test(P.nome), pedra = !P.rho0; clarT = raio ? rnd(.4, 2.6) : pedra ? rnd(25, 70) : 5; if (raio || pedra) { a.set(R() - .5, R() - .5, R() - .5).normalize(); b.copy(cam.position).sub(P.mesh.position).normalize(); if (a.dot(b) < .25) a.addScaledVector(b, 1).normalize(); if (a.dot(sol) < -.08) { let x = clar.find(c => c.t < 0); if (!x && clar.length < 4) { const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: macio, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, fog: false })); scene.add(m); clar.push(x = { m, t: -1, d: V() }); }
       if (x) { x.t = 0; x.P = P; x.d.copy(a).multiplyScalar(P.R * 1.012); x.raio = raio; x.m.material.color.set(raio ? 0xbcd0ff : 0xffe6b8); x.m.scale.setScalar(P.R * (raio ? rnd(.03, .08) : .018)); } } } }
     for (const x of clar) { if (x.t < 0) continue; x.t += dt; const fim = x.raio ? .42 : .8; if (x.t > fim) { x.t = -1; x.m.visible = false; continue; } x.m.visible = true; x.m.position.copy(x.P.mesh.position).add(x.d); x.m.material.opacity = x.raio ? (x.t < .07 || x.t > .15 && x.t < .24 ? .9 : .15) : Math.exp(-x.t * 6); }
@@ -96,9 +96,9 @@ const Miudezas = (() => {
     const som = new THREE.Mesh(new THREE.PlaneGeometry(.9, 1.3).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: macio, color: 0, transparent: true, opacity: .4, depthWrite: false, fog: false })); som.position.y = .06; g.add(corpo, cab, rabo, som); g.scale.setScalar(1.25); scene.add(g); dog = { g, corpo, cab, rabo, pernas, p: V(), n: V(), f: V(), est: '', fase: 0, v: 0, senta: 0, deita: 0, late: 2, pulo: 0, pista: null, feliz: sumiu ? 14 : 0 };
   }
   const casa = V(); function caramelo(dt, s) {
-    const A = Pista.atual, perto = s.terraOn && A && Pista.grupo.visible, C = s.cen; if (perto) { Pista.ponto(A, -168, casa); a.fromArray(A.h); b.fromArray(A.d); c3.crossVectors(a, b); casa.addScaledVector(c3, -21 / 4800).normalize(); }
-    if (!perto || a.copy(casa).multiplyScalar(4800).add(C).distanceToSquared(cam.position) > 490000) { if (dog) dog.g.visible = false; return; }
-    if (!dog) criarDog(); const D = dog; if (D.pista !== A) { D.pista = A; D.p.copy(casa); D.f.fromArray(A.h); } D.g.visible = true; const Rn = 4800;
+    const A = Pista.atual, perto = s.terraOn && A && Pista.grupo.visible, C = s.cen; if (perto) { Pista.ponto(A, -168, casa); a.fromArray(A.h); b.fromArray(A.d); c3.crossVectors(a, b); casa.addScaledVector(c3, -21 / Config.terraR).normalize(); }
+    if (!perto || a.copy(casa).multiplyScalar(Config.terraR).add(C).distanceToSquared(cam.position) > 490000) { if (dog) dog.g.visible = false; return; }
+    if (!dog) criarDog(); const D = dog; if (D.pista !== A) { D.pista = A; D.p.copy(casa); D.f.fromArray(A.h); } D.g.visible = true; const Rn = Config.terraR;
     // para onde ele quer ir
     a.copy(s.pos).sub(C); const rN = a.length(); a.multiplyScalar(1 / rN); const dN = a.distanceTo(D.p) * Rn, baixo = s.solo && !s.agua && dN < 170; let quer = 0, vm = 0; f.set(0, 0, -1).applyQuaternion(s.q); f.addScaledVector(a, -f.dot(a)).normalize(); lado.crossVectors(f, a);
     if (baixo) { const lad = c3.copy(D.p).sub(a).dot(lado) > 0 ? 1 : -1; b.copy(a).addScaledVector(f, (s.speed > 3 ? 1 : 4.2) / Rn).addScaledVector(lado, lad * (s.speed > 3 ? 9 : 3.4) / Rn); if (D.feliz > 0 && s.speed < 1) { D.feliz -= dt; const g = s.t * 1.7; b.copy(a).addScaledVector(f, Math.cos(g) * 9 / Rn).addScaledVector(lado, Math.sin(g) * 9 / Rn); vm = 13; quer = 1; } else if (s.speed < 27 || dN < 14) { quer = 1; vm = s.speed > 3 ? 17 : 8; } else quer = 0; }
@@ -130,7 +130,7 @@ const Miudezas = (() => {
   // ---------- SOM: amanhecer, a primeira vez que se vê a Terra de longe, noite, hora cheia
   let dAnt = 0, amanT = 0, viuTerra = false, noiteT = 6, horaAnt = new Date().getHours();
   function sons(dt, s) {
-    const u = s.radial.dot(sol); amanT -= dt; if (dAnt < -.02 && u >= -.02 && !s.hiper && s.alt < s.P.R * 1.2 && !s.P.sol && amanT <= 0) { amanT = 240; AudioFX.miudo('acorde', 0); } dAnt = u;
+    const u = s.radial.dot(sol); amanT -= dt; if (dAnt < -.02 && u >= -.02 && !s.hiper && s.alt < s.P.R * .4 && !s.P.sol && amanT <= 0) { amanT = 240; AudioFX.miudo('acorde', 0); } dAnt = u;
     if (!viuTerra && s.voando && !s.hiper && s.terra && s.alt > 4200) { a.copy(s.cen).sub(cam.position).normalize(); if (a.dot(b.set(0, 0, -1).applyQuaternion(cam.quaternion)) > .85) { viuTerra = true; AudioFX.miudo('acorde', 1); } }
     if (s.terra && s.parada && s.noite && !(Gestos.silencio > 0)) { noiteT -= dt; if (noiteT <= 0) { noiteT = rnd(9, 26); AudioFX.miudo(s.agua || R() < .35 ? 'sapo' : 'coruja'); } }
     const h = new Date().getHours(); if (h !== horaAnt) { horaAnt = h; if (s.terra && s.hs < 700 && !s.hiper) AudioFX.miudo('sino', h % 12 || 12); }
