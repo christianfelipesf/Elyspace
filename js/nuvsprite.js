@@ -23,9 +23,9 @@ const NuvSprite = (() => {
     }
     tex = new THREE.DataTexture(o, W, H, THREE.RGBAFormat); tex.magFilter = THREE.LinearFilter; tex.minFilter = THREE.LinearMipmapLinearFilter; tex.generateMipmaps = true; tex.needsUpdate = true; return tex;
   }
-  // eixos do cartão: a base fica para baixo mesmo com a nave inclinada; olhando a pino, segue a câmera sem girar de repente. Ub = lado, Uc = alto, Uf = para a câmera
-  const EIXOS = `vec3 Uf=vec3(viewMatrix[0][2],viewMatrix[1][2],viewMatrix[2][2]),rt_=vec3(viewMatrix[0][0],viewMatrix[1][0],viewMatrix[2][0]);
-vec3 Ub=normalize(cross(UPN,Uf)+.15*(rt_-UPN*dot(rt_,UPN))+rt_*.001),Uc=normalize(cross(Uf,Ub));vTopo=smoothstep(.3,.72,dot(normalize(-CEN_),UPN));float asp_=mix(.5,.74,vTopo);`;
+  // eixos do cartão: a base fica para baixo mesmo com a nave inclinada. Ele se vira para o LUGAR da câmera, nunca para onde ela olha: girar a câmera não mexe na nuvem. A pino, vale um lado fixo do mundo. Ub = lado, Uc = alto, Uf = para a câmera
+  const EIXOS = `vec3 Uf=normalize(-CEN_),rt_=normalize(cross(UPN,abs(UPN.y)<.9?vec3(0.,1.,0.):vec3(1.,0.,0.)));
+vec3 ub_=cross(UPN,Uf)+rt_*.35*smoothstep(.78,.97,abs(dot(Uf,UPN))),Ub=normalize(ub_-Uf*dot(ub_,Uf)),Uc=normalize(cross(Uf,Ub));vTopo=smoothstep(.3,.72,dot(Uf,UPN));float asp_=mix(.5,.74,vTopo);`;
   const VAR = 'varying vec3 vUb,vUc,vUf;varying vec2 vTx;varying float vEsp,vTopo;';
   const CARTAO = s => `vUb=Ub;vUc=Uc;vUf=Uf;{float sd=${s}*4.,ti=floor(sd);vEsp=fract(sd*2.)<.5?1.:-1.;vTx=(vec2(position.x*vEsp,position.y)*.5+.5+vec2(mod(ti,2.),floor(ti*.5)))*vec2(.5,.25);}`;
   // luz: L = Sol, U = para cima, V = do ponto para a câmera · devolve cor (dia) e opacidade

@@ -53,10 +53,10 @@ const Miudezas = (() => {
   let arco = null, haloK = 0, haloS = 0, haloT = 0;
   function arcos(dt, s) {
     const el = Math.asin(clamp(s.radial.dot(sol), -1, 1)) * 57.3;
-    haloT -= dt; if (haloT <= 0) { haloT = rnd(60, 120); haloS = R() < .35 ? 1 : 0; } const k2 = s.terra && haloS && s.alt > 180 && s.rho > .02 && el > 8 && s.chuva < .05 ? Math.min(1, s.dia) : 0; haloK += (k2 - haloK) * Math.min(1, dt * .3);
+    haloT -= dt; if (haloT <= 0) { haloT = rnd(60, 120); haloS = R() < .35 && !Cena.cru ? 1 : 0; } /* no Desempenho a borda dele parecia uma bola enorme no céu */ const k2 = s.terra && haloS && s.alt > 180 && s.rho > .02 && el > 8 && s.chuva < .05 ? Math.min(1, s.dia) : 0; haloK += (k2 - haloK) * Math.min(1, dt * .3);
     const k = haloK; if (k < .01) { if (arco) arco.visible = false; return; }
     if (!arco) { arco = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, fog: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { k: { value: 0 } }, vertexShader: 'varying vec2 u;void main(){u=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-      fragmentShader: 'uniform float k;varying vec2 u;void main(){float x=(degrees(atan(length(u)*1.43))-21.4)/2.6;gl_FragColor=vec4(vec3(1.,.94,.86)*smoothstep(0.,.12,x)*smoothstep(1.,.12,x)*.3*k,1.);}' })); arco.frustumCulled = false; arco.renderOrder = 3; scene.add(arco); }
+      fragmentShader: 'uniform float k;varying vec2 u;void main(){float x=(degrees(atan(length(u)*1.43))-21.4)/2.6;gl_FragColor=vec4(vec3(1.,.94,.86)*smoothstep(-.35,.3,x)*smoothstep(1.2,.3,x)*.16*k,1.);}' })); arco.frustumCulled = false; arco.renderOrder = 3; scene.add(arco); }
     arco.visible = true; arco.material.uniforms.k.value = k; arco.position.copy(cam.position).addScaledVector(sol, 2400); arco.scale.setScalar(2400 * 1.43); arco.lookAt(cam.position);
   }
   // ---------- CLARÕES vistos de longe: tempestades no lado da noite, pedras batendo na Lua

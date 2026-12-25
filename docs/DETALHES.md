@@ -1099,7 +1099,7 @@ O campo da Terra (`terra` em `js/mundos.js`) devolve `por`, o porte do lugar, e 
 
 ## Simulador, testes, anéis em música e céu dos outros mundos
 - **Modo simulador** (`js/simula.js`, ligado em Configurações → Controles, só com teclado/mouse/controle): a potência fica onde foi deixada (Shift, X, roda do mouse; no topo, turbo). W/S nariz, A/D inclinam as asas (inclinada, ela curva), Q/E leme. O mouse só gira a câmera. Abaixo de 38 u/s no ar ela estola: o nariz cai e a nave afunda até ganhar velocidade. Sem ajuda de altura sobre o chão. Com o piloto automático ou no pouso automático, vale a pilotagem de sempre.
-- **Menu Testes** (menu principal e pausa): "Voo livre com tudo liberado" (`areia` em game.js: campanha dada como terminada, armas, sem relógio, nada é gravado) e "Testar desempenho", que agora leva a nave para um lugar pesado (`lugarPesado`: de dia, mata com cidade perto), voa sozinha e depois devolve a partida como estava.
+- **Menu Testes** (Configurações → Jogo → Testes e diagnóstico, desde a v290): "Voo livre com tudo liberado" (`areia` em game.js: campanha dada como terminada, armas, sem relógio, nada é gravado) e "Testar desempenho", que agora leva a nave para um lugar pesado (`lugarPesado`: de dia, mata com cidade perto), voa sozinha e depois devolve a partida como estava.
 - **Anéis em música** (`AudioFX.anel`): quatro melodias no tom da trilha. Cada anel toca o próximo pedaço; com 4, 8, 16 e 28 seguidos entram grave, acorde, segunda voz e brilho. 6 s sem anel recomeça.
 - **Nuvens do Ultra não somem mais**: com o quadro acima de 22 ms por alguns segundos elas eram trocadas pelas leves, sem volta. Agora só ficam mais simples.
 - **Céu de Marte e Vênus**: o alto do céu usa a cor do próprio mundo (o azul da Terra deixava Marte roxo) e há uma faixa de ar no horizonte visto de cima. Nuvens dos outros mundos vistas de cima perdem o detalhe miúdo (`uSu`), que virava granulado. Na Terra não muda nada.
@@ -1109,3 +1109,12 @@ O campo da Terra (`terra` em `js/mundos.js`) devolve `por`, o porte do lugar, e 
 - **Nuvens (nuvens.js, `ritmo`)**: dentro da camada (250 a 900 u) o passe custava até 15 vezes mais que rente ao chão. A luz distante usa menos amostras e o vazio é pulado mais rápido. Em queda forte (acima de 32, 40 e 50 ms por quadro) o cálculo desce de grau, até 3, e volta sozinho. As nuvens nunca são trocadas pelas do modo leve por causa disso.
 - **Estrada (game.js, "ESTRADA DE ANÉIS")**: a caminho do próximo mundo, o nariz é puxado para o anel seguinte (fila do planeta na subida, `Missoes.trilho` no espaço). Na dobra ele acompanha até as viradas grandes. Virar para longe por mais de um segundo larga a rota; apontar para um anel a retoma.
 - **Simulador**: Shift sobe e Ctrl (ou X) desce a potência; no zero e devagar, continuar no Ctrl pousa. Na dobra, qualquer redução sai dela, e a potência cai a 60% ao sair, para não religar.
+
+## Subida sem piscadas, música que se compõe, rostos e buraco negro com volume (v290)
+
+- **Fogo na saída da atmosfera** (game.js, `fogoS`): cresce e some aos poucos, também na subida. Antes triplicava quando o nariz cruzava o horizonte. As nuvens do Ultra guardam a imagem anterior ao mudar de tamanho (nuvens.js, `preparar`): não há mais quadro granulado.
+- **Música dos anéis** (`AudioFX.anel`): composta na hora, com motivos, progressões e ritmos sorteados. Uma parte nova a cada 32 notas; camadas entram com 4, 8, 12, 18 e 28 anéis.
+- **Rostos** (povo.js, `EXPR`; missoes.js, `HUM`): dez expressões, a maioria das falas em neutro.
+- **Destino da missão** (game.js, `mundoFoco`, `tampa`, `atrasDe`): em viagem de missão, a mira assistida e o radar só consideram o mundo da missão, e nada escondido atrás de um globo é marcado. Sem missão, as marcas ficam sempre, até na dobra.
+- **Desempenho**: as nuvens se viram para o lugar da câmera, não para onde ela olha; o Sol é um disco pequeno com clarão macio, sem o halo grande.
+- **Buraco negro** (discos.js): o disco tem espessura (`H`), somada com a conta exata em cada passo. O gás usa duas voltas que se revezam em todos os níveis: a versão antiga do Desempenho enrolava sem fim e virava chiado.

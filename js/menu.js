@@ -36,7 +36,7 @@ const Menu = (() => {
   }
   $('mContinuar').onclick = () => { const p = ler(); if (p) ac.comecar(p); };
   $('mComecar').onclick = () => { const b = $('mComecar').querySelector('b'); if (ler() && !tNovo) { b.textContent = 'Confirmar: apaga a partida atual'; tNovo = setTimeout(() => { tNovo = 0; b.textContent = 'Novo jogo'; }, 6000); return; } clearTimeout(tNovo); tNovo = 0; ac.comecar(null); };
-  for (const [b, t] of [['mCarregar', 'salvos'], ['mOpcoes', 'config'], ['mConq', 'conquistas'], ['mNovid', 'novidades'], ['mCred', 'creditos'], ['mTestes', 'testes']]) $(b).onclick = () => ac.tela(t);
+  for (const [b, t] of [['mCarregar', 'salvos'], ['mOpcoes', 'config'], ['mConq', 'conquistas'], ['mNovid', 'novidades'], ['mCred', 'creditos']]) $(b).onclick = () => ac.tela(t);
   addEventListener('keydown', e => { if (!aberto || !['ArrowDown', 'ArrowUp'].includes(e.code) || $('pausa').style.display !== 'none') return; const l = botoes(), i = l.indexOf(document.activeElement); l[(i + (e.code === 'ArrowDown' ? 1 : l.length - 1)) % l.length].focus(); e.preventDefault(); });
   return { NOTAS, ler, ligar(a) { ac = a; mostrar(); }, fechar() { aberto = false; clearTimeout(tFoto); el.classList.add('sai'); setTimeout(() => { el.style.display = 'none'; }, 450); }, get aberto() { return aberto; }, get foto() { return slides[foto].src || 'img/menu.webp'; },
     salvar(p) { try { localStorage.setItem(CH, JSON.stringify(Object.assign({ v: 1, quando: Date.now() }, p))); } catch (_) {} } };
