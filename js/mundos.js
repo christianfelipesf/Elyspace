@@ -187,8 +187,9 @@ const Mundos = (() => {
     T.h = k * AMP; T.v = Math.max(.02, k); T.s = Math.max(.02, ks);
     // cidades: manchas em terra baixa, longe do gelo, do deserto fundo, dos lagos e da beira dos rios. De longe, só as regiões povoadas
     const pc = pesoL(40 * K), povo = sst(.42, .62, vl(x, y, z, 9, 4, 2, 7) * .6 + vl(x, y, z, 37, 6, 1, 3) * .4);
-    let cz = 0; if (pc > 0) cz = sst(.6, .74, vl(x, y, z, 27 * K, 3, 3, 3) * .7 + vl(x, y, z, 69 * K, 7, 1, 5) * .3); if (LX > 0) cz = mix(sst(.45, .75, vl(x, y, z, 140, 5, 9, 1) * .5 + vl(x, y, z, 600, 2, 2, 8) * .5) * .55, cz, pc);
-    T.cid = cz * (.35 + .65 * povo) * sst(.02, .06, k) * (1 - sst(.18, .32, k)) * (1 - sst(.68, .8, Math.abs(y))) * (1 - sst(.62, .8, T.u) * .8) * sst(-.05, -.15, T.lago) * sst(.03, .07, T.rio); return T;
+    let cz = 0; if (pc > 0) cz = sst(.6, .74, vl(x, y, z, 27 * K, 3, 3, 3) * .7 + vl(x, y, z, 69 * K, 7, 1, 5) * .3); if (LX > 0) { cz = mix(sst(.45, .75, vl(x, y, z, 140, 5, 9, 1) * .5 + vl(x, y, z, 600, 2, 2, 8) * .5) * .55, cz, pc); }
+    const vil = cz; cz = Math.max(cz, sst(.58, .68, vl(x, y, z, 2.6 * K, 5, 8, 2) * .7 + vl(x, y, z, 9 * K, 1, 6, 4) * .3)); // cidades grandes: manchas de alguns km
+    T.cid = (.35 + .65 * povo) * sst(.02, .06, k) * (1 - sst(.18, .32, k)) * (1 - sst(.68, .8, Math.abs(y))) * (1 - sst(.62, .8, T.u) * .8) * sst(-.05, -.15, T.lago) * sst(.03, .07, T.rio); T.vil = T.cid * vil; T.cid *= cz; return T;
   }
   // FACES DO CUBO: o globo é um cubo inflado; cada face vira uma árvore de blocos (o chão perto da nave é dividido, o de longe não)
   const FACES = [[[1, 0, 0], [0, 0, -1], [0, 1, 0]], [[-1, 0, 0], [0, 0, 1], [0, 1, 0]], [[0, 1, 0], [1, 0, 0], [0, 0, -1]], [[0, -1, 0], [1, 0, 0], [0, 0, 1]], [[0, 0, 1], [1, 0, 0], [0, 1, 0]], [[0, 0, -1], [-1, 0, 0], [0, 1, 0]]], QP = Math.PI / 4;
@@ -200,7 +201,7 @@ const Mundos = (() => {
   function porto(f, i, j) {
     const ch = f + ',' + i + ',' + j; let p = portos.get(ch); if (p !== undefined) return p; p = null; let mel = 0;
     if (portos.size > 3000) portos.clear();
-    for (let k = 0; k < 12; k++) { const a = ((i + .15 + .7 * h3(i * 7 + k, j, f + 91)) / GP) * 2 - 1, b = ((j + .15 + .7 * h3(i, j * 7 + k, f + 137)) / GP) * 2 - 1, d = dirFace(f, a, b, []); if (Math.abs(d[1]) > .72) break; nat(...d); if (T.v < .03 || T.v > .28 || T.lago > -.1 || T.rio < .1 || T.cid > .25) continue; const nota = 1 - Math.abs(T.v - .1) * 3 - T.cid; if (nota > mel) { mel = nota; p = { d, alt: Math.max(3, T.h), v: Math.max(.05, Math.min(.2, T.v)), u: Math.min(.42, T.u) }; } }
+    for (let k = 0; k < 12; k++) { const a = ((i + .15 + .7 * h3(i * 7 + k, j, f + 91)) / GP) * 2 - 1, b = ((j + .15 + .7 * h3(i, j * 7 + k, f + 137)) / GP) * 2 - 1, d = dirFace(f, a, b, []); if (Math.abs(d[1]) > .72) break; nat(...d); if (T.v < .03 || T.v > .28 || T.lago > -.1 || T.rio < .1 || T.vil > .25) continue; const nota = 1 - Math.abs(T.v - .1) * 3 - T.vil; if (nota > mel) { mel = nota; p = { d, alt: Math.max(3, T.h), v: Math.max(.05, Math.min(.2, T.v)), u: Math.min(.42, T.u) }; } }
     if (p) { const d = p.d, g = h3(i, j, f + 7) * 6.283, e = Math.abs(d[1]) < .9 ? [0, 1, 0] : [1, 0, 0]; let u = [e[1] * d[2] - e[2] * d[1], e[2] * d[0] - e[0] * d[2], e[0] * d[1] - e[1] * d[0]]; const m = Math.hypot(...u); u = u.map(v => v / m); const w = [d[1] * u[2] - d[2] * u[1], d[2] * u[0] - d[0] * u[2], d[0] * u[1] - d[1] * u[0]], c = Math.cos(g), s = Math.sin(g);
       p.h = u.map((v, q) => v * c + w[q] * s); const h = p.h; p.s = [h[1] * d[2] - h[2] * d[1], h[2] * d[0] - h[0] * d[2], h[0] * d[1] - h[1] * d[0]]; }
     portos.set(ch, p); return p;
@@ -213,7 +214,7 @@ const Mundos = (() => {
   function portosPerto(x, y, z, n) { faceDe(x, y, z, pf); const [f, a, b] = pf, i = Math.floor((a + 1) / 2 * GP), j = Math.floor((b + 1) / 2 * GP), l = []; for (let p = -n; p <= n; p++) for (let q = -n; q <= n; q++) { const u = i + p, v = j + q; if (u < 0 || v < 0 || u >= GP || v >= GP) continue; const o = porto(f, u, v); if (o) l.push([(o.d[0] - x) ** 2 + (o.d[1] - y) ** 2 + (o.d[2] - z) ** 2, o]); } return l.sort((p, q) => p[0] - q[0]).map(p => p[1]); }
   function terra(x, y, z) {
     terraNat(x, y, z); if (LX * RT > 150) return T;
-    for (const p of portosDe(x, y, z)) { const ex = (x - p.d[0]) * RT, ey = (y - p.d[1]) * RT, ez = (z - p.d[2]) * RT; if (ex * ex + ey * ey + ez * ez > 3e5) continue;
+    for (const p of portosDe(x, y, z)) { const ex = (x - p.d[0]) * RT, ey = (y - p.d[1]) * RT, ez = (z - p.d[2]) * RT; const l2 = ex * ex + ey * ey + ez * ez; if (l2 < 2e6) T.cid *= sst(450, 1350, Math.sqrt(l2)); /* em volta do aeroporto não há prédios */ if (l2 > 3e5) continue;
       const a = ex * p.h[0] + ey * p.h[1] + ez * p.h[2], b = ex * p.s[0] + ey * p.s[1] + ez * p.s[2], k = 1 - sst(0, P_B, Math.hypot(Math.max(0, Math.abs(a) - P_L), Math.max(0, Math.abs(b) - P_W))); if (k <= 0) continue;
       T.h += (p.alt - T.h) * k; T.v += (p.v - T.v) * k; T.s += (p.v - T.s) * k; T.u += (p.u - T.u) * k; T.rio += .2 * k; T.lago += (Math.min(T.lago, -.2) - T.lago) * k; T.cid *= 1 - k; T.pista = k; }
     return T;
