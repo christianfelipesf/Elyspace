@@ -51,6 +51,7 @@ vec2 placas(vec2 x){vec2 n=floor(x),f=fract(x),mg=vec2(0.),mr=vec2(0.);float md=
 // cratera pintada: uma por célula de lado S. xyz inclinação do chão · w claro (borda e raios) ou escuro (fundo)
 vec4 buraco(vec3 N,float S){vec3 q=N*(uR/S)+S*.0137,i=floor(q);if(hs(i+17.)<.1)return vec4(0.);float ra=hs(i+23.);vec3 d=q-i-(vec3(hs(i),hs(i+7.),hs(i+11.))*.3+.35);float r=.07+.135*ra*ra,x=length(d)/r;if(x>1.7)return vec4(0.);d-=N*dot(d,N);
  float pr=smoothstep(.25,.95,x)*(1.-smoothstep(.95,1.05,x)),fo=smoothstep(.97,1.08,x)*(1.-smoothstep(1.08,1.7,x)),bo=exp(-pow((x-1.02)*7.,2.));return vec4(normalize(d+1e-5)*(fo*.4-pr*.75),bo*.16-.12*(1.-smoothstep(.5,.95,x))+.07*fo);}
+float racha(vec3 q){vec3 w=q+(vec3(vn(q*.6),vn(q*.6+9.),vn(q*.6+21.))-.5)*1.4;float a=1.-abs(2.*vn(w*.5)-1.),b=1.-abs(2.*vn(w*1.3+5.)-1.);return max(smoothstep(.9,.97,a),smoothstep(.93,.985,b)*.6);}
 vec2 banco(vec3 q,vec3 o){q+=(vn(q*.31+4.)-.5)*1.6;float a=vn(q*.37+9.)*.4+vn(q)*.38+vn(q*2.9+5.)*.22,b=vn((q+o)*.37+9.)*.4+vn(q+o)*.38+vn((q+o)*2.9+5.)*.22;return vec2(a,a-b);}
 #if ALI==0
 uniform sampler2D uSbT;uniform vec4 uSbE,uSbF;uniform float uSbK;
@@ -278,6 +279,13 @@ if(uK<.5){
 #else
  col=mix(col,vec3(.93,.96,1.),ice);if(ice>.5){spec=0.;lights=0.;}
 #endif
+#endif
+#if ALI==1
+ float alt2=smoothstep(3.,16.,px)*(1.-smoothstep(.004*uR,.02*uR,px));if(alt2>0.&&(mar<.5||ice>.5)){ // do alto, manchas de solo em regiões: sem elas o mundo ficava de uma cor só
+  float n=max(log2(px*150./6000.)*.5,0.),n0=floor(n),t=n-n0,S=6000.*exp2(n0*2.);vec3 q=N*(uR/S);float b=mix(vn(q)*.6+vn(q*2.7+3.)*.4,vn(q*.25)*.6+vn(q*.675+3.)*.4,t);if(CRU==1)b=.32+.18*smoothstep(.42,.45,b)+.18*smoothstep(.55,.58,b);
+  col=mix(col,mix(uPal[7],uPal[8],smoothstep(.35,.65,b))*mix(1.,dot(col,vec3(.333))/max(dot(mix(uPal[7],uPal[8],.5),vec3(.333)),.05),.6),alt2*.38*(1.-.5*ice));col*=mix(1.,.8+.4*b,alt2);
+  if(uCap<0.)col=mix(col,uPal[4]*.8,alt2*.75*(racha(q)*(1.-t)+racha(q*.25)*t)); // lua de gelo: rachaduras escuras cruzando tudo
+ }
 #endif
 }else{ // gás: faixas com turbulência (domínio deformado), redemoinhos e tempestades
  vec3 wp=vec3(N.x*2.,N.y*7.,N.z*2.);float t=fbm(wp,px),t2=fbm(wp*2.4+vec3(t*3.,0.,t*2.)+uT*.000004,px);
@@ -556,7 +564,7 @@ gl_FragColor=vec4(max(uMt*c,0.),a*uVis${Cena.cru ? '*mix(.45,1.,smoothstep(.5,1.
   // ---- fábrica de blocos
   const IND = (() => { const n1 = NB + 1, ix = []; for (let j = 0; j < NB; j++) for (let i = 0; i < NB; i++) { const a = j * n1 + i; ix.push(a, a + 1, a + n1 + 1, a, a + n1 + 1, a + n1); } const nv = n1 * n1, ns = 4 * NB, bor = k => { k %= ns; const l = k / NB | 0, t = k % NB; return l === 0 ? t : l === 1 ? t * n1 + NB : l === 2 ? NB * n1 + NB - t : (NB - t) * n1; }; for (let k = 0; k < ns; k++) { const a = bor(k), b = bor(k + 1), c = nv + k, d = nv + (k + 1) % ns; ix.push(a, c, b, b, c, d); } return new THREE.BufferAttribute(new Uint16Array(ix), 1); })();
   let nRel = 0, nPed = 0, usina = null; const NW = Cena.coarse ? 2 : 3, pedidos = new Map(), fila = [];
-  function abrir() { usina = []; try { for (let i = 0; i < NW; i++) { const w = new Worker('js/mundos.js?v=259'); w.sabe = new Set(); w.n = 0; w.onmessage = ({ data: m }) => { w.n--; const q = pedidos.get(m.id); pedidos.delete(m.id); if (q) { q.pede = 0; if (q.solo.vivo) erguer(q, m); } }; w.onerror = () => { usina = []; for (const q of pedidos.values()) q.pede = 0; pedidos.clear(); }; usina.push(w); } } catch (e) { usina = []; } }
+  function abrir() { usina = []; try { for (let i = 0; i < NW; i++) { const w = new Worker('js/mundos.js?v=260'); w.sabe = new Set(); w.n = 0; w.onmessage = ({ data: m }) => { w.n--; const q = pedidos.get(m.id); pedidos.delete(m.id); if (q) { q.pede = 0; if (q.solo.vivo) erguer(q, m); } }; w.onerror = () => { usina = []; for (const q of pedidos.values()) q.pede = 0; pedidos.clear(); }; usina.push(w); } } catch (e) { usina = []; } }
   const encomenda = no => ({ R: no.solo.rel.R, f: no.f, l: no.l, x: no.x, y: no.y, N: NB, L: no.solo.rel.L }), semente = rel => rel.liso ? null : rel.S || 't';
   function erguer(no, m) { // os números viram uma malha
     const S = no.solo, g = new THREE.BufferGeometry(), at = (k, v, n) => g.setAttribute(k, new THREE.BufferAttribute(v, n)); at('position', m.P, 3); at('normal', m.N, 3); at('aH', m.aH, 1); at('aQ', m.aQ, 3); at('aC', m.aC, 2); at('aA', m.aA, 1); g.setIndex(IND); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), m.raio);
