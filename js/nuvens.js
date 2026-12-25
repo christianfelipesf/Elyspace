@@ -23,7 +23,8 @@ const Nuvens = (() => {
     return k;
   }
   if (!Traco.pode) return { camada, on: false, ativa: false, preparar() {}, religar() {}, aliviar: () => false, testar: () => null, desligar() { return false; }, u: null };
-  let on = true, ativa = false;
+  let on = true, ativa = false, grau = 0, pesa = 0, folga = 0, esp = 0, desceu = 99, firme = 0;
+  const por = g => { grau = g; fq = [1, .75, .56, .42][g]; U.uPas.value = [84, 70, 56, 44][g]; esp = 1; pesa = folga = 0; };
   const T = 64;
   let mundo = null, piscou = 0; const nubG = new THREE.Vector3();
   // ruído 3D que se repete sem emenda: r = manchas (3 oitavas), g = bolhas (células), feito uma vez
@@ -59,10 +60,10 @@ float dens(vec3 p,float fino){gCob=0.;float h=altN(p)/(uCs.z-uCs.y);if(h<0.||h>1
 float dens(vec3 p,bool f){return dens(p,f?1.:0.);}`;
   // quanto da nuvem (alfa a) está na frente de algo à distância r: o = (média, começo, fim) ao longo do raio
   const VIS = `float naFrente(vec3 o,float a,float r){return 1.-pow(max(1.-a,0.),clamp((r-o.y)/max(o.z-o.y,25.),0.,1.));}`;
-  const U = { ...u, uP: { value: new THREE.Vector4() }, uPA: { value: new THREE.Vector4() }, uAnt: { value: new THREE.Matrix4() }, tH: { value: null }, tHd: { value: null }, uQ: { value: 0 }, uMis: { value: 1 }, uHaze: Planetas.uHaze, uHazeK: Planetas.uHazeK, uAlt: { value: 0 }, uEsp: { value: 0 }, uRel: { value: new THREE.Vector4() }, uRelA: { value: new THREE.Vector4() } };
+  const U = { ...u, uP: { value: new THREE.Vector4() }, uPA: { value: new THREE.Vector4() }, uAnt: { value: new THREE.Matrix4() }, tH: { value: null }, tHd: { value: null }, uQ: { value: 0 }, uPas: { value: 84 }, uMis: { value: 1 }, uHaze: Planetas.uHaze, uHazeK: Planetas.uHazeK, uAlt: { value: 0 }, uEsp: { value: 0 }, uRel: { value: new THREE.Vector4() }, uRelA: { value: new THREE.Vector4() } };
   const mat = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, depthTest: false, depthWrite: false, uniforms: U, vertexShader: 'out vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}',
     fragmentShader: `precision highp float;layout(location=0) out vec4 oC;layout(location=1) out vec4 oD;in vec2 vUv;uniform vec3 uCen;${DENS}
-uniform vec4 uP,uPA,uRel,uRelA;uniform mat4 uAnt;uniform vec3 uSolC,uHaze,uRaR;uniform sampler2D tH,tHd;uniform float uQ,uMis,uHazeK,uAlt,uTemp,uEsp;uniform vec4 uRa;uniform vec3 uTom;
+uniform vec4 uP,uPA,uRel,uRelA;uniform mat4 uAnt;uniform vec3 uSolC,uHaze,uRaR;uniform sampler2D tH,tHd;uniform float uPas,uQ,uMis,uHazeK,uAlt,uTemp,uEsp;uniform vec4 uRa;uniform vec3 uTom;
 vec2 esf(float b,float a){float c=a*(2.*uHc.w-a),h=b*b-c;if(h<0.)return vec2(1e9,-1e9);float q=b>0.?-b-sqrt(h):-b+sqrt(h),z=abs(q)>1e-3?c/q:0.;return vec2(min(q,z),max(q,z));} // a: câmera acima da esfera
 vec3 aber(vec3 d,vec3 n,float b){if(abs(b)<1e-4)return d;float c=dot(d,n);vec3 t=d-n*c;float l=length(t);t=l>1e-6?t/l:vec3(0.);c=(c+b)/(1.+b*c);return n*c+t*sqrt(max(0.,1.-c*c));} // aberração (a mesma de Relat); b negativo desfaz
 void main(){vec3 dA=normalize(vec3((vUv*2.-1.)*uP.xy,-1.)),d=aber(dA,uRel.xyz,-uRel.w);float b=dot(d,-normalize(uCen))*uHc.w;vec2 e=esf(b,uHc.z),i=esf(b,uHc.y),g=esf(b,uHc.x);
@@ -73,20 +74,20 @@ if(t1<=t0||t0>=5.6e4){oC=vec4(0.);oD=vec4(6e4,6e4,6e4,1.);return;} // este raio 
 vec4 cor=vec4(0.);float dm=0.,w=0.,ini=0.,fim=0.;
 {vec3 dl=uGi*d,ol=-(uGi*normalize(uCen));float len=t1-t0,j=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))+uQ*.618034),tr=1.;
  // passo: curto perto, cresce com a distância; K garante que o raio chega sempre ao fim da camada (nada "nasce" quando a nave avança)
- const float A=11.,B=.02;float q0=max(t0,A/B),q1=max(t1,A/B),N=(min(t1,A/B)-min(t0,A/B))/A+log(q1/q0)/B,K=max(1.,N/84.),t=t0,vaz=0.;
+ const float A=11.,B=.02;float q0=max(t0,A/B),q1=max(t1,A/B),N=(min(t1,A/B)-min(t0,A/B))/A+log(q1/q0)/B,K=max(1.,N/uPas),t=t0,vaz=0.;
  #define PASSO(x) min(max(A,(x)*B)*K,max(len/20.,A))
  t+=PASSO(t0)*j;
  float mu=dot(d,uSolC),fase=.55+.45*mu*mu+1.5*pow(max(mu,0.),14.);vec3 up0=normalize(ol+dl*(t0/uHc.w));float el=dot(up0,uGi*uSolC),dia=smoothstep(-.1,.18,el);
  vec3 solC=mix(vec3(1.1,.5,.24),vec3(1.12,1.05,.96),smoothstep(-.02,.3,el))*dia,amb=mix(max(vec3(.025,.035,.07),uHaze*.6),vec3(.5,.6,.76),dia);
- for(int k=0;k<100;k++){if(t>t1||tr<.02)break;float dt=PASSO(t);vec3 L=d*t;float x=dens(L,1.-smoothstep(1200.,4200.,t));
-  if(x>.002){vaz=0.;float cb=gCob,s=0.,q=9.;int nl=tr>.35?5:3;for(int m=0;m<nl;m++){s+=dens(L+uSolC*q,0.)*q*.75;q*=nl==5?1.75:2.6;} // raio até o Sol
+ for(int k=0;k<100;k++){if(t>t1||tr<.03)break;float dt=PASSO(t);vec3 L=d*t;float x=dens(L,1.-smoothstep(1200.,4200.,t));
+  if(x>.002){vaz=0.;float cb=gCob,s=0.,q=9.;int nl=tr>.35&&t<2600.?5:t<7000.?3:2;for(int m=0;m<nl;m++){s+=dens(L+uSolC*q,0.)*q*.75;q*=nl==5?1.75:nl==3?2.6:5.;} // raio até o Sol
    float h=clamp(altN(L)/(uCs.z-uCs.y),0.,1.),bs=exp(-s*.02)*.85+exp(-s*.0035)*.5,po=1.-exp(-x*4.-.35); // luz direta + a que se espalha lá dentro
    float cg=max(uTemp,smoothstep(.62,.8,uNub.w+dot(uNub.xyz,L)))*smoothstep(.5,.95,cb)*smoothstep(.4,.56,texture(tN,(uPl+uGi*L+uVen)/6400.+.37).r+uTemp*.06); // carga: só nas células grandes e cheias; em volta, a nuvem segue clara
    bs=mix(bs,uSu>0.?bs*.42+.34:bs*bs*bs*.52+.13,uEsp); // vista de cima, do espaço: a luz cheia do Sol estourava tudo num branco só; aqui o topo clareia e os vales escurecem
    vec3 li=(solC*bs*fase*po*1.15+amb*(.62+.46*h)*mix(1.,.5+.3*h*h,uEsp))*uTom*mix(1.,.27+.6*h*h,cg*smoothstep(0.,.4,x+.2)); // carregada: base cor de chumbo, topo ainda claro
    if(uRa.w>.01){vec3 dr=dl*t-uRaR;float r2=dot(dr,dr);li+=vec3(.7,.8,1.)*uRa.w*(2.6*exp(-r2/9000.)+.75*exp(-r2/90000.))*(.45+.55*po);} // o raio acende a nuvem por dentro
    float a=1.-exp(-x*dt*mix(.045,.07,cg));if(w<=0.)ini=max(t-dt*.5,0.);fim=t+dt*.5;cor.rgb+=tr*a*li;dm+=t*tr*a;w+=tr*a;tr*=1.-a;t+=dt;}
-  else{vaz+=1.;t+=vaz>2.?dt*1.7:dt;}} // céu vazio: anda mais depressa
+  else{vaz+=1.;t+=gCob<=0.&&vaz>1.?max(dt*1.7,min(dt*3.,240.)):vaz>2.?dt*1.7:dt;}} // céu vazio: anda mais depressa
  cor.a=1.-tr;if(w>0.){dm/=w;float hz=1.-exp(-dm*uHazeK*.55);cor.rgb=mix(cor.rgb,uHaze*cor.a,clamp(hz,0.,1.)*uAlt);float lB=min(sqrt(uCs.x)*26.+max(0.,uHc.x-300.)*9.,5e4);cor*=1.-smoothstep(lB*.6,lB*1.15,dm);}} // some na bruma antes de mergulhar no horizonte
 bool nada=w<=0.;if(nada){dm=max((t0+min(t1,t0+500.))*.5,1.);ini=dm;fim=dm+25.;}
 vec3 q=(uAnt*vec4(d*dm,1.)).xyz;q=aber(normalize(q),uRelA.xyz,uRelA.w);vec2 v=q.xy/(-q.z*uPA.xy)*.5+.5;
@@ -137,5 +138,8 @@ if(uRel.w>1e-4){float k=dot(vec3((vUv*2.-1.)*uP.xy,-1.)*cs,uRel.xyz);k=(k-uRel.w
     if (mundo && c && mundo.mesh === c.mesh) return; if (mundo) ordem(mundo.c, 0, -1); if (!c) { mundo = null; return; } if (c.mesh !== Espaco.terra) ordem(c, -45, -46); const k = camada(c);
     mundo = { c, mesh: c.mesh, R: c.R, k }; cob = k.cob; ok = false;
   }
-  return { camada, u, DENS, VIS, imagem: Uf.tC, fundo: Uf.tZ, preparar, onde, religar() { on = true; }, aliviar() { if (!on || fq < .5) return false; fq *= .7; return true; }, /* pesou: primeiro menos pontos, sem trocar de nuvem na frente do jogador */ get on() { return on; }, get ativa() { return ativa; }, testar(v) { const a = on; on = v; return () => { on = a; }; }, desligar() { if (!on) return false; on = false; ativa = folha.visible = false; for (const r of [...rt, rtP]) r.dispose(); w0 = 0; rtP.width = 0; return true; } };
+  return { camada, u, DENS, VIS, imagem: Uf.tC, fundo: Uf.tZ, preparar, onde, religar() { on = true; }, aliviar() { if (!on || grau > 2) return false; por(grau + 1); return true; },
+    // o cálculo das nuvens acompanha o aparelho: dentro da camada ele custa até 15 vezes mais que rente ao chão. Só age em queda forte (32, 40 e 50 ms por quadro, por 1 s; muito lento pula um grau); passou, volta sozinho. A nuvem é a mesma, com menos pontos
+    ritmo(dt, ms) { if (!ativa) return; esp -= dt; pesa = ms > [32, 40, 50, 1e9][grau] ? pesa + dt : Math.max(0, pesa - dt * 2); folga = ms < 29 ? folga + dt : 0; if (esp > 0) return; if (pesa > 1) { if (desceu < 25) firme = 60; por(Math.min(3, grau + (ms > 60 ? 2 : 1))); } else if (folga > 6 && grau > 0 && firme <= 0) { por(grau - 1); desceu = 0; } desceu += dt; firme -= dt; },
+    get grau() { return grau; }, get on() { return on; }, get ativa() { return ativa; }, testar(v) { const a = on; on = v; return () => { on = a; }; }, desligar() { if (!on) return false; on = false; ativa = folha.visible = false; for (const r of [...rt, rtP]) r.dispose(); w0 = 0; rtP.width = 0; return true; } };
 })();
