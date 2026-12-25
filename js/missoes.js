@@ -103,9 +103,24 @@ const Missoes = (() => {
   // primeira decolagem, com o jogo parado: uma seta grande embaixo do anel amarelo (em cima dele, se não couber: lá fica o painel)
   let guiaOn = false; const setaG = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'); x.beginPath(); for (const [i, j] of [[48, 10], [80, 10], [80, 62], [108, 62], [64, 116], [20, 62], [48, 62]]) x.lineTo(i, j); x.closePath(); x.lineJoin = 'round'; x.lineWidth = 9; x.strokeStyle = '#1a1305'; x.stroke(); x.fillStyle = '#ffd740'; x.fill();
     const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthTest: false, depthWrite: false, fog: false })); s.renderOrder = 31; s.visible = false; s.frustumCulled = false; if (Cena.ultra) s.layers.set(1); scene.add(s); return s; })();
+  // MOSTRAR O DESTINO: só na ida da Terra para a Lua, onde ficam as explicações. A câmera vira para a Lua e aproxima, o jogo para, e uma seta mostra aonde ir
+  // de dia o azul do céu apaga a Lua de verdade: nesta cena ela é desenhada por cima, no lugar e no tamanho certos
+  const luaV = (() => { const c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d'); let g = x.createRadialGradient(128, 128, 96, 128, 128, 128); g.addColorStop(0, 'rgba(235,240,255,.55)'); g.addColorStop(1, 'rgba(235,240,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 256, 256); x.beginPath(); x.arc(128, 128, 100, 0, 7); x.clip(); g = x.createRadialGradient(100, 96, 10, 128, 128, 112); g.addColorStop(0, '#f4f3ee'); g.addColorStop(.75, '#cfcdc8'); g.addColorStop(1, '#9d9ca0'); x.fillStyle = g; x.fillRect(0, 0, 256, 256);
+    x.fillStyle = 'rgba(112,112,122,.42)'; for (const [i, j, r, s] of [[92, 88, 30, 1], [136, 84, 18, 1], [158, 104, 20, 1], [178, 128, 15, .9], [82, 128, 34, 1.2], [104, 160, 20, .8], [190, 92, 9, .8], [64, 100, 16, 1.3]]) { x.beginPath(); x.ellipse(i, j, r, r * s, .4, 0, 7); x.fill(); }
+    for (const [i, j, r] of [[118, 206, 8], [96, 126, 5], [70, 146, 4], [160, 176, 6], [146, 196, 4], [186, 160, 5], [132, 56, 4], [110, 178, 3]]) { x.fillStyle = 'rgba(250,250,245,.8)'; x.beginPath(); x.arc(i, j, r, 0, 7); x.fill(); x.fillStyle = 'rgba(120,120,128,.6)'; x.beginPath(); x.arc(i + r * .15, j + r * .15, r * .6, 0, 7); x.fill(); }
+    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthTest: false, depthWrite: false, fog: false })); s.renderOrder = 29; s.visible = false; s.frustumCulled = false; if (Cena.ultra) s.layers.set(1); scene.add(s); return s; })();
+  const vl = { on: false, t: 0, k: 0, p: V(), alem: false, abriu: false }, vq = new THREE.Quaternion(), vm = new THREE.Matrix4(), vo = V(); let olhando = false;
+  function olhar(cam, dt, cima) {
+    if (!vl.on && vl.k <= 0) { olhando = luaV.visible = false; return; } olhando = true; const pausa = !!Telas.atual(), L = corpo && corpo.mesh; if (vl.on && L && !pausa) { vl.t += dt; vl.k = Math.min(1, vl.k + dt / 2); } else if (!vl.on) vl.k = Math.max(0, vl.k - dt / .9);
+    if (pausa && vl.on) return; // parado: a câmera fica onde está
+    if (L && vl.on) { vl.p.copy(L.position); vl.alem = false; pG.copy(vl.p); horizonte(pG, S); if (pG.distanceToSquared(vl.p) > 1) { vl.alem = true; vl.p.copy(pG); } }
+    const e = Utils.suave(0, 1, vl.k); cam.position.addScaledVector(cima, 14 * e); vm.lookAt(cam.position, vl.p, cima); vq.setFromRotationMatrix(vm); cam.quaternion.slerp(vq, e); cam.fov += ((vl.alem ? 50 : 3.4) - cam.fov) * e; if (cam.aspect > 1) cam.rotateY(Math.atan(Math.tan(cam.fov * Math.PI / 360) * cam.aspect * .55) * e); /* tela deitada: o painel fica à esquerda e a Lua à direita */ cam.updateProjectionMatrix();
+    if (luaV.visible = !!L && !vl.alem) { vo.copy(L.position).sub(cam.position); const d = vo.length(); luaV.position.copy(cam.position).addScaledVector(vo, 10 / d); luaV.scale.setScalar(20 * corpo.R / d * 1.28); luaV.material.opacity = e; }
+    if (vl.on && vl.k >= 1 && vl.t > 2.6) { guiaOn = true; vl.abriu = true; ac.abrir('guia'); }
+  }
   const naTela = (cam, p) => { a.copy(p).sub(cam.position); const d = a.length(); a.applyQuaternion(q0.copy(cam.quaternion).conjugate()); const ty = Math.tan(cam.fov * Math.PI / 360); return a.z < -1 ? { x: a.x / -a.z, y: a.y / -a.z, ty, tx: ty * cam.aspect, d } : null; };
-  function setaNoAnel(cam) { const n = guiaOn && ac.anel(), t = n && naTela(cam, n); if (setaG.visible = !!t) { const k = t.ty * .26, r = Config.anelRaio * 1.25 / t.d + k * .55, cima = t.y - r - k * .5 < -t.ty * .96; setaG.material.rotation = cima ? 0 : Math.PI; setaG.position.set(t.x * 10, (t.y + (cima ? r : -r)) * 10, -10).applyQuaternion(cam.quaternion).add(cam.position); setaG.scale.setScalar(k * 10); } }
-  const sinal = cam => { setaNoAnel(cam); if (alvoG) guia.por(cam, alvoG, soFora, pertoB); else guia.s.visible = false; }; // depois que a câmera do quadro está pronta: antes disso o sinal tremia
+  function setaNoAnel(cam) { const lua = vl.on && vl.abriu, n = guiaOn && (lua ? vl.p : ac.anel()), t = n && naTela(cam, n); if (setaG.visible = !!t) { const k = t.ty * .26, r = (lua ? vl.alem || !corpo ? 0 : corpo.R * 1.15 : Config.anelRaio * 1.25) / t.d + k * .55, cima = t.y - r - k * .5 < -t.ty * .96; setaG.material.rotation = cima ? 0 : Math.PI; setaG.position.set(t.x * 10, (t.y + (cima ? r : -r)) * 10, -10).applyQuaternion(cam.quaternion).add(cam.position); setaG.scale.setScalar(k * 10); } }
+  const sinal = cam => { setaNoAnel(cam); if (alvoG && !olhando) guia.por(cam, alvoG, soFora, pertoB); else guia.s.visible = false; }; // depois que a câmera do quadro está pronta: antes disso o sinal tremia
 
   function horizonte(al, s) { const P = s.P; if (!P || !P.mesh) return; h1.copy(al).sub(s.pos); const d = h1.length(); h1.multiplyScalar(1 / d); h2.copy(P.mesh.position).sub(s.pos); const k = h2.dot(h1), R = P.R * .985; if (k <= 0 || k >= d || h2.lengthSq() - k * k > R * R) return; h1.addScaledVector(s.radial, -h1.dot(s.radial)); if (h1.lengthSq() < 1e-3) h1.copy(s.nose).addScaledVector(s.radial, -s.nose.dot(s.radial)); const D = h2.length(), q = Math.sqrt(Math.max(0, 1 - (P.R / D) * (P.R / D))); al.copy(s.pos).addScaledVector(h1.normalize(), 3000 * P.R / D).addScaledVector(s.radial, -3000 * q + 260); }
 
@@ -137,7 +152,7 @@ const Missoes = (() => {
       c.copy(s.pos).sub(A); const h = c.dot(D), lat = Math.sqrt(Math.max(0, c.lengthSq() - h * h));
       // um anel à frente nunca é remarcado: só sai quando a nave passa por ele ou o deixa para trás. O caminho é refeito se ela der as costas por 2 s
       const rumoA = () => { T.copy(A).addScaledVector(D, ds[i]).sub(s.pos); return T.dot(s.nose) / (T.length() || 1); };
-      while (i < ds.length && h >= ds[i]) { const dentro = lat < raioDe(ds[i]); if (!dentro && rumoA() > 0) break; if (dentro && somT <= 0) { somT = .22; AudioFX.anel(1 + i % 8); ac.vibra(10); } i++; espera = Math.min(espera, 0); }
+      while (i < ds.length && h >= ds[i]) { const dentro = lat < raioDe(ds[i]) * 1.1; if (!dentro && rumoA() > 0) break; if (dentro && somT <= 0) { somT = .12; ac.coletar(T.copy(A).addScaledVector(D, ds[i]), s.hiper); } i++; espera = Math.min(espera, 0); }
       tras = i < ds.length && rumoA() < .1 ? tras + dt : 0;
       if (espera <= 0 && (i < ds.length ? tras > 2 : s.pos.distanceTo(d.pos) - fim > 1500)) { montar(s, d); espera = .6; tras = 0; }
       for (let k = 0; k < K; k++) { const m = ms[k], a = ds[i + k]; m.visible = a !== undefined; if (!m.visible) continue; m.position.copy(A).addScaledVector(D, a); m.quaternion.copy(Q); m.scale.setScalar(raioDe(a)); m.material = mt[k ? 1 : 0]; }
@@ -219,7 +234,9 @@ const Missoes = (() => {
       if (pediu && s.parada && dBase > raio()) pediu = false; // parou fora da área: devolve o controle
     } else pediu = false;
     fx.auto = pediu; if (pediu || st.f === 'pousar' && dBase < 700 && Aneis.lista.length < 2) fx.semTurbo = true; // no último anel o foguete já solta: ela não passa da base
-    if (dt > 0) guiaOn = false;
+    if (dt > 0) { if (vl.abriu) { vl.on = vl.abriu = false; st.guiaL = true; ac.guardar(); } guiaOn = false; }
+    // ---- segunda missão, da Terra para a Lua: antes de sair, a câmera mostra o destino
+    if (st.i === 1 && !st.zerou && !st.guiaL && !vl.on && dt > 0 && st.lida === 1 && !Conversa.fase && st.f === 'viajar' && corpo && s.P === ac.terra && !s.cena && !s.hiper && (s.noChao ? s.parada : Pouso.e.modo === 'voo')) { vl.on = true; vl.t = 0; vl.k = 0; vl.abriu = false; ac.soltar(); }
     // ---- primeira decolagem: assim que o primeiro anel está à vista, o jogo para e mostra o que seguir
     if (st.i === 0 && !st.zerou && !st.guia && st.n < 3 && st.lida === 0 && !Conversa.fase && st.f === 'aneis' && voando && !s.cena && !s.hiper && Pouso.e.modo === 'voo' && dt > 0 && s.alt > 30) { const n = ac.anel(); if (n) { guiaT += dt; if (guiaT > .8 && !Aneis.apagando() && Aneis.lista[0].escAtual > Aneis.lista[0].esc * .75 && (t => t && t.d > 90 && Math.abs(t.x) < t.tx * .7 && Math.abs(t.y) < t.ty * .6)(naTela(s.cam, n))) { st.guia = guiaOn = true; ac.abrir('guia'); return; } } } else guiaT = 0;
     // ---- pouso
@@ -299,8 +316,8 @@ const Missoes = (() => {
       if (m.m === 'Abismo') { x.fillStyle = '#000'; x.strokeStyle = CORES.Abismo; x.lineWidth = 6; x.beginPath(); x.arc(X2, Y, r2 - 14, 0, 7); x.fill(); x.stroke(); } else globo(X2, Y, r2, CORES[m.m]); area(X2, Y, r2 + 10); nome('Área da missão', X2, Y - r2 - 26, G); nome(nomeDe(m.m), X2, Y + r2 + 26); }
   }
   // até a missão ser aceita a nave não sai do lugar: sem comandos, sem foguete, sem decolagem automática. Só a vista se mexe
-  const passo = s => { quadro(s); if (!vivo && Conversa.fase) Conversa.parar(); fx.presa = vivo && !s.cena && !s.hiper && (Conversa.on || st.lida < st.i && s.noChao); if (fx.presa) fx.auto = fx.semTurbo = true; };
-  const API = { get campanha() { return on(); }, quadro: passo, aceita: () => ac.aceita(), guia, sinal, trilho,
+  const passo = s => { quadro(s); if (!vivo && Conversa.fase) Conversa.parar(); if (!vivo || s.cena || s.hiper || st.i !== 1) vl.on = false; fx.presa = vivo && !s.cena && !s.hiper && (Conversa.on || vl.on || st.lida < st.i && s.noChao); if (fx.presa) fx.auto = fx.semTurbo = true; };
+  const API = { get campanha() { return on(); }, olhar, get olhando() { return olhando; }, get guiaLua() { return vl.on ? vl.alem ? 2 : 1 : 0; }, quadro: passo, aceita: () => ac.aceita(), guia, sinal, trilho,
     fx, LISTA, N, piso, naBase, base, anel, errou, bateu, falhou, destino, mapa, texto,
     ligar(o) { ac = o; corpos = o.corpos; }, ligada(v) { ligado = v; }, get on() { return on(); }, get vivo() { return vivo; }, get i() { return st.i; }, get fase() { return st.f; }, get st() { return st; }, get viajando() { return vivo && st.f === 'viajar'; },
     // para o radar e o controle da dobra
@@ -312,8 +329,8 @@ const Missoes = (() => {
     dificuldade: () => vivo || on() ? { nivel: Math.min(6, st.i * .5), fac: Math.max(.74, 1 - st.i * .02) } : null,
     ordem: () => { const m = M(); return { num: st.i + 1, nome: nomeDe(m.m), ordem: m.ordem, nota: m.nota, n: m.n, de: m.de || null, noticia: (EVENTOS.find(e => e.i === st.i) || {}).noticia || '' }; },
     comandos, consertada() { st.dano = 0; }, recomecar() { Conversa.parar(); st = novo(); corpo = null; base.c = null; abrirT = .6; Cenas.limpar(); }, atrasar(s) { abrirT = s; },
-    guardar: () => ({ v: 2, i: st.i, f: st.f === 'fuga' ? 'aneis' : st.f, n: st.n, vida: st.vida, pane: st.pane, dano: st.dano, zerou: st.zerou, guia: st.guia, ev: st.ev, b: base.c ? [base.c.nome, base.d.x, base.d.y, base.d.z, st.base === st.i ? 1 : 0] : null }),
-    carregar(p) { Conversa.parar(); st = novo(); corpo = null; base.c = null; abrirT = 1; if (!p) return; if (!(p.v >= 2)) { const k = i => i < 6 ? i : i < 11 ? i + 1 : i + 2; p = { ...p, i: k(p.i | 0), ev: k(p.ev | 0) }; } /* partida de quando eram treze mundos: Ceres e Éris entraram no meio */ Object.assign(st, { i: clamp(p.i | 0, 0, N - 1), f: ['aneis', 'pousar', 'mergulho'].includes(p.f) ? p.f : 'viajar', n: p.n | 0, vida: p.vida || 3, pane: !!p.pane, dano: +p.dano || 0, zerou: !!p.zerou, guia: !!p.guia, ev: p.ev | 0 }); st.lida = st.i; // a missão já foi lida: não abre de novo ao carregar
+    guardar: () => ({ v: 2, i: st.i, f: st.f === 'fuga' ? 'aneis' : st.f, n: st.n, vida: st.vida, pane: st.pane, dano: st.dano, zerou: st.zerou, guia: st.guia, guiaL: st.guiaL, ev: st.ev, b: base.c ? [base.c.nome, base.d.x, base.d.y, base.d.z, st.base === st.i ? 1 : 0] : null }),
+    carregar(p) { Conversa.parar(); st = novo(); corpo = null; base.c = null; abrirT = 1; if (!p) return; if (!(p.v >= 2)) { const k = i => i < 6 ? i : i < 11 ? i + 1 : i + 2; p = { ...p, i: k(p.i | 0), ev: k(p.ev | 0) }; } /* partida de quando eram treze mundos: Ceres e Éris entraram no meio */ Object.assign(st, { i: clamp(p.i | 0, 0, N - 1), f: ['aneis', 'pousar', 'mergulho'].includes(p.f) ? p.f : 'viajar', n: p.n | 0, vida: p.vida || 3, pane: !!p.pane, dano: +p.dano || 0, zerou: !!p.zerou, guia: !!p.guia, guiaL: !!p.guiaL, ev: p.ev | 0 }); st.lida = st.i; // a missão já foi lida: não abre de novo ao carregar
       const c = p.b && corpos.find(c => c.nome === p.b[0]); if (c) { por(c, V().set(p.b[1], p.b[2], p.b[3])); st.base = p.b[4] ? st.i : null; if (!st.i && st.f === 'aneis') { base.c = null; st.base = null; } } // primeira missão: a base é marcada de novo à frente, na distância dos anéis que faltam
       if ((st.f === 'aneis' || st.f === 'pousar') && !['Sol', 'Abismo'].includes(M().m) && st.base === null) st.f = 'viajar'; },
   };

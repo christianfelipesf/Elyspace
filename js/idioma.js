@@ -878,6 +878,10 @@ passou do anel · siga o próximo|ring missed · follow the next one|pasaste el 
 Siga os anéis e pouse na base.|Follow the rings and land at the base.|Sigue los anillos y aterriza en la base.
 km/s · bolha|km/s · bubble|km/s · burbuja
 EM DOBRA · KM/S|IN WARP · KM/S|EN WARP · KM/S
+Próximo destino: a Lua|Next destination: the Moon|Próximo destino: la Luna
+É para lá que você vai agora.|That is where you are going now.|Hacia allá vas ahora.
+A Lua está atrás do horizonte, nesta direção.|The Moon is beyond the horizon, in this direction.|La Luna está tras el horizonte, en esta dirección.
+Os anéis sobem até o espaço e seguem até ela.|The rings climb to space and lead to it.|Los anillos suben al espacio y siguen hasta ella.
 ▲ ATENÇÃO|▲ WARNING|▲ ATENCIÓN
 ● SISTEMAS NORMAIS|● SYSTEMS NORMAL|● SISTEMAS NORMALES
 × luz|× light|× luz

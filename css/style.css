@@ -374,3 +374,8 @@ body:has(#conversa:not([hidden])) :is(#missao,#boost){opacity:0}body:has(#conver
 /* CAMPANHA: rank, recorde, contador de boost e falas dos rivais só aparecem depois que ela termina (ou no voo sem missões) */
 body.campanha :is(#rank,#feed,#pips,.placar){display:none!important}
 @media (pointer:coarse){body.campanha:not(.fp) #missao:not(.aula){top:calc(env(safe-area-inset-top,0px) + 86px)}}
+/* DESTINO DA MISSÃO: anel dourado em volta do mundo, nome em cima e distância embaixo, para não cobrir os anéis de voo */
+#marcaMissao{position:fixed;left:0;top:0;z-index:3;pointer-events:none}body.clean #marcaMissao,body.filme #marcaMissao{display:none!important}
+.rmk.missao:not(.borda) i{width:34px;height:34px;line-height:32px;margin:-8px 0 0 -8px;font-size:11px;border:2px solid #ffc64a;box-shadow:0 0 0 3px #ffc64a33,0 0 10px #ffc64a66}
+.rmk.missao b{background:#ffc64a;color:#1a1305;border-color:#ffc64a;font-size:12px;text-shadow:none}.rmk.missao span,#radar.peq .rmk.missao span{display:inline;opacity:1;color:#ffe3a6;font-size:11px;font-weight:600}
+.rmk.missao:not(.borda) b{position:absolute;left:9px;bottom:calc(100% + 6px);transform:translateX(-50%)}.rmk.missao:not(.borda) span{position:absolute;left:9px;top:calc(100% + 5px);transform:translateX(-50%)}.rmk.missao.esq:not(.borda) :is(b,span){left:auto;right:9px;transform:translateX(50%)}
