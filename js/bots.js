@@ -70,6 +70,9 @@ const Bots = (() => {
     b.curioso = !!b.proxCuriosa && !calado; b.proxCuriosa = false;
     if (b.curioso) b.tAcao = 14 + Math.random() * 10; // só uma visita rápida
     b.rel.copy(b.pos).sub(c.mesh.position); b.r = b.rel.length(); b.rel.normalize();
+    if (!calado && c.R > 2e5) { // mundo de tamanho real: caindo num ponto qualquer do globo, ninguém nunca mais via uma rival. Quem chega sai da dobra na região onde o jogador está
+      tmp2.copy(cam.position).sub(c.mesh.position); const al = tmp2.length() - c.R; if (al < 12000) { tmp2.normalize(); tmp.set(Math.random() - .5, Math.random() - .5, Math.random() - .5); tmp.addScaledVector(tmp2, -tmp.dot(tmp2)).normalize(); b.rel.copy(tmp2).addScaledVector(tmp, (900 + Math.random() * 1900) / c.R).normalize(); b.r = c.R + Math.max(400, al); b.pos.copy(c.mesh.position).addScaledVector(b.rel, b.r); }
+    }
     tmp.set(Math.random() - .5, Math.random() - .5, Math.random() - .5); b.axis.crossVectors(b.rel, tmp);
     if (b.axis.lengthSq() < 1e-4) b.axis.set(0, 1, 0); b.axis.normalize();
     b.vel = 90; b.tRest = b.curioso ? 1e9 : 3 + Math.random() * 3; b.penal = 0; b.erroT = 0;
