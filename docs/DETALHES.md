@@ -1013,7 +1013,7 @@ luz em degraus (`scene.js` troca a conta do Lambert), chão em tons chapados, ma
 - **Campanha sem placar**: rank, recorde, contador de boost, combo, nível e falas dos rivais só aparecem depois que a campanha termina ou no voo sem missões (`body.campanha`). Na cabine, o contador de anéis do vidro e do console segue a mesma regra.
 
 ## Manche do foguete (celular)
-- No lugar do botão ▲, um manche com três posições: embaixo a nave para (no ar, paira, e o relógio espera), no meio é o voo normal, em cima é o foguete (e a dobra, no espaço). Ele fica onde o dedo deixou. Um toque simples sobe uma posição; para baixar é preciso puxar.
+- No lugar do botão ▲, um manche com três posições: embaixo a nave para (no ar, paira, e o relógio espera), no meio é o voo normal, em cima é o foguete (e a dobra, no espaço). Ele fica onde o dedo deixou. Um toque simples tira a nave da parada e, daí em diante, alterna entre foguete e voo normal; para parar é preciso puxar até embaixo. Um puxão curto muda uma posição.
 - A partida começa com a nave parada na pista. Ela só corre e decola quando o manche sobe; no PC, um toque no ESPAÇO basta e ela completa a decolagem sozinha (`e.espera`, em `pouso.js`).
 - Na dobra ele fica roxo. Na primeira missão, uma seta amarela ao lado dele mostra o movimento até a primeira subida.
 - A pausa não mexe nele. Ele desce sozinho no pouso, na doca, no recomeço, na chegada a outra estrela e enquanto a missão é explicada (`mchQuadro`, em `game.js`).
