@@ -1,27 +1,30 @@
 'use strict';
 /* ============================================================
-   MÓDULO: Conversa — quem passa a missão fala pelo rádio com o jogo rolando: nada para, a nave continua nas mãos do jogador.
-   Fases: chamada (bipes, enquanto a nave de quem fala chega) → falas, uma por vez, com voz de rádio → a ordem, que fica até ser aceita.
-   Toque no painel, Enter ou A no controle passam para a próxima fala. Decolar também vale: a conversa segue e se fecha sozinha no fim.
-   O texto só troca de fala em fala; as barras da voz são animação de CSS.
+   MÓDULO: Conversa — quem passa a missão fala pelo rádio com o mundo rolando atrás. A nave do jogador fica presa (Missoes.fx.presa) até a missão ser aceita.
+   Fases: chamada (faixa pequena e bipes, enquanto a nave de quem fala chega; tocar nela pula a espera) → painel grande: as falas aparecem uma a uma
+   e ficam, com o mapa e o botão. Tocar no painel adianta a próxima fala; o botão, Enter ou A no controle aceitam. Só muda o HTML quando muda a fala.
    ============================================================ */
 const Conversa = (() => {
   const $ = id => document.getElementById(id), el = $('conversa'), bt = $('tMisVai');
-  let fase = '', L = [], i = 0, t = 0, dur = 0, bip = 0, voz = null, parada = false, dono = null;
+  let fase = '', L = [], i = 0, t = 0, dur = 0, bip = 0, voz = null, dono = null, pulou = false;
   const VOZ = { humano: 1, disco: .62, foice: 1.5, agulha: 1.9 };
-  const classe = () => { el.className = 'f-' + fase + (fase === 'fala' && i === L.length - 1 ? ' ordem' : ''); };
   function cabeca(m) { if (dono === m) return; dono = m; const de = m.de; $('cvNome').textContent = de ? de.nome : 'Base'; $('tMisR').hidden = !de; if (de) Povo.retrato($('tMisR'), de); voz = de ? { k: (VOZ[de.povo] || 1) * (de.forma === 'cargueiro' || de.leve ? 1.35 : 1), alien: de.povo !== 'humano' } : { k: 1, alien: false }; }
-  function chamar(m) { if (fase) return; fase = 'chama'; t = bip = 0; cabeca(m); $('cvN').textContent = ''; $('cvTxt').textContent = 'Chamada de rádio'; bt.hidden = true; classe(); el.hidden = false; }
-  function mostrar() { const fim = i === L.length - 1; $('cvTxt').textContent = L[i]; dur = 1.6 + L[i].length * .055; t = 0; bt.hidden = !fim; classe(); el.classList.remove('nova'); void el.offsetWidth; el.classList.add('nova'); AudioFX.comunica('fala', voz.k, dur - 1.3, voz.alien); }
-  function comecar(m) { cabeca(m); fase = 'fala'; L = [m.noticia, m.nota, m.ordem].filter(Boolean); i = 0; $('cvN').textContent = m.num + '/' + Missoes.N + ' · ' + m.nome; el.hidden = false; AudioFX.comunica('abre'); mostrar(); }
-  function parar() { if (!fase) return; fase = ''; dono = null; el.hidden = true; }
-  function avancar() { if (fase !== 'fala' || t < .25) return; if (i < L.length - 1) { i++; mostrar(); } else { AudioFX.comunica('fecha'); parar(); } }
-  function quadro(s, dt) {
-    if (!fase || !(dt > 0)) return; parada = s.parada; t += dt;
-    if (fase === 'chama') { if (!Visita.vis) { parar(); return; } if ((bip -= dt) < 0) { bip = 2.4; AudioFX.comunica('chama'); } return; }
-    if (i < L.length - 1 ? t > dur : t > dur + 5 && !s.parada) avancar(); // em voo ninguém precisa largar os comandos para aceitar
+  function chamar(m) { if (fase) return; fase = 'chama'; t = bip = 0; pulou = false; cabeca(m); $('tMisT').textContent = ''; $('tMisN').textContent = 'Chamada de rádio'; el.className = 'f-chama'; el.hidden = false; }
+  function mostrar() { const p = $('cvL').children[i], n = L[i].length; p.classList.add('on'); dur = 1.6 + n * .055; t = 0; el.classList.toggle('fim', i === L.length - 1); AudioFX.comunica('fala', voz.k, dur - 1.3, voz.alien); }
+  function comecar(m) {
+    cabeca(m); fase = 'fala'; i = 0; L = [m.ordem, m.nota, m.noticia].filter(Boolean); $('tMisT').textContent = m.nome; $('tMisN').textContent = 'Missão ' + m.num + '/' + Missoes.N;
+    $('cvL').replaceChildren(...L.map((x, k) => { const p = document.createElement('p'); p.textContent = x; if (!k) p.className = 'o'; else if (x === m.noticia) p.className = 'j'; return p; })); // todas já no lugar, apagadas: o painel não pula
+    el.className = 'f-fala'; el.hidden = false; el.scrollTop = 0; Missoes.mapa($('tMapa')); AudioFX.comunica('abre'); mostrar();
   }
-  el.addEventListener('click', e => { e.stopPropagation(); avancar(); }); for (const n of ['mousedown', 'touchstart', 'pointerdown']) el.addEventListener(n, e => e.stopPropagation(), { passive: true });
-  addEventListener('keydown', e => { if (fase === 'fala' && !e.repeat && (e.code === 'Enter' || e.code === 'NumpadEnter') && !document.body.classList.contains('pausado')) { e.preventDefault(); avancar(); } });
-  return { chamar, comecar, avancar, quadro, parar, get on() { return fase === 'fala'; }, get fase() { return fase; }, get parada() { return parada; } };
+  function parar() { if (!fase) return; fase = ''; dono = null; el.hidden = true; }
+  function avancar() { if (fase === 'chama') pulou = true; else if (fase === 'fala' && t > .25 && i < L.length - 1) { i++; mostrar(); } }
+  function aceitar() { if (fase !== 'fala' || !i && t < .4) return; AudioFX.comunica('fecha'); parar(); Missoes.aceita(); }
+  function quadro(dt) {
+    if (!fase || !(dt > 0)) return; t += dt;
+    if (fase === 'chama') { if (!Visita.vis) { parar(); return; } if ((bip -= dt) < 0) { bip = 2.4; AudioFX.comunica('chama'); } return; }
+    if (t > dur) avancar();
+  }
+  el.addEventListener('click', e => { e.stopPropagation(); if (e.target.closest('#tMisVai')) aceitar(); else avancar(); }); for (const n of ['mousedown', 'touchstart', 'pointerdown']) el.addEventListener(n, e => e.stopPropagation(), { passive: true });
+  addEventListener('keydown', e => { if (fase && !e.repeat && (e.code === 'Enter' || e.code === 'NumpadEnter') && !document.body.classList.contains('pausado')) { e.preventDefault(); fase === 'fala' ? aceitar() : avancar(); } });
+  return { chamar, comecar, avancar, aceitar, quadro, parar, get on() { return fase === 'fala'; }, get fase() { return fase; }, get pulou() { return fase === 'chama' && pulou; } };
 })();
