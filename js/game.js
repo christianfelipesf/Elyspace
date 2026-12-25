@@ -477,7 +477,10 @@ const Jogo = (() => {
   }
   // campanha: a tela da missão abre no chão da base (e no começo); o fim é atravessar o horizonte do Abismo
   const mzS = { pos, nose, radial, cam, sol: V(), flash: k => { elFlash.style.opacity = k; }, vibra: x => vibra(x) };
-  Passagem.ligar(x => vibra(x)); Missoes.ligar({ terra, corpos, superf, anel: () => Aneis.lista[0] && Aneis.lista[0].p, vibra: x => vibra(x), pousar: () => pedirPouso(true), guardar: () => guardarPartida(), soltar() { keys = {}; down = false; mouseR = 0; tb = 0; desligarPiloto(); if (document.pointerLockElement) { sairLock = true; try { document.exitPointerLock(); } catch (_) {} } }, aceita: () => travarMouse(), manual() { desligarPiloto(); }, abrir(tela = 'missao') { if (pausadoMenu || !started) return; pausadoMenu = true; tPausa = performance.now(); keys = {}; down = false; mouseR = 0; tb = 0; sairLock = !!document.pointerLockElement; try { document.exitPointerLock(); } catch (_) {} AudioFX.pausar(true); Musica.pausar(true); guardarPartida(); Telas.abrir(tela); } });
+  Passagem.ligar(x => vibra(x)); Missoes.ligar({ terra, corpos, superf, anel: () => Aneis.lista[0] && Aneis.lista[0].p, vibra: x => vibra(x), pousar: () => pedirPouso(true), guardar: () => guardarPartida(), coletar(p, longe) { // anel de viagem: conta, brilha e soa como os outros
+    count++; $('n').textContent = count; anelT = ultimoT; if (started && !hiper) timer = Math.min(40, timer + 4); AudioFX.anel(1 + count % 8); vibra(18); Feedback.acerto(Aneis.ALVO, 1, false, 1);
+    if (!longe) for (let k = 0; k < 2; k++) { tmp.set(Math.random() - .5, Math.random() - .5, Math.random() - .5).multiplyScalar(60).add(p); Faiscas.estouro(tmp, 16, Math.random(), 22); }
+  }, soltar() { keys = {}; down = false; mouseR = 0; tb = 0; desligarPiloto(); if (document.pointerLockElement) { sairLock = true; try { document.exitPointerLock(); } catch (_) {} } }, aceita: () => travarMouse(), manual() { desligarPiloto(); }, abrir(tela = 'missao') { if (pausadoMenu || !started) return; pausadoMenu = true; tPausa = performance.now(); keys = {}; down = false; mouseR = 0; tb = 0; sairLock = !!document.pointerLockElement; try { document.exitPointerLock(); } catch (_) {} AudioFX.pausar(true); Musica.pausar(true); guardarPartida(); Telas.abrir(tela); } });
   function finalAbismo() {
     let n = 0; try { n = +localStorage.getItem('elyFim') || 0; localStorage.setItem('elyFim', n + 1); } catch (_) {} Missoes.fim(); try { localStorage.setItem('elyArsenal', '1'); } catch (_) {} respawn(); guardarPartida();
     pausadoMenu = true; keys = {}; down = false; tb = 0; sairLock = true; try { document.exitPointerLock(); } catch (_) {} AudioFX.pausar(true);
@@ -580,7 +583,7 @@ const Jogo = (() => {
   const mira = document.createElement('div');
   mira.id = 'target-marker';
   mira.style.cssText = 'position:fixed;left:0;top:0;pointer-events:none;color:#7fe;font:600 12px sans-serif;z-index:3;display:none;text-shadow:0 0 4px #000;white-space:nowrap';
-  document.body.appendChild(mira);
+  document.body.appendChild(mira); const miraM = document.createElement('div'); miraM.id = 'marcaMissao'; miraM.className = 'rmk alvo missao'; miraM.style.display = 'none'; const mmI = miraM.appendChild(document.createElement('i')), mmB = miraM.appendChild(document.createElement('b')), mmS = miraM.appendChild(document.createElement('span')); document.body.appendChild(miraM); // destino da campanha: a mesma marca do espaço, também dentro do ar
   const arEl = $('ar'), elZone = $('zone'), elFlash = HudGL.camada('flash', $('flash')), elFogo = HudGL.camada('fogo', $('fogo')); if (!HudGL.on) { Utils.soVisivel(elFlash); Utils.soVisivel(elFogo); } else arEl.remove(); // celular: seta e efeitos de tela são desenhados no 3D
   let hudN = 0, alT = 0, miraV = false, miraX = -1, miraY = -1; // celular: os números do HUD mudam ~4 vezes por segundo (cada troca de texto refaz a página por cima do jogo)
   function atualizarCamera(dt) {
@@ -850,7 +853,7 @@ const Jogo = (() => {
       let ang = 0;
       if (!vis) { nBorda++; const k2 = 1 / Math.max(Math.abs(mx) / .9, Math.abs(my) / .86, 1e-4); mx *= k2; my *= k2; ang = Math.atan2(-my * H, mx * W); }
       let sx = (mx * .5 + .5) * W, sy = (-my * .5 + .5) * H;
-      if (!vis) { sx = Utils.clamp(sx, 16, W - 16); sy = Utils.clamp(sy, peq ? H > W ? 236 : 128 : 176, H - (peq ? 64 : 72)); } // fora dos painéis do HUD
+      if (!vis) { sx = Utils.clamp(sx, 16, W - 16); sy = Utils.clamp(sy, peq ? H > W ? 236 : 128 : 176, H - (peq ? H > W ? 190 : 110 : 72)); } // fora dos painéis do HUD
       const esq = sx > W * .62; // na direita o nome vai para o lado de dentro da tela
       // rótulo só se não colar em outro (o mais perto fica com o nome; o resto vira só o ícone)
       let livreTxt = true; for (const o of ocupados) if (Math.abs(o[0] - sx) < 70 && Math.abs(o[1] - sy) < 16) { livreTxt = false; break; }
@@ -858,7 +861,7 @@ const Jogo = (() => {
       const cls = 'rmk ' + (it.cls || '') + (vis ? '' : ' borda') + (mirado ? ' mirado' : '') + (alvo ? ' alvo' : '') + (daMissao ? ' missao' : '') + (livreTxt || mirado || alvo ? '' : ' mudo') + (esq ? ' esq' : '');
       if (cls !== it.clsA) { it.el.className = cls; it.clsA = cls; }
       if (it.oculto !== false && (!it.nmT || agora > it.nmT)) { it.nmT = agora + .5; const oc = !it.missao && !Mapa.conhecido(it.nome); if (oc !== it.oculto) { it.oculto = oc; it.el.style.setProperty('--c', oc ? CINZA : it.cor); } const nm = it.nome; if (nm !== it.nmA) it.nm.textContent = it.nmA = nm; it.txt = ''; } // não mapeado: cinza
-      if (it.txt === '' || (radarQ & 7) === 0 || mirado !== it.mirA) { const txt = (mirado ? 'MIRADO · ' : daMissao && !it.missao ? 'MISSÃO · ' : '') + fmtKm(it.d) + (mirado || alvo && !it.casa ? ' · luz/rádio ' + fmtLuz(it.d) : '') + (it.desc && (mirado || alvo) && !it.oculto ? ' · ' + it.desc : '');
+      if (it.txt === '' || (radarQ & 7) === 0 || mirado !== it.mirA) { const txt = daMissao && !mirado ? fmtKm(it.d) : (mirado ? 'MIRADO · ' : '') + fmtKm(it.d) + (mirado || alvo && !it.casa ? ' · luz/rádio ' + fmtLuz(it.d) : '') + (it.desc && (mirado || alvo) && !it.oculto ? ' · ' + it.desc : '');
       if (txt !== it.txt) { it.ds.textContent = txt; it.txt = txt; } }
       it.mirA = mirado;
       it.el.style.transform = 'translate(' + sx.toFixed(1) + 'px,' + sy.toFixed(1) + 'px)' + (esq ? ' translateX(calc(-100% + 18px))' : '');
@@ -1602,8 +1605,8 @@ const Jogo = (() => {
     if (hiper || Pouso.noChao || Fundo.em || sc > .25) zonaOn = false; else if (Missoes.fx.zona) zonaOn = true; else if (!zonaOn && alt < Z && !(Missoes.trilho.ponto && nose.dot(radial) > 0)) zonaOn = true; /* subindo atrás de um anel de viagem: ele não dá lugar à fila do planeta */ else if (zonaOn && alt > Z * 1.25) zonaOn = false;
     Aneis.seca = !zonaOn && !Pouso.noChao; if (Pouso.noChao) atrasT = 0;
     else if (!zonaOn) { // saindo da zona: a fila não se desfaz na cara de quem vai pegar o anel. Cada um some depois que passou; só a dobra e o mergulho apagam tudo
-      atrasT = 0; if (hiper || Fundo.em) { if (aneis.length) Aneis.apagarTudo(); }
-      else while (aneis.length) { tmp.copy(aneis[0].p).sub(pos); const d = tmp.length(); if (d < 2600 && (tmp.dot(nose) > -.2 * d || tmp.dot(aneis[0].d) > 0)) break; Aneis.soltar(); }
+      if (hiper || Fundo.em) { atrasT = 0; if (aneis.length) Aneis.apagarTudo(); }
+      else while (aneis.length) { if ((tmp2.copy(prev).sub(aneis[0].p).add(aneis[0].dp).dot(aneis[0].d) < 0) !== (tmp.copy(pos).sub(aneis[0].p).dot(aneis[0].d) < 0)) break; /* está cruzando agora: quem decide é a passagem, logo abaixo */ tmp.copy(aneis[0].p).sub(pos); const d = tmp.length(); if (d < 2600 && (tmp.dot(nose) > -.2 * d || tmp.dot(aneis[0].d) > 0)) break; Aneis.soltar(); }
     }
     else if (!aneis.length && !Aneis.apagando()) Aneis.recuperar(pos, nose, vel, speed);
     const r = aneis[0], erra = (txt, c) => zonaOn ? errou(txt, c, r) : Aneis.soltar(); // fora da zona, perder um anel não custa nada
@@ -1672,8 +1675,15 @@ const Jogo = (() => {
     const eT = $('tempo'); setT(eT, '⏱ ' + Math.max(0, timer).toFixed(0) + 's' + (combo > 1 && !Missoes.campanha ? '  ×' + combo : '')); eT.style.color = timer < 8 ? '#ff6a5a' : '#fff';
     let dtx = hiper ? (boost ? 'dobra · solte o foguete para frear' : 'freando…') : (livre ? (boost ? 'formando a bolha de dobra…' : 'segure o foguete 1 s: hipervelocidade · T trava um alvo') : '');
     setT($('dest'), dtx || '');
-    const al = Cosmos.fixoAtual() ? Cosmos.alvoAtual(pos, nose) : null;
-    if (al) {
+    const al = Cosmos.fixoAtual() ? Cosmos.alvoAtual(pos, nose) : null, marcaM = al && Missoes.viajando && al.pl && al.pl === Missoes.corpo;
+    if (marcaM && !livre && !Pouso.noChao) { // na campanha, dentro do ar: anel dourado em volta do destino, nome em cima e distância embaixo; fora da tela, uma seta na borda
+      const W = innerWidth, H = innerHeight, peq = H < 480 || W < 640; mira.style.display = 'none'; tmp2.copy(al.pos).sub(cam.position); const atras = tmp2.dot(tmpFw.set(0, 0, -1).applyQuaternion(cam.quaternion)) < 0; tmp.copy(al.pos).project(cam); let mx = tmp.x, my = tmp.y; if (atras) { mx = -mx; my = -my; }
+      const vis = !atras && Math.abs(mx) < .9 && Math.abs(my) < .86; let ang = 0; if (!vis) { const k2 = 1 / Math.max(Math.abs(mx) / .9, Math.abs(my) / .86, 1e-4); mx *= k2; my *= k2; ang = Math.atan2(-my * H, mx * W); }
+      let sx = (mx * .5 + .5) * W, sy = (-my * .5 + .5) * H; if (!vis) { sx = Utils.clamp(sx, 16, W - 16); sy = Utils.clamp(sy, peq ? H > W ? 236 : 128 : 176, H - (peq ? H > W ? 190 : 110 : 72)); }
+      const esq = sx > W * .62, c = 'rmk alvo missao' + (vis ? '' : ' borda') + (esq ? ' esq' : ''); if (miraM.className !== c) miraM.className = c; setT(mmI, !vis ? '➤' : al.nome === 'Lua' ? '☾' : '●'); setT(mmB, al.nome); if (hudQ) setT(mmS, fmtKm(Math.max(0, pos.distanceTo(al.pos) - al.pl.R)));
+      const tr = 'translate(' + Math.round(sx) + 'px,' + Math.round(sy) + 'px)' + (esq ? ' translateX(calc(-100% + 18px))' : ''); if (tr !== miraM._tr) miraM.style.transform = miraM._tr = tr; const ro = vis ? '' : 'rotate(' + ang.toFixed(2) + 'rad)'; if (ro !== mmI._ro) mmI.style.transform = mmI._ro = ro; if (miraM.style.display) miraM.style.display = '';
+    } else if (miraM.style.display !== 'none') miraM.style.display = 'none';
+    if (al && !marcaM) {
       tmp.copy(al.pos).project(cam); let mx = tmp.x, my = tmp.y; const atras = tmp.z > 1; if (atras) { mx = -mx; my = -my; }
       const vis = !atras && Math.abs(mx) < .92 && Math.abs(my) < .88;
       if (!vis) { const k2 = 1 / Math.max(Math.abs(mx) / .92, Math.abs(my) / .88, 1e-4); mx *= k2; my *= k2; }
@@ -1774,6 +1784,7 @@ const Jogo = (() => {
     if (!pausadoMenu) update(started ? dt : 0, t);
     Debug.m1(); // pausado: tudo congela (a cena continua desenhada atrás do menu)
     if (cena && !pausadoMenu) cenaCamera(dt);
+    Missoes.olhar(cam, dt, radial);
     if (Estudio.on) { if (Controle.ativo) Estudio.girar(Controle.rx * dt * 2, Controle.ry * dt * 1.5); if (estPint) docaViva(dr, t); Estudio.camera(cam, pos, nose, upEst(), chaoEst, dr); if (estPint) Absocorp.abrirVista(cam.position); }
     { const s = started && !cena && !hiper && !pausadoMenu && !Intro.ativa() && (!Orbita.atracando || Orbita.presa) && Absocorp.sede.mesh.position.distanceToSquared(pos) < 2.6e6; if (s !== sedeOn) { sedeOn = s; chipSede.classList.toggle('on', s); } if (s) rotSede(); }
     if (Cena.coarse && (btPortalT -= dt) < 0) { btPortalT = .3; elPortal.classList.toggle('on', started && !cena && !freio && (hiper || !!Fenomenos.estado.uni || !!alvoPortal())); elArmas.classList.toggle('on', armasOk() && started && !cena && !freio && !hiper && !Pouso.noChao && !Fundo.em && !!Armas.mirar(pos, dirMira())); } // celular: o botão do portal acende com um mundo na mira // câmera de cinema por cima da câmera do jogo
@@ -1824,7 +1835,7 @@ const Jogo = (() => {
     Missoes.sinal(cam); solNaTela(); Debug.m2(); Brilho.render(scene, cam);
     if (fotoPedida) { fotoPedida = false; tirarFoto(); }
     if (!Estudio.on) HudGL.desenhar(t); // celular: seta e efeitos de tela
-    if (cfg.fp && !Intro.ativa() && trocaT < TROCA * .12) Cabine.desenhar();
+    if (cfg.fp && !Intro.ativa() && trocaT < TROCA * .12 && !Missoes.olhando) Cabine.desenhar();
     { const o = cfg.fp && (Math.abs(cabYs) > .55 || cabPs < -.5 || cabPs > .6); if (o !== olhaLado) { olhaLado = o; document.body.classList.toggle('olha', o); } } // cabeça virada: o relógio, que fica no HUD da frente, volta para o alto da tela
     Vigia.quadro(performance.now(), medindo && !Debug.testando);
     Debug.fim();

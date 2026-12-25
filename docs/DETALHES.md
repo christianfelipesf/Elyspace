@@ -1011,3 +1011,8 @@ luz em degraus (`scene.js` troca a conta do Lambert), chão em tons chapados, ma
 - **Marcas de planetas**: com o foguete ligado só aparecem o destino e o que está na mira. As outras voltam ao soltar (no celular, as 4 mais próximas).
 - **"Sistemas normais"** não aparece mais: o aviso só vem quando há problema. No celular as mensagens ficam numa faixa fina no alto, o mostrador da dobra só aparece ao carregar ou quando algo a segura, e as falas dos rivais saíram.
 - **Campanha sem placar**: rank, recorde, contador de boost, combo, nível e falas dos rivais só aparecem depois que a campanha termina ou no voo sem missões (`body.campanha`). Na cabine, o contador de anéis do vidro e do console segue a mesma regra.
+
+## Da Terra até a Lua
+- **Mostrar o destino** (`olhar`, em `missoes.js`): no começo da segunda missão a câmera vira para a Lua e aproxima, o jogo para e uma seta mostra aonde ir. Só acontece uma vez, nessa viagem (`st.guiaL`). Se a Lua estiver do outro lado da Terra, a seta mostra a direção no horizonte.
+- **Marca do destino** (`#marcaMissao` e `.rmk.missao`): em todas as viagens da campanha, um anel dourado em volta do mundo, nome em cima e distância embaixo. Fora da tela, uma seta na borda.
+- **Anéis de viagem contam**: tocam, brilham, vibram e somam como os outros (`coletar`). Fora da zona do planeta, a fila só solta um anel depois de decidir se a nave passou por ele.
