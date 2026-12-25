@@ -1143,3 +1143,7 @@ O campo da Terra (`terra` em `js/mundos.js`) devolve `por`, o porte do lugar, e 
 - **Gamepad**: sem o mapeamento "standard", `ler()` converte a ordem crua do Linux (gatilhos e direcional como eixos). Vários ligados: vale o último usado. Desligou em uso: pausa. Analógico gasto não desliga o piloto automático. Também pula a abertura, adianta o final e responde ao aviso de gráfico pesado.
 - **PC**: botão clicado não guarda o foco (Enter/Espaço o apertavam de novo); botão direito solto fora da janela desliga o foguete; `Utils.dente` iguala roda do mouse e touchpad; setas e Enter usam a roda de ações; em notebook com tela de toque, o dedo não prende o mouse.
 - **Teclado ligado a tablet** (`Controle.tec`): vale como PC até tocar na tela.
+
+## Nuvens leves com lados (v294)
+
+Cada nuvem do Desempenho e do Médio era uma foto só num cartão virado para a câmera: ao passar perto, a mesma face girava junto com a nave. Agora `nuvsprite.js` esculpe duas nuvens em 3D (Worker, uma vez, fora do caminho do jogo) e as fotografa de 16 lados e de cima. O cartão continua de frente para a câmera, mas o shader escolhe o lado pelo ângulo entre a câmera e os eixos fixos da nuvem e mistura os dois lados vizinhos; a vista de cima gira ao contrário do cartão e fica parada no mundo. Metade das nuvens é espelhada. Textura: 1536×1728 (era 768×768).

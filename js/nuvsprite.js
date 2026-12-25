@@ -1,36 +1,51 @@
 'use strict';
 /* ============================================================
    MÓDULO: NuvSprite — as nuvens prontas do Desempenho e do Médio (no Ultra, reserva das volumétricas)
-   Quatro nuvens (cúmulos), de lado e vistas de cima, são "esculpidas" uma única vez, ao abrir o jogo, com centenas de bolas de vários tamanhos, e guardadas numa imagem:
+   Duas nuvens (cúmulos) são "esculpidas" em 3D uma única vez, ao abrir o jogo, com centenas de bolas de vários tamanhos, e fotografadas de 16 lados em volta e de cima.
    RG = para onde a superfície aponta (a luz do Sol se move nela) · B = claro/sombra própria · A = opacidade, com borda macia.
-   No jogo cada nuvem são poucos cartões grandes com essa imagem: uma leitura de textura por ponto, sem calcular ruído.
+   No jogo cada nuvem são poucos cartões grandes. O cartão fica de frente para a câmera, mas mostra o LADO da nuvem que se vê dali: dar a volta nela mostra os outros lados,
+   como num objeto de verdade. Com uma foto só, a mesma face girava junto com a nave. Quem esculpe é um Worker: o jogo não espera.
    ============================================================ */
 const NuvSprite = (() => {
-  const LW = 384, LH = 192; let tex = null;
+  const LADOS = 16, COL = 4, LIN = 9; let tex = null; // 2 nuvens × 16 lados + 2 vistas de cima = 34 quadros
+  function esculpir() { // roda no Worker: não usa nada de fora
+    const LW = 384, LH = 192, LADOS = 16, COL = 4, W = LW * COL, H = LH * 9, o = new Uint8Array(W * H * 4), base = 34, n = LW * LH, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+    let a = 7; const r = () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+    const alz = new Float32Array(n), sw = new Float32Array(n), sx = new Float32Array(n), sy = new Float32Array(n), sz = new Float32Array(n), de = new Float32Array(n);
+    for (let q = 0; q < 2; q++) {
+      const B = [], tx = [...Array(4 + q)].map((_, i, l) => [118 * (-.72 + 1.44 * (i + .5 * r() + .25) / l.length), 66 * (r() - .5) * 1.1, .55 + .45 * r()]); // torres
+      for (let i = 0; i < 38; i++) { const t = i * 2.39996 + r() * .6, d = Math.sqrt((i + .5) / 38), x = 118 * d * Math.cos(t), z = 66 * d * Math.sin(t); let h = .28; for (const [cx, cz, f] of tx) h = Math.max(h, f * Math.exp(-(((x - cx) / 38) ** 2) - ((z - cz) / 38) ** 2)); const R = 15 + 17 * h * (.6 + .6 * r()); B.push([x, base + R * .45 + r() * Math.max(0, 118 * h - R), z, R, 1]); }
+      for (let g = 0, i0 = 0; g < 2; g++) { const i1 = B.length; for (let i = i0; i < i1; i++) for (let k = 0; k < (g ? 6 : 13); k++) { const [x, y, z, R] = B[i], t = r() * 6.283, u = r() * 1.5 - .5, s = Math.sqrt(1 - u * u), R2 = R * (.32 + .26 * r()); B.push([x + Math.cos(t) * s * R * .85, Math.max(base + R2 * .3, y + u * R * .85), z + Math.sin(t) * s * R * .85, R2, g ? .5 : .75]); } i0 = i1; }
+      for (let v = 0; v <= LADOS; v++) { const cima = v === LADOS, c = Math.cos(v / LADOS * 2 * Math.PI), s = Math.sin(v / LADOS * 2 * Math.PI), cel = cima ? 2 * LADOS + q : q * LADOS + v, X0 = cel % COL * LW, Y0 = (cel / COL | 0) * LH;
+        alz.fill(-99); for (const l of [sw, sx, sy, sz, de]) l.fill(0);
+        for (const [bx, by, bz, R, f] of B) { const x = LW / 2 + (cima ? bx : bx * c - bz * s), y = cima ? LH / 2 - bz : by, z = cima ? by - 90 : bx * s + bz * c, x0 = Math.max(1, Math.ceil(x - R)), x1 = Math.min(LW - 2, x + R | 0), y0 = Math.max(1, Math.ceil(y - R)), y1 = Math.min(LH - 2, y + R | 0), iR = 1 / R;
+          for (let j = y0; j <= y1; j++) { const b = (j - y) * iR, b2 = b * b; for (let i = x0, k = j * LW + x0; i <= x1; i++, k++) { const u = (i - x) * iR, d = u * u + b2; if (d >= 1) continue; const h = Math.sqrt(1 - d), pz = z + h * R, m = 1 - d; de[k] += m * m * f; if (pz < alz[k] - 40) continue; if (pz > alz[k]) alz[k] = pz; const w = Math.exp(pz * .11) * m; sw[k] += w; sx[k] += w * u; sy[k] += w * b; sz[k] += w * h; } } }
+        for (let j = 0; j < LH; j++) for (let i = 0; i < LW; i++) { const k = j * LW + i, p = ((Y0 + j) * W + X0 + i) * 4, w = sw[k] || 1, nx = sx[k] / w, ny = sw[k] ? sy[k] / w : .3, nz = sz[k] / w, t = clamp((j - base + 14) / 34, 0, 1), bo = clamp(Math.min(i / 14, (LW - 1 - i) / 14, (LH - 1 - j) / 10, cima ? j / 10 : 1), 0, 1);
+          o[p] = 127.5 + 127 * nx; o[p + 1] = 127.5 + 127 * ny; o[p + 2] = 255 * (cima ? clamp(.12 + .72 * clamp((alz[k] + 60) / 105, 0, 1) + .2 * nz, 0, 1) : clamp(.18 + .55 * Math.sqrt(clamp((j - base) / 110, 0, 1)) + .3 * nz + .22 * ny - .1, 0, 1)); o[p + 3] = 255 * (1 - Math.exp(-de[k] * .8)) * (cima ? 1 : t * t * (3 - 2 * t)) * bo; }
+      } }
+    return { o, W, H };
+  }
   function assar() {
-    const W = LW * 2, H = LH * 4, o = new Uint8Array(W * H * 4); let a = 7; const r = () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
-    for (let q = 0; q < 8; q++) { const cima = q > 3; // 0–3: de lado · 4–7: vista de cima
-      const n = LW * LH, alz = new Float32Array(n).fill(-99), sw = new Float32Array(n), sx = new Float32Array(n), sy = new Float32Array(n), sz = new Float32Array(n), de = new Float32Array(n), B = [], base = 34;
-      const torres = 3 + (q & 1), tx = [...Array(torres)].map((_, i) => [LW * (.24 + .52 * (i + .2 + .6 * r()) / torres), .55 + .45 * r()]);
-      if (cima) for (let i = 0; i < 30; i++) { const t = r() * 6.283, d = Math.sqrt(r()), lob = .8 + .2 * Math.sin(t * 3 + q * 2), R = (30 - 13 * d) * (.7 + .5 * r()); B.push([LW * (.5 + .34 * d * lob * Math.cos(t)), LH * (.5 + .3 * d * lob * Math.sin(t)), 62 * (1 - d * d) * (.5 + .5 * r()), R, 1]); }
-      else for (let i = 0; i < 26; i++) { const x = LW * (.17 + .66 * r()); let h = .28; for (const [c, f] of tx) h = Math.max(h, f * Math.exp(-(((x - c) / (LW * .1)) ** 2))); const R = 15 + 17 * h * (.6 + .6 * r()); B.push([x, base + R * .45 + r() * Math.max(0, 118 * h - R), (r() - .5) * 40, R, 1]); }
-      for (let g = 0, i0 = 0; g < 2; g++) { const i1 = B.length; for (let i = i0; i < i1; i++) for (let k = 0; k < (g ? 5 : 8); k++) { const [x, y, z, R] = B[i], t = r() * 6.283, u = r() * 1.3 - .3, s = Math.sqrt(1 - Math.min(1, u * u)), R2 = R * (.32 + .26 * r()); B.push([x + Math.cos(t) * s * R * .85, Math.max(cima ? 0 : base + R2 * .3, y + Math.sin(t) * s * R * .85), z + u * R * .85, R2, g ? .5 : .75]); } i0 = i1; }
-      for (const [x, y, z, R, f] of B) { const x0 = Math.max(0, x - R | 0), x1 = Math.min(LW - 1, x + R | 0), y0 = Math.max(0, y - R | 0), y1 = Math.min(LH - 1, y + R | 0);
-        for (let j = y0; j <= y1; j++) for (let i = x0; i <= x1; i++) { const u = (i - x) / R, v = (j - y) / R, d = u * u + v * v; if (d >= 1) continue; const h = Math.sqrt(1 - d), w = Math.exp((z + h * R) * .11) * (1 - d), k = j * LW + i; if (z + h * R > alz[k]) alz[k] = z + h * R; sw[k] += w; sx[k] += w * u; sy[k] += w * v; sz[k] += w * h; de[k] += (1 - d) * (1 - d) * f; } }
-      for (let j = 0; j < LH; j++) for (let i = 0; i < LW; i++) { const k = j * LW + i, p = ((q >> 1) * LH + j) * W * 4 + ((q & 1) * LW + i) * 4, w = sw[k] || 1, nx = sx[k] / w, ny = sw[k] ? sy[k] / w : .3, nz = sz[k] / w;
-        const bo = Math.min(1, i / 14, (LW - 1 - i) / 14, (LH - 1 - j) / 10, cima ? j / 10 : 1), ch = cima ? 1 : Utils.suave(base - 14, base + 20, j), al = (1 - Math.exp(-de[k] * 1.5)) * ch * Math.max(0, bo), alt = Utils.clamp((j - base) / 110, 0, 1);
-        o[p] = 127.5 + 127 * nx; o[p + 1] = 127.5 + 127 * ny; o[p + 2] = cima ? 255 * Utils.clamp(.12 + .72 * Utils.clamp(alz[k] / 85, 0, 1) + .2 * nz, 0, 1) : 255 * Utils.clamp(.18 + .55 * Math.sqrt(alt) + .3 * nz + .22 * ny - .1, 0, 1); o[p + 3] = 255 * al; }
-    }
-    tex = new THREE.DataTexture(o, W, H, THREE.RGBAFormat); tex.magFilter = THREE.LinearFilter; tex.minFilter = THREE.LinearMipmapLinearFilter; tex.generateMipmaps = true; tex.needsUpdate = true; return tex;
+    tex = new THREE.DataTexture(new Uint8Array(4), 1, 1, THREE.RGBAFormat); tex.magFilter = THREE.LinearFilter; tex.minFilter = THREE.LinearMipmapLinearFilter; tex.generateMipmaps = true; tex.needsUpdate = true; // até ficar pronta, transparente
+    const pronta = ({ o, W, H }) => { tex.dispose(); tex.image = { data: o, width: W, height: H }; tex.needsUpdate = true; NuvSprite.pronta = true; };
+    try { const url = URL.createObjectURL(new Blob(['const f=' + esculpir + ';const r=f();postMessage(r,[r.o.buffer])'], { type: 'text/javascript' })), w = new Worker(url); w.onmessage = e => { pronta(e.data); w.terminate(); URL.revokeObjectURL(url); }; w.onerror = () => { w.terminate(); pronta(esculpir()); }; } catch (_) { pronta(esculpir()); }
+    return tex;
   }
   // eixos do cartão: a base fica para baixo mesmo com a nave inclinada. Ele se vira para o LUGAR da câmera, nunca para onde ela olha: girar a câmera não mexe na nuvem. A pino, vale um lado fixo do mundo. Ub = lado, Uc = alto, Uf = para a câmera
   const EIXOS = `vec3 Uf=normalize(-CEN_),rt_=normalize(cross(UPN,abs(UPN.y)<.9?vec3(0.,1.,0.):vec3(1.,0.,0.)));
-vec3 ub_=cross(UPN,Uf)+rt_*.35*smoothstep(.78,.97,abs(dot(Uf,UPN))),Ub=normalize(ub_-Uf*dot(ub_,Uf)),Uc=normalize(cross(Uf,Ub));vTopo=smoothstep(.3,.72,dot(Uf,UPN));float asp_=mix(.5,.74,vTopo);`;
-  const VAR = 'varying vec3 vUb,vUc,vUf;varying vec2 vTx;varying float vEsp,vTopo;';
-  const CARTAO = s => `vUb=Ub;vUc=Uc;vUf=Uf;{float sd=${s}*4.,ti=floor(sd);vEsp=fract(sd*2.)<.5?1.:-1.;vTx=(vec2(position.x*vEsp,position.y)*.5+.5+vec2(mod(ti,2.),floor(ti*.5)))*vec2(.5,.25);}`;
+vec3 ub_=cross(UPN,Uf)+rt_*.35*smoothstep(.78,.97,abs(dot(Uf,UPN))),Ub=normalize(ub_-Uf*dot(ub_,Uf)),Uc=normalize(cross(Uf,Ub));vTopo=smoothstep(.3,.72,dot(Uf,UPN));float asp_=mix(.5,.8,vTopo);`;
+  const VAR = 'varying vec3 vUb,vUc,vUf;varying vec4 vTx,vTc;varying vec2 vLo,vGi;varying float vEsp,vTopo,vMx;';
+  // s: sorteio da nuvem (0–1) · E, N: eixos dela no mundo (X e Z), que não mudam. fi: de que lado a câmera está
+  const CARTAO = (s, E, N) => `vUb=Ub;vUc=Uc;vUf=Uf;{float sd=${s}*4.,fo=min(1.,floor(sd*.5));vEsp=fract(sd*2.)<.5?1.:-1.;float fi=atan(-dot(Ub,${N}),dot(Ub,${E}))*vEsp,k=fract(fi/6.2831853)*${LADOS}.,k0=min(floor(k),${LADOS - 1}.);vGi=vec2(cos(fi),sin(fi));vMx=smoothstep(.1,.9,k-k0);
+vec2 p=vec2(position.x*vEsp,position.y*asp_);vLo=p;vec2 lo=vec2(p.x*.5+.5,p.y+.5);float c0=fo*${LADOS}.+k0,c1=fo*${LADOS}.+mod(k0+1.,${LADOS}.),c2=${2 * LADOS}.+fo;
+vTx=vec4((lo+vec2(mod(c0,${COL}.),floor(c0/${COL}.)))/vec2(${COL}.,${LIN}.),(lo+vec2(mod(c1,${COL}.),floor(c1/${COL}.)))/vec2(${COL}.,${LIN}.));
+vec2 g=vec2(p.x*vGi.x-p.y*vGi.y,p.x*vGi.y+p.y*vGi.x);vTc=vec4((vec2(g.x*.5+.5,g.y+.5)+vec2(mod(c2,${COL}.),floor(c2/${COL}.)))/vec2(${COL}.,${LIN}.),g);}`;
   // luz: L = Sol, U = para cima, V = do ponto para a câmera · devolve cor (dia) e opacidade
   const LUZ = `uniform sampler2D uNvT;
-vec4 nuvemT(vec3 L,vec3 U,vec3 V,out float cl){vec4 t=texture2D(uNvT,vTx);if(vTopo>.01)t=mix(t,texture2D(uNvT,vTx+vec2(0.,.5)),vTopo);vec2 n=t.xy*2.-1.;n.x*=vEsp;vec3 N=vUb*n.x+vUc*n.y+vUf*sqrt(max(0.,1.-dot(n,n)));
+vec4 junta(vec4 a,vec4 b,float k){float x=a.a*(1.-k),y=b.a*k,s=x+y;return vec4((a.rgb*x+b.rgb*y)/max(s,.001),s);}
+vec4 nuvemT(vec3 L,vec3 U,vec3 V,out float cl){vec4 t=junta(texture2D(uNvT,vTx.xy),texture2D(uNvT,vTx.zw),vMx);t.a*=step(abs(vLo.y),.495);
+if(vTopo>.01){vec4 c=texture2D(uNvT,vTc.xy);c.a*=step(abs(vTc.z),.99)*step(abs(vTc.w),.495);vec2 m=c.xy*2.-1.;c.xy=vec2(vGi.x*m.x+vGi.y*m.y,vGi.x*m.y-vGi.y*m.x)*.5+.5;t=junta(t,c,vTopo);}
+vec2 n=t.xy*2.-1.;n.x*=vEsp;vec3 N=vUb*n.x+vUc*n.y+vUf*sqrt(max(0.,1.-dot(n,n)));
 float l=dot(N,L)*.5+.5;cl=clamp(t.b*.62+l*.5-.06-vTopo*(.12-.5*(dot(N,L)-dot(U,L))*step(0.,dot(U,L))),0.,1.);float co=pow(max(0.,dot(-V,L)),12.)*(1.-t.a*.75);
 vec3 c=mix(vec3(.55,.63,.76),vec3(.86,.9,.96),smoothstep(.12,.55,cl));c=mix(c,vec3(1.,.995,.97),smoothstep(.45,.9,cl))+vec3(1.,.93,.8)*co*.5;return vec4(c,t.a);}`;
   return { EIXOS, VAR, CARTAO, LUZ, get tex() { return tex || assar(); } };
