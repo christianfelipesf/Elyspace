@@ -29,6 +29,8 @@ const Jogo = (() => {
   escolherSpawn();
   Bots.iniciar({ corpos: corpos.filter(c => c === terra || c.sol || Cosmos.sistemas[0].planetas.includes(c)), terra, superf, spawnDir }); // bots só no Sistema Solar
 
+  const kmS = v => { const k = v / Config.cLuz * 299792.458; return k >= 1000 ? (k / 1000).toFixed(1).replace('.', ',') + ' mil' : String(Math.round(k)); }; // abaixo de 1% da luz o mostrador fala em km/s: "0,00c" parecia travado
+  let saiD = 0; // quanto a bolha já andou desde que se formou
   let count = 0, best = 0, started = false, boostSeg = 0, warpOn = false, travado = false, speedW = 0, speed = 40,
     keys = {}, mouseR = 0, tb = 0, down = false, wasBoost = false, arMode = '', pousado = false, alt = 0, calor = 0,
     infl = 1, rk = 0, hiper = false, visitados = new Set(), nTr = 0, timer = 30, combo = 0, comboT = 0, impT = 0, tickT = 0, chama = 0, ema = 16.7, teto = 9, tSubiu = -1e9, pr = Math.min(Cena.prMax, Cena.coarse ? 1.25 : 1.5), tAdj = 0, tUp = 0, Pprev = null, bank = 0, yawAcc = 0, pitchAcc = 0, ctlYaw = 0, ctlPitch = 0, gCarga = 1;
@@ -1360,7 +1362,7 @@ const Jogo = (() => {
     }
     espDia = esp.dia;
     boostSeg = (boost && livre && !hiper && !(curvaOn && curvaAng > .2) && (!autoPilot || autoTravel)) ? Manhas.carga(boostSeg, dt) : Manhas.larga(boostSeg); // a dobra só carrega depois que a curva alinha
-    if (!hiper && boost && livre && boostSeg >= Adapta.carga && Bolha.pronta) { /* só fecha a bolha com os 4 emissores no lugar */ hiper = true; speed = Math.max(speed, 400); AudioFX.warpIn(); vibra([70, 50, 160]); elFlash.style.opacity = .6; Boosts.mostrar('bolha de dobra formada'); }
+    if (!hiper && boost && livre && boostSeg >= Adapta.carga && Bolha.pronta) { /* só fecha a bolha com os 4 emissores no lugar */ hiper = true; saiD = 0; speed = Math.max(speed, 400); AudioFX.warpIn(); vibra([70, 50, 160]); elFlash.style.opacity = .6; Boosts.mostrar('bolha de dobra formada'); }
     const cancelarDobra = autoCancelWarp || !!freio;
     Profundo.atualizar(dt, t, pos, 1 - esp.dia);
     { const s = mvS; s.dt = dt; s.ts = t * .001; s.vis = 1 - esp.dia; s.speed = speed; s.hiper = hiper; s.livre = livre; s.cena = !!cena; s.started = started && !Intro.ativa(); mvR = Maravilhas.atualizar(s); speed *= mvR.mul; if (mvR.seg && !hiper) boostSeg = 0; }
@@ -1401,11 +1403,11 @@ const Jogo = (() => {
     { const fc = !hiper && boost && livre ? Math.min(1, boostSeg / Adapta.carga) : -1; AudioFX.carga(fc);
       // indicador visual da dobra (para quem joga sem som): carga com o motivo, e em dobra a velocidade + túnel nas bordas
       if (hiper) {
-        const C = Config.cLuz, b = speed / C, preso = boost && vLimAtual < C * .3 && speed >= vLimAtual * .97;
+        const C = Config.cLuz, b = speed / C, preso = boost && radial.dot(nose) < -.02 && vLimAtual < C * .3 && speed >= vLimAtual * .97;
         cabSt.dobRot = freio ? 'FECHANDO A DOBRA · PORTAL' : !boost ? 'SAINDO DA DOBRA' : preso ? 'POÇO GRAVITACIONAL · APONTE PARA FORA' : 'DOBRA ESPACIAL'; cabSt.dobF = 1;
         Feedback.dobra({ modo: 'dobra', f: 1, dt, t: t * .001, k: Utils.clamp(Math.log(Math.max(1, speed / 400)) / Math.log(Config.warpVel / 400), 0, 1),
-          meio: b < 1 ? b.toFixed(2).replace('.', ',') + 'c' : (b >= 10 ? Math.round(b) : b.toFixed(1).replace('.', ',')) + '×',
-          rotulo: freio ? 'FECHANDO A DOBRA · PORTAL' : !boost ? 'SAINDO DA DOBRA' : preso ? 'POÇO GRAVITACIONAL · APONTE PARA FORA' : 'EM DOBRA', cor: preso ? '#ffb040' : '#5fd8ff' });
+          meio: b < .01 ? kmS(speed) : b < 1 ? b.toFixed(2).replace('.', ',') + 'c' : (b >= 10 ? Math.round(b) : b.toFixed(1).replace('.', ',')) + '×',
+          rotulo: freio ? 'FECHANDO A DOBRA · PORTAL' : !boost ? 'SAINDO DA DOBRA' : preso ? 'POÇO GRAVITACIONAL · APONTE PARA FORA' : b < .01 ? 'EM DOBRA · KM/S' : 'EM DOBRA', cor: preso ? '#ffb040' : '#5fd8ff' });
       } else if (fc >= 0 && (!autoPilot || autoTravel)) {
         const f = .5 * Bolha.forma + .5 * fc, alin = curvaOn && curvaAng > .2;
         cabSt.dobRot = alin ? 'ALINHANDO A NAVE' : Bolha.forma < .95 ? 'FORMANDO A BOLHA' : 'ENTRANDO EM DOBRA'; cabSt.dobF = f;
@@ -1417,7 +1419,8 @@ const Jogo = (() => {
     if (hiper) { // VIAGEM LIVRE: você pilota; o limite de velocidade cai com a distância ao chão (freio automático)
       // freio do poço gravitacional: só conta a parte da velocidade que vai EM DIREÇÃO ao mundo (≈ 1/3 s até o chão);
       // saindo dele ou passando de lado, a bolha acelera livre (antes ficava presa em ~3× a altitude mesmo se afastando)
-      const aprox = -radial.dot(nose), wMax = Math.min(Config.warpVel * (1 + 1.5 * Cosmos.espacoK()), Profundo.limite(pos, nose)), longe = P.sol || P.R < 2e5 ? 1 : Utils.suave(.15, 1.6, alt / P.R), vLim = vLimAtual = aprox > .02 ? Utils.clamp(alt * (.8 + 2.2 * longe) / aprox, 240, wMax) : longe < .999 ? Math.min(wMax, 300 + alt * (.6 + 2.4 * longe) / (1 - longe)) : wMax; /* longe: perto de um mundo grande a bolha cresce (e freia) devagar, para dar tempo de ver o globo se formar */ // entre sistemas a bolha chega a 2,5× (≈ 270 c)
+      saiD += speed * dt; const altS = -radial.dot(nose) > .02 ? alt : Math.max(alt, saiD); // saindo de lado a altura quase não cresce, e o limite pela altura prendia a bolha: vale também o caminho já feito
+      const aprox = -radial.dot(nose), wMax = Math.min(Config.warpVel * (1 + 1.5 * Cosmos.espacoK()), Profundo.limite(pos, nose)), longe = P.sol || P.R < 2e5 ? 1 : Utils.suave(.15, 1.6, altS / P.R), vLim = vLimAtual = aprox > .02 ? Utils.clamp(alt * (.8 + 2.2 * longe) / aprox, 240, wMax) : longe < .999 ? Math.min(wMax, 300 + altS * (.6 + 2.4 * longe) / (1 - longe)) : wMax; /* longe: perto de um mundo grande a bolha cresce (e freia) devagar, para dar tempo de ver o globo se formar */ // entre sistemas a bolha chega a 2,5× (≈ 270 c)
       // só acelera ENQUANTO o propulsor está apertado; soltou, a nave freia rápido e suave até a velocidade normal
       // MOTOR DE DOBRA: a nave fica parada numa bolha de espaço plano; o espaço encolhe à frente e estica atrás.
       // Sem força G, sem dilatação do tempo e sem a barreira da luz: a bolha só ganha velocidade (mais rápido acima de c).
@@ -1656,7 +1659,8 @@ const Jogo = (() => {
     const agoraH = performance.now(), hudQ = !Cena.coarse || agoraH - hudN > 220; if (hudQ) hudN = agoraH;
     if (hudQ) { if (hiper) { // abaixo da luz: fração de c; acima: múltiplos da luz
       const C = Config.cLuz, b = speed / C;
-      if (b < 1) { setT($('sp'), b.toFixed(b > .9 ? 3 : 2).replace('.', ',') + 'c'); setT($('un'), 'luz · bolha'); } // dentro da bolha não há dilatação (sem γ)
+      if (b < .01) { setT($('sp'), kmS(speed)); setT($('un'), 'km/s · bolha'); }
+      else if (b < 1) { setT($('sp'), b.toFixed(b > .9 ? 3 : 2).replace('.', ',') + 'c'); setT($('un'), 'luz · bolha'); } // dentro da bolha não há dilatação (sem γ)
       else { setT($('sp'), (b >= 10 ? Math.round(b) : b.toFixed(1).replace('.', ',')) + '×'); setT($('un'), 'luz · dobra'); }
     }
     else { setT($('sp'), Math.round(speed * 3.6 / 1.5)); setT($('un'), 'km/h'); }
@@ -1677,7 +1681,7 @@ const Jogo = (() => {
     { const C = cena; cabSt.portal = !C || !C.fp || !C.abriu ? 0 : C.fase === 0 ? 1 - Utils.suave(60, 300, pos.distanceTo(C.portalP)) : C.fase === 1 ? 1 - .5 * Utils.suave(-.6, 0, C.t - C.T2) : .5 * (1 - Utils.suave(0, .5, C.t - C.T2)); if (C) cabSt.portalCor.set(C.cores[1]); }
     if (cfg.fp) { // cockpit: instrumentos, HUD e vidro reagem ao estado do voo
       const emDobra = hiper, carregando = !hiper && cargaAtual > 0, cl = Clima.nivel();
-      cabSt.fp = true; cabSt.clean = cleanMode; cabSt.speed = speed; cabSt.vel = hiper ? (speed < Config.cLuz ? (speed / Config.cLuz).toFixed(2) : (speed / Config.cLuz).toFixed(speed >= Config.cLuz * 10 ? 0 : 1)) : Math.round(speed * 3.6 / 1.5);
+      cabSt.fp = true; cabSt.clean = cleanMode; cabSt.speed = speed; cabSt.vel = hiper ? speed < Config.cLuz * .01 ? kmS(speed) : (speed < Config.cLuz ? (speed / Config.cLuz).toFixed(2) : (speed / Config.cLuz).toFixed(speed >= Config.cLuz * 10 ? 0 : 1)) : Math.round(speed * 3.6 / 1.5);
       cabSt.hiper = hiper; cabSt.boost = boost; cabSt.carga = cargaAtual; cabSt.calor = calor; cabSt.sunHeat = sunHeat; cabSt.alt = alt; cabSt.vs = speed * nose.dot(radial);
       cabSt.perto = alt < P.R * 2.5; cabSt.pousado = pousado; cabSt.autoPilot = autoPilot; cabSt.autoTravel = autoTravel; cabSt.timer = timer;
       cabSt.chuva = Math.max(cl.chuva, Sensacoes.fx.chuva); cabSt.neve = Math.max(cl.neve, Sensacoes.fx.gelo); cabSt.raio = esp.clarão || 0; cabSt.dia = esp.dia; cabSt.noEspaco = esp.espacial > .5;

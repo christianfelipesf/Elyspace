@@ -11,7 +11,7 @@ const Missoes = (() => {
   const { scene } = Cena, V = () => new THREE.Vector3(), { clamp } = Utils, $ = id => document.getElementById(id);
   // m: mundo · n: anéis · tipo: o que muda · ordem / nota: o que a sede diz antes da partida
   const LISTA = [
-    { m: 'Terra', n: 12, tipo: 'rota', cena: ['esquadrilha', .5], ordem: 'Siga os anéis e pouse na base.', nota: 'Os anéis fazem o caminho. Uma coluna de luz marca a base.' },
+    { m: 'Terra', n: 20, tipo: 'rota', cena: ['esquadrilha', .5], ordem: 'Siga os anéis e pouse na base.', nota: 'Os anéis fazem o caminho. Uma coluna de luz marca a base.' },
     { m: 'Lua', n: 14, tipo: 'rota', ordem: 'Primeira viagem: chegue à Lua, siga os anéis e pouse na base.', nota: 'Os anéis sobem até o espaço e seguem até a Lua. Segure o foguete.' },
     { m: 'Vênus', n: 18, tipo: 'pane', ordem: 'Colete os anéis nas nuvens de ácido e leve a nave até a base.', nota: 'O ácido ataca o motor. Se ele falhar, siga assim mesmo: a base conserta.' },
     { m: 'Mercúrio', n: 18, tipo: 'corrida', t: 120, cena: ['meteoros', 0], ordem: 'Corrida: complete os anéis antes que o tempo da missão acabe.', nota: 'Na base, a nave recebe a blindagem para o Sol.' },
@@ -77,7 +77,7 @@ const Missoes = (() => {
   function escolher(c) {
     const h = d0.copy(S.nose).addScaledVector(S.radial, -S.nose.dot(S.radial)); if (h.lengthSq() < 1e-3) h.set(S.radial.y, -S.radial.x, .1); h.normalize(); const u = c0.copy(S.radial), f = V().copy(h);
     if (c === ac.terra && st.i) { let mel = null, mk = -9; for (const p of Planetas.portosPerto(u.x, u.y, u.z, 3)) { a.fromArray(p.d); const g = a.distanceTo(u) * Config.K; /* mesma distância em u de antes: ~12 mil */  b.copy(a).addScaledVector(u, -a.dot(u)).normalize(); const k = -Math.abs(g - .85) * 1.6 + b.dot(f) * .5 + clamp(a.dot(S.sol) * 3, -.3, .5); if (k > mk) { mk = k; mel = p; } } por(c, V().fromArray(mel.d)); return; }
-    const ei = V().crossVectors(u, f).normalize(), g0 = clamp((c === ac.terra ? 2500 : M().n * 205) / c.R, Math.min(.06, 900 / c.R), 2.7) /* o mínimo é em u: em ângulo, num mundo de tamanho real, a base caía a 150 mil u */; let mel = null, mk = 1e9;
+    const ei = V().crossVectors(u, f).normalize(), g0 = clamp((c === ac.terra ? Math.max(3, M().n - st.n) * 205 : M().n * 205) / c.R, Math.min(.06, 900 / c.R), 2.7) /* o mínimo é em u: em ângulo, num mundo de tamanho real, a base caía a 150 mil u */; let mel = null, mk = 1e9;
     for (let i = 0; i < (c === ac.terra ? 21 : 9); i++) { const d = V().copy(u).applyAxisAngle(ei, g0 + (i % 3 - 1) * Math.min(.12, g0 * .15)).applyAxisAngle(u, ((i / 3 + 1 >> 1) * ((i / 3 | 0) % 2 ? 1 : -1)) * .16); lados(d); const h0 = ac.superf(c, d); let k = (agua(c, d) ? 60 : 0) + (c === ac.terra && Planetas.cidade(d.x, d.y, d.z) > .05 ? 60 : 0); /* nem na água, nem no meio dos prédios */ for (let j = 0; j < 6; j++) k += Math.abs(ac.superf(c, volta(d, 60 / c.R, j * 1.047, e0)) - h0); if (k < mk) { mk = k; mel = d; } }
     por(c, mel);
   }
@@ -116,6 +116,7 @@ const Missoes = (() => {
     const ms = Array.from({ length: K }, () => { const m = new THREE.Mesh(geo, mt[1]); m.visible = false; m.frustumCulled = false; if (Cena.ultra) m.layers.set(1); scene.add(m); return m; });
     const A = V(), D = V(), T = V(), c = V(), z = new THREE.Vector3(0, 0, 1), Q = new THREE.Quaternion(), api = { quadro, sumir, ponto: null, get faltam() { return ds.length - i; } }, pt = V(); let ds = [], i = 0, alvo = null, fim = 0, espera = 0, somT = 0, curva = false, on = false;
     const parada = d => d.nome === 'Abismo' ? abismo().Rh * 2 : d.pl ? d.pl.R + zonaDe(d.pl) * .9 : d.chegada;
+    const s0h = u => { T.copy(S.nose).addScaledVector(u, -S.nose.dot(u)); if (T.lengthSq() < 1e-4) T.set(u.y, -u.x, .1); return T; };
     const raioDe = a => Math.max(46, .075 * Math.min(a, curva ? a : L - a + 900)); let L = 0;
     function sumir() { if (!on) return; on = false; alvo = null; api.ponto = null; for (const m of ms) m.visible = false; }
     function montar(s, d) {
@@ -124,6 +125,10 @@ const Missoes = (() => {
       if (pior) { // um mundo no caminho: contorna por fora antes de seguir
         c.copy(D).multiplyScalar(pk).add(A).sub(pior.mesh.position); if (c.lengthSq() < pior.R * pior.R * .01) c.copy(s.nose).addScaledVector(D, -s.nose.dot(D)); if (c.lengthSq() < 1e-6) c.set(-D.y, D.x, .1);
         T.copy(pior.mesh.position).addScaledVector(c.normalize(), pior.R * 1.7 + 1500); D.copy(T).sub(A); len = D.length(); D.multiplyScalar(1 / len); curva = true; L = len; }
+      { // junto de um mundo o caminho pode mergulhar nele (destino do outro lado): primeiro sobe de lado, até o globo sair da frente; daí o caminho é refeito
+        let q = null, qd = 1e18; for (const k of corpos) { if (k === d.pl || k.ativo === false || k.morre) continue; const r = A.distanceTo(k.mesh.position); if (r < k.R * 3 && r - k.R < qd) { q = k; qd = r - k.R; } }
+        if (q) { c.copy(A).sub(q.mesh.position); const r = c.length(); c.multiplyScalar(1 / r); const s = D.dot(c); if (s < (r < q.R * 1.1 ? .3 : 0) && r * Math.sqrt(1 - s * s) < q.R * 1.12) { D.addScaledVector(c, -s); if (D.lengthSq() < 1e-4) D.copy(s0h(c)); D.normalize().multiplyScalar(.82).addScaledVector(c, .57).normalize(); L = q.R * 1.3; curva = true; } }
+      }
       ds = []; i = 0; if (L < 1200) return; for (let a = 700; a < (curva ? L : L / 2); a *= 1.8) ds.push(a); if (!curva) { const t = []; for (let b = 900; b < L / 2; b *= 1.8) t.push(L - b); ds.push(...t.reverse()); } ds.push(L); Q.setFromUnitVectors(z, D);
     }
     function quadro(s, d) {
@@ -305,7 +310,7 @@ const Missoes = (() => {
     comandos, consertada() { st.dano = 0; }, recomecar() { Conversa.parar(); st = novo(); corpo = null; base.c = null; abrirT = .6; Cenas.limpar(); }, atrasar(s) { abrirT = s; },
     guardar: () => ({ v: 2, i: st.i, f: st.f === 'fuga' ? 'aneis' : st.f, n: st.n, vida: st.vida, pane: st.pane, dano: st.dano, zerou: st.zerou, guia: st.guia, ev: st.ev, b: base.c ? [base.c.nome, base.d.x, base.d.y, base.d.z, st.base === st.i ? 1 : 0] : null }),
     carregar(p) { Conversa.parar(); st = novo(); corpo = null; base.c = null; abrirT = 1; if (!p) return; if (!(p.v >= 2)) { const k = i => i < 6 ? i : i < 11 ? i + 1 : i + 2; p = { ...p, i: k(p.i | 0), ev: k(p.ev | 0) }; } /* partida de quando eram treze mundos: Ceres e Éris entraram no meio */ Object.assign(st, { i: clamp(p.i | 0, 0, N - 1), f: ['aneis', 'pousar', 'mergulho'].includes(p.f) ? p.f : 'viajar', n: p.n | 0, vida: p.vida || 3, pane: !!p.pane, dano: +p.dano || 0, zerou: !!p.zerou, guia: !!p.guia, ev: p.ev | 0 }); st.lida = st.i; // a missão já foi lida: não abre de novo ao carregar
-      const c = p.b && corpos.find(c => c.nome === p.b[0]); if (c) { por(c, V().set(p.b[1], p.b[2], p.b[3])); st.base = p.b[4] ? st.i : null; if (!st.i && base.pista && st.f === 'aneis') { base.c = null; st.base = null; } } // partida antiga: a base distante da primeira missão dá lugar à de perto
+      const c = p.b && corpos.find(c => c.nome === p.b[0]); if (c) { por(c, V().set(p.b[1], p.b[2], p.b[3])); st.base = p.b[4] ? st.i : null; if (!st.i && st.f === 'aneis') { base.c = null; st.base = null; } } // primeira missão: a base é marcada de novo à frente, na distância dos anéis que faltam
       if ((st.f === 'aneis' || st.f === 'pousar') && !['Sol', 'Abismo'].includes(M().m) && st.base === null) st.f = 'viajar'; },
   };
   return API;

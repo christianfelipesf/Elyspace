@@ -71,6 +71,7 @@ body.clean #hud,body.clean #tempo,body.clean #boost,body.clean #ar,body.clean #f
 /* cockpit em primeira pessoa: o HUD do vidro some no modo clean; o painel de velocidade do HTML cede lugar aos instrumentos */
 body.fp #hudR{display:none}
 /* 3ª pessoa = arcade (placar, ranking); 1ª pessoa = simulação: quem informa é o painel e o HUD do para-brisa; os textos soltos na tela somem (o relógio volta quando a cabeça vira) */
+body.dobrando #pips,body.dobrando #alerta.n0{visibility:hidden}
 body.fp #dobraMostr,body.fp #hudL,body.fp #pips,body.fp #rank,body.fp #alerta.n0{display:none!important}
 body.fp:not(.olha) #tempo{display:none!important}
 

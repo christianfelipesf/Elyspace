@@ -876,6 +876,8 @@ supercruzeiro · relógio parado|supercruise · clock stopped|supercrucero · re
 esta lua é só para sobrevoar|this moon is for flyovers only|esta luna es solo para sobrevolar
 passou do anel · siga o próximo|ring missed · follow the next one|pasaste el anillo · sigue el próximo
 Siga os anéis e pouse na base.|Follow the rings and land at the base.|Sigue los anillos y aterriza en la base.
+km/s · bolha|km/s · bubble|km/s · burbuja
+EM DOBRA · KM/S|IN WARP · KM/S|EN WARP · KM/S
 ▲ ATENÇÃO|▲ WARNING|▲ ATENCIÓN
 ● SISTEMAS NORMAIS|● SYSTEMS NORMAL|● SISTEMAS NORMALES
 × luz|× light|× luz
