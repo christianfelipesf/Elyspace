@@ -111,13 +111,13 @@ const Sensacoes = (() => {
     }
     sombraA += (sombra - sombraA) * Math.min(1, 1.5 * dt);
     // camada de tela: névoa do mundo, sombra dos anéis, calor do Sol
-    let cr = 0, cg = 0, cb = 0, a = 0;
-    if (pf.nevoa && ar > 0) { const k = pf.nevoa[3] * ar * Utils.clamp(1 - s.alt / (RJ(P.R) * .083 + 400), .25, 1); cr = pf.nevoa[0]; cg = pf.nevoa[1]; cb = pf.nevoa[2]; a = k; }
+    let cr = 0, cg = 0, cb = 0, a = 0; const claro = pf.nevoa ? .1 + .9 * Math.round(8 * Utils.suave(-.12, .22, P.solU ? s.radial.dot(P.solU.value) : tmp.copy(s.solPos).sub(P.mesh.position).normalize().dot(s.radial))) / 8 : 1; // de noite a névoa apaga junto (em degraus: a camada de tela não muda a cada quadro)
+    if (pf.nevoa && ar > 0) { const k = pf.nevoa[3] * ar * Utils.clamp(1 - s.alt / (RJ(P.R) * .083 + 400), .25, 1); cr = pf.nevoa[0] * claro; cg = pf.nevoa[1] * claro; cb = pf.nevoa[2] * claro; a = k; }
     if (s.sunHeat > .05) { const k = s.sunHeat * .3; cr = cr * a + 1 * k; cg = cg * a + .45 * k; cb = cb * a + .1 * k; a = a + k; cr /= a; cg /= a; cb /= a; }
     if (sombraA > .02) { cr *= 1 - sombraA; cg *= 1 - sombraA; cb *= 1 - sombraA; a = Math.max(a, sombraA * .7); }
     const sig = a < .01 ? '0' : Math.round(cr * 255) + ',' + Math.round(cg * 255) + ',' + Math.round(cb * 255) + ',' + a.toFixed(2);
     if (sig !== telaSig) { telaSig = sig; if (sig === '0') tela.style.opacity = 0; else { tela.style.background = 'rgb(' + sig.split(',').slice(0, 3).join(',') + ')'; tela.style.opacity = a.toFixed(2); } }
-    if (pf.hazeK && ar > 0) { Planetas.uHazeK.value = Math.max(Planetas.uHazeK.value, pf.hazeK * ar); Planetas.uHaze.value.setRGB(pf.nevoa[0] * .9, pf.nevoa[1] * .9, pf.nevoa[2] * .9); }
+    if (pf.hazeK && ar > 0) { Planetas.uHazeK.value = Math.max(Planetas.uHazeK.value, pf.hazeK * ar); Planetas.uHaze.value.setRGB(pf.nevoa[0] * .9 * claro + .01 * (1 - claro), pf.nevoa[1] * .9 * claro + .022 * (1 - claro), pf.nevoa[2] * .9 * claro + .07 * (1 - claro)); }
     // Sol: HUD falhando e (ultra) ar tremendo
     const op = s.sunHeat > .4 ? (Math.random() < .12 * s.sunHeat ? (.35 + Math.random() * .4).toFixed(2) : '1') : '1'; if (op !== hudOp) { hudOp = op; hud.style.opacity = op; }
     Brilho.onda = Math.max(s.sunHeat, 0);
