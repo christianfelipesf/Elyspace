@@ -20,7 +20,8 @@ const Jogo = (() => {
   corpos.push(Cosmos.sol); // o Sol também é um destino
   for (const c of corpos) c.sky = new THREE.Color(c === terra ? 0x9ad0f0 : (c.atmoCor || 0x88aadd)).lerp(new THREE.Color(0xffffff), c === terra ? 0 : .25);
   for (const c of corpos) c.refl = new THREE.Color(c === terra ? 0x5c9be0 : c.atmoCor && c.rho0 > 0 ? c.atmoCor : 0x9a9a9a); // cor que o mundo reflete na nave por baixo
-  Aneis.corpos = corpos; Aneis.solo = (c, d) => superf(c, d);
+  const predioMax = c => c > .27 ? 22 + 85 * c : 0; // ver a altura em Paisagem.quarteirao
+  Aneis.corpos = corpos; Aneis.solo = (c, d) => superf(c, d) + (c === terra ? predioMax(Planetas.cidade(d.x, d.y, d.z)) : 0); /* anel nunca nasce dentro de um prédio */
   const superf = (c, d) => Missoes.piso(c, d, chaoDe(c, d)), chaoDe = (c, d) => Fundo.em === c ? Fundo.leito(c, d) : c === terra ? c.R + Planetas.alturaMalha(d.x, d.y, d.z) * (c.K || 1) : c.mesh.userData && c.mesh.userData.rel ? c.R + Planetas.alturaDe(c.mesh.userData.rel, d.x, d.y, d.z) * (c.K || 1) : c.R; // d = direção unitária
   // PONTO DE PARTIDA: a cabeceira do aeroporto com a melhor luz agora (Sol alto e de lado), com o rumo da pista
   const spawnDir = V(1, 0, 0), spawnRumo = V(0, 0, -1);
@@ -1495,6 +1496,12 @@ const Jogo = (() => {
         }
       }
     }
+    if (P === terra && started && !cena && !hiper && !autoPilot && !Pouso.noChao && !Fundo.em && alt < 1500) { // prédios: bate, desliza pela parede e segue; no telhado, passa por cima
+      tmp3.copy(pos).sub(terra.mesh.position); const f = Paisagem.bater(tmp3, 4, dirC);
+      if (f > 0) { pos.addScaledVector(dirC, f); const fr = -nose.dot(dirC);
+        if (fr > 0) { if (speed > 45 && fr > .25) { Faiscas.estouro(pos, 30, .08, 12); speed = Math.max(45, speed * (1 - fr)); if (impT <= 0) { impT = .6; timer -= 3 * Manhas.batida(fr); Adapta.bateu(); Missoes.bateu(); Povo.alertar(); AudioFX.bate(); Feedback.impacto(.8); } }
+          tmp3.copy(nose).addScaledVector(dirC, fr + .12); if (tmp3.lengthSq() < .05) tmp3.crossVectors(radial, dirC); olhar(tmp3.normalize(), radial, qd); q.slerp(qd, Math.min(1, 7 * dt)); nose.set(0, 0, -1).applyQuaternion(q); } }
+    }
     if (P.luas && !cena && !hiper) for (const lu of P.luas) { // luas: chão de verdade, não se atravessa
       const m = lu.mesh; if (!m.visible || m.scale.x < .999) continue; const d = pos.distanceTo(m.position), rl = m.userData.rel; if (d > lu.r + Math.min(260, lu.r * 2)) continue;
       dirC.copy(pos).sub(m.position).multiplyScalar(1 / Math.max(d, 1e-3)); const rs = lu.r + Planetas.alturaDe(rl, dirC.x, dirC.y, dirC.z) + 8;
@@ -1848,7 +1855,7 @@ const Jogo = (() => {
       CAMERA: C({ pos: () => cam.position, dir: () => camD, fov: () => cam.fov, near: () => cam.near, far: () => cam.far, aspect: () => cam.aspect, quat: () => [cam.quaternion.x, cam.quaternion.y, cam.quaternion.z, cam.quaternion.w], camQ: () => [camQ.x, camQ.y, camQ.z, camQ.w], cabine: () => Cabine.ativo(), naveVisivel: () => Terreno.eu.visible, canvas: () => ren.domElement.width + 'x' + ren.domElement.height, pr: () => pr, teto: () => teto, ema: () => ema }),
       MUNDO: corpos.map(c => ({ c, a: pos.distanceTo(c.mesh.position) - c.R })).sort((a, b) => a.a - b.a).slice(0, 8).map(x => pl(x.c)).concat(['dia=' + espDia.toFixed(2) + ' dirSol=' + JSON.stringify(v3(Cena.solReal.position.clone().normalize()).map(n => +n.toFixed(2)))]),
       'ANEIS (cada anel: dist, abre?, raio de passagem)': Aneis.lista.map((r, i) => '#' + i + ' dist=' + Math.round(pos.distanceTo(r.p)) + ' ' + (r.aberto ? 'ABERTO' : 'fechado') + ' tier=' + r.tier + ' esc=' + r.escAtual.toFixed(1) + ' raioPass=' + (Config.anelRaio * Aneis.raioFator(r, nose) * (i === 0 && Boosts.tem('ima') ? 1.8 : 1)).toFixed(1) + ' rest=' + (r.rest === null ? '-' : r.rest.toFixed(1)) + ' pos=[' + v3(r.p).map(n => Math.round(n)).join(',') + ']'),
-      REGRAS_COLISAO: ['terreno: nave empurrada para superficie+5u (superf(c,dir)); impacto >45 u/s = -3s e velocidade 45', 'anel: conta quando a trajetoria cruza o plano do anel dentro do raio de passagem (raio base ' + Config.anelRaio + ' x fator de inclinacao; x1.8 com IMA)', 'anel perdido: >1800u, ou >380u e anel atras do nariz por >0.8s', 'camera: empurrada para fora da superficie (+4u) perto de corpos'],
+      REGRAS_COLISAO: ['prédios da Terra: caixa sólida, -3s na batida de frente', 'terreno: nave empurrada para superficie+5u (superf(c,dir)); impacto >45 u/s = -3s e velocidade 45', 'anel: conta quando a trajetoria cruza o plano do anel dentro do raio de passagem (raio base ' + Config.anelRaio + ' x fator de inclinacao; x1.8 com IMA)', 'anel perdido: >1800u, ou >380u e anel atras do nariz por >0.8s', 'camera: empurrada para fora da superficie (+4u) perto de corpos'],
       BOTS: Bots.bots.map(b => b.nome + ' ' + b.estado + ' dist=' + Math.round(pos.distanceTo(b.mesh.position)) + ' vel=' + Math.round(b.vel) + ' pts=' + b.pts),
       BOOSTS: C({ nitro: () => Boosts.tem('nitro'), turbo: () => Boosts.tem('turbo'), ima: () => Boosts.tem('ima'), escudo: () => Boosts.tem('escudo'), x2: () => Boosts.tem('x2'), leve: () => Boosts.tem('leve') }),
       FENOMENOS: plano(Fenomenos.fx), 'FENOMENOS.estado': plano(Fenomenos.estado), SENSACOES: plano(Sensacoes.fx), CLIMA: C({ nivel: () => Clima.nivel() }),
