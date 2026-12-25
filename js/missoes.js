@@ -114,8 +114,8 @@ const Missoes = (() => {
   const trilho = (() => {
     const K = Cena.coarse ? 6 : 8, geo = new THREE.TorusGeometry(1, .05, 8, 44), mt = [[.95, 0xffd740], [.5, 0x44ddff]].map(([o, c]) => new THREE.MeshBasicMaterial({ color: Cena.ultra ? new THREE.Color(c).multiplyScalar(1.3) : c, transparent: true, opacity: o, fog: false, depthWrite: false }));
     const ms = Array.from({ length: K }, () => { const m = new THREE.Mesh(geo, mt[1]); m.visible = false; m.frustumCulled = false; if (Cena.ultra) m.layers.set(1); scene.add(m); return m; });
-    const A = V(), D = V(), T = V(), c = V(), z = new THREE.Vector3(0, 0, 1), Q = new THREE.Quaternion(), api = { quadro, sumir, ponto: null, get faltam() { return ds.length - i; } }, pt = V(); let ds = [], i = 0, alvo = null, fim = 0, espera = 0, somT = 0, curva = false, on = false;
-    const parada = d => d.nome === 'Abismo' ? abismo().Rh * 2 : d.pl ? d.pl.R + zonaDe(d.pl) * .9 : d.chegada;
+    const A = V(), D = V(), T = V(), c = V(), z = new THREE.Vector3(0, 0, 1), Q = new THREE.Quaternion(), api = { quadro, sumir, ponto: null, get faltam() { return ds.length - i; } }, pt = V(); let ds = [], i = 0, tras = 0, alvo = null, fim = 0, espera = 0, somT = 0, curva = false, on = false;
+    const parada = d => d.nome === 'Abismo' ? abismo().Rh * 2 : d.pl ? d.pl.R + zonaDe(d.pl) * 1.08 : /* antes da zona: dentro dela estes anéis somem, e o último sumia na cara */ d.chegada;
     const s0h = u => { T.copy(S.nose).addScaledVector(u, -S.nose.dot(u)); if (T.lengthSq() < 1e-4) T.set(u.y, -u.x, .1); return T; };
     const raioDe = a => Math.max(46, .075 * Math.min(a, curva ? a : L - a + 900)); let L = 0;
     function sumir() { if (!on) return; on = false; alvo = null; api.ponto = null; for (const m of ms) m.visible = false; }
@@ -135,8 +135,11 @@ const Missoes = (() => {
       if (!d) { sumir(); return; } const dt = s.dt; espera -= dt; somT -= dt; on = true;
       if (alvo !== d) { montar(s, d); espera = .6; }
       c.copy(s.pos).sub(A); const h = c.dot(D), lat = Math.sqrt(Math.max(0, c.lengthSq() - h * h));
-      while (i < ds.length && h >= ds[i]) { if (lat < raioDe(ds[i]) && somT <= 0) { somT = .22; AudioFX.anel(1 + i % 8); ac.vibra(10); } i++; espera = Math.min(espera, 0); }
-      if (espera <= 0 && (i < ds.length ? h < -500 || lat > Math.max(260, raioDe(ds[i]) * .9) : s.pos.distanceTo(d.pos) - fim > 1500)) { montar(s, d); espera = .6; }
+      // um anel à frente nunca é remarcado: só sai quando a nave passa por ele ou o deixa para trás. O caminho é refeito se ela der as costas por 2 s
+      const rumoA = () => { T.copy(A).addScaledVector(D, ds[i]).sub(s.pos); return T.dot(s.nose) / (T.length() || 1); };
+      while (i < ds.length && h >= ds[i]) { const dentro = lat < raioDe(ds[i]); if (!dentro && rumoA() > 0) break; if (dentro && somT <= 0) { somT = .22; AudioFX.anel(1 + i % 8); ac.vibra(10); } i++; espera = Math.min(espera, 0); }
+      tras = i < ds.length && rumoA() < .1 ? tras + dt : 0;
+      if (espera <= 0 && (i < ds.length ? tras > 2 : s.pos.distanceTo(d.pos) - fim > 1500)) { montar(s, d); espera = .6; tras = 0; }
       for (let k = 0; k < K; k++) { const m = ms[k], a = ds[i + k]; m.visible = a !== undefined; if (!m.visible) continue; m.position.copy(A).addScaledVector(D, a); m.quaternion.copy(Q); m.scale.setScalar(raioDe(a)); m.material = mt[k ? 1 : 0]; }
       api.ponto = i < ds.length ? pt.copy(A).addScaledVector(D, ds[i]) : null;
     }
@@ -160,7 +163,7 @@ const Missoes = (() => {
   const diz = t => Boosts.mostrar(t), metade = () => { st.n = Math.floor(st.n / 2); st.t = 0; st.vida = 3; };
   function comecarAneis() {
     const m = M(); st.f = 'aneis'; st.t = 0; frio = 0; if (!st.n) st.pane = false; if (!base.c || base.c !== corpo || st.base !== st.i) if (corpo && !corpo.sol) { escolher(corpo); st.base = st.i; }
-    cenaOk = false; Cenas.limpar(); if (!S.solo) Aneis.apagarTudo(); if (S.started && !S.solo) diz(REGRA[m.tipo] || m.ordem);
+    cenaOk = false; Cenas.limpar(); /* a fila que já está à frente continua e vale para a missão */ if (S.started && !S.solo) diz(REGRA[m.tipo] || m.ordem);
   }
   function concluir() {
     const m = M(), nm = nomeDe(m.m); st.i++; st.f = 'viajar'; st.n = 0; st.t = 0; st.vida = 3; st.pane = false; st.dano = 0; AudioFX.nivel(); AudioFX.encaixe && AudioFX.encaixe(1, true); diz('missão concluída · ' + nm); ac.vibra([40, 60, 120]); if (S.parada) Povo.visitar(M().de); aprendeu(); Conquistas.marcar('missao1'); if (st.i >= 7) Conquistas.marcar('missao7'); abrirT = S.parada ? 6 : 3; if (S.parada) Cenas.faixas(abrirT); ac.guardar();
@@ -229,7 +232,7 @@ const Missoes = (() => {
       else if (st.f !== 'fuga' && n) { alvoG = pG.copy(n); fx.setaAnel = true; }
       else if (st.f === 'pousar' && base.c) { alvoG = pG.copy(base.p); horizonte(alvoG, s); }
       else if (trilho.ponto) { alvoG = pG.copy(trilho.ponto); fx.setaAnel = true; } }
-    trilho.quadro(s, (st.f === 'viajar' || st.f === 'mergulho') && voando && !s.zona && !s.cena ? destino() : null);
+    trilho.quadro(s, (st.f === 'viajar' || st.f === 'mergulho') && voando && !s.zona && !s.cena && !Aneis.lista.length ? destino() : null);
     // ---- abre a tela da missão: no começo e ao chegar numa base
     if (st.lida < st.i && !s.cena && !s.hiper) { if (s.parada && st.i && !Povo.vis) fx.giro = .3; abrirT -= dt; if (abrirT <= 0 && (!(s.parada && Visita.espera) || Conversa.pulou)) { /* espera quem vem falar chegar e parar */ st.lida = st.i; ac.guardar(); ac.soltar(); Conversa.comecar(API.ordem()); } else if (s.parada && Visita.perto) Conversa.chamar(API.ordem()); } Conversa.quadro(dt);
     estudar(s); if ((painelT -= dt) <= 0) { painelT = .5; { const l = texto(); if (l) { l[2] = l[2] || 0; l[3] = avanco(); } escrever(l); } }

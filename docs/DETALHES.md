@@ -1000,3 +1000,8 @@ luz em degraus (`scene.js` troca a conta do Lambert), chão em tons chapados, ma
 ## Dobra que não prende perto do mundo
 - **Caminho**: com o destino do outro lado do mundo, os anéis de viagem apontavam para dentro dele, e a nave caía de volta. Agora sobem de lado até o globo sair da frente (`montar`, em `missoes.js`).
 - **Velocidade**: saindo de lado, o limite usa também o caminho já feito (`saiD`), não só a altura. Abaixo de 1% da luz o mostrador fala em km/s, no lugar de "0,00c".
+
+## Um anel à frente nunca se desfaz
+- **Saindo da zona do planeta** a fila não é mais apagada: só deixa de crescer (`Aneis.seca`), e cada anel some depois que a nave passa ou o deixa para trás, sem custo. Só então aparecem os anéis de viagem. A dobra e o mergulho ainda apagam tudo.
+- **Anéis de viagem** não são remarcados quando a nave sai da linha: só se ela der as costas ao próximo por 2 s. O último fica antes da zona do mundo, onde antes sumia na hora de passar.
+- **Começo da missão**: a fila que já está à frente continua e vale para ela. **Anel com tempo** (mundos invocados) espera quando a nave está quase chegando.
