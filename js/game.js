@@ -46,7 +46,7 @@ const Jogo = (() => {
   const setT = (el, t) => { if (el._t !== t) { el._t = t; el.textContent = t; } }; // evita reflow do DOM quando nada mudou
   const vtmp = V(), tmp2 = V(), tmp3 = V(), rV = V(), qB2 = new THREE.Quaternion(); let fitaE = null, fitaD = null, vacNave = 0; const heroiSt = { vac: 0, yaw: 0, pitch: 0, bank: 0, lento: false }; let avisoP = null, sunHeat = 0, perigoK = 0, perigoNome = '', protK = 0, protOn = false, ondaP = 0, ondaBip = 0, perigoPos = null, zonaOn = false, atrasT = 0;
   // ---- preferências (salvas no aparelho)
-  const cfg = Object.assign({ fp: false, mudo: false, visuais: false, vibra: true, vol: 1, volM: .55, volR: .8, sens: 1, inv: false, sim: false }, // vol/volM/volR: geral, música, rádio · sens/inv: comandos
+  const cfg = Object.assign({ fp: false, mudo: false, visuais: false, vibra: true, vol: 1, volM: .55, volR: .8, sens: 1, inv: false, sim: false, anel: true }, // anel: assistente de anéis · vol/volM/volR: geral, música, rádio · sens/inv: comandos
     (() => { try { return JSON.parse(localStorage.getItem('elytraCfg') || '{}'); } catch (_) { return {}; } })());
   const salvarCfg = () => { try { localStorage.setItem('elytraCfg', JSON.stringify(cfg)); } catch (_) {} };
   try { best = +localStorage.getItem('elytraBest') || 0; } catch (_) {}
@@ -247,7 +247,7 @@ const Jogo = (() => {
   const alvoT = () => { const a = Cosmos.ciclar(pos); Boosts.mostrar(a ? 'alvo da dobra: ' + a.nome : 'sem alvo'); };
   function atualizarBotoesModo() {
     document.body.classList.toggle('clean', cleanMode);
-    { const b = $('bcDesk'); b.classList.toggle('on', cleanMode); b.setAttribute('aria-pressed', String(cleanMode)); $('cClean').checked = cleanMode; }
+    { const b = $('bcDesk'); b.classList.toggle('on', cleanMode); b.setAttribute('aria-pressed', String(cleanMode)); $('cClean').checked = cleanMode; $('cAuto').checked = autoPilot; }
     for (const id of ['bp', 'bpDesk']) { const b = $(id); b.classList.toggle('on', autoPilot); b.setAttribute('aria-pressed', String(autoPilot)); }
   }
   // Ctrl com o W apertado é o atalho de fechar a aba, e o navegador não deixa bloquear: por 2 s ele pede confirmação antes
@@ -273,7 +273,9 @@ const Jogo = (() => {
     }
     atualizarBotoesModo();
   }
+  let pilPede = false; // pedido feito no menu: vale assim que o voo começar ou continuar
   function mudarPiloto() {
+    pilPede = false;
     if (Missoes.fx.auto || freio) return;
     if (autoPilot) { desligarPiloto(); Boosts.mostrar('piloto automático desligado'); return; }
     autoPilot = true; autoTravel = false; autoTravelT = 0; autoPegos = 0; autoZonaT = 0;
@@ -322,7 +324,9 @@ const Jogo = (() => {
   const vibra = ms => { if (cfg.vibra) Controle.vibrar(ms); if (Cena.coarse && cfg.vibra && navigator.vibrate) try { navigator.vibrate(ms); } catch (_) {} };
   const pc = v => Math.round(v * 100) + '%', volumes = () => { Som.volume(cfg.vol, cfg.mudo); AudioFX.volume(cfg.vol, cfg.volR); Musica.volume(cfg.volM, cfg.vol, cfg.mudo); };
   for (const [id, k] of [['cVol', 'vol'], ['cVolM', 'volM'], ['cVolR', 'volR'], ['cSens', 'sens']]) { $(id).value = cfg[k]; $(id + 'V').textContent = pc(cfg[k]); $(id).oninput = e => { cfg[k] = +e.target.value; $(id + 'V').textContent = pc(cfg[k]); if (k !== 'sens') volumes(); }; $(id).onchange = () => salvarCfg(); }
-  Missoes.ligada(!cfg.semMissao); $('cMis').checked = !cfg.semMissao; $('cMis').onchange = e => { cfg.semMissao = !e.target.checked; Missoes.ligada(e.target.checked); salvarCfg(); };
+  delete cfg.semMissao; // a chave de missões saiu do menu (v298): voo sem missões é o "Voo livre com tudo liberado"
+  Aneis.assiste = cfg.anel; $('cAnel').checked = cfg.anel; $('cAnel').onchange = e => { Aneis.assiste = cfg.anel = e.target.checked; salvarCfg(); };
+  $('cAuto').onchange = e => { pilPede = e.target.checked; if (!pilPede) { desligarPiloto(); atualizarBotoesModo(); } }; // ligar espera a nave estar solta (ver o quadro)
   $('cSim').checked = cfg.sim; $('cSim').onchange = e => { cfg.sim = e.target.checked; Simula.frente(); salvarCfg(); };
   $('cInv').checked = cfg.inv; $('cInv').onchange = e => { cfg.inv = e.target.checked; salvarCfg(); };
   function aplicarCfg() {
@@ -1039,7 +1043,7 @@ const Jogo = (() => {
   }
   let avisoTun = false, rodaArmas = false, keys3 = false; const elArmas = $('barmas');
   // as armas são o prêmio do fim da campanha: antes dela, destruir um mundo quebraria a linha das missões
-  const armasOk = () => { if (Missoes.st.zerou) return true; try { return !!cfg.semMissao && !!localStorage.getItem('elyArsenal'); } catch (_) { return false; } };
+  const armasOk = () => !!Missoes.st.zerou;
   function abrirArmas() {
     if (Missoes.fx.auto) return;
     if (!armasOk()) { if (started) Boosts.mostrar('armas · termine a campanha'); return; }
@@ -1372,7 +1376,7 @@ const Jogo = (() => {
       const an = Math.acos(Utils.clamp(nose.dot(tmp), -1, 1)); rotaA = tp ? an : 9; const mao = Math.min(1, (Math.abs(yawAcc) + Math.abs(pitchAcc)) / dt / 1.6);
       // na dobra o caminho faz viradas grandes: a nave acompanha todas. Só larga a rota quem vira para longe dela por mais de um segundo; volta a valer ao apontar para um anel
       if (an < .5 || !hiper && !tp) { naRota = true; foraT = 0; } else if (mao > .35 && an > .75) { if ((foraT += dt) > 1.1) naRota = false; } else foraT = Math.max(0, foraT - dt * .4); const larga = hiper && tp && naRota;
-      if (an > .002 && (an < .75 || larga)) { const gi = Math.min(an, Math.min(1.5, .12 + an * 1.7) * (1 - .55 * mao) * (larga ? 1 : 1 - Utils.suave(.5, .75, an)) * dt); tmp3.crossVectors(nose, tmp); if (tmp3.lengthSq() < 1e-6) tmp3.set(0, 1, 0).applyQuaternion(q); tmp3.normalize(); qd.setFromAxisAngle(tmp3, gi); q.premultiply(qd).normalize(); nose.set(0, 0, -1).applyQuaternion(q); } } }
+      if (cfg.anel && an > .002 && (an < .75 || larga)) { const gi = Math.min(an, Math.min(1.5, .12 + an * 1.7) * (1 - .55 * mao) * (larga ? 1 : 1 - Utils.suave(.5, .75, an)) * dt); tmp3.crossVectors(nose, tmp); if (tmp3.lengthSq() < 1e-6) tmp3.set(0, 1, 0).applyQuaternion(q); tmp3.normalize(); qd.setFromAxisAngle(tmp3, gi); q.premultiply(qd).normalize(); nose.set(0, 0, -1).applyQuaternion(q); } } }
     mchQuadro(); const boostManual = sim ? !!(keys.Space || Simula.turbo || Pouso.noChao && Simula.e.gas > .2) && !freio : !!(keys.Space || keys.ShiftLeft || keys.ShiftRight || mouseR || tb || (Controle.turbo && !freio)), turbo = Boosts.tem('turbo') && !pairar(); // manche em parada: nem o prêmio de turbo empurra a nave
     let boost = (boostManual || turbo) && !Missoes.fx.semTurbo;
     if (Pouso.noChao) autoBrakeT = 0;
@@ -1380,6 +1384,7 @@ const Jogo = (() => {
       if (!sim && !autoPilot && !boostManual && !turbo && !hiper) speed += (Config.velBase - speed) * Math.min(1, 4 * dt);
       autoBrakeT = Math.max(0, autoBrakeT - dt);
     }
+    if (pilPede && dt > 0 && started && !cena && !freio && !Missoes.fx.auto && !Intro.ativa()) { if (autoPilot) pilPede = false; else mudarPiloto(); }
     if (areia && started) timer = Math.max(timer, 30);
     if (fimP) { const m = fimP; fimP = null; if (m === '@abismo') finalAbismo(); else fim(m === '-' ? '' : m); }
     // mundo mais próximo: ar, céu, altitude, "para cima" local

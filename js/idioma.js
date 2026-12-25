@@ -920,6 +920,8 @@ Sem missões, sem relógio e com as armas. Nada é gravado: sua partida fica com
 Testar desempenho|Test performance|Probar rendimiento
 Voa sozinho por um lugar pesado durante um minuto e meio e baixa um arquivo.|Flies itself through a heavy area for a minute and a half and downloads a file.|Vuela solo por una zona pesada durante un minuto y medio y descarga un archivo.
 voo livre de teste · nada é gravado|test free flight · nothing is saved|vuelo libre de prueba · no se guarda nada
+Assistente de anéis|Ring assist|Asistente de anillos
+Vira a nave de leve para o próximo anel.|Gently turns the ship toward the next ring.|Gira la nave suavemente hacia el próximo anillo.
 Modo simulador|Simulator mode|Modo simulador
 Shift e Ctrl sobem e descem a potência (ou a roda do mouse). No zero e devagar, Ctrl pousa. W S movem o nariz, A D inclinam, Q E leme. O mouse só olha. Devagar demais, a nave cai.|Shift and Ctrl raise and lower thrust (or the mouse wheel). At zero and slow, Ctrl lands. W S move the nose, A D roll, Q E rudder. The mouse only looks around. Too slow and the ship falls.|Shift y Ctrl suben y bajan la potencia (o la rueda del ratón). En cero y despacio, Ctrl aterriza. W S mueven el morro, A D inclinan, Q E timón. El ratón solo mira. Demasiado lento y la nave cae.
 ESTOL|STALL|PÉRDIDA
