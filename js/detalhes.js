@@ -29,7 +29,7 @@ const Detalhes = (() => {
         qS.setFromUnitVectors(Zp, pS); fw.copy(s.nose).applyQuaternion(qY.copy(qS).invert()); // gira junto com o rumo da nave
         sombra.quaternion.copy(qS).multiply(qY.setFromAxisAngle(Zp, Math.atan2(-fw.x, fw.y)));
         const k = Math.max(0, h) / 90; sombra.scale.set(10 + k * 8, 6.5 + k * 8, 1); // longe do chão: maior e mais clara
-        alvo = (1 - k) * (1 - k) * Utils.clamp((cosS - .12) * 4, 0, 1) * .42;
+        alvo = Sombra.ativa && Heroi.grupo.visible ? 0 : (1 - k) * (1 - k) * Utils.clamp((cosS - .12) * 4, 0, 1) * .42;
       }
     }
     opS += (alvo - opS) * Math.min(1, 6 * dt); sombra.material.opacity = opS; sombra.visible = opS > .01;

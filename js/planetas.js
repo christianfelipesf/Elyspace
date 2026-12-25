@@ -9,6 +9,10 @@ const Planetas = (() => {
   const FURACOES = { 'Júpiter': { dir: [-.98, -.17, -.3], r: .22, olho: 950, vento: 58, cor: [.78, .34, .2], tom: [1, .72, .56] }, Saturno: { dir: [.5, -.87, -.35], r: .075, olho: 420, vento: 40, cor: [.93, .8, .56], tom: [1.02, .92, .74] }, Netuno: { dir: [-.26, -.97, .4], r: .15, olho: 420, vento: 46, cor: [.13, .24, .62], tom: [.62, .76, 1.05] } };
   const uFo = { value: new THREE.Vector4() }; // forma dos mundos pela gravidade do universo (ver FORMA)
   const uMt = { value: new THREE.Matrix3() }; // mistura de cores de TODOS os mundos: noutra realidade o chão, o mar e o ar têm outras cores (universos.js)
+  // CHÃO MOLHADO (ultra): 0 seco · 1 encharcado. O alfa gravado marca a água, e traco.js põe o reflexo nas poças
+  const uMol = { value: 0 }, RUM = 'float hM(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}float nM(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hM(i),hM(i+vec2(1,0)),f.x),mix(hM(i+vec2(0,1)),hM(i+vec2(1,1)),f.x),f.y);}';
+  const molhar = mat => { mat.onBeforeCompile = sh => { sh.uniforms.uMol = uMol; sh.vertexShader = 'varying vec3 vMo;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvMo=vec3(position.xz,normal.y);');
+    sh.fragmentShader = 'uniform float uMol;varying vec3 vMo;' + RUM + '\n' + sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\nfloat mw=uMol*smoothstep(.9,.98,vMo.z),pc=smoothstep(.62,.5,nM(vMo.xy*.09)*.65+nM(vMo.xy*.31+7.)*.35+.12*(1.-uMol));diffuseColor.rgb*=1.-mw*(.34+.2*pc);').replace('#include <opaque_fragment>', '#include <opaque_fragment>\ngl_FragColor.a=1.-.02*mw*mix(.3,.9,pc);'); }; mat.customProgramCacheKey = () => 'molhado'; };
   const relCam = (mesh, u) => { const v = new THREE.Vector3(); mesh.onBeforeRender = (r, sc, cam) => { u.value.setFromMatrixPosition(mesh.matrixWorld).sub(v.setFromMatrixPosition(cam.matrixWorld)); }; };
   const FORMA = `uniform vec4 uFo;uniform float uR,uSeed,uGz;varying vec4 vDf;varying vec3 vNd;
 float hF(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
@@ -34,7 +38,7 @@ float vn(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);
 return mix(mix(mix(hs(i),hs(i+vec3(1,0,0)),f.x),mix(hs(i+vec3(0,1,0)),hs(i+vec3(1,1,0)),f.x),f.y),mix(mix(hs(i+vec3(0,0,1)),hs(i+vec3(1,0,1)),f.x),mix(hs(i+vec3(0,1,1)),hs(i+vec3(1,1,1)),f.x),f.y),f.z);}
 float fbm(vec3 p,float px){float a=.5,s=0.,f=1.;for(int i=0;i<OCT;i++){float w=clamp(6.2832*uR/(2.2*f)/px*.4-.5,0.,1.);if(w<=0.){s+=a;break;}s+=a*(w*vn(p*f+uSeed)+(1.-w)*.5);f*=2.03;a*=.5;}return s;}`;
   const fsDe = ALI => `#define ALI ${ALI}
-` + NZ + (ALI ? CORES_A : CORES_T) + (Pbr.GLSL ? '\n#define PBR 1' + Pbr.GLSL + 'uniform vec3 uPl;' : '') + `uniform mat3 uMt;uniform vec4 uFo;varying vec4 vDf;varying vec3 vNd;uniform vec4 uFu;uniform vec3 uFc,uAnN,uAnR;uniform float uK,uCap,uF,uMg,uVis,uT,uAtmI;uniform vec3 uA,uB,uC,uAtm,uSol,uHaze;uniform float uHazeK,uLz,uBr;uniform vec3 uXd,uXc;uniform vec4 uBa,uBb;varying vec3 vP,vW,vNm,vQ,vSl;varying float vH,vCid;
+` + NZ + (ALI ? CORES_A : CORES_T) + (Pbr.GLSL ? '\n#define PBR 1' + Pbr.GLSL + 'uniform vec3 uPl;' : '') + `uniform mat3 uMt;uniform vec4 uFo;varying vec4 vDf;varying vec3 vNd;uniform vec4 uFu;uniform vec3 uFc,uAnN,uAnR;uniform float uK,uCap,uF,uMg,uVis,uT,uAtmI;uniform vec3 uA,uB,uC,uAtm,uSol,uHaze;uniform float uHazeK,uLz,uBr,uMol;uniform vec3 uXd,uXc;uniform vec4 uBa,uBb;varying vec3 vP,vW,vNm,vQ,vSl;varying float vH,vCid;
 #ifdef PBR
 // placas de gelo (Voronoi 2D): x = distância até a borda da placa, y = sorteio da placa
 vec2 h22(vec2 p){vec3 q=fract(vec3(p.xyx)*vec3(.1031,.103,.0973));q+=dot(q,q.yzx+33.33);return fract((q.xx+q.yz)*q.zy);}
@@ -50,6 +54,9 @@ vec3 N=normalize(vP),V=normalize(-vW),L=normalize(vSl),Nm=N; // vW: posição re
 float brP=0.,rgP=.8;
 #ifdef PBR
 vec3 dX=dFdx(vP),dY=dFdy(vP);
+#endif
+#ifdef PBR
+gVp=V;gPx=.05*uPbr*(1.-smoothstep(28.,95.,length(vW))); // perto: as saliências da foto escondem o que está atrás delas
 #endif
 float dist=length(vW),px=max(.03,dist*.0025),ep=max(px/uR,.0003);
 vec3 q=N*2.2,Lt=normalize(L-N*dot(L,N)+1e-4),col=vec3(.5);
@@ -78,6 +85,7 @@ if(uK<.5){
    if(CRU==0){vec3 wv=N*360.+uT*.0003;Nm=normalize(N+.07*(vec3(vn(wv),vn(wv+9.),vn(wv+19.))-.5)*(1.-smoothstep(300.,3000.,dist)));}
    if(ULT==1){float pe=1.-smoothstep(200.,1400.,dist),tw=uT*.001;vec3 a1=Pw*.11+vec3(tw*.5,tw*.3,-tw*.4),a2=Pw*.31+vec3(-tw*.7,tw*.6,tw*.5);
     if(pe>0.){vec3 rp=(vec3(vn(a1),vn(a1+17.),vn(a1+31.))-.5)*.16+(vec3(vn(a2),vn(a2+13.),vn(a2+29.))-.5)*.1;Nm=normalize(Nm+rp*pe);}
+    if(raso>.01&&h<0.&&dist<420.){vec3 cq=Pw*.8+(vn(Pw*.3+tw*.2)-.5)*1.6;float cw=pow(1.-abs(vn(cq+vec3(tw*.5,-tw*.3,tw*.4))-vn(cq+19.-vec3(tw*.4,tw*.35,-tw*.5))),11.);col+=vec3(.55,.75,.62)*cw*raso*(1.-raso*.35)*(1.-smoothstep(90.,300.,dist))*.26;} // cáusticas: a luz desenhada no fundo da água rasa
     float esp=smoothstep(-.03,-.002,h)*(1.-smoothstep(-.002,.004,h))*pe;if(esp>0.)col=mix(col,vec3(.93,.97,1.),esp*smoothstep(.42,.68,vn(Pw*.16+vec3(0.,tw*.25,0.))*.6+vn(Pw*.5-tw*.3)*.4));}}}
   else{
    float dv=CRU==1?vn(Pw*.011)*.85+.075:vn(Pw*.011)*.55+vn(Pw*.043)*.3+(perto>0.?vn(Pw*.17)*.15*perto:0.);
@@ -236,6 +244,11 @@ if(uK<.5){
    vec3 rp=(vec3(vn(a1),vn(a1+17.),vn(a1+31.))-.5)*.2+(vec3(vn(a2),vn(a2+13.),vn(a2+29.))-.5)*.22;Nm=normalize(Nm+rp*p2);ag+=vec3(.55,.65,.65)*smoothstep(.66,.84,o*.75+b*.25)*p2;spec=pe;fres=pow(1.-max(dot(N,V),0.),5.)*pe;}
   col=mix(col,ag,pe);}}
 }
+#if ULT==1
+if(uMol>.01&&uK<.5&&dist<2600.){ // chuva: a terra escurece, brilha, e a água junta nas partes planas
+ float ml=uMol*(1.-mar)*(1.-gel)*(1.-smoothstep(1100.,2600.,dist)),pl=smoothstep(.03,.006,1.-dot(normalize(vNm),N))*(1.-smoothstep(260.,900.,dist)),pc=smoothstep(.62,.7,vn(vP*.085)*.6+vn(vP*.33+3.)*.4+.09*uMol)*pl*ml;
+ col*=1.-ml*.34;rgP=mix(rgP,.34,ml*.8);brP=max(brP,ml*.55);col*=1.-.45*pc;Nm=normalize(mix(Nm,N,pc));spec=max(spec,pc*.85);fres=max(fres,pc*.8*pow(1.-max(dot(N,V),0.),5.));}
+#endif
 float nl=dot(Nm,L),dif=clamp((nl+.08)/1.08,0.,1.);dif=mix(dif,smoothstep(0.,1.,dif),.35)*sh; // luz suave (sem faixas)
 if(CRU==1){float g=dif;dif=.14+.36*smoothstep(.16,.2,g)+.32*smoothstep(.42,.46,g)+.18*smoothstep(.7,.74,g);dif*=smoothstep(.0,.16,g);col=mix(vec3(dot(col,vec3(.3,.59,.11))),col,1.22);} // cartoon: luz em degraus e cor mais viva
 if(uAnR.z>0.){float ln=dot(L,uAnN),t=-dot(vP,uAnN)/(abs(ln)<1e-3?1e-3:ln);if(t>0.){float x=(length(vP+L*t)-uAnR.x)/(uAnR.y-uAnR.x);dif*=1.-uAnR.z*(1.-min(uFo.x+uFo.y,1.))*smoothstep(0.,.05,x)*(1.-smoothstep(.95,1.,x))*(1.-.9*smoothstep(.63,.65,x)*(1.-smoothstep(.71,.73,x)))*(.65+.35*sin(x*38.)*sin(x*17.));}} // sombra do anel (discos.js)
@@ -248,7 +261,8 @@ c+=spec*(pow(max(dot(reflect(-L,Nm),V),0.),60.)*.9+pow(max(dot(reflect(-L,Nm),V)
 #ifdef PBR
 if(brP>.01&&dif>.01)c+=brilhoPbr(Nm,V,L,rgP)*brP*dif;
 if(uPbr>0.)c+=col*.05*(1.-night)*uPbr;
-if(gel>0.)c+=col*vec3(.3,.37,.46)*gel*(1.-night)*(1.-.45*dif)+col*vec3(.03,.05,.08)*gel*night; // o gelo espalha a luz do céu: claro mesmo com Sol baixo
+if(gel>0.)c+=col*vec3(.3,.37,.46)*gel*(1.-night)*(1.-.45*dif)+col*vec3(.03,.05,.08)*gel*night+uLz*gel*(1.-night)*(vec3(.16,.42,.55)*pow(max(dot(-V,L),0.),3.)*.5+col*vec3(.12,.34,.46)*smoothstep(-.7,.1,nl)*(1.-dif)*.5); // e deixa a luz do Sol atravessar: azul por dentro, contra a luz
+// // o gelo espalha a luz do céu: claro mesmo com Sol baixo
 #endif
 
 float lim=-.1+acende*.26;c+=lights*(1.-smoothstep(lim-.05,lim+.02,nl-(1.-uLz)*2.))*vec3(1.,.78,.4)*1.5+carro*noiteC;
@@ -541,7 +555,7 @@ gl_FragColor=vec4(max(uMt*c,0.),a*uVis${Cena.cru ? '*mix(.45,1.,smoothstep(.5,1.
   // a malha inteira já (retomar uma partida pousada, chegar por um portal)
   function garantir(mesh) { const rel = mesh && mesh.userData && mesh.userData.rel; if (!rel || !rel.S || rel.nivel === 2) return; simples(mesh); vestir(mesh, Mundos.malha(rel.S, LG, LG / 2)); }
   function pedir(mesh) {
-    const S = mesh.userData.rel.S; if (obreiro === null) { try { obreiro = new Worker('js/mundos.js?v=236'); obreiro.onmessage = ({ data: m }) => { const q = pedido; pedido = null; if (q && m.id === q.id && q.mesh.userData.rel.nivel < 2) { simples(q.mesh); vestir(q.mesh, m); } }; obreiro.onerror = () => { obreiro = false; pedido = null; }; } catch (e) { obreiro = false; } }
+    const S = mesh.userData.rel.S; if (obreiro === null) { try { obreiro = new Worker('js/mundos.js?v=237'); obreiro.onmessage = ({ data: m }) => { const q = pedido; pedido = null; if (q && m.id === q.id && q.mesh.userData.rel.nivel < 2) { simples(q.mesh); vestir(q.mesh, m); } }; obreiro.onerror = () => { obreiro = false; pedido = null; }; } catch (e) { obreiro = false; } }
     if (!obreiro) return garantir(mesh); pedido = { id: ++nPed, mesh }; obreiro.postMessage({ id: nPed, S, W: LG, H: LG / 2 });
   }
   const pc = new THREE.Vector3(), ordem = [];
@@ -650,7 +664,7 @@ gl_FragColor=vec4(c,a*.92);
     const S = nome === 'Terra' ? null : Mundos.sortear(nome, tipo, seed, R), P = S ? { k: 0, cap: S.cap, A: S.pal[7], B: S.pal[S.dens ? 1 : 4], atmI: NOMEADOS[nome] ? NOMEADOS[nome].atmI : 1 } : params(nome, tipo, seed), fis = fisica(nome, tipo, R), _g = S && S.g ? (fis.g *= S.g, fis.GM *= S.g) : 0, solU = nome === 'Terra' ? uSol : { value: new THREE.Vector3(0, 1, 0) };
     const col = (v, d) => v instanceof THREE.Color ? v : (v ? C(v[0], v[1], v[2]) : C(d, d, d));
     const mat = Relat.shader(new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader: fsDe(S ? 1 : 0), transparent: true, uniforms: {
-      uR: { value: R }, uSeed: { value: seed * 1.37 }, uK: { value: P.k }, uCap: { value: P.cap }, uLz: { value: 1 }, uBr: { value: 0 }, uBa: { value: new THREE.Vector4(0, 0, 0, 2) }, uBb: { value: new THREE.Vector4(0, 0, 0, 2) }, uXd: { value: new THREE.Vector3(0, 1, 0) }, uXc: { value: new THREE.Vector3() }, 
+      uMol, uR: { value: R }, uSeed: { value: seed * 1.37 }, uK: { value: P.k }, uCap: { value: P.cap }, uLz: { value: 1 }, uBr: { value: 0 }, uBa: { value: new THREE.Vector4(0, 0, 0, 2) }, uBb: { value: new THREE.Vector4(0, 0, 0, 2) }, uXd: { value: new THREE.Vector3(0, 1, 0) }, uXc: { value: new THREE.Vector3() }, 
       uF: { value: P.F || 10 }, uMt, uFo, uGz: { value: tipo === 'gas' ? 1 : 0 }, uFu: { value: FURACOES[nome] ? new THREE.Vector4(...new THREE.Vector3(...FURACOES[nome].dir).normalize().toArray(), FURACOES[nome].r) : new THREE.Vector4() }, uFc: { value: new THREE.Vector3(...(FURACOES[nome] ? FURACOES[nome].cor : [0, 0, 0])) }, uAnN: { value: new THREE.Vector3(0, 0, 1) }, uAnR: { value: new THREE.Vector3() }, uMg: { value: nome === 'Urano' || nome === 'Netuno' ? 1 : 0 }, uVis: { value: 1 }, uT, uAtmI: { value: fis.rho0 > 0 ? (P.atmI || 1) : 0 },
       uA: { value: col(P.A, 0) }, uB: { value: col(P.B, .5) }, uC: { value: col(P.C, .5) }, uAtm: { value: new THREE.Color(atmoCor || 0x4aa8ff) }, uSol: solU, uHaze, uHazeK, uGeo: { value: nome === 'Terra' || S ? 1 : 0 }, ...Pbr.u, uPl: { value: camadas(nome, tipo, S) }, ...(S ? { uPal: { value: S.pal.map(v => new THREE.Vector3(...v)) }, uNeve: { value: S.neve }, uMarT: { value: S.marT }, uBio: { value: S.bio }, uAgL: { value: S.aguaLuz || 0 } } : {}), uRel: { value: new THREE.Vector3() } } }), nome);
     const ehTerra = nome === 'Terra', seg = Cena.lite ? 72 : 96; // esfera lisa: o contorno do planeta não pode mostrar facetas
@@ -668,5 +682,5 @@ gl_FragColor=vec4(c,a*.92);
     const nuvens = nome === 'Terra' ? nuvens3D(R, Cena.lite) : null;
     return { mesh, casca, fis, nuvens, solU, S };
   }
-  return { relCam, uMt, uFo, FURACOES, uSol, uT, uHaze, uHazeK, params, fisica, criar, alturaTerra, alturaMalha, campoTerra, recortar, cuidar, garantir, simples, alturaDe, campoDe, aguaDe, fundoDe, AMP, PISTAS, pavimento, agua, fundoMar, cidade };
+  return { relCam, uMol, molhar, uMt, uFo, FURACOES, uSol, uT, uHaze, uHazeK, params, fisica, criar, alturaTerra, alturaMalha, campoTerra, recortar, cuidar, garantir, simples, alturaDe, campoDe, aguaDe, fundoDe, AMP, PISTAS, pavimento, agua, fundoMar, cidade };
 })();

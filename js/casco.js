@@ -47,7 +47,7 @@ const Casco = (() => {
     const GL = new THREE.BufferGeometry(); GL.setAttribute('position', new THREE.BufferAttribute(gl, 3));
     const mt = new THREE.MeshLambertMaterial({ vertexColors: true, emissive: 0x2a2418 }), mg = new THREE.MeshBasicMaterial({ color: 0x7fe4ff, side: THREE.DoubleSide, fog: false });
     for (const [x, y, z] of [[-4.9, 3, -4.2], [4.7, 3.4, -4.8], [-5.1, 3.3, 1.8], [4.9, 2.8, 2.4]]) { const g = new THREE.Group(); g.add(new THREE.Mesh(G, mt), new THREE.Mesh(GL, mg)); g.scale.setScalar(.8); campo.add(g); naves.push({ g, x0: x, casa: V().set(x, y, z), p: V(), alvo: V(), t: 0, f: Math.random() * 6 }); }
-    if (Cena.ultra) campo.traverse(o => o.layers.set(1)); }
+    if (Cena.ultra) campo.traverse(o => { o.layers.set(1); o.layers.enable(4); }); }
   function lugar(g) { // os feixes trabalham na doca ou no campo, nunca nos dois
     if (dk === g) return; apagar(); dk = g; boca = g === campo ? .87 : 1.5; campo.visible = g === campo; nF = g === campo ? 4 : feixes.length;
     feixes.forEach((f, i) => { f.t = g === campo && i < 4 ? naves[i].g : Absocorp.torres[i]; f.mira.set(0, 0, 0); f.dir.set(0, 0, 0); for (const o of [f.n, f.h, f.b]) { g.add(o); o.layers.set(g === campo && Cena.ultra ? 1 : 0); } }); g.add(fa); fa.layers.set(g === campo && Cena.ultra ? 1 : 0);
