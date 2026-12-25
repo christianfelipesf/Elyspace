@@ -48,6 +48,18 @@ vec2 placas(vec2 x){vec2 n=floor(x),f=fract(x),mg=vec2(0.),mr=vec2(0.);float md=
  md=8.;for(int j=-2;j<=2;j++)for(int i=-2;i<=2;i++){vec2 g=mg+vec2(i,j),r=g+h22(n+g)*.9+.05-f,k=r-mr;if(dot(k,k)>1e-4)md=min(md,dot(.5*(mr+r),normalize(k)));}
  return vec2(md,id);}
 #endif
+#if ALI==0
+float avn(vec2 g,float e,float l,float aw){vec2 d=abs(fract(g/e+.5)-.5)*e;float m=min(d.x,d.y);return clamp((l*.5-m)/aw+.5,0.,1.)*min(1.,l/aw);} // avenida a cada e, com largura l
+// cúmulos de lado S: x cobertura · y luz (borda cinza, miolo claro) · z sombra no chão
+vec4 cumul(vec3 N,float S,float px){vec3 q=N*(uR/S);float m=vn(q*.075+2.),b=vn(q+7.)*.6+vn(q*3.1)*.28,d=clamp(S/px*.03-.5,0.,1.);b+=mix(.5,vn(q*9.3),d)*.12;float li=.7-.3*smoothstep(.3,.8,m),x=smoothstep(li,li+.05+.04*(1.-d),b);
+ return vec4(x,.72+.42*smoothstep(li,li+.17,b),smoothstep(li-.07,li+.02,b),0.);}
+vec3 h32(vec3 p){p=fract(p*vec3(.1031,.103,.0973));p+=dot(p,p.yxz+33.33);return fract((p.xxy+p.yxx)*p.zyx);}
+// povoados: um lugar por quadrado de lado S; uns são vilas, poucos são metrópoles; entre eles, estradas tortas e fracas
+vec3 povo(vec2 g,float fa,float S,float po,float pm){vec2 q=g/S,i=floor(q);vec3 k=h32(vec3(i,fa*7.+S*.01));vec2 d=q-i-.5-(k.xy-.5)*.55;float z=fract(k.z*17.3),tam=.035+.11*z*z*z*z,r=length(d),ch=step(k.z,po*1.1),w=1.-smoothstep(.16,.26,r);
+ float n=vn(vec3(q*7.,fa))*.5+vn(vec3(q*17.,fa+5.))*.5,l=exp(-r*r/(tam*tam))*(.55+.9*n)+.16*tam/(r+.03)*smoothstep(.35,.75,n)*3.;
+ float es=1.-smoothstep(0.,.035+pm/S,abs(vn(vec3(q*.9,fa+S*.013))-.5));
+ return mix(vec3(1.,.62,.28),vec3(1.,.87,.68),fract(k.x*9.1)*.8)*(ch*w*l*(.7+.8*z)+es*po*po*.1);}
+#endif
 float lodW(float tam,float px){return clamp(tam/px*.25-.5,0.,1.);}
 void main(){
 {vec3 b=normalize(vP);if(dot(b,uBa.xyz)>uBa.w||dot(b,uBb.xyz)>uBb.w)discard;} // bocas do túnel (fundo.js)
@@ -186,14 +198,16 @@ if(uK<.5){
     col*=mix(vec3(1.),ra,fot*(1.-.15*re))*mix(1.,.55+.9*dot(mc.rgb,vec3(.3333)),fot*.75*(1.-cbM));
     gn-=N*dot(gn,N);Nm=normalize(Nm+gn*(.8-.25*re)*fot);rgP=mix(.8,.6,cbM);brP=max(brP,cbM*.6)*fot;}
 #else
-   // cidade: manchas cinza com quarteirões; de longe, um brilho difuso; de perto, ruas e bairros (os prédios são da Paisagem)
-   // pxA: tamanho do pixel no chão, esticado quando se olha rasante (as ruas finas viravam listras/moiré)
-   float pxA=px/max(abs(dot(normalize(vNm),V)),.06),cm=smoothstep(.05,.5,vCid);if(cm>0.){float w1=1.-smoothstep(.35,1.4,pxA),w2=1.-smoothstep(1.5,5.,pxA);
-   vec2 qd=abs(fract(vec2(dot(Pr,vec3(1.,0.,.6)),dot(Pr,vec3(-.6,.2,1.)))*.06)-.5);float rua=smoothstep(.43,.47,max(qd.x,qd.y))*w1;
-   col=mix(col,mix(vec3(.5,.49,.5),vec3(.36,.35,.37),dv),cm*.75);col=mix(col,vec3(.22,.22,.24),rua*cm);
-   float bai=CRU==1?.35:.2+.35*smoothstep(.3,.8,vf(Pr*.025,.025)); // bairros: manchas largas que não serrilham
-   float dots=CRU==1?.45:smoothstep(.5,.8,vf(Pr*.35,.35))*.8*w1+mix(bai,smoothstep(.55,.85,vf(Pr*.08,.08))*.5+bai*.4,w2)*(1.-w1*.5);
-   lights=cm*(dots+rua*1.2)*(1.-agua);acende=CRU==1?.5:vf(Pr*.004+3.,.004);} // cada bairro acende num momento do crepúsculo
+   // cidade: a MESMA grade de 46 u dos prédios (paisagem.js) e do ultra, sem as fotos. aw: pixel no chão, esticado quando se olha rasante
+   float cb=smoothstep(.2,.27,vCid);if(cb>0.){
+    vec3 Pg=vD-uOm+uOc-N*vA,an=abs(N);vec2 g=an.x>=an.y&&an.x>=an.z?Pg.yz:(an.y>=an.z?Pg.zx:Pg.xy),ci=floor(g/46.),f=g-(ci+.5)*46.,e=23.-abs(f);
+    float aw=max(px/max(abs(dot(normalize(vNm),V)),.12),.03),dd=min(e.x,e.y),oo=max(e.x,e.y),s=e.x<e.y?g.y:g.x,ph=fract(sin(ci.x*12.99+ci.y*78.23)*437.5);
+#define LI(x) clamp((x)/aw+.5,0.,1.)
+    float rua=LI(4.-dd),calc=LI(7.-dd)-rua,w2=1.-smoothstep(10.,30.,aw),pq2=step(mod(ci.x*3.+ci.y*5.,11.),.5)*(1.-LI(7.-dd));
+    vec3 lo=mix(mix(vec3(.5,.48,.46),vec3(.42,.4,.38),ph),vec3(.46,.45,.44),1.-w2),cc=vec3(.25,.255,.27)*rua+vec3(.6,.58,.55)*calc+lo*(1.-rua-calc);
+    cc=mix(cc,vec3(.86,.7,.3),LI(.14-dd)*step(fract(s/7.),.55)*step(7.6,oo)*.8);cc=mix(cc,vec3(.44,.44,.43),1.-w2);col=mix(col,mix(cc,col,pq2),cb*.92);
+    vec2 pq=vec2(dd-4.9,(fract(s/15.33)-.5)*15.33);float poca=mix(exp(-(pow(dd-4.9,2.)+pow(oo-4.9,2.))*.045),exp(-dot(pq,pq)*.05),smoothstep(3.6,5.6,oo));
+    lights=cb*(1.-agua)*mix(poca*.8+rua*.06,rua*.6+.1+.16*ph*ph,smoothstep(1.,5.,aw))*(1.-smoothstep(5.,40.,aw)*.45);acende=vf(Pr*.004+3.,.004);} // cada bairro acende num momento do crepúsculo
 #endif
    col=mix(col,CRU==1?CAI:AGI,agua);brP*=1.-agua;if(agua>.5){spec=agua;fres=pow(1.-max(dot(N,V),0.),5.)*agua;}
 #if ALI==1
@@ -277,18 +291,46 @@ if(gel>0.)c+=col*vec3(.3,.37,.46)*gel*(1.-night)*(1.-.45*dif)+col*vec3(.03,.05,.
 // // o gelo espalha a luz do céu: claro mesmo com Sol baixo
 #endif
 
-float lim=-.1+acende*.26;c+=lights*(1.-smoothstep(lim-.05,lim+.02,nl-(1.-uLz)*2.))*vec3(1.,.78,.4)*1.5+carro*noiteC;
+#if ALI==0
+// A NOITE VISTA DO ALTO. Perto, avenidas cada vez mais largas dentro das cidades; longe, povoados, metrópoles e estradas: pontos fixos no globo, em
+// tamanhos que se revezam conforme o pixel cresce (há sempre o que ver, de 500 u até o espaço). É só luz: não custa nada de dia
+vec3 cidL=vec3(0.);if(noiteC>.01&&uK<.5&&mar<.6){
+ vec3 an=abs(N);vec3 Pg=vD-uOm+uOc-N*vA;vec2 g=an.x>=an.y&&an.x>=an.z?Pg.yz:(an.y>=an.z?Pg.zx:Pg.xy);float ra=px/max(abs(dot(N,V)),.12),pm=sqrt(px*ra),fa=an.x>=an.y&&an.x>=an.z?1.:an.y>=an.z?2.:3.;
+ float cb2=smoothstep(.2,.3,vCid),perto=1.-smoothstep(14.,70.,pm);
+ if(cb2*perto>0.){float a1=avn(g,276.,13.,ra)*smoothstep(1.5,5.,ra),a2=avn(g,1656.,26.,ra)*smoothstep(1.5,5.,ra),bai=.35+.65*vn(Pg*.0021+3.);cidL+=cb2*perto*bai*(vec3(1.,.66,.3)*a1*.9+vec3(1.,.84,.6)*a2*1.1+vec3(1.,.6,.27)*.1*smoothstep(4.,20.,ra));}
+ float lg=smoothstep(10.,45.,pm);if(lg>0.){float po=vn(N*9.+4.)*.6+vn(N*37.+6.)*.4;po=smoothstep(.36,.68,po+.1*(1.-smoothstep(.0,.16,h)))*(1.-smoothstep(.6,.76,lat))*(1.-.8*smoothstep(.6,.8,vQ.x))*(1.-smoothstep(.2,.45,h));
+  if(po>.01){float n=log2(pm*11.)*.5,n0=floor(n),t=n-n0,S=exp2(n0*2.);cidL+=lg*(povo(g,fa,S,po,pm)*(1.-t)+povo(g,fa,S*4.,po,pm)+povo(g,fa,S*16.,po,pm)*t)*(2.1+.9*smoothstep(2e3,2e4,pm));}}
+ lights*=1.-.75*smoothstep(12.,60.,pm);cidL*=(1.-mar)*(1.-smoothstep(uCap-.03,uCap+.03,lat))*smoothstep(.1,.9,noiteC)*uLz;}
+#endif
+float lim=-.1+acende*.26;
+#if ALI==0
+c+=cidL;
+#endif
+c+=lights*(1.-smoothstep(lim-.05,lim+.02,nl-(1.-uLz)*2.))*vec3(1.,.78,.4)*1.5+carro*noiteC;
 float ter=exp(-pow((dot(N,L)-.03)/.075,2.))*uAtmI*uLz;c+=vec3(.5,.16,.05)*ter*(.25+.75*min(dot(col,vec3(.4)),1.))*.55; // linha do crepúsculo: faixa avermelhada fina nos mundos com ar
 c+=col*uXc*max(dot(Nm,uXd),0.)+uAtm*uXc*rim*.4*uAtmI; // clarão de uma explosão por perto
 if(uBr>0.){ // Errante: sem estrela, a vida brilha por conta própria (rios de luz no gelo e povoados)
  vec3 q=N*18.+(vec3(vn(N*31.),vn(N*31.+7.),vn(N*31.+19.))-.5)*1.1;float zo=smoothstep(.36,.62,vn(N*5.+11.)),k1=clamp(1.6-px/70.,0.,1.),k2=clamp(1.6-px/9.,0.,1.),a1=1.-abs(2.*vn(q)-1.),a2=1.-abs(2.*vn(q*4.3+3.)-1.),a3=1.-abs(2.*vn(q*17.)-1.);
  vec3 az=mix(vec3(.05,.75,.8),vec3(.35,.3,1.),vn(N*9.+3.));c+=az*uBr*zo*(pow(a1,16.)*1.3+pow(a2,14.)*.7*k1+pow(a3,12.)*.35*k2+.035)*(.75+.25*sin(uT*.6+vn(N*14.)*20.));
  vec3 ce=(vD-N*vA)/26.,ci=floor(ce),cf=fract(ce)-.5;float po=smoothstep(.66,.8,vn(N*13.+29.))*smoothstep(.2,.5,vn(N*44.)),hc=hs(ci);c+=vec3(1.,.66,.28)*uBr*po*mix(.13,step(.62,hc)*exp(-dot(cf,cf)*30.)*1.6,clamp(1.6-px/7.,0.,1.));}
-if(uNuv.w>.002){ // visto do alto, as nuvens do mundo inteiro: frentes, espirais e bandos soltos, com a sombra delas no chão
- vec3 n0=N*2.3+uNuv.xyz,w0=vec3(vn(N*3.1+7.),vn(N*3.1+19.),vn(N*3.1+31.))-.5,n1=N+w0*.34;n1.y*=1.5;float s=0.,a=.5,f=5.5;for(int i=0;i<(CRU==1?6:OCT+3);i++){float w=clamp(.42*uR/(f*px)-.6,0.,1.);if(w<=0.){s+=a;break;}s+=a*mix(.5,vn(n1*f+uNuv.xyz*(1.+float(i)*.3)),w);f*=2.13;a*=.52;}
- float cb=smoothstep(.36,.64,vn(n0)*.75+vn(n0*2.7)*.25)*.17-.085+(abs(lat-.55)<.25?.03:0.)-(abs(lat-.28)<.12?.04:0.),nu=smoothstep(.52,.68,s*.96+cb);if(CRU==1)nu=smoothstep(.3,.42,nu)*.92;
- float lu=clamp((dot(N,L)+.08)/1.08,0.,1.);vec3 nc=uNuC*(lu*1.05*mix(vec3(1.),vec3(1.2,.8,.6),1.-smoothstep(0.,.3,lu))+.02)*(.82+.3*s);c=mix(c,nc,nu*.94*uNuv.w);}
+float wNu=uNuv.w;
+#if ALI==0
+wNu=max(wNu,smoothstep(ULT==1?30000.:7000.,ULT==1?55000.:24000.,dist)*(1.-min(1.,(uFo.x+uFo.y)*4.))); // além das nuvens em volta da nave, a camada segue pintada até o horizonte
+#endif
+if(wNu>.002){ // visto do alto, as nuvens do mundo inteiro: frentes, espirais e bandos soltos, com a sombra delas no chão
+ vec3 n0=N*2.3+uNuv.xyz,w0=vec3(vn(N*3.1+7.),vn(N*3.1+19.),vn(N*3.1+31.))-.5,n1=N+w0*.34;n1.y*=1.5;float s=0.,a=.5,f=5.5;for(int i=0;i<(CRU==1?7:OCT+3);i++){float w=clamp(.42*uR/(f*px)-.6,0.,1.);if(w<=0.){s+=a;break;}s+=a*mix(.5,vn(n1*f+uNuv.xyz*(1.+float(i)*.3)),w);f*=CRU==1?2.7:2.13;a*=.52;}
+ float cb=smoothstep(.36,.64,vn(n0)*.75+vn(n0*2.7)*.25)*.17-.085+(abs(lat-.55)<.25?.03:0.)-(abs(lat-.28)<.12?.04:0.),nu=smoothstep(.52,.68,s*.96+cb);if(CRU==1)nu=smoothstep(.22,.55,nu)*.94;float cl=.82+.3*s,lu0=clamp(dot(N,L)*3.,0.,1.);
+#if ALI==0
+ // campos de cúmulos em tamanho real (de 1 km para cima), com regiões cheias e vazias; longe, os grupos deles: há sempre nuvem do tamanho certo para o pixel
+ float ks=1.-smoothstep(2500.,9000.,px);if(ks>0.){float n=max(log2(px*30./3000.)*.5,0.),n0=floor(n),t=n-n0,S=3000.*exp2(n0*2.);vec4 A=cumul(N,S,px),B=cumul(N,S*4.,px);float cu=mix(A.x,B.x,smoothstep(.15,.85,t)),lz=mix(A.y,B.y,smoothstep(.15,.85,t));
+  c*=1.-.3*mix(A.z,B.z,t)*ks*wNu*(1.-cu)*lu0;cl=mix(cl,lz,cu*(1.-nu*.6)*ks);nu=max(nu,cu*.96*ks);}
+#endif
+
+ float lu=clamp((dot(N,L)+.08)/1.08,0.,1.);vec3 nc=uNuC*(pow(lu,.6)*1.12*mix(vec3(1.),vec3(1.2,.8,.6),1.-smoothstep(0.,.3,lu))+.02)*cl;c=mix(c,nc,nu*.94*wNu);}
 float hz=clamp(1.-exp(-dist*uHazeK*(CRU==1?.6:1.)),0.,1.);hz=max(hz,pow(1.-max(dot(N,V),0.),4.)*clamp(uHazeK*16000.,0.,1.)*.85*smoothstep(90.,ULT==1?1000.:1200.,dist)); // névoa do ar; rente ao horizonte o chão se dissolve na bruma
+#if ALI==0
+{float g=1.-exp(-.075/max(dot(N,V),.012)),e=smoothstep(-.12,.3,dot(N,L));c=mix(c,mix(vec3(.018,.035,.085),mix(vec3(.62,.42,.34),vec3(.56,.75,.96),smoothstep(0.,.35,e)),e),g*.9*smoothstep(2500.,30000.,dist)*(1.-hz)*uLz);} // o ar entre a câmera e o horizonte: o chão longe se desfaz em azul claro
+#endif
 vec3 hzC=uHaze;if(ULT==1)hzC+=vec3(1.,.7,.38)*pow(max(dot(-V,L),0.),7.)*.32*smoothstep(-.15,.15,dot(N,L)); // ultra: a bruma acende na direção do Sol
 c=mix(c,hzC,hz);
 if(uFo.x+uFo.y>.004){vec3 nF2=vNd;if(dot(nF2,nF2)<.2){nF2=cross(dFdx(vDf.xyz),dFdy(vDf.xyz));float ln=length(nF2);nF2=ln>1e-9?nF2/ln:N;if(dot(nF2,V)<0.)nF2=-nF2;}else nF2=normalize(nF2);
@@ -439,7 +481,7 @@ gl_FragColor=vec4(max(uMt*c,0.),a*uVis${Cena.cru ? '*mix(.45,1.,smoothstep(.5,1.
   const RHOT = { vivo: 1, oceano: 1, deserto: .3, gelo: .8, lava: 1.6, gas: 1.5 };
   function fisica(nome, tipo, R) {
     const g = G[nome] || GT[tipo] || 15, rho0 = RHO[nome] !== undefined ? RHO[nome] : (RHOT[tipo] || 0);
-    const H = Math.max(8, R / Config.escMundo * .036) * (nome === 'Vênus' ? 1.5 : nome === 'Terra' ? 8 : 1);
+    const H = Math.max(8, R / Config.escMundo * .036) * (nome === 'Vênus' ? 1.5 : nome === 'Terra' ? 9.6 : 1);
     return { g, GM: g * R * R, H, rho0, soi: R * 7, atmoR: R + (rho0 > 0 ? 4.5 * H : 0) };
   }
   // ---------- CHÃO EM ESCALA REAL ----------
@@ -475,7 +517,7 @@ gl_FragColor=vec4(max(uMt*c,0.),a*uVis${Cena.cru ? '*mix(.45,1.,smoothstep(.5,1.
   // ---- fábrica de blocos
   const IND = (() => { const n1 = NB + 1, ix = []; for (let j = 0; j < NB; j++) for (let i = 0; i < NB; i++) { const a = j * n1 + i; ix.push(a, a + 1, a + n1 + 1, a, a + n1 + 1, a + n1); } const nv = n1 * n1, ns = 4 * NB, bor = k => { k %= ns; const l = k / NB | 0, t = k % NB; return l === 0 ? t : l === 1 ? t * n1 + NB : l === 2 ? NB * n1 + NB - t : (NB - t) * n1; }; for (let k = 0; k < ns; k++) { const a = bor(k), b = bor(k + 1), c = nv + k, d = nv + (k + 1) % ns; ix.push(a, c, b, b, c, d); } return new THREE.BufferAttribute(new Uint16Array(ix), 1); })();
   let nRel = 0, nPed = 0, usina = null; const NW = Cena.coarse ? 2 : 3, pedidos = new Map(), fila = [];
-  function abrir() { usina = []; try { for (let i = 0; i < NW; i++) { const w = new Worker('js/mundos.js?v=250'); w.sabe = new Set(); w.n = 0; w.onmessage = ({ data: m }) => { w.n--; const q = pedidos.get(m.id); pedidos.delete(m.id); if (q) { q.pede = 0; if (q.solo.vivo) erguer(q, m); } }; w.onerror = () => { usina = []; for (const q of pedidos.values()) q.pede = 0; pedidos.clear(); }; usina.push(w); } } catch (e) { usina = []; } }
+  function abrir() { usina = []; try { for (let i = 0; i < NW; i++) { const w = new Worker('js/mundos.js?v=251'); w.sabe = new Set(); w.n = 0; w.onmessage = ({ data: m }) => { w.n--; const q = pedidos.get(m.id); pedidos.delete(m.id); if (q) { q.pede = 0; if (q.solo.vivo) erguer(q, m); } }; w.onerror = () => { usina = []; for (const q of pedidos.values()) q.pede = 0; pedidos.clear(); }; usina.push(w); } } catch (e) { usina = []; } }
   const encomenda = no => ({ R: no.solo.rel.R, f: no.f, l: no.l, x: no.x, y: no.y, N: NB, L: no.solo.rel.L }), semente = rel => rel.liso ? null : rel.S || 't';
   function erguer(no, m) { // os números viram uma malha
     const S = no.solo, g = new THREE.BufferGeometry(), at = (k, v, n) => g.setAttribute(k, new THREE.BufferAttribute(v, n)); at('position', m.P, 3); at('normal', m.N, 3); at('aH', m.aH, 1); at('aQ', m.aQ, 3); at('aC', m.aC, 2); at('aA', m.aA, 1); g.setIndex(IND); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), m.raio);
@@ -548,7 +590,7 @@ gl_FragColor=vec4(max(uMt*c,0.),a*uVis${Cena.cru ? '*mix(.45,1.,smoothstep(.5,1.
 void main(){vec3 c=(modelViewMatrix*instanceMatrix*vec4(0.,0.,0.,1.)).xyz*mat3(viewMatrix);vC=mod(instanceMatrix[3].xyz,4000.); // c: a partir da câmera, nos eixos do mundo
 vec3 rt=vec3(viewMatrix[0][0],viewMatrix[1][0],viewMatrix[2][0]),up=vec3(viewMatrix[0][1],viewMatrix[1][1],viewMatrix[2][1]);
 vUv=position.xy;vSeed=aS.y;vH=aS.z;vCg=aS.w;float dH=length(c);vBr=smoothstep(uFx.x*.8,uFx.x,dH)*(1.-smoothstep(uFx.y*.65,uFx.y,dH)); // cada conjunto tem a sua faixa: perto (pequenas) e longe (grandes, até a bruma)
-vSz=aS.x*uEsc;${Cena.cru ? NuvSprite.EIXOS.replaceAll('UPN', 'uUpN') + NuvSprite.CARTAO('aS.y') : ''}vec3 w=c+${Cena.cru ? '(Ub*position.x+Uc*position.y*.5)*vSz;vV=-w' : '(rt*position.x+up*position.y)*vSz'};
+vSz=aS.x*uEsc;${Cena.cru ? NuvSprite.EIXOS.replaceAll('UPN', 'uUpN') + NuvSprite.CARTAO('aS.y') : ''}vec3 w=c+${Cena.cru ? '(Ub*position.x+Uc*position.y*.5*aS.z)*vSz;vV=-w' : '(rt*position.x+up*position.y)*vSz'};
 vec4 mvPosition=vec4(mat3(viewMatrix)*w,1.);vD=length(mvPosition.xyz);gl_Position=uEsc<.02||vBr<.01||vD>uMaxD||uFo.x+uFo.y>.3?vec4(2.,2.,2.,1.):projectionMatrix*mvPosition; // além da névoa: nem rasteriza
 #include <fog_vertex>
 }`,
@@ -589,7 +631,7 @@ gl_FragColor=vec4(c,a*.92);
     function nuvem(C, n, sem, cg) { const k = C.k;
       let a = sem | 0; const r = () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
       qa.setFromUnitVectors(up, dir); qy.setFromAxisAngle(up, r() * 6.283); qa.multiply(qy); // "chão" da nuvem paralelo à superfície
-      if (Cena.cru) { const T = (330 + r() * 430) * (k > 1 ? 2.2 : 1) * (1 + .9 * cg), np = 2 + (r() * 2 | 0); for (let q = 0; q < np && n < MAXI; q++) { const e = q ? .45 + r() * .3 : 1, t = r() * 6.283; off.set(Math.cos(t) * (q ? T * .75 : 0), T * e * .36, Math.sin(t) * (q ? T * .6 : 0)).applyQuaternion(qa); d.position.copy(dir).multiplyScalar(rr).add(off); d.updateMatrix(); C.im.setMatrixAt(n, d.matrix); C.aS.setXYZW(n, T * e, r(), 0, cg); n++; } return n; } /* desempenho: um corpo grande e um ou dois menores ao lado */
+      if (Cena.cru) { const T = (240 + 1000 * r() ** 2.2) * (k > 1 ? 2.2 : 1) * (1 + .9 * cg), np = 2 + (r() * 2 | 0), alt1 = r() < .3 ? .4 : .7 + .6 * r(); for (let q = 0; q < np && n < MAXI; q++) { const e = q ? .45 + r() * .3 : 1, t = r() * 6.283; off.set(Math.cos(t) * (q ? T * .75 : 0), T * e * .36, Math.sin(t) * (q ? T * .6 : 0)).applyQuaternion(qa); d.position.copy(dir).multiplyScalar(rr).add(off); d.updateMatrix(); C.im.setMatrixAt(n, d.matrix); C.aS.setXYZW(n, T * e, r(), alt1 * (.85 + .3 * r()), cg); n++; } return n; } /* desempenho: um corpo grande e um ou dois menores ao lado */
       const L = (240 + r() * 420) * k * (1 + .5 * cg), W = L * (.45 + r() * .4), alt = (110 + r() * 190) * (k > 1 ? 1.6 : 1), np = 7 + ((r() * (lite ? 6 : 10)) | 0);
       for (let q = 0; q < np && n < MAXI; q++) {
         const t = r() * 6.283, rad = Math.sqrt(r()), ox = Math.cos(t) * rad, oz = Math.sin(t) * rad, h = Math.max(0, 1 - rad * rad); // aglomerado em domo: centro mais alto, borda baixa e achatada

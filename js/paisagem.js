@@ -10,7 +10,7 @@
 const Paisagem = (() => {
   const { scene } = Cena, lite = Cena.lite;
   const U = Cena.ultra; // ultra: árvores, rochas e prédios até mais longe (menos coisas "surgindo" no horizonte)
-  const RAIO = lite ? 950 : U ? 2300 : 1500, CEL = lite ? 44 : U ? 23 : 34, MAXI = lite ? 1400 : U ? 15000 : 3800, DET = 750, MAXR = lite ? 260 : U ? 1500 : 700, MAXB = lite ? 500 : U ? 5000 : 1500;
+  const RAIO = lite ? 950 : U ? 2300 : 1500, CEL = lite ? 44 : U ? 23 : 34, MAXI = lite ? 1400 : U ? 15000 : 3800, DET = 750, MAXR = lite ? 260 : U ? 1500 : 700, MAXB = lite ? 2600 : U ? 13000 : 6000, MAXC = lite ? 1300 : U ? 6000 : 3000;
   const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 
   // geometria low-poly com "parte" por vértice (0 tronco, 1 copa) — tudo numa malha só por tipo
@@ -54,6 +54,8 @@ const Paisagem = (() => {
     g.translate(0, .45, 0); return junta([[g, U ? 2 : 1]]); })(); // parte 2: pedra (não balança, foto de rocha)
   // prédio: caixa unitária com a base no chão (enterrada um pouco para não flutuar em terreno inclinado)
   const gPredio = (() => { const g = new THREE.BoxGeometry(1, 1, 1); g.translate(0, .5, 0); return junta([[g, 1]]); })();
+  // casa: paredes e telhado de duas águas
+  const gCasa = (() => { const g = new THREE.BoxGeometry(1, .66, 1); g.translate(0, .33, 0); const t = new THREE.BufferGeometry(), a = [-.54, .64, -.56], b = [.54, .64, -.56], c = [.54, .64, .56], d = [-.54, .64, .56], e = [0, 1, -.56], f = [0, 1, .56], T = [d, f, e, d, e, a, b, e, f, b, f, c, a, e, b, c, f, d]; t.setAttribute('position', new THREE.Float32BufferAttribute(T.flat(), 3)); t.computeVertexNormals(); t.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(36), 2)); return junta([[g, 1], [t, 2]]); })();
 
   // Luz igual à do chão (Planetas): difusa suave pelo Sol real, ambiente azulado do céu à noite, mesma bruma e o mesmo
   // "sumir na bruma rente ao horizonte". A normal da árvore é puxada para o "para cima" do chão: a copa acende junto com o terreno.
@@ -100,6 +102,7 @@ if(uPbr>0.&&fN>0.){vec3 q=vL/6.,dx=dFdx(q),dy=dFdy(q);pz();pt(lado>.5?12.:3.,q,a
 if(lado>.5){float an=smoothstep(.0,.05,abs(fr.y-.02)-.03);if(!torre)col*=mix(1.,.72+.28*an,fN*step(0.,cel.y)); // laje de cada andar
 col*=1.-.28*smoothstep(7.,0.,yt)*(.5+.5*hs(floor(f*1.5)))*.7;col*=mix(1.,.7+.3*smoothstep(0.,1.,fr.y),jan*0.);col=mix(col,vec3(.13,.13,.14),loja*(1.-jan)*.6);if(torre)col=mix(col,vec3(.2,.22,.25),.6);}
 else col=mix(vec3(.34,.33,.32),col,.35);` : ''}
+if(vP>1.5){col=mix(vec3(.5,.24,.16),vec3(.3,.29,.3),step(.6,fract(vS*3.71)))*(.85+.3*fract(vS*7.7));jan=0.;}
 ${LUZ}
 ${Pbr.GLSL ? 'c+=col*(.14+.1*dot(N,up))*dia;' : ''}
 ${Pbr.GLSL ? `{vec3 Ng=normalize(vN+(hs(id+sd)-.5)*.025),rf=reflect(-V,Ng);float ry=dot(rf,up),fr2=.1+.9*pow(1.-max(dot(V,Ng),0.),4.);
@@ -119,7 +122,7 @@ ${BRUMA}gl_FragColor=vec4(c,1.);}` });
     const cor = new THREE.InstancedBufferAttribute(new Float32Array(n * 3), 3); cor.setUsage(THREE.DynamicDrawUsage);
     geo.setAttribute('aCor', cor); m.count = 0; m.frustumCulled = false; scene.add(m); m.onBeforeRender = relC; return { m, cor, n, k: 0, sm: new Float32Array(n * 16), sc: new Float32Array(n * 3) };
   }
-  const pinhos = malha(gPinho, MAXI), copas = malha(gCopa0, MAXI), pedras = malha(gPedra, MAXR), predios = malha(gPredio, MAXB, matP);
+  const pinhos = malha(gPinho, MAXI), copas = malha(gCopa0, MAXI), pedras = malha(gPedra, MAXR), predios = malha(gPredio, MAXB, matP), casas = malha(gCasa, MAXC, matP);
   // ultra: árvores detalhadas até ~1150 u; além disso, a versão simples (mesma cor e tamanho, ~1/8 dos triângulos)
   const simples = (r, h, y, c) => junta(c ? [[tronco(.42, 4.6), 0], [bola(3.3, 6.5, 1, .95), 1]] : [[tronco(.32, 3), 0], [(() => { const g = new THREE.ConeGeometry(r, h, 6, 1, true); g.translate(0, y + h / 2, 0); return g; })(), 1]]);
   const pinhosL = U ? malha(simples(2.5, 10, 1.7, false), MAXI) : pinhos, copasL = U ? malha(simples(0, 0, 0, true), MAXI) : copas;
@@ -147,7 +150,7 @@ vec4 w=instanceMatrix*vec4(p,1.);vW=w.xyz+uBas;vN=mat3(instanceMatrix)*n;gl_Posi
     fragmentShader: `precision highp float;uniform vec3 uSol,uCen;varying vec3 vN,vW,vC;varying float vA;void main(){vec3 V=normalize(-vW);float nz=1.-smoothstep(-.12,.06,dot(normalize(vW-uCen),normalize(uSol)));float d=pow(abs(dot(normalize(vN),V)),2.2);
 gl_FragColor=vec4(vC*d*pow(1.-min(vA,1.),1.7)*nz*.34*smoothstep(2.,30.,length(vW)),0.);}` });
   const feixes = U && malha(cone2(1, 420, 17), 60, matF), holofotes = U && malha(cone2(2, 380, 13), 60, matF); if (U) feixes.m.renderOrder = holofotes.m.renderOrder = 4;
-  const todas = U ? [pinhos, copas, pedras, predios, pinhosL, copasL, postes, torresTV, antenas, farois, feixes, holofotes] : [pinhos, copas, pedras, predios];
+  const todas = U ? [pinhos, copas, pedras, predios, casas, pinhosL, copasL, postes, torresTV, antenas, farois, feixes, holofotes] : [pinhos, copas, pedras, predios, casas];
   if (U) for (const g of todas) { g.m.layers.set(1); if (g !== feixes && g !== holofotes) g.m.layers.enable(4); } // o reflexo da nave (câmera cúbica) não precisa redesenhar a floresta
 
   // sorteio determinístico por célula
@@ -191,42 +194,28 @@ gl_FragColor=vec4(vC*d*pow(1.-min(vA,1.),1.7)*nz*.34*smoothstep(2.,30.,length(vW
     o3.matrix.toArray(g.sm, g.k * 16); g.sc[g.k * 3] = r; g.sc[g.k * 3 + 1] = gg; g.sc[g.k * 3 + 2] = b; g.k++; // grava no rascunho: só vai para a malha visível no fim
   }
   const CORES_P = [[.62, .6, .57], [.72, .68, .6], [.48, .5, .53], [.55, .58, .62], [.78, .74, .66], [.4, .42, .46]];
-  function cidade(i, j, s0, nx, ny, nz, cid) { // um quarteirão: até 4 prédios, mais altos no miolo da cidade
-    const q = CEL / 2;
-    for (let a = 0; a < 2; a++) for (let b = 0; b < 2; b++) {
-      const k = a * 2 + b, hr = hsh(i, j, s0, 20 + k);
-      if (hr > .35 + cid * .6) continue; // borda da cidade: mais espaçada
-      // desloca dentro do quarteirão no plano tangente
-      up.set(nx, ny, nz); ta.set(ny, -nx, 0); if (ta.lengthSq() < 1e-6) ta.set(0, nz, -ny); ta.normalize(); tb.crossVectors(up, ta);
-      const ox = (a - .5) * q + (hsh(i, j, s0, 30 + k) - .5) * 3, oy = (b - .5) * q + (hsh(i, j, s0, 40 + k) - .5) * 3;
-      tmp.set(nx, ny, nz).addScaledVector(ta, ox / R).addScaledVector(tb, oy / R).normalize();
-      const w = 6 + hsh(i, j, s0, 50 + k) * 7, d = 6 + hsh(i, j, s0, 60 + k) * 7, alto = 5 + Math.pow(hsh(i, j, s0, 70 + k), 2.2) * (10 + cid * 70);
-      const cc = CORES_P[(hsh(i, j, s0, 80 + k) * CORES_P.length) | 0];
-      poe(predios, tmp.x, tmp.y, tmp.z, w, alto, d, ((hsh(i, j, s0, 90) * 4) | 0) * 1.5708 + .3, cc[0], cc[1], cc[2], 1.5);
-    }
-  }
-  // ultra: quarteirão de 46 u alinhado às ruas pintadas no chão (planetas.js): torre única, 2×2 ou 3×3 prédios, ou praça
-  const feitos = new Set(), QD = 46, b1x = V(), b1z = V(), mB = new THREE.Matrix4();
+  // quarteirão de 46 u alinhado às ruas pintadas no chão (planetas.js): torre única, 2×2 ou 3×3 prédios, ou praça
+  const QD = 46, b1x = V(), b1z = V(), mB = new THREE.Matrix4();
   function noPlano(ia, ib, ic, sg, b, c) { const r2 = R * R - b * b - c * c; if (r2 <= 0) return false; const a = Math.sqrt(r2); if (a < Math.abs(b) || a < Math.abs(c)) return false; tmp.setComponent(ia, sg * a); tmp.setComponent(ib, b); tmp.setComponent(ic, c); tmp.multiplyScalar(1 / R); return true; }
   function quarteirao(ia, ib, ic, sg, bi, bj, s0) {
     const cb = (bi + .5) * QD, cc = (bj + .5) * QD, h = k => hsh(bi, bj, s0, 100 + k); if (!noPlano(ia, ib, ic, sg, cb, cc)) return;
     const c0 = Planetas.campoTerra(tmp.x, tmp.y, tmp.z), cid = c0.cid; if (cid < .27 || c0.pista > .02) return;
     const arv = (ox, oz, k, e) => { if (!noPlano(ia, ib, ic, sg, cb + ox, cc + oz)) return; const ch = corChao(Math.abs(tmp.y), c0.u), t = .6 + h(k) * .2; poe(copas, tmp.x, tmp.y, tmp.z, e, e * (.9 + h(k + 1) * .3), e, h(k + 2) * 6.28, ch[0] * t * .85, ch[1] * t, ch[2] * t * .8, .4); };
-    for (let k = 0; k < 8; k++) if (h(10 + k) < .6) { const l = (k & 1 ? 7.7 : -7.7), s = 17.2 * (k & 2 ? 1 : -1); arv(k & 4 ? s : l, k & 4 ? l : s, 200 + k * 3, .5 + h(30 + k) * .18); } // calçada
-    if ((cb - cLocal.getComponent(ib)) ** 2 + (cc - cLocal.getComponent(ic)) ** 2 < 1e6) for (let l = 0; l < 4; l++) for (let k = -1; k < 2; k++) { // um poste em cada poça de luz que o chão já pinta
+    const dq = (cb - cLocal.getComponent(ib)) ** 2 + (cc - cLocal.getComponent(ic)) ** 2; for (let k = 0; k < (lite ? 2 : 8); k++) if (dq < (U ? 1.2e6 : 3e5) && h(10 + k) < .6) { const l = (k & 1 ? 7.7 : -7.7), s = 17.2 * (k & 2 ? 1 : -1); arv(k & 4 ? s : l, k & 4 ? l : s, 200 + k * 3, .5 + h(30 + k) * .18); } // calçada
+    if (U && (cb - cLocal.getComponent(ib)) ** 2 + (cc - cLocal.getComponent(ic)) ** 2 < 1e6) for (let l = 0; l < 4; l++) for (let k = -1; k < 2; k++) { // um poste em cada poça de luz que o chão já pinta
       const o = l < 2 ? [(l ? 18.1 : -18.1), k * 15.33] : [k * 15.33, (l === 2 ? 18.1 : -18.1)]; if (!noPlano(ia, ib, ic, sg, cb + o[0], cc + o[1])) continue;
       b1z.set(0, 0, 0).setComponent(l < 2 ? ib : ic, Math.sign(l < 2 ? o[0] : o[1])); b1z.addScaledVector(tmp, -tmp.dot(b1z)).normalize(); b1x.crossVectors(tmp, b1z); poe(postes, tmp.x, tmp.y, tmp.z, 1, 1, 1, null, .3, .31, .33, 0); }
     if (((bi * 3 + bj * 5) % 11 + 11) % 11 === 0) { for (let k = 0; k < 11; k++) arv((h(40 + k) - .5) * 27, (h(60 + k) - .5) * 27, 240 + k * 3, .75 + h(80 + k) * .5); return; } // praça
-    const tp = h(1), n = tp < .22 + cid * .15 ? 1 : tp < .68 ? 2 : 3, passo = n === 2 ? 15.6 : 10.6;
+    const longe = ((cb - cLocal.getComponent(ib)) ** 2 + (cc - cLocal.getComponent(ic)) ** 2) / (RAIO * RAIO), tp = h(1), n = tp < .22 + cid * .15 ? 1 : tp < (lite ? 1 : .68) ? 2 : 3, passo = n === 2 ? 15.6 : 10.6;
     for (let a = 0; a < n; a++) for (let b = 0; b < n; b++) {
       if (n === 3 && a === 1 && b === 1) continue; const k = 300 + (a * 3 + b) * 6; if (n > 1 && h(k) > .55 + cid * .5) continue;
       const w = n === 1 ? 17 + h(k + 1) * 8 : n === 2 ? 11 + h(k + 1) * 3.6 : 8 + h(k + 1) * 2.2, d = n === 1 ? 17 + h(k + 2) * 8 : n === 2 ? 11 + h(k + 2) * 3.6 : 8 + h(k + 2) * 2.2, o = (n - 1) / 2;
-      if (!noPlano(ia, ib, ic, sg, cb + (a - o) * passo, cc + (b - o) * passo)) continue;
-      const alto = (n === 1 ? 26 + h(k + 3) * (20 + cid * 85) : 6 + Math.pow(h(k + 3), 1.8) * (8 + cid * (n === 2 ? 50 : 22))) + 3, cp = CORES_P[(h(k + 4) * CORES_P.length) | 0];
+      const alto = (n === 1 ? 26 + h(k + 3) * (20 + cid * 85) : 6 + Math.pow(h(k + 3), 1.8) * (8 + cid * (n === 2 ? 50 : 22))) + 3, cp = CORES_P[(h(k + 4) * CORES_P.length) | 0]; if (longe > .4 && alto < 13 && h(k + 5) < .5 || !noPlano(ia, ib, ic, sg, cb + (a - o) * passo, cc + (b - o) * passo)) continue; // lá no fundo, metade das casas basta
       b1x.set(0, 0, 0).setComponent(ib, 1).addScaledVector(tmp, -tmp.getComponent(ib)).normalize(); b1z.crossVectors(b1x, tmp); // eixos das ruas no plano do chão
+      if (alto < 12.5) { const c = 1.05 + h(k + 5) * .4; poe(casas, tmp.x, tmp.y, tmp.z, w * .85, alto * .8 + 1.5, d * .85, null, cp[0] * c, cp[1] * c, cp[2] * c, 2); continue; }
       poe(predios, tmp.x, tmp.y, tmp.z, w, alto, d, null, cp[0] * 1.15, cp[1] * 1.15, cp[2] * 1.15, 3);
-      if (alto > 38 && h(k + 5) < .6) poe(antenas, tmp.x, tmp.y, tmp.z, 1, .7 + h(k + 5), 1, 0, .4, .4, .42, 3 - alto);
-      if (alto > 55 && h(k + 5) > .82) { const cl = h(k + 2); poe(holofotes, tmp.x, tmp.y, tmp.z, 1, 1, 1, 0, .8 + cl * .2, .85, 1.1 - cl * .3, 3 - alto); }
+      if (U && alto > 38 && h(k + 5) < .6) poe(antenas, tmp.x, tmp.y, tmp.z, 1, .7 + h(k + 5), 1, 0, .4, .4, .42, 3 - alto);
+      if (U && alto > 55 && h(k + 5) > .82) { const cl = h(k + 2); poe(holofotes, tmp.x, tmp.y, tmp.z, 1, 1, 1, 0, .8 + cl * .2, .85, 1.1 - cl * .3, 3 - alto); }
     }
   }
   // mata fechada: onde a floresta é densa, cada árvore ganha companheiras menores em volta
@@ -252,10 +241,13 @@ gl_FragColor=vec4(vC*d*pow(1.-min(vA,1.),1.7)*nz*.34*smoothstep(2.,30.,length(vW
   const cogumelos = () => gCo || (gCo = extra(malha(junta([[(() => { const g = new THREE.CylinderGeometry(.42, .7, 7.2, 7); g.translate(0, 3, 0); return g; })(), 0], [(() => { const g = new THREE.SphereGeometry(3.1, 11, 6, 0, 6.2832, 0, 1.75); g.scale(1, .72, 1); g.translate(0, 6.1, 0); return g; })(), 2], [(() => { const g = new THREE.CircleGeometry(3, 11); g.rotateX(Math.PI / 2); g.translate(0, 6.2, 0); return g; })(), 0]]), Math.round(MAXI * .5))));
   const cristais = () => gCr || (gCr = extra(malha(junta([[0, 0, 0, 1], [.5, .3, .9, .62], [-.55, .4, 2.6, .5], [.35, -.55, 4.4, .72]].map(([x, z, r, k]) => { const g = new THREE.CylinderGeometry(.06, .75, 8.5, 5), p = g.attributes.position; for (let q = 0; q < p.count; q++) if (p.getY(q) > 4) p.setY(q, 4.25); g.scale(k, k, k); g.translate(0, 4.2 * k, 0); g.rotateZ(x * .55); g.rotateX(z * .5); g.rotateY(r); g.translate(x * 1.2, -.3, z * 1.2); return [g, 2]; })), Math.round(MAXI * .5))));
   function* gerar(cx, cy, cz) { // (cx,cy,cz): ponto da superfície (relativo ao centro da Terra) sob a câmera
-    for (const g of todas) g.k = 0; feitos.clear(); AG.copy(Ancora.mundo.A);
+    for (const g of todas) g.k = 0; AG.copy(Ancora.mundo.A);
     const eixos = [[0, 1, 2], [1, 2, 0], [2, 0, 1]], c = [cx, cy, cz], lim = R / Math.sqrt(3) - RAIO;
     for (const [ia, ib, ic] of eixos) for (const sg of [1, -1]) {
       if (sg * c[ia] < lim) continue; // esta face do cubo não encosta na região
+      if (M.terra) { const q0 = Math.floor((c[ib] - RAIO) / QD / 4), q1 = Math.ceil((c[ib] + RAIO) / QD / 4), r0 = Math.floor((c[ic] - RAIO) / QD / 4), r1 = Math.ceil((c[ic] + RAIO) / QD / 4), sq = (ia * 2 + (sg > 0 ? 0 : 1)) * 7919; // cidades: de 4 em 4 quarteirões vê se há alguma
+        for (let i = q0; i <= q1; i++) for (let j = r0; j <= r1; j++) { if (!noPlano(ia, ib, ic, sg, (i * 4 + 2) * QD, (j * 4 + 2) * QD) || Planetas.cidade(tmp.x, tmp.y, tmp.z) < .02) continue;
+          for (let a = 0; a < 16; a++) { if (performance.now() > prazo) { yield; prazo = performance.now() + BUD; } const bi = i * 4 + (a & 3), bj = j * 4 + (a >> 2); if (((bi + .5) * QD - c[ib]) ** 2 + ((bj + .5) * QD - c[ic]) ** 2 < RAIO * RAIO) quarteirao(ia, ib, ic, sg, bi, bj, sq); } } }
       const b0 = Math.floor((c[ib] - RAIO) / CEL), b1 = Math.ceil((c[ib] + RAIO) / CEL), c0 = Math.floor((c[ic] - RAIO) / CEL), c1 = Math.ceil((c[ic] + RAIO) / CEL);
       for (let i = b0; i <= b1; i++) for (let j = c0; j <= c1; j++) {
         if (performance.now() > prazo) { yield; prazo = performance.now() + BUD; } // devolve o quadro: a geração é feita em fatias de ~1,5 ms
@@ -267,13 +259,12 @@ gl_FragColor=vec4(vC*d*pow(1.-min(vA,1.),1.7)*nz*.34*smoothstep(2.,30.,length(vW
         const p = [0, 0, 0]; p[ia] = pa; p[ib] = pb; p[ic] = pc;
         const dx = p[0] - cx, dy = p[1] - cy, dz = p[2] - cz; if (dx * dx + dy * dy + dz * dz > RAIO * RAIO) continue; const pertoD = dx * dx + dy * dy + dz * dz < DET * DET;
         const nx = p[0] / R, ny = p[1] / R, nz = p[2] / R, cp = M.campo(nx, ny, nz); if (cp.pista > .5 || M.terra && Ambiente.clareira(nx, ny, nz)) continue; // aeroporto e cenas de ambiente.js: campo aberto
-        if (U && cp.cid > .12) { const bi = i >> 1, bj = j >> 1, kq = s0 + ',' + bi + ',' + bj; if (!feitos.has(kq)) { feitos.add(kq); quarteirao(ia, ib, ic, sg, bi, bj, s0); } if (cp.cid > .16) continue; }
+if (cp.cid > .16) continue; // cidade: os quarteirões vêm depois
         if (!M.terra) { planta(i, j, s0, nx, ny, nz, cp, pertoD); continue; }
         if (U && s0 >= 0) { const hr = hsh(i, j, s0, 77); // sozinhos na paisagem: farol na beira do mar, torre de TV nos morros
           if (cp.v > .035 && cp.v < .085 && cp.lago < -.06 && cp.rio > .09 && hr < .012 && cp.cid < .1) { poe(farois, nx, ny, nz, 1.25, 1.25, 1.25, hr * 900, .75, .12, .1, 0); poe(feixes, nx, ny, nz, 1.25, 1.25, 1.25, 0, 1, .93, .75, 0); continue; }
           if (cp.v > .16 && cp.v < .5 && hr > .9985 && cp.lago < -.05 && cp.rio > .1) { const e = .8 + hsh(i, j, s0, 78) * .5; poe(torresTV, nx, ny, nz, e, e, e, hr * 9000, .7, .13, .1, 0); continue; } }
         if (cp.v <= .09 || cp.lago > -.03 || cp.rio < .07) continue; // mar, praia, lago, rio (com margem)
-        if (!U && cp.cid > .3) { cidade(i, j, s0, nx, ny, nz, cp.cid); continue; } // cidade: prédios, nada de floresta
         const hN = cp.v, lat = Math.abs(ny), seco = cp.u, sorte = hsh(i, j, s0, 3), yaw = hsh(i, j, s0, 4) * 6.283;
         const incl = inclinacao(nx, ny, nz);
         const rocha = Math.max(sst(.07, .17, incl), sst(.36, .56, hN)), neve = sst(.6, .72, hN - incl * .9);
@@ -316,7 +307,7 @@ gl_FragColor=vec4(vC*d*pow(1.-min(vA,1.),1.7)*nz*.34*smoothstep(2.,30.,length(vW
   function copasPerto(o, r) { const A = copas.m.instanceMatrix.array, C = copas.cor.array, l = []; for (let i = 0; i < copas.m.count && l.length < 160; i++) { const j = i * 16, x = A[j + 12] + AN.x, y = A[j + 13] + AN.y, z = A[j + 14] + AN.z; if ((x - o.x) ** 2 + (y - o.y) ** 2 + (z - o.z) ** 2 < r * r) l.push({ x, y, z, e: Math.hypot(A[j], A[j + 1], A[j + 2]), r: C[i * 3], g: C[i * 3 + 1], b: C[i * 3 + 2] }); } return l; }
   // há árvore, prédio ou torre a menos de r do ponto (direção unitária u, no chão)? Usado pelo pouso
   function obstaculo(u, r, Rt) {
-    const ax = u.x * Rt, ay = u.y * Rt, az = u.z * Rt; if (!ativo) return false; for (const g of todas) { if (g === pedras) continue; const A = g.m.instanceMatrix.array, caixa = g === predios; for (let i = 0; i < g.m.count; i++) { const j = i * 16, x = A[j + 12] + AN.x, y = A[j + 13] + AN.y, z = A[j + 14] + AN.z, l = Rt / (Math.hypot(x, y, z) || 1), rr = r + (caixa ? Math.hypot(A[j], A[j + 1], A[j + 2]) * .7 : 0);
+    const ax = u.x * Rt, ay = u.y * Rt, az = u.z * Rt; if (!ativo) return false; for (const g of todas) { if (g === pedras) continue; const A = g.m.instanceMatrix.array, caixa = g === predios || g === casas; for (let i = 0; i < g.m.count; i++) { const j = i * 16, x = A[j + 12] + AN.x, y = A[j + 13] + AN.y, z = A[j + 14] + AN.z, l = Rt / (Math.hypot(x, y, z) || 1), rr = r + (caixa ? Math.hypot(A[j], A[j + 1], A[j + 2]) * .7 : 0);
       if ((x * l - ax) ** 2 + (y * l - ay) ** 2 + (z * l - az) ** 2 < rr * rr) return true; } } return false; }
   return { atualizar, chao, obstaculo, copasPerto, sst, corChao, inclinacao, info: () => todas.map(g => g.k) };
 })();
