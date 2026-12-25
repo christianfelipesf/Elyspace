@@ -44,7 +44,7 @@ const Pouso = (() => {
     if (S.speed < .12 && !gas) { S.speed = 0; e.frear = false; }
     // rumo: para onde o nariz aponta, no plano do chão
     f.copy(S.nose).addScaledVector(n, -S.nose.dot(n)).normalize(); lado.crossVectors(f, n);
-    S.pos.addScaledVector(f, S.speed * dt).addScaledVector(P.v, dt); d.copy(S.pos).sub(cen).normalize();
+    S.pos.addScaledVector(f, S.speed * dt); d.copy(S.pos).sub(cen).normalize();
     e.agua = ehAgua(P, d);
     // inclinação: três pontos de apoio (ou ondas)
     if (e.agua) { const k = .018 + Math.min(.02, S.speed * .0004); nA.copy(d).addScaledVector(f, Math.sin(tempo * 1.1) * k).addScaledVector(lado, Math.sin(tempo * .83 + 1) * k * 1.4).normalize(); }
@@ -70,7 +70,7 @@ const Pouso = (() => {
     if (bA) obst = 0; const segura = obst && S.altS < obst + 15 && e.procura < 25; e.procura = segura ? e.procura + dt : Math.max(0, e.procura - dt * .2); if (segura && tempo - aviso > 6 && obst > 30) { aviso = tempo; mostrar('procurando um lugar livre'); }
     const vA = segura ? 36 : bA ? Utils.clamp(6 + dB * .3, 7, 110) : Utils.clamp(7 + S.altS * .5, 7, 95); S.speed += Utils.clamp(vA - S.speed, (bA ? -75 : -42) * dt, 20 * dt);
     const vs = bA && piB ? Utils.clamp((S.altS - piB) * .7, -26, 130) : segura ? Utils.clamp((S.altS - obst) * .8, -22, 12) : Utils.clamp(S.altS * .5, 1.1, 130); e.vs += (vs - e.vs) * Math.min(1, 2.6 * dt);
-    S.pos.addScaledVector(f, S.speed * dt).addScaledVector(u, -e.vs * dt).addScaledVector(P.v, dt);
+    S.pos.addScaledVector(f, S.speed * dt).addScaledVector(u, -e.vs * dt);
     nivela(S, u, segura ? .03 : S.altS < 20 ? .07 : -.05, Math.min(1, 2.4 * dt));
     d.copy(S.pos).sub(cen); const r = d.length(); d.multiplyScalar(1 / r); e.agua = ehAgua(P, d); const h = r - S.superf(P, d) - (e.agua ? H_BOIA : H_RODA);
     if (bA && dB > 30 && h < 5) { S.pos.addScaledVector(d, Math.min(5 - h, Math.max(-h, 40 * dt))); e.vs = Math.min(e.vs, 0); return; } // morro no caminho da base: passa por cima, não pousa longe dela
@@ -80,13 +80,13 @@ const Pouso = (() => {
     const { dt, P } = S, cen = centro(S); f.copy(S.nose).addScaledVector(u, -S.nose.dot(u)).normalize(); lado.crossVectors(f, u);
     if (e.vert) { // sobe reto até passar das construções; daí inclina e acelera
       const k = Utils.suave(24, 60, S.altS), alvo = 80 * k; e.vv += Utils.clamp(20 * (1 - .75 * k) - e.vv, -12 * dt, 9 * dt); S.speed += Utils.clamp(alvo - S.speed, -10 * dt, 26 * dt);
-      nivela(S, u, .02 + .24 * k, Math.min(1, 4 * dt)); S.pos.addScaledVector(u, e.vv * dt).addScaledVector(S.nose, S.speed * dt).addScaledVector(P.v, dt);
+      nivela(S, u, .02 + .24 * k, Math.min(1, 4 * dt)); S.pos.addScaledVector(u, e.vv * dt).addScaledVector(S.nose, S.speed * dt);
       d.copy(S.pos).sub(cen); const r = d.length(); d.multiplyScalar(1 / r); e.agua = false; const mi = S.superf(P, d) + H_RODA; if (r < mi) S.pos.copy(cen).addScaledVector(d, mi);
       if (S.altS < 16 && Math.random() < dt * 45) for (let i = 0; i < 2; i++) { const w = Math.random() * 6.283; b.copy(S.pos).addScaledVector(u, -S.altS - 1.2); c.copy(f).multiplyScalar(Math.cos(w)).addScaledVector(lado, Math.sin(w)); b.addScaledVector(c, 1.5); c.multiplyScalar(13 - S.altS * .5).addScaledVector(u, 1.5); solta(b, c, FUMO, 2, .6 + Math.random() * .5); } // o sopro bate no piso e se abre
       if (S.altS > 45 && S.speed > 55 || e.tM > 12) { mudar('voo'); e.auto = false; e.rampa = 0; S.saiu(); } return;
     }
     S.speed += Utils.clamp(80 - S.speed, -10 * dt, 14 * dt); const inc = .06 + .2 * Utils.suave(0, 1.6, e.tM);
-    nivela(S, u, inc, Math.min(1, 5 * dt)); S.pos.addScaledVector(S.nose, S.speed * dt).addScaledVector(P.v, dt);
+    nivela(S, u, inc, Math.min(1, 5 * dt)); S.pos.addScaledVector(S.nose, S.speed * dt);
     d.copy(S.pos).sub(cen); const r = d.length(); d.multiplyScalar(1 / r); e.agua = ehAgua(P, d); const mi = S.superf(P, d) + 1.2; if (r < mi) S.pos.copy(cen).addScaledVector(d, mi);
     if (S.altS > 45 || e.tM > 7) { mudar('voo'); e.auto = false; e.rampa = 0; S.saiu(); }
   }
@@ -110,6 +110,7 @@ const Pouso = (() => {
       mudar('descendo'); e.auto = false; e.procura = 0; e.vs = Utils.clamp(-S.speed * S.nose.dot(S.radial), -40, 130); mostrar('pousando · ' + (Cena.coarse ? 'manche para cima cancela' : 'ESPAÇO cancela'));
     },
     passo(S) { // S: pos, q, nose, speed, P, superf, boost, freio, dt... devolve a nova velocidade
+      S.pos.addScaledVector(S.P.v, S.dt); // o mundo já andou neste quadro: a nave vai junto antes de medir a altura (em Trappist isso errava 200 u, e o pouso levava minutos)
       tempo += S.dt; e.tM += S.dt; u.copy(S.pos).sub(centro(S)); const r = u.length(); u.multiplyScalar(1 / r); d.copy(u); dia = Utils.clamp(u.dot(S.sol) * 3 + .4, 0, 1); S.altS = r - S.superf(S.P, u) - H_RODA;
       (e.modo === 'solo' ? solo : e.modo === 'descendo' ? descer : subir)(S); trens(S, S.dt); return S.speed;
     },

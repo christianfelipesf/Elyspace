@@ -75,6 +75,8 @@ const Aneis = (() => {
     return cache[sn] = Object.assign({ t: 0, cor: S.cor, ci: corNova(S.cor), est: ['slalom', 'espiral', 'ondas'], esc: 1.1, amp: 1, arc: 155, ...VAZIO,
       desc: sn + ' · NORMAL — anéis ' + S.nome + ' que ' + S.txt }, S.mec);
   }
+  const ultC = { c: null, off: new THREE.Vector3() }; // o fim da fila anda junto com o mundo: guardado parado no espaço, o anel seguinte nascia a milhares de u dali nos mundos de órbita rápida
+  const prender = c => { ultC.c = c; if (c) ultC.off.copy(ultimoP).sub(c.mesh.position); };
   const lista = [], ultimoP = new THREE.Vector3(), ultimoD = new THREE.Vector3(0, 0, -1);
   const rel = new THREE.Vector3(), eixo = new THREE.Vector3(), np = new THREE.Vector3(), nd = new THREE.Vector3(),
     u0 = new THREE.Vector3(), side = new THREE.Vector3(), up2 = new THREE.Vector3(), pf = new THREE.Vector3(), r2 = new THREE.Vector3(), tv = new THREE.Vector3(), tw = new THREE.Vector3(), dirN = new THREE.Vector3(), dn2 = new THREE.Vector3();
@@ -117,7 +119,8 @@ const Aneis = (() => {
   // rumo.falta: anéis que a missão ainda pede. Se a base está mais perto do que eles, a cadeia dá uma volta antes de ir para ela
   function gerar(atraso) {
     if (api.seca) return false; // fora da zona: os anéis que já existem ficam até a nave passar, mas não nasce outro
-    const c = corpoPerto(ultimoP), pf0 = perfilDe(c), rm = api.rumo, base = c && rm && rm.c === c ? rm : null; let vira = !!base, calma = 1;
+    if (ultC.c) ultimoP.copy(ultC.c.mesh.position).add(ultC.off);
+    const c = corpoPerto(ultimoP), pf0 = perfilDe(c), rm = api.rumo, base = c && rm && rm.c === c ? rm : null; let vira = !!base, calma = 1; if (base && rm.quieto && !lista.length) return false; /* passou o último perto da base: acabou */
     if (base) { const g = tw.copy(ultimoP).sub(c.mesh.position).normalize().angleTo(rm.d) * ultimoP.distanceTo(c.mesh.position), f = Math.max(0, (rm.falta || 0) - lista.length); if (!f && (g < 230 || g < 460 && g > gAnt - 40)) return false; gAnt = g; /* o último fica quase em cima da base (menos se a curva não deixar chegar mais perto) */ vira = !f || g > f * (pf0.arc + 35 + api.nivel * 8) * .85; if (g < 900) calma = .3; else if (rm.manso) calma = .4; }
     let solta = false; if (c && rm && rm.alvo) { nd.copy(rm.alvo).sub(ultimoP).normalize(); solta = nd.dot(u0.copy(ultimoP).sub(c.mesh.position).normalize()) > .12; }
     if (solta) { // o próximo mundo já está acima do horizonte: os anéis sobem direto para ele, virando aos poucos
@@ -157,7 +160,7 @@ const Aneis = (() => {
     const ult = lista.length ? lista[lista.length - 1] : null;
     if (ult) { dirN.copy(pf).sub(ult.base).normalize(); alinhar(ult, pf); } else dirN.copy(nd);
     emitir(c, pf0, atraso, false);
-    ultimoP.copy(np); ultimoD.copy(nd);
+    ultimoP.copy(np); ultimoD.copy(nd); prender(c);
     if (--restante <= 0) { manobra = pf0.est[(Math.random() * pf0.est.length) | 0]; restante = 5 + ((Math.random() * 4) | 0); passo = 0; }
     return true;
   }
@@ -213,7 +216,7 @@ const Aneis = (() => {
     } else u0.set(0, 1, 0);
     side.crossVectors(nd, u0); if (side.lengthSq() < 1e-6) side.set(1, 0, 0); side.normalize(); up2.crossVectors(side, nd).normalize();
     pf.copy(np); dirN.copy(nd); emitir(c, pf0, 0, true);
-    ultimoP.copy(np); ultimoD.copy(nd); manobra = 'reto'; restante = 3; passo = 0; recuperando = true;
+    ultimoP.copy(np); ultimoD.copy(nd); prender(c); manobra = 'reto'; restante = 3; passo = 0; recuperando = true;
   }
   // perdeu um anel, mas o seguinte ainda está à frente: só o perdido some, o resto da fila fica onde está
   function pular(pos, nose) {
@@ -228,7 +231,7 @@ const Aneis = (() => {
     const seq = recuperando || lista.length < 4; recuperando = false; for (let i = 0; lista.length < 6 && gerar(seq ? i * 140 : 0); i++);
   }
   function reiniciar(pos, vel) {
-    limpar(); ultimoP.copy(pos); manobra = 'reto'; restante = 3; passo = 0;
+    limpar(); ultimoP.copy(pos); ultC.c = null; manobra = 'reto'; restante = 3; passo = 0;
     if (vel && vel.lengthSq() > 1) ultimoD.copy(vel).normalize();
     if (api.rumo && api.rumo.quieto) return; for (let i = 0; lista.length < 6 && gerar(i * 110); i++);
   }

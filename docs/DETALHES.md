@@ -1028,3 +1028,16 @@ luz em degraus (`scene.js` troca a conta do Lambert), chão em tons chapados, ma
 - **Marca do destino** (`#marcaMissao` e `.rmk.missao`): em todas as viagens da campanha, um anel dourado em volta do mundo, nome em cima e distância embaixo. Fora da tela, uma seta na borda.
 - **Curva até o destino** (`curvaMissao`): enquanto o nariz não aponta para o mundo da missão, a dobra não passa de uma fração da distância até ele, para dar tempo de virar.
 - **Anéis de viagem contam**: tocam, brilham, vibram e somam como os outros (`coletar`). Fora da zona do planeta, a fila só solta um anel depois de decidir se a nave passou por ele.
+
+## Campanha de ponta a ponta: o que foi corrigido
+- **Anéis em mundos de órbita rápida** (`prender`, em `rings.js`): o fim da fila anda junto com o mundo. Antes ficava parado no espaço, e o anel seguinte podia nascer a milhares de u dali. Os anéis de viagem também acompanham o mundo de saída e o de chegada.
+- **Pouso** (`Pouso.passo`): a nave anda com o mundo antes de medir a altura. Em Trappist o erro era de 200 u, e a descida levava minutos.
+- **Proteção e dobra** (`fechar`, em `bolha.js`): uma peça da proteção que ainda esperava a vez saía e não voltava. A proteção ficava "fechando" para sempre e a dobra não se formava, por exemplo saindo do Sol.
+- **Chegada ao Abismo**: a dobra freia de longe quando o nariz aponta para ele (`Profundo.limite`) e acaba na borda, onde estão os anéis (`Missoes.beira`). No mergulho final ela entra normalmente.
+- **Olhar livre**: com anéis à frente a mão guia a nave, mesmo sem o foguete e já no vácuo.
+- **Netuno**: 18 anéis e nave carregada um pouco mais rápida. O relógio da campanha corre a 75%.
+
+## Partida salva
+- Sair no meio da conversa da missão: ela volta do começo (`l`, em `Missoes.guardar`).
+- Sair em outra estrela: volta para o mesmo lugar. Ao abrir, esses mundos ainda estão desligados pela distância, então `ativo` não serve para saber se existem.
+- Lugar estragado ou mundo que sumiu: recomeça na pista, sem perder a missão em que estava. O arquivo ruim fica em `elyPartidaRuim`.

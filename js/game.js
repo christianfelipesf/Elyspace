@@ -31,7 +31,7 @@ const Jogo = (() => {
 
   const kmS = v => { const k = v / Config.cLuz * 299792.458; return k >= 1000 ? (k / 1000).toFixed(1).replace('.', ',') + ' mil' : String(Math.round(k)); }; // abaixo de 1% da luz o mostrador fala em km/s: "0,00c" parecia travado
   // em viagem da campanha: enquanto o nariz não aponta para o destino, a velocidade não passa de uma fração da distância até ele. Assim dá tempo de fazer a curva, em vez de passar direto
-  const rumoV = new THREE.Vector3(), curvaMissao = () => { const c = Missoes.viajando && Missoes.corpo; if (!c || !c.mesh) return Infinity; rumoV.copy(c.mesh.position).sub(pos); const d = rumoV.length(), k = rumoV.dot(nose) / d; return k > .985 ? Infinity : Math.max(6e4, d * (.1 + .25 * Utils.clamp(k, 0, 1))); };
+  const rumoV = new THREE.Vector3(), curvaMissao = () => { const c = Missoes.viajando && Missoes.corpo, b = Missoes.viajando && !c && Missoes.ponto; if (!b && (!c || !c.mesh)) return Infinity; rumoV.copy(b || c.mesh.position).sub(pos); const d = rumoV.length(), k = rumoV.dot(nose) / d; return k > .985 ? Infinity : Math.max(6e4, d * (.1 + .25 * Utils.clamp(k, 0, 1))); };
   let saiD = 0; // quanto a bolha já andou desde que se formou
   let count = 0, best = 0, started = false, boostSeg = 0, warpOn = false, travado = false, speedW = 0, speed = 40,
     keys = {}, mouseR = 0, tb = 0, down = false, wasBoost = false, arMode = '', pousado = false, alt = 0, calor = 0,
@@ -452,10 +452,15 @@ const Jogo = (() => {
   }
   setInterval(() => { if (!pausadoMenu && !document.hidden) guardarPartida(); }, 6000); addEventListener('pagehide', guardarPartida);
   let ancora = null;
+  // partida estragada (número inválido, campo que falta): começa de novo na pista, e o que havia fica guardado à parte
   function carregarPartida(p) {
+    try { const n = a => Array.isArray(a) && a.every(Number.isFinite); if (n(p.r) && p.r.length === 3 && n(p.q) && p.q.length === 4 && Math.hypot(...p.q) > .1 && lerPartida(p)) return true; } catch (e) { console.warn('partida estragada', e); }
+    try { localStorage.setItem('elyPartidaRuim', JSON.stringify(p)); } catch (_) {} return false;
+  }
+  function lerPartida(p) {
     manNovo = true;    fimVisto = !!p.fim; let novaP = null;
     Armas.carregarNovos(p.mundos, Config.escMundo / (p.esc || 1)); Armas.carregar(p.armas); Casco.carregar(p.suj); Cosmos.posicionar();
-    const P = corpos.find(c => c.nome === p.corpo && c.ativo !== false); if (!P && !(p.armas && p.armas.length)) return false;
+    const P = corpos.find(c => c.nome === p.corpo && !c.morre && !perdido(c.nome)); /* não olhar 'ativo': ao abrir, os mundos de outras estrelas ainda estão desligados pela distância, e a partida salva lá se perdia */ if (!P && !(p.armas && p.armas.length)) return false;
     if (P) { 
         pos.fromArray(p.r); if ((p.esc || 1) !== Config.escMundo) { const l = pos.length(), Ra = P.R * (p.esc || 1) / Config.escMundo; pos.setLength(P.R + Math.max(5, l - Ra)); if (P === terra && p.chao) { const u = tmp.copy(pos).normalize(), b = Planetas.portoPerto(u.x, u.y, u.z); pos.fromArray(b.d).multiplyScalar(P.R + b.alt + 5); novaP = b; } } pos.add(P.mesh.position); /* partida da escala antiga: mesma altura no mundo maior */ q.fromArray(p.q).normalize(); if (novaP) olhar(tmp3.fromArray(novaP.h), tmp2.fromArray(novaP.d), q); /* parada na Terra antiga: volta na pista mais próxima da nova */ nose.set(0, 0, -1).applyQuaternion(q); radial.copy(pos).sub(P.mesh.position).normalize(); { const g = P === terra ? Espaco.terra : P.mesh; Planetas.garantir(g, tmp.copy(radial).applyQuaternion(new THREE.Quaternion().copy(g.quaternion).invert())); } }
     Missoes.carregar(p.missoes && p.esc !== Config.escMundo ? { ...p.missoes, b: null } : p.missoes); count = p.count | 0; timer = +p.timer || 30; combo = p.combo | 0; $('n').textContent = count; dificuldade(); for (const n of p.vis || []) visitados.add(n); Mapa.carregar(p.mapa, p.vis);
@@ -470,7 +475,7 @@ const Jogo = (() => {
     Telas.preparar(() => abrirVoo(salva));
   };
   const abrirVoo = salva => {
-    if (!(salva && carregarPartida(salva))) { Missoes.recomecar(); respawn(); } dificuldade();
+    if (!(salva && carregarPartida(salva))) { const mi = salva && salva.missoes; Missoes.recomecar(); if (mi && Number.isInteger(mi.i)) try { Missoes.carregar({ ...mi, f: 'viajar', n: 0, b: null }); } catch (_) { Missoes.recomecar(); } /* o lugar se perdeu, a campanha não */ respawn(); } dificuldade();
     travarMouse();
     Menu.fechar(); Telas.fechar();
     Intro.iniciar(() => {
@@ -1332,7 +1337,7 @@ const Jogo = (() => {
     if (Pouso.noChao) boost = boostManual || (autoPilot && !Pouso.descendo);
     if (Missoes.fx.semTurbo) boost = false; if (freio) boost = false; // parando para abrir o portal: nem turbo nem piloto automático empurram
     {
-      const solto = started && !hiper && (livre || Pouso.parada || Orbita.on) && !boost && !autoPilot && !Intro.ativa() && !cfg.fp;
+      const solto = started && !hiper && (livre && !(zonaOn && Aneis.lista.length && !pairar()) /* com anéis à frente, a mão guia a nave: o olhar livre deixava ela seguir reto e perder todos */ || Pouso.parada || Orbita.on) && !boost && !autoPilot && !Intro.ativa() && !cfg.fp;
       if (solto && !olharLivre && !cena) { // na cena do portal não: guardaria a mira de antes da viagem e a câmera chegava virada
          // entrou no olhar livre: a vista parte de onde a câmera já está
         olharLivre = true; curvaOn = false;
@@ -1459,8 +1464,8 @@ const Jogo = (() => {
         const v0 = speed; speed = Math.min(speed * Math.exp(3 * dt), vLim);
         if (v0 < C && speed >= C) { elFlash.style.opacity = .45; vibra(40); Boosts.mostrar('acima da luz · a bolha segura a nave'); }
       } else speed = Math.min(speed * Math.exp(-5 * dt), vLim);
-      pos.addScaledVector(nose, speed * dt); Maravilhas.ancorar(pos);
-      const pocoP = escudo ? null : Profundo.poco(pos); // buraco negro / pulsar: a bolha não resiste ao poço
+      pos.addScaledVector(nose, speed * dt).addScaledVector(P.v, dt * (1 - Utils.suave(Math.max(P.R, 6000), Math.max(P.R * 2.5, 14000), alt))); /* junto de um mundo a bolha anda com ele: os de órbita rápida atropelavam a nave na saída */ Maravilhas.ancorar(pos);
+      const pocoP = Missoes.beira(pos) || (escudo ? null : Profundo.poco(pos)); // buraco negro / pulsar: a bolha não resiste ao poço
       const piso = escudo ? 500 : Math.max(500, Math.min(RJ(P.R) * .067, 1500), P === terra ? P.H * 4.5 : 0); if (alt < piso || keys.KeyX || Controle.freio || (!boost && speed < 400) || pocoP || mvR.rompe) { // chegou perto de um mundo (ou X): sai da hipervelocidade
         if (pocoP) Boosts.mostrar((pocoP.campo || 'poço gravitacional de ' + pocoP.nome) + ' · bolha desfeita'); else if (alt < piso && P.nome) Boosts.mostrar('poço gravitacional de ' + P.nome + ' · bolha desfeita');
         hiper = false; if (P === terra && alt < piso && boost) { sc = 1; scT = 9; scDito = true; speed = Math.min(speed, 800); } else speed = Math.min(speed, 220); /* na Terra a volta continua em supercruzeiro, freando com o ar */ AudioFX.warpOut(); elFlash.style.opacity = boost ? .6 : .35; Bolha.estourar(nose, pos); // ao estourar, a bolha solta à frente a luz que acumulou

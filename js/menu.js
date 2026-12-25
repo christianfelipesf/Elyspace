@@ -19,7 +19,7 @@ const Menu = (() => {
   // fotos de fundo: a primeira carrega com o menu; as outras, logo depois
   const FOTOS = ['menu', 'menu-pista', 'menu-navios', 'menu-lua', 'menu-cabine', 'menu-praia'];
   const el = document.getElementById('menu'), $ = id => document.getElementById(id), CH = 'elyPartida';
-  const ler = () => { try { const p = JSON.parse(localStorage.getItem(CH)); return p && p.v === 1 && Array.isArray(p.r) && p.r.concat(p.q).every(Number.isFinite) ? p : null; } catch (_) { return null; } };
+  const ler = () => { try { const p = JSON.parse(localStorage.getItem(CH)); return p && p.v === 1 && (Array.isArray(p.r) && p.r.concat(p.q).every(Number.isFinite) || p.missoes && Number.isInteger(p.missoes.i)) ? p : null; /* lugar estragado, mas com campanha: ainda dá para continuar */ } catch (_) { return null; } };
   $('mVersao').textContent = 'Versão ' + NOTAS[0].v;
   $('mNotas').innerHTML = NOTAS.map((n, i) => `<section><h3>${n.titulo}<span>${i ? 'v' + n.v : 'novo · v' + n.v}</span></h3><ul>${n.itens.map(t => `<li>${t}</li>`).join('')}</ul></section>`).join('');
   let ac = {}, aberto = true, foto = 0, tFoto = 0, tNovo = 0;
