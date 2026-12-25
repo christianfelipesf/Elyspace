@@ -10,7 +10,7 @@ const NuvLeve = (() => {
   const VS = `attribute vec3 aP;attribute vec4 aS;uniform vec3 uRel,uUp,uAnc;uniform mat3 uQ;uniform float uRa,uK;varying vec2 vUv;varying vec3 vC,vR;varying float vSeed,vH,vD,vSz,vA,vAl;${NuvSprite.VAR + 'varying vec3 vV;'}
 #include <fog_pars_vertex>
 void main(){vec3 q=uQ*aP,c=q+uRel;vR=normalize(q+uQ*uAnc);vC=mod(aP,vec3(4096.));vec3 rt=vec3(viewMatrix[0][0],viewMatrix[1][0],viewMatrix[2][0]),up=vec3(viewMatrix[0][1],viewMatrix[1][1],viewMatrix[2][1]);
-vUv=position.xy;vSeed=aS.y;vH=aS.z;vec3 h=c-uUp*dot(c,uUp);vA=smoothstep(uRa,uRa*.7,length(h))*uK;vSz=aS.x;${NuvSprite.EIXOS.replaceAll('UPN', 'uUp').replaceAll('CEN_', 'c') + NuvSprite.CARTAO('aS.y') + 'rt=Ub;up=Uc*asp_;vV=-(c+(rt*position.x+up*position.y)*vSz);'}
+vUv=position.xy;vSeed=aS.y;vH=aS.z;vec3 h=c-uUp*dot(c,uUp);vA=smoothstep(uRa,uRa*.7,length(h))*uK;vSz=aS.x;${NuvSprite.EIXOS.replaceAll('UPN', 'uUp').replaceAll('CEN_', 'c') + 'vec3 e0_=normalize(cross(uUp,abs(uUp.y)<.9?vec3(0.,1.,0.):vec3(1.,0.,0.))),n0_=cross(e0_,uUp);float gy_=aS.y*43.;vec3 Ea=e0_*cos(gy_)-n0_*sin(gy_),Na=e0_*sin(gy_)+n0_*cos(gy_);' + NuvSprite.CARTAO('aS.y', 'Ea', 'Na') + 'rt=Ub;up=Uc*asp_;vV=-(c+(rt*position.x+up*position.y)*vSz);'}
 vAl=aS.w+dot(rt*position.x+up*position.y,vR)*vSz; // altura deste pedaço: some macio antes de encostar no chão
 vec4 mvPosition=vec4(mat3(viewMatrix)*(c+(rt*position.x+up*position.y)*vSz),1.);vD=length(mvPosition.xyz);gl_Position=vA<.01?vec4(2.,2.,2.,1.):projectionMatrix*mvPosition;
 #include <fog_vertex>
