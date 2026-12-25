@@ -598,7 +598,7 @@ gl_FragColor=vec4(max(uMt*c,0.),a*uVis${Cena.cru ? '*mix(.45,1.,smoothstep(.5,1.
   // O globo tem milhares de km: não cabe numa malha só. Cada face do cubo inflado (Mundos.dirFace) é uma árvore de blocos: o que está perto da
   // câmera é dividido em quatro, e de novo, até o quadrado ter ~37 u; o que está longe fica largo. Os blocos são feitos em Workers (Mundos.bloco).
   // A colisão usa a MESMA grade do nível mais fino, calculada na hora: vale mesmo onde o bloco ainda não chegou.
-  const AMP = Mundos.AMP, NB = Cena.coarse ? 24 : Cena.lite ? 32 : 48, FAT = Cena.coarse ? 1.7 : Cena.lite ? 2 : 2.2, ESP = 37, PER = 256000, RUA = 253000;
+  const AMP = Mundos.AMP, NB = [24, 32, 48][Cena.op.relevo], FAT = [1.7, 2, 2.2][Cena.op.relevo], ESP = 37, PER = 256000, RUA = 253000;
   const campo = Mundos.terra, T_ = campo(0, 1, 0);
   const PISTAS = []; // os aeroportos perto da nave, o mais próximo primeiro (há milhares no globo)
   const uPis = new THREE.Vector3(9, 9, 9); function verPistas(x, y, z) { if ((uPis.x - x) ** 2 + (uPis.y - y) ** 2 + (uPis.z - z) ** 2 < (1500 / Config.terraR) ** 2) return; uPis.set(x, y, z); const l = Mundos.portosPerto(x, y, z, 2); PISTAS.length = 0; PISTAS.push(...l); }
@@ -629,7 +629,7 @@ gl_FragColor=vec4(max(uMt*c,0.),a*uVis${Cena.cru ? '*mix(.45,1.,smoothstep(.5,1.
   // ---- fábrica de blocos
   const IND = (() => { const n1 = NB + 1, ix = []; for (let j = 0; j < NB; j++) for (let i = 0; i < NB; i++) { const a = j * n1 + i; ix.push(a, a + 1, a + n1 + 1, a, a + n1 + 1, a + n1); } const nv = n1 * n1, ns = 4 * NB, bor = k => { k %= ns; const l = k / NB | 0, t = k % NB; return l === 0 ? t : l === 1 ? t * n1 + NB : l === 2 ? NB * n1 + NB - t : (NB - t) * n1; }; for (let k = 0; k < ns; k++) { const a = bor(k), b = bor(k + 1), c = nv + k, d = nv + (k + 1) % ns; ix.push(a, c, b, b, c, d); } return new THREE.BufferAttribute(new Uint16Array(ix), 1); })();
   let nRel = 0, nPed = 0, usina = null; const NW = Cena.coarse ? 2 : 3, pedidos = new Map(), fila = [];
-  function abrir() { usina = []; try { for (let i = 0; i < NW; i++) { const w = new Worker('js/mundos.js?v=296'); w.sabe = new Set(); w.n = 0; w.onmessage = ({ data: m }) => { w.n--; const q = pedidos.get(m.id); pedidos.delete(m.id); if (q) { q.pede = 0; if (q.solo.vivo) erguer(q, m); } }; w.onerror = () => { usina = []; for (const q of pedidos.values()) q.pede = 0; pedidos.clear(); }; usina.push(w); } } catch (e) { usina = []; } }
+  function abrir() { usina = []; try { for (let i = 0; i < NW; i++) { const w = new Worker('js/mundos.js?v=297'); w.sabe = new Set(); w.n = 0; w.onmessage = ({ data: m }) => { w.n--; const q = pedidos.get(m.id); pedidos.delete(m.id); if (q) { q.pede = 0; if (q.solo.vivo) erguer(q, m); } }; w.onerror = () => { usina = []; for (const q of pedidos.values()) q.pede = 0; pedidos.clear(); }; usina.push(w); } } catch (e) { usina = []; } }
   const encomenda = no => ({ R: no.solo.rel.R, f: no.f, l: no.l, x: no.x, y: no.y, N: NB, L: no.solo.rel.L }), semente = rel => rel.liso ? null : rel.S || 't';
   function erguer(no, m) { // os números viram uma malha
     const S = no.solo, g = new THREE.BufferGeometry(), at = (k, v, n) => g.setAttribute(k, new THREE.BufferAttribute(v, n)); at('position', m.P, 3); at('normal', m.N, 3); at('aH', m.aH, 1); at('aQ', m.aQ, 3); at('aC', m.aC, 2); at('aA', m.aA, 1); if (m.B) { at('aB', m.B, 4); at('aBq', m.Bq, 3); g.setAttribute('aBn', new THREE.BufferAttribute(m.Bn, 4, true)); } g.setIndex(IND); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), m.raio);
@@ -756,10 +756,10 @@ float nz=dot(uUpN,uSol),dy=smoothstep(-.1,.28,nz);t.rgb*=mix(vec3(1.),vec3(.42,.
     const bolotas = NuvPerto.nova(g, { uSol, uUp: uUpN, uEsc: { value: 1 } }, '', `float nz=dot(uUp,uSol),dy=smoothstep(-.1,.28,nz);c*=mix(vec3(1.),vec3(.42,.46,.54)+.25*cl*cl,vCg*(1.-.88*smoothstep(-.05,.45,dot(uUp,V))));vec3 k=mix(c*vec3(.13,.17,.32),c,dy)+vec3(.8,.34,.12)*exp(-pow(nz*5.,2.))*cl*.5;gl_FragColor=vec4(k,a);`, NuvPerto.MAX); /* de perto: as bolotas (nuvperto.js) */ g.userData = { uMaxD, q: 1, seguir(camPos) {
       cl.copy(camPos).sub(g.position); const h = cl.length() - R; uUpN.value.copy(cl).normalize(); cl.applyQuaternion(qa.copy(g.quaternion).invert()); pN.copy(cl); cl.normalize(); const k = Utils.suave(5000, 12000, h); let fez = false;
       for (const C of [perto, longe]) { C.uEsc.value = 1 - k; C.im.visible = k < .99; if (C.im.visible && !fez && C.ult.distanceToSquared(cl) > (C.anda / R) ** 2) { encher(C); fez = C.n > 0; } if (C.im.visible && (C.q !== this.q || C.od.distanceToSquared(pN) > (C === perto ? 3600 : 90000))) ordenar(C, pN, this.q); }
-      juntas.length = 0; for (const C of [perto, longe]) if (C.im.visible) for (const o of C.vis) juntas.push(o); uLm.value = bolotas.atualizar(juntas, pN, cl, 1 - k, this.q); g.userData.bolotas = bolotas;
+      juntas.length = 0; for (const C of [perto, longe]) if (C.im.visible) for (const o of C.vis) juntas.push(o); uLm.value = bolotas.atualizar(Cena.op.nuvPerto ? juntas : [], pN, cl, 1 - k, this.q); g.userData.bolotas = bolotas;
       sS.copy(uSol.value).applyQuaternion(qa); if (fez || k < .99 && sS.distanceToSquared(sSol) > .0004) sombrear(); uSb.uSbK.value = Utils.suave(.02, .25, uSol.value.dot(uUpN.value)) * (1 - k);
       tE.copy(sE).applyQuaternion(g.quaternion); tF.copy(sF).applyQuaternion(g.quaternion); sT.copy(cl).multiplyScalar(R + h).addScaledVector(sO, -R); uSb.uSbE.value.set(tE.x / SL, tE.y / SL, tE.z / SL, sT.dot(sE) / SL + .5); uSb.uSbF.value.set(tF.x / SL, tF.y / SL, tF.z / SL, sT.dot(sF) / SL + .5);
-    } }; return g;
+    }, apagar() { uSb.uSbK.value = 0; } }; return g; // apagar: sem nuvens, sem a sombra delas no chão
   }
   // fotos de cada mundo (pbr.js): solo, rocha e quanto da cor da foto entra (0 = só o claro/escuro); x<0: sem chão sólido
   function camadas(nome, tipo, S) {

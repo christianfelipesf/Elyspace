@@ -4,7 +4,7 @@
    Mesma ideia da Grama: quadrados fixos no planeta, sorteio por quadrado (voltar ao lugar mostra as mesmas pedras).
    ============================================================ */
 const Pedras = (() => {
-  if (!Cena.ultra) return { atualizar() {}, info: () => 0 };
+  if (!Cena.ultra || !Cena.op.grama) return { atualizar() {}, info: () => 0 };
   const { scene } = Cena, Q = 44, POR = Cena.coarse ? 10 : 6, RAIO = Cena.coarse ? 150 : 270, VAGAS = Cena.coarse ? 60 : 150, N = VAGAS * POR;
   const geo = new THREE.InstancedBufferGeometry(); { // esfera indexada (normais lisas; os cantos vêm do shader)
     const g = new THREE.IcosahedronGeometry(1, Cena.coarse ? 1 : 2), P = g.attributes.position, m = new Map(), p = [], ix = [];

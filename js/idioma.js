@@ -1101,6 +1101,97 @@ decolou|took off|despegó
 combo perdido|combo lost|combo perdido
 Este navegador não conseguiu abrir o 3D|This browser could not open 3D|Este navegador no pudo abrir el 3D
 O jogo precisa de WebGL. Ligue a aceleração de hardware nas configurações do navegador, atualize-o ou tente outro (Chrome, Firefox, Edge ou Safari).|The game needs WebGL. Turn on hardware acceleration in your browser settings, update it or try another one (Chrome, Firefox, Edge or Safari).|El juego necesita WebGL. Activa la aceleración por hardware en los ajustes del navegador, actualízalo o prueba otro (Chrome, Firefox, Edge o Safari).
+Gráficos avançados|Advanced graphics|Gráficos avanzados
+Opcional|Custom|Personalizado
+Mude algo para criar o seu|Change something to create your own|Cambia algo para crear el tuyo
+O gráfico fica do seu jeito: nada muda sozinho.|Graphics stay your way: nothing changes on its own.|Los gráficos quedan a tu manera: nada cambia solo.
+O jogo passa para o modo Opcional e para de se ajustar sozinho.|The game switches to Custom mode and stops adjusting itself.|El juego pasa al modo Personalizado y deja de ajustarse solo.
+Peso|Load|Carga
+Leve|Light|Ligera
+Pesado|Heavy|Pesada
+Muito pesado|Very heavy|Muy pesada
+Renderização|Rendering|Renderizado
+Suavizar bordas|Smooth edges|Suavizar bordes
+Tira os degraus das linhas inclinadas.|Removes the jagged steps from slanted lines.|Quita los escalones de las líneas inclinadas.
+Desligado|Off|Apagado
+Ligado|On|Encendido
+Detalhe do relevo|Terrain detail|Detalle del relieve
+Quantos pedaços formam montanhas e vales.|How many pieces make up mountains and valleys.|Cuántas piezas forman montañas y valles.
+Baixo|Low|Bajo
+Alto|High|Alto
+Nitidez das texturas|Texture sharpness|Nitidez de las texturas
+Chão, pista e casco vistos de lado.|Ground, runway and hull seen at an angle.|Suelo, pista y casco vistos de lado.
+Baixa|Low|Baja
+Média|Medium|Media
+Alta|High|Alta
+Texturas de foto|Photo textures|Texturas de foto
+Terra, pedra e rua feitas com fotos. Baixa os arquivos uma vez.|Soil, rock and streets made from photos. Downloads the files once.|Tierra, piedra y calles hechas con fotos. Descarga los archivos una vez.
+Limite de FPS|FPS limit|Límite de FPS
+Limitar esquenta menos o aparelho e gasta menos bateria.|A limit keeps the device cooler and saves battery.|Limitar calienta menos el aparato y gasta menos batería.
+Livre|Unlimited|Libre
+Luz|Light|Luz
+Halo em volta do Sol, dos motores e das luzes.|Glow around the Sun, the engines and the lights.|Halo alrededor del Sol, los motores y las luces.
+Câmera realista|Realistic camera|Cámara realista
+Cores de filme, exposição que se adapta e bordas mais escuras.|Film colors, adaptive exposure and darker edges.|Colores de película, exposición que se adapta y bordes más oscuros.
+Raios do Sol|Sun rays|Rayos del Sol
+Feixes de luz e reflexos de lente.|Light shafts and lens flares.|Haces de luz y reflejos de lente.
+Luz que rebate no chão, reflexos e sombras suaves. É o que mais pesa.|Light bouncing off the ground, reflections and soft shadows. The heaviest one.|Luz que rebota en el suelo, reflejos y sombras suaves. Es lo que más pesa.
+Sombras nítidas|Sharp shadows|Sombras nítidas
+Sombra da nave, das árvores e dos prédios. Precisa do path tracing.|Shadows of the ship, trees and buildings. Needs path tracing.|Sombra de la nave, los árboles y los edificios. Necesita path tracing.
+Reflexo na nave|Ship reflections|Reflejos en la nave
+O casco espelha o lugar onde você está.|The hull mirrors the place you are in.|El casco refleja el lugar donde estás.
+Céu|Sky|Cielo
+Tipo de nuvem|Cloud type|Tipo de nube
+Sem nuvens|No clouds|Sin nubes
+Leves|Light|Ligeras
+Volumétricas|Volumetric|Volumétricas
+Qualidade das volumétricas|Volumetric quality|Calidad de las volumétricas
+Só vale com nuvens volumétricas.|Only applies to volumetric clouds.|Solo vale con nubes volumétricas.
+Mínima|Minimum|Mínima
+Quantidade de nuvens leves|Amount of light clouds|Cantidad de nubes ligeras
+Poucas|Few|Pocas
+Muitas|Many|Muchas
+Volume das nuvens leves|Light cloud volume|Volumen de las nubes ligeras
+De perto a nuvem ganha volume de verdade.|Up close, clouds gain real volume.|De cerca la nube gana volumen de verdad.
+Chuva e neve|Rain and snow|Lluvia y nieve
+Pouca|Little|Poca
+Muita|A lot|Mucha
+Cenário|Scenery|Escenario
+Árvores e prédios|Trees and buildings|Árboles y edificios
+Quantidade e distância em que aparecem.|How many, and how far away they appear.|Cantidad y distancia a la que aparecen.
+Poucos|Few|Pocos
+Muitos|Many|Muchos
+Grama e pedras soltas|Grass and loose rocks|Hierba y piedras sueltas
+Pássaros e folhas|Birds and leaves|Pájaros y hojas
+Poeira no vento|Windblown dust|Polvo en el viento
+Areia e terra levantadas pelo vento. O vento continua empurrando a nave.|Sand and soil lifted by the wind. The wind still pushes the ship.|Arena y tierra levantadas por el viento. El viento sigue empujando la nave.
+Recarregar para aplicar|Reload to apply|Recargar para aplicar
+Algumas mudanças entram quando o jogo recarrega.|Some changes take effect when the game reloads.|Algunos cambios entran cuando el juego se recarga.
+Aplicando…|Applying…|Aplicando…
+o gráfico novo travou: voltou o anterior|the new graphics crashed: the previous ones are back|los gráficos nuevos se colgaron: volvieron los anteriores
+Aplicar assim mesmo|Apply anyway|Aplicar de todos modos
+Isto é pesado demais para este aparelho e pode travar o navegador. Se travar, abra o jogo de novo: o gráfico anterior volta sozinho.|This is too heavy for this device and may freeze the browser. If it does, open the game again: the previous graphics come back on their own.|Esto es demasiado pesado para este aparato y puede colgar el navegador. Si pasa, abre el juego de nuevo: los gráficos anteriores vuelven solos.
+gráfico novo pesado demais: voltou o anterior|new graphics too heavy: the previous ones are back|gráficos nuevos demasiado pesados: volvieron los anteriores
+Fraco|Weak|Débil
+Forte|Strong|Fuerte
+Normal|Normal|Normal
+Perto|Near|Cerca
+Longe|Far|Lejos
+Até onde a grama aparece em volta da nave.|How far around the ship grass appears.|Hasta dónde aparece la hierba alrededor de la nave.
+Cartoon: cores chapadas e contorno na nave. Normal: luz e materiais de verdade.|Cartoon: flat colors and an outlined ship. Normal: real light and materials.|Cartoon: colores planos y contorno en la nave. Normal: luz y materiales de verdad.
+Simples|Simple|Simple
+Avançada|Advanced|Avanzado
+A avançada libera path tracing, nuvens volumétricas, sombras e grama. Mudar aqui troca o padrão do resto.|Advanced unlocks path tracing, volumetric clouds, shadows and grass. Changing this resets the defaults of the rest.|El avanzado libera path tracing, nubes volumétricas, sombras y hierba. Cambiarlo cambia los valores del resto.
+Volumétricas: só na renderização avançada, em computador.|Volumetric: advanced rendering only, on a computer.|Volumétricas: solo con renderizado avanzado, en computadora.
+Só na renderização avançada, em computador.|Advanced rendering only, on a computer.|Solo con renderizado avanzado, en computadora.
+Só na renderização avançada.|Advanced rendering only.|Solo con renderizado avanzado.
+Medir neste aparelho|Measure on this device|Medir en este aparato
+Medir de novo|Measure again|Medir de nuevo
+Medindo…|Measuring…|Midiendo…
+Comece a voar e abra este menu pela pausa para medir.|Start flying and open this menu from pause to measure.|Empieza a volar y abre este menú desde la pausa para medir.
+Imagem inteira:|Whole image:|Imagen completa:
+ms por quadro, neste lugar. Menos é melhor: 16,7 ms dão 60 FPS.|ms per frame, in this place. Less is better: 16.7 ms gives 60 FPS.|ms por cuadro, en este lugar. Menos es mejor: 16,7 ms dan 60 FPS.
+Voltar o resto ao padrão|Reset the rest to default|Volver el resto a los valores iniciales
 `;
   let T = s => s, AP = null, apRe = null, posto = false; const ap = s => AP && typeof s === 'string' ? s.replace(apRe, m => AP.get(m)) : s; // AP: em outro universo os mundos têm outros nomes (só na tela; por dentro continuam os mesmos)
   if (lang !== 'pt') {

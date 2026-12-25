@@ -6,17 +6,17 @@
    ============================================================ */
 const Brilho = (() => {
   const { ren } = Cena;
-  let ligado = !!Cena.ultra && ren.capabilities.isWebGL2, forca = .5, lentoT = 0, pesou = 0, solK = 0, pronto = false;
-  if (!ligado) return { desligar() {}, religar() {}, render: (s, c) => ren.render(s, c), set forca(v) {}, set onda(v) {}, get ligado() { return false; }, quadro() {}, lente() {}, sol() {} };
+  const op = Cena.op; let ligado = (Cena.ultra || !!op.bloom || !!op.camera) && ren.capabilities.isWebGL2, forca = .5, lentoT = 0, pesou = 0, solK = 0, pronto = false;
+  if (!ligado) return { pode: false, desligar() {}, religar() {}, render: (s, c) => ren.render(s, c), set forca(v) {}, set onda(v) {}, get ligado() { return false; }, quadro() {}, lente() {}, sol() {} };
   const sz = new THREE.Vector2(), w0 = { x: 0, y: 0 };
   const opt = { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, format: THREE.RGBAFormat };
   const hdr = ren.extensions.has('EXT_color_buffer_float') || ren.extensions.has('EXT_color_buffer_half_float'); if (hdr) opt.type = THREE.HalfFloatType;
-  const rtA = new THREE.WebGLRenderTarget(1, 1, Object.assign({ samples: 4 }, opt)); rtA.samples = 4;
+  const rtA = new THREE.WebGLRenderTarget(1, 1, Object.assign({ samples: op.serrilhado }, opt)); rtA.samples = op.serrilhado;
   if (Traco.pode) { rtA.depthTexture = new THREE.DepthTexture(1, 1, THREE.FloatType); rtA.depthTexture.minFilter = rtA.depthTexture.magFilter = THREE.NearestFilter; } // os raios (traco.js) andam por esta profundidade
   const rtB = new THREE.WebGLRenderTarget(1, 1, Object.assign({ depthBuffer: false }, opt)), rtC = rtB.clone(), rtE = rtB.clone(), rtF = rtB.clone(), rtR = rtB.clone(); // B/C: 1/4 · E/F: 1/16 (halo largo) · R: raios do Sol
   const VS = 'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}';
   const mk = (fs, u) => new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader: fs, uniforms: u, depthTest: false, depthWrite: false });
-  const claro = mk('uniform sampler2D t;uniform float uLim;varying vec2 vUv;void main(){vec3 c=min(max(texture2D(t,vUv).rgb,vec3(0.)),vec3(8.));c*=1.3/max(1.3,max(c.r,max(c.g,c.b)));float l=dot(c,vec3(.2126,.7152,.0722));gl_FragColor=vec4(c*smoothstep(uLim,uLim+.18,l),1.);}', { t: { value: null }, uLim: { value: .82 } });
+  const claro = mk('uniform sampler2D t;uniform float uLim;varying vec2 vUv;void main(){vec3 c=min(max(texture2D(t,vUv).rgb,vec3(0.)),vec3(8.));c*=1.3/max(1.3,max(c.r,max(c.g,c.b)));float l=dot(c,vec3(.2126,.7152,.0722));gl_FragColor=vec4(c*smoothstep(uLim,uLim+.18,l),1.);}', { t: { value: null }, uLim: { value: Cena.ultra ? .82 : .9 } });
   const borra = mk(`uniform sampler2D t;uniform vec2 uD;varying vec2 vUv;void main(){
 vec3 s=texture2D(t,vUv).rgb*.2270;
 s+=(texture2D(t,vUv+uD*1.3846).rgb+texture2D(t,vUv-uD*1.3846).rgb)*.3162;
@@ -29,7 +29,7 @@ void main(){vec2 d=(uS-vUv)*.92/20.,p=vUv+d*ru(gl_FragCoord.xy);vec3 s=vec3(0.);
 for(int i=0;i<20;i++){vec2 e=p-uS;e.x*=uAsp;s+=texture2D(t,p).rgb*w*smoothstep(.3,.02,length(e));p+=d;w*=.96;}
 gl_FragColor=vec4(s/20.,1.);}`, { t: { value: null }, uS: { value: new THREE.Vector2() }, uAsp: { value: 1 } });
   // CÂMERA REALISTA (botão na pausa): exposição que se adapta à luz, curva e cores de filme, rastro de movimento, grão e lente.
-  let camera = true, solF = 0, solZ = 0; try { camera = localStorage.getItem('elyCam') !== '0'; } catch (_) {}
+  let camera = !!op.camera, solF = 0, solZ = 0;
   const rtX = [0, 1].map(() => new THREE.WebGLRenderTarget(1, 1, Object.assign({ depthBuffer: false }, opt))); let vx = 0, tAnt = 0, corpoAnt = null;
   const mVA = new THREE.Matrix4(), mVN = new THREE.Matrix4();
   // luz média da imagem (96 pontos, o centro pesa mais) num pixel só, que segue devagar a do quadro anterior
@@ -45,7 +45,7 @@ float gv=max(0.,c.g-max(c.r,c.b));c+=vec3(.34,-.16,.1)*gv; // verdes de folha de
 c=pow(max(c,vec3(0.)),vec3(2.2))*ex*ex*1.45;c=c*(2.51*c+.03)/(c*(2.43*c+.59)+.14)*1.075;c=pow(clamp(c,0.,1.),vec3(1./2.2)); // curva de filme: sombra com detalhe, branco que não estoura
 float l=dot(c,vec3(.2126,.7152,.0722));c=mix(vec3(l),c,1.06-.22*smoothstep(.75,1.,l));c*=mix(vec3(.965,1.,1.035),vec3(1.025,1.,.965),smoothstep(.1,.75,l)*(1.-smoothstep(.86,1.,l)))*mix(1.,1.03,smoothstep(.86,1.,l)); // sombras frias, luzes quentes
 vec2 q=vUv-.5;q.x*=min(uAsp,1.8)*.75;float r2=dot(q,q);c*=1./(1.+r2*r2*.9+r2*.15);
-vec3 gp=fract(vec3(gl_FragCoord.xyx)*.1031+fract(uT*7.13));gp+=dot(gp,gp.yzx+33.33);c+=(fract((gp.x+gp.y)*gp.z)-.5)*.022*(1.-.6*l);}else{`;
+vec3 gp=fract(vec3(gl_FragCoord.xyx)*.1031+fract(uT*7.13));gp+=dot(gp,gp.yzx+33.33);c+=(fract((gp.x+gp.y)*gp.z)-.5)*.022*(1.-.6*l);}else${Cena.ultra ? '' : ' if(false)'}{`; // fora do Ultra, só com o bloom, as cores do estilo ficam como são
   const RASTRO = `if(uMv>0.){float d0=texture2D(tD,uv).r,z=min(uP.z/max(1.-d0*(1.-uP.z/uP.w),uP.z*1e-6),3e4);if(uNv>.5&&z>32.){vec4 nc=texture2D(tNv,uv);vec3 no=texture2D(tNz,uv).rgb/length(vec3((uv*2.-1.)*uP.xy,1.));if(nc.a>.02&&no.y<z)z=mix(z,clamp(no.x,33.,z),smoothstep(.1,.6,nc.a));}if(z>32.){vec3 pv=vec3((uv*2.-1.)*uP.xy*z,-z),pa=(uAnt*vec4(pv,1.)).xyz;if(pa.z<-1.){vec2 v=(pa.xy/(-pa.z*uP.xy)*.5+.5-uv)*uMv;float m=length(v);v*=min(1.,.022/max(m,1e-5));
 if(m>.0006){float ji=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))-.5,w=1.;for(int i=0;i<8;i++){vec2 u=uv+v*((float(i)+.5+ji)/8.-.5);float du=texture2D(tD,u).r;if(uP.z/max(1.-du*(1.-uP.z/uP.w),uP.z*1e-6)<32.)continue;c+=texture2D(tC,u).rgb;w+=1.;}c/=w;}}}}
 if(uCam>.5){vec2 q=uv-.5,k=q*dot(q,q)*.006;c.r+=texture2D(tC,uv+k).r-texture2D(tC,uv).r;c.b+=texture2D(tC,uv-k).b-texture2D(tC,uv).b;}`; // a nave (perto) fica nítida; as cores se separam um nada nos cantos
@@ -70,20 +70,21 @@ if(uCam>.5){vec2 q=uv-.5,k=q*dot(q,q)*.006;c.r+=texture2D(tC,uv+k).r-texture2D(t
     if (sz.x !== w0.x || sz.y !== w0.y) { w0.x = sz.x; w0.y = sz.y; rtA.setSize(sz.x, sz.y); const bw = Math.max(1, sz.x >> 2), bh = Math.max(1, sz.y >> 2); rtB.setSize(bw, bh); rtC.setSize(bw, bh); rtR.setSize(bw, bh); const ew = Math.max(1, sz.x >> 4), eh = Math.max(1, sz.y >> 4); rtE.setSize(ew, eh); rtF.setSize(ew, eh); }
     ren.setRenderTarget(rtA); ren.render(scene, cam); const ar = ren.info.autoReset; ren.info.autoReset = false; // as etapas seguintes somam na contagem da cena, em vez de apagá-la (o diagnóstico mostrava só 1 objeto)
     const cor = Traco.ligado ? Traco.passar(rtA, cam) : rtA.texture;
-    claro.uniforms.t.value = cor; passo(claro, rtB);
+    const temB = !!op.bloom, temR = !!op.raios, borrar = temB || temR && solK > .01 || !pronto;
+    if (borrar) { claro.uniforms.t.value = cor; passo(claro, rtB); }
     const bw = rtB.width, bh = rtB.height;
-    for (let k = 0; k < 2; k++) { // duas voltas: halo largo e macio
+    if (borrar) for (let k = 0; k < 2; k++) { // duas voltas: halo largo e macio
       borra.uniforms.t.value = rtB.texture; borra.uniforms.uD.value.set((1 + k) / bw, 0); passo(borra, rtC);
       borra.uniforms.t.value = rtC.texture; borra.uniforms.uD.value.set(0, (1 + k) / bh); passo(borra, rtB);
     }
-    copia.uniforms.t.value = rtB.texture; passo(copia, rtE); // halo largo: quase de graça em 1/16
-    for (let k = 0; k < 2; k++) {
+    if (temB || !pronto) copia.uniforms.t.value = rtB.texture, passo(copia, rtE); // halo largo: quase de graça em 1/16
+    if (temB || !pronto) for (let k = 0; k < 2; k++) {
       borra.uniforms.t.value = rtE.texture; borra.uniforms.uD.value.set((1 + k) / rtE.width, 0); passo(borra, rtF);
       borra.uniforms.t.value = rtF.texture; borra.uniforms.uD.value.set(0, (1 + k) / rtE.height); passo(borra, rtE);
     }
-    if (solK > .01 || !pronto) { pronto = true; /* 1º quadro: compila já, para não engasgar quando o Sol aparecer */ raios.uniforms.t.value = rtB.texture; raios.uniforms.uAsp.value = sz.x / sz.y; passo(raios, rtC); // desfoca um pouco: some o pontilhado das amostras
+    if (temR && solK > .01 || !pronto) { pronto = true; /* 1º quadro: compila já, para não engasgar quando o Sol aparecer */ raios.uniforms.t.value = rtB.texture; raios.uniforms.uAsp.value = sz.x / sz.y; passo(raios, rtC); // desfoca um pouco: some o pontilhado das amostras
       borra.uniforms.t.value = rtC.texture; borra.uniforms.uD.value.set(1.5 / bw, 0); passo(borra, rtR); borra.uniforms.t.value = rtR.texture; borra.uniforms.uD.value.set(0, 1.5 / bh); passo(borra, rtC); }
-    const S = soma.uniforms, ag = performance.now(), dq = Math.max(0, ag - tAnt); tAnt = ag; S.uCam.value = camera ? 1 : 0; S.uMv.value = 0; S.uNv.value = Nuvens.ativa ? 1 : 0; S.uSf.value = solF;
+    const S = soma.uniforms, ag = performance.now(), dq = Math.max(0, ag - tAnt); tAnt = ag; S.uCam.value = camera ? 1 : 0; S.uMv.value = 0; S.uNv.value = Nuvens.ativa ? 1 : 0; S.uSf.value = solF; const uG0 = S.uG.value; S.uG.value *= op.raios;
     if (camera) {
       medir.uniforms.t.value = cor; medir.uniforms.tX.value = rtX[vx].texture; medir.uniforms.uA.value = 1 - Math.exp(-Math.min(dq, 200) * .0016); const M = medir.uniforms; M.uZs.value = Traco.pode && solF > .001 ? solZ : 0; M.uAsp.value = sz.x / sz.y; M.uS.value.copy(S.uS.value); M.tD.value = rtA.depthTexture; { const e = cam.projectionMatrix.elements; M.uP.value.set(1 / e[0], 1 / e[5], cam.near, cam.far); }
       passo(medir, rtX[1 - vx]); vx = 1 - vx; S.tX.value = rtX[vx].texture;
@@ -92,12 +93,12 @@ if(uCam>.5){vec2 q=uv-.5,k=q*dot(q,q)*.006;c.r+=texture2D(tC,uv+k).r-texture2D(t
         S.uAnt.value.copy(mVN).invert().premultiply(mVA); mVA.copy(mVN); if (m !== undefined && m === corpoAnt && dq < 120) S.uMv.value = Math.min(.8, 8.3 / Math.max(dq, 1)); corpoAnt = m;
         S.tD.value = rtA.depthTexture; S.uP.value.set(1 / e[0], 1 / e[5], cam.near, cam.far); }
     }
-    soma.uniforms.tE.value = rtE.texture; soma.uniforms.tR.value = rtC.texture; soma.uniforms.uR.value = solK > .01 ? solK * (.35 + forca * 1.1) : 0;
-    soma.uniforms.tC.value = cor; soma.uniforms.tB.value = rtB.texture; soma.uniforms.uK.value = forca; soma.uniforms.uT.value = performance.now() * .001; soma.uniforms.uAsp.value = sz.x / sz.y; passo(soma, null); ren.info.autoReset = ar;
+    soma.uniforms.tE.value = rtE.texture; soma.uniforms.tR.value = rtC.texture; soma.uniforms.uR.value = temR && solK > .01 ? op.raios * solK * (.35 + forca * 1.1) : 0;
+    soma.uniforms.tC.value = cor; soma.uniforms.tB.value = rtB.texture; soma.uniforms.uK.value = forca * op.bloom; soma.uniforms.uT.value = performance.now() * .001; soma.uniforms.uAsp.value = sz.x / sz.y; passo(soma, null); S.uG.value = uG0; ren.info.autoReset = ar;
   }
   const desligar = () => { if (!ligado) return; ligado = false; for (const r of [rtA, rtB, rtC, rtE, rtF, rtR]) r.dispose(); Traco.soltar(); Nuvens.desligar(); };
   return {
-    render, desligar, religar() { Nuvens.religar(); if (!ligado) { ligado = true; lentoT = 0; w0.x = 0; } },
+    pode: true, render, desligar, religar() { Nuvens.religar(); if (!ligado) { ligado = true; lentoT = 0; w0.x = 0; } },
     set forca(v) { forca = v; },
     set onda(v) { soma.uniforms.uOnda.value = v; },
     // lente da bolha de dobra: centro (0..1 na tela), raio (fração da altura) e força; a parede entorta o que está atrás
@@ -108,6 +109,6 @@ if(uCam>.5){vec2 q=uv-.5,k=q*dot(q,q)*.006;c.r+=texture2D(tC,uv+k).r-texture2D(t
     get ligado() { return ligado; }, get camera() { return camera && ligado; },
     cam(v) { const a = camera; if (v === undefined) return camera; camera = v; return () => { camera = a; }; },
     // ms: tempo médio do quadro. Lento por 4 s seguidos (já na resolução mínima do ultra) → desliga o brilho de vez
-    quadro(dt, ms) { if (!ligado) return; if (Traco.quadro(dt, ms)) { pesou = 6; lentoT = 0; Boosts.mostrar('path tracing desligado: estava pesando'); } if (Debug.testando) return; Nuvens.ritmo(dt, ms); if ((pesou -= dt) > 0) return; lentoT = ms > 22 ? lentoT + dt : Math.max(0, lentoT - dt * 2); if (lentoT > 4) { lentoT = 0; pesou = 6; if (ms > (Cena.modo === 'ultra' ? 70 : 40) && !Nuvens.desligar()) desligar(); /* só um pouco lento: as nuvens ficam mais simples, mas nunca somem. Trocavam pelas do modo leve no meio da subida */ } },
+    quadro(dt, ms) { if (!ligado || Cena.modo === 'opcional') return; if (Traco.quadro(dt, ms)) { pesou = 6; lentoT = 0; Boosts.mostrar('path tracing desligado: estava pesando'); } if (Debug.testando) return; Nuvens.ritmo(dt, ms); if ((pesou -= dt) > 0) return; lentoT = ms > 22 ? lentoT + dt : Math.max(0, lentoT - dt * 2); if (lentoT > 4) { lentoT = 0; pesou = 6; if (ms > (Cena.modo === 'ultra' ? 70 : 40) && !Nuvens.desligar()) desligar(); /* só um pouco lento: as nuvens ficam mais simples, mas nunca somem. Trocavam pelas do modo leve no meio da subida */ } },
   };
 })();

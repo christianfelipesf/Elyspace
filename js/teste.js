@@ -78,7 +78,7 @@ const Teste = (() => {
       const k = (o.type) + ' ' + mats(o).map(m => m.type + (m.transparent ? '+transp' : '') + (m.blending === 2 ? '+soma' : '')).join() + (o.name ? ' ' + o.name : ''); const x = L[k] || (L[k] = { objetos: 0, instancias: 0, ktri: 0 }); x.objetos++; x.instancias += n; x.ktri += o.isMesh || o.isSprite ? v * n / 3000 : 0; });
     return Object.entries(L).map(([tipo, x]) => ({ tipo, ...x, ktri: r1(x.ktri) })).sort((a, b) => b.ktri - a.ktri);
   }
-  const guardado = () => { const o = {}; for (const k of ['elyGrafico', 'elyRes', 'elyRaios', 'elyCam', 'elyAutoNivel', 'elyResInutil', 'elyBoot', 'elyDebug']) o[k] = seguro(() => localStorage.getItem(k), ''); return o; };
+  const guardado = () => { const o = {}; for (const k of ['elyGrafico', 'elyOpc', 'elyRes', 'elyRaios', 'elyCam', 'elyAutoNivel', 'elyResInutil', 'elyBoot', 'elyDebug']) o[k] = seguro(() => localStorage.getItem(k), ''); return o; };
 
   function painel() {
     const el = document.createElement('div'); el.id = 'teste'; el.innerHTML = '<b></b><i><u></u></i><button class="tbtn">Cancelar</button>'; document.documentElement.appendChild(el);

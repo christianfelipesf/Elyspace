@@ -23,7 +23,7 @@ const Nuvens = (() => {
     return k;
   }
   if (!Traco.pode) return { camada, on: false, ativa: false, preparar() {}, religar() {}, aliviar: () => false, testar: () => null, desligar() { return false; }, u: null };
-  let on = true, ativa = false, grau = 0, pesa = 0, folga = 0, esp = 0, desceu = 99, firme = 0;
+  let on = Cena.op.nuvens === 'volume', ativa = false, grau = 0, pesa = 0, folga = 0, esp = 0, desceu = 99, firme = 0;
   const por = g => { grau = g; fq = [1, .75, .56, .42][g]; U.uPas.value = [84, 70, 56, 44][g]; esp = 1; pesa = folga = 0; };
   const T = 64;
   let mundo = null, piscou = 0; const nubG = new THREE.Vector3();
@@ -138,7 +138,7 @@ if(uRel.w>1e-4){float k=dot(vec3((vUv*2.-1.)*uP.xy,-1.)*cs,uRel.xyz);k=(k-uRel.w
     if (mundo && c && mundo.mesh === c.mesh) return; if (mundo) ordem(mundo.c, 0, -1); if (!c) { mundo = null; return; } if (c.mesh !== Espaco.terra) ordem(c, -45, -46); const k = camada(c);
     mundo = { c, mesh: c.mesh, R: c.R, k }; cob = k.cob; ok = false;
   }
-  return { camada, u, DENS, VIS, imagem: Uf.tC, fundo: Uf.tZ, preparar, onde, religar() { on = true; }, aliviar() { if (!on || grau > 2) return false; por(grau + 1); return true; },
+  return { camada, u, DENS, VIS, imagem: Uf.tC, fundo: Uf.tZ, preparar, onde, religar() { on = Cena.op.nuvens === 'volume'; }, grauFixo(g) { por(g); }, aliviar() { if (!on || grau > 2) return false; por(grau + 1); return true; },
     // o cálculo das nuvens acompanha o aparelho: dentro da camada ele custa até 15 vezes mais que rente ao chão. Só age em queda forte (32, 40 e 50 ms por quadro, por 1 s; muito lento pula um grau); passou, volta sozinho. A nuvem é a mesma, com menos pontos
     ritmo(dt, ms) { if (!ativa) return; esp -= dt; pesa = ms > [32, 40, 50, 1e9][grau] ? pesa + dt : Math.max(0, pesa - dt * 2); folga = ms < 29 ? folga + dt : 0; if (esp > 0) return; if (pesa > 1) { if (desceu < 25) firme = 60; por(Math.min(3, grau + (ms > 60 ? 2 : 1))); } else if (folga > 6 && grau > 0 && firme <= 0) { por(grau - 1); desceu = 0; } desceu += dt; firme -= dt; },
     get grau() { return grau; }, get on() { return on; }, get ativa() { return ativa; }, testar(v) { const a = on; on = v; return () => { on = a; }; }, desligar() { if (!on) return false; on = false; ativa = folha.visible = false; for (const r of [...rt, rtP]) r.dispose(); w0 = 0; rtP.width = 0; return true; } };

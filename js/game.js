@@ -338,14 +338,14 @@ const Jogo = (() => {
   // Com o mouse preso (pointer lock) o navegador usa o Esc para soltá-lo e não manda a tecla: perder a trava no meio do
   // jogo também abre a pausa. Trocar o nível recarrega o jogo (estrelas, planetas e efeitos são montados no início).
   let pausadoMenu = false, sairLock = false, tPausa = 0, autoLento = 0, autoFolga = 0, autoFeito = false;
-  const NOME_G = { auto: 'Auto', ultra: 'Ultra', medio: 'Médio', desempenho: 'Desempenho' };
+  const NOME_G = { auto: 'Auto', ultra: 'Ultra', medio: 'Médio', desempenho: 'Desempenho', opcional: 'Opcional' };
   const lsGet = k => { try { return localStorage.getItem(k); } catch (_) { return null; } };
   const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (_) {} };
   const nivelAuto = () => { const a = lsGet('elyAutoNivel'), N = Cena.NIVEIS; return N.includes(a) && N.indexOf(a) <= N.indexOf(Cena.capaz) ? a : Cena.capaz; };
   function grafInfo(msg) {
     document.querySelectorAll('#pGraf button').forEach(b => b.classList.toggle('on', b.dataset.g === Cena.modo));
     const fps = Math.round(1000 / Math.max(1, ema));
-    $('pGrafInfo').textContent = msg || ((Cena.modo === 'auto' ? 'Auto: usando ' + NOME_G[Cena.nivel] + ' — verifica o FPS e escolhe o melhor para este aparelho.' : 'Fixo em ' + NOME_G[Cena.nivel] + '.') + ' Agora: ~' + fps + ' FPS.');
+    $('pGrafInfo').textContent = msg || ((Cena.modo === 'opcional' ? 'O gráfico fica do seu jeito: nada muda sozinho.' : Cena.modo === 'auto' ? 'Auto: usando ' + NOME_G[Cena.nivel] + ' — verifica o FPS e escolhe o melhor para este aparelho.' : 'Fixo em ' + NOME_G[Cena.nivel] + '.') + ' Agora: ~' + fps + ' FPS.');
   }
   function painel(menu) { // o mesmo painel serve à pausa e às Opções do menu principal
     Telas.abrir(menu ? 'config' : 'pausa');
@@ -402,21 +402,39 @@ const Jogo = (() => {
   $('pMenu').onclick = () => { guardarPartida(); location.reload(); }; // volta ao menu principal; Continuar retoma daqui
   $('pausa').addEventListener('mousedown', e => e.stopPropagation());
   document.querySelectorAll('#pGraf button').forEach(b => b.onclick = () => {
-    const g = b.dataset.g, av = Vigia.confirmar(g); if (av) { grafInfo(av); return; } lsSet('elyGrafico', g);
-    const alvo = g === 'auto' ? nivelAuto() : g;
-    if (alvo === Cena.nivel) { Cena.modo = g; grafInfo(); return; }
-    Cena.modo = g; grafInfo('Aplicando ' + NOME_G[alvo] + '… o jogo vai recarregar.');
-    setTimeout(() => { const u = new URL(location.href); if (u.searchParams.has('q')) { u.searchParams.delete('q'); location.replace(u.href); } else location.reload(); }, 350); // ?q= na URL mandaria no lugar da escolha
+    const g = b.dataset.g; if (g === 'opcional' && (Cena.modo === g || !Grafico.salvo())) { Telas.abrirSub('avancado'); return; } const base = g === 'opcional' ? Grafico.base() : g, av = Vigia.confirmar(base); if (av) { grafInfo(av); return; } Grafico.provar(); lsSet('elyGrafico', g);
+    const alvo = g === 'auto' ? nivelAuto() : base, troca = g !== Cena.modo && (g === 'opcional' || Cena.modo === 'opcional');
+    if (alvo === Cena.nivel && !troca) { Cena.modo = g; grafInfo(); return; }
+    Cena.modo = g; grafInfo('Aplicando ' + NOME_G[g === 'opcional' ? g : alvo] + '… o jogo vai recarregar.');
+    setTimeout(() => Vigia.recarregar(), 350); // ?q= na URL mandaria no lugar da escolha
   });
-  const raiosInfo = () => { $('pRaios').style.display = Traco.pode ? '' : 'none'; $('pRaios').textContent = 'Path tracing: ' + (Traco.ligado ? 'ligado' : 'desligado'); $('pRaios').classList.toggle('on', Traco.ligado); };
-  $('pRaios').onclick = () => { Traco.ligar(!Traco.ligado); ema = emaR = 16.7; raiosInfo(); };
-  const camInfo = () => { $('pCam').style.display = Cena.ultra ? '' : 'none'; const v = Brilho.cam && Brilho.cam(); $('pCam').textContent = 'Câmera realista: ' + (v ? 'ligada' : 'desligada'); $('pCam').classList.toggle('on', !!v); };
-  $('pCam').onclick = () => { const v = !Brilho.cam(); Brilho.cam(v); lsSet('elyCam', v ? '1' : '0'); camInfo(); };
+  const pxM = new Uint8Array(4); // GRÁFICOS AVANÇADOS (grafico.js): o que muda na hora passa por aqui
+  Grafico.ligar({
+    opcional() { if (!Cena.resFixa) definirRes(maisPerto()); grafInfo(); resInfo(); Espaco.nuvensQ(1); Brilho.religar(); },
+    jogando: () => started,
+    recarregar() { if (started) guardarPartida(); Vigia.recarregar(); },
+    desenhar() { Brilho.render(scene, cam); const gl = ren.getContext(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pxM); }, // ler um ponto obriga a placa a terminar
+    // o que cada opção desenha: tira() devolve como repor
+    partes() {
+      const o = Cena.op, r = {}, op0 = k => () => { const a = o[k]; o[k] = 0; return () => { o[k] = a; }; }, some = f => () => { const m = []; scene.traverse(x => { if (!x.isLight && f(x)) { m.push([x, x.layers.mask]); x.layers.mask = 0; } }); return () => { for (const [x, k] of m) x.layers.mask = k; }; }, transp = x => [].concat(x.material || []).some(m => m.transparent), planta = x => x.material && x.material.uniforms && x.material.uniforms.uVN;
+      if (Brilho.ligado) { if (o.bloom) r.bloom = op0('bloom'); if (o.camera) r.camera = () => Brilho.cam(false); if (o.raios) r.raios = op0('raios'); }
+      if (Traco.ligado) { r.tracado = () => Traco.testar(false); if (o.sombra) r.sombra = op0('sombra'); }
+      if (Nuvens.on) r.nuvens = () => Nuvens.testar(false); else if (o.nuvens !== 'nao') { const s = new Set(); for (const g of [Espaco.nuvensTerra, NuvLeve.L.m, NuvLeve.L.bolotas.m]) g.traverse(x => s.add(x)); r.nuvens = some(x => s.has(x)); }
+      r.paisagem = some(x => x.isInstancedMesh && !transp(x)); if (o.grama || o.vida) r.grama = some(planta); if (Clima.chuva && Clima.chuva.visible) r.chuva = some(x => x === Clima.chuva); return r;
+    },
+    pesado() { if (started) guardarPartida(); Vigia.recarregar('gráfico novo pesado demais: voltou o anterior'); },
+    vivo(id, v) {
+      if (id === 'camera') Brilho.cam(!!v); else if (id === 'tracado') Traco.ligar(!!v); else if (id === 'nuvens') { Nuvens.desligar(); Nuvens.religar(); } else if (id === 'nuvQual') { if (Nuvens.grauFixo) Nuvens.grauFixo(v); } else if (id === 'nuvQtd') Espaco.nuvensQ(1);
+      if (/^nuv/.test(id)) for (let i = 0; i < 3; i++) Espaco.verNuvens(cam.position); // parado atrás do menu o céu não se refaz sozinho
+      ema = emaR = 16.7;
+    },
+  });
+  if (Cena.modo === 'opcional') { Espaco.nuvensQ(1); if (Nuvens.grauFixo) Nuvens.grauFixo(Cena.op.nuvQual); }
   // RESOLUÇÃO: dinâmica (o jogo ajusta sozinho) ou fixa, em % da resolução real da tela. Vale na hora, sem recarregar.
   const DPR = window.devicePixelRatio || 1, RES = DPR >= 1.75 ? [.35, .5, .75, 1] : [.5, .75, 1, 1.5];
   $('pRes').innerHTML = RES.map(r => '<button class="tbtn" data-r="' + r + '">' + Math.round(r * 100) + '%</button>').join('');
   function resInfo() {
-    const f = Cena.resFixa, c = ren.domElement; $('pResDin').textContent = 'Resolução dinâmica: ' + (f ? 'desligada' : 'ligada'); $('pResDin').classList.toggle('on', !f);
+    const f = Cena.resFixa, c = ren.domElement; $('pResDin').style.display = Cena.modo === 'opcional' ? 'none' : ''; /* no Opcional nada se ajusta sozinho */ $('pResDin').textContent = 'Resolução dinâmica: ' + (f ? 'desligada' : 'ligada'); $('pResDin').classList.toggle('on', !f);
     document.querySelectorAll('#pRes button').forEach(b => b.classList.toggle('on', !!f && Math.abs(b.dataset.r - f) < .01));
     $('pResInfo').textContent = (f ? 'Fixa em ' + Math.round(f * 100) + '% da tela' : 'O jogo ajusta sozinho para segurar o FPS') + ' · agora ' + c.width + '×' + c.height + (f && f * DPR > Cena.prMax + .3 ? ' · acima do recomendado, pode pesar' : '');
   }
@@ -424,11 +442,13 @@ const Jogo = (() => {
     Cena.resFixa = f; lsSet('elyRes', f || 'dinamica'); antesQ = null; teto = 9; subiu = null; ema = emaR = 16.7; tUp = tAdj = performance.now() + 3000;
     const np = Cena.prFixa || Math.min(Cena.prMax, Cena.coarse ? 1.25 : 1.5); if (Math.abs(np - ren.getPixelRatio()) > 1e-3) { Debug.ev('resolução ' + pr.toFixed(2) + ' → ' + np.toFixed(2) + (f ? ' (fixa)' : ' (dinâmica)')); ren.setPixelRatio(np); } pr = np; resInfo();
   }
-  $('pResDin').onclick = () => definirRes(Cena.resFixa ? null : RES.reduce((a, b) => Math.abs(b * DPR - pr) < Math.abs(a * DPR - pr) ? b : a)); // desligar: fica na opção mais próxima da atual
+  function maisPerto() { return RES.reduce((a, b) => Math.abs(b * DPR - pr) < Math.abs(a * DPR - pr) ? b : a); }
+  $('pResDin').onclick = () => definirRes(Cena.resFixa ? null : maisPerto()); // desligar: fica na opção mais próxima da atual
   document.querySelectorAll('#pRes button').forEach(b => b.onclick = () => definirRes(+b.dataset.r));
   Vigia.ligar({
     pausar() { if (started) { keys = {}; down = false; mouseR = 0; sairLock = true; } AudioFX.pausar(true); Brilho.render(scene, cam); }, // redesenha: baixar a resolução limpa a tela
     continuar() { if (!pausadoMenu) AudioFX.pausar(false); ultimoT = performance.now(); },
+    jogando: () => started,
     salvar: () => started && !cena ? { t: Date.now(), count, timer: Math.max(timer, 15), combo } : null,
     aliviar() { if (Cena.modo === 'ultra' && Nuvens.on) { Nuvens.aliviar(); Nuvens.aliviar(); } /* quem escolheu o Ultra não perde as nuvens: se continuar lento, a vigia pergunta */ else Brilho.desligar(); Espaco.nuvensQ(.35); if (Cena.resFixa || performance.now() < travaRes) return; antesQ = { pr, ms: emaR, t: performance.now() }; teto = pr = Math.min(pr, Cena.coarse ? .7 : .5); ren.setPixelRatio(pr); tUp = performance.now() + 20000; },
     recuperar() { teto = 9; tUp = 0; Espaco.nuvensQ(1); Brilho.religar(); }, // a resolução sobe aos poucos, como sempre
@@ -523,7 +543,7 @@ const Jogo = (() => {
   Telas.ligar({ jogando: () => started, partida: partidaAgora, fechar: fecharPausa, travar() { travaSalvar = true; },
     missao: () => Missoes.ordem(), temMissao: () => Missoes.on,
     objetivo: () => Missoes.on ? 'Missão ' + (Missoes.i + 1) + '/' + Missoes.N + ' · ' + Missoes.ordem().ordem : mapaCompleto() ? (fimVisto ? 'Mapa completo' : 'Mapa completo · volte à sede da ABSOCORP') : 'Mapa: ' + feitosN() + '/' + lugares() + ' lugares descobertos',
-    config() { $('cDbg').checked = Debug.on; $('cClean').checked = cleanMode; grafInfo(); resInfo(); raiosInfo(); camInfo(); },
+    config() { $('cDbg').checked = Debug.on; $('cClean').checked = cleanMode; grafInfo(); resInfo(); },
     carregar(p) { if (!started) { iniciar(p); return; } travaSalvar = true; try { localStorage.setItem('elyPartida', JSON.stringify(p)); sessionStorage.setItem('elyCarregar', '1'); } catch (_) {} location.reload(); } }); // os mundos são montados no início: trocar de partida recarrega
   function verFinal() { // com o mapa completo, a sede encerra a coleta
     if (fimVisto || !sedeOn || cena || hiper || !mapaCompleto()) return; let n = 0; try { n = +localStorage.getItem('elyFim') || 0; localStorage.setItem('elyFim', n + 1); } catch (_) {}
@@ -1868,8 +1888,9 @@ const Jogo = (() => {
     } catch (e) { Debug.er && Debug.er('aquecer: ' + e.message); }
     ren.setScissorTest(false); for (const [o, v, f, l] of m) { o.visible = v; o.frustumCulled = f; o.layers.mask = l; }
   }
-  function frame(t) {
+  let tLim = 0; function frame(t) {
     requestAnimationFrame(frame);
+    if (Cena.op.fps) { const iv = 1000 / Cena.op.fps; if (t < tLim - 2) return; tLim = t > tLim + iv ? t + iv : tLim + iv; } // limite de FPS (gráficos avançados)
     if (Menu.aberto && nq > 60 && ++pulaMenu % 15) { if (Pbr.falta()) Pbr.passo(.016); return; } // menu parado na frente: depois de aquecer, quase não desenha (poupa bateria)
     if (Vigia.aberto) { ultimoT = t; return; } // aviso na tela: para de desenhar, para os botões responderem na hora
     const dr = Math.min(1, (t - ultimoT) / 1000 || 0); // tempo real (o dt abaixo é limitado)
@@ -1900,7 +1921,7 @@ const Jogo = (() => {
         Boosts.mostrar('gráfico automático → ' + NOME_G[novo] + ' no próximo início (sobra FPS)');
       }
     }
-    if (started && !pausadoMenu && !Debug.testando && !Cena.resFixa && t - tAdj > 1500) {
+    if (started && !pausadoMenu && !Debug.testando && !Cena.resFixa && Cena.modo !== 'opcional' && t - tAdj > 1500) {
       tAdj = t; let np = pr;
       // baixou a resolução e o FPS não melhorou? Então o peso não está no desenho 3D: devolve a nitidez e para de baixar por um tempo
       if (antesQ && t - antesQ.t > 2800) { const a = antesQ; antesQ = null;

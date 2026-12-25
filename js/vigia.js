@@ -18,9 +18,10 @@ const Vigia = (() => {
   // grava o nível novo e recarrega, guardando a partida
   function trocar(alvo, motivo) {
     if (Cena.modo !== 'auto') gl('elyGrafico', alvo); gl('elyAutoNivel', alvo); gl('elyBoot', null);
-    gs('elyAviso', motivo || ('gráfico em ' + NOME[alvo] + ' para o jogo não travar')); if (cb.salvar) { const v = cb.salvar(); if (v) gs('elyVolta', JSON.stringify(v)); }
+    Grafico.passe(); gs('elyAviso', motivo || ('gráfico em ' + NOME[alvo] + ' para o jogo não travar')); if (cb.salvar) { const v = cb.salvar(); if (v) gs('elyVolta', JSON.stringify(v)); }
     const u = new URL(location.href); u.searchParams.delete('q'); if (u.href !== location.href) location.replace(u.href); else location.reload();
   }
+  function recarregar(aviso) { if (aviso) gs('elyAviso', aviso); Grafico.passe(); const v = cb.salvar && cb.salvar(); if (v) gs('elyVolta', JSON.stringify(v)); gl('elyBoot', null); const u = new URL(location.href); if (u.searchParams.has('q')) { u.searchParams.delete('q'); location.replace(u.href); } else location.reload(); }
   function fechar() { aberto = false; clearInterval(relogio); if (el) { el.remove(); el = null; } zerar(); if (cb.continuar) cb.continuar(); }
   function perguntar(fps) {
     const alvo = abaixo(fps); if (aberto || alvo === Cena.nivel) return;
@@ -37,8 +38,9 @@ const Vigia = (() => {
   }
   // chamada a cada quadro desenhado, com o relógio do navegador (ms)
   function quadro(t, ativo) {
-    if (!ini) ini = t;
+    if (!ini) ini = t; Grafico.quadro(t, !!(cb.jogando && cb.jogando()));
     if (!bootOk && t - ini > 3000) { bootOk = true; gl('elyBoot', null); } // abriu e desenhou por 3 s: o arranque deu certo
+    if (Cena.modo === 'opcional') return; // gráficos avançados: o jogador escolheu, ninguém mexe
     if (!ativo || aberto || document.hidden || t - ini < 4000) { zerar(); return; } // os primeiros segundos compilam shaders: não contam
     if (!t0) { t0 = t; n = 0; return; } n++;
     const d = t - t0; if (d < JAN) return;
@@ -51,7 +53,7 @@ const Vigia = (() => {
       alivio = true; if (cb.aliviar) cb.aliviar(); Debug.ev('vigia: alívio (' + fps.toFixed(1) + ' FPS)'); ruins = fps < PESSIMO ? 1 : 0; return; } // dá tempo para o alívio fazer efeito
     if (ruins >= 2 && gs('elyManter') !== Cena.nivel) perguntar(fps);
   }
-  Cena.ren.domElement.addEventListener('webglcontextlost', () => { if (!document.hidden && Cena.nivel !== Cena.NIVEIS[0]) trocar(abaixo(99), 'a placa de vídeo não aguentou: gráfico reduzido'); });
+  Cena.ren.domElement.addEventListener('webglcontextlost', () => { if (Grafico.saindo) return; /* a página está saindo: não é travamento */ if (Grafico.emProva && !document.hidden) { Grafico.voltarAntes(); recarregar('o gráfico novo travou: voltou o anterior'); return; } if (!document.hidden && Cena.nivel !== Cena.NIVEIS[0]) trocar(abaixo(99), 'a placa de vídeo não aguentou: gráfico reduzido'); });
   let pend = '';
   return {
     quadro, get aberto() { return aberto; }, get alivio() { return alivio; },
@@ -59,6 +61,8 @@ const Vigia = (() => {
     // nível acima do que o aparelho parece aguentar: o 1º toque avisa, o 2º aplica
     confirmar(g) { const N = Cena.NIVEIS; if (g === 'auto' || N.indexOf(g) <= N.indexOf(Cena.capaz) || pend === g) { pend = ''; gs('elyManter', null); return ''; }
       pend = g; return 'Este aparelho pode travar no ' + NOME[g] + '. Toque de novo para usar assim mesmo; se pesar, o jogo volta para um mais leve.'; },
+    // recarrega no meio da partida sem perder os anéis e o tempo (gráficos avançados)
+    recarregar: () => recarregar(),
     aviso() { const a = gs('elyAviso') || Cena.avisoBoot; gs('elyAviso', null); return a; },
     volta() { let v = null; try { v = JSON.parse(gs('elyVolta')); } catch (_) {} gs('elyVolta', null); return v; },
   };

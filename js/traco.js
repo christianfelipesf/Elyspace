@@ -13,7 +13,7 @@ const Traco = (() => {
   const { ren } = Cena, ls = k => { try { return localStorage.getItem(k); } catch (_) { return null; } };
   const pode = !!Cena.ultra && !Cena.coarse && ren.capabilities.isWebGL2 && (ren.extensions.has('EXT_color_buffer_float') || ren.extensions.has('EXT_color_buffer_half_float'));
   if (!pode) return { pode: false, ligado: false, ligar() {}, amostrar() {}, quadro() { return false; }, soltar() {} };
-  let escolha = ls('elyRaios'), ligado = escolha !== '0', lento = 0; // escolha: null automático · '1' o jogador ligou (não desliga sozinho) · '0' desligou
+  let escolha = Cena.modo === 'opcional' ? String(Cena.op.tracado) : ls('elyRaios'), ligado = escolha !== '0', lento = 0; // escolha: null automático · '1' o jogador ligou (não desliga sozinho) · '0' desligou
   const opt = { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, format: THREE.RGBAFormat, type: THREE.HalfFloatType, depthBuffer: false };
   const alvo = () => new THREE.WebGLRenderTarget(1, 1, opt);
   const rtL = alvo(), rtL2 = alvo(), rtS = alvo(), rtS2 = alvo(), rtF = alvo(), hL = [alvo(), alvo()], hS = [alvo(), alvo()], w0 = { x: 0, y: 0 };
@@ -158,9 +158,9 @@ float wn=a/(1.+max(n.r,max(n.g,n.b))),wh=(1.-a)/(1.+max(h.r,max(h.g,h.b)));gl_Fr
     soltar, get ligado() { return ligado; }, corpo: () => mundo.parado ? undefined : mundo.mesh,
     // mundo mais próximo (centro da água e direção do dia), ar 0..1, parado: dobra ou velocidade relativística
     onde(mesh, R, ar, parado) { mundo.mesh = mesh; mundo.R = R; mundo.ar = ar; mundo.parado = parado; },
-    ligar(v) { ligado = v; lento = 0; escolha = v ? '1' : '0'; try { localStorage.setItem('elyRaios', escolha); } catch (_) {} if (!v) soltar(); },
+    ligar(v) { ligado = v; lento = 0; escolha = v ? '1' : '0'; if (!v) soltar(); },
     testar(v) { const a = ligado; ligado = v; return () => { ligado = a; }; },
     // automático: mais de 21 ms por quadro durante 2,5 s → desliga nesta partida (true = acabou de desligar)
-    quadro(dt, ms) { if (!ligado || escolha === '1' || Debug.testando) return false; lento = ms > 21 ? lento + dt : Math.max(0, lento - dt * 2); if (lento < 2.5) return false; lento = 0; if (Sombra.aliviar()) return false; /* primeiro sai o mapa de sombra; se ainda pesar, o resto */ ligado = false; soltar(); return true; },
+    quadro(dt, ms) { if (!ligado || escolha === '1' || Cena.modo === 'opcional' || Debug.testando) return false; lento = ms > 21 ? lento + dt : Math.max(0, lento - dt * 2); if (lento < 2.5) return false; lento = 0; if (Sombra.aliviar()) return false; /* primeiro sai o mapa de sombra; se ainda pesar, o resto */ ligado = false; soltar(); return true; },
   };
 })();
