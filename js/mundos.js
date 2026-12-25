@@ -21,6 +21,7 @@ const Mundos = (() => {
   let LX = 0;
   const vl = (nx, ny, nz, f, a, b, c) => { if (LX > 0) { const q = 1 / (f * LX); if (q <= 2) return .5; const v = vn3(nx * f + a, ny * f + b, nz * f + c); return q >= 5 ? v : .5 + (v - .5) * (q - 2) / 3; } return vn3(nx * f + a, ny * f + b, nz * f + c); };
   const pesoL = f => LX > 0 ? Math.min(1, Math.max(0, (1 / (f * LX) - 2) / 3)) : 1; // quanto de um detalhe de frequência f aparece com este espaçamento
+  const pesoA = f => LX > 0 ? Math.min(1, Math.max(0, (1 / (f * LX) - 1.2) / 1.3)) : 1; // o mesmo para manchas redondas e lisas (lagos), que aguentam uma malha mais grossa
   const sst = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); }, mix = (a, b, t) => a + (b - a) * t;
   const cor = (h, s, l) => { h = (h % 1 + 1) % 1; const f = n => { const k = (n + h * 12) % 12; return l - s * Math.min(l, 1 - l) * Math.max(-1, Math.min(k - 3, 9 - k, 1)); }; return [f(0), f(8), f(4)]; };
   const hex = c => (Math.round(c[0] * 255) << 16) | (Math.round(c[1] * 255) << 8) | Math.round(c[2] * 255), esc = (c, k) => c.map(v => Math.min(1, v * k)), mx = (a, b, t) => a.map((v, i) => mix(v, b[i], t));
@@ -146,7 +147,7 @@ const Mundos = (() => {
     const [ox, oy, oz] = S.o, E = S.e, E2 = S.e2, KL = S.kr; let a = .5, h = 0, f = S.f; for (let i = 0; i < 7; i++) { h += a * vl(nx, ny, nz, f, ox, oy, oz); f *= 2.03; a *= .5; }
     if (!S.pq) { h = .5 + (h - .5) * .85; let l = 0; a = .5; f = S.f * KL; for (let i = 0; i < 6; i++) { l += a * (vl(nx, ny, nz, f, oy, oz, ox) - .5); f *= 2.03; a *= .5; } h += l * .5; } // costas, ilhas e lagos do tamanho que se vê voando
     const v = (h - S.mar) / S.esc; c.u = vl(nx, ny, nz, 3 * E2, oy, oz, ox) * (S.pq ? 1 : .6) + S.umid; if (!S.pq) c.u += .4 * vl(nx, ny, nz, 4.3, oz, ox, oy);
-    let rio = 1, l0 = -1; if (S.molhado) { const pr = pesoL(20 * E), pl = pesoL(12 * E); rio = mix(.3, Math.abs(vl(nx, ny, nz, 4 * E, ox + 40, oy, oz) - .5), pr); l0 = mix(-.35, vl(nx, ny, nz, 5 * E, oz + 20, ox, oy) - .74, pl); c.rio = rio + sst(.4, .6, v) * .6; c.lago = l0 - .35 * sst(.3, .45, v); } else { c.rio = 1; c.lago = -1; }
+    let rio = 1, l0 = -1; if (S.molhado) { const pr = pesoL(20 * E), pl = pesoA(5 * E); rio = mix(.3, Math.abs(vl(nx, ny, nz, 4 * E, ox + 40, oy, oz) - .5), pr); l0 = mix(-.35, vn3(nx * 5 * E + oz + 20, ny * 5 * E + ox, nz * 5 * E + oy) - .74, pl); c.rio = rio + sst(.4, .6, v) * .6; c.lago = l0 - .35 * sst(.3, .45, v); } else { c.rio = 1; c.lago = -1; }
     if (S.molhado && v <= 0) { c.h = 0; c.v = Math.max(-1, (h - S.mar) * 2.5); return c; }
     const vv = Math.max(0, Math.min(1, v)), m = S.fm * E, r = vl(nx, ny, nz, m, ox + 11, oy, oz), r1 = 1 - Math.pow(Math.abs(2 * r - 1), 1.6), r2 = 1 - Math.pow(Math.abs(2 * vl(nx, ny, nz, m * 2.1, oz, ox, oy) - 1), 1.4);
     let mt = r1 * r1 * (.78 + .22 * r2 * r2); if (LX > 0) mt = mix(.45, mt, pesoL(m)); // de longe, a cordilheira entra pela média
@@ -174,9 +175,9 @@ const Mundos = (() => {
     let l = -.5, F = 1.6 * KR; a = .5; for (let i = 0; i < 6; i++) { l += a * vl(x, y, z, F, 3.7, 2.6, 4.8); F *= 2.03; a *= .5; } // o relevo que se vê voando
     let W = -.471; for (let i = 0, f = 52, a = .42; i < 4; i++) { W += a * vl(x, y, z, f, 6.1, 1.7, 8.3); f *= 3.6; a *= .62; } // médio porte (4 a 180 mil u): planaltos, baixadas e mares interiores
     const Mo = M > 0 ? .3 * Math.tanh(M * 7) + (W * .5 + .02) * Math.min(1, M * 9) : .85 * Math.tanh(M * 4.5), v = Mo + l * 1.15 * (M > 0 ? 1 : 1 - .45 * Math.min(1, -M * 6)), K = KR;
-    const pr = pesoL(60 * K), rio = mix(.3, Math.abs(vl(x, y, z, 12 * K, 40, 7, 1) - .5), pr), l0 = mix(-.35, vl(x, y, z, 15 * K, 20, 3, 9) - .74, pesoL(36 * K));
+    const pr = pesoA(12 * K), rn = vn3(x * 12 * K + 40, y * 12 * K + 7, z * 12 * K + 1) - .5 /* sem o filtro de vl: ele levaria a .5, que é o meio do rio */, rio = mix(.3, Math.abs(rn), pr), l0 = mix(-.35, vn3(x * 15 * K + 20, y * 15 * K + 3, z * 15 * K + 9) - .74, pesoA(15 * K)); /* o peso segue o tamanho do lago (~900 u): ele só se desfaz quando já é um ponto na tela */
     T.u = vl(x, y, z, 6 * K, 1, 8, 4) * .34 + sst(.4, .8, vl(x, y, z, 3.4, 8, 1, 6) * .75 + vl(x, y, z, 17, 2, 5, 3) * .25) * .46 + (vl(x, y, z, 95, 4, 1, 9) - .5) * .3 + (vl(x, y, z, 640, 7, 3, 2) - .5) * .22 + .1; // seco: desertos do tamanho de países
-    T.rio = rio + sst(.4, .6, v) * .6; T.lago = l0 - .35 * sst(.3, .45, v); T.cid = 0; T.pista = 0; // na montanha o rio se afasta do limiar devagar (sem degrau)
+    T.rio = rio + sst(.4, .6, v) * .6; T.rs = rn < 0 ? -Math.abs(rn) - sst(.4, .6, v) * .6 : rn + sst(.4, .6, v) * .6; /* com o lado da margem: na malha grossa o rio continua inteiro */ T.lago = l0 - .35 * sst(.3, .45, v); T.cid = 0; T.pista = 0; // na montanha o rio se afasta do limiar devagar (sem degrau)
     if (v <= 0) { T.h = 0; T.s = T.v = Math.max(-1, v * .75); return T; }
     const g = 1 - Math.abs(2 * vl(x, y, z, 2.7, 9, 4, 7) - 1), g2 = 1 - Math.abs(2 * vl(x, y, z, 11, 1, 6, 2) - 1), serra = sst(.62, .95, g * .75 + g2 * .25), vv = Math.min(1, v + serra * .3 * sst(.05, .25, v)); // cordilheiras de milhares de km
     const r = vl(x, y, z, 21 * K, 11, 5, 2), ridge = 1 - Math.pow(Math.abs(2 * r - 1), 1.6), r2 = vl(x, y, z, 45 * K, 2, 9, 6), ridge2 = 1 - Math.pow(Math.abs(2 * r2 - 1), 1.4); // crista arredondada
@@ -186,8 +187,8 @@ const Mundos = (() => {
     if (v < .45) { const t = Math.min(1, Math.max(0, -l0 / .1)); k *= 1 - (1 - sst(.35, .45, v)) * (1 - t); } // lago: bacia plana
     T.h = k * AMP; T.v = Math.max(.02, k); T.s = Math.max(.02, ks);
     // cidades: manchas em terra baixa, longe do gelo, do deserto fundo, dos lagos e da beira dos rios. De longe, só as regiões povoadas
-    const pc = pesoL(40 * K), povo = sst(.42, .62, vl(x, y, z, 9, 4, 2, 7) * .6 + vl(x, y, z, 37, 6, 1, 3) * .4);
-    let cz = 0; if (pc > 0) cz = sst(.6, .74, vl(x, y, z, 27 * K, 3, 3, 3) * .7 + vl(x, y, z, 69 * K, 7, 1, 5) * .3); if (LX > 0) { cz = mix(sst(.45, .75, vl(x, y, z, 140, 5, 9, 1) * .5 + vl(x, y, z, 600, 2, 2, 8) * .5) * .55, cz, pc); }
+    const pc = pesoL(34 * K), povo = sst(.42, .62, vl(x, y, z, 9, 4, 2, 7) * .6 + vl(x, y, z, 37, 6, 1, 3) * .4);
+    let cz = 0; if (pc > 0) cz = sst(.6, .74, vl(x, y, z, 27 * K, 3, 3, 3) * .7 + vl(x, y, z, 69 * K, 7, 1, 5) * .3); cz *= pc; // de longe os povoados somem e ficam as cidades grandes, no mesmo lugar e com a mesma forma (as luzes da noite vistas do alto são de planetas.js)
     const vil = cz, bg = sst(.58, .68, vl(x, y, z, 2.6 * K, 5, 8, 2) * .7 + vl(x, y, z, 9 * K, 1, 6, 4) * .3); cz = Math.max(cz, bg); // cidades grandes: manchas de alguns km
     // PORTE do lugar: até .18 vilarejo · até .5 cidade pequena · até .8 cidade · acima, metrópole. As manchas pequenas são vilarejos ou cidades pequenas (uma região inteira de cada); a beira das grandes desce de porte e vira subúrbio
     T.por = cz > 0 ? Math.max(.36 * sst(.49, .53, vl(x, y, z, 1.3 * K, 9, 2, 4)), bg * (.64 + .36 * sst(.45, .6, vl(x, y, z, .7 * K, 2, 7, 5)))) : 0; T.vila = T.por < .18;
@@ -215,10 +216,10 @@ const Mundos = (() => {
   }
   function portosPerto(x, y, z, n) { faceDe(x, y, z, pf); const [f, a, b] = pf, i = Math.floor((a + 1) / 2 * GP), j = Math.floor((b + 1) / 2 * GP), l = []; for (let p = -n; p <= n; p++) for (let q = -n; q <= n; q++) { const u = i + p, v = j + q; if (u < 0 || v < 0 || u >= GP || v >= GP) continue; const o = porto(f, u, v); if (o) l.push([(o.d[0] - x) ** 2 + (o.d[1] - y) ** 2 + (o.d[2] - z) ** 2, o]); } return l.sort((p, q) => p[0] - q[0]).map(p => p[1]); }
   function terra(x, y, z) {
-    terraNat(x, y, z); if (LX * RT > 150) return T;
-    for (const p of portosDe(x, y, z)) { const ex = (x - p.d[0]) * RT, ey = (y - p.d[1]) * RT, ez = (z - p.d[2]) * RT; const l2 = ex * ex + ey * ey + ez * ez; if (l2 < 2e6) T.cid *= sst(450, 1350, Math.sqrt(l2)); /* em volta do aeroporto não há prédios */ if (l2 > 3e5) continue;
+    terraNat(x, y, z); const longe = LX * RT > 150; if (LX * RT > 700) return T;
+    for (const p of portosDe(x, y, z)) { const ex = (x - p.d[0]) * RT, ey = (y - p.d[1]) * RT, ez = (z - p.d[2]) * RT; const l2 = ex * ex + ey * ey + ez * ez; if (l2 < 2e6) T.cid *= sst(450, 1350, Math.sqrt(l2)); /* em volta do aeroporto não há prédios */ if (longe || l2 > 3e5) continue;
       const a = ex * p.h[0] + ey * p.h[1] + ez * p.h[2], b = ex * p.s[0] + ey * p.s[1] + ez * p.s[2], k = 1 - sst(0, P_B, Math.hypot(Math.max(0, Math.abs(a) - P_L), Math.max(0, Math.abs(b) - P_W))); if (k <= 0) continue;
-      T.h += (p.alt - T.h) * k; T.v += (p.v - T.v) * k; T.s += (p.v - T.s) * k; T.u += (p.u - T.u) * k; T.rio += .2 * k; T.lago += (Math.min(T.lago, -.2) - T.lago) * k; T.cid *= 1 - k; T.pista = k; }
+      T.h += (p.alt - T.h) * k; T.v += (p.v - T.v) * k; T.s += (p.v - T.s) * k; T.u += (p.u - T.u) * k; T.rio += .2 * k; T.rs += (T.rs < 0 ? -.2 : .2) * k; T.lago += (Math.min(T.lago, -.2) - T.lago) * k; T.cid *= 1 - k; T.pista = k; }
     return T;
   }
   // chão pavimentado (pista, táxi e pátio): sem grama
@@ -229,15 +230,25 @@ const Mundos = (() => {
     const { S, R, f, l, x, y, N } = o, n1 = N + 1, g = N + 3, tam = 2 / (1 << l), e = R * tam * QP / N, nv = n1 * n1, ns = 4 * N, n = nv + ns, H = new Float64Array(g * g), D = new Float64Array(g * g * 3), P = new Float32Array(n * 3), No = new Float32Array(n * 3), aH = new Float32Array(n), aQ = new Float32Array(n * 3), aC = new Float32Array(n * 2), aA = new Float32Array(n);
     const c = dirFace(f, -1 + (x + .5) * tam, -1 + (y + .5) * tam, []), O = c.map(v => v * R), d = []; LX = l >= o.L ? 0 : e / R; let hx = 0;
     for (let j = -1, k = 0; j <= N + 1; j++) for (let i = -1; i <= N + 1; i++, k++) { dirFace(f, -1 + (x + i / N) * tam, -1 + (y + j / N) * tam, d); D[k * 3] = d[0]; D[k * 3 + 1] = d[1]; D[k * 3 + 2] = d[2]; if (!S) continue;
-      const q = S === 't' ? terra(d[0], d[1], d[2]) : campo(S, d[0], d[1], d[2]); H[k] = q.h; if (i < 0 || j < 0 || i > N || j > N) continue; const m = j * n1 + i; aH[m] = q.v; aQ[m * 3] = q.u; aQ[m * 3 + 1] = q.rio; aQ[m * 3 + 2] = q.lago; aC[m * 2] = q.vila ? -q.cid : q.cid; /* negativo: vilarejo (chão de terra, sem ruas) */ aC[m * 2 + 1] = S === 't' ? q.s : q.v; if (q.h > hx) hx = q.h; }
+      const q = S === 't' ? terra(d[0], d[1], d[2]) : campo(S, d[0], d[1], d[2]); H[k] = q.h; if (i < 0 || j < 0 || i > N || j > N) continue; const m = j * n1 + i; aH[m] = q.v; aQ[m * 3] = q.u; aQ[m * 3 + 1] = S === 't' ? q.rs : q.rio; aQ[m * 3 + 2] = q.lago; aC[m * 2] = q.vila ? -q.cid : q.cid; /* negativo: vilarejo (chão de terra, sem ruas) */ aC[m * 2 + 1] = S === 't' ? q.s : q.v; if (q.h > hx) hx = q.h; }
     LX = 0; let raio = 0; const xg = Math.pow(Math.max(1, e / 40), .8), G = new Float32Array(nv); // de longe o relevo sombreado é exagerado: na escala real, montanha vista do espaço é lisa
     for (let j = 0, m = 0; j <= N; j++) for (let i = 0; i <= N; i++, m++) { const k = (j + 1) * g + i + 1, h = H[k], px = D[k * 3], py = D[k * 3 + 1], pz = D[k * 3 + 2]; G[m] = h; aA[m] = h;
       const X = px * R - O[0] + px * h, Y = py * R - O[1] + py * h, Z = pz * R - O[2] + pz * h; P[m * 3] = X; P[m * 3 + 1] = Y; P[m * 3 + 2] = Z; raio = Math.max(raio, X * X + Y * Y + Z * Z);
       const E = k + 1, W = k - 1, A = k + g, B = k - g, w = (q, r) => { const hq = H[q] * xg, hr = H[r] * xg; return [(D[q * 3] - D[r * 3]) * R + D[q * 3] * hq - D[r * 3] * hr, (D[q * 3 + 1] - D[r * 3 + 1]) * R + D[q * 3 + 1] * hq - D[r * 3 + 1] * hr, (D[q * 3 + 2] - D[r * 3 + 2]) * R + D[q * 3 + 2] * hq - D[r * 3 + 2] * hr]; }, u = w(E, W), v = w(A, B);
       let a = u[1] * v[2] - u[2] * v[1], b = u[2] * v[0] - u[0] * v[2], z = u[0] * v[1] - u[1] * v[0]; const s = (a * px + b * py + z * pz < 0 ? -1 : 1) / (Math.hypot(a, b, z) || 1); No[m * 3] = a * s; No[m * 3 + 1] = b * s; No[m * 3 + 2] = z * s; }
-    const cai = Math.min(e * .6, 320) + e * e / R; let m = nv; const saia = (i, j) => { const q = j * n1 + i, k = ((j + 1) * g + i + 1) * 3; for (let t = 0; t < 3; t++) { P[m * 3 + t] = P[q * 3 + t] - D[k + t] * cai; No[m * 3 + t] = No[q * 3 + t]; aQ[m * 3 + t] = aQ[q * 3 + t]; } aH[m] = aH[q]; aC[m * 2] = aC[q * 2]; aC[m * 2 + 1] = aC[q * 2 + 1]; aA[m] = aA[q]; m++; };
+    // PAI: os mesmos números como o bloco de um nível acima os mostra. A placa passa de um para o outro aos poucos (uMo em planetas.js) e a troca de bloco não se vê
+    const B = l > 0 && S ? new Float32Array(n * 4) : null, Bq = B && new Float32Array(n * 3), Bn = B && new Int16Array(n * 4);
+    if (B) {
+      const M = N / 2, w = M + 3, Q = new Float32Array(w * w * 7), Dp = new Float64Array(w * w * 3), Np = new Float32Array(w * w * 3), xp = Math.pow(Math.max(1, e / 20), .8); LX = 2 * e / R;
+      for (let j = -1, k = 0; j <= M + 1; j++) for (let i = -1; i <= M + 1; i++, k++) { dirFace(f, -1 + (x + i / M) * tam, -1 + (y + j / M) * tam, d); Dp.set(d, k * 3); const q = S === 't' ? terra(d[0], d[1], d[2]) : campo(S, d[0], d[1], d[2]); Q.set([q.h, q.v, S === 't' ? q.s : q.v, q.vila ? -q.cid : q.cid, q.u, S === 't' ? q.rs : q.rio, q.lago], k * 7); }
+      LX = 0; const df = (q, r, c) => { const a = R + Q[q * 7] * xp, b = R + Q[r * 7] * xp; return Dp[q * 3 + c] * a - Dp[r * 3 + c] * b; };
+      for (let j = 0; j <= M; j++) for (let i = 0; i <= M; i++) { const k = (j + 1) * w + i + 1, u = [0, 1, 2].map(c => df(k + 1, k - 1, c)), v = [0, 1, 2].map(c => df(k + w, k - w, c)), a = u[1] * v[2] - u[2] * v[1], b = u[2] * v[0] - u[0] * v[2], z = u[0] * v[1] - u[1] * v[0], s = (a * Dp[k * 3] + b * Dp[k * 3 + 1] + z * Dp[k * 3 + 2] < 0 ? -1 : 1) / (Math.hypot(a, b, z) || 1); Np[k * 3] = a * s; Np[k * 3 + 1] = b * s; Np[k * 3 + 2] = z * s; }
+      for (let j = 0, m = 0; j <= N; j++) for (let i = 0; i <= N; i++, m++) { const p = ((j >> 1) + 1) * w + (i >> 1) + 1, q = p + (j & 1) * w + (i & 1), g = c => (Q[p * 7 + c] + Q[q * 7 + c]) / 2; // o meio de cada aresta (e da diagonal) da malha do pai
+        B[m * 4] = g(0); B[m * 4 + 1] = g(1); B[m * 4 + 2] = g(2); B[m * 4 + 3] = g(3); Bq[m * 3] = g(4); Bq[m * 3 + 1] = g(5); Bq[m * 3 + 2] = g(6); for (let c = 0; c < 3; c++) Bn[m * 4 + c] = Math.round((Np[p * 3 + c] + Np[q * 3 + c]) * 16383); }
+    }
+    const cai = Math.min(e * .6, 320) + e * e / R; let m = nv; const saia = (i, j) => { const q = j * n1 + i, k = ((j + 1) * g + i + 1) * 3; for (let t = 0; t < 3; t++) { P[m * 3 + t] = P[q * 3 + t] - D[k + t] * cai; No[m * 3 + t] = No[q * 3 + t]; aQ[m * 3 + t] = aQ[q * 3 + t]; } aH[m] = aH[q]; aC[m * 2] = aC[q * 2]; aC[m * 2 + 1] = aC[q * 2 + 1]; aA[m] = aA[q]; if (B) { B.copyWithin(m * 4, q * 4, q * 4 + 4); Bq.copyWithin(m * 3, q * 3, q * 3 + 3); Bn.copyWithin(m * 4, q * 4, q * 4 + 4); } m++; };
     for (let i = 0; i < N; i++) saia(i, 0); for (let j = 0; j < N; j++) saia(N, j); for (let i = N; i > 0; i--) saia(i, N); for (let j = N; j > 0; j--) saia(0, j);
-    return { P, N: No, aH, aQ, aC, aA, G, O, raio: Math.sqrt(raio) + cai, hx };
+    return { P, N: No, aH, aQ, aC, aA, B, Bq, Bn, G, O, raio: Math.sqrt(raio) + cai, hx };
   }
   // superfície inteira: posição, normal suave, altura/forma e os campos que o shader pinta. W×H quadrados em volta do globo
   function malha(S, W, H) {
@@ -253,4 +264,4 @@ const Mundos = (() => {
   }
   return { sortear, campo, malha, FIXOS, KR, AMP, terra, pavimento, portosPerto, bloco, dirFace, faceDe, h3, vn3 };
 })();
-if (typeof document === 'undefined') { const mundos = new Map(); self.onmessage = ({ data: d }) => { if (d.S) mundos.set(d.w, d.S); const t = Date.now(), S = mundos.get(d.w), m = Mundos.bloco({ ...d, S: S === 'liso' ? null : S }); m.id = d.id; m.ms = Date.now() - t; self.postMessage(m, [m.P.buffer, m.N.buffer, m.aH.buffer, m.aQ.buffer, m.aC.buffer, m.aA.buffer, m.G.buffer]); }; }
+if (typeof document === 'undefined') { const mundos = new Map(); self.onmessage = ({ data: d }) => { if (d.S) mundos.set(d.w, d.S); const t = Date.now(), S = mundos.get(d.w), m = Mundos.bloco({ ...d, S: S === 'liso' ? null : S }); m.id = d.id; m.ms = Date.now() - t; self.postMessage(m, [m.P.buffer, m.N.buffer, m.aH.buffer, m.aQ.buffer, m.aC.buffer, m.aA.buffer, m.G.buffer, ...(m.B ? [m.B.buffer, m.Bq.buffer, m.Bn.buffer] : [])]); }; }
