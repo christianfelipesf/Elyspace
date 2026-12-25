@@ -33,12 +33,13 @@ const Telas = (() => {
   const focaveis = r => [...r.querySelectorAll('button,input,a')].filter(b => !b.disabled && b.getClientRects().length);
   const focar = r => { if (Cena.coarse && !Controle.ativo) return; const f = focaveis(r)[0]; if (f) f.focus({ preventScroll: true }); };
   function mostrar(n) {
+    Som.toca(tela && n === raiz ? 'volta' : 'abre');
     tela = n; el.style.display = 'flex'; el.className = 't-' + n; document.body.classList.add('pausado'); $('tTit').textContent = TIT[n]; $('tVolta').style.display = n === 'pausa' || n === 'guia' ? 'none' : '';
     for (const s of el.querySelectorAll('[data-tela]')) s.hidden = s.dataset.tela !== n;
     if (n === 'pausa') { $('pObj').textContent = ac.objetivo(); const m = ac.temMissao(); $('pMapa').hidden = !m; if (m) Missoes.mapa($('pMapa')); } else if (n === 'guia') { const L = Missoes.guiaLua, c = L ? ['Os anéis sobem até o espaço e seguem até ela.', Missoes.comandos()[1]] : Missoes.comandos(); if (L) $('tTit').textContent = 'Próximo destino: a Lua'; $('tGuiaT').textContent = L === 2 ? 'A Lua está atrás do horizonte, nesta direção.' : L ? 'É para lá que você vai agora.' : 'O anel amarelo é o próximo. Passe por dentro dele e siga até a base.'; $('tGuiaA').textContent = c[0]; $('tGuiaB').textContent = c[1]; } else if (n === 'config') { aba('video'); ac.config(); } else if (n === 'salvos') { $('tSalvosInfo').textContent = ''; salvos(); } else if (n === 'conquistas') conquistas(); $('tCorpo').scrollTop = 0;
     focar(el.querySelector('[data-tela="' + n + '"]'));
   }
-  function fechar() { if (!tela) return; tela = raiz = ''; el.style.display = 'none'; document.body.classList.remove('pausado'); if (foco && foco.isConnected && !Cena.coarse) foco.focus({ preventScroll: true }); foco = null; }
+  function fechar() { if (!tela) return; Som.toca('volta'); tela = raiz = ''; el.style.display = 'none'; document.body.classList.remove('pausado'); if (foco && foco.isConnected && !Cena.coarse) foco.focus({ preventScroll: true }); foco = null; }
   // devolve true se só voltou um nível (a pausa continua aberta)
   const voltar = () => { if (tela && tela !== raiz) { mostrar(raiz); return true; } return false; };
   $('tGuiaVai').onclick = () => ac.fechar();

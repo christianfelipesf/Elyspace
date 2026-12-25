@@ -12,7 +12,7 @@ const Missoes = (() => {
   // m: mundo · n: anéis · tipo: o que muda · ordem / nota: o que a sede diz antes da partida
   const LISTA = [
     { m: 'Terra', n: 20, tipo: 'rota', cena: ['esquadrilha', .5], ordem: 'Siga os anéis e pouse na base.', nota: 'Os anéis fazem o caminho. Uma coluna de luz marca a base.' },
-    { m: 'Lua', n: 14, tipo: 'rota', ordem: 'Primeira viagem: chegue à Lua, siga os anéis e pouse na base.', nota: 'Os anéis sobem até o espaço e seguem até a Lua. Segure o foguete.' },
+    { m: 'Lua', n: 14, tipo: 'rota', ordem: 'Primeira viagem: chegue à Lua, siga os anéis e pouse na base.', nota: Cena.cmd('Os anéis sobem até o espaço e seguem até a Lua. Segure o foguete.') },
     { m: 'Vênus', n: 18, tipo: 'pane', ordem: 'Colete os anéis nas nuvens de ácido e leve a nave até a base.', nota: 'O ácido ataca o motor. Se ele falhar, siga assim mesmo: a base conserta.' },
     { m: 'Mercúrio', n: 18, tipo: 'corrida', t: 120, cena: ['meteoros', 0], ordem: 'Corrida: complete os anéis antes que o tempo da missão acabe.', nota: 'Na base, a nave recebe a blindagem para o Sol.' },
     { m: 'Sol', n: 14, tipo: 'sol', ordem: 'Colete os anéis rente ao Sol e saia de lá.', nota: 'Não há base. Quando os anéis acabarem, suba sem olhar para trás.' },
@@ -129,7 +129,7 @@ const Missoes = (() => {
   const trilho = (() => {
     const K = Cena.coarse ? 6 : 8, geo = new THREE.TorusGeometry(1, .05, 8, 44), mt = [[.95, 0xffd740], [.5, 0x44ddff]].map(([o, c]) => new THREE.MeshBasicMaterial({ color: Cena.ultra ? new THREE.Color(c).multiplyScalar(1.3) : c, transparent: true, opacity: o, fog: false, depthWrite: false }));
     const ms = Array.from({ length: K }, () => { const m = new THREE.Mesh(geo, mt[1]); m.visible = false; m.frustumCulled = false; if (Cena.ultra) m.layers.set(1); scene.add(m); return m; });
-    const A = V(), D = V(), T = V(), c = V(), z = new THREE.Vector3(0, 0, 1), Q = new THREE.Quaternion(), api = { quadro, sumir, ponto: null, get faltam() { return ds.length - i; } }, pt = V(); let ds = [], i = 0, tras = 0, alvo = null, fim = 0, espera = 0, somT = 0, curva = false, on = false;
+    const A = V(), D = V(), T = V(), c = V(), z = new THREE.Vector3(0, 0, 1), Q = new THREE.Quaternion(), api = { quadro, sumir, ponto: null, get faltam() { return ds.length - i; } }, pt = V(), pAnt = V(); let ds = [], vAnt = 0, i = 0, tras = 0, alvo = null, fim = 0, espera = 0, somT = 0, curva = false, on = false;
     const parada = d => d.nome === 'Abismo' ? abismo().Rh * 2 : d.pl ? d.pl.R + zonaDe(d.pl) * 1.08 : /* antes da zona: dentro dela estes anéis somem, e o último sumia na cara */ d.chegada;
     const s0h = u => { T.copy(S.nose).addScaledVector(u, -S.nose.dot(u)); if (T.lengthSq() < 1e-4) T.set(u.y, -u.x, .1); return T; };
     const raioDe = a => Math.max(46, .075 * Math.min(a, curva ? a : L - a + 900)); let L = 0;
@@ -148,6 +148,7 @@ const Missoes = (() => {
     }
     function quadro(s, d) {
       if (!d) { sumir(); return; } const dt = s.dt; espera -= dt; somT -= dt; on = true;
+      if (alvo === d && dt > 0 && pAnt.distanceTo(s.pos) > 5000 + (vAnt + s.speed) * dt * 4) alvo = null; pAnt.copy(s.pos); vAnt = s.speed; // saltou de lugar (portal, recomeço): o caminho antigo não vale mais
       if (alvo !== d) { montar(s, d); espera = .6; }
       c.copy(s.pos).sub(A); const h = c.dot(D), lat = Math.sqrt(Math.max(0, c.lengthSq() - h * h));
       // um anel à frente nunca é remarcado: só sai quando a nave passa por ele ou o deixa para trás. O caminho é refeito se ela der as costas por 2 s
@@ -236,7 +237,7 @@ const Missoes = (() => {
     fx.auto = pediu; if (pediu || st.f === 'pousar' && dBase < 700 && Aneis.lista.length < 2) fx.semTurbo = true; // no último anel o foguete já solta: ela não passa da base
     if (dt > 0) { if (vl.abriu) { vl.on = vl.abriu = false; st.guiaL = true; ac.guardar(); } guiaOn = false; }
     // ---- segunda missão, da Terra para a Lua: antes de sair, a câmera mostra o destino
-    if (st.i === 1 && !st.zerou && !st.guiaL && !vl.on && dt > 0 && st.lida === 1 && !Conversa.fase && st.f === 'viajar' && corpo && s.P === ac.terra && !s.cena && !s.hiper && (s.noChao ? s.parada : Pouso.e.modo === 'voo')) { vl.on = true; vl.t = 0; vl.k = 0; vl.abriu = false; ac.soltar(); }
+    if (st.i === 1 && !st.zerou && !st.guiaL && !vl.on && dt > 0 && st.lida === 1 && !Conversa.fase && st.f === 'viajar' && corpo && s.P === ac.terra && !s.cena && !s.hiper && s.alt < 3000 && (s.noChao ? s.parada : Pouso.e.modo === 'voo')) { vl.on = true; vl.t = 0; vl.k = 0; vl.abriu = false; ac.soltar(); }
     // ---- primeira decolagem: assim que o primeiro anel está à vista, o jogo para e mostra o que seguir
     if (st.i === 0 && !st.zerou && !st.guia && st.n < 3 && st.lida === 0 && !Conversa.fase && st.f === 'aneis' && voando && !s.cena && !s.hiper && Pouso.e.modo === 'voo' && dt > 0 && s.alt > 30) { const n = ac.anel(); if (n) { guiaT += dt; if (guiaT > .8 && !Aneis.apagando() && Aneis.lista[0].escAtual > Aneis.lista[0].esc * .75 && (t => t && t.d > 90 && Math.abs(t.x) < t.tx * .7 && Math.abs(t.y) < t.ty * .6)(naTela(s.cam, n))) { st.guia = guiaOn = true; ac.abrir('guia'); return; } } } else guiaT = 0;
     // ---- pouso
@@ -286,16 +287,16 @@ const Missoes = (() => {
   function licao() { if (aula.ok || st.i || S.noChao) return null;
     if (st.f === 'aneis') { if (aula.virou < .5) return comandos()[0]; if (aula.foguete < 1.2) return comandos()[1]; if (st.n < 2) return 'Passe por dentro dos anéis'; if (aula.t < 8) return 'Siga a seta: ela aponta o próximo anel'; }
     else if (st.f === 'pousar' && dBase < 2400) return 'Continue até a base'; return null; }
-  const comandos = () => { const T = Cena.coarse, G = typeof Controle !== 'undefined' && Controle.ativo; return G ? ['Use o analógico esquerdo para virar', 'Segure A para acelerar'] : T ? ['Arraste o dedo na tela para virar', 'Segure ▲ para acelerar'] : ['Mova o mouse ou use WASD para virar', 'Segure ESPAÇO para acelerar']; };
+  const comandos = () => { const T = Cena.coarse, G = typeof Controle !== 'undefined' && Controle.ativo; return G ? ['Use o analógico esquerdo para virar', 'Segure A para acelerar'] : T ? ['Arraste o dedo na tela para virar', 'Suba o manche para acelerar'] : ['Mova o mouse ou use WASD para virar', 'Segure ESPAÇO para acelerar']; };
   function texto() {
     const li = licao(); if (li) return [li, st.f === 'aneis' ? 'anéis ' + st.n + '/' + M().n : 'a nave pousa sozinha', 1];
     const m = M(), nm = nomeDe(m.m), T = Cena.coarse, G = typeof Controle !== 'undefined' && Controle.ativo, guiar = st.i < 3; let q = '', d = '';
     if (st.f === 'aneis') { q = nm + ' · ' + st.n + '/' + m.n + (m.t ? ' · ' + Math.max(0, Math.ceil((m.t - st.t) / 5) * 5) + ' s' : m.tipo === 'carga' ? ' · ' + '◆'.repeat(st.vida) : '');
-      d = S.solo && !S.parada ? 'segure firme: a nave decola sozinha' : S.solo ? 'segure o foguete para decolar' : st.pane ? REGRA.pane : guiar ? st.n < 2 ? 'passe por dentro dos anéis' : st.n < 6 ? 'a seta mostra o próximo anel' : 'os anéis levam até a base' : m.tipo === 'corrida' || m.tipo === 'carga' || m.tipo === 'sol' ? '' : REGRA[m.tipo] || ''; }
+      d = S.solo && !S.parada && S.boost ? (T && !G ? 'a nave decola sozinha' : 'segure firme: a nave decola sozinha') : S.solo ? Cena.cmd('segure o foguete para decolar') : st.pane ? REGRA.pane : guiar ? st.n < 2 ? 'passe por dentro dos anéis' : st.n < 6 ? 'a seta mostra o próximo anel' : 'os anéis levam até a base' : m.tipo === 'corrida' || m.tipo === 'carga' || m.tipo === 'sol' ? '' : REGRA[m.tipo] || ''; }
     else if (st.f === 'pousar') { q = 'Pouse na base' + (m.volta ? ' · ' + Math.max(0, Math.ceil((m.volta - st.t) / 5) * 5) + ' s' : ''); d = S.noChao && !S.solo ? 'pousando' : dBase < 2400 ? S.solo ? S.parada ? 'a base fica a ' + km(dBase) : 'freando' : 'a nave pousa sozinha' : 'siga a coluna de luz · ' + km(dBase); }
     else if (st.f === 'fuga') { q = 'Suba!'; d = 'fuja da erupção'; }
     else if (st.f === 'mergulho') { q = 'Abismo'; d = 'só falta entrar'; }
-    else { q = 'Rumo a ' + nm; const perto = corpo && S.P === corpo; d = S.solo ? 'segure o foguete para decolar' : S.hiper ? 'segure o foguete até chegar' : perto ? 'desça até a zona dos anéis' : !S.livre ? 'siga os anéis até o espaço' : 'siga os anéis e segure o foguete'; }
+    else { q = 'Rumo a ' + nm; const perto = corpo && S.P === corpo; d = S.solo ? Cena.cmd('segure o foguete para decolar') : S.hiper ? Cena.cmd('segure o foguete até chegar') : perto ? 'desça até a zona dos anéis' : !S.livre ? 'siga os anéis até o espaço' : Cena.cmd('siga os anéis e segure o foguete'); }
     return [q, d];
   }
 

@@ -882,6 +882,23 @@ Próximo destino: a Lua|Next destination: the Moon|Próximo destino: la Luna
 É para lá que você vai agora.|That is where you are going now.|Hacia allá vas ahora.
 A Lua está atrás do horizonte, nesta direção.|The Moon is beyond the horizon, in this direction.|La Luna está tras el horizonte, en esta dirección.
 Os anéis sobem até o espaço e seguem até ela.|The rings climb to space and lead to it.|Los anillos suben al espacio y siguen hasta ella.
+Manche|Lever|Palanca
+para cima: foguete, decolar e dobra; para baixo: voo normal|up: rocket, take off and warp; down: normal flight|arriba: cohete, despegar y warp; abajo: vuelo normal
+Suba o manche para acelerar|Push the lever up to speed up|Sube la palanca para acelerar
+a nave decola sozinha|the ship takes off by itself|la nave despega sola
+suba o manche para decolar|push the lever up to take off|sube la palanca para despegar
+deixe o manche em cima até chegar|keep the lever up until you arrive|deja la palanca arriba hasta llegar
+siga os anéis e suba o manche|follow the rings and push the lever up|sigue los anillos y sube la palanca
+suba o manche para sair|push the lever up to leave|sube la palanca para salir
+suba o manche para ir|push the lever up to go|sube la palanca para ir
+suba o manche para a dobra|push the lever up to warp|sube la palanca para el warp
+suba o manche 1 s: hipervelocidade · T trava um alvo|push the lever up for 1 s: hyperspeed · T locks a target|sube la palanca 1 s: hipervelocidad · T fija un objetivo
+dobra · baixe o manche para frear|warp · pull the lever down to brake|warp · baja la palanca para frenar
+olhar livre · relógio parado · suba o manche para ir aonde olha|free look · clock stopped · push the lever up to go where you look|vista libre · reloj detenido · sube la palanca para ir adonde miras
+Os anéis sobem até o espaço e seguem até a Lua. Suba o manche.|The rings climb to space and lead to the Moon. Push the lever up.|Los anillos suben al espacio y siguen hasta la Luna. Sube la palanca.
+arraste para guiar · manche para cima: foguete · ⤓ pousa|drag to steer · lever up: rocket · ⤓ land|arrastra para guiar · palanca arriba: cohete · ⤓ aterriza
+parada · arraste para ver em volta · manche para cima decola|stopped · drag to look around · lever up takes off|parada · arrastra para mirar alrededor · palanca arriba despega
+manche para cima cancela|lever up cancels|palanca arriba cancela
 ▲ ATENÇÃO|▲ WARNING|▲ ATENCIÓN
 ● SISTEMAS NORMAIS|● SYSTEMS NORMAL|● SISTEMAS NORMALES
 × luz|× light|× luz

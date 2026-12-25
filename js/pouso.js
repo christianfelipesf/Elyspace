@@ -57,7 +57,7 @@ const Pouso = (() => {
     nivela(S, n, fl, Math.min(1, 14 * dt));
     if (S.speed > 9 && Math.random() < dt * 60) { const pv = P.nome === 'Terra' && Planetas.pavimento(d.x, d.y, d.z); if (e.agua) rastro(S, 2, AGUA, 2 + S.speed * .07); else if (!pv && S.speed > 14) rastro(S, 1, POEIRA, 2 + S.speed * .03); }
     if (gas && S.speed >= VDEC) { mudar('subindo'); e.vs = 0; AudioFX.sobePouso && AudioFX.sobePouso(); if (e.agua) rastro(S, 16, AGUA, 6); mostrar('decolou'); return; }
-    const pa = S.speed === 0 && !gas; if (pa && !e.parada) { mostrar(S.fp ? 'parada · foguete decola' : Cena.coarse ? 'parada · arraste para ver em volta · ▲ decola' : 'parada · mouse gira a câmera · ESPAÇO decola'); } e.parada = pa;
+    const pa = S.speed === 0 && !gas; if (pa && !e.parada) { mostrar(S.fp ? 'parada · foguete decola' : Cena.coarse ? 'parada · arraste para ver em volta · manche para cima decola' : 'parada · mouse gira a câmera · ESPAÇO decola'); } e.parada = pa;
   }
   function descer(S) {
     const { dt, P } = S, cen = centro(S); f.copy(S.nose).addScaledVector(u, -S.nose.dot(u)); if (f.lengthSq() < 1e-4) f.set(0, 1, 0).applyQuaternion(S.q).addScaledVector(u, -a.set(0, 1, 0).applyQuaternion(S.q).dot(u)); f.normalize(); lado.crossVectors(f, u);
@@ -106,7 +106,7 @@ const Pouso = (() => {
       if (e.modo === 'subindo' && S.altS < 8) return;
       if (S.P.sol) { mostrar('não dá para pousar no Sol'); return; } if (S.hiper) { mostrar('saia da dobra para pousar'); return; }
       if (S.alt > Math.max(1500, RJ(S.P.R) * .4)) { mostrar('chegue mais perto de um mundo para pousar'); return; }
-      mudar('descendo'); e.auto = false; e.procura = 0; e.vs = Utils.clamp(-S.speed * S.nose.dot(S.radial), -40, 130); mostrar('pousando · ' + (Cena.coarse ? '▲ cancela' : 'ESPAÇO cancela'));
+      mudar('descendo'); e.auto = false; e.procura = 0; e.vs = Utils.clamp(-S.speed * S.nose.dot(S.radial), -40, 130); mostrar('pousando · ' + (Cena.coarse ? 'manche para cima cancela' : 'ESPAÇO cancela'));
     },
     passo(S) { // S: pos, q, nose, speed, P, superf, boost, freio, dt... devolve a nova velocidade
       tempo += S.dt; e.tM += S.dt; u.copy(S.pos).sub(centro(S)); const r = u.length(); u.multiplyScalar(1 / r); d.copy(u); dia = Utils.clamp(u.dot(S.sol) * 3 + .4, 0, 1); S.altS = r - S.superf(S.P, u) - H_RODA;
