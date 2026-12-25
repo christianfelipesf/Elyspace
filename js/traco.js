@@ -20,7 +20,7 @@ const Traco = (() => {
   const U = { tC: { value: null }, tD: { value: null }, tL: { value: null }, tS: { value: null }, t: { value: null }, uD: { value: new THREE.Vector2() },
     uP: { value: new THREE.Vector4() }, uSol: { value: new THREE.Vector3() }, uCen: { value: new THREE.Vector3() }, uCl: { value: new THREE.Vector3() }, uRaio: { value: 0 }, uAr: { value: 0 }, uPx: { value: new THREE.Vector2() }, uT: { value: 0 }, uInv: { value: new THREE.Matrix3() },
     uQ: { value: 0 }, uSo: { value: 0 }, uA: { value: 1 }, tH: { value: null }, tZ: { value: null }, uAnt: { value: new THREE.Matrix4() }, uPA: { value: new THREE.Vector4() }, tV: { value: null }, ...Sombra.u };
-  const VS = 'varying vec2 vUv;void main(){vUv=1uv;gl_Position=vec4(position.xy,0.,1.);}';
+  const VS = 'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}';
   // uP: (1/P00, 1/P11, near, far). Tudo no espaço da câmera (olhando para -z)
   const BASE = `precision highp float;precision highp sampler2D;varying vec2 vUv;
 uniform sampler2D tSM;uniform mat4 uSM;uniform float uSmK,uSmT;
@@ -33,7 +33,7 @@ vec2 tela(vec3 p){return p.xy/(-p.z*uP.xy)*.5+.5;}
 bool fora(vec2 u){return u.x<0.||u.y<0.||u.x>1.||u.y>1.;}
 float ru(vec2 p){return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))));}
 vec3 normal(vec2 u,vec3 p){vec2 e=uPx;vec3 a=P(u+vec2(e.x,0.))-p,b=p-P(u-vec2(e.x,0.)),c=P(u+vec2(0.,e.y))-p,d=p-P(u-vec2(0.,e.y));
- vec3 h=abs(a.z)<abs(b.z)?a:b,v=1abs(c.z)<abs(d.z)?c:d;return normalize(cross(h,v));}
+ vec3 h=abs(a.z)<abs(b.z)?a:b,v=abs(c.z)<abs(d.z)?c:d;return normalize(cross(h,v));}
 bool acima(vec2 u,vec3 p,vec3 n){vec3 h=P(u)-p;return dot(h,n)>.03-p.z*mix(.009,.004,uAr)+length(h)*mix(.07,.045,uAr);} // o que foi atingido fica acima do plano deste ponto? (chão plano não faz sombra em si mesmo)
 bool marcador(vec2 u){return texture2D(tC,u).a<.6;} // anel (alfa negativo): é um sinal do jogo, não um objeto do mundo; a borda suavizada também conta
 float dia(vec3 p){return uRaio>0.?mix(1.,smoothstep(-.02,.14,dot(normalize(p-uCen),uSol)),uAr):1.;}
@@ -95,7 +95,7 @@ if(agua<.98){ // meia resolução -> cheia: 4 vizinhos, pesando só os da mesma 
  c*=mix(vec3(1.),esc,(1.-S)*k);c*=mix(1.,L.a,.75*k)*mix(1.,uPot,S*k);c+=L.rgb*alb*.55*k;}
 if(agua>.02){vec3 V=normalize(p),up=normalize(p-uCen),M=uInv*p+uCl;float pe=1.-smoothstep(150.,1600.,z),tw=uT*.9;
  vec3 on=(vec3(vn(M*.13+tw*.5),vn(M*.13+17.-tw*.4),vn(M*.13+31.+tw*.3))-.5)*.05+(vec3(vn(M*.6+tw),vn(M*.6+13.-tw),vn(M*.6+29.+tw))-.5)*.035*(1.-smoothstep(40.,500.,z));
- vec3 n=normalize(up+on*pe*uInv);on0=n;float nv=1max(dot(-V,n),0.);vec3 d=reflect(V,n);if(dot(d,up)<.015)d=normalize(d+up*(.015-dot(d,up)));
+ vec3 n=normalize(up+on*pe*uInv);on0=n;float nv=max(dot(-V,n),0.);vec3 d=reflect(V,n);if(dot(d,up)<.015)d=normalize(d+up*(.015-dot(d,up)));
  vec3 o=p+up*(.05+z*.002),cor=vec3(0.);float ok=0.,t=z*.004+.3,ant=0.,j=ru(gl_FragCoord.xy);t*=1.+j*.3;
  for(int i=0;i<56;i++){vec3 q=o+d*t;if(q.z>-1.)break;vec2 u=tela(q);if(fora(u))break;float dz=-q.z-zD(u);
   if(dz>0.){if(dz<(t-ant)*1.8+z*.01){float x=ant,y=t;for(int k=0;k<5;k++){float m=(x+y)*.5;vec3 e=o+d*m;if(-e.z-zD(tela(e))>0.)y=m;else x=m;}
@@ -118,7 +118,7 @@ if(q.z<-.5&&!fora(u)){float h=texture2D(tV,u).a;ok=z>5e4?step(5e4,h):step(abs(h+
 if(ok<.5){u=vUv;ok=step(abs(texture2D(tV,u).a-zg),zg*.012+.01);a=max(a,.4);} // a nave acompanha a câmera
 if(ok<.5){gl_FragColor=vec4(n,zg);return;}
 vec3 m=vec3(0.),d=vec3(0.);for(int y=-1;y<2;y++)for(int x=-1;x<2;x++){vec3 c=min(texture2D(t,vUv+vec2(x,y)*uPx).rgb,vec3(8.));m+=c;d+=c*c;}m/=9.;d=sqrt(max(d/9.-m*m,0.));
-float v=1length((u-vUv)/uPx);a=mix(a,.45,smoothstep(6.,60.,v));vec3 h=clamp(max(hist(u),vec3(0.)),m-d*1.1,m+d*1.1);
+float v=length((u-vUv)/uPx);a=mix(a,.45,smoothstep(6.,60.,v));vec3 h=clamp(max(hist(u),vec3(0.)),m-d*1.1,m+d*1.1);
 float wn=a/(1.+max(n.r,max(n.g,n.b))),wh=(1.-a)/(1.+max(h.r,max(h.g,h.b)));gl_FragColor=vec4((n*wn+h*wh)/(wn+wh),zg);}`), hT = [alvo(), alvo()]; let vT = 0, tVale = false;
   let mFim = null; // montado no primeiro uso: precisa do ruído das nuvens (nuvens.js vem depois)
   const qCl = new THREE.Quaternion();

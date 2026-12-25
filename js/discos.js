@@ -54,7 +54,7 @@ float f=fract(uT*.05),m;${cru ? 'm=nuv(u,R,uT*1.2);' : 'm=mix(nuv(u,R,f*26.+3.),
 float fi=n1(R*7.)*.5+n1(R*19.)*.3+n1(R*47.)*.2,d=(.3+1.3*fi)*(.25+1.45*m)*smoothstep(0.,.05,k)*smoothstep(1.,.45,k)*smoothstep(uGW*.6,uGW*1.4,abs(R-uGR/uRh));
 float t=pow(1.-k,1.6);vec3 c=mix(vec3(.75,.12,.02),vec3(1.,.5,.14),smoothstep(0.,.45,t));c=mix(c,vec3(1.,.9,.72),smoothstep(.4,.95,t));
 float be=.6/sqrt(R),D=sqrt(1.-be*be)/(1.-be*dot(cross(uN,q)/R,-rd));c=mix(c,c*vec3(.75,.95,1.45),clamp((D-1.)*1.6,0.,1.));c*=pow(D,3.)*sqrt(1.-1./R)*(.4+1.05*t)*uB;return vec4(c,1.-exp(-d*2.1));}
-void main(){E1=vec3(1.,0.,0.);E2=cross(uN,E1);vec3 v=1normalize(vO-uCam),p=uCam;if(dot(uCam,uCam)>${(RM * RM * .96).toFixed(1)}){p=vO-v*2.*dot(vO,v);if(dot(vO,v)<0.)discard;}
+void main(){E1=vec3(1.,0.,0.);E2=cross(uN,E1);vec3 v=normalize(vO-uCam),p=uCam;if(dot(uCam,uCam)>${(RM * RM * .96).toFixed(1)}){p=vO-v*2.*dot(vO,v);if(dot(vO,v)<0.)discard;}
 vec3 h=cross(p,v);float H=dot(h,h),s0=dot(p,uN),tr=1.,cap=0.,mi=99.;vec3 col=vec3(0.);
 for(int i=0;i<${PAS};i++){float r=length(p);mi=min(mi,r);if(r<1.03){cap=1.;break;}if(r>${RM.toFixed(1)}*1.01&&dot(p,v)>0.)break;float dt=r*${cru || lite ? '.19' : ultra ? '.085' : '.125'};
  v-=1.5*H*p/(r*r*r*r*r)*dt;vec3 q=p+v*dt;float s1=dot(q,uN);if(s0*s1<0.){vec4 g=disco(mix(p,q,s0/(s0-s1)),normalize(v));col+=tr*g.rgb*g.a;tr*=1.-g.a*.9;}p=q;s0=s1;}

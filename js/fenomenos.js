@@ -281,7 +281,7 @@ const Fenomenos = (() => {
       const c = corpos.find(x => x.nome === d.nome); if (!c) continue;
       const mat = new THREE.ShaderMaterial({
         uniforms: { uC: { value: new THREE.Color(d.cor) }, uA: { value: .12 } }, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, fog: false,
-        vertexShader: 'varying vec3 vN,vV;void main(){vec4 mv=1modelViewMatrix*vec4(position,1.0);vN=normalize(normalMatrix*normal);vV=-mv.xyz;gl_Position=projectionMatrix*mv;}',
+        vertexShader: 'varying vec3 vN,vV;void main(){vec4 mv=modelViewMatrix*vec4(position,1.0);vN=normalize(normalMatrix*normal);vV=-mv.xyz;gl_Position=projectionMatrix*mv;}',
         fragmentShader: 'uniform vec3 uC;uniform float uA;varying vec3 vN,vV;void main(){float f=abs(dot(normalize(vN),normalize(vV)));gl_FragColor=vec4(uC,uA*(.22+.78*pow(1.0-f,1.5)));}',
       });
       const m = new THREE.Mesh(geo, mat); m.scale.setScalar(c.R * d.rout); m.visible = false; grupo.add(m);
