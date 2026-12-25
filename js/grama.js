@@ -46,7 +46,7 @@ float hz=clamp(1.-exp(-length(vW)*uHazeK),0.,1.);hz=max(hz,pow(1.-max(dot(up,V),
     const o = v * POR, KQ = Math.max(1, R / 14400); let k = 0; const G = [], P = aP.array, C = aC.array;
     for (let a = 0; a < 4; a++) for (let b = 0; b < 4; b++) { // solo em 16 pontos; dentro, interpola
       if (!ponto(f, (i + a / 3) * Q, (j + b / 3) * Q)) { G.push([0, 1, 1, 0, 0]); continue; } const x = p[0] / R, y = p[1] / R, z = p[2] / R, c = M.campo(x, y, z);
-      const ok = c.v <= .03 || c.lago > -.02 || c.rio < .065 || c.cid > .16 || c.v > .4 ? 0 : 1; G.push([ok * (1 - Paisagem.sst(.07, .15, Paisagem.inclinacao(x, y, z, M))) * (1 - Paisagem.sst(LC, LC + .08, Math.abs(y))), c.u, Math.abs(y), c.v, 0]); }
+      const ok = c.v <= .03 || c.lago > -.02 || c.rio < .065 || c.cid > (c.vila ? .27 : .16) || c.v > .4 ? 0 : 1; G.push([ok * (1 - Paisagem.sst(.07, .15, Paisagem.inclinacao(x, y, z, M))) * (1 - Paisagem.sst(LC, LC + .08, Math.abs(y))), c.u, Math.abs(y), c.v, 0]); }
     for (let a = 0; a < L; a++) for (let b = 0; b < L; b++) {
       const h1 = hsh(i * L + a, j * L + b, f, 1), h2 = hsh(i * L + a, j * L + b, f, 2), h3 = hsh(i * L + a, j * L + b, f, 3), n = (o + k) * 4; k++; P[n + 3] = 0;
       const fa = (a + h1) / L, fb = (b + h2) / L; if (!ponto(f, (i + fa) * Q, (j + fb) * Q)) continue;

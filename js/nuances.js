@@ -26,7 +26,7 @@ const Nuances = (() => {
     const e = s.radial.dot(sol); if (e < -.45 && !virou) { virou = true; poente = R() * DIAS.length | 0; } else if (e > .3) virou = false; // o próximo poente já está escolhido
     chovido = s.terra && s.chuva > .25 ? 1 : Math.max(0, chovido - dt / 240); o.verde = Math.max(0, o.verde - dt / 1.6);
     lugT -= dt; if (lugT <= 0) { lugT = .7; cidA = desA = 0; mar = false; let l = 0;
-      if (s.terra && s.alt < 2500) { const m = Planetas.campoTerra(s.radial.x, s.radial.y, s.radial.z), k = 1 - s.alt / 2500; cidA = clamp(m.cid * 1.6, 0, 1) * k; mar = m.v < .001; desA = mar || Math.abs(s.radial.y) > .6 ? 0 : suave(.55, .66, m.u) * k; }
+      if (s.terra && s.alt < 2500) { const m = Planetas.campoTerra(s.radial.x, s.radial.y, s.radial.z), k = 1 - s.alt / 2500; cidA = clamp(m.cid * 1.6, 0, 1) * (m.vila ? .1 : clamp(.3 + m.por, 0, 1)) * k; mar = m.v < .001; desA = mar || Math.abs(s.radial.y) > .6 ? 0 : suave(.55, .66, m.u) * k; }
       if (s.terra) { const L = lC || (lC = s.corpos.find(c => c.nome === 'Lua')); if (L && !L.morre) { a.copy(L.mesh.position).sub(s.pos).normalize(); l = clamp(a.dot(s.radial) * 4, 0, 1) * (1 - a.dot(sol)) / 2; } } luaA = l; }
     const k = Math.min(1, dt * .8); lua += (luaA - lua) * k; cid += (cidA - cid) * k; des += (desA - des) * k; const ar = clamp(s.rho * 2, 0, 1); o.est = 1 - ar * (.5 * cid + .3 * lua - .2 * des * (1 - cid)); // luar e cidade escondem estrelas; o deserto mostra mais
   }

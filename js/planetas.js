@@ -239,6 +239,17 @@ if(uK<.5){
     vec2 pq=vec2(dd-4.9,(fract(s/15.33)-.5)*15.33);float poca=mix(exp(-(pow(dd-4.9,2.)+pow(oo-4.9,2.))*.045),exp(-dot(pq,pq)*.05),smoothstep(3.6,5.6,oo));
     lights=cb*(1.-agua)*mix(poca*.8+rua*.06,rua*.6+.1+.16*ph*ph,smoothstep(1.,5.,aw))*(1.-smoothstep(5.,40.,aw)*.45);acende=vf(Pr*.004+3.,.004);} // cada bairro acende num momento do crepúsculo
 #endif
+#if ALI==0
+   // vilarejo: caminhos de terra tortos no lugar das ruas, terreiro gasto em volta das casas e roças em faixas (as mesmas de paisagem.js)
+   float cv=smoothstep(.2,.27,-vCid);if(cv>0.){
+    vec3 Pg=vD-uOm+uOc-N*vA,an=abs(N);vec2 g=an.x>=an.y&&an.x>=an.z?Pg.yz:(an.y>=an.z?Pg.zx:Pg.xy),ci=floor(g/46.);float aw=max(px/max(abs(dot(normalize(vNm),V)),.12),.03),pe=1.-smoothstep(8.,26.,aw);
+    vec2 g3=g+(vec2(vf(Pr*.045+2.,.045),vf(Pr*.045+7.,.045))-.5)*9.,f=g-(ci+.5)*46.,e=23.-abs(g3-(floor(g3/46.)+.5)*46.);float dd=min(e.x,e.y),bo=(vf(Pr*.5,.5)-.5)*1.4,r1=vf(Pr*.09+5.,.09);
+    vec3 te=mix(vec3(.5,.39,.26),vec3(.62,.51,.35),r1);float cam=clamp((2.-dd+bo)/max(aw,.5)+.5,0.,1.)*pe,roca=step(mod(ci.x+ci.y*2.,5.),.5),ci2=max(abs(f.x),abs(f.y));
+    float te2=(1.-roca)*smoothstep(.45,.7,r1+(1.-smoothstep(6.,17.,length(f)))*.2)*.6;
+    float dentro=roca*(1.-smoothstep(16.5,17.5,ci2)),fx=clamp(.9/aw-.3,0.,1.),li=mix(.5,smoothstep(.3,.7,abs(fract((mod(ci.x,2.)<.5?f.x:f.y)/2.4)-.5)*2.),fx);
+    vec3 pl=mix(vec3(.42,.32,.2),mod(ci.y,4.)<1.5?vec3(.74,.62,.27):vec3(.33,.47,.17),li);
+    col=mix(col,te,max(cam*.9,te2)*cv);col=mix(col,pl,dentro*cv*.92);brP*=1.-max(cam,dentro)*cv*.5;lights=max(lights,cv*(1.-agua)*.5*exp(-dot(f,f)*.012)*(1.-roca)*step(.4,fract(sin(ci.x*12.99+ci.y*78.23)*437.5)));}
+#endif
    col=mix(col,CRU==1?CAI:AGI,agua);brP*=1.-agua;if(agua>.5){spec=agua;fres=pow(1.-max(dot(N,V),0.),5.)*agua;}
 #if ALI==1
    if(uMarT>.5){spec=0.;fres=0.;col=mix(col,LVC,agua);em=max(agua,(1.-smoothstep(0.,.05,h))*.35*vf(Pr*.03,.03));} // a margem brilha com o calor
@@ -555,6 +566,8 @@ gl_FragColor=vec4(max(uMt*c,0.),a*uVis${Cena.cru ? '*mix(.45,1.,smoothstep(.5,1.
   const pavimento = Mundos.pavimento;
   // água de verdade (mar, lago ou rio) neste ponto; mar congelado conta como chão
   function agua(nx, ny, nz) { campo(nx, ny, nz); return (T_.v < .001 || T_.lago > 0 || T_.rio < .039) && Math.abs(ny) < .83; }
+  // até onde sobem as construções daqui (vilarejo só tem casas e a torre da capela)
+  const altoPredios = (nx, ny, nz) => { const c = campo(nx, ny, nz); return c.cid <= .1 ? 0 : c.vila ? 19 : c.por < .5 ? 24 : c.por < .8 ? 33 + 40 * c.cid : 54 + 93 * c.cid; };
   const cidade = (nx, ny, nz) => campo(nx, ny, nz).cid, alturaTerra = (nx, ny, nz) => campo(nx, ny, nz).h;
   function fundoMar(nx, ny, nz) { if (Math.abs(ny) > .82) return 0; campo(nx, ny, nz); return T_.v >= .001 && T_.lago > 0 && T_.h < 2 ? Math.min(.7, T_.lago * 5) : -T_.v; } // mar aberto: 0 na praia, até 1 no meio do oceano; negativo em terra. Lago: uma bacia, que começa rasa na margem
   let relT = null; const nivelDe = R => Math.max(0, Math.round(Math.log2(R * Math.PI / 2 / (NB * ESP))));
@@ -569,7 +582,7 @@ gl_FragColor=vec4(max(uMt*c,0.),a*uVis${Cena.cru ? '*mix(.45,1.,smoothstep(.5,1.
   // ---- fábrica de blocos
   const IND = (() => { const n1 = NB + 1, ix = []; for (let j = 0; j < NB; j++) for (let i = 0; i < NB; i++) { const a = j * n1 + i; ix.push(a, a + 1, a + n1 + 1, a, a + n1 + 1, a + n1); } const nv = n1 * n1, ns = 4 * NB, bor = k => { k %= ns; const l = k / NB | 0, t = k % NB; return l === 0 ? t : l === 1 ? t * n1 + NB : l === 2 ? NB * n1 + NB - t : (NB - t) * n1; }; for (let k = 0; k < ns; k++) { const a = bor(k), b = bor(k + 1), c = nv + k, d = nv + (k + 1) % ns; ix.push(a, c, b, b, c, d); } return new THREE.BufferAttribute(new Uint16Array(ix), 1); })();
   let nRel = 0, nPed = 0, usina = null; const NW = Cena.coarse ? 2 : 3, pedidos = new Map(), fila = [];
-  function abrir() { usina = []; try { for (let i = 0; i < NW; i++) { const w = new Worker('js/mundos.js?v=281'); w.sabe = new Set(); w.n = 0; w.onmessage = ({ data: m }) => { w.n--; const q = pedidos.get(m.id); pedidos.delete(m.id); if (q) { q.pede = 0; if (q.solo.vivo) erguer(q, m); } }; w.onerror = () => { usina = []; for (const q of pedidos.values()) q.pede = 0; pedidos.clear(); }; usina.push(w); } } catch (e) { usina = []; } }
+  function abrir() { usina = []; try { for (let i = 0; i < NW; i++) { const w = new Worker('js/mundos.js?v=282'); w.sabe = new Set(); w.n = 0; w.onmessage = ({ data: m }) => { w.n--; const q = pedidos.get(m.id); pedidos.delete(m.id); if (q) { q.pede = 0; if (q.solo.vivo) erguer(q, m); } }; w.onerror = () => { usina = []; for (const q of pedidos.values()) q.pede = 0; pedidos.clear(); }; usina.push(w); } } catch (e) { usina = []; } }
   const encomenda = no => ({ R: no.solo.rel.R, f: no.f, l: no.l, x: no.x, y: no.y, N: NB, L: no.solo.rel.L }), semente = rel => rel.liso ? null : rel.S || 't';
   function erguer(no, m) { // os números viram uma malha
     const S = no.solo, g = new THREE.BufferGeometry(), at = (k, v, n) => g.setAttribute(k, new THREE.BufferAttribute(v, n)); at('position', m.P, 3); at('normal', m.N, 3); at('aH', m.aH, 1); at('aQ', m.aQ, 3); at('aC', m.aC, 2); at('aA', m.aA, 1); g.setIndex(IND); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), m.raio);
@@ -722,5 +735,5 @@ float nz=dot(uUpN,uSol),dy=smoothstep(-.1,.28,nz);t.rgb*=mix(vec3(1.),vec3(.42,.
     const nuvens = nome === 'Terra' ? nuvens3D(R, Cena.lite) : null;
     return { mesh, casca, fis, nuvens, solU, S };
   }
-  return { relCam, uTem, uMol, uPi, molhar, uMt, uFo, FURACOES, uSol, uT, uHaze, uHazeK, params, fisica, criar, alturaTerra, alturaMalha, campoTerra, recortar, cuidar, garantir, simples, alturaDe, campoDe, aguaDe, fundoDe, solos, portoPerto, praias, portosPerto: Mundos.portosPerto, AMP, PISTAS, pavimento, agua, fundoMar, cidade };
+  return { relCam, uTem, uMol, uPi, molhar, uMt, uFo, FURACOES, uSol, uT, uHaze, uHazeK, params, fisica, criar, alturaTerra, alturaMalha, campoTerra, recortar, cuidar, garantir, simples, alturaDe, campoDe, aguaDe, fundoDe, solos, portoPerto, praias, portosPerto: Mundos.portosPerto, AMP, PISTAS, pavimento, agua, fundoMar, cidade, altoPredios };
 })();

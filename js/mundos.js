@@ -188,7 +188,9 @@ const Mundos = (() => {
     // cidades: manchas em terra baixa, longe do gelo, do deserto fundo, dos lagos e da beira dos rios. De longe, só as regiões povoadas
     const pc = pesoL(40 * K), povo = sst(.42, .62, vl(x, y, z, 9, 4, 2, 7) * .6 + vl(x, y, z, 37, 6, 1, 3) * .4);
     let cz = 0; if (pc > 0) cz = sst(.6, .74, vl(x, y, z, 27 * K, 3, 3, 3) * .7 + vl(x, y, z, 69 * K, 7, 1, 5) * .3); if (LX > 0) { cz = mix(sst(.45, .75, vl(x, y, z, 140, 5, 9, 1) * .5 + vl(x, y, z, 600, 2, 2, 8) * .5) * .55, cz, pc); }
-    const vil = cz; cz = Math.max(cz, sst(.58, .68, vl(x, y, z, 2.6 * K, 5, 8, 2) * .7 + vl(x, y, z, 9 * K, 1, 6, 4) * .3)); // cidades grandes: manchas de alguns km
+    const vil = cz, bg = sst(.58, .68, vl(x, y, z, 2.6 * K, 5, 8, 2) * .7 + vl(x, y, z, 9 * K, 1, 6, 4) * .3); cz = Math.max(cz, bg); // cidades grandes: manchas de alguns km
+    // PORTE do lugar: até .18 vilarejo · até .5 cidade pequena · até .8 cidade · acima, metrópole. As manchas pequenas são vilarejos ou cidades pequenas (uma região inteira de cada); a beira das grandes desce de porte e vira subúrbio
+    T.por = cz > 0 ? Math.max(.36 * sst(.49, .53, vl(x, y, z, 1.3 * K, 9, 2, 4)), bg * (.64 + .36 * sst(.45, .6, vl(x, y, z, .7 * K, 2, 7, 5)))) : 0; T.vila = T.por < .18;
     T.cid = (.35 + .65 * povo) * sst(.02, .06, k) * (1 - sst(.18, .32, k)) * (1 - sst(.68, .8, Math.abs(y))) * (1 - sst(.62, .8, T.u) * .8) * sst(-.05, -.15, T.lago) * sst(.03, .07, T.rio); T.vil = T.cid * vil; T.cid *= cz; return T;
   }
   // FACES DO CUBO: o globo é um cubo inflado; cada face vira uma árvore de blocos (o chão perto da nave é dividido, o de longe não)
@@ -227,7 +229,7 @@ const Mundos = (() => {
     const { S, R, f, l, x, y, N } = o, n1 = N + 1, g = N + 3, tam = 2 / (1 << l), e = R * tam * QP / N, nv = n1 * n1, ns = 4 * N, n = nv + ns, H = new Float64Array(g * g), D = new Float64Array(g * g * 3), P = new Float32Array(n * 3), No = new Float32Array(n * 3), aH = new Float32Array(n), aQ = new Float32Array(n * 3), aC = new Float32Array(n * 2), aA = new Float32Array(n);
     const c = dirFace(f, -1 + (x + .5) * tam, -1 + (y + .5) * tam, []), O = c.map(v => v * R), d = []; LX = l >= o.L ? 0 : e / R; let hx = 0;
     for (let j = -1, k = 0; j <= N + 1; j++) for (let i = -1; i <= N + 1; i++, k++) { dirFace(f, -1 + (x + i / N) * tam, -1 + (y + j / N) * tam, d); D[k * 3] = d[0]; D[k * 3 + 1] = d[1]; D[k * 3 + 2] = d[2]; if (!S) continue;
-      const q = S === 't' ? terra(d[0], d[1], d[2]) : campo(S, d[0], d[1], d[2]); H[k] = q.h; if (i < 0 || j < 0 || i > N || j > N) continue; const m = j * n1 + i; aH[m] = q.v; aQ[m * 3] = q.u; aQ[m * 3 + 1] = q.rio; aQ[m * 3 + 2] = q.lago; aC[m * 2] = q.cid; aC[m * 2 + 1] = S === 't' ? q.s : q.v; if (q.h > hx) hx = q.h; }
+      const q = S === 't' ? terra(d[0], d[1], d[2]) : campo(S, d[0], d[1], d[2]); H[k] = q.h; if (i < 0 || j < 0 || i > N || j > N) continue; const m = j * n1 + i; aH[m] = q.v; aQ[m * 3] = q.u; aQ[m * 3 + 1] = q.rio; aQ[m * 3 + 2] = q.lago; aC[m * 2] = q.vila ? -q.cid : q.cid; /* negativo: vilarejo (chão de terra, sem ruas) */ aC[m * 2 + 1] = S === 't' ? q.s : q.v; if (q.h > hx) hx = q.h; }
     LX = 0; let raio = 0; const xg = Math.pow(Math.max(1, e / 40), .8), G = new Float32Array(nv); // de longe o relevo sombreado é exagerado: na escala real, montanha vista do espaço é lisa
     for (let j = 0, m = 0; j <= N; j++) for (let i = 0; i <= N; i++, m++) { const k = (j + 1) * g + i + 1, h = H[k], px = D[k * 3], py = D[k * 3 + 1], pz = D[k * 3 + 2]; G[m] = h; aA[m] = h;
       const X = px * R - O[0] + px * h, Y = py * R - O[1] + py * h, Z = pz * R - O[2] + pz * h; P[m * 3] = X; P[m * 3 + 1] = Y; P[m * 3 + 2] = Z; raio = Math.max(raio, X * X + Y * Y + Z * Z);
