@@ -640,7 +640,7 @@ const Jogo = (() => {
     combo = comboT > 0 ? combo + 1 : 1; comboT = 5; if (autoPilot) autoPegos++;
     timer = Math.min(40, timer + Math.max(2.5, 6 - nivel0 * .35) * (1 + .3 * tr) + (perfeito ? 1.5 : 0) + Manhas.salva(timer) + Manhas.acertou(perfeito, frac)); // anel difícil dá mais tempo; no centro, mais ainda
     count += pts + (combo % 5 === 0 ? 1 : 0) + (perfeito ? 1 : 0);
-    vibra(perfeito ? 35 : 18); Feedback.acerto(Aneis.CSS[r.ci], pts + (perfeito ? 1 : 0), perfeito, combo);
+    vibra(perfeito ? 35 : 18); Feedback.acerto(Aneis.ALVO, pts + (perfeito ? 1 : 0), perfeito, combo);
     if (perfeito) Boosts.mostrar('PERFEITO · +' + (pts + 1)); else if (combo % 10 === 0) Boosts.mostrar('combo ×' + combo); // banner só no raro
     dificuldade();
     speed = Math.min(speed + 14, Boosts.tem('nitro') ? Config.velMaxEspaco : Config.velMax);
@@ -1661,7 +1661,7 @@ const Jogo = (() => {
       cabSt.cor = emDobra ? '#ffb040' : carregando ? '#ffd740' : '#44ddff';
       cabSt.alvoCinza = !!al && !Mapa.conhecido(al.nome); cabSt.alvoNome = al && !Mapa.semSinal ? al.nome : ''; cabSt.alvoDist = al ? pos.distanceTo(al.pos) / 1000 : -1; cabSt.alvoPos = al ? al.pos : null;
       cabSt.noChao = Pouso.noChao; cabSt.aneis = hiper || Pouso.noChao || cego ? cabNenhum : aneis; cabSt.anelCSS = Aneis.CSS; cabSt.anelNome = aneis[0] ? Aneis.NOMES[aneis[0].tier] : '';
-      if (aneis[0] && !hiper && !Pouso.noChao && !cego) { cabSt.anelOk = true; cabSt.anelDist = pos.distanceTo(aneis[0].p); cabSt.anelCor = Aneis.CSS[aneis[0].tier]; } else cabSt.anelOk = false;
+      if (aneis[0] && !hiper && !Pouso.noChao && !cego) { cabSt.anelOk = true; cabSt.anelDist = pos.distanceTo(aneis[0].p); cabSt.anelCor = Aneis.ALVO; } else cabSt.anelOk = false;
       cabSt.barra = emDobra ? Utils.clamp(speed / Config.warpVel, 0, 1) : carregando ? cargaAtual : Utils.clamp(speed / Config.velMaxEspaco, 0, 1);
       cabSt.rotulo = emDobra ? 'VELOCIDADE DA DOBRA' : carregando ? 'CARGA DA DOBRA' : 'VELOCIDADE';
       Cabine.atualizar(dt, t * .001, cabSt);
@@ -1670,7 +1670,7 @@ const Jogo = (() => {
     const fop = parseFloat(elFlash.style.opacity || 0); if (fop > 0) elFlash.style.opacity = Math.max(0, fop - dt * 1.1);
     const rh = aneis[0] && !hiper && !Pouso.noChao ? aneis[0] : null;
     elZone.style.color = rh ? Aneis.CSS[rh.ci] : ''; elZone.style.opacity = rh ? 1 : '';
-    if (!HudGL.on) arEl.style.color = rh ? Aneis.CSS[rh.ci] : '';
+    if (!HudGL.on) arEl.style.color = rh ? Aneis.ALVO : '';
     let mt = ''; if (rh) { if (rh.pisca) mt = rh.aberto ? '✔ ABERTO' : '✖ FECHADO'; if (rh.rest !== null) mt += (mt ? ' · ' : '') + '⏳ ' + Math.max(0, rh.rest).toFixed(0) + 's'; if (Aneis.ventoF > .35) mt += (mt ? ' · ' : '') + '💨 vento'; }
     setT($('mec'), mt); $('mec').style.color = rh ? Aneis.CSS[rh.ci] : '';
     setT(elZone, Mapa.semSinal ? 'SEM SINAL' + (Mapa.pct < 0 ? '' : ' · dados ' + Mapa.pct + '%') : (rh ? Aneis.NOMES[rh.tier] + ' · ' : '') + (hiper ? 'hipervelocidade' : sunHeat > .05 ? 'CALOR SOLAR · Sol' : calor > .45 ? 'REENTRADA · ' + P.nome : pousado ? P.nome + ' · solo'
@@ -1684,7 +1684,7 @@ const Jogo = (() => {
       const visivel = !atras && Math.abs(sx) < .9 && Math.abs(sy) < .85;
       if (!visivel) { const s = 1 / Math.max(Math.abs(sx) / .9, Math.abs(sy) / .85, 1e-4); sx *= s; sy *= s; }
       const angS = visivel ? 0 : Math.atan2(sx * innerWidth, sy * innerHeight) - Math.PI / 2; // a seta aponta para a direita quando o ângulo é 0
-      if (HudGL.on) HudGL.seta(true, (sx * .5 + .5) * innerWidth, (-sy * .5 + .5) * innerHeight, visivel, angS, rh ? Aneis.CSS[rh.ci] : '#fff'); else {
+      if (HudGL.on) HudGL.seta(true, (sx * .5 + .5) * innerWidth, (-sy * .5 + .5) * innerHeight, visivel, angS, rh ? Aneis.ALVO : '#fff'); else {
       const m = visivel ? 'o' : 'a'; if (m !== arMode) { arMode = m; arEl.textContent = visivel ? '○' : '›'; }
       arEl.style.transform = 'translate(' + ((sx * .5 + .5) * innerWidth) + 'px,' + ((-sy * .5 + .5) * innerHeight) + 'px) rotate(' + (visivel ? 0 : angS) + 'rad)'; }
       }

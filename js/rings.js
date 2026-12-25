@@ -1,6 +1,6 @@
 'use strict';
 /* Anéis — cada mundo tem seu PERFIL: dificuldade (cor do anel) e uma MECÂNICA própria para pegar o anel.
-   Sistema Solar: todos os planetas ciano NORMAL (relaxado), só o Sol amarelo DIFÍCIL. Cada SISTEMA distante tem cor e jeito de pegar
+   Sistema Solar: todos os planetas ciano NORMAL (relaxado), só o Sol laranja DIFÍCIL. Cada SISTEMA distante tem cor e jeito de pegar
    anéis EXCLUSIVOS (todos os planetas dele seguem o mesmo padrão).
    Mundos INVOCADOS (Semente): cada um sorteia a própria dificuldade (NORMAL a EXTREMO) pelo nome; o mesmo mundo é sempre igual.
    NENHUM anel se mexe (ficava difícil demais). O desafio vem de: esc (tamanho), arc (distância), amp (curvas), incl (inclinação fixa),
@@ -8,7 +8,7 @@
 const Aneis = (() => {
   const { scene } = Cena, RR = Config.anelRaio;
   const geo = new THREE.TorusGeometry(RR - 2, 2.2, 8, 40);
-  const CORES = [0x44ddff, 0xffd740, 0xff8a1f, 0xff3b3b];
+  const ALVO = 0xffd740, CORES = [0x44ddff, 0xff9324, 0xff4a3b, 0xc04dff]; // amarelo é só do PRÓXIMO anel, em todos os mundos: nenhuma dificuldade usa essa cor
   const CSS = CORES.map(c => '#' + c.toString(16).padStart(6, '0'));
   const NOMES = ['NORMAL', 'DIFÍCIL', 'MUITO DIFÍCIL', 'EXTREMO'], PTS = [1, 3, 4, 6];
   // ultra: o anel grava alfa negativo na imagem; é a marca para a água (traco.js) não refletir o marcador
@@ -16,10 +16,9 @@ const Aneis = (() => {
   // a marca só vale na imagem intermediária. Quando o Ultra desenha direto na tela (efeitos desligados por falta de força), ela furava a tela: anel preto
   const semMarca = (r, cena, cam, geo, m) => { if (m.blending !== THREE.CustomBlending) return; const tela = r.getRenderTarget() === null; m.blendEquationAlpha = tela ? THREE.AddEquation : THREE.ReverseSubtractEquation; m.blendSrcAlpha = tela ? THREE.ZeroFactor : THREE.OneFactor; m.blendDstAlpha = tela ? THREE.OneFactor : THREE.ZeroFactor; };
   const matsDe = c => [marca(new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: .5, fog: false })), marca(new THREE.MeshBasicMaterial({ color: c, fog: false }))];
-  const mats = CORES.map(matsDe);
+  const mats = CORES.map(matsDe), matAlvo = matsDe(ALVO)[1];
   const corNova = c => { CORES.push(c); CSS.push('#' + c.toString(16).padStart(6, '0')); mats.push(matsDe(c)); return CORES.length - 1; }; // cor de sistema distante (índice em CORES/CSS/mats)
   // FECHADO não escurece nem fica transparente (passava batido): fica igual ao anel-alvo, sólido. O HUD avisa ✖ FECHADO.
-  const matFechado = mats.map(m => m[1]);
   // t: dificuldade · est: manobras · esc: tamanho · amp: abertura das curvas · arc: espaçamento
   // incl: inclinação fixa (rad) · varia: quanto os pequenos encolhem (0..1) · pisca: fração do tempo aberto · vento: força lateral (u/s) · vida: segundos até apagar
   const VAZIO = { incl: 0, varia: 0, pisca: 0, vento: 0, vida: 0 };
@@ -35,17 +34,17 @@ const Aneis = (() => {
     Netuno: { t: 0, est: ['slalom', 'espiral', 'ondas'], esc: 1.1, amp: 1, arc: 155, desc: 'Netuno · NORMAL — mundo azul, anéis fixos' },
     Sol: { t: 1, est: ['slalom', 'ondas', 'espiral'], esc: 1, amp: 1.1, arc: 180, vento: 6, desc: 'Sol · DIFÍCIL — calor e vento solar, anéis grandes' },
   };
-  for (const k in PERF) PERF[k].ci = PERF[k].t; // Sistema Solar: ciano (t 0) ou amarelo (Sol, t 1)
+  for (const k in PERF) PERF[k].ci = PERF[k].t; // Sistema Solar: ciano (t 0) ou laranja (Sol, t 1)
   // Sistemas distantes: cada um com COR e MECÂNICA exclusivas, iguais para todos os seus planetas (todos NORMAIS, anéis grandes)
   const SIS = {
     Trappist: { cor: 0xb06bff, nome: 'violetas', mec: { varia: .3 }, txt: 'alternam grande e pequeno' },
     Cygnus: { cor: 0x4dff9a, nome: 'verdes', mec: { incl: .4 }, txt: 'vêm inclinados' },
     Errante: { cor: 0x9fb4d9, nome: 'prateados', mec: { incl: .25, est: ['ondas', 'espiral'] }, txt: 'vêm inclinados no vazio' },
     Kepler: { cor: 0xff4fd8, nome: 'magenta', mec: { pisca: .55 }, txt: 'piscam: passe quando abertos' },
-    Lyra: { cor: 0xffb13b, nome: 'âmbar', mec: { vento: 8 }, txt: 'têm vento lateral' },
+    Lyra: { cor: 0xff8a4a, nome: 'âmbar', mec: { vento: 8 }, txt: 'têm vento lateral' },
     Vega: { cor: 0xf5f7ff, nome: 'brancos', mec: { est: ['oito', 'ondas'] }, txt: 'desenham um oito' },
     'Órion': { cor: 0xff6b6b, nome: 'coral', mec: { est: ['espiral', 'loop'] }, txt: 'formam redemoinhos' },
-    'Hélios': { cor: 0xd8ff4d, nome: 'lima', mec: { varia: .25, est: ['oito', 'slalom'] }, txt: 'mudam de tamanho em curvas' },
+    'Hélios': { cor: 0x9dff3d, nome: 'lima', mec: { varia: .25, est: ['oito', 'slalom'] }, txt: 'mudam de tamanho em curvas' },
     'Éridanus': { cor: 0x3dffe8, nome: 'turquesa', mec: { vento: 6, incl: .25 }, txt: 'vêm inclinados e com vento' },
   };
   // Mundos invocados: base de cada dificuldade + quantas pegadinhas (sempre paradas) ela sorteia
@@ -194,7 +193,7 @@ const Aneis = (() => {
     out.crossVectors(radial, nose); if (out.lengthSq() < 1e-6) return out.set(0, 0, 0);
     out.normalize().multiplyScalar(fv * g * sg); api.ventoF = g; return out;
   }
-  function marcar() { lista.forEach((r, i) => { r.m.material = mats[r.ci][i ? 0 : 1]; }); } // aberto ou fechado: o alvo é sempre sólido
+  function marcar() { lista.forEach((r, i) => { r.m.material = i ? mats[r.ci][0] : matAlvo; }); } // o próximo é sempre amarelo e sólido, aberto ou fechado
   function limpar() { for (const r of lista) scene.remove(r.m); for (const o of saindo) scene.remove(o.m); lista.length = 0; saindo.length = 0; recuperando = false; }
   // apaga TODOS os anéis em sequência (do mais próximo ao mais distante)
   function apagarTudo() {
@@ -225,5 +224,5 @@ const Aneis = (() => {
     if (vel && vel.lengthSq() > 1) ultimoD.copy(vel).normalize();
     if (api.rumo && api.rumo.quieto) return; for (let i = 0; lista.length < 6 && gerar(i * 110); i++);
   }
-  return Object.assign(api, { lista, gerar, reiniciar, limpar, apagarTudo, recuperar, consumir, apagando: () => saindo.length > 0, atualizar, marcar, perfilDe, mats, matFechado, NOMES, PTS, CSS, RR, raioFator, vento });
+  return Object.assign(api, { lista, gerar, reiniciar, limpar, apagarTudo, recuperar, consumir, apagando: () => saindo.length > 0, atualizar, marcar, perfilDe, mats, NOMES, PTS, CSS, ALVO: '#ffd740', RR, raioFator, vento });
 })();

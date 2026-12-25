@@ -632,7 +632,7 @@ float ris=sin(az*2.6+el*5.2+.6),fx=smoothstep(.93,1.,ris)*.05+smoothstep(.975,1.
     }
     // radar (alvo e próximos anéis no referencial da nave) e posição do próximo anel no HUD
     qInvN.copy(st.q).conjugate(); radar.ta = !!(st.alvoPos && ldir(st.alvoPos, st.pos, qInvN, tmpO)); if (radar.ta) { radar.tx = tmpO.x; radar.ty = tmpO.y; radar.tf = tmpO.f; }
-    radar.n = 0; const an = st.aneis || []; for (let i = 0; i < an.length && radar.n < 4; i++) { if (!ldir(an[i].p, st.pos, qInvN, tmpO)) continue; const o = radar.r[radar.n++]; o.x = tmpO.x; o.y = tmpO.y; o.f = tmpO.f; o.d = tmpO.d; o.cor = st.anelCSS[an[i].ci] || '#ffd740'; }
+    radar.n = 0; const an = st.aneis || []; for (let i = 0; i < an.length && radar.n < 4; i++) { if (!ldir(an[i].p, st.pos, qInvN, tmpO)) continue; const o = radar.r[radar.n++]; o.x = tmpO.x; o.y = tmpO.y; o.f = tmpO.f; o.d = tmpO.d; o.cor = i ? st.anelCSS[an[i].ci] || '#44ddff' : Aneis.ALVO; }
     if (st.anelOk && an[0]) { vt.copy(an[0].p).sub(st.camPos).applyQuaternion(qInv); const z = Math.max(.001, Math.abs(vt.z)), s = vt.z > 0 ? -1 : 1; st.anelAtras = vt.z > 0; st.anelSx = s * vt.x / z / (TH_ * HA); st.anelSy = s * vt.y / z / TH_; }
     // desempenho: se a cabine deixar o jogo lento, vai ficando mais leve
     perfDt += (Math.min(dt, .2) - perfDt) * .05; perfT += dt;

@@ -844,8 +844,7 @@ Perto da base da missão a nave pousa sozinha|Near the mission base the ship lan
 pouso automático|automatic landing|aterrizaje automático
 Quinze mundos, um caminho de anéis e um lugar de onde ninguém volta.|Fifteen worlds, a trail of rings and a place no one returns from.|Quince mundos, un camino de anillos y un lugar del que nadie vuelve.
 Siga os anéis|Follow the rings|Sigue los anillos
-Os anéis levam até a próxima base. Passe por dentro deles.|The rings lead to the next base. Fly through them.|Los anillos llevan hasta la próxima base. Pasa por dentro de ellos.
-A seta aponta o próximo anel. Perto da base, a nave pousa sozinha.|The arrow points to the next ring. Near the base, the ship lands by itself.|La flecha señala el próximo anillo. Cerca de la base, la nave aterriza sola.
+O anel amarelo é o próximo. Passe por dentro dele e siga até a base.|The yellow ring is next. Fly through it and keep going to the base.|El anillo amarillo es el próximo. Pasa por dentro y sigue hasta la base.
 ▲ ATENÇÃO|▲ WARNING|▲ ATENCIÓN
 ● SISTEMAS NORMAIS|● SYSTEMS NORMAL|● SISTEMAS NORMALES
 × luz|× light|× luz
