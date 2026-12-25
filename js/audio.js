@@ -370,7 +370,7 @@ const AudioFX = (() => {
     const rho = clamp(s.rho || 0, 0, 2), rhoE = Math.min(1, rho * 1.4), sp = clamp((s.speed || 0) / 180, 0, 1.35), hiper = !!s.hiper, Bo = s.boost ? 1 : 0, turb = s.turb || 0, calor = s.calor || 0, sunH = s.sunHeat || 0;
     const pn = perfilDe(s.corpo), pf = PERFIL[(s.altR !== undefined && s.altR > 14) ? 'vazio' : pn], near = 1 / (1 + (s.altR === undefined ? 0 : s.altR) / 2.5);
     // --- mistura 1ª / 3ª pessoa
-    set(cabG.gain, fp ? 1 : 0, .15); set(extG.gain, (fp ? .62 * (1 - .6 * Nuances.ouvido) : 1) * (.3 + .7 * rhoE), .15); // vácuo: o som de fora quase some (só sobra o que vibra pela estrutura)
+    set(cabG.gain, fp ? 1 : 0, .15); set(extG.gain, (fp ? .62 * (1 - .6 * Nuances.ouvido) : 1) * (.3 + .7 * rhoE) * (1 - .72 * Altura.silencio), .15); // vácuo: o som de fora quase some (só sobra o que vibra pela estrutura)
     set(extLP.frequency, s.agua ? 460 : fp ? 520 + 1500 * rhoE * clamp(sp * 1.2, 0, 1) : Gestos.neve > .05 ? 20000 - 16500 * Math.sqrt(Gestos.neve) : Math.min(20000, ctx.sampleRate * .49), .15); // a neve abafa tudo; na cabine o som de fora chega abafado
     // --- vento
     const wL = hiper || s.agua ? 0 : rhoE * Math.pow(sp, 1.3), wg = pf.wg === 0 ? 0 : (pf.wg || 1) * (pn === 'vazio' ? 0 : 1);

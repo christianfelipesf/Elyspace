@@ -2,7 +2,7 @@
 /* ============================================================
    MÓDULO: Musica — trilha dramática e espacial, composta na hora (Web Audio, sem arquivos).
    Tudo em ré menor: cordas graves lentas, sinos com eco, tambor fundo. A cena muda o andamento, a harmonia e as camadas:
-     melancolia (um violoncelo só, lento) · guerra (batalha) · menu · espaco · mundo (rara, para deixar ouvir o lugar) · dobra · perigo · estranho (outro universo) · final
+     altura (a Terra vista de cima: fá maior, abre devagar) · melancolia (um violoncelo só, lento) · guerra (batalha) · menu · espaco · mundo (rara, para deixar ouvir o lugar) · dobra · perigo · estranho (outro universo) · final
    Contexto próprio: toca no menu principal; na pausa ela some e para. Só existe depois do primeiro toque (regra do navegador).
    Celular: metade das vozes e eco simples no lugar da reverberação. Volume zero: nada é criado.
    ============================================================ */
@@ -19,6 +19,7 @@ const Musica = (() => {
     estranho: { ac: [[38, 56, 62, 68], [36, 58, 64, 66], [40, 56, 60, 66]], bar: 12, pad: .8, sino: .6, pulso: 0, tambor: .3, brilho: 1000, falta: .1, torto: 1 },
     melancolia: { ac: [RE, LAM, SIB, FA, SOL, RE, SIB, LA], bar: 9, pad: .62, sino: .22, pulso: 0, tambor: 0, brilho: 720, falta: 0, voz: [[[69, 0, 3], [65, 3, 1], [64, 4, 4]], [[64, 1, 2], [60, 3, 1], [57, 4, 4]], [[62, 0, 3], [65, 3, 1], [70, 4, 4]], [[69, 0, 4], [67, 4, 2], [65, 6, 2]], [[67, 0, 3], [70, 3, 1], [69, 4, 4]], [[65, 1, 3], [62, 4, 4]], [[62, 0, 2], [63, 2, 2], [62, 4, 4]], [[61, 1, 3], [57, 4, 4]]] },
     guerra: { ac: [RE, SIB, SOL, LA, RE, DO, SIB, LA], bar: 4.4, pad: .85, sino: 0, pulso: 1, tambor: 1.1, brilho: 1800, falta: 0, voz: [[[62, 0, 3], [65, 3, 1], [69, 4, 4]], [[70, 0, 4], [69, 4, 2], [65, 6, 2]], [[67, 0, 3], [70, 3, 1], [74, 4, 4]], [[73, 0, 6], [69, 6, 2]]] },
+    altura: { ac: [FA, DO, RE, SIB, FA, LAM, SIB, DO], bar: 7, pad: 1.05, sino: .7, pulso: 0, tambor: 0, brilho: 1900, falta: 0, cresce: 1, voz: [[[69, 0, 4], [72, 4, 4]], [[76, 0, 3], [74, 3, 1], [72, 4, 4]], [[74, 0, 4], [77, 4, 4]], [[81, 0, 5], [79, 5, 1], [77, 6, 2]], [[81, 0, 4], [84, 4, 4]], [[79, 0, 3], [76, 3, 5]], [[77, 0, 4], [74, 4, 4]], [[76, 0, 4], [72, 4, 4]]] },
     final: { ac: [SIB, DO, RE, RE, SIB, FA, SOL, LA], bar: 6, pad: 1.1, sino: 1, pulso: .35, tambor: .9, brilho: 1900, falta: 0 },
   };
   const TEMA = [[74, 0, 2], [77, 2, 1], [76, 3, 1], [74, 4, 2], [69, 6, 2]], TEMA2 = [[70, 0, 2], [72, 2, 1], [74, 3, 1], [69, 4, 4]]; // a melodia do jogo: nota, início e duração em oitavos do compasso
@@ -48,7 +49,8 @@ const Musica = (() => {
     const n = G.c.createBufferSource(), l = G.c.createBiquadFilter(), a = G.c.createGain(); n.buffer = G.nb; l.type = 'lowpass'; l.frequency.value = 260; a.gain.setValueAtTime(.4 * k, t); a.gain.exponentialRampToValueAtTime(.001, t + .5); n.connect(l); l.connect(a); a.connect(G.bus); a.connect(G.eco); n.start(t); n.stop(t + .6); }
   function pulso(G, m, t, d, k) { for (let n = 0; n < 8; n++) { const x = t + n * d / 8, e = G.c.createGain(), l = G.c.createBiquadFilter(); l.type = 'lowpass'; l.frequency.setValueAtTime(700, x); l.frequency.exponentialRampToValueAtTime(140, x + d / 9); e.gain.setValueAtTime(0, x); e.gain.linearRampToValueAtTime((n % 4 ? .07 : .12) * k, x + .015); e.gain.exponentialRampToValueAtTime(.0005, x + d / 8.5); l.connect(e); e.connect(G.bus); osc(G, 'sawtooth', HZ(m + (n % 4 === 3 ? 12 : 0)), x, x + d / 8, l); } }
   function compasso(G, nome, n, t) {
-    const C = CENAS[nome], ac = C.ac[n % C.ac.length], d = C.bar; if (n % C.ac.length && Math.random() < C.falta) return d; // o primeiro acorde nunca falta
+    let C = CENAS[nome]; if (C.cresce) { const k = Math.min(1, .45 + n * .18); C = { ...C, pad: C.pad * k, brilho: C.brilho * (.35 + .65 * k), sino: n ? C.sino : 0, tambor: n === 3 ? .8 : 0 }; } // nasce quase só, abre a cada acorde; um único tambor, no auge
+    const ac = C.ac[n % C.ac.length], d = C.bar; if (n % C.ac.length && Math.random() < C.falta) return d; // o primeiro acorde nunca falta
     pad(G, ac, t, d, C); if (C.tambor && (n % 2 === 0 || d < 7)) { tambor(G, t, C.tambor); if (d < 7) tambor(G, t + d * .75, C.tambor * .45); } if (C.pulso) pulso(G, ac[0] < 36 ? ac[0] + 12 : ac[0], t, d, C.pulso);
     if (C.voz) for (const [m, a, l] of C.voz[n % C.voz.length]) voz(G, m, t + a * d / 8, l * d / 8, nome === 'guerra' ? 1.1 : 1);
     if (C.sino) { if ((nome === 'menu' || nome === 'final') && n % 4 < 2) for (const [m, a, l] of n % 4 ? TEMA2 : TEMA) sino(G, m, t + a * d / 8, C.sino, 1.5 + l * d / 8); else for (let q = Math.random() < C.sino ? 2 : 1; q--;) sino(G, um(ac.slice(1)) + um([12, 12, 24]), t + rnd(.1, .8) * d, C.sino * rnd(.5, 1), 5); }
@@ -62,7 +64,7 @@ const Musica = (() => {
   document.addEventListener('visibilitychange', dormir);
   return {
     // a troca espera o acorde atual terminar; só o perigo, a dobra e o final entram logo
-    cena(n) { if (n === cena || !CENAS[n]) return; cena = n; i = 0; if (ctx && (n === 'perigo' || n === 'guerra' || n === 'dobra' || n === 'final')) prox = Math.min(prox, ctx.currentTime + .3); },
+    cena(n) { if (n === cena || !CENAS[n]) return; cena = n; i = 0; if (ctx && (n === 'perigo' || n === 'guerra' || n === 'dobra' || n === 'final' || n === 'altura')) prox = Math.min(prox, ctx.currentTime + .3); },
     volume(m, g2, sem) { vol = m; geral = g2; mudo = sem; if (!ctx && navigator.userActivation && navigator.userActivation.hasBeenActive) acordar(); ajustar(); },
     // menu de pausa: some em meio segundo e o áudio dorme; ao voltar, continua de onde estava
     pausar(v) { if (v === parada) return; parada = v; clearTimeout(tPara); tPara = v ? setTimeout(() => { tPara = 0; dormir(); }, 900) : 0; if (ctx) g.out.gain.setTargetAtTime(nivel(), ctx.currentTime, v ? .15 : .5); dormir(); },

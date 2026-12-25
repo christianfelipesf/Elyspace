@@ -423,7 +423,7 @@ if(wNu>.002){ // visto do alto, as nuvens do mundo inteiro: frentes, espirais e 
   float o=clamp(9000./(uR*F.w),.03,.07),cx=smoothstep(.62,.25,d),f=max(cx,smoothstep(.35,.7,b1*.75+tx*.45)*smoothstep(1.2,.55,d+(tx-.5)*.35))*smoothstep(o*.55,o,d);
   float sm=.8+.34*tx+.14*b1*(1.-cx)-.25*smoothstep(o*2.2,o,d);if(CRU==1)sm=.86+.12*step(.5,tx)+.1*step(.5,b1);nu=mix(nu*smoothstep(.0,1.,max(d,.0)/1.25*step(o,d)),1.,f);cl=mix(cl,sm,f);}
 #endif
- float lu=clamp((dot(N,L)+.08)/1.08,0.,1.);vec3 nc=uNuC*(pow(lu,.6)*1.12*mix(vec3(1.),vec3(1.2,.8,.6),1.-smoothstep(0.,.3,lu))+.02)*cl;c=mix(c,nc,nu*.94*wNu);}
+ float lu=clamp((dot(N,L)+.08)/1.08,0.,1.);vec3 nc=uNuC*(pow(lu,.6)*1.12*mix(vec3(1.),vec3(1.2,.8,.6),1.-smoothstep(0.,.3,lu))+.02+vec3(.075,.095,.15)*night)*cl; /* de noite, o luar: sem ele as nuvens viravam buracos pretos */c=mix(c,nc,nu*.94*wNu);}
 float hz=clamp(1.-exp(-dist*uHazeK*(CRU==1?.6:1.)),0.,1.);hz=max(hz,pow(1.-max(dot(N,V),0.),4.)*clamp(uHazeK*16000.,0.,1.)*.85*smoothstep(90.,ULT==1?1000.:1200.,dist)); // névoa do ar; rente ao horizonte o chão se dissolve na bruma
 hz*=1.-.5*smoothstep(1.3,2.2,length(uRel)/uR); // outro mundo visto no céu: entre os dois só há o ar daqui, não bruma por milhões de u; virava um disco de uma cor só
 #if ALI==0
@@ -551,7 +551,10 @@ float fF=.4*pow(1.-t,1.6)+.7*exp(-k/.1),fD=pow(1.-sqrt(max(0.,1.-s2/1.3)),2.4);
 float tC=clamp(uAlt/uArT,0.,1.),wd=mix(.05,.3,smoothstep(.02,.15,tC));wd*=mix(1.,.12,smoothstep(1.,30.,uAlt/uArT)); // subindo: o brilho de 'céu' some e a transição no horizonte se alarga (sem barra reta)
 float f=mix(fD*(1.-smoothstep(.04,.3,tC)),fF*(1.-smoothstep(.8,1.4,k)),smoothstep(-wd,wd,-mu));
 float nl=dot(N,normalize(uSol)),l=clamp(nl*1.2+.45,0.,1.),tw=exp(-pow(nl*3.5,2.));
-float a=f*uInt*(.3+.7*l+.35*tw)*(1.-min(uFo.x+uFo.y*.8,1.)*smoothstep(.02,.3,uAlt/uR));vec3 c=mix(uCor*(.45+.75*l),vec3(1.,.5,.2),tw*.45);c=mix(c,vec3(1.,.96,.88),exp(-k/.04)*.35*l); // halo largo + linha luminosa rente ao horizonte, mais branca no lado do sol
+float a=f*uInt*(.3+.7*l+.35*tw)*(1.-min(uFo.x+uFo.y*.8,1.)*smoothstep(.02,.3,uAlt/uR));vec3 c=mix(uCor*(.45+.75*l),vec3(1.,.5,.2),tw*.45);c=mix(c,vec3(1.,.96,.88),exp(-k/.04)*.35*l);
+float vi=smoothstep(.0008,.006,uAlt/uR)*(1.-smoothstep(.25,1.2,uAlt/uR));a*=1.+vi*(.5*l+.9*tw);c=mix(c,mix(mix(vec3(1.,.42,.12),vec3(1.,.72,.45),exp(-k/.05)),mix(vec3(.75,.4,.6),uCor*vec3(.5,.7,1.1),smoothstep(.22,.5,k)),smoothstep(.08,.24,k)),vi*tw*.85);
+float nt=vi*smoothstep(.05,-.25,nl)*step(mu,0.),al=nt*(.75*exp(-k/.09)+.8*exp(-pow((k-.4)/.045,2.)));c=(c*a+mix(vec3(.2,.42,.9),vec3(.5,.85,.42),smoothstep(.2,.34,k))*al)/max(a+al,1e-4);a+=al; // noite: a linha azul do ar e, acima dela, o fio esverdeado que se vê da estação espacial
+// vista de cima: borda mais acesa; no crepúsculo, laranja embaixo, rosa no meio e azul no alto // halo largo + linha luminosa rente ao horizonte, mais branca no lado do sol
 gl_FragColor=vec4(max(uMt*c,0.),a*uVis${Cena.cru ? '*mix(.45,1.,smoothstep(.5,1.5,tC))' : ''});}`; // cartoon: dentro do ar o brilho é fraco (lavava o horizonte de branco)
 
   const C = (r, g, b) => new THREE.Color(r, g, b);
@@ -625,7 +628,7 @@ gl_FragColor=vec4(max(uMt*c,0.),a*uVis${Cena.cru ? '*mix(.45,1.,smoothstep(.5,1.
   // ---- fábrica de blocos
   const IND = (() => { const n1 = NB + 1, ix = []; for (let j = 0; j < NB; j++) for (let i = 0; i < NB; i++) { const a = j * n1 + i; ix.push(a, a + 1, a + n1 + 1, a, a + n1 + 1, a + n1); } const nv = n1 * n1, ns = 4 * NB, bor = k => { k %= ns; const l = k / NB | 0, t = k % NB; return l === 0 ? t : l === 1 ? t * n1 + NB : l === 2 ? NB * n1 + NB - t : (NB - t) * n1; }; for (let k = 0; k < ns; k++) { const a = bor(k), b = bor(k + 1), c = nv + k, d = nv + (k + 1) % ns; ix.push(a, c, b, b, c, d); } return new THREE.BufferAttribute(new Uint16Array(ix), 1); })();
   let nRel = 0, nPed = 0, usina = null; const NW = Cena.coarse ? 2 : 3, pedidos = new Map(), fila = [];
-  function abrir() { usina = []; try { for (let i = 0; i < NW; i++) { const w = new Worker('js/mundos.js?v=285'); w.sabe = new Set(); w.n = 0; w.onmessage = ({ data: m }) => { w.n--; const q = pedidos.get(m.id); pedidos.delete(m.id); if (q) { q.pede = 0; if (q.solo.vivo) erguer(q, m); } }; w.onerror = () => { usina = []; for (const q of pedidos.values()) q.pede = 0; pedidos.clear(); }; usina.push(w); } } catch (e) { usina = []; } }
+  function abrir() { usina = []; try { for (let i = 0; i < NW; i++) { const w = new Worker('js/mundos.js?v=286'); w.sabe = new Set(); w.n = 0; w.onmessage = ({ data: m }) => { w.n--; const q = pedidos.get(m.id); pedidos.delete(m.id); if (q) { q.pede = 0; if (q.solo.vivo) erguer(q, m); } }; w.onerror = () => { usina = []; for (const q of pedidos.values()) q.pede = 0; pedidos.clear(); }; usina.push(w); } } catch (e) { usina = []; } }
   const encomenda = no => ({ R: no.solo.rel.R, f: no.f, l: no.l, x: no.x, y: no.y, N: NB, L: no.solo.rel.L }), semente = rel => rel.liso ? null : rel.S || 't';
   function erguer(no, m) { // os números viram uma malha
     const S = no.solo, g = new THREE.BufferGeometry(), at = (k, v, n) => g.setAttribute(k, new THREE.BufferAttribute(v, n)); at('position', m.P, 3); at('normal', m.N, 3); at('aH', m.aH, 1); at('aQ', m.aQ, 3); at('aC', m.aC, 2); at('aA', m.aA, 1); if (m.B) { at('aB', m.B, 4); at('aBq', m.Bq, 3); g.setAttribute('aBn', new THREE.BufferAttribute(m.Bn, 4, true)); } g.setIndex(IND); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), m.raio);

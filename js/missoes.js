@@ -129,7 +129,7 @@ const Missoes = (() => {
   const trilho = (() => {
     const K = Cena.coarse ? 6 : 8, geo = new THREE.TorusGeometry(1, .05, 8, 44), mt = [[.95, 0xffd740], [.5, 0x44ddff]].map(([o, c]) => new THREE.MeshBasicMaterial({ color: Cena.ultra ? new THREE.Color(c).multiplyScalar(1.3) : c, transparent: true, opacity: o, fog: false, depthWrite: false }));
     const ms = Array.from({ length: K }, () => { const m = new THREE.Mesh(geo, mt[1]); m.visible = false; m.frustumCulled = false; if (Cena.ultra) m.layers.set(1); scene.add(m); return m; });
-    const A = V(), D = V(), T = V(), c = V(), z = new THREE.Vector3(0, 0, 1), Q = new THREE.Quaternion(), api = { quadro, sumir, ponto: null, get faltam() { return ds.length - i; } }, pt = V(), pAnt = V(), q0p = V(), d0p = V(), sh = V(); let qA = null, ds = [], vAnt = 0, i = 0, tras = 0, alvo = null, fim = 0, espera = 0, somT = 0, curva = false, on = false;
+    const A = V(), D = V(), T = V(), c = V(), z = new THREE.Vector3(0, 0, 1), Q = new THREE.Quaternion(), api = { quadro, sumir, ponto: null, get faltam() { return ds.length - i; } }, pt = V(), pAnt = V(), q0p = V(), d0p = V(), sh = V(), h3r = V(); let qA = null, ds = [], vAnt = 0, i = 0, tras = 0, alvo = null, fim = 0, espera = 0, somT = 0, curva = false, on = false;
     const parada = d => d.nome === 'Abismo' ? abismo().Rh * 2 : d.pl ? d.pl.R + zonaDe(d.pl) * 1.08 : /* antes da zona: dentro dela estes anéis somem, e o último sumia na cara */ d.chegada;
     const s0h = u => { T.copy(S.nose).addScaledVector(u, -S.nose.dot(u)); if (T.lengthSq() < 1e-4) T.set(u.y, -u.x, .1); return T; };
     const raioDe = a => Math.max(46, .075 * Math.min(a, curva ? a : L - a + 900)); let L = 0;
@@ -146,6 +146,8 @@ const Missoes = (() => {
         let q = null, qd = 1e18; for (const k of corpos) { if (k === d.pl || k.ativo === false || k.morre) continue; const r = A.distanceTo(k.mesh.position); if (r < k.R * 3 && r - k.R < qd) { q = k; qd = r - k.R; } }
         if (q) { c.copy(A).sub(q.mesh.position); const r = c.length(); c.multiplyScalar(1 / r); const s = D.dot(c); if (s < (r < q.R * 1.1 ? .3 : 0) && r * Math.sqrt(1 - s * s) < q.R * 1.12) { D.addScaledVector(c, -s); if (D.lengthSq() < 1e-4) D.copy(s0h(c)); D.normalize().multiplyScalar(.82).addScaledVector(c, .57).normalize(); L = q.R * 1.3; curva = true; } }
       }
+      if (qA && qA.nome === 'Terra' && !curva) { // saindo da Terra a rota começa inclinada, nunca a pino: assim o próximo anel e o horizonte cabem juntos na tela (altura.js). Lá em cima ela é refeita, reta
+        c.copy(A).sub(qA.mesh.position); const r = c.length(), k = D.dot(c.multiplyScalar(1 / r)); if (r - qA.R < 450000 && k > .72) { D.addScaledVector(c, -k); if (D.lengthSq() < .06) { h3r.copy(s0h(c)).normalize(); D.addScaledVector(h3r, .3); } D.normalize().multiplyScalar(.74).addScaledVector(c, .67).normalize(); L = 900000; curva = true; } }
       ds = []; i = 0; if (L < 1200) return; for (let a = 700; a < (curva ? L : L / 2); a *= 1.8) ds.push(a); if (!curva) { const t = []; for (let b = 900; b < L / 2; b *= 1.8) t.push(L - b); ds.push(...t.reverse()); } ds.push(L); Q.setFromUnitVectors(z, D);
     }
     function quadro(s, d) {
