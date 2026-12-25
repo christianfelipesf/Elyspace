@@ -48,16 +48,20 @@ ${cru ? 'al=mix(al,floor(al*6.+.5)/6.,.7*smoothstep(5000.,40000.,dc));' : ''}gl_
       uniforms: { uT: { value: 0 }, uA: { value: 1 }, uB: { value: 1 }, uCam, uRh: { value: Rh }, uGR: { value: Rh * 3.1 }, uGW: { value: .17 }, uN: { value: V(0, -Math.sin(th), Math.cos(th)) } },
       vertexShader: 'varying vec3 vO;void main(){vO=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
       fragmentShader: `precision highp float;uniform vec3 uCam,uN;uniform float uT,uA,uB,uRh,uGR,uGW;varying vec3 vO;${RUI}
-vec3 E1,E2;float nuv(vec2 q,float R,float f){float w=pow(R,-1.5)*f,c=cos(w),s=sin(w);vec2 p=vec2(q.x*c+q.y*s,q.y*c-q.x*s);vec2 g=p/R;return n2(vec2(R*2.6,0.)+g*3.2)*.6+n2(vec2(R*7.,9.)+g*7.)*.4;}
-vec4 disco(vec3 q,vec3 rd){float R=length(q),k=(R-1.75)/6.25;if(k<0.||k>1.)return vec4(0.);vec2 u=vec2(dot(q,E1),dot(q,E2));
-float f=fract(uT*.05),m;${cru ? 'm=nuv(u,R,uT*1.2);' : 'm=mix(nuv(u,R,f*26.+3.),nuv(u,R,(fract(f+.5))*26.+3.),abs(f*2.-1.));'} // duas voltas que se revezam: o gás gira sem enrolar para sempre
-float fi=n1(R*7.)*.5+n1(R*19.)*.3+n1(R*47.)*.2,d=(.3+1.3*fi)*(.25+1.45*m)*smoothstep(0.,.05,k)*smoothstep(1.,.45,k)*smoothstep(uGW*.6,uGW*1.4,abs(R-uGR/uRh));
+vec3 E1,E2;float nuv(vec2 q,float R,float f){float w=pow(R,-1.5)*f,c=cos(w),s=sin(w);vec2 p=vec2(q.x*c+q.y*s,q.y*c-q.x*s);vec2 g=p/R;return n2(vec2(R*2.6,0.)+g*3.2)*.6+${cru ? '.2' : 'n2(vec2(R*7.,9.)+g*7.)*.4'};}
+vec4 disco(vec3 q,vec3 rd,float w){float al=dot(q,uN);q-=uN*al;float R=length(q),k=(R-1.75)/6.25;if(k<0.||k>1.)return vec4(0.);float Ra=R+al*1.7+al*al*6./R;vec2 u=vec2(dot(q,E1),dot(q,E2));
+float f=fract(uT*.05),m;m=mix(nuv(u*(1.+al*.5/R),Ra,f*26.+3.),nuv(u*(1.+al*.5/R),Ra,(fract(f+.5))*26.+3.),abs(f*2.-1.)); // vale para todos os níveis: enrolando sem fim, em minutos o gás virava um chiado que parecia girar com a câmera · duas voltas que se revezam: o gás gira sem enrolar para sempre
+${cru || lite ? 'float lo=length(uCam),fi=n1(Ra*7.)*.5+mix(.5,n1(Ra*19.),clamp(1.6-lo*.025,0.,1.))*.3+.1' : 'float fi=n1(Ra*7.)*.5+n1(Ra*19.)*.3+n1(Ra*47.)*.2'},d=(.3+1.3*fi)*(.25+1.45*m)*smoothstep(0.,.05,k)*smoothstep(1.,.45,k)*smoothstep(uGW*.6,uGW*1.4,abs(R-uGR/uRh));
 float t=pow(1.-k,1.6);vec3 c=mix(vec3(.75,.12,.02),vec3(1.,.5,.14),smoothstep(0.,.45,t));c=mix(c,vec3(1.,.9,.72),smoothstep(.4,.95,t));
-float be=.6/sqrt(R),D=sqrt(1.-be*be)/(1.-be*dot(cross(uN,q)/R,-rd));c=mix(c,c*vec3(.75,.95,1.45),clamp((D-1.)*1.6,0.,1.));c*=pow(D,3.)*sqrt(1.-1./R)*(.4+1.05*t)*uB;return vec4(c,1.-exp(-d*2.1));}
+float be=.6/sqrt(R),D=sqrt(1.-be*be)/(1.-be*dot(cross(uN,q)/R,-rd));c=mix(c,c*vec3(.75,.95,1.45),clamp((D-1.)*1.6,0.,1.));c*=pow(D,3.)*sqrt(1.-1./R)*(.4+1.05*t)*uB*${ultra ? '(.26+.75*m)' : '(.45+1.1*m)'};return vec4(c,1.-exp(-d*1.5*w));}
 void main(){E1=vec3(1.,0.,0.);E2=cross(uN,E1);vec3 v=normalize(vO-uCam),p=uCam;if(dot(uCam,uCam)>${(RM * RM * .96).toFixed(1)}){p=vO-v*2.*dot(vO,v);if(dot(vO,v)<0.)discard;}
 vec3 h=cross(p,v);float H=dot(h,h),s0=dot(p,uN),tr=1.,cap=0.,mi=99.;vec3 col=vec3(0.);
 for(int i=0;i<${PAS};i++){float r=length(p);mi=min(mi,r);if(r<1.03){cap=1.;break;}if(r>${RM.toFixed(1)}*1.01&&dot(p,v)>0.)break;float dt=r*${cru || lite ? '.19' : ultra ? '.085' : '.125'};
- v-=1.5*H*p/(r*r*r*r*r)*dt;vec3 q=p+v*dt;float s1=dot(q,uN);if(s0*s1<0.){vec4 g=disco(mix(p,q,s0/(s0-s1)),normalize(v));col+=tr*g.rgb*g.a;tr*=1.-g.a*.9;}p=q;s0=s1;}
+ v-=1.5*H*p/(r*r*r*r*r)*dt;vec3 q=p+v*dt;float s1=dot(q,uN);
+ // o disco tem espessura, e mais alta por fora: o gás de cada passo é somado de uma vez (conta exata), então não aparecem camadas. Sem isso, de lado ele era um risco de papel
+ float H=.025+r*.05;if(r<10.&&(s0*s1<0.||min(abs(s0),abs(s1))<H*3.2)){float lv=length(v)*dt,ad=abs(s1-s0),w=abs(sign(s1)*(1.-exp(-abs(s1)/H))-sign(s0)*(1.-exp(-abs(s0)/H)));
+ w=ad>H*.02?w*.5*lv/ad:.5*lv/H*exp(-abs(s0)/H);
+ if(w>.03){float tx=mix(.5,clamp(s0/(ad>1e-5?s0-s1:1e-5),0.,1.),smoothstep(H*.3,H*1.5,ad));vec3 z=mix(p,q,tx);vec4 g=disco(z,normalize(v),min(w,6.));col+=tr*g.rgb*g.a;tr*=1.-g.a*.9;}}p=q;s0=s1;}
 if(cap<.5&&mi<1.9&&length(p)<3.)cap=1.;if(cap<.5)col+=tr*vec3(1.,.8,.52)*(exp(-abs(mi-1.5)*9.)*.5+exp(-abs(mi-1.5)*2.2)*.1)*uB; // luz que deu a volta quase inteira: o anel fino em torno da sombra
 gl_FragColor=vec4(col*uA,(cap>.5?1.:1.-tr)*min(uA,1.));}` });
     const m = new THREE.Mesh(new THREE.SphereGeometry(RM, 40, 26), mat); m.scale.setScalar(Rh); m.onBeforeRender = (r, s, cam) => uCam.value.setFromMatrixPosition(cam.matrixWorld).applyMatrix4(mi.copy(m.matrixWorld).invert()); return m;

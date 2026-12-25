@@ -904,6 +904,9 @@ arraste para guiar · manche para cima: foguete · ⤓ pousa|drag to steer · le
 parada · arraste para ver em volta · manche para cima decola|stopped · drag to look around · lever up takes off|parada · arrastra para mirar alrededor · palanca arriba despega
 manche para cima cancela|lever up cancels|palanca arriba cancela
 Testes|Tests|Pruebas
+Testes e diagnóstico|Tests and diagnostics|Pruebas y diagnóstico
+Abrir o menu completo|Open the full menu|Abrir el menú completo
+Voo livre com tudo liberado, teste de desempenho e painel de diagnóstico.|Free flight with everything unlocked, performance test and diagnostics panel.|Vuelo libre con todo desbloqueado, prueba de rendimiento y panel de diagnóstico.
 Voo livre com tudo liberado|Free flight with everything unlocked|Vuelo libre con todo desbloqueado
 Sem missões, sem relógio e com as armas. Nada é gravado: sua partida fica como está.|No missions, no clock, weapons on. Nothing is saved: your game stays as it is.|Sin misiones, sin reloj y con las armas. No se guarda nada: tu partida queda como está.
 Testar desempenho|Test performance|Probar rendimiento

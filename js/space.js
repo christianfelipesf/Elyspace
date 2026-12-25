@@ -73,7 +73,7 @@ c+=vec3(1.,.5,.25)*band*pow(s,2.)*.5*uDay; // espalhamento: mais quente do lado 
 c+=vec3(1.,.97,.9)*exp(-pow(x/.012,2.))*${Cena.ultra ? '.1' : Cena.cru ? '.06' : '.22'}*uDay*(1.-.85*uLi)*(1.-.85*tn); // fio de luz no limite do planeta
 if(uCV>.01){float an=clamp(-dot(normalize(d-uUp*h+1e-4),normalize(uSun-uUp*dot(uUp,uSun)+1e-4)),0.,1.),y0=max(-asin(clamp(dot(uUp,uSun),-1.,1.)),0.);an*=an*uCV;c*=1.-.3*an*smoothstep(y0+.05,y0-.03,x);c+=vec3(.34,.13,.2)*an*exp(-pow((x-y0-.13)/.09,2.));} // do lado oposto ao Sol: a sombra da Terra subindo, com a faixa rosa em cima
 c+=uCrep*tw*pow(s,3.)*.8*pow(1.-abs(h),2.);c+=vec3(1.,.85,.6)*pow(s,24.)*.6*uDay;c+=(uCrep*.5+vec3(.28,.06,.24))*tw*(1.-uDay*.6)*exp(-pow((x-.26)/.17,2.))*(.12+.6*s*s); // véu rosado acima do poente
-${Cena.cru ? 'c=mix(c,vec3(1.,.97,.8),uDay*(.35*smoothstep(.985,.988,s)+.3*smoothstep(.994,.996,s)));' : ''} // cartoon: anéis chapados em volta do Sol
+${Cena.cru ? 'c=mix(c,vec3(1.,.97,.8),uDay*(.3*pow(max(s,0.),260.)+.7*smoothstep(.9993,.9997,s)));' : ''} // cartoon: um disco pequeno e um clarão macio (os anéis chapados pareciam uma bola enorme no céu)
 c+=vec3(.05,.16,.08)*${Cena.ultra ? '.4' : '.8'}*uAg*exp(-pow((x-.14)/.05,2.))+vec3(.55,.6,.9)*uRl.w*pow(max(dot(d,uRl.xyz),0.),18.)*exp(-abs(x)/.16); // brilho verde da noite · relâmpago de calor
 if(uRc.w>.01)c+=vec3(.5,.6,1.)*uRc.w*(1.-.75*uDay)*(.1+.75*pow(max(dot(d,uRc.xyz),0.),5.))*exp(-max(x,0.)/.55); // o céu acende do lado em que o raio caiu
 float al=uA;if(uMa>.01){float m=uMa*exp(-pow(dot(uUp,uSun)/.2,2.))*(.6*pow(s,3.5)+.4*pow(s,30.))*exp(-max(x,0.)/.45);c=mix(c,mix(vec3(.3,.55,1.),vec3(.85,.94,1.),pow(s,40.)),min(1.,m*2.5));al=max(al,min(.95,m*1.5));} // Marte: a poeira fina deixa o poente azul

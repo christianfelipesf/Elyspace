@@ -635,7 +635,7 @@ const Jogo = (() => {
   document.body.appendChild(mira); const miraM = document.createElement('div'); miraM.id = 'marcaMissao'; miraM.className = 'rmk alvo missao'; miraM.style.display = 'none'; const mmI = miraM.appendChild(document.createElement('i')), mmB = miraM.appendChild(document.createElement('b')), mmS = miraM.appendChild(document.createElement('span')); document.body.appendChild(miraM); // destino da campanha: a mesma marca do espaço, também dentro do ar
   const arEl = $('ar'), elZone = $('zone'), elFlash = HudGL.camada('flash', $('flash')), elFogo = HudGL.camada('fogo', $('fogo')); if (!HudGL.on) { Utils.soVisivel(elFlash); Utils.soVisivel(elFogo); } else arEl.remove(); // celular: seta e efeitos de tela são desenhados no 3D
   let hudN = 0, alT = 0, miraV = false, miraX = -1, miraY = -1; // celular: os números do HUD mudam ~4 vezes por segundo (cada troca de texto refaz a página por cima do jogo)
-  let altC = 0, simRl = 0, hiperA = false, pousoT = 0, naRota = true, foraT = 0; const alS = {};
+  let altC = 0, simRl = 0, hiperA = false, pousoT = 0, naRota = true, foraT = 0, rotaA = 9, fogoS = 0; const alS = {};
   function atualizarCamera(dt) {
     Terreno.eu.position.copy(pos);
     qB.setFromAxisAngle(Za, bank); Terreno.eu.quaternion.copy(q).multiply(qB);
@@ -797,17 +797,23 @@ const Jogo = (() => {
   }
   // ---- MIRA ASSISTIDA: o nariz chegou perto de um mundo? a nave "agarra" a mira (travadinha curta) e segue
   // puxando de leve para ele, para não passar batido. Virar com vontade solta a trava.
+  // a caminho da missão só o mundo dela conta: chegando à Lua, a mira pegava Ceres, quase atrás dela, e virava a nave para lá. Quem larga a rota volta a mirar o que quiser
+  const mundoFoco = () => { const c = Missoes.on && Missoes.corpo; return c && c.mesh && naRota && (rotaA < .35 || pos.distanceTo(c.mesh.position) < c.R * 60) ? c : null; };
+  // o globo de um mundo próximo tampa este ponto?
+  const mAt = V(), mAc = V(); const tampa = (p, c, P) => { if (!P || !P.mesh || P === c) return false; mAt.copy(p).sub(pos); const d = mAt.length(); mAc.copy(P.mesh.position).sub(pos); const k = mAc.dot(mAt) / (d || 1); return k > 0 && k < d && mAc.lengthSq() - k * k < P.R * P.R * .98; };
+  const atrasDe = (p, c, P) => tampa(p, c, P) || tampa(p, c, Missoes.on && Missoes.corpo);
   let miraveis = null; // corpos + lugares pequenos do espaço (maravilhas.js)
   const mDir = V(), qM = new THREE.Quaternion();
   function mirarAssistido(dt, P, alt, livre) {
     miraT = Math.max(0, miraT - dt); miraLivre = Math.max(0, miraLivre - dt);
     if (cena) return; // a cena do portal pilota a nave
     if (!started || autoPilot || olharLivre || curvaOn || !(livre || hiper) || Intro.ativa()) { miraC = null; return; }
-    let melhor = null, melhorK = 1, melhorA = 0;
+    let melhor = null, melhorK = 1, melhorA = 0; const daM = mundoFoco();
     for (const c of miraveis || (miraveis = { l: ['Cemitério de Naves', 'Casulo', 'Voraz'].map(n => alvosPortal.find(o => o.nome === n)), *[Symbol.iterator]() { yield* corpos; yield* this.l; } })) {
       if (c.ativo === false) continue; // planeta de outro sistema: não se mira nem se viaja até ele
       mDir.copy(c.mesh.position).sub(pos); const d = mDir.length();
       if (d - c.R < c.R * 2.5 || d < 1) continue; // o mundo em que você está não conta
+      if (daM && c !== daM || atrasDe(c.mesh.position, c, P)) continue; // fora da missão, ou escondido atrás do globo
       const a = Math.acos(Utils.clamp(mDir.dot(nose) / d, -1, 1));
       const lim = Math.asin(Math.min(1, c.R / d)) + (c === miraC ? .16 : .08); // ~4,6° além da borda; quem já está travado solta só a ~9°
       const k = a / lim;
@@ -883,9 +889,10 @@ const Jogo = (() => {
       } else { if (it.tipoB && wh) it.fixo.copy(wh.p); it.p.copy(it.fixo); it.d = pos.distanceTo(it.p); }
     }
     radarItens.sort((a, b) => a.d - b.d);
-    let nBorda = 0, nNaves = 0, nOutros = 0; const foco = boost || hiper; // com o foguete ligado a tela é da nave e dos anéis: só o destino e o que estiver na mira têm marca. As outras voltam ao soltar, para escolher aonde ir
+    const mFoco = mundoFoco(); let nBorda = 0, nNaves = 0, nOutros = 0; const foco = (boost || hiper) && Missoes.on; // sem missão (voo livre, campanha terminada) as marcas ficam sempre: são elas que dizem aonde ir · com o foguete ligado a tela é da nave e dos anéis: só o destino e o que estiver na mira têm marca. As outras voltam ao soltar, para escolher aonde ir
     for (const it of radarItens) {
       let mostra = true; if (it.tipoB && (!wh || (wh.tipo === 'volta') !== !!it.casa)) mostra = false; if (uni && !it.tipoB && !it.corpo && !it.sis) mostra = false;
+      if (mostra && !it.missao && !it.casa && (it.corpo || it.sis || it.campo) && (mFoco && it.corpo !== mFoco && it.corpo !== terra || atrasDe(it.p, it.corpo, P))) mostra = false; // nada de marca atravessando o globo, nem de outros mundos na chegada da missão
       if (it.missao && !Missoes.baseVista) mostra = false; if (it.corpo && it.corpo === P && alt < P.R * 2.5) mostra = false; // já está nele
       if (it.corpo && it.corpo.ativo === false) mostra = false; // planeta de outro sistema: invisível daqui
       if (it.sis && it.d < it.sis.rEst * 3) mostra = false; // já está na estrela
@@ -1326,9 +1333,9 @@ const Jogo = (() => {
       if (kD) pitch(1.2 * inv() * kf * dt); }
     }
     if (dt > 0 && !autoPilot && !olharLivre && !curvaOn && !Pouso.noChao && !cena && !Fundo.em && !freio) { // ESTRADA DE ANÉIS: a caminho do próximo mundo o nariz é puxado para o anel seguinte. Quem insiste em virar sai dela
-      const tp = Missoes.trilho.ponto, r = !tp && Missoes.on && Missoes.st.f === 'viajar' ? Aneis.lista[0] : null; // no ar, a subida segue a fila do planeta
+      const tp = Missoes.trilho.ponto, r = !tp && Missoes.on && Missoes.st.f === 'viajar' ? Aneis.lista[0] : null; rotaA = 9; // no ar, a subida segue a fila do planeta
       if (tp || r) { const d = tmp.copy(tp || r.p).sub(pos).length(); if (d < Math.max(tp ? 120 : 40, speed * .5)) tmp.copy(tp ? Missoes.trilho.eixo : r.d); else tmp.multiplyScalar(1 / d);
-      const an = Math.acos(Utils.clamp(nose.dot(tmp), -1, 1)); const mao = Math.min(1, (Math.abs(yawAcc) + Math.abs(pitchAcc)) / dt / 1.6);
+      const an = Math.acos(Utils.clamp(nose.dot(tmp), -1, 1)); rotaA = tp ? an : 9; const mao = Math.min(1, (Math.abs(yawAcc) + Math.abs(pitchAcc)) / dt / 1.6);
       // na dobra o caminho faz viradas grandes: a nave acompanha todas. Só larga a rota quem vira para longe dela por mais de um segundo; volta a valer ao apontar para um anel
       if (an < .5 || !hiper && !tp) { naRota = true; foraT = 0; } else if (mao > .35 && an > .75) { if ((foraT += dt) > 1.1) naRota = false; } else foraT = Math.max(0, foraT - dt * .4); const larga = hiper && tp && naRota;
       if (an > .002 && (an < .75 || larga)) { const gi = Math.min(an, Math.min(1.5, .12 + an * 1.7) * (1 - .55 * mao) * (larga ? 1 : 1 - Utils.suave(.5, .75, an)) * dt); tmp3.crossVectors(nose, tmp); if (tmp3.lengthSq() < 1e-6) tmp3.set(0, 1, 0).applyQuaternion(q); tmp3.normalize(); qd.setFromAxisAngle(tmp3, gi); q.premultiply(qd).normalize(); nose.set(0, 0, -1).applyQuaternion(q); } } }
@@ -1629,7 +1636,8 @@ const Jogo = (() => {
     }
     vel.copy(nose).multiplyScalar(speed);
     // fogo: mergulho rápido no ar denso; a chegada do espaço (reentrada.js) soma por cima
-    calor = hiper ? 0 : Utils.clamp(rho * 1.8 * Utils.clamp((speed - 70) / 70, 0, 1) * (radial.dot(nose) < 0 ? 1.5 : .5) * (1 - .35 * Math.min(1, Clima.nivel().chuva)), 0, 1); // a chuva esfria o casco
+    // subindo quase não há fogo (um brilho que some com o ar); descendo ele cresce aos poucos com o mergulho. Trocava de força de uma vez quando o nariz cruzava o horizonte, e a chama piscava
+    fogoS += ((hiper ? 0 : Utils.clamp(rho * 1.8 * Utils.clamp((speed - 70) / 70, 0, 1) * (.12 + 1.38 * Utils.suave(-.04, .3, -radial.dot(nose))) * (1 - .35 * Math.min(1, Clima.nivel().chuva)), 0, 1)) - fogoS) * Math.min(1, dt * 2.5); if (fogoS < .004) fogoS = 0; calor = fogoS; // a chuva esfria o casco
     if (calor > .45 && speed > 45) speed = Math.max(45, speed - calor * 30 * dt);
     calorAr = calor; reSt.dt = dt; reSt.P = P; reSt.alt = alt; reSt.speed = speed; reSt.desce = -radial.dot(nose); reSt.boost = boost; reSt.hiper = hiper; reSt.ativo = started && !Pouso.noChao && !Fundo.em && !Orbita.on; { const re = Reentrada.atualizar(reSt); calor = Math.max(calorAr, re); calorAr = Math.max(calorAr, re * .54); } // calorAr: o que treme e alerta; a entrada é mais bonita que perigosa
     elFogo.style.opacity = cfg.fp ? 0 : (Math.max(calor, sunHeat * .75) * (1 - .7 * protK)).toFixed(2); // em 1ª pessoa quem mostra o fogo é o vidro da cabine
