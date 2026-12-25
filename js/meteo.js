@@ -15,7 +15,7 @@ const Meteo = (() => {
   const bruto = (x, y, z) => { let v = .65 * vn(x * F + o, y * F + 9, z * F) + .35 * vn(x * F * 3.1 + o * 1.7, y * F * 3.1, z * F * 3.1 + 5); if (v > .46) v -= .3 * S(.5, .7, Planetas.campoTerra(x, y, z).u); for (const D of [PERTO, GIG]) if (D.dir) { const l = longe(D, x, y, z), r = D.r * R; if (l < r * 1.9) v = Math.max(v, .95 - .5 * S(r * .5, r * (D === GIG ? 1.05 : 1.7), l)); } return v; };
   const nub = v => S(.5, .66, v), chu = v => S(.63, .78, v), ven = (x, y, z) => S(.6, .8, vn(x * FV + 40, y * FV + o * .7, z * FV));
   function furacao(D, c, l0, l1, u) { // procura mar em volta; sem mar por perto, não há furacão. Fura só o mar aberto: nada de aeroporto embaixo
-    D.dir = null; let mel = D === GIG ? 5 : 3; const n = D === GIG ? 60 : 40; e1.set(0, 1, 0).cross(c).normalize(); e2.crossVectors(c, e1);
+    D.dir = null; let mel = D === GIG ? 5 : 3; const n = D === GIG ? 60 : 40; (Math.abs(c.y) > .999 ? e1.set(1, 0, 0) : e1.set(0, 1, 0)).cross(c).normalize(); e2.crossVectors(c, e1); /* em cima do polo o eixo y não serve: o furacão nascia no polo exato */
     for (let i = 0; i < n && mel < 9; i++) { const q = Math.random() * 6.283, l = (l0 + Math.random() * (l1 - l0)) / R; a.copy(c).addScaledVector(e1, Math.cos(q) * l).addScaledVector(e2, Math.sin(q) * l).normalize(); if (Planetas.alturaTerra(a.x, a.y, a.z) > 0 || Pista.perto && Pista.perto(a)) continue;
       let m = 1; for (let k = 0; k < 8; k++) { b.copy(a).addScaledVector(e1, Math.cos(k * .785) * D.r * .6).addScaledVector(e2, Math.sin(k * .785) * D.r * .6).normalize(); if (Planetas.alturaTerra(b.x, b.y, b.z) <= 0) m++; } if (m > mel || !D.dir && m >= mel) { mel = m; D.dir = [a.x, a.y, a.z]; } } // fica com o lugar mais cercado de mar
     if (D.dir) u.value.set(...D.dir, D.r); else u.value.set(0, 1, 0, 0); if (D === PERTO && D.dir) fur.set(...D.dir);
@@ -24,7 +24,7 @@ const Meteo = (() => {
   function passo(dt, c) {
     o += dt * 6 / 18000; if ((espera -= dt) > 0) return aqui; espera = .4; const { x, y, z } = d.copy(c).normalize(), em = c.length() - R < 3000; if (em && baixo && ult.distanceTo(d) * R > 2e5) pronto = false; /* mudou de lugar de uma vez (nova partida) */ baixo = em; ult.copy(d);
     if (!PERTO.dir && (semMar -= .4) <= 0 || PERTO.dir && longe(PERTO, x, y, z) > 6e5) { semMar = 20; furacao(PERTO, d, 35000, 70000, Planetas.uFuT); }
-    if (!GIG.dir && (semMarG -= .4) <= 0 || GIG.dir && ( longe(GIG, x, y, z) > 6e6 || !pronto && longe(GIG, x, y, z) < 9e5)) { semMarG = 30; furacao(GIG, d, 1.2e6, 3e6, Planetas.uFgT); }
+    if (!GIG.dir && (semMarG -= .4) <= 0 || GIG.dir && (longe(GIG, x, y, z) > 6e6 || !pronto && longe(GIG, x, y, z) < 9e5)) { semMarG = 30; furacao(GIG, d, 1.2e6, 3e6, Planetas.uFgT); }
     Planetas.FURACOES.Terra = GIG.dir && longe(GIG, x, y, z) < GIG.r * R * 1.2 ? GIG : PERTO.dir ? PERTO : null;
     if (!pronto) { pronto = true; for (let i = 0; i < 40 && (nub(bruto(x, y, z)) > .02 || ven(x, y, z) > .1); i++) o = Math.random() * 500; } // a partida começa com tempo bom
     const v = aqui.v = bruto(x, y, z), h = 1500 / R; aqui.nub = nub(v); aqui.chu = chu(v); aqui.ven = ven(x, y, z);
