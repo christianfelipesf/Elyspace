@@ -206,6 +206,7 @@ Ctrl ou G|Ctrl or G|Ctrl o G
 A ou RT|A or RT|A o RT
 pousar; no chão, frear|land; on the ground, brake|aterrizar; en el suelo, frenar
 frear no chão; sair da dobra|brake on the ground; leave warp|frenar en el suelo; salir del warp
+segurado: parar no ar, frear, sair da dobra|held: stop in the air, brake, leave warp|mantenido: parar en el aire, frenar, salir del warp
 pousar|land|aterrizar
 portal e outras viagens|portal and other trips|portal y otros viajes
 armas (perto de um corpo)|weapons (near a body)|armas (cerca de un cuerpo)
@@ -460,6 +461,7 @@ sem sinal · fique por perto para descobrir|no signal · stay close to discover 
 sem sinal · entre na atmosfera para descobrir|no signal · enter the atmosphere to discover it|sin señal · entra en la atmósfera para descubrirlo
 toque para ir|tap to go|toca para ir
 clique para ir|click to go|clic para ir
+A para ir|A to go|A para ir
 para a dobra →|stops warp →|detiene el warp →
 para a dobra e salta|stops warp and jumps|detiene el warp y salta
 mire num mundo e aperte 1 para abrir um portal|aim at a world and press 1 to open a portal|apunta a un mundo y pulsa 1 para abrir un portal
@@ -513,6 +515,9 @@ tempestade solar · proteção ativada|solar storm · shield activated|tormenta 
 onda de choque|shock wave|onda de choque
 fechando a dobra → portal para|closing warp → portal to|cerrando el warp → portal a
 X cancela|X cancels|X cancela
+⤓ cancela|⤓ cancels|⤓ cancela
+B cancela|B cancels|B cancela
+A cancela|A cancels|A cancela
 não foi descoberto|is undiscovered|no fue descubierto
 está deixando de existir|is ceasing to exist|está dejando de existir
 saia do túnel para abrir o portal|leave the tunnel to open the portal|sal del túnel para abrir el portal
@@ -1057,6 +1062,9 @@ caixa-preta recuperada|black box recovered|caja negra recuperada
 terra → água · flutuadores|land → water · floats|tierra → agua · flotadores
 água → terra · rodas|water → land · wheels|agua → tierra · ruedas
 parada · foguete decola|stopped · rocket to take off|parada · el cohete despega
+parada · A decola|stopped · A takes off|parada · A despega
+cabine · analógico esquerdo pilota · direito olha em volta|cockpit · left stick flies · right stick looks around|cabina · el stick izquierdo pilota · el derecho mira alrededor
+analógico guia · A foguete · B pousa|stick steers · A rocket · B lands|el stick guía · A cohete · B aterriza
 parada · arraste para ver em volta · ▲ decola|stopped · drag to look around · ▲ takes off|parada · arrastra para mirar alrededor · ▲ despega
 parada · mouse gira a câmera · ESPAÇO decola|stopped · mouse turns the camera · SPACE takes off|parada · el ratón gira la cámara · ESPACIO despega
 pouso cancelado|landing cancelled|aterrizaje cancelado

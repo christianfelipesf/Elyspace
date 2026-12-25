@@ -1127,3 +1127,11 @@ O campo da Terra (`terra` em `js/mundos.js`) devolve `por`, o porte do lugar, e 
 - **Câmera nas montanhas** (game.js): a trava que a mantém fora do chão vale até o topo das serras (`rel.hmax`), não só até 460 u.
 - **Bloco de terreno atrasado** (planetas.js, `nasce`): entra com a forma do nível de cima e se ajusta em 0,55 s.
 - **Poeira espacial** (poeira.js): some aos poucos quando a nave anda mais de 8 u por quadro. Acima de 70 u por quadro os grãos eram sorteados de novo a cada imagem.
+
+## Comando igual em celular, teclado e controle (v292)
+
+- **Trava da missão** (`Missoes.fx.presa` / `fx.auto`): vale do toque na base até a missão ser aceita, por qualquer controle. `fechando()` cobre a freada depois do pouso, quando o manche soltava os freios (`Pouso.e.auto`) e a nave decolava antes da comunicação. No ar, com a próxima missão por contar, o foguete espera. Durante a trava também não abrem portal, piloto automático, casa nem pintura, e a roda aberta fecha.
+- **Quem mexeu por último manda** (`Controle.ativo`, `Controle.meio`, `Controle.diz(pc, toque, pad)`): encostar na tela ou no teclado devolve o comando depois de usar o gamepad, e as dicas acompanham.
+- **Parar no ar**: manche embaixo, X segurado ou LT segurado (`pairar`). X também freia no chão.
+- **Desistir do portal**: o botão de pousar de cada aparelho (⤓, Ctrl/G, B), além do X.
+- **Janela sem foco**: as teclas são soltas; o foguete ficava preso ligado.

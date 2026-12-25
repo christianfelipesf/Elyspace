@@ -37,8 +37,8 @@ const Pouso = (() => {
   }
   function solo(S) {
     const { dt, P } = S, cen = centro(S); if (!nOk) { n.copy(u); nOk = true; }
-    if (e.espera && S.boost && !Missoes.fx.presa) { e.espera = false; e.auto = true; } // na cabeceira, um toque no foguete basta: ela completa a decolagem
-    const preso = Missoes.fx.presa, gas = !preso && (S.boost || e.auto); // esperando o piloto aceitar a missão
+    if (e.espera && S.boost && !Missoes.fx.auto) { e.espera = false; e.auto = true; } // na cabeceira, um toque no foguete basta: ela completa a decolagem
+    const preso = Missoes.fx.auto; if (preso) e.auto = false; const gas = !preso && (S.boost || e.auto); // esperando o piloto aceitar a missão
     if (gas && (Missoes.naBase(P, u) || S.speed < 12 && !e.agua && P.nome === 'Terra' && !Planetas.pavimento(u.x, u.y, u.z) && (a.copy(S.nose).addScaledVector(u, -S.nose.dot(u)).normalize(), Paisagem.noCaminho(b.copy(S.pos).sub(cen), a, 330, 6)))) { mudar('subindo'); e.vert = true; e.vs = 0; AudioFX.sobePouso && AudioFX.sobePouso(); S.vibra(30); mostrar('decolagem vertical'); return; } // sem pista para correr
     if (gas) { e.frear = false; if (S.speed < 78) S.speed += (e.agua ? 9.5 : P.nome === 'Terra' && Planetas.pavimento(u.x, u.y, u.z) ? 11.5 : 9.8) * dt; } else S.speed = Math.max(0, S.speed - (preso || S.freio || e.frear ? (e.agua ? 13 : P.tipo === 'gelo' ? 9 * Adapta.ganho('frio', .8) : 20) : /* no asfalto corre mais; no gelo escorrega */ e.agua ? 2.5 + S.speed * .12 : 3.5) * dt);
     if (S.speed < .12 && !gas) { S.speed = 0; e.frear = false; }
@@ -60,7 +60,7 @@ const Pouso = (() => {
     nivela(S, n, fl, Math.min(1, 14 * dt));
     if (S.speed > 9 && Math.random() < dt * 60) { const pv = P.nome === 'Terra' && Planetas.pavimento(d.x, d.y, d.z); if (e.agua) rastro(S, 2, AGUA, 2 + S.speed * .07); else if (!pv && S.speed > 14) rastro(S, 1, POEIRA, 2 + S.speed * .03); }
     if (gas && S.speed >= VDEC) { mudar('subindo'); e.vs = 0; AudioFX.sobePouso && AudioFX.sobePouso(); if (e.agua) rastro(S, 16, AGUA, 6); mostrar('decolou'); return; }
-    const pa = S.speed === 0 && !gas; if (pa && !e.parada) { mostrar(S.fp && !Cena.coarse ? 'parada · foguete decola' : Cena.coarse ? 'parada · arraste para ver em volta · manche para cima decola' : 'parada · mouse gira a câmera · ESPAÇO decola'); } e.parada = pa;
+    const pa = S.speed === 0 && !gas; if (pa && !e.parada) { mostrar(Controle.diz(S.fp ? 'parada · foguete decola' : 'parada · mouse gira a câmera · ESPAÇO decola', 'parada · arraste para ver em volta · manche para cima decola', 'parada · A decola')); } e.parada = pa;
   }
   function descer(S) {
     const { dt, P } = S, cen = centro(S); f.copy(S.nose).addScaledVector(u, -S.nose.dot(u)); if (f.lengthSq() < 1e-4) f.set(0, 1, 0).applyQuaternion(S.q).addScaledVector(u, -a.set(0, 1, 0).applyQuaternion(S.q).dot(u)); f.normalize(); lado.crossVectors(f, u);
@@ -109,7 +109,7 @@ const Pouso = (() => {
       if (e.modo === 'subindo' && S.altS < 8) return;
       if (S.P.sol) { mostrar('não dá para pousar no Sol'); return; } if (S.hiper) { mostrar('saia da dobra para pousar'); return; }
       if (S.alt > Math.max(1500, RJ(S.P.R) * .4)) { mostrar('chegue mais perto de um mundo para pousar'); return; }
-      mudar('descendo'); e.auto = false; e.procura = 0; e.vs = Utils.clamp(-S.speed * S.nose.dot(S.radial), -40, 130); mostrar('pousando · ' + (Cena.coarse ? 'manche para cima cancela' : 'ESPAÇO cancela'));
+      mudar('descendo'); e.auto = false; e.procura = 0; e.vs = Utils.clamp(-S.speed * S.nose.dot(S.radial), -40, 130); mostrar('pousando · ' + Controle.diz('ESPAÇO cancela', 'manche para cima cancela', 'A cancela'));
     },
     passo(S) { // S: pos, q, nose, speed, P, superf, boost, freio, dt... devolve a nova velocidade
       S.pos.addScaledVector(S.P.v, S.dt); // o mundo já andou neste quadro: a nave vai junto antes de medir a altura (em Trappist isso errava 200 u, e o pouso levava minutos)

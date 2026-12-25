@@ -22,7 +22,7 @@ const Controle = (() => {
     requestAnimationFrame(passo); if (!ac) return;
     const b = i => !!g.buttons[i] && (g.buttons[i].pressed || g.buttons[i].value > .35), ax = i => g.axes[i] || 0, agora = g.buttons.map((_, i) => b(i)), ap = i => agora[i] && !ant[i]; // ap: acabou de apertar
     const lx = morto(ax(0)), ly = morto(ax(1)), rx = morto(ax(2)), ry = morto(ax(3)), P = painel(), t = performance.now();
-    if (lx || ly || rx || ry || agora.some(Boolean)) S.ativo = true;
+    if (agora.some(Boolean) || Math.max(...[0, 1, 2, 3].map(i => Math.abs(ax(i)))) > (S.ativo ? .14 : .35)) S.ativo = true; // quem mexeu por último manda: tocar na tela ou no teclado devolve o comando a eles
     if (P) {
       const d = b(12) || ax(1) < -.6 ? 'c' : b(13) || ax(1) > .6 ? 'b' : b(14) || ax(0) < -.6 ? 'e' : b(15) || ax(0) > .6 ? 'd' : '';
       if (d && (d !== dirAnt || t > repT)) { repT = t + (d !== dirAnt ? 380 : 140); { const f = document.activeElement; if (f && f.type === 'range' && (d === 'e' || d === 'd')) { d === 'd' ? f.stepUp() : f.stepDown(); f.dispatchEvent(new Event('input')); f.dispatchEvent(new Event('change')); } else focar(P, d); } } dirAnt = d;
@@ -42,10 +42,13 @@ const Controle = (() => {
     }
     ant = agora;
   }
+  for (const n of ['pointerdown', 'keydown']) addEventListener(n, () => { S.ativo = false; }, { capture: true, passive: true });
   const comecar = () => { if (!rodando) { rodando = true; ant = []; requestAnimationFrame(passo); } };
   addEventListener('gamepadconnected', e => { if (idx < 0 || !rodando) idx = e.gamepad.index; comecar(); Boosts.mostrar('controle conectado'); });
   addEventListener('mousemove', () => document.body.classList.remove('pad'));
   Object.defineProperty(S, 'ps', { get: () => /054c|sony|dualshock|dualsense|playstation/i.test((pegar() || {}).id || '') });
-  return Object.assign(S, { ligar(a) { ac = a; if (pegar()) comecar(); },
+  // com que o jogador está pilotando agora: 'pad', 'toque' ou 'pc'. Os textos e as travas perguntam aqui
+  Object.defineProperty(S, 'meio', { get: () => S.ativo ? 'pad' : Cena.coarse ? 'toque' : 'pc' });
+  return Object.assign(S, { diz: (pc, toque, pad) => S.meio === 'pad' ? pad : S.meio === 'toque' ? toque : pc, ligar(a) { ac = a; if (pegar()) comecar(); },
     vibrar(ms) { const g = S.ativo && pegar(), v = g && g.vibrationActuator; if (!v || !v.playEffect) return; const d = Array.isArray(ms) ? ms.reduce((a, b) => a + b, 0) : ms; try { v.playEffect('dual-rumble', { duration: Math.min(600, d * 1.6), strongMagnitude: Math.min(1, .2 + d / 220), weakMagnitude: .5 }).catch(() => {}); } catch (_) {} } });
 })();

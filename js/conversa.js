@@ -15,6 +15,7 @@ const Conversa = (() => {
   function comecar(m) {
     cabeca(m); fase = 'fala'; i = 0; L = [m.ordem, m.nota, m.noticia].filter(Boolean); HUM = [m.ordem, m.nota, m.noticia].map((x, k) => x ? k : -1).filter(k => k >= 0); $('tMisT').textContent = m.nome; $('tMisN').textContent = 'Missão ' + m.num + '/' + Missoes.N;
     $('cvL').replaceChildren(...L.map((x, k) => { const p = document.createElement('p'); p.textContent = x; if (!k) p.className = 'o'; else if (x === m.noticia) p.className = 'j'; return p; })); // todas já no lugar, apagadas: o painel não pula
+    { const k = bt.querySelector('kbd'), t = Controle.meio === 'pad' ? Controle.ps ? '✕' : 'A' : 'Enter'; if (k && k.textContent !== t) k.textContent = t; }
     el.className = 'f-fala'; el.hidden = false; el.scrollTop = 0; Missoes.mapa($('tMapa')); AudioFX.comunica('abre'); mostrar();
   }
   function parar() { if (!fase) return; fase = ''; dono = null; el.hidden = true; }
