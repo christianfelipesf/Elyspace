@@ -1167,3 +1167,9 @@ Cada nuvem do Desempenho e do Médio era uma foto só num cartão virado para a 
 - Só o que foi tocado é guardado (`elyOpc`). Opções com `vivo` mudam na hora; as outras mostram "Recarregar para aplicar" (a partida continua).
 - **Prova** (`elyProva`): todo gráfico novo, inclusive um nível pronto, fica em prova até somar 10 s de jogo. A marca já nasce como "travou", porque navegador morto ou PC reiniciado não gravam nada; se ela sobrar, a abertura seguinte volta ao gráfico anterior. Não contam como travamento: o nosso recarregar (passe de 20 s no `sessionStorage`), F5, fechar, trocar de aba ou de app (`pagehide`/`visibilitychange`), a não ser que a imagem já estivesse parada. Oito quadros seguidos acima de 0,5 s em prova também desfazem a troca.
 - **Peso**: barrinhas = estimativa (`peso` de cada opção). "Medir neste aparelho" desenha a imagem parada com e sem cada parte e mostra os ms de verdade.
+
+## Jogabilidade: assistente de anéis e piloto automático (v298)
+
+- **Assistente de anéis** (`cfg.anel`, ligado de fábrica): puxa o nariz para o próximo anel na viagem e na dobra ("estrada de anéis", game.js) e alarga os anéis depois de erros seguidos (`Aneis.assiste`). Desligado, a mão faz tudo.
+- **Piloto automático** no menu é o mesmo da tecla P. Marcado antes de voar ou com a nave presa, espera (`pilPede`) e liga assim que ela fica solta. Não é gravado entre partidas.
+- A chave "Missões" saiu das configurações: voo sem missões é o "Voo livre com tudo liberado". Quem estava com ela desligada volta a ter missões.

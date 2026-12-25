@@ -92,7 +92,7 @@ const Aneis = (() => {
   // cria o anel com os vetores de trabalho (pf, nd, side, up2). Nasce crescendo (atraso em ms permite aparecer em sequência).
   // facil: anel de recuperação, um pouco maior e sem as pegadinhas do mundo (só a cor da dificuldade)
   function emitir(c, pf0, atraso, facil) {
-    const m = new THREE.Mesh(geo, mats[pf0.ci][0]), f = facil ? 0 : 1, esc = Math.max(.55, pf0.esc * (1 - f * (pf0.varia || 0) * (++nEm & 1)) * Math.max(api.fac, pf0.fixo || 0) * (facil ? 1.25 : 1) * (api.ajuda || 1)), li = Math.random() < .5 ? -1 : 1, iv = Math.random() < .4, inc = f * (pf0.incl || 0) * li; /* nunca menor que .55: a nave precisa caber com folga */ m.onBeforeRender = semMarca;
+    const m = new THREE.Mesh(geo, mats[pf0.ci][0]), f = facil ? 0 : 1, esc = Math.max(.55, pf0.esc * (1 - f * (pf0.varia || 0) * (++nEm & 1)) * Math.max(api.fac, pf0.fixo || 0) * (facil ? 1.25 : 1) * (api.assiste === false ? 1 : api.ajuda || 1)), li = Math.random() < .5 ? -1 : 1, iv = Math.random() < .4, inc = f * (pf0.incl || 0) * li; /* nunca menor que .55: a nave precisa caber com folga */ m.onBeforeRender = semMarca;
     const uref = c ? pf.clone().sub(c.mesh.position).normalize() : new THREE.Vector3(0, 1, 0); // "para cima" local (radial do mundo)
     const sdv = new THREE.Vector3().crossVectors(dirN, uref); if (sdv.lengthSq() < 1e-4) sdv.copy(side); sdv.normalize();
     const upv = new THREE.Vector3().crossVectors(sdv, dirN).normalize();
