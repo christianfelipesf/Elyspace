@@ -378,7 +378,7 @@ Da pista da Terra ao Abismo, em linha reta: chegar ao mundo, seguir os anéis at
 - **Cenas** (`Cenas`): guerra, esquadrilha, nave gigante, meteoros, lua que explode, erupção, naufrágio. Uma por mundo e nem em todos.
 - **Anéis até o destino**: a cadeia termina na base (`gerar` devolve false) e não nasce anel depois dela. Entre mundos, os anéis sobem na direção do próximo (`RV`) e viram o `trilho`: anéis parados no espaço, cada vez maiores e mais espaçados, que também servem em dobra. Sem campanha, os anéis são livres.
 - **Pouso automático**: com os anéis prontos, a 560–900 da base (mais longe quanto mais rápida a nave) e abaixo de 1000 de altura, a missão assume (`fx.auto`): foguete e comandos ficam presos e a nave pousa. O controle volta quando ela para.
-- **Primeira decolagem**: com o primeiro anel à vista, o jogo para e mostra o que seguir (`data-tela="guia"`). Uma vez por partida (`st.guia`).
+- **Primeira decolagem**: com o primeiro anel à vista, o jogo para e mostra o que seguir (`data-tela="guia"`): uma seta no anel amarelo e os comandos de quem joga por teclado, toque ou controle. Uma vez por partida (`st.guia`).
 - **A galáxia muda** (`EVENTOS`; o mundo só acaba depois que o jogador sai dele): Ceres explode, um mundo novo nasce, Éris vira buraco negro, o Sol envelhece, Vega vira supernova. A tela da missão dá a notícia e o mapa muda de verdade.
 - **Armas**: só depois do fim da campanha (`armasOk` em `js/game.js`). Quem já terminou uma vez continua com elas se desligar as missões.
 - **Ultra**: o jogo abre depois de baixar as texturas; se falhar, dá para tentar de novo ou jogar sem elas.
@@ -438,21 +438,21 @@ O que há no espaço:
 
 A cor do anel indica a dificuldade. Cada mundo tem seu próprio jeito de pegar o anel.
 
-O Elytra é um jogo para relaxar: os mundos conhecidos são **normais**, e só o Sol é difícil. **Nenhum anel se mexe.**
+O Elytra é um jogo para relaxar: os mundos conhecidos são **normais**, e só o Sol é difícil. **Nenhum anel se mexe.** O **próximo anel é sempre amarelo**, em qualquer mundo; as cores abaixo valem para os que vêm depois dele.
 
 | Cor | Dificuldade | Mundo | Anéis |
 |---|---|---|---|
 | ciano | Normal | Sistema Solar | Grandes e fixos, sem pegadinhas. A Lua tem baixa gravidade e anéis em ondas. |
-| amarelo | Difícil | **Sol** | Calor extremo (o relógio corre mais rápido), vento solar, anéis menores que piscam e somem em 22 s. 3 pontos por anel. |
+| laranja | Difícil | **Sol** | Calor extremo (o relógio corre mais rápido), vento solar, anéis menores que piscam e somem em 22 s. 3 pontos por anel. |
 
 **Mundos invocados** (Semente): cada um sorteia a própria dificuldade, que não muda mais. Quanto mais difícil, menores e mais espaçados os anéis e mais fechadas as curvas.
 
 | Cor | Dificuldade | Pontos | Pegadinhas (sorteadas entre: inclinados, grande e pequeno, apagam se demorar, abrem e fecham) |
 |---|---|---|---|
 | ciano | Normal | 1 | nenhuma |
-| amarelo | Difícil | 3 | uma (nunca abre e fecha) |
-| laranja | Muito difícil | 4 | duas |
-| vermelho | Extremo | 6 | três |
+| laranja | Difícil | 3 | uma (nunca abre e fecha) |
+| vermelho | Muito difícil | 4 | duas |
+| roxo | Extremo | 6 | três |
 
 ## Pilotos IA
 
@@ -650,7 +650,7 @@ Coisas baratas que quase ninguém nota de propósito, mas que fazem falta:
 - **Escolhe o próximo mundo**: prefere os mais perto e os que ainda não visitou (dão +8 s e pontos); o Sol só de vez em quando.
 - **Sem andar em círculos**: se o anel está ao lado e perto demais para a curva, a nave freia para fechar a curva; se ficar rodando atrás do mesmo anel, ele é renovado à frente. Em ar denso (Vênus) ele não deixa a nave ficar lenta.
 - **Pilotos do outro lado do planeta** não aparecem mais no HUD (nem o brilho atravessa o mundo).
-- **Anéis fechados** não ficam mais cinza-escuros nem transparentes: continuam no azul (ou amarelo, no Sol) sólido do anel-alvo; o HUD avisa ✖ FECHADO.
+- **Anéis fechados** não ficam mais cinza-escuros nem transparentes: continuam no amarelo sólido do anel-alvo; o HUD avisa ✖ FECHADO.
 
 ## Início, montanhas e pilotos (revisão)
 - **Ponto de partida**: o jogo procura no globo um vale verde perto da costa, com montanhas e cidade à vista e luz de dia com o Sol de lado, e aponta a nave para lá (a cada recomeço, com o Sol daquela hora).
@@ -813,7 +813,7 @@ mira, no portal, no piloto automático nem no radar, e os bots ficam no Sistema 
 
 ## Anéis por sistema
 
-No **Sistema Solar** todos os planetas têm o padrão **ciano** (NORMAL, relaxado); só o **Sol** é amarelo e difícil. Cada **sistema
+No **Sistema Solar** todos os planetas têm o padrão **ciano** (NORMAL, relaxado); só o **Sol** é laranja e difícil. Cada **sistema
 distante** tem cor e jeito de pegar anéis **exclusivos**, iguais para todos os seus planetas: Trappist violeta (abrem e fecham) ·
 Cygnus verde (circulam e inclinam). Já definidos para futuros sistemas: Kepler magenta/pisca · Lyra âmbar/vento · Vega
 branco/balança e inclina · Órion coral/redemoinho · Hélios lima/balança e pulsa · Éridanus turquesa/vento e balanço.
