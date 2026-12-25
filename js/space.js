@@ -79,8 +79,8 @@ gl_FragColor=vec4(c,al*(1.-smoothstep(-.03,-.3,x)));}` }));
   const cTop = new THREE.Color(), cHor = new THREE.Color(), TOPD = new THREE.Color(Cena.cru ? 0x1f6fe8 : 0x2c78d6), HORD = new THREE.Color(Cena.cru ? 0x8fdcff : 0xbfe6ff), TOPN = new THREE.Color(0x061029), HORN = new THREE.Color(0x1a2a55), cGr = new THREE.Color(0x707884), cNt = new THREE.Color(0x080b13), cNh = new THREE.Color(0x1a2130) /* noite de chuva: azul de chumbo */;
   const R = Config.terraR;
   const T = Planetas.criar('Terra', 'oceano', 3, R, 0x4aa8ff);
-  const terra = T.mesh, brilho = T.casca, nuvens = T.nuvens, imN = nuvens.children[0], nuvensMat = imN.material, nuvensMax = imN.count;
-  const nuvensQ = q => { imN.count = Math.max(200, Math.floor(nuvensMax * q)); }; // menos nuvens quando o FPS cai
+  const terra = T.mesh, brilho = T.casca, nuvens = T.nuvens;
+  const nuvensQ = q => { nuvens.userData.q = q; }; // menos nuvens quando o FPS cai
   // Sem planetas falsos no céu: todos os planetas do jogo são reais,
   // orbitam de verdade e podem ser visitados com a dobra espacial.
   if (Cena.ultra) { terra.renderOrder = -50; brilho.renderOrder = -45; /* o halo vem antes das nuvens: por cima, ele as cortava num arco na linha do horizonte */ solGlow.renderOrder = -80; } // ordem: céu, clarão do Sol, Terra, nuvens volumétricas (-40), o resto
@@ -141,7 +141,7 @@ gl_FragColor=vec4(c,al*(1.-smoothstep(-.03,-.3,x)));}` }));
     terra.visible = brilho.visible = luz.terra; terra.position.set(0, Mundo_Gen.SEA * Mundo_Gen.B - R, 0);
     brilho.position.copy(terra.position); nuvens.position.copy(terra.position); nuvens.rotation.y += dt * .004;
     nuvens.visible = luz.terra && !(luz.k < .05 && cp.distanceTo(CEN) > R * 1.25) && !Nuvens.on && cam.position.distanceTo(terra.position) < Config.terraR * 14; // longe da Terra as nuvens nem entram no desenho
-    nuvensMat.uniforms.uMaxD.value = scene.fog.far * 1.05;
+    nuvens.userData.uMaxD.value = scene.fog.far * 1.05; if (nuvens.visible) nuvens.userData.seguir(cam.position);
     const alvoClima = climaA * noTerra * (1 - Utils.suave(250, 700, pyM));
     const fria = Utils.vn(cp.x * .003 + 300, cp.z * .003 + 300) - pyM / 900 < .3;
     const cm = climaF === null && corpo && corpo.clima; Clima.atualizar(dt, cm ? corpo.climaK : alvoClima, (friaF === null ? fria : friaF) && alvoClima > .02, cp, t, corpo && corpo.up, cm);

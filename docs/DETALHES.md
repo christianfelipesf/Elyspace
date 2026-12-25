@@ -481,9 +481,12 @@ O espaço é um modelo jogável **heliocêntrico**, com proporções coerentes:
 
 - **Os planetas orbitam o Sol.** A Terra fica parada no centro do jogo (a órbita dela levaria um ano para se notar) e a Lua gira em volta dela na distância real (60 raios terrestres).
 - **O Sol do tamanho real no céu**: ele fica a 215 raios solares da Terra, então visto daqui tem 0,53°, o mesmo tamanho da Lua.
-- **Tamanhos reais entre si**: diâmetros de planetas, luas e planetas-anões na proporção real (Terra = 4800 u = 6371 km). O Sol tem 25 raios terrestres (o real seria 109).
-- **Distâncias**: Mercúrio, Vênus e Terra nas UA reais; de Marte para fora as órbitas são comprimidas (na ordem real) para dar para viajar. A hipervelocidade chega a 12 milhões de u/s longe de tudo e freia sozinha perto dos mundos: a viagem até qualquer planeta leva poucos segundos.
+- **Tamanhos reais entre si**: diâmetros de planetas, luas e planetas-anões na proporção real (Terra = 14400 u = 6371 km). O Sol tem 25 raios terrestres (o real seria 109).
+- **Distâncias**: Mercúrio, Vênus e Terra nas UA reais; de Marte para fora as órbitas são comprimidas (na ordem real) para dar para viajar. A hipervelocidade chega a 36 milhões de u/s longe de tudo e freia sozinha perto dos mundos: a viagem até qualquer planeta leva poucos segundos.
 - **Dia e noite** são a rotação da Terra: perto dela, o céu inteiro (Sol, planetas) gira em volta do eixo da Terra. Ao sair da atmosfera (acima de ~1 300 m) o giro para e tudo fica parado nas suas órbitas: os ícones dos planetas não escorregam mais no HUD.
+- **Mundos 3× maiores** (`Config.escMundo` 6): a nave, a base, a pista e os anéis ficaram do mesmo tamanho. Montanhas, rios e crateras se repetem mais vezes em vez de esticar. Perto da câmera, os blocos do chão são trocados por blocos 3× mais finos (`detalhar` em `planetas.js`), e a colisão usa a mesma altura fina. Partidas antigas são convertidas.
+- **Supercruzeiro**: propulsor preso e nariz firme, longe do chão, levam a nave a ~660–700 u/s. Subindo entra em 1 s; no plano, em 2,5 s e só sem anel recente. Os anéis somem e o relógio para enquanto dura.
+- **Nuvens e horizonte**: as nuvens somem na bruma antes de mergulhar na linha do horizonte; quanto mais alto, mais longe se vê. No médio e no desempenho há um conjunto perto da câmera e outro, de nuvens grandes, para ver do espaço.
 - **Cinturões** de asteroides e de Kuiper são enormes e quase vazios, como os reais: de longe aparecem como uma faixa de poeira; ao entrar neles, as rochas próximas aparecem em volta da nave (com colisão).
 - **Escala humana** para naves e estações: a estação espacial tem ~46 u (como a ISS frente a uma nave pequena) e os satélites ~8 u.
 
@@ -540,7 +543,7 @@ Até 20 bots (menos no celular), com habilidade e ousadia diferentes:
 - Rios, lagos e costas sem "quadrados de água": todos os campos do relevo são contínuos (antes o rio e o lago ligavam de repente e a interpolação da malha desenhava linhas retas), e a margem ganha um contorno irregular no shader.
 - Planetas e o Sol sem tremida: longe da origem (Marte fica a ~20 milhões de u) a posição em float32 errava 1–2 u por quadro; agora o shader calcula tudo relativo à câmera (o deslocamento vem do JS em precisão dupla).
 - Planetas rochosos (Lua, Mercúrio, Marte, Ceres, Plutão, Éris): crateras em várias escalas com sombra, manchas de albedo; Marte tem vales, regiões escuras e calotas. Gigantes gasosos: faixas com turbulência, redemoinhos e tempestades. Luz suave (sem faixas de desenho animado) e mais oitavas de detalhe conforme você chega perto.
-- Escala: os diâmetros de planetas, luas e planetas-anões já estão em proporção real entre si (Terra R 4800 u = 6371 km). A nave não está na mesma escala (na vida real a Terra seria ~400 mil vezes maior que ela: sair da atmosfera levaria horas e a precisão numérica quebraria no celular).
+- Escala: os diâmetros de planetas, luas e planetas-anões já estão em proporção real entre si (Terra R 14400 u = 6371 km). A nave não está na mesma escala (na vida real a Terra seria ~400 mil vezes maior que ela: sair da atmosfera levaria horas e a precisão numérica quebraria no celular).
 - Primeira pessoa opcional (`V` / 👁).
 - Clima (chuva, relâmpagos), atmosferas, estrelas e nebulosas.
 
@@ -705,7 +708,7 @@ Coisas baratas que quase ninguém nota de propósito, mas que fazem falta:
   - **aberração**: o céu se espreme para a frente;
   - **Doppler**: azul e violeta à frente, vermelho atrás;
   - **brilho relativístico**: a frente acende e a traseira apaga.
-- Escala: *c* ≈ 225 900 u/s (a mesma escala do mapa, 4800 u = 6371 km).
+- Escala: *c* ≈ 677 600 u/s (a mesma escala do mapa, 14400 u = 6371 km).
 - A dilatação perto de mundos pesados continua sendo um efeito de jogo, exagerado de propósito.
 
 ## Piloto automático mais esperto, anéis fechados visíveis (revisão)
@@ -870,7 +873,7 @@ mira, no portal, no piloto automático nem no radar, e os bots ficam no Sistema 
 
 - **Escala**: o 1º planeta fica a 130–230 raios da estrela (Mercúrio ≈ 83, Terra ≈ 215) → a estrela ocupa ~0,5° no céu, como o
   Sol, e as órbitas crescem em progressão geométrica (×1,4–1,65) como no Sistema Solar.
-- **Distância entre sistemas**: 350–500 milhões de u (≈ 8–11× a largura do Sistema Solar). A escala real (4 anos-luz ≈ 3,5·10¹² u)
+- **Distância entre sistemas**: 1050–1500 milhões de u (≈ 8–11× a largura do Sistema Solar). A escala real (4 anos-luz ≈ 3,5·10¹² u)
   é inviável (a dobra levaria dias; a precisão numérica não aguenta), então a bolha chega a **5× a velocidade de dobra** no espaço
   entre sistemas (≈ 270 c) e a viagem leva ~30 s. Nos textos, 100 M u ≈ 3 anos-luz; dentro do sistema, distância em min-luz.
 - **Chegada**: a dobra e o portal para a estrela de outro sistema terminam na *entrada* do sistema (70 % da órbita do 1º planeta).

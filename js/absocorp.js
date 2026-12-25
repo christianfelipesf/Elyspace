@@ -93,7 +93,7 @@ const Absocorp = (() => {
   const garras = k => { for (const p of garra) p.rotation.x = .95 * (1 - k); }; garras(0);
   const luzes = k => { if (k === luzK) return; luzK = k; feixeM.uniforms.uK.value = k; for (const c of feixes) c.visible = k > .01; piso.uniforms.uK.value = k; casco.color.copy(cascoA).multiplyScalar(1 - .6 * k); /* a torre atrás também não estoura */ lampada.color.setRGB(.2 + 1.6 * k, .18 + 1.45 * k, .16 + 1.2 * k); }; luzes(0);
   Cosmos.estacao.parent.add(g);
-  const DIST = 29000; let ang = .55;
+  const DIST = 40000; let ang = .55;
   const q = new THREE.Quaternion(), qi = new THREE.Quaternion(), w = new THREE.Vector3(), oP = new THREE.Vector3(), Z = new THREE.Vector3(0, 0, 1);
   function atualizar(dt, camPos) {
     ang += dt * .0004; g.position.set(Math.cos(ang) * .82, .57, Math.sin(ang) * .82).multiplyScalar(DIST).add(Cosmos.CENTRO); // ~35° acima do horizonte de quem sai da pista, sempre em pé

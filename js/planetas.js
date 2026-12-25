@@ -436,7 +436,7 @@ gl_FragColor=vec4(max(uMt*c,0.),a*uVis${Cena.cru ? '*mix(.45,1.,smoothstep(.5,1.
     return { g, GM: g * R * R, H, rho0, soi: R * 7, atmoR: R + (rho0 > 0 ? 4.5 * H : 0) };
   }
   // Relevo da Terra (CPU): a MESMA função gera a malha e a colisão. Cordilheiras largas, lagos e rios.
-  const AMP = 210, MAR = .5;
+  const AMP = 260, MAR = .5;
   function h3(i, j, k) { let n = Math.imul(i, 374761393) + Math.imul(j, 668265263) + Math.imul(k, 1274126177) | 0; n = Math.imul(n ^ (n >>> 13), 1274126177); return ((n ^ (n >>> 16)) >>> 0) / 4294967296; }
   function vn3(x, y, z) {
     const ix = Math.floor(x), iy = Math.floor(y), iz = Math.floor(z);
@@ -452,29 +452,29 @@ gl_FragColor=vec4(max(uMt*c,0.),a*uVis${Cena.cru ? '*mix(.45,1.,smoothstep(.5,1.
   // de repente na borda da montanha) virava linhas retas e quadrados de água. O rio só some subindo o valor aos poucos.
   function campoNat(nx, ny, nz) {
     const h = bruto(nx, ny, nz), v = (h - MAR) / .3;
-    const rio = Math.abs(vn3(nx * 4 + 40, ny * 4 + 7, nz * 4 + 1) - .5), l0 = vn3(nx * 5 + 20, ny * 5 + 3, nz * 5 + 9) - .74;
-    _hu = vn3(nx * 3 + 1, ny * 3 + 8, nz * 3 + 4);
+    const rio = Math.abs(vn3(nx * 12 + 40, ny * 12 + 7, nz * 12 + 1) - .5), l0 = vn3(nx * 15 + 20, ny * 15 + 3, nz * 15 + 9) - .74;
+    _hu = vn3(nx * 6 + 1, ny * 6 + 8, nz * 6 + 4);
     _hr = rio + sst(.4, .6, v) * .6; // na montanha o rio se afasta do limiar devagar (sem degrau)
     _hl = l0 - .35 * sst(.3, .45, v);
     _hc = 0;
     if (v <= 0) { _hh = 0; _hv = Math.max(-1, (h - MAR) * 2.5); return; }
     const vv = Math.min(1, v);
-    const r = vn3(nx * 7 + 11, ny * 7 + 5, nz * 7 + 2), ridge = 1 - Math.pow(Math.abs(2 * r - 1), 1.6); // crista arredondada (a malha não vira pirâmide)
-    const r2 = vn3(nx * 15 + 2, ny * 15 + 9, nz * 15 + 6), ridge2 = 1 - Math.pow(Math.abs(2 * r2 - 1), 1.4);
+    const r = vn3(nx * 21 + 11, ny * 21 + 5, nz * 21 + 2), ridge = 1 - Math.pow(Math.abs(2 * r - 1), 1.6); // crista arredondada (a malha não vira pirâmide)
+    const r2 = vn3(nx * 45 + 2, ny * 45 + 9, nz * 45 + 6), ridge2 = 1 - Math.pow(Math.abs(2 * r2 - 1), 1.4);
     const mont = ridge * ridge * (.78 + .22 * ridge2 * ridge2) * sst(.2, .6, vv);  // cordilheiras: cristas largas com picos e vales secundários
     let k = Math.min(1, Math.pow(vv, 1.5) * .5 + mont * .7);
     if (v < .6) k *= 1 - (1 - sst(.02, .2, rio)) * .55 * (1 - sst(.4, .6, v)); // rio: vale estreito
     if (v < .45) { const t = Math.min(1, Math.max(0, -l0 / .1)); k *= 1 - (1 - sst(.35, .45, v)) * (1 - t); } // lago: bacia plana
     _hh = k * AMP; _hv = Math.max(.02, k);
     // cidades: manchas em terra baixa, longe do gelo, do deserto fundo, dos lagos e da beira dos rios
-    const cz = vn3(nx * 9 + 3, ny * 9 + 3, nz * 9 + 3) * .7 + vn3(nx * 23 + 7, ny * 23 + 1, nz * 23 + 5) * .3;
+    const cz = vn3(nx * 27 + 3, ny * 27 + 3, nz * 27 + 3) * .7 + vn3(nx * 69 + 7, ny * 69 + 1, nz * 69 + 5) * .3;
     _hc = sst(.6, .74, cz) * sst(.02, .06, k) * (1 - sst(.18, .32, k)) * (1 - sst(.68, .8, Math.abs(ny))) * (1 - sst(.62, .8, _hu) * .8)
       * sst(-.05, -.15, _hl) * sst(.03, .07, _hr);
   }
-  // AEROPORTOS: 12 lugares [direção, rumo da pista] escolhidos uma vez no relevo (terra baixa, perto da costa; sempre há um de dia).
+  // AEROPORTOS: 24 lugares [direção, rumo da pista] escolhidos uma vez no relevo (terra baixa, perto da costa; sempre há um de dia).
   // O terreno é aplainado ali na MESMA função que gera a malha, a cor, a floresta e a colisão. Quem desenha a pista é pista.js.
   const P_L = 290, P_W = 105, P_B = 130, R_P = Config.terraR, P_COS = Math.cos((P_L + P_B + 60) / R_P);
-  const PISTAS = [[0.0733, 0.6009, 0.7959, -0.9927, 0.121, 0], [0.3094, 0.0004, 0.9509, 0.9509, 0.0013, -0.3094], [-0.7185, -0.2448, -0.6511, 0.3225, -0.9466, 0], [0.0389, 0.2372, -0.9707, 0.9332, 0.3387, 0.1202], [0.9096, -0.3153, 0.2704, 0.0575, -0.5491, -0.8338], [-0.8272, 0.0573, 0.559, 0.0691, 0.9976, 0], [-0.0799, -0.4538, 0.8875, -0.9298, -0.2869, -0.2304], [-0.4065, 0.4764, -0.7796, 0.7607, 0.6491, 0], [0.8716, 0.4577, -0.1754, 0.098, -0.5133, -0.8526], [0.6111, 0.5447, 0.5744, 0.7906, -0.4554, -0.4093], [-0.3979, 0.0567, 0.9157, -0.8556, -0.3832, -0.3481], [0.5588, -0.6128, 0.5588, -0.0434, -0.6945, -0.7182]].map(a => { const n = Math.hypot(a[0], a[1], a[2]); for (let i = 0; i < 3; i++) a[i] /= n; const e = a[0] * a[3] + a[1] * a[4] + a[2] * a[5]; for (let i = 0; i < 3; i++) a[i + 3] -= a[i] * e; const m = Math.hypot(a[3], a[4], a[5]); for (let i = 3; i < 6; i++) a[i] /= m; campoNat(a[0], a[1], a[2]); return { d: a.slice(0, 3), h: a.slice(3), s: [a[4] * a[2] - a[5] * a[1], a[5] * a[0] - a[3] * a[2], a[3] * a[1] - a[4] * a[0]], alt: Math.max(3, _hh), v: Math.max(.05, Math.min(.2, _hv)), u: Math.min(.42, _hu) }; });
+  const PISTAS = [[-0.74973, 0.65999, 0.04805, -0.06395, 0, -0.99795], [0.01133, 0.6508, 0.75916, -0.99989, 0, 0.01493], [-0.00741, 0.57967, -0.81482, 0.86335, -0.40743, -0.2977], [0.72577, 0.43682, -0.53145, -0.33543, -0.44977, -0.82776], [0.87798, 0.11214, 0.46537, 0.45512, -0.49685, -0.73892], [-0.79979, 0.01785, 0.60002, 0.51257, -0.49992, 0.6981], [-0.66965, -0.19955, -0.71536, 0.70043, -0.48994, -0.519], [-0.20123, -0.41806, 0.88585, -0.40738, -0.78672, -0.46381], [0.69883, -0.65996, 0.27585, 0.01104, -0.37565, -0.9267], [0.96351, -0.19695, -0.18128, 0.06335, -0.49021, 0.8693], [-0.07983, -0.57242, -0.81606, 0.99525, 0, -0.09736], [-0.67616, -0.61344, 0.40804, 0.71006, -0.39487, 0.583], [-0.62841, 0.58097, -0.51728, -0.07069, -0.70488, -0.7058], [0.4607, 0.34687, 0.81697, 0.83954, -0.46896, -0.27432], [-0.79943, -0.57633, -0.1696, 0.10217, -0.40861, 0.90697], [-0.57529, 0.62209, 0.53108, -0.67831, 0, -0.73478], [0.87395, 0.48213, -0.06136, 0.30112, -0.43805, 0.84702], [0.92689, -0.27616, 0.25418, -0.09841, -0.83235, -0.54545], [0.26768, 0.24085, -0.93292, -0.79922, -0.48528, -0.35461], [-0.21082, 0.09573, 0.97283, 0.4711, -0.86205, 0.18692], [-0.42928, 0.4302, -0.79413, -0.86413, -0.45137, 0.2226], [0.51419, 0.64111, 0.56973, -0.42813, -0.38373, 0.8182], [-0.8409, -0.33877, -0.42205, 0.48649, -0.81482, -0.31527], [0.8574, 0.44018, 0.26665, -0.04702, -0.44896, 0.89232]].map(a => { const n = Math.hypot(a[0], a[1], a[2]); for (let i = 0; i < 3; i++) a[i] /= n; const e = a[0] * a[3] + a[1] * a[4] + a[2] * a[5]; for (let i = 0; i < 3; i++) a[i + 3] -= a[i] * e; const m = Math.hypot(a[3], a[4], a[5]); for (let i = 3; i < 6; i++) a[i] /= m; campoNat(a[0], a[1], a[2]); return { d: a.slice(0, 3), h: a.slice(3), s: [a[4] * a[2] - a[5] * a[1], a[5] * a[0] - a[3] * a[2], a[3] * a[1] - a[4] * a[0]], alt: Math.max(3, _hh), v: Math.max(.05, Math.min(.2, _hv)), u: Math.min(.42, _hu) }; });
   let _hp = 0; const naPista = (p, x, y, z) => [(x * p.h[0] + y * p.h[1] + z * p.h[2]) * R_P, (x * p.s[0] + y * p.s[1] + z * p.s[2]) * R_P]; // u ao longo do rumo e u para a direita
   function campo(nx, ny, nz) {
     campoNat(nx, ny, nz); _hp = 0;
@@ -498,7 +498,7 @@ gl_FragColor=vec4(max(uMt*c,0.),a*uVis${Cena.cru ? '*mix(.45,1.,smoothstep(.5,1.
   // A malha é cortada em blocos de 20×20 quadrados: só vão para a placa os que estão na frente da câmera e acima do horizonte
   // (rente ao chão, ~95% do globo está escondido atrás dele mesmo). De longe entra uma versão com 1/16 dos triângulos.
   // Os índices e a posição dos blocos são os mesmos para todos os mundos com a mesma grade (topo): só muda a altura de cada bloco.
-  const BL = 20, PASSO = 4, topos = {};
+  const BL = 20, PASSO = 4, topos = {}, SUB = 3, VAGF = Cena.coarse ? 9 : Cena.lite ? 14 : 26; // SUB, VAGF: malha fina perto da nave (ver FINO)
   function topologia(W, H) {
     if (topos[W]) return topos[W]; const W1 = W + 1, idx = [], bs = [], v = new THREE.Vector3(), pt = (i, j) => { const t = j / H * Math.PI, u = i / W * 6.283185307179586; return v.set(-Math.cos(u) * Math.sin(t), Math.cos(t), Math.sin(u) * Math.sin(t)); };
     const quads = (x0, y0, p) => { for (let y = y0; y < y0 + BL; y += p) for (let x = x0; x < x0 + BL; x += p) {
@@ -510,12 +510,13 @@ gl_FragColor=vec4(max(uMt*c,0.),a*uVis${Cena.cru ? '*mix(.45,1.,smoothstep(.5,1.
       cada(p => { b.raio = Math.max(b.raio, p.distanceTo(b.c)); b.ang = Math.max(b.ang, p.angleTo(b.dir)); }); bs.push(b);
     }
     const longe = { start: idx.length, count: 0, materialIndex: 0 }; for (let y = 0; y < H; y += BL) for (let x = 0; x < W; x += BL) quads(x, y, PASSO); longe.count = idx.length - longe.start;
-    return topos[W] = { bs, longe, index: new THREE.BufferAttribute(new Uint32Array(idx), 1), W1 };
+    const fino = idx.length, n0 = W1 * (H + 1), q = BL * SUB, NF = q + 1; for (let s = 0; s < VAGF; s++) for (let y = 0; y < q; y++) for (let x = 0; x < q; x++) { const b = n0 + s * NF * NF + y * NF + x, a = b + 1, c = b + NF; idx.push(a, b, c + 1, b, c, c + 1); }
+    return topos[W] = { bs, longe, fino, index: new THREE.BufferAttribute(new Uint32Array(idx), 1), W1 };
   }
   // rel: relevo de um mundo { R, grade, W, H, blocos }
   function fatiar(g, rel) {
     const T = topologia(rel.W, rel.H), R = rel.R; g.setIndex(T.index); g.groups = [T.longe];
-    rel.blocos = { longe: T.longe, pool: [], bs: T.bs.map(b => { let m = 0; for (let j = b.y; j <= b.y + BL; j++) for (let i = b.x, k = j * T.W1 + b.x; i <= b.x + BL; i++, k++) if (rel.grade[k] > m) m = rel.grade[k]; return { ini: b.ini, n: b.n, dir: b.dir, ang: b.ang, topo: R + m, c: b.c.clone().multiplyScalar(R + m / 2), raio: b.raio * (R + m) + m / 2 }; }) };
+    rel.blocos = { longe: T.longe, pool: [], bs: T.bs.map(b => { let m = 0; for (let j = b.y; j <= b.y + BL; j++) for (let i = b.x, k = j * T.W1 + b.x; i <= b.x + BL; i++, k++) if (rel.grade[k] > m) m = rel.grade[k]; return { ini: b.ini, n: b.n, dir: b.dir, ang: b.ang, topo: R + m + 40, c: b.c.clone().multiplyScalar(R + m / 2), raio: b.raio * (R + m) + m / 2 + 40 }; }) };
   }
   const fr = new THREE.Frustum(), mPV = new THREE.Matrix4(), cL = new THREE.Vector3(), cM = new THREE.Vector3(), esf = new THREE.Sphere(), qI = new THREE.Quaternion();
   const cheios = new Set(); // outros mundos com a malha inteira na memória
@@ -528,9 +529,10 @@ gl_FragColor=vec4(max(uMt*c,0.),a*uVis${Cena.cru ? '*mix(.45,1.,smoothstep(.5,1.
     const aberra = mesh.material[0].uniforms.uRelB.value > 1e-4; // perto da luz a imagem se comprime: o que está fora do quadro entra nele
     if (!aberra) fr.setFromProjectionMatrix(mPV.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
     const hor = Math.acos(Math.min(1, Rg / d)) + (solto ? .6 : 0); let u = null, k = 0;
-    for (const b of blocos.bs) {
+    const F = rel.fino; for (let i = 0; i < blocos.bs.length; i++) { const b = blocos.bs[i];
       if (cL.angleTo(b.dir) - b.ang > hor + Math.acos(Math.min(1, Rg / b.topo)) + .01) continue;
       if (!aberra) { esf.center.copy(b.c).applyQuaternion(mesh.quaternion).add(cM); esf.radius = b.raio + (solto ? Rg * .5 : 0); if (!fr.intersectsSphere(esf)) continue; }
+      const s = F && F.vaga.get(i); if (s != null) { u = blocos.pool[k] || (blocos.pool[k] = { start: 0, count: 0, materialIndex: 0 }); k++; u.start = F.ini + s * F.nI; u.count = F.nI; gr.push(u); continue; }
       if (u && u.start + u.count === b.ini) u.count += b.n; // blocos vizinhos viram uma chamada só
       else { u = blocos.pool[k] || (blocos.pool[k] = { start: 0, count: 0, materialIndex: 0 }); k++; u.start = b.ini; u.count = b.n; gr.push(u); }
     }
@@ -552,7 +554,7 @@ gl_FragColor=vec4(max(uMt*c,0.),a*uVis${Cena.cru ? '*mix(.45,1.,smoothstep(.5,1.
     for (let i = 0; i < n; i++) { if (i >= W1 && i < n - W1 && i % W1 && i % W1 !== GW) continue; // só a emenda e os polos têm vértices repetidos
       const k = Math.round(P.getX(i) * 10) + ',' + Math.round(P.getY(i) * 10) + ',' + Math.round(P.getZ(i) * 10); const v = mapa.get(k); if (v) v.push(i); else mapa.set(k, [i]); }
     for (const l of mapa.values()) { if (l.length < 2) continue; let x = 0, y = 0, z = 0; for (const i of l) { x += N.getX(i); y += N.getY(i); z += N.getZ(i); } const m = Math.hypot(x, y, z) || 1; for (const i of l) N.setXYZ(i, x / m, y / m, z / m); }
-    relT = { R, grade, W: GW, H: GH, blocos: null }; fatiar(g, relT); return g;
+    relT = { R, grade, W: GW, H: GH, blocos: null, campo: (x, y, z) => { campo(x, y, z); FQ[0] = _hh; FQ[1] = _hv; FQ[2] = _hu; FQ[3] = _hr; FQ[4] = _hl; FQ[5] = _hc; } }; fatiar(g, relT); afinar(g, relT); return g;
   }
   // altura da superfície DESENHADA na direção (nx,ny,nz) (unitária): interpolação na grade da malha
   const alturaMalha = (nx, ny, nz) => relT ? alturaDe(relT, nx, ny, nz) : alturaTerra(nx, ny, nz);
@@ -561,29 +563,79 @@ gl_FragColor=vec4(max(uMt*c,0.),a*uVis${Cena.cru ? '*mix(.45,1.,smoothstep(.5,1.
     let u = Math.atan2(nz, -nx) / 6.283185307179586; if (u < 0) u += 1;
     const v = Math.acos(Math.max(-1, Math.min(1, ny))) / Math.PI;
     const fx = u * W, fy = v * H, ix = Math.min(W - 1, fx | 0), iy = Math.min(H - 1, fy | 0), tx = fx - ix, ty = fy - iy, W1 = W + 1;
+    if (rel.fino && iy >= BL && iy < H - BL) return alturaFina(rel, fx * SUB, fy * SUB);
     const a = grade[iy * W1 + ix], b = grade[iy * W1 + ix + 1], c = grade[(iy + 1) * W1 + ix], d = grade[(iy + 1) * W1 + ix + 1];
     // mesma divisão em triângulos da SphereGeometry: diagonal de a (ix,iy) a d (ix+1,iy+1)
     return tx >= ty ? a + (b - a) * tx + (d - b) * ty : a + (c - a) * ty + (d - c) * tx;
+  }
+  // ---------- FINO: o globo inteiro tem quadrados largos; os blocos perto da câmera são trocados por outros com 3×3 vezes mais detalhe.
+  // Eles moram no fim da mesma malha (mesmo material, sombra e recorte). Na borda de cada bloco os pontos ficam em cima da reta do bloco largo:
+  // nunca abre fresta, seja o vizinho largo ou fino. A colisão usa sempre a altura fina, com ou sem o bloco pronto.
+  const NF = BL * SUB + 1, VF = NF * NF, FQ = new Float64Array(6); let obraF = null; const cF = new THREE.Vector3(), nF = new THREE.Vector3(), eF = new THREE.Vector3();
+  function afinar(g, rel) {
+    rel.fino = null; if (rel.R * 6.2832 / rel.W < 45) return; const n0 = (rel.W + 1) * (rel.H + 1), n = n0 + VAGF * VF;
+    for (const k of Object.keys(g.attributes)) { const a = g.attributes[k], v = new Float32Array(n * a.itemSize); v.set(a.array); const b = new THREE.BufferAttribute(v, a.itemSize); b.setUsage(THREE.DynamicDrawUsage); g.setAttribute(k, b); }
+    rel.fino = { g, n0, ini: topos[rel.W].fino, nI: BL * SUB * BL * SUB * 6, vaga: new Map(), livres: [...Array(VAGF).keys()], alt: [], chave: new Float64Array(4096).fill(-1), val: new Float32Array(4096), u: new THREE.Vector3(9, 9, 9), quer: [] };
+  }
+  const dirF = (rel, X, Y) => { const u = X / (rel.W * SUB) * 6.283185307179586, t = Y / (rel.H * SUB) * Math.PI, s = Math.sin(t); return nF.set(-Math.cos(u) * s, Math.cos(t), Math.sin(u) * s); };
+  function bordaF(rel, X, Y) { // ponto na borda de um bloco: os dois vértices largos e quanto de cada um
+    const W1 = rel.W + 1; if (X % (BL * SUB) === 0) { const j = Math.min(rel.H - 1, Y / SUB | 0); return [j * W1 + X / SUB, (j + 1) * W1 + X / SUB, Y / SUB - j]; }
+    const i = Math.min(rel.W - 1, X / SUB | 0), k = Y / SUB * W1 + i; return [k, k + 1, X / SUB - i];
+  }
+  function pontoF(rel, X, Y) { // altura de um ponto da grade fina
+    if (X % (BL * SUB) === 0 || Y % (BL * SUB) === 0) { const [a, b, t] = bordaF(rel, X, Y); return rel.grade[a] + (rel.grade[b] - rel.grade[a]) * t; }
+    const F = rel.fino, k = Y * (rel.W * SUB + 1) + X, i = (Math.imul(X, 73856093) ^ Math.imul(Y, 19349663)) & 4095; if (F.chave[i] === k) return F.val[i];
+    const d = dirF(rel, X, Y); rel.campo(d.x, d.y, d.z); F.chave[i] = k; return F.val[i] = FQ[0];
+  }
+  function alturaFina(rel, fx, fy) {
+    const X = Math.min(rel.W * SUB - 1, fx | 0), Y = Math.min(rel.H * SUB - 1, fy | 0), tx = fx - X, ty = fy - Y, bx = X / (BL * SUB) | 0, by = Y / (BL * SUB) | 0, F = rel.fino, s = F.vaga.get(by * (rel.W / BL) + bx); let a, b, c, d;
+    if (s !== undefined) { const G = F.alt[s], o = (Y - by * BL * SUB) * NF + X - bx * BL * SUB; a = G[o]; b = G[o + 1]; c = G[o + NF]; d = G[o + NF + 1]; } else { a = pontoF(rel, X, Y); d = pontoF(rel, X + 1, Y + 1); if (tx >= ty) b = pontoF(rel, X + 1, Y); else c = pontoF(rel, X, Y + 1); }
+    return tx >= ty ? a + (b - a) * tx + (d - b) * ty : a + (c - a) * ty + (d - c) * tx;
+  }
+  function erguer(ob, ms) { // faz um bloco fino, algumas linhas por quadro
+    const { rel, bl, T } = ob, F = rel.fino, A = F.g.attributes, t0 = performance.now();
+    while (ob.y < NF) { const Y = bl.y * SUB + ob.y;
+      for (let x = 0, o = ob.y * NF; x < NF; x++, o++) { const X = bl.x * SUB + x;
+        if (x === 0 || x === NF - 1 || ob.y === 0 || ob.y === NF - 1) { const [a, b, t] = bordaF(rel, X, Y); T.h[o] = rel.grade[a] + (rel.grade[b] - rel.grade[a]) * t;
+          for (const k in T.a) { const z = A[k].itemSize, v = A[k].array; for (let q = 0; q < z; q++) T.a[k][o * z + q] = v[a * z + q] + (v[b * z + q] - v[a * z + q]) * t; } continue; }
+        const d = dirF(rel, X, Y); rel.campo(d.x, d.y, d.z); const r = rel.R + FQ[0]; T.h[o] = FQ[0]; T.a.position[o * 3] = d.x * r; T.a.position[o * 3 + 1] = d.y * r; T.a.position[o * 3 + 2] = d.z * r;
+        T.a.aH[o] = FQ[1]; T.a.aQ[o * 3] = FQ[2]; T.a.aQ[o * 3 + 1] = FQ[3]; T.a.aQ[o * 3 + 2] = FQ[4]; if (T.a.aC) T.a.aC[o] = FQ[5]; }
+      ob.y++; if (performance.now() - t0 > ms) return false; }
+    const p = T.a.position, N = T.a.normal; for (let y = 1; y < NF - 1; y++) for (let x = 1; x < NF - 1; x++) { const o = (y * NF + x) * 3, e = o + 3, w = o - 3, s = o + NF * 3, n = o - NF * 3;
+      cF.set(p[s] - p[n], p[s + 1] - p[n + 1], p[s + 2] - p[n + 2]); eF.set(p[e] - p[w], p[e + 1] - p[w + 1], p[e + 2] - p[w + 2]); cF.cross(eF).normalize(); if (cF.x * p[o] + cF.y * p[o + 1] + cF.z * p[o + 2] < 0) cF.negate(); N[o] = cF.x; N[o + 1] = cF.y; N[o + 2] = cF.z; }
+    const s = F.livres.pop(), v0 = F.n0 + s * VF; for (const k in T.a) { const z = A[k].itemSize; A[k].array.set(T.a[k], v0 * z); A[k].addUpdateRange(v0 * z, VF * z); A[k].needsUpdate = true; }
+    F.alt[s] = T.h; F.vaga.set(ob.i, s); return true;
+  }
+  function detalhar(mesh, cam) { // uma vez por quadro, no mundo em que a câmera está
+    const rel = mesh.userData.rel, F = rel.fino; if (!F) return; mesh.getWorldPosition(cM); cF.copy(cam.position).sub(cM); const d = cF.length(), alt = d - rel.R; if (alt > 4200) return;
+    cF.applyQuaternion(qI.copy(mesh.quaternion).invert()).multiplyScalar(1 / d);
+    if (F.u.distanceToSquared(cF) > (90 / rel.R) ** 2) { F.u.copy(cF); const L = [], lim = (Cena.coarse ? 1500 : Cena.lite ? 2200 : 3000) / rel.R, bs = rel.blocos.bs; for (let i = 0; i < bs.length; i++) { const b = bs[i], a = cF.angleTo(b.dir) - b.ang; const by = i / (rel.W / BL) | 0; if (a < lim && by > 0 && by < rel.H / BL - 1) L.push([a, i]); } L.sort((x, y) => x[0] - y[0]); F.quer = L.slice(0, VAGF).map(x => x[1]);
+      for (const [i, s] of F.vaga) if (!F.quer.includes(i) && F.quer.length + F.vaga.size > VAGF) { F.vaga.delete(i); F.livres.push(s); } }
+    if (obraF && (obraF.rel !== rel || !F.quer.includes(obraF.i))) obraF = null;
+    if (!obraF) { const i = F.quer.find(i => !F.vaga.has(i)); if (i === undefined) return; if (!F.livres.length) { for (const [k, s] of F.vaga) if (!F.quer.includes(k)) { F.vaga.delete(k); F.livres.push(s); break; } if (!F.livres.length) return; }
+      const a = {}; for (const k in F.g.attributes) a[k] = new Float32Array(VF * F.g.attributes[k].itemSize); const T0 = topos[rel.W].bs[i]; obraF = { rel, i, bl: { x: T0.x, y: T0.y }, y: 0, T: { h: new Float32Array(VF), a } }; }
+    if (erguer(obraF, F.vaga.size < 2 && alt < 700 ? 40 : Cena.coarse ? 2 : 2.5)) obraF = null;
   }
   // ---------- OUTROS MUNDOS (mundos.js): malha simples ao aparecer; a inteira é feita num Worker ao chegar perto, e só as 3 mais próximas ficam na memória
   const mundosV = [], NW = 96, NH = 48, CHEIAS = Cena.coarse ? 2 : 3, LG = Cena.cru ? 400 : GW; let obreiro = null, pedido = null, nPed = 0;
   function vestir(mesh, m) { // troca a malha do mundo
     const rel = mesh.userData.rel, g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(m.P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(m.N, 3)); g.setAttribute('aH', new THREE.BufferAttribute(m.aH, 1)); g.setAttribute('aQ', new THREE.BufferAttribute(m.aQ, 3));
-    g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), rel.R + 340); rel.grade = m.G; rel.W = m.W; rel.H = m.H;
+    g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), rel.R + 460); rel.grade = m.G; rel.W = m.W; rel.H = m.H;
     if (m.W === NW) { if (!simplesI) { const ix = []; for (let y = 0; y < NH; y++) for (let x = 0; x < NW; x++) { const a = y * (NW + 1) + x + 1, b = a - 1, c = b + NW + 1, d = c + 1; if (y > 0) ix.push(a, b, d); if (y < NH - 1) ix.push(b, c, d); } simplesI = new THREE.BufferAttribute(new Uint16Array(ix), 1); } g.setIndex(simplesI); g.groups = [{ start: 0, count: simplesI.count, materialIndex: 0 }]; rel.simples = { g, G: m.G }; rel.nivel = 1; }
-    else { fatiar(g, rel); rel.nivel = 2; cheios.add(mesh); } mesh.geometry = g;
+    else { fatiar(g, rel); rel.campo = rel.campo || ((x, y, z) => { const q = Mundos.campo(rel.S, x, y, z); FQ[0] = q.h; FQ[1] = q.v; FQ[2] = q.u; FQ[3] = q.rio; FQ[4] = q.lago; }); afinar(g, rel); rel.nivel = 2; cheios.add(mesh); } mesh.geometry = g;
   }
   let simplesI = null;
   const simples = mesh => { if (!mesh.userData.rel.nivel) vestir(mesh, Mundos.malha(mesh.userData.rel.S, NW, NH)); };
-  function soltar(mesh) { const rel = mesh.userData.rel, g = mesh.geometry; if (rel.nivel !== 2) return; cheios.delete(mesh); mesh.geometry = rel.simples.g; rel.grade = rel.simples.G; rel.W = NW; rel.H = NH; rel.blocos = null; rel.nivel = 1; g.setIndex(null); g.dispose(); } // o índice é de todos: não vai junto
+  function soltar(mesh) { const rel = mesh.userData.rel, g = mesh.geometry; if (rel.nivel !== 2) return; cheios.delete(mesh); rel.fino = null; if (obraF && obraF.rel === rel) obraF = null; mesh.geometry = rel.simples.g; rel.grade = rel.simples.G; rel.W = NW; rel.H = NH; rel.blocos = null; rel.nivel = 1; g.setIndex(null); g.dispose(); } // o índice é de todos: não vai junto
   // a malha inteira já (retomar uma partida pousada, chegar por um portal)
   function garantir(mesh) { const rel = mesh && mesh.userData && mesh.userData.rel; if (!rel || !rel.S || rel.nivel === 2) return; simples(mesh); vestir(mesh, Mundos.malha(rel.S, LG, LG / 2)); }
   function pedir(mesh) {
-    const S = mesh.userData.rel.S; if (obreiro === null) { try { obreiro = new Worker('js/mundos.js?v=246'); obreiro.onmessage = ({ data: m }) => { const q = pedido; pedido = null; if (q && m.id === q.id && q.mesh.userData.rel.nivel < 2) { simples(q.mesh); vestir(q.mesh, m); } }; obreiro.onerror = () => { obreiro = false; pedido = null; }; } catch (e) { obreiro = false; } }
+    const S = mesh.userData.rel.S; if (obreiro === null) { try { obreiro = new Worker('js/mundos.js?v=247'); obreiro.onmessage = ({ data: m }) => { const q = pedido; pedido = null; if (q && m.id === q.id && q.mesh.userData.rel.nivel < 2) { simples(q.mesh); vestir(q.mesh, m); } }; obreiro.onerror = () => { obreiro = false; pedido = null; }; } catch (e) { obreiro = false; } }
     if (!obreiro) return garantir(mesh); pedido = { id: ++nPed, mesh }; obreiro.postMessage({ id: nPed, S, W: LG, H: LG / 2 });
   }
   const pc = new THREE.Vector3(), ordem = [];
   function cuidar(cam) { // uma vez por quadro
+    { let m = null, k = 1e9; const ver = q => { if (!q || !q.visible || !q.userData.rel.fino) return; q.getWorldPosition(pc); const a = pc.distanceTo(cam.position) - q.userData.rel.R; if (a < k) { k = a; m = q; } }; ver(Espaco.terra); for (const q of cheios) ver(q); if (m) detalhar(m, cam); }
     ordem.length = 0; let feito = false;
     for (const m of mundosV) { const rel = m.userData.rel; if (!m.visible || (m.parent && !m.parent.visible)) { rel.d = 1e9; continue; } m.getWorldPosition(pc); rel.d = pc.distanceTo(cam.position) / (rel.R * m.scale.x); if (!rel.nivel && !feito) { simples(m); feito = true; } if (rel.d < 400 && rel.R > 40) ordem.push(m); }
     ordem.sort((a, b) => a.userData.rel.d - b.userData.rel.d); for (const m of cheios) { const i = ordem.indexOf(m); if (i < 0 ? m.userData.rel.d > 700 || cheios.size > CHEIAS : i >= CHEIAS + 1) soltar(m); }
@@ -599,19 +651,20 @@ gl_FragColor=vec4(max(uMt*c,0.),a*uVis${Cena.cru ? '*mix(.45,1.,smoothstep(.5,1.
   // crepúsculo alaranjado e noite escura. Puffs somem suavemente perto da câmera (dá para atravessar a nuvem).
   function nuvens3D(R, lite) {
     const MAXI = Cena.cru ? 760 : lite ? 1800 : 6400, NC = Cena.cru ? 60 : lite ? 120 : 380; // celular: menos puffs (cada um é transparente e sobrepõe muito)
-    const uni = THREE.UniformsUtils.merge([THREE.UniformsLib.fog]); uni.uSol = uSol; uni.uFo = uFo; uni.uMaxD = { value: 1e9 }; // uSol compartilhado: não clonar
-    const mat = new THREE.ShaderMaterial({ uniforms: uni, transparent: !Cena.cru, depthWrite: Cena.cru, fog: true, // desempenho: nuvem cartoon OPACA, sem misturar camadas (bem mais barata)
-      vertexShader: `uniform float uMaxD;uniform vec4 uFo;attribute vec4 aS;varying vec2 vUv;varying vec3 vC,vCen;varying float vSeed,vH,vD,vSz;
+    const uMaxD = { value: 1e9 }, vestirN = uEsc => { const uni = THREE.UniformsUtils.merge([THREE.UniformsLib.fog]); uni.uSol = uSol; uni.uFo = uFo; uni.uMaxD = uMaxD; uni.uEsc = uEsc; return uni; }; // uSol compartilhado: não clonar
+    const molde = uEsc => new THREE.ShaderMaterial({ uniforms: vestirN(uEsc), transparent: !Cena.cru, depthWrite: Cena.cru, fog: true, // desempenho: nuvem cartoon OPACA, sem misturar camadas (bem mais barata)
+      vertexShader: `uniform float uMaxD,uEsc;uniform vec4 uFo;attribute vec4 aS;varying vec2 vUv;varying vec3 vC,vCen;varying float vSeed,vH,vD,vSz,vBr;
 #include <fog_pars_vertex>
 void main(){vec3 c=(modelMatrix*instanceMatrix*vec4(0.,0.,0.,1.)).xyz;vC=c;vCen=(modelMatrix*vec4(0.,0.,0.,1.)).xyz;
 vec3 rt=vec3(viewMatrix[0][0],viewMatrix[1][0],viewMatrix[2][0]),up=vec3(viewMatrix[0][1],viewMatrix[1][1],viewMatrix[2][1]);
-vUv=position.xy;vSeed=aS.y;vH=aS.z;vSz=aS.x;vec3 w=c+(rt*position.x+up*position.y)*aS.x;
-vec4 mvPosition=viewMatrix*vec4(w,1.);vD=length(mvPosition.xyz);gl_Position=vD>uMaxD||uFo.x+uFo.y>.3?vec4(2.,2.,2.,1.):projectionMatrix*mvPosition; // além da névoa: nem rasteriza
+vUv=position.xy;vSeed=aS.y;vH=aS.z;float hB=length(cameraPosition-vCen)-${R.toFixed(1)},lB=${(Math.sqrt(R) * 26).toFixed(1)}+max(0.,hB-300.)*9.;vBr=1.-smoothstep(lB*.55,lB,length(c-cameraPosition)); // some na bruma antes de mergulhar no horizonte (a curva do mundo pequeno não aparece); do alto se vê cada vez mais longe
+vSz=aS.x*uEsc${Cena.cru ? '*vBr' : ''};vec3 w=c+(rt*position.x+up*position.y)*vSz;
+vec4 mvPosition=viewMatrix*vec4(w,1.);vD=length(mvPosition.xyz);gl_Position=uEsc<.02||vBr<.01||vD>uMaxD||uFo.x+uFo.y>.3?vec4(2.,2.,2.,1.):projectionMatrix*mvPosition; // além da névoa: nem rasteriza
 #include <fog_vertex>
 }`,
       fragmentShader: `precision highp float;
 #define NUV3 ${lite ? '.06' : 'n3(W*.17)*.12'}
-uniform vec3 uSol;varying vec2 vUv;varying vec3 vC,vCen;varying float vSeed,vH,vD,vSz;
+uniform vec3 uSol;varying vec2 vUv;varying vec3 vC,vCen;varying float vSeed,vH,vD,vSz,vBr;
 #include <fog_pars_fragment>
 #define TOON ${Cena.cru ? 1 : 0}
 float h3(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
@@ -630,7 +683,7 @@ if(TOON==1){float r=sqrt(r2),q=atan(vUv.y,vUv.x),bo=.9+.07*sin(q*5.+vSeed*40.);i
  return;}
 float n=n3(W*.028+vSeed*19.)*.6+n3(W*.07+3.)*.28+NUV3;
 float a=smoothstep(1.,.25,sqrt(r2)+(n-.5)*.62);if(a<.02)discard;
-a*=smoothstep(40.,190.,vD);
+a*=smoothstep(40.,190.,vD)*vBr;
 vec3 Rr=normalize(vC-vCen);float nl=dot(Rr,uSol),day=smoothstep(-.1,.28,nl);
 float lam=dot(N,uSol)*.5+.5;
 float vol=.6+.4*clamp(.6*lam+.4*(.3+.7*vH),0.,1.)+(n-.5)*.1;
@@ -641,26 +694,30 @@ c+=vec3(.9,.4,.14)*exp(-pow(nl*5.,2.))*lam*.5;
 gl_FragColor=vec4(c,a*.92);
 #include <fog_fragment>
 }` });
-    const geo = new THREE.PlaneGeometry(2, 2), aS = new THREE.InstancedBufferAttribute(new Float32Array(MAXI * 4), 4);
-    geo.setAttribute('aS', aS);
-    const im = new THREE.InstancedMesh(geo, mat, MAXI);
-    const d = new THREE.Object3D(), up = new THREE.Vector3(0, 1, 0), dir = new THREE.Vector3(), qa = new THREE.Quaternion(), qy = new THREE.Quaternion(), off = new THREE.Vector3();
-    const rr = R + AMP + 200; let n = 0;
-    for (let c = 0; c < NC && n < MAXI - 24; c++) {
-      const u = Math.random() * 2 - 1, a = Math.random() * 6.283, sn = Math.sqrt(1 - u * u);
-      dir.set(sn * Math.cos(a), u, sn * Math.sin(a));
-      qa.setFromUnitVectors(up, dir); qy.setFromAxisAngle(up, Math.random() * 6.283); qa.multiply(qy); // "chão" da nuvem paralelo à superfície
-      const L = 160 + Math.random() * 330, W = L * (.45 + Math.random() * .4), alt = 60 + Math.random() * 90, np = 7 + ((Math.random() * (lite ? 6 : 10)) | 0);
-      for (let k = 0; k < np && n < MAXI; k++) {
-        const t = Math.random() * 6.283, rad = Math.sqrt(Math.random()), ox = Math.cos(t) * rad, oz = Math.sin(t) * rad;
-        const h = Math.max(0, 1 - rad * rad); // aglomerado em domo: centro mais alto, borda baixa e achatada
-        off.set(ox * L, h * alt * (.4 + Math.random() * .6), oz * W).applyQuaternion(qa);
-        d.position.copy(dir).multiplyScalar(rr).add(off); d.updateMatrix(); im.setMatrixAt(n, d.matrix);
-        aS.setXYZW(n, (70 + Math.random() * 90) * (.7 + .5 * h), Math.random(), h, 0); n++;
-      }
+    // Dois conjuntos: PERTO, só as nuvens em volta da câmera (o globo tem 9× mais nuvens do que cabem na placa), refeito conforme ela anda;
+    // e LONGE, poucas nuvens grandes no globo inteiro, para quem vê do espaço. Um some enquanto o outro aparece.
+    const d = new THREE.Object3D(), up = new THREE.Vector3(0, 1, 0), dir = new THREE.Vector3(), qa = new THREE.Quaternion(), qy = new THREE.Quaternion(), off = new THREE.Vector3(), rr = R + AMP + 200;
+    const conjunto = () => { const geo = new THREE.PlaneGeometry(2, 2), aS = new THREE.InstancedBufferAttribute(new Float32Array(MAXI * 4), 4), uEsc = { value: 1 }; geo.setAttribute('aS', aS); const im = new THREE.InstancedMesh(geo, molde(uEsc), MAXI); im.frustumCulled = false; im.renderOrder = 1; /* sempre depois do chão: antes, o chão cobria a nuvem e as árvores não */ im.count = 0; return { im, aS, uEsc }; };
+    function nuvem(C, n, sem, k) { // k: 1 perto · 3 longe
+      let a = sem * 7919 + 13 | 0; const r = () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+      qa.setFromUnitVectors(up, dir); qy.setFromAxisAngle(up, r() * 6.283); qa.multiply(qy); // "chão" da nuvem paralelo à superfície
+      const L = (160 + r() * 330) * k, W = L * (.45 + r() * .4), alt = 60 + r() * 90, np = 7 + ((r() * (lite ? 6 : 10)) | 0);
+      for (let q = 0; q < np && n < MAXI; q++) {
+        const t = r() * 6.283, rad = Math.sqrt(r()), ox = Math.cos(t) * rad, oz = Math.sin(t) * rad, h = Math.max(0, 1 - rad * rad); // aglomerado em domo: centro mais alto, borda baixa e achatada
+        off.set(ox * L, h * alt * (.4 + r() * .6), oz * W).applyQuaternion(qa);
+        d.position.copy(dir).multiplyScalar(rr).add(off); d.updateMatrix(); C.im.setMatrixAt(n, d.matrix);
+        C.aS.setXYZW(n, (70 + r() * 90) * (.7 + .5 * h) * (k > 1 ? 2.4 : 1), r(), h, 0); n++;
+      } return n;
     }
-    im.count = n; im.frustumCulled = false;
-    const g = new THREE.Group(); g.add(im); return g;
+    const perto = conjunto(), longe = conjunto(), NT = NC * 9, dirs = new Float32Array(NT * 3), quais = [], ult = new THREE.Vector3(9, 9, 9), cl = new THREE.Vector3();
+    for (let c = 0; c < NT; c++) { const u = Math.random() * 2 - 1, a = Math.random() * 6.283, sn = Math.sqrt(1 - u * u); dirs[c * 3] = sn * Math.cos(a); dirs[c * 3 + 1] = u; dirs[c * 3 + 2] = sn * Math.sin(a); }
+    { let n = 0; for (let c = 0; c < NC && n < MAXI; c++) { dir.fromArray(dirs, c * 27); n = nuvem(longe, n, c, 3); } longe.im.count = longe.n = n; }
+    const g = new THREE.Group(); g.add(perto.im, longe.im); g.userData = { uMaxD, q: 1, seguir(camPos) {
+      cl.copy(camPos).sub(g.position).applyQuaternion(qa.copy(g.quaternion).invert()); const h = cl.length() - R, k = Utils.suave(1900, 3300, h); perto.uEsc.value = 1 - k; longe.uEsc.value = k; perto.im.visible = k < .99; longe.im.visible = k > .01; longe.im.count = Math.floor(longe.n * this.q); cl.normalize();
+      if (perto.im.visible && ult.distanceToSquared(cl) > (420 / R) ** 2) { ult.copy(cl); quais.length = 0; for (let c = 0; c < NT; c++) { const co = dirs[c * 3] * cl.x + dirs[c * 3 + 1] * cl.y + dirs[c * 3 + 2] * cl.z; if (co > .82) quais.push([co, c]); } quais.sort((a, b) => b[0] - a[0]);
+        let n = 0; for (const [, c] of quais) { if (n >= MAXI) break; dir.fromArray(dirs, c * 3); n = nuvem(perto, n, c, 1); } perto.n = n; perto.im.instanceMatrix.needsUpdate = perto.aS.needsUpdate = true; }
+      perto.im.count = Math.floor((perto.n || 0) * this.q);
+    } }; return g;
   }
   // fotos de cada mundo (pbr.js): solo, rocha e quanto da cor da foto entra (0 = só o claro/escuro); x<0: sem chão sólido
   function camadas(nome, tipo, S) {

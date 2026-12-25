@@ -110,7 +110,8 @@ const Mundos = (() => {
       if (tipo !== 'lua') { const t = r(136), v = r(137); S.mont *= 1.2; if (tipo === 'lava') S.cone = v < .75 ? entre(138, .7, 1) : 0; else if (tipo === 'oceano') { S.cone = v < .5 ? entre(138, .6, .95) : 0; S.torre = t < .5 ? entre(139, .6, 1) : 0; }
         else if (tipo === 'vivo') { S.torre = t < .5 ? entre(139, .6, 1) : 0; S.cone = v < .3 ? entre(138, .6, .9) : 0; } else if (tipo === 'gelo') S.torre = t < .45 ? entre(139, .5, 1) : 0; else S.torre = S.duna === 1 ? 0 : t < .6 ? entre(139, .6, 1) : 0; }
     }
-    S.R = R; S.A = F ? Math.min(185, R * .042 * S.amp) : Math.min(tipo === 'lua' ? 185 : 280, R * .058 * S.amp); return S;
+    S.R = R; S.e = nome === 'Miller' || nome === 'Mann' ? 1 : 3; S.e2 = (S.e + 1) / 2; // mundos 3× maiores: montanhas, rios, dunas e crateras se repetem mais vezes em vez de esticar; só os continentes crescem
+    const r3 = R / S.e; S.A = F ? Math.min(S.e > 1 ? 260 : 185, r3 * (S.e > 1 ? .08 : .042) * S.amp) : Math.min(tipo === 'lua' ? 220 : 340, r3 * .07 * S.amp); return S;
   }
   const NOMES_FORA = ['Terra', 'Vênus', 'Júpiter', 'Saturno', 'Urano', 'Netuno', 'Sol'], nomeLivre = n => NOMES_FORA.indexOf(n) < 0;
 
@@ -132,18 +133,18 @@ const Mundos = (() => {
   // saída em c: h altura (u) · v forma/sinal (<0 mar) · u secura · r campo do rio · l campo do lago. Tudo contínuo (sem degraus entre vértices)
   const c = { h: 0, v: 0, u: 0, rio: 1, lago: -1, cid: 0, pista: 0 };
   function campo(S, nx, ny, nz) {
-    const [ox, oy, oz] = S.o; let a = .5, h = 0, f = S.f; for (let i = 0; i < 7; i++) { h += a * vn3(nx * f + ox, ny * f + oy, nz * f + oz); f *= 2.03; a *= .5; }
-    const v = (h - S.mar) / S.esc; c.u = vn3(nx * 3 + oy, ny * 3 + oz, nz * 3 + ox) + S.umid;
-    let rio = 1, l0 = -1; if (S.molhado) { rio = Math.abs(vn3(nx * 4 + ox + 40, ny * 4 + oy, nz * 4 + oz) - .5); l0 = vn3(nx * 5 + oz + 20, ny * 5 + ox, nz * 5 + oy) - .74; c.rio = rio + sst(.4, .6, v) * .6; c.lago = l0 - .35 * sst(.3, .45, v); } else { c.rio = 1; c.lago = -1; }
+    const [ox, oy, oz] = S.o, E = S.e, E2 = S.e2; let a = .5, h = 0, f = S.f; for (let i = 0; i < 7; i++) { h += a * vn3(nx * f + ox, ny * f + oy, nz * f + oz); f *= 2.03; a *= .5; }
+    const v = (h - S.mar) / S.esc; c.u = vn3(nx * 3 * E2 + oy, ny * 3 * E2 + oz, nz * 3 * E2 + ox) + S.umid;
+    let rio = 1, l0 = -1; if (S.molhado) { rio = Math.abs(vn3(nx * 4 * E + ox + 40, ny * 4 * E + oy, nz * 4 * E + oz) - .5); l0 = vn3(nx * 5 * E + oz + 20, ny * 5 * E + ox, nz * 5 * E + oy) - .74; c.rio = rio + sst(.4, .6, v) * .6; c.lago = l0 - .35 * sst(.3, .45, v); } else { c.rio = 1; c.lago = -1; }
     if (S.molhado && v <= 0) { c.h = 0; c.v = Math.max(-1, (h - S.mar) * 2.5); return c; }
-    const vv = Math.max(0, Math.min(1, v)), m = S.fm, r = vn3(nx * m + ox + 11, ny * m + oy, nz * m + oz), r1 = 1 - Math.pow(Math.abs(2 * r - 1), 1.6), r2 = 1 - Math.pow(Math.abs(2 * vn3(nx * m * 2.1 + oz, ny * m * 2.1 + ox, nz * m * 2.1 + oy) - 1), 1.4);
+    const vv = Math.max(0, Math.min(1, v)), m = S.fm * E, r = vn3(nx * m + ox + 11, ny * m + oy, nz * m + oz), r1 = 1 - Math.pow(Math.abs(2 * r - 1), 1.6), r2 = 1 - Math.pow(Math.abs(2 * vn3(nx * m * 2.1 + oz, ny * m * 2.1 + ox, nz * m * 2.1 + oy) - 1), 1.4);
     const mont = r1 * r1 * (.78 + .22 * r2 * r2) * sst(.18, .6, vv) * S.mont; let k = Math.pow(vv, 1.5) * .5 + mont * .7;
     if (S.mesa) { const q = k * 5.5, i = Math.floor(q), t = (i + sst(.55, .95, q - i)) / 5.5; k = mix(k, t, S.mesa * .85); }
-    if (S.can) { const d = Math.abs(vn3(nx * 3.1 + oy + 60, ny * 3.1 + oz, nz * 3.1 + ox) - .5) + (vn3(nx * 17 + ox, ny * 17 + oy, nz * 17 + oz) - .5) * .025; k = k + (.17 - (1 - sst(.012, .05, d)) * .36) * S.can * sst(.02, .14, vv); }
-    if (S.duna) { const w = vn3(nx * 6 + oz, ny * 6 + ox, nz * 6 + oy) * 5, d = Math.abs(2 * vn3(nx * 23 + w, ny * 9 + oz, nz * 17 + w) - 1); k += (1 - d) * (1 - d * .4) * .07 * S.duna * (1 - sst(.12, .3, mont)); }
-    if (S.torre) { const q = sst(.44, .6, vn3(nx * 5 + oz + 7, ny * 5 + ox, nz * 5 + oy)) * sst(.03, .12, vv); if (q > 0) k += torre(nx, ny, nz, S.ft, S.o, S.tipo === 'deserto' || S.mesa) * q * S.torre * .6; }
-    if (S.cone) k = Math.max(k, k * .4 + cone(nx, ny, nz, S.o) * S.cone * sst(0, .06, vv));
-    if (S.cr) k += S.cr * (crat(nx, ny, nz, 2.6, ox) * .36 + crat(nx, ny, nz, 5.7, oy) * .24 + crat(nx, ny, nz, 12, oz) * .15) + .12 * S.cr;
+    if (S.can) { const d = Math.abs(vn3(nx * 3.1 * E2 + oy + 60, ny * 3.1 * E2 + oz, nz * 3.1 * E2 + ox) - .5) + (vn3(nx * 17 * E + ox, ny * 17 * E + oy, nz * 17 * E + oz) - .5) * .025; k = k + (.17 - (1 - sst(.012, .05, d)) * .36) * S.can * sst(.02, .14, vv); }
+    if (S.duna) { const w = vn3(nx * 6 * E + oz, ny * 6 * E + ox, nz * 6 * E + oy) * 5, d = Math.abs(2 * vn3(nx * 23 * E + w, ny * 9 * E + oz, nz * 17 * E + w) - 1); k += (1 - d) * (1 - d * .4) * .07 * S.duna * (1 - sst(.12, .3, mont)); }
+    if (S.torre) { const q = sst(.44, .6, vn3(nx * 5 * E2 + oz + 7, ny * 5 * E2 + ox, nz * 5 * E2 + oy)) * sst(.03, .12, vv); if (q > 0) k += torre(nx, ny, nz, S.ft, S.o, S.tipo === 'deserto' || S.mesa) * q * S.torre * .6; }
+    if (S.cone) k = Math.max(k, k * .4 + cone(nx * E2, ny * E2, nz * E2, S.o) * S.cone * sst(0, .06, vv));
+    if (S.cr) k += S.cr * (crat(nx, ny, nz, 2.6 * E2, ox) * .36 + crat(nx, ny, nz, 5.7 * E, oy) * .24 + crat(nx, ny, nz, 12 * E, oz) * .15) + .12 * S.cr;
     k = Math.max(0, Math.min(1.15, k));
     if (S.molhado) { k *= sst(0, .05, v) * .85 + .15; if (v < .6) k *= 1 - (1 - sst(.02, .2, rio)) * .55 * (1 - sst(.4, .6, v)); if (v < .45) { const t = Math.min(1, Math.max(0, -l0 / .1)); k *= 1 - (1 - sst(.35, .45, v)) * (1 - t); } }
     if (S.marcos && S.marcos.length) { mk = k; mu = 0; for (const m of S.marcos) marcar(m, nx, ny, nz); k = Math.max(0, Math.min(1.15, mk)); c.u += mu; }

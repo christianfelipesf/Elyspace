@@ -16,7 +16,7 @@ const Orbita = (() => {
     let m = null, mk = 1; const ver = (c, p) => { const k = s.pos.distanceTo(p) / c.alc; if (k < mk) { mk = k; m = c; } };
     for (const c of fixos) if (!c.vivo || c.vivo()) ver(c, c.pos);
     if (!m && s.livre) { // chão de verdade: mantém a altura em que a nave está, e só se ela não estiver descendo nele
-      lua.length = 0; const P = s.P, por = (nome, mesh, R) => { if (R > 1500 || !mesh.visible) return; lua.push({ nome, pos: mesh.position, R, min: R * 1.03 + 20, alc: R * 5 + 300, chao: true }); };
+      lua.length = 0; const P = s.P, por = (nome, mesh, R) => { if (R > 4500 || !mesh.visible) return; lua.push({ nome, pos: mesh.position, R, min: R * 1.03 + 20, alc: R * 5 + 300, chao: true }); };
       if (!P.vazio && !P.sol) { por(P.nome, P.mesh, P.R); if (P.luas) for (const l of P.luas) if (l.mesh.scale.x > .999) por(l.nome, l.mesh, l.r); }
       for (const c of lua) { t1.copy(s.pos).sub(c.pos).normalize(); if (s.nose.dot(t1) > -.4) ver(c, c.pos); }
     }
