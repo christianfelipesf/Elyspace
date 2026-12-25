@@ -18,7 +18,7 @@ const Fundo = (() => {
   function prof(c, n) { // u de água sobre o leito naquela direção (0 ou menos: terra firme, rio, lago ou gelo)
     if (!temMar(c)) return 0; const x = n.x * c.R, y = n.y * c.R, z = n.z * c.R; let k = 1;
     if (gelado(c)) return 330 + (Math.sin(x * .0071 + 1) * Math.sin(y * .0083) * Math.cos(z * .0064 + 2)) * 70 + onda(x, y, z) * 1.6; // gigantes de gelo: oceano no mundo inteiro, com o gelo lá embaixo
-    k = c.nome === 'Terra' ? Planetas.fundoMar(n.x, n.y, n.z) : Planetas.fundoDe(relDe(c), n.x, n.y, n.z); if (k <= 0) return k * 60; k = Math.min(1, k * 1.6);
+    k = c.nome === 'Terra' ? Planetas.fundoMar(n.x, n.y, n.z) : Planetas.fundoDe(relDe(c), n.x, n.y, n.z); if (k <= 0) return k * 60; k = Math.min(1, 1.05 * (1 - Math.exp(-k * 9))); /* na escala real a água rasa ia longe demais: aprofunda logo depois da praia */
     const f = Math.sin(x * .0071 + 1) * Math.sin(y * .0083) * Math.cos(z * .0064 + 2); // vales e montes largos
     return k * 125 + (f * 45 + onda(x, y, z)) * Math.min(1, k * 2);
   }
@@ -154,7 +154,7 @@ vec3 c=mix(vec3(.1,.27,.42),vec3(.55,.8,.92),f*.6+m*.4)*(.2+.8*d*d);c*=.16+1.15*
   // chegando à superfície: pode entrar? (nariz para baixo sobre água funda, ou na boca do túnel)
   function entrada(c, n, nose) {
     if (tun && tun.c === c && !c.morre) { const l = d.copy(n).applyQuaternion(qi.copy(c.mesh.quaternion).invert()).multiplyScalar(c.R).sub(tun.O), f = tun.rb * .94; if (l.length() < f || l.distanceTo(tun.Bl) < f) return 'tunel'; }
-    return temMar(c) && !c.morre && nose.dot(n) < -.08 && prof(c, n) > 12 ? 'mar' : '';
+    return temMar(c) && !c.morre && nose.dot(n) < -.08 && prof(c, n) > 8 ? 'mar' : '';
   }
   function entrar(c, tipo, pos) { S.em = c; S.tunel = tipo === 'tunel'; if (S.tunel) { tun.i = tun.i0 = maisPerto(local(pos), -1); } }
   function sair() { const foi = S.tunel && Math.abs(tun.i - tun.i0) > NC * .7; S.em = null; S.tunel = false; return foi; } // true: atravessou o túnel de ponta a ponta

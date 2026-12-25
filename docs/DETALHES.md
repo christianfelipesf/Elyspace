@@ -1068,3 +1068,15 @@ O campo da Terra (`terra` em `js/mundos.js`) devolve `por`, o porte do lugar, e 
 - **Decolagem com casa no caminho** (`Paisagem.noCaminho`): sobe na vertical, como na base. No chão, as paredes param a nave.
 - **Halo da Terra no Ultra** (`js/space.js`): é pintado antes do chão (`renderOrder` -55, chão -50). Depois dele, a milhões de u, a profundidade não separava os dois e o globo ficava com chuvisco branco.
 - **Polo da Terra**: com a câmera no eixo y, a base do furacão virava zero e ele nascia no polo exato, onde o shader dava NaN (disco preto). `meteo.js` e o shader usam o eixo x nesse caso. As placas de gelo menores que o pixel viram a média.
+
+## Relevo grande, água viva e raridades da paisagem
+
+- **Formas grandes** (`formas` em `js/mundos.js`): serras de até 620 u, cânions com o rio no fundo, mesas e torres no deserto, picos na mata e no mar tropical, vulcões de 950 u. Ficam longe de aeroportos. Nos outros mundos, `S.alp` dá a altura das serras. O piloto (`nivelar`) olha 6 s à frente e nenhum anel nasce com uma serra entre ele e o próximo.
+- **T compartilhado**: sortear um aeroporto novo reescrevia o ponto que estava sendo calculado. `portosDe` agora vem antes.
+- **Saia dos blocos** abre um pouco para fora: some o pontinho preto no polo.
+- **Cor da água** (`js/planetas.js`): três cores por lugar (rasa, média, funda). Trópico turquesa, temperado azul-esverdeado, polo cor de aço; rio de mata, de deserto, barrento ou de degelo. Nos outros mundos a cor do mundo varia por região.
+- **Movimento**: a distância até a margem e o rumo da corrente saem da inclinação dos campos do relevo, sem malha nova. Ondas quebram na praia, o rio corre, a queda desce em véus brancos.
+- **Cachoeiras**: nos rios de serra o vale desce em degraus de 62 u.
+- **Mergulho**: na escala real a água rasa ia longe demais e a nave não entrava; a fundura agora cresce logo depois da praia e o mínimo caiu de 12 para 8 u. Rios continuam sem mergulho.
+- **Raridades** (`js/colossos.js`): vulcão ativo, arco de pedra, fonte termal com gêiser, jato de gelo, árvore gigante, cristais e basalto. Cada uma só onde o lugar explica, sorteada pelo endereço, sem colisão nem texto. Nascem uma por vez, só perto da nave.
+- **Anéis da missão**: subir 1 s com o propulsor preso ligava o supercruzeiro, que desliga a geração de anéis até a nave frear perto da base. Com a fila da missão valendo (`fx.fila`) não há supercruzeiro abaixo do teto da zona.

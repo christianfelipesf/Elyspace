@@ -136,7 +136,7 @@ const Aneis = (() => {
       } else eixo.applyAxisAngle(np, (Math.random() - .5) * .6);
       rel.applyAxisAngle(eixo, (pf0.arc + Math.random() * 70 + api.nivel * 8) / r0);
       u0.copy(rel).normalize(); const pz = piso(c, u0);
-      if (api.baixo) rel.setLength(Utils.clamp(r0, pz + 40, Math.max(pz + 62, r0 - 250))); else if (rm && rm.alvo) rel.setLength(Math.max(r0 + 70, pz + 75)); /* a caminho do espaço: sobe enquanto dá a volta */ else rel.setLength(Utils.clamp(r0 + (Math.random() - .5) * 60, pz + 75, Math.max(pz + 150, r0 - 250))); // alto demais? os anéis descem em espiral até a faixa de voo
+      if (api.baixo) rel.setLength(Utils.clamp(r0, pz + 40, Math.max(pz + 62, r0 - 250))); else if (rm && rm.alvo) rel.setLength(Math.max(r0 + 70, pz + 75)); /* a caminho do espaço: sobe enquanto dá a volta */ else rel.setLength(Utils.clamp(r0 + (Math.random() - .5) * 60, pz + 75, Math.max(pz + 150, r0 - (r0 - c.R < 1300 ? 130 : 250)))); // alto demais? os anéis descem em espiral até a faixa de voo
       np.copy(c.mesh.position).add(rel);
       nd.crossVectors(eixo, rel).normalize(); u0.copy(rel).normalize();
     } else {
@@ -158,6 +158,7 @@ const Aneis = (() => {
       { const l2 = r2.length(), mn = piso(k, u0.copy(r2).multiplyScalar(1 / l2)) + (api.baixo ? 40 : 75); if (l2 < mn) pf.copy(k.mesh.position).add(r2.setLength(mn)); }
     }
     const ult = lista.length ? lista[lista.length - 1] : null;
+    if (c && ult) { let falta = 0; for (const t of [.35, .7]) { r2.copy(ult.base).lerp(pf, t).sub(c.mesh.position); const l = r2.length(); falta = Math.max(falta, (piso(c, u0.copy(r2).multiplyScalar(1 / l)) + (api.baixo ? 30 : 45) - l) / t); } if (falta > 0) pf.addScaledVector(u0.copy(pf).sub(c.mesh.position).normalize(), Math.min(falta, 450)); } // nenhuma serra entre um anel e o próximo
     if (ult) { dirN.copy(pf).sub(ult.base).normalize(); alinhar(ult, pf); } else dirN.copy(nd);
     emitir(c, pf0, atraso, false);
     ultimoP.copy(np); ultimoD.copy(nd); prender(c);
