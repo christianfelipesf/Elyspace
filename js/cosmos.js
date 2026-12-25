@@ -271,11 +271,11 @@ const Cosmos = (() => {
     let orb = rEst * (130 + h(5) * 100) / 1.4; // 1º planeta a 130–230 raios da estrela (Mercúrio ≈ 83, Terra ≈ 215): a estrela fica ~0,5° no céu, como o Sol
     for (let k = 0; k < npl; k++) {
       const tipo = OCEANOS[NOMES[i] + k] ? 'oceano' : SORTE[Math.floor(h(6 + k) * SORTE.length)], fx = TAM_TIPO[tipo];
-      const tam = fx[0] + h(10 + k) * (fx[1] - fx[0]);
+      const tam = (fx[0] + h(10 + k) * (fx[1] - fx[0])) * Config.K;
       orb *= 1.4 + h(20 + k) * .25; // órbitas espaçadas em progressão geométrica, como no Sistema Solar
       const sm = i * 331 + k * 57 + 11, atmo = atmoDe('', tipo, sm, tam), { mesh, farol, casca, fis, surf, solU, especie } = novoPlaneta(tipo, tam, sm, (tipo === 'gas' || tipo === 'gelo') && h(70 + k) < PS.aneis, atmo, '');
       const atmoR = fis.atmoR;
-      const pl = { mesh, farol, casca, surf, especie, atmoR, atmoCor: atmo, gravR: atmoR * 1.3, orbR: orb, ang: h(30 + k) * 6.28, vel: .02 / Math.sqrt(orb), tamanho: tam, tipo, nome: NOMES[i] + ' ' + 'bcde'[k], sistema: NOMES[i], yOff: (h(80 + k) - .5) * 6000, luas: [] };
+      const pl = { mesh, farol, casca, surf, especie, atmoR, atmoCor: atmo, gravR: atmoR * 1.3, orbR: orb, ang: h(30 + k) * 6.28, vel: .02 / Math.sqrt(orb), tamanho: tam, tipo, nome: NOMES[i] + ' ' + 'bcde'[k], sistema: NOMES[i], yOff: (h(80 + k) - .5) * 6000 * Config.KD, luas: [] };
       if (h(50 + k) > .45) { // lua com crateras
         const r = tam * (.12 + h(62 + k) * .14), { mesh: lua, solU: sl } = novaLua('', i * 97 + k * 11, r);
         pl.luas.push({ nome: '', mesh: lua, solU: sl, r, dist: tam * (2 + h(63 + k)), ang: h(60 + k) * 6.28, vel: (15 + h(61 + k) * 10) / (tam * 3), inclina: 0 });

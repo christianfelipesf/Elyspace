@@ -11,7 +11,7 @@
 const Profundo = (() => {
   const { scene } = Cena;
   const V = () => new THREE.Vector3();
-  const L = Config.camLonge * .8; // além disso, o objeto vira impostor
+  const LD = 4.8e8, L = Config.camLonge * .8; // além disso, o objeto vira impostor
   const grupo = new THREE.Group(); scene.add(grupo);
   const objs = [], _a = V(), _b = V(), _c = V();
   const rng = s => { let a = s >>> 0; return () => ((a = (Math.imul(a, 1664525) + 1013904223) >>> 0) / 4294967296); };
@@ -199,7 +199,8 @@ float jan=step(.72,h(i))*pn*step(.55,f.y)*(.6+.4*sin(uT*.7+h(i)*30.));vec3 c=m+v
 
   function colocar(o, cam) { // impostor para o que está além do alcance da câmera
     _a.copy(o.pos).sub(cam); const d = _a.length(); o.d = d;
-    if (d > L) { o.g.position.copy(cam).addScaledVector(_a, L / d); o.g.scale.setScalar(L / d); } else { o.g.position.copy(o.pos); o.g.scale.setScalar(1); }
+    const e = Math.min(1, LD / (d + o.R)); // encolhe tudo em direção à câmera: a imagem é a mesma, e a placa não precisa lidar com números de 1e12 (os triângulos perdiam a textura)
+    if (e < 1) { o.g.position.copy(cam).addScaledVector(_a, e); o.g.scale.setScalar(e); } else { o.g.position.copy(o.pos); o.g.scale.setScalar(1); }
     return d;
   }
   function atualizar(dt, t, cam, vis) {
@@ -208,7 +209,7 @@ float jan=step(.72,h(i))*pn*step(.55,f.y)*(.6+.4*sin(uT*.7+h(i)*30.));vec3 c=m+v
     for (const o of objs) {
       if (o.tipo === 'mundoBN') { orbitaBN(o, dt); o.solU.value.copy(o.bn.pos).sub(o.pos).normalize(); }
       const d = colocar(o, cam), pe = 1 - Utils.suave(o.ver * .6, o.ver, d), v = vis * pe; o.g.visible = v > .01; // de longe só um ponto de luz, como qualquer astro: a forma, os feixes e o giro aparecem na chegada
-      o.ponto.visible = vis > .03; o.ponto.position.copy(o.g.position); o.ponto.scale.setScalar(Math.min(d, L) * .016); o.ponto.material.opacity = .9 * vis * (1 - .999 * Utils.suave(.2, 1, pe));
+      o.ponto.visible = vis > .03; o.ponto.position.copy(o.g.position); o.ponto.scale.setScalar(o.ponto.position.distanceTo(cam) * .016); o.ponto.material.opacity = .9 * vis * (1 - .999 * Utils.suave(.2, 1, pe));
       if (!o.g.visible) continue;
       for (const m of o.soltos) { if (m.u) m.u.value = m.b * pe; else m.m.opacity = m.b * pe; }
       if (o.mats) for (const m of o.mats) m.opacity = (o.tipo === 'escura' ? .5 * (1 - Utils.suave(5, 11, d / o.R)) : .24) * v * Math.min(1, d / (o.R * .2) + .35); // a escura só aparece de perto: de longe virava uma bola preta por cima das estrelas e do clarão do Sol
