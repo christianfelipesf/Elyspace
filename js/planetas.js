@@ -49,9 +49,9 @@ vec2 placas(vec2 x){vec2 n=floor(x),f=fract(x),mg=vec2(0.),mr=vec2(0.);float md=
  return vec2(md,id);}
 #endif
 // cratera pintada: uma por célula de lado S. xyz inclinação do chão · w claro (borda e raios) ou escuro (fundo)
-vec4 buraco(vec3 N,float S){vec3 q=N*(uR/S)+S*.0137,i=floor(q);if(hs(i+17.)<.1)return vec4(0.);float ra=hs(i+23.);vec3 d=q-i-(vec3(hs(i),hs(i+7.),hs(i+11.))*.3+.35);float r=.07+.135*ra*ra,x=length(d)/r;if(x>1.7)return vec4(0.);d-=N*dot(d,N);
+vec4 buraco(vec3 N,float S){vec3 q=N*(uR/S)+S*.0137,i=floor(q),d=q-i-.5;float ra=hs(i+23.),r=.07+.135*ra*ra,lm=.26+1.7*r;if(dot(d,d)>lm*lm)return vec4(0.);/* longe de qualquer borda possível: sai antes dos sorteios */if(hs(i+17.)<.1)return vec4(0.);d-=vec3(hs(i),hs(i+7.),hs(i+11.))*.3-.15;float x=length(d)/r;if(x>1.7)return vec4(0.);d-=N*dot(d,N);
  float pr=smoothstep(.25,.95,x)*(1.-smoothstep(.95,1.05,x)),fo=smoothstep(.97,1.08,x)*(1.-smoothstep(1.08,1.7,x)),bo=exp(-pow((x-1.02)*7.,2.));return vec4(normalize(d+1e-5)*(fo*.4-pr*.75),bo*.16-.12*(1.-smoothstep(.5,.95,x))+.07*fo);}
-float racha(vec3 q){vec3 w=q+(vec3(vn(q*.6),vn(q*.6+9.),vn(q*.6+21.))-.5)*1.4;float a=1.-abs(2.*vn(w*.5)-1.),b=1.-abs(2.*vn(w*1.3+5.)-1.);return max(smoothstep(.9,.97,a),smoothstep(.93,.985,b)*.6);}
+float racha(vec3 q){vec3 w=CRU==1?q+(vn(q*.6)-.5)*vec3(1.4,-1.4,1.):q+(vec3(vn(q*.6),vn(q*.6+9.),vn(q*.6+21.))-.5)*1.4;float a=1.-abs(2.*vn(w*.5)-1.),b=1.-abs(2.*vn(w*1.3+5.)-1.);return max(smoothstep(.9,.97,a),smoothstep(.93,.985,b)*.6);}
 vec2 banco(vec3 q,vec3 o){q+=(vn(q*.31+4.)-.5)*1.6;float a=vn(q*.37+9.)*.4+vn(q)*.38+vn(q*2.9+5.)*.22,b=vn((q+o)*.37+9.)*.4+vn(q+o)*.38+vn((q+o)*2.9+5.)*.22;return vec2(a,a-b);}
 #if ALI==0
 uniform sampler2D uSbT;uniform vec4 uSbE,uSbF;uniform float uSbK;
@@ -139,7 +139,7 @@ if(uK<.5){
    if(CRU==1){float m1=smoothstep(.5,.54,g1*.62+dv*.38),m2=smoothstep(.6,.63,g1);
 #if ALI==1
     if(uSec>.5){m1=smoothstep(.36,.66,g1*.62+dv*.38);m2*=.4;} // rocha seca: passagem macia entre os tons
-    {float am=smoothstep(.8,5.,px)*min(uCra*1.4,.85);m1=mix(m1,mix(smoothstep(.4,.62,vf(Pw*.0012+3.,.0012)),.5,smoothstep(7.,24.,px)),am);m2*=1.-am;} // de longe, poucas manchas largas: a miúda virava camuflagem
+    float am=smoothstep(.8,5.,px)*min(uCra*1.4,.85);if(am>0.){m1=mix(m1,mix(smoothstep(.4,.62,vf(Pw*.0012+3.,.0012)),.5,smoothstep(7.,24.,px)),am);m2*=1.-am;} // de longe, poucas manchas largas: a miúda virava camuflagem
 #else
     {float am=.75*smoothstep(1.5,7.,px);m1=mix(m1,.5,am);m2*=1.-am;}
 #endif
@@ -155,7 +155,7 @@ if(uK<.5){
    {float mk=seco*smoothstep(.015,.08,slope)*(1.-smoothstep(2.5,9.,px))*(1.-uDes);if(mk>.01){float bb=hr*.12+vf(Pr*.006+4.,.006)*7.,s1=sin(bb),s2=sin(bb*1.73+1.);if(CRU==1){s1=s1>0.?1.:-1.;s2=s2>.55?1.:0.;}vec3 mi=mix(mix(MIA,MIB,s1*.5+.5),MIC,smoothstep(.45,.9,s2)*.7);col=mix(col,mi*(.85+.3*dv),mk*.62*MIK);}}
    col*=1.+(fine-.5)*.35*nearF*liso; // grão
 #if ALI==1
-   if(uCra>.05){float n=max(log2(px*42./200.)*.5,0.),n0=floor(n),t=n-n0,S=200.*exp2(n0*2.);vec4 k=buraco(N,S)*(1.-t)+buraco(N,S*4.)+buraco(N,S*16.)*t;k*=uCra*(1.-uFo.x)*step(S,uR*.12);cra=k.xyz;col*=1.+k.w*1.5+(CRU==1?clamp(dot(k.xyz,L),-.5,.5)*.75*smoothstep(-.05,.2,dot(N,L)):0.);} // crateras de todos os tamanhos: as que cabem na tela a esta distância
+   if(uCra>.05){float n=max(log2(px*42./200.)*.5,0.),n0=floor(n),t=n-n0,S=200.*exp2(n0*2.);vec4 k=buraco(N,S*4.);if(t<.97)k+=buraco(N,S)*(1.-t);if(t>.03)k+=buraco(N,S*16.)*t;k*=uCra*(1.-uFo.x)*step(S,uR*.12);cra=k.xyz;col*=1.+k.w*1.5+(CRU==1?clamp(dot(k.xyz,L),-.5,.5)*.75*smoothstep(-.05,.2,dot(N,L)):0.);} // crateras de todos os tamanhos: as que cabem na tela a esta distância
 #endif
    #if ALI==0
    if(uK<.5){float al=smoothstep(2.,12.,px);if(al>0.){float re=vn(N*(uR/9000.))*.45+vn(N*(uR/52000.)+7.)*.55,m=CRU==1?smoothstep(.44,.47,re)*.5+smoothstep(.56,.59,re)*.5:smoothstep(.34,.66,re);col=mix(col,col*mix(vec3(.72,.8,.8),vec3(CRU==1?1.12:1.3,CRU==1?.96:1.1,.78),m),al*.75);}} // do alto: matas escuras e campos claros do tamanho de estados
@@ -283,7 +283,7 @@ if(uK<.5){
 #endif
 #if ALI==1
  float alt2=smoothstep(3.,16.,px)*(1.-smoothstep(.004*uR,.02*uR,px));if(alt2>0.&&(mar<.5||ice>.5)){ // do alto, manchas de solo em regiões: sem elas o mundo ficava de uma cor só
-  float n=max(log2(px*150./6000.)*.5,0.),n0=floor(n),t=n-n0,S=6000.*exp2(n0*2.);vec3 q=N*(uR/S);float b=mix(vn(q)*.6+vn(q*2.7+3.)*.4,vn(q*.25)*.6+vn(q*.675+3.)*.4,t);if(CRU==1)b=.32+.18*smoothstep(.42,.45,b)+.18*smoothstep(.55,.58,b);
+  float n=max(log2(px*150./6000.)*.5,0.),n0=floor(n),t=n-n0,S=6000.*exp2(n0*2.);vec3 q=N*(uR/S);float b=CRU==1?(mix(vn(q),vn(q*.25),t)-.5)*.8+.5:mix(vn(q)*.6+vn(q*2.7+3.)*.4,vn(q*.25)*.6+vn(q*.675+3.)*.4,t);if(CRU==1)b=.32+.18*smoothstep(.42,.45,b)+.18*smoothstep(.55,.58,b);
   col=mix(col,mix(uPal[7],uPal[8],smoothstep(.35,.65,b))*mix(1.,dot(col,vec3(.333))/max(dot(mix(uPal[7],uPal[8],.5),vec3(.333)),.05),.6),alt2*.38*(1.-.5*ice));col*=mix(1.,.8+.4*b,alt2);
   if(uCap<0.)col=mix(col,uPal[4]*.8,alt2*.75*(racha(q)*(1.-t)+racha(q*.25)*t)); // lua de gelo: rachaduras escuras cruzando tudo
  }
@@ -565,7 +565,7 @@ gl_FragColor=vec4(max(uMt*c,0.),a*uVis${Cena.cru ? '*mix(.45,1.,smoothstep(.5,1.
   // ---- fábrica de blocos
   const IND = (() => { const n1 = NB + 1, ix = []; for (let j = 0; j < NB; j++) for (let i = 0; i < NB; i++) { const a = j * n1 + i; ix.push(a, a + 1, a + n1 + 1, a, a + n1 + 1, a + n1); } const nv = n1 * n1, ns = 4 * NB, bor = k => { k %= ns; const l = k / NB | 0, t = k % NB; return l === 0 ? t : l === 1 ? t * n1 + NB : l === 2 ? NB * n1 + NB - t : (NB - t) * n1; }; for (let k = 0; k < ns; k++) { const a = bor(k), b = bor(k + 1), c = nv + k, d = nv + (k + 1) % ns; ix.push(a, c, b, b, c, d); } return new THREE.BufferAttribute(new Uint16Array(ix), 1); })();
   let nRel = 0, nPed = 0, usina = null; const NW = Cena.coarse ? 2 : 3, pedidos = new Map(), fila = [];
-  function abrir() { usina = []; try { for (let i = 0; i < NW; i++) { const w = new Worker('js/mundos.js?v=263'); w.sabe = new Set(); w.n = 0; w.onmessage = ({ data: m }) => { w.n--; const q = pedidos.get(m.id); pedidos.delete(m.id); if (q) { q.pede = 0; if (q.solo.vivo) erguer(q, m); } }; w.onerror = () => { usina = []; for (const q of pedidos.values()) q.pede = 0; pedidos.clear(); }; usina.push(w); } } catch (e) { usina = []; } }
+  function abrir() { usina = []; try { for (let i = 0; i < NW; i++) { const w = new Worker('js/mundos.js?v=264'); w.sabe = new Set(); w.n = 0; w.onmessage = ({ data: m }) => { w.n--; const q = pedidos.get(m.id); pedidos.delete(m.id); if (q) { q.pede = 0; if (q.solo.vivo) erguer(q, m); } }; w.onerror = () => { usina = []; for (const q of pedidos.values()) q.pede = 0; pedidos.clear(); }; usina.push(w); } } catch (e) { usina = []; } }
   const encomenda = no => ({ R: no.solo.rel.R, f: no.f, l: no.l, x: no.x, y: no.y, N: NB, L: no.solo.rel.L }), semente = rel => rel.liso ? null : rel.S || 't';
   function erguer(no, m) { // os números viram uma malha
     const S = no.solo, g = new THREE.BufferGeometry(), at = (k, v, n) => g.setAttribute(k, new THREE.BufferAttribute(v, n)); at('position', m.P, 3); at('normal', m.N, 3); at('aH', m.aH, 1); at('aQ', m.aQ, 3); at('aC', m.aC, 2); at('aA', m.aA, 1); g.setIndex(IND); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), m.raio);
