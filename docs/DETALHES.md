@@ -1005,3 +1005,8 @@ luz em degraus (`scene.js` troca a conta do Lambert), chão em tons chapados, ma
 - **Saindo da zona do planeta** a fila não é mais apagada: só deixa de crescer (`Aneis.seca`), e cada anel some depois que a nave passa ou o deixa para trás, sem custo. Só então aparecem os anéis de viagem. A dobra e o mergulho ainda apagam tudo.
 - **Anéis de viagem** não são remarcados quando a nave sai da linha: só se ela der as costas ao próximo por 2 s. O último fica antes da zona do mundo, onde antes sumia na hora de passar.
 - **Começo da missão**: a fila que já está à frente continua e vale para ela. **Anel com tempo** (mundos invocados) espera quando a nave está quase chegando.
+
+## Meio da tela livre
+- **Missão e progresso**: um cartão no estilo dos outros quadros, com a barra como uma linha de 3 px na borda de baixo. No celular ele fica na coluna da esquerda; só a lição da primeira missão é grande e central.
+- **Marcas de planetas**: com o foguete ligado só aparecem o destino e o que está na mira. As outras voltam ao soltar (no celular, as 4 mais próximas).
+- **"Sistemas normais"** não aparece mais: o aviso só vem quando há problema. No celular as mensagens ficam numa faixa fina no alto, o mostrador da dobra só aparece ao carregar ou quando algo a segura, e as falas dos rivais saíram.

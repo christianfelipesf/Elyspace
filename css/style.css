@@ -314,9 +314,10 @@ body.pausado #menu :is(.mEsq,#mPe){visibility:hidden}#pausa .pbtn+.pseg{margin-t
 @media (pointer:coarse) and (max-height:480px){#alerta{top:calc(env(safe-area-inset-top,0px) + 86px)}#fen{top:calc(env(safe-area-inset-top,0px) + 116px)}}
 
 /* ---------- MISSÕES: linha do painel, tela da missão, faixas de cinema e carregamento do Ultra ---------- */
-#missao{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 104px);transform:translateX(-50%);z-index:3;pointer-events:none;text-align:center;max-width:min(420px,60vw);color:#fff;font:500 13px/1.35 system-ui,sans-serif;text-shadow:0 0 4px #000,0 1px 2px #000}
+#missao{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 104px);transform:translateX(-50%);z-index:3;pointer-events:none;text-align:center;box-sizing:border-box;max-width:min(420px,60vw);padding:6px 14px 9px;border-radius:10px;overflow:hidden;background:rgba(6,12,28,.62);border:1px solid rgba(255,255,255,.13);color:#fffc;font:500 12px/1.35 system-ui,sans-serif}
 #missao b{display:block;color:#ffc64a;font-size:14px;font-variant-numeric:tabular-nums}#missao span:empty{display:none}#missao[hidden]{display:none}
-#missao i{display:block;width:min(220px,52vw);height:6px;margin:6px auto 0;border-radius:3px;overflow:hidden;background:#0a1226b0;box-shadow:0 0 0 1px #ffffff40}#missao i[hidden]{display:none}#missao u{display:block;width:100%;height:100%;background:#ffc64a;transform:scaleX(0);transform-origin:0 50%}
+/* progresso: a borda de baixo do próprio cartão */
+#missao i{position:absolute;left:0;right:0;bottom:0;height:3px;background:#ffffff1f}#missao i[hidden]{display:none}#missao u{display:block;width:100%;height:100%;background:#ffc64a;transform:scaleX(0);transform-origin:0 50%}
 body.clean #missao{display:none}body.fp #missao{top:calc(env(safe-area-inset-top,0px) + 12px)}
 .rmk.missao{--c:#ffc64a!important}.rmk.missao i{border-width:2px}.rmk.missao b{border-color:#ffc64a}
 .mapaM{display:block;width:100%;max-width:520px;margin:4px auto 14px;aspect-ratio:640/270}.mapaM[hidden]{display:none}
@@ -328,11 +329,12 @@ body.filme :is(#hud,#rank,#feed,#pips,#radar,#ar,#quick,#radioBtns,#tempo){opaci
 #gB{appearance:none;-webkit-appearance:none;display:block;width:100%;height:8px;border:0;border-radius:4px;background:#ffffff26;overflow:hidden}#gB::-webkit-progress-bar{background:#ffffff26}#gB::-webkit-progress-value{background:#44ddff;transition:width .2s}#gB::-moz-progress-bar{background:#44ddff}
 #gO{display:flex;gap:10px;justify-content:center;margin-top:18px}#gO[hidden]{display:none}#gO button{min-height:46px;padding:10px 18px;border:1px solid #ffffff2e;border-radius:4px;background:#ffffff10;color:#fff;font:500 15px/1.2 system-ui,sans-serif;cursor:pointer}
 body:has(#carga:not([hidden])) #pbrChip{display:none!important}
-@media (pointer:coarse){#missao{max-width:44vw;font-size:12px}}
-@media (pointer:coarse) and (orientation:portrait){#missao{top:calc(env(safe-area-inset-top,0px) + 262px);max-width:80vw}}
-@media (pointer:coarse) and (max-height:480px){#missao{top:calc(env(safe-area-inset-top,0px) + 142px)}}
+/* celular: cartão pequeno na coluna da esquerda, embaixo do quadro de anéis; o meio da tela fica livre. A lição da 1ª missão continua grande, no centro */
+@media (pointer:coarse){#missao{font-size:10px}#missao b{font-size:12px;line-height:1.25}body:not(.fp) #missao:not(.aula){left:calc(env(safe-area-inset-left,0px) + 12px);transform:none;text-align:left;width:104px;max-width:none;padding:5px 8px 8px;top:calc(env(safe-area-inset-top,0px) + 114px)}#pips>div:nth-child(2){width:84px!important}}
+@media (pointer:coarse) and (orientation:portrait){#missao{top:calc(env(safe-area-inset-top,0px) + 232px);max-width:80vw}}
+@media (pointer:coarse) and (max-height:480px){#missao{top:calc(env(safe-area-inset-top,0px) + 116px)}body:not(.fp) #missao:not(.aula){width:150px;top:calc(env(safe-area-inset-top,0px) + 104px)}}
 @media (pointer:coarse) and (orientation:portrait) and (max-width:900px){body.fp #missao{top:calc(env(safe-area-inset-top,0px) + 72px)}}
-#missao.aula{padding:8px 14px;border-radius:8px;background:#060d1ccc}#missao.aula b{font-size:18px;line-height:1.25;color:#fff}#missao.aula span{color:#ffc64a}
+#missao.aula{padding:8px 14px 12px;background:#060d1ccc}#missao.aula b{font-size:18px;line-height:1.25;color:#fff}#missao.aula span{color:#ffc64a;font-size:12px}
 #gB:not([value]){display:none}#gB:not([value])+#gP{position:relative;height:7px;margin:0;border-radius:4px;overflow:hidden;background:#ffffff2e}#gB:not([value])+#gP::after{content:"";position:absolute;inset:0 65% 0 0;border-radius:4px;background:#45d9ff;animation:gAnda 1.2s ease-in-out infinite alternate}@keyframes gAnda{to{transform:translateX(186%)}}
 
 /* ---------- CARREGAMENTO: foto na tela toda, título embaixo à esquerda, barra fina. Cores, letra e botões são os do jogo ---------- */
@@ -364,3 +366,8 @@ body:has(#carga:not([hidden])) #pbrChip{display:none!important}
 body:has(#conversa:not([hidden])) :is(#missao,#boost){opacity:0}body:has(#conversa.f-fala:not([hidden])) :is(#b,#tc,#hud,#rank,#feed,#pips,#tempo,#radioBtns,#quick,#ar){visibility:hidden}
 @media (orientation:portrait) and (max-width:900px){#conversa.f-fala{top:auto;width:100vw;max-height:78vh;justify-content:flex-start;padding:44px 20px calc(env(safe-area-inset-bottom,0px) + 18px);background:linear-gradient(180deg,#05091900 0,#050919e6 44px,#050919f5)}#conversa.f-chama{bottom:calc(env(safe-area-inset-bottom,0px) + 158px)}#conversa .mapaM{max-width:none}#tMisVai{position:sticky;bottom:0}}
 @media (max-height:480px){#conversa.f-fala{width:min(560px,66vw);padding-top:10px;padding-bottom:10px;justify-content:flex-start}#tMisR{width:64px;height:64px}.f-chama :is(#tMisR){width:52px;height:52px}#tMisT{font-size:25px}#cvL{margin:8px 0 2px}#cvL p{margin-bottom:6px;font-size:14px;line-height:1.35}#cvL p.o{font-size:17px}#cvL p.j{padding:5px 10px}#conversa .mapaM{display:none}#tMisVai{min-height:50px;margin-top:auto;position:sticky;bottom:0;font-size:17px}}
+/* MEIO DA TELA LIVRE: "sistemas normais" não aparece (o aviso só vem quando há problema); no celular as mensagens sobem para uma faixa fina no alto e as falas dos rivais saem */
+#alerta.n0{visibility:hidden}
+@media (pointer:coarse){#feed,#pips>div:nth-child(3){display:none!important}body:not(.fp) #boost{bottom:auto;top:calc(env(safe-area-inset-top,0px) + 84px);font-size:9px;letter-spacing:1px;padding:4px 10px;max-width:46vw}#dobraMostr{bottom:auto!important;top:calc(env(safe-area-inset-top,0px) + 42px)!important}}
+@media (pointer:coarse) and (orientation:portrait){body:not(.fp) #boost{top:calc(env(safe-area-inset-top,0px) + 178px);left:calc(50% + 54px);max-width:calc(100vw - 144px)}#dobraMostr{top:calc(env(safe-area-inset-top,0px) + 136px)!important}#alerta{top:calc(env(safe-area-inset-top,0px) + 214px)!important}#fen{top:calc(env(safe-area-inset-top,0px) + 244px)}}
+@media (pointer:coarse) and (max-height:480px){#alerta{top:calc(env(safe-area-inset-top,0px) + 116px)}#fen{top:calc(env(safe-area-inset-top,0px) + 146px)}}

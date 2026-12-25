@@ -829,7 +829,7 @@ const Jogo = (() => {
       } else { if (it.tipoB && wh) it.fixo.copy(wh.p); it.p.copy(it.fixo); it.d = pos.distanceTo(it.p); }
     }
     radarItens.sort((a, b) => a.d - b.d);
-    let nBorda = 0, nNaves = 0;
+    let nBorda = 0, nNaves = 0, nOutros = 0; const foco = boost || hiper; // com o foguete ligado a tela é da nave e dos anéis: só o destino e o que estiver na mira têm marca. As outras voltam ao soltar, para escolher aonde ir
     for (const it of radarItens) {
       let mostra = true; if (it.tipoB && (!wh || (wh.tipo === 'volta') !== !!it.casa)) mostra = false; if (uni && !it.tipoB && !it.corpo && !it.sis) mostra = false;
       if (it.missao && !Missoes.baseVista) mostra = false; if (it.corpo && it.corpo === P && alt < P.R * 2.5) mostra = false; // já está nele
@@ -839,6 +839,7 @@ const Jogo = (() => {
       if (it.perto && it.d > it.perto) mostra = false; // estação e cometas só aparecem perto da Terra
       if (it.campo && !Cosmos.sistemas[0].ativo) mostra = false; // cinturões do Sistema Solar não aparecem de outro sistema
       if (it.campo && it.d === 0) mostra = false; // dentro do cinturão o aviso é o próprio cinturão
+      if (mostra && !it.missao && !it.casa && !(it.corpo && (it.corpo === miraC || it.corpo === Missoes.corpo || alvoFixo && alvoFixo.pl === it.corpo)) && !(it.fixo && it.fixo === Missoes.ponto) && (foco || peq && ++nOutros > 4)) mostra = false;
       if (!mostra) { if (it.on) { it.el.style.display = 'none'; it.on = false; } continue; }
       Relat.aberrar(tmp.copy(it.p), cam.position); rF.copy(tmp).sub(cam.position); const atras = rF.dot(tmpFw.set(0, 0, -1).applyQuaternion(cam.quaternion)) < 0; tmp.project(cam); let mx = tmp.x, my = tmp.y; // 'atrás' pelo produto escalar: objetos além do alcance da câmera (z > 1) continuam na frente; posição aparente (aberração abaixo da luz)
       if (atras) { mx = -mx; my = -my; }
@@ -849,7 +850,7 @@ const Jogo = (() => {
       let ang = 0;
       if (!vis) { nBorda++; const k2 = 1 / Math.max(Math.abs(mx) / .9, Math.abs(my) / .86, 1e-4); mx *= k2; my *= k2; ang = Math.atan2(-my * H, mx * W); }
       let sx = (mx * .5 + .5) * W, sy = (-my * .5 + .5) * H;
-      if (!vis) { sx = Utils.clamp(sx, 16, W - 16); sy = Utils.clamp(sy, peq ? 96 : 132, H - (peq ? 64 : 72)); } // fora dos painéis do HUD
+      if (!vis) { sx = Utils.clamp(sx, 16, W - 16); sy = Utils.clamp(sy, peq ? H > W ? 236 : 128 : 176, H - (peq ? 64 : 72)); } // fora dos painéis do HUD
       const esq = sx > W * .62; // na direita o nome vai para o lado de dentro da tela
       // rótulo só se não colar em outro (o mais perto fica com o nome; o resto vira só o ícone)
       let livreTxt = true; for (const o of ocupados) if (Math.abs(o[0] - sx) < 70 && Math.abs(o[1] - sy) < 16) { livreTxt = false; break; }
@@ -1405,7 +1406,7 @@ const Jogo = (() => {
       if (hiper) {
         const C = Config.cLuz, b = speed / C, preso = boost && radial.dot(nose) < -.02 && vLimAtual < C * .3 && speed >= vLimAtual * .97;
         cabSt.dobRot = freio ? 'FECHANDO A DOBRA · PORTAL' : !boost ? 'SAINDO DA DOBRA' : preso ? 'POÇO GRAVITACIONAL · APONTE PARA FORA' : 'DOBRA ESPACIAL'; cabSt.dobF = 1;
-        Feedback.dobra({ modo: 'dobra', f: 1, dt, t: t * .001, k: Utils.clamp(Math.log(Math.max(1, speed / 400)) / Math.log(Config.warpVel / 400), 0, 1),
+        Feedback.dobra({ modo: 'dobra', quieto: Cena.coarse && !preso && !freio, /* no celular a velocidade já está no canto */ f: 1, dt, t: t * .001, k: Utils.clamp(Math.log(Math.max(1, speed / 400)) / Math.log(Config.warpVel / 400), 0, 1),
           meio: b < .01 ? kmS(speed) : b < 1 ? b.toFixed(2).replace('.', ',') + 'c' : (b >= 10 ? Math.round(b) : b.toFixed(1).replace('.', ',')) + '×',
           rotulo: freio ? 'FECHANDO A DOBRA · PORTAL' : !boost ? 'SAINDO DA DOBRA' : preso ? 'POÇO GRAVITACIONAL · APONTE PARA FORA' : b < .01 ? 'EM DOBRA · KM/S' : 'EM DOBRA', cor: preso ? '#ffb040' : '#5fd8ff' });
       } else if (fc >= 0 && (!autoPilot || autoTravel)) {
