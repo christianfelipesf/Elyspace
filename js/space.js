@@ -134,7 +134,7 @@ gl_FragColor=vec4(c,al*(1.-smoothstep(-.03,-.3,x)));}` }));
       domo.material.uniforms.uA.value = atm * dipF; domo.material.uniforms.uDay.value = dia; domo.material.uniforms.uDip.value = corpo.dip || 0; { const hC = cam.position.distanceTo(CEN) - Config.terraR; domo.material.uniforms.uLi.value = noTerra * luz.k * Utils.suave(-.12, .2, udn) * Utils.suave(700, 2600, hC) * (1 - Utils.suave(60000, 250000, hC)); domo.material.uniforms.uBn.value = noTerra * atm * (1 - .75 * Math.max(climaA, nubA * .6)) * (1 - Utils.suave(6000, 24000, hC)); } domo.visible = atm * dipF > .01 || domo.material.uniforms.uLi.value > .01 || domo.material.uniforms.uMa.value > .01;
       Planetas.uHaze.value.copy(domo.material.uniforms.uHor.value).lerp(cBr2.copy(cBr).lerp(cPo, (1 - Utils.suave(.05, .4, Math.abs(udn))) * .75), domo.material.uniforms.uLi.value * .9); if (!noTerra) Planetas.uHaze.value.lerp(cBr2.copy(HORN).lerp(hdia, Utils.clamp(udn * 2.5 + .3, 0, 1) * luz.k), 1 - atm); /* nos outros mundos a bruma não escurece com a altura */ /* no alto, a bruma do chão tem a cor da faixa do horizonte: chão e céu se encontram sem risco */ Planetas.uHazeK.value = atm * .00005;
     } else { domo.visible = false; Planetas.uHazeK.value = 0; }
-    scene.fog.color.copy(ceu);
+    scene.fog.color.copy(ceu); Planetas.uTem.value = noTerra * atm * Math.min(1, Math.max(climaA, nubA * .8));
     scene.fog.near = Utils.lerp(400, 2000, espacial);
     scene.fog.far = Utils.lerp(6000, 500000, espacial);
     estrelas.material.opacity = Math.max(1 - dia, 0) * (1 - climaA * noTerra) * .9 * (.1 + .9 * espacial) * Gestos.est * Nuances.est;
