@@ -262,24 +262,24 @@ if(uK<.5){
    }
  }
 #ifdef PBR
- float ice=smoothstep(uCap-.03,uCap+.03,lat+max(h,0.)*.1);
+ float lo=smoothstep(60.,1500.,px),ice=smoothstep(uCap-.03,uCap+.03,lat+max(h,0.)*.1+(lo>0.?lo*((vn(N*8.+3.)-.5)*.09+(vn(N*31.)-.5)*.04):0.)); // de longe a borda do gelo é recortada, não um círculo de compasso
  if(ice>.001){vec3 Pw=vD-N*vA,Pr=vD,Nt=normalize(vNm);float rz=1./max(abs(dot(N,V)),.08),pf=1.-smoothstep(500.,2600.,dist);
   // neve soprada pelo vento: dunas baixas (sastrugi) alongadas numa direção, com sombra azulada nos vales
-  vec3 du=vec3(Pr.x*.03+Pr.z*.01,Pr.y*.05,Pr.z*.14-Pr.x*.04);float s0=vn(du),s1=vn(du*3.1+5.),man=vf(Pw*.012+3.,.012)*.6+vf(Pw*.047,.047)*.4;
+  vec3 du=vec3(Pr.x*.03+Pr.z*.01,Pr.y*.05,Pr.z*.14-Pr.x*.04);float s0=mix(.5,vn(du),clamp(1.8/px-.5,0.,1.)),s1=mix(.5,vn(du*3.1+5.),clamp(.58/px-.5,0.,1.)),man=vf(Pw*.012+3.,.012)*.6+vf(Pw*.047,.047)*.4;
   vec3 gs=(vec3(vn(du+vec3(.25,0.,0.)),0.,vn(du+vec3(0.,0.,.25)))-s0)*vec3(1.,0.,1.8)+(vec3(vn(du*3.1+vec3(5.3,5.,5.)),0.,vn(du*3.1+vec3(5.,5.,5.3)))-s1)*vec3(.35,0.,.6);gs.y=0.;gs-=N*dot(gs,N);
   vec3 neveC=mix(vec3(.74,.83,.93),vec3(.96,.98,1.),smoothstep(.25,.7,s0*.65+s1*.35))*NVT*(.93+.1*man),Ns=normalize(Nt-gs*.42*pf);
   if(uPbr>0.&&pf>0.){pz();vec3 W=pw(Nt),q1=Pr/13.,q2=vec3(Pr.x*.8-Pr.z*.6,Pr.y,Pr.x*.6+Pr.z*.8)/41.,d2x=vec3(dX.x*.8-dX.z*.6,dX.y,dX.x*.6+dX.z*.8)/41.,d2y=vec3(dY.x*.8-dY.z*.6,dY.y,dY.x*.6+dY.z*.8)/41.;pt(6.,q1,W,dX/13.,dY/13.,.55);pt(6.,q2,W,d2x,d2y,.45);
    vec3 gn=gN/gW;gn-=N*dot(gn,N);Ns=normalize(Ns+gn*.3*uPbr*pf);neveC*=mix(1.,.8+.2*dot(gA/gW,vec3(.3333)),uPbr*pf);}
   if(mar<.5){float pedra=smoothstep(.06,.13,1.-dot(Nt,N)+(s1-.5)*.05)*.85;float a=ice*(1.-pedra);col=mix(col,neveC,a);Nm=normalize(mix(Nm,Ns,a));brP=mix(brP,.3,a);rgP=mix(rgP,.45,a);lights*=1.-ice;bioV*=1.-ice;gel=a;}
   else{ // mar congelado: placas grandes separadas por canais de água, trincas finas, cristas de pressão e neve acumulada
-   vec2 g=PLG*.016+(vec2(vf(Pw*.03,.03),vf(Pw*.03+9.,.03))-.5)*.7;vec2 v1=placas(g);float a1=px*rz/64.,larg=.012+.05*smoothstep(.55,.85,vf(Pw*.008+2.,.008));
-   float placa=smoothstep(-.04,.04,ice-.12-v1.y*.8),canal=(1.-smoothstep(larg,larg+.012+a1,v1.x))*(1.-smoothstep(.15,.6,a1)*.6),cris=smoothstep(.13,.03,v1.x)*(1.-canal)*vf(Pw*.13+4.,.13);
+   vec2 g=PLG*.016+(vec2(vf(Pw*.03,.03),vf(Pw*.03+9.,.03))-.5)*.7;vec2 v1=placas(g);float a1=px*rz/64.;v1=mix(v1,vec2(.3,.5),smoothstep(.2,.8,a1));/* placa menor que o pixel vira a média: de longe o gelo chuviscava */float larg=.012+.05*smoothstep(.55,.85,vf(Pw*.008+2.,.008));
+   float placa=smoothstep(-.04-.4*lo,.04+.3*lo,ice-.12-v1.y*.8),canal=(1.-smoothstep(larg,larg+.012+a1,v1.x))*(1.-smoothstep(.15,.6,a1)*.85),cris=smoothstep(.13,.03,v1.x)*(1.-canal)*vf(Pw*.13+4.,.13);
    float fino=0.;if(dist<1200.){vec2 v2=placas(g*4.3+3.);float a2=px*rz/15.;fino=(1.-smoothstep(.012,.03+a2,v2.x))*step(.35,v2.y)*(1.-smoothstep(600.,1200.,dist))*(1.-smoothstep(.1,.5,a2));}
    float nv=smoothstep(.4,.62,man*.55+s0*.3+s1*.15+cris*.3);
    vec3 gelo=mix(GEA,GEB,smoothstep(.2,.8,vf(Pw*.06+7.,.06)*.6+vf(Pw*.21,.21)*.4)+(v1.y-.5)*.3); // gelo azul, liso
    gelo+=.1*smoothstep(.55,.8,vf(Pw*.5,.5)); // bolhas de ar presas
    vec3 c2=mix(gelo,neveC,nv);c2=mix(c2,vec3(.97,.99,1.),cris*.55);c2=mix(c2,vec3(.2,.45,.6),fino*(.7-.35*nv));
-   float so=placa*(1.-canal);vec3 agF=vec3(.03,.13,.21);col=mix(mix(col,agF,smoothstep(.0,.25,ice)),c2,so);
+   float so=placa*(1.-canal);vec3 agF=vec3(.03,.13,.21);col=mix(mix(col,agF,smoothstep(.0,.25,ice)*(1.-lo)),c2,so);
    vec3 Ng=normalize(mix(N,Ns,.25+.75*nv)+(vec3(vf(Pw*.3,.3),vf(Pw*.3+5.,.3),vf(Pw*.3+11.,.3))-.5)*cris*.5*pf);Nm=normalize(mix(Nm,Ng,so));
    spec*=1.-so;fres=mix(fres,fres*.45*(1.-nv),so);brP=mix(brP,.9-.6*nv,so);rgP=mix(rgP,.22+.25*nv,so);lights=0.;gel=so;}}
 #else
@@ -377,7 +377,7 @@ if(uK<.5)wNu=max(wNu,smoothstep(ULT==1?30000.:7000.,ULT==1?55000.:24000.,dist)*(
 #endif
 if(wNu>.002){ // visto do alto, as nuvens do mundo inteiro: frentes, espirais e bandos soltos, com a sombra delas no chão
  vec3 n0=N*2.3+uNuv.xyz,w0=vec3(vn(N*3.1+7.),vn(N*3.1+19.),vn(N*3.1+31.))-.5,n1=N+w0*.34;n1.y*=1.5;float s=0.,a=.5,f=5.5;for(int i=0;i<(CRU==1?7:OCT+3);i++){float w=clamp(.42*uR/(f*px)-.6,0.,1.);if(w<=0.){s+=a;break;}s+=a*mix(.5,vn(n1*f+uNuv.xyz*(1.+float(i)*.3)),w);f*=CRU==1?2.7:2.13;a*=.52;}
- float cb=smoothstep(.36,.64,vn(n0)*.75+vn(n0*2.7)*.25)*.17-.085+(abs(lat-.55)<.25?.03:0.)-(abs(lat-.28)<.12?.04:0.),nu=smoothstep(.52,.68,s*.96+cb);if(CRU==1)nu=smoothstep(.22,.55,nu)*.94;float cl=.82+.3*s,lu0=clamp(dot(N,L)*3.,0.,1.);
+ float cb=smoothstep(.36,.64,vn(n0)*.75+vn(n0*2.7)*.25)*.17-.085+smoothstep(.29,.19,abs(lat-.55))*.03-smoothstep(.16,.08,abs(lat-.28))*.04/* sem degrau: cortava a nuvem em linha reta */,nu=smoothstep(.52,.68,s*.96+cb);if(CRU==1)nu=smoothstep(.22,.55,nu)*.94;float cl=.82+.3*s,lu0=clamp(dot(N,L)*3.,0.,1.);
 #if ALI==0
  // campos de cúmulos em tamanho real (de 1 km para cima), com regiões cheias e vazias; longe, os grupos deles: há sempre nuvem do tamanho certo para o pixel
  float ks=1.-smoothstep(2500.,9000.,px);if(ks>0.&&uK<.5){float n=max(log2(px*30./3000.)*.5,0.),n0=floor(n),t=n-n0,S=3000.*exp2(n0*2.);vec3 Ls=L-N*dot(L,N);vec3 Nc=normalize(N+(V-N*dot(V,N))*(620./uR/max(dot(V,N),.07)));float tm=smoothstep(.38,.62,t);vec4 A=vec4(0.),B=A;if(tm<1.)A=cumul(N,Nc,Ls,S,px);if(tm>0.)B=cumul(N,Nc,Ls,S*4.,px); /* na maior parte da tela só um dos tamanhos é calculado */float cu=mix(A.x,B.x,tm),lz=mix(A.y,B.y,tm);
@@ -385,7 +385,7 @@ if(wNu>.002){ // visto do alto, as nuvens do mundo inteiro: frentes, espirais e 
 #endif
 
 #if ALI==0
- if(uK<.5)for(int i=0;i<2;i++){vec4 F=i==0?uFu:uFg;if(F.w<=0.||dot(N,F.xyz)<.9)continue;vec3 e1=normalize(cross(vec3(0.,1.,0.),F.xyz)),e2=cross(F.xyz,e1);vec2 q=vec2(dot(N,e1),dot(N,e2))/F.w;float d=length(q);if(d>1.25)continue; // furacão: braços em espiral em volta do olho
+ if(uK<.5)for(int i=0;i<2;i++){vec4 F=i==0?uFu:uFg;if(F.w<=0.||dot(N,F.xyz)<.9)continue;vec3 e1=normalize(cross(abs(F.y)>.999?vec3(1.,0.,0.):vec3(0.,1.,0.),F.xyz)),e2=cross(F.xyz,e1);vec2 q=vec2(dot(N,e1),dot(N,e2))/F.w;float d=length(q);if(d>1.25)continue; // furacão: braços em espiral em volta do olho
   float g=1.9*log(d+.09)+uT*.00002,cs=cos(g),sn=sin(g);vec2 p=mat2(cs,sn,-sn,cs)*q;float pf=px/(uR*F.w),b1=.5+.5*sin(atan(p.y,p.x)*2.+vn(vec3(p*3.,4.))*2.4),tx=vn(vec3(p*vec2(7.),2.))*.6+mix(.5,vn(vec3(p*23.,7.)),clamp(.02/pf-.4,0.,1.))*.4;
   float o=clamp(9000./(uR*F.w),.03,.07),cx=smoothstep(.62,.25,d),f=max(cx,smoothstep(.35,.7,b1*.75+tx*.45)*smoothstep(1.2,.55,d+(tx-.5)*.35))*smoothstep(o*.55,o,d);
   float sm=.8+.34*tx+.14*b1*(1.-cx)-.25*smoothstep(o*2.2,o,d);if(CRU==1)sm=.86+.12*step(.5,tx)+.1*step(.5,b1);nu=mix(nu*smoothstep(.0,1.,max(d,.0)/1.25*step(o,d)),1.,f);cl=mix(cl,sm,f);}
@@ -592,7 +592,7 @@ gl_FragColor=vec4(max(uMt*c,0.),a*uVis${Cena.cru ? '*mix(.45,1.,smoothstep(.5,1.
   // ---- fábrica de blocos
   const IND = (() => { const n1 = NB + 1, ix = []; for (let j = 0; j < NB; j++) for (let i = 0; i < NB; i++) { const a = j * n1 + i; ix.push(a, a + 1, a + n1 + 1, a, a + n1 + 1, a + n1); } const nv = n1 * n1, ns = 4 * NB, bor = k => { k %= ns; const l = k / NB | 0, t = k % NB; return l === 0 ? t : l === 1 ? t * n1 + NB : l === 2 ? NB * n1 + NB - t : (NB - t) * n1; }; for (let k = 0; k < ns; k++) { const a = bor(k), b = bor(k + 1), c = nv + k, d = nv + (k + 1) % ns; ix.push(a, c, b, b, c, d); } return new THREE.BufferAttribute(new Uint16Array(ix), 1); })();
   let nRel = 0, nPed = 0, usina = null; const NW = Cena.coarse ? 2 : 3, pedidos = new Map(), fila = [];
-  function abrir() { usina = []; try { for (let i = 0; i < NW; i++) { const w = new Worker('js/mundos.js?v=283'); w.sabe = new Set(); w.n = 0; w.onmessage = ({ data: m }) => { w.n--; const q = pedidos.get(m.id); pedidos.delete(m.id); if (q) { q.pede = 0; if (q.solo.vivo) erguer(q, m); } }; w.onerror = () => { usina = []; for (const q of pedidos.values()) q.pede = 0; pedidos.clear(); }; usina.push(w); } } catch (e) { usina = []; } }
+  function abrir() { usina = []; try { for (let i = 0; i < NW; i++) { const w = new Worker('js/mundos.js?v=284'); w.sabe = new Set(); w.n = 0; w.onmessage = ({ data: m }) => { w.n--; const q = pedidos.get(m.id); pedidos.delete(m.id); if (q) { q.pede = 0; if (q.solo.vivo) erguer(q, m); } }; w.onerror = () => { usina = []; for (const q of pedidos.values()) q.pede = 0; pedidos.clear(); }; usina.push(w); } } catch (e) { usina = []; } }
   const encomenda = no => ({ R: no.solo.rel.R, f: no.f, l: no.l, x: no.x, y: no.y, N: NB, L: no.solo.rel.L }), semente = rel => rel.liso ? null : rel.S || 't';
   function erguer(no, m) { // os números viram uma malha
     const S = no.solo, g = new THREE.BufferGeometry(), at = (k, v, n) => g.setAttribute(k, new THREE.BufferAttribute(v, n)); at('position', m.P, 3); at('normal', m.N, 3); at('aH', m.aH, 1); at('aQ', m.aQ, 3); at('aC', m.aC, 2); at('aA', m.aA, 1); if (m.B) { at('aB', m.B, 4); at('aBq', m.Bq, 3); g.setAttribute('aBn', new THREE.BufferAttribute(m.Bn, 4, true)); } g.setIndex(IND); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), m.raio);

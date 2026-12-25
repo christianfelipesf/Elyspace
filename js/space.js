@@ -91,7 +91,7 @@ gl_FragColor=vec4(c,al*(1.-smoothstep(-.03,-.3,x)));}` }));
   const nuvensQ = q => { nuvens.userData.q = q; }; // menos nuvens quando o FPS cai
   // Sem planetas falsos no céu: todos os planetas do jogo são reais,
   // orbitam de verdade e podem ser visitados com a dobra espacial.
-  if (Cena.ultra) { terra.renderOrder = -50; brilho.renderOrder = -45; /* o halo vem antes das nuvens: por cima, ele as cortava num arco na linha do horizonte */ solGlow.renderOrder = -80; } // ordem: céu, clarão do Sol, Terra, nuvens volumétricas (-40), o resto
+  if (Cena.ultra) { terra.renderOrder = -50; brilho.renderOrder = -55; /* o halo vem antes do chão (de longe a profundidade não separa os dois e o branco dele furava o globo em chuvisco) e das nuvens: por cima, ele as cortava num arco na linha do horizonte */ solGlow.renderOrder = -80; } // ordem: céu, clarão do Sol, Terra, nuvens volumétricas (-40), o resto
   scene.add(domo, solGlow, solMesh, estrelas, terra, brilho, nuvens);
 
   const solCor0 = solGlow.material.color.clone(), solVerde = new THREE.Color(.25, 1, .45);

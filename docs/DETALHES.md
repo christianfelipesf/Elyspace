@@ -1066,3 +1066,5 @@ O campo da Terra (`terra` em `js/mundos.js`) devolve `por`, o porte do lugar, e 
 - **Furacões** (`js/meteo.js`): `PERTO` (raio 9 mil u, a 35–70 mil u) e `GIG` (raio 450 mil u = 300 km, a 1,2–3 milhões de u, no mar), visto do espaço. A espiral é pintada nas nuvens do globo (`uFu`, `uFg`).
 - **Tornado**: a espera dentro do temporal caiu de 80–240 s para 30–100 s, porque a nave atravessa um temporal em cerca de 1 min.
 - **Decolagem com casa no caminho** (`Paisagem.noCaminho`): sobe na vertical, como na base. No chão, as paredes param a nave.
+- **Halo da Terra no Ultra** (`js/space.js`): é pintado antes do chão (`renderOrder` -55, chão -50). Depois dele, a milhões de u, a profundidade não separava os dois e o globo ficava com chuvisco branco.
+- **Polo da Terra**: com a câmera no eixo y, a base do furacão virava zero e ele nascia no polo exato, onde o shader dava NaN (disco preto). `meteo.js` e o shader usam o eixo x nesse caso. As placas de gelo menores que o pixel viram a média.
