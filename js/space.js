@@ -57,16 +57,18 @@ gl_FragColor=vec4(c,1.);}` }));
 
   // Domo do céu: gradiente zênite→horizonte, brilho do sol, crepúsculo; só aparece dentro de uma atmosfera
   const domo = new THREE.Mesh(new THREE.SphereGeometry(100, 24, 16), new THREE.ShaderMaterial({ side: THREE.BackSide, transparent: true, depthWrite: false, fog: false,
-    uniforms: { uUp: { value: new THREE.Vector3(0, 1, 0) }, uSun: { value: new THREE.Vector3(0, 1, 0) }, uA: { value: 0 }, uDay: { value: 1 }, uDip: { value: 0 }, uLi: { value: 0 }, uTop: { value: new THREE.Color() }, uHor: { value: new THREE.Color() }, uCrep: { value: new THREE.Color(1, .5, .2) }, uCV: { value: 0 }, uMa: { value: 0 }, uAg: { value: 0 }, uRl: { value: new THREE.Vector4() }, uRc: { value: new THREE.Vector4() } },
+    uniforms: { uUp: { value: new THREE.Vector3(0, 1, 0) }, uSun: { value: new THREE.Vector3(0, 1, 0) }, uA: { value: 0 }, uDay: { value: 1 }, uDip: { value: 0 }, uLi: { value: 0 }, uBn: { value: 0 }, uTop: { value: new THREE.Color() }, uHor: { value: new THREE.Color() }, uCrep: { value: new THREE.Color(1, .5, .2) }, uCV: { value: 0 }, uMa: { value: 0 }, uAg: { value: 0 }, uRl: { value: new THREE.Vector4() }, uRc: { value: new THREE.Vector4() } },
     vertexShader: 'varying vec3 vD;void main(){vD=position;gl_Position=projectionMatrix*vec4(mat3(viewMatrix)*position,1.);gl_Position.z=gl_Position.w*.9999999;}',
-    fragmentShader: `precision highp float;uniform vec3 uUp,uSun,uTop,uHor,uCrep;uniform float uA,uDay,uDip,uLi,uCV,uMa,uAg;uniform vec4 uRl,uRc;varying vec3 vD;
+    fragmentShader: `precision highp float;uniform vec3 uUp,uSun,uTop,uHor,uCrep;uniform float uA,uDay,uDip,uLi,uBn,uCV,uMa,uAg;uniform vec4 uRl,uRc;varying vec3 vD;
+float hB(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
+float nB(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(hB(i),hB(i+vec3(1.,0.,0.)),f.x),mix(hB(i+vec3(0.,1.,0.)),hB(i+vec3(1.,1.,0.)),f.x),f.y),mix(mix(hB(i+vec3(0.,0.,1.)),hB(i+vec3(1.,0.,1.)),f.x),mix(hB(i+vec3(0.,1.,1.)),hB(i+vec3(1.,1.,1.)),f.x),f.y),f.z);}
 void main(){vec3 d=normalize(vD);float h=dot(d,uUp),s=max(dot(d,uSun),0.);
 float x=asin(clamp(h,-1.,1.))+uDip; // altura angular acima do horizonte REAL: o planeta é curvo, então o horizonte fica abaixo de h=0
 vec3 c=mix(uHor,uTop,pow(clamp(h,0.,1.),.55));c=mix(c,uHor*.6,smoothstep(0.,-.35,h));
 float band=exp(-max(x,0.)/.1)*smoothstep(-.02,0.,x);
 c=mix(c,mix(uHor,vec3(1.,.96,.88),${Cena.cru ? '.15' : '.4'})*(1.+${Cena.ultra ? '.05' : Cena.cru ? '.0' : '.35'}*uDay),band*${Cena.ultra || Cena.cru ? '.5' : '.7'}); // bruma luminosa rente ao horizonte
 c+=vec3(1.,.5,.25)*band*pow(s,2.)*.5*uDay; // espalhamento: mais quente do lado do sol
-c+=vec3(1.,.97,.9)*exp(-pow(x/.012,2.))*${Cena.ultra ? '.1' : Cena.cru ? '.06' : '.22'}*uDay; // fio de luz no limite do planeta
+c+=vec3(1.,.97,.9)*exp(-pow(x/.012,2.))*${Cena.ultra ? '.1' : Cena.cru ? '.06' : '.22'}*uDay*(1.-.85*uLi); // fio de luz no limite do planeta
 float tw=(1.-smoothstep(0.,.4,abs(dot(uUp,uSun))))*uA;
 if(uCV>.01){float an=clamp(-dot(normalize(d-uUp*h+1e-4),normalize(uSun-uUp*dot(uUp,uSun)+1e-4)),0.,1.),y0=max(-asin(clamp(dot(uUp,uSun),-1.,1.)),0.);an*=an*uCV;c*=1.-.3*an*smoothstep(y0+.05,y0-.03,x);c+=vec3(.34,.13,.2)*an*exp(-pow((x-y0-.13)/.09,2.));} // do lado oposto ao Sol: a sombra da Terra subindo, com a faixa rosa em cima
 c+=uCrep*tw*pow(s,3.)*.8*pow(1.-abs(h),2.);c+=vec3(1.,.85,.6)*pow(s,24.)*.6*uDay;c+=(uCrep*.5+vec3(.28,.06,.24))*tw*(1.-uDay*.6)*exp(-pow((x-.26)/.17,2.))*(.12+.6*s*s); // véu rosado acima do poente
@@ -74,10 +76,13 @@ ${Cena.cru ? 'c=mix(c,vec3(1.,.97,.8),uDay*(.35*smoothstep(.985,.988,s)+.3*smoot
 c+=vec3(.05,.16,.08)*${Cena.ultra ? '.4' : '.8'}*uAg*exp(-pow((x-.14)/.05,2.))+vec3(.55,.6,.9)*uRl.w*pow(max(dot(d,uRl.xyz),0.),18.)*exp(-abs(x)/.16); // brilho verde da noite · relâmpago de calor
 if(uRc.w>.01)c+=vec3(.5,.6,1.)*uRc.w*(1.-.75*uDay)*(.1+.75*pow(max(dot(d,uRc.xyz),0.),5.))*exp(-max(x,0.)/.55); // o céu acende do lado em que o raio caiu
 float al=uA;if(uMa>.01){float m=uMa*exp(-pow(dot(uUp,uSun)/.2,2.))*(.6*pow(s,3.5)+.4*pow(s,30.))*exp(-max(x,0.)/.45);c=mix(c,mix(vec3(.3,.55,1.),vec3(.85,.94,1.),pow(s,40.)),min(1.,m*2.5));al=max(al,min(.95,m*1.5));} // Marte: a poeira fina deixa o poente azul
-if(uLi>.01){float w=.035+.1*uA,b=uLi*exp(-max(x,0.)/w);c=mix(c,mix(vec3(.25,.5,.95),vec3(.66,.83,1.),exp(-max(x,0.)/(w*.45))),b*(1.-.55*uA));al=max(al,b*.95);} // subindo: o ar vira uma faixa azul luminosa colada no horizonte, com o preto por cima
+if(uLi>.01){float w=.05+.13*uA,b=uLi*exp(-max(x,0.)/w);c=mix(c,mix(vec3(.22,.48,.95),vec3(.64,.82,.99),exp(-max(x,0.)/(w*.5))),b*(1.-.35*uA));al=max(al,b*.95);} // subindo: o ar vira uma faixa azul luminosa colada no horizonte, com o preto por cima
+if(uBn>.01&&x>-.012&&x<.1){vec3 q=normalize(d-uUp*h);float e1=nB(q*7.),e2=nB(q*23.),e3=nB(q*62.+uUp*x*55.),e4=nB(q*150.+uUp*x*140.),H=.006+.062*smoothstep(.3,.8,e1)*(.35+.65*e2)+.012*e2,y=x/H; // torres de nuvem de verdade ao longe, recortadas acima da linha do horizonte
+float k=smoothstep(.0,.0045,H*(.62+.5*e3+.2*e4)-x)*smoothstep(-.012,.004,x);if(k>.01){float li=clamp(.18+.6*y+.55*(e3-.5)+.3*(e4-.5)+.2*dot(q,uSun),0.,1.);vec3 n=mix(vec3(.6,.72,.87),vec3(1.,.99,.96),li);n=mix(n,n*vec3(1.,.66,.5)+uCrep*.12*s,min(1.,tw*1.3/max(uA,.05)));n=mix(vec3(.05,.07,.14),n,uDay/max(uA,.05));
+n=mix(n,mix(uHor,vec3(.64,.82,.99)*uDay/max(uA,.05),uLi),.6-.46*smoothstep(0.,.8,y));k*=uBn*.93;c=mix(c,n,k);al=max(al,k);}}
 gl_FragColor=vec4(c,al*(1.-smoothstep(-.03,-.3,x)));}` }));
   domo.renderOrder = -100; domo.frustumCulled = false;
-  const cTop = new THREE.Color(), cHor = new THREE.Color(), TOPD = new THREE.Color(Cena.cru ? 0x1f6fe8 : 0x2c78d6), HORD = new THREE.Color(Cena.cru ? 0x8fdcff : 0xbfe6ff), TOPN = new THREE.Color(0x061029), HORN = new THREE.Color(0x1a2a55), cGr = new THREE.Color(0x707884), cNt = new THREE.Color(0x080b13), cNh = new THREE.Color(0x1a2130) /* noite de chuva: azul de chumbo */;
+  const cTop = new THREE.Color(), cHor = new THREE.Color(), TOPD = new THREE.Color(Cena.cru ? 0x1f6fe8 : 0x2c78d6), HORD = new THREE.Color(Cena.cru ? 0x8fdcff : 0xbfe6ff), TOPN = new THREE.Color(0x061029), HORN = new THREE.Color(0x1a2a55), cGr = new THREE.Color(0x707884), cBr = new THREE.Color().setRGB(.58, .77, .97, THREE.LinearSRGBColorSpace), cNt = new THREE.Color(0x080b13), cNh = new THREE.Color(0x1a2130) /* noite de chuva: azul de chumbo */;
   const R = Config.terraR;
   const T = Planetas.criar('Terra', 'oceano', 3, R, 0x4aa8ff);
   const terra = T.mesh, brilho = T.casca, nuvens = T.nuvens;
@@ -124,8 +129,8 @@ gl_FragColor=vec4(c,al*(1.-smoothstep(-.03,-.3,x)));}` }));
       domo.material.uniforms.uUp.value.copy(corpo.up); domo.material.uniforms.uSun.value.copy(sdL);
       Nuances.ceu(domo.material.uniforms, corpo, sdL, climaA * noTerra, scene.background);
       const dipF = 1 - Utils.suave(.1, .3, corpo.dip || 0); // acima da atmosfera real (~300 km) o domo some: do espaço só se vê o planeta e o fino halo dele
-      domo.material.uniforms.uA.value = atm * dipF; domo.material.uniforms.uDay.value = dia; domo.material.uniforms.uDip.value = corpo.dip || 0; { const hC = cam.position.distanceTo(CEN) - Config.terraR; domo.material.uniforms.uLi.value = noTerra * luz.k * Utils.suave(-.12, .2, udn) * Utils.suave(700, 2600, hC) * (1 - Utils.suave(60000, 250000, hC)); } domo.visible = atm * dipF > .01 || domo.material.uniforms.uLi.value > .01 || domo.material.uniforms.uMa.value > .01;
-      Planetas.uHaze.value.copy(domo.material.uniforms.uHor.value); Planetas.uHazeK.value = atm * .00005;
+      domo.material.uniforms.uA.value = atm * dipF; domo.material.uniforms.uDay.value = dia; domo.material.uniforms.uDip.value = corpo.dip || 0; { const hC = cam.position.distanceTo(CEN) - Config.terraR; domo.material.uniforms.uLi.value = noTerra * luz.k * Utils.suave(-.12, .2, udn) * Utils.suave(700, 2600, hC) * (1 - Utils.suave(60000, 250000, hC)); domo.material.uniforms.uBn.value = noTerra * atm * (1 - .75 * Math.max(climaA, nubA * .6)) * (1 - Utils.suave(6000, 24000, hC)); } domo.visible = atm * dipF > .01 || domo.material.uniforms.uLi.value > .01 || domo.material.uniforms.uMa.value > .01;
+      Planetas.uHaze.value.copy(domo.material.uniforms.uHor.value).lerp(cBr, domo.material.uniforms.uLi.value * .9); /* no alto, a bruma do chão tem a cor da faixa do horizonte: chão e céu se encontram sem risco */ Planetas.uHazeK.value = atm * .00005;
     } else { domo.visible = false; Planetas.uHazeK.value = 0; }
     scene.fog.color.copy(ceu);
     scene.fog.near = Utils.lerp(400, 2000, espacial);
