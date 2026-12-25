@@ -425,6 +425,7 @@ if(wNu>.002){ // visto do alto, as nuvens do mundo inteiro: frentes, espirais e 
 #endif
  float lu=clamp((dot(N,L)+.08)/1.08,0.,1.);vec3 nc=uNuC*(pow(lu,.6)*1.12*mix(vec3(1.),vec3(1.2,.8,.6),1.-smoothstep(0.,.3,lu))+.02+vec3(.075,.095,.15)*night)*cl; /* de noite, o luar: sem ele as nuvens viravam buracos pretos */c=mix(c,nc,nu*.94*wNu);}
 float hz=clamp(1.-exp(-dist*uHazeK*(CRU==1?.6:1.)),0.,1.);hz=max(hz,pow(1.-max(dot(N,V),0.),4.)*clamp(uHazeK*16000.,0.,1.)*.85*smoothstep(90.,ULT==1?1000.:1200.,dist)); // névoa do ar; rente ao horizonte o chão se dissolve na bruma
+hz*=1.-.58*smoothstep(140.,1000.,vA); // a bruma mora no vale: o pico sai limpo por cima dela, e é isso que mostra o tamanho da serra
 hz*=1.-.5*smoothstep(1.3,2.2,length(uRel)/uR); // outro mundo visto no céu: entre os dois só há o ar daqui, não bruma por milhões de u; virava um disco de uma cor só
 #if ALI==0
 if(uK<.5&&uTem>.01)c=mix(c,(vec3(dot(c,vec3(.3,.55,.15)))*.45+c*.55)*vec3(.6,.63,.66),uTem*.85*(1.-smoothstep(9000.,30000.,dist))); // debaixo de nuvem carregada o mar e o campo perdem a cor de dia de sol
@@ -597,7 +598,7 @@ gl_FragColor=vec4(max(uMt*c,0.),a*uVis${Cena.cru ? '*mix(.45,1.,smoothstep(.5,1.
   // O globo tem milhares de km: não cabe numa malha só. Cada face do cubo inflado (Mundos.dirFace) é uma árvore de blocos: o que está perto da
   // câmera é dividido em quatro, e de novo, até o quadrado ter ~37 u; o que está longe fica largo. Os blocos são feitos em Workers (Mundos.bloco).
   // A colisão usa a MESMA grade do nível mais fino, calculada na hora: vale mesmo onde o bloco ainda não chegou.
-  const AMP = Mundos.AMP, NB = Cena.coarse ? 24 : Cena.lite ? 32 : 48, FAT = Cena.coarse ? 1.7 : Cena.lite ? 2 : 2.5, ESP = 37, PER = 256000, RUA = 253000;
+  const AMP = Mundos.AMP, NB = Cena.coarse ? 24 : Cena.lite ? 32 : 48, FAT = Cena.coarse ? 1.7 : Cena.lite ? 2 : 2.2, ESP = 37, PER = 256000, RUA = 253000;
   const campo = Mundos.terra, T_ = campo(0, 1, 0);
   const PISTAS = []; // os aeroportos perto da nave, o mais próximo primeiro (há milhares no globo)
   const uPis = new THREE.Vector3(9, 9, 9); function verPistas(x, y, z) { if ((uPis.x - x) ** 2 + (uPis.y - y) ** 2 + (uPis.z - z) ** 2 < (1500 / Config.terraR) ** 2) return; uPis.set(x, y, z); const l = Mundos.portosPerto(x, y, z, 2); PISTAS.length = 0; PISTAS.push(...l); }
@@ -628,7 +629,7 @@ gl_FragColor=vec4(max(uMt*c,0.),a*uVis${Cena.cru ? '*mix(.45,1.,smoothstep(.5,1.
   // ---- fábrica de blocos
   const IND = (() => { const n1 = NB + 1, ix = []; for (let j = 0; j < NB; j++) for (let i = 0; i < NB; i++) { const a = j * n1 + i; ix.push(a, a + 1, a + n1 + 1, a, a + n1 + 1, a + n1); } const nv = n1 * n1, ns = 4 * NB, bor = k => { k %= ns; const l = k / NB | 0, t = k % NB; return l === 0 ? t : l === 1 ? t * n1 + NB : l === 2 ? NB * n1 + NB - t : (NB - t) * n1; }; for (let k = 0; k < ns; k++) { const a = bor(k), b = bor(k + 1), c = nv + k, d = nv + (k + 1) % ns; ix.push(a, c, b, b, c, d); } return new THREE.BufferAttribute(new Uint16Array(ix), 1); })();
   let nRel = 0, nPed = 0, usina = null; const NW = Cena.coarse ? 2 : 3, pedidos = new Map(), fila = [];
-  function abrir() { usina = []; try { for (let i = 0; i < NW; i++) { const w = new Worker('js/mundos.js?v=286'); w.sabe = new Set(); w.n = 0; w.onmessage = ({ data: m }) => { w.n--; const q = pedidos.get(m.id); pedidos.delete(m.id); if (q) { q.pede = 0; if (q.solo.vivo) erguer(q, m); } }; w.onerror = () => { usina = []; for (const q of pedidos.values()) q.pede = 0; pedidos.clear(); }; usina.push(w); } } catch (e) { usina = []; } }
+  function abrir() { usina = []; try { for (let i = 0; i < NW; i++) { const w = new Worker('js/mundos.js?v=287'); w.sabe = new Set(); w.n = 0; w.onmessage = ({ data: m }) => { w.n--; const q = pedidos.get(m.id); pedidos.delete(m.id); if (q) { q.pede = 0; if (q.solo.vivo) erguer(q, m); } }; w.onerror = () => { usina = []; for (const q of pedidos.values()) q.pede = 0; pedidos.clear(); }; usina.push(w); } } catch (e) { usina = []; } }
   const encomenda = no => ({ R: no.solo.rel.R, f: no.f, l: no.l, x: no.x, y: no.y, N: NB, L: no.solo.rel.L }), semente = rel => rel.liso ? null : rel.S || 't';
   function erguer(no, m) { // os números viram uma malha
     const S = no.solo, g = new THREE.BufferGeometry(), at = (k, v, n) => g.setAttribute(k, new THREE.BufferAttribute(v, n)); at('position', m.P, 3); at('normal', m.N, 3); at('aH', m.aH, 1); at('aQ', m.aQ, 3); at('aC', m.aC, 2); at('aA', m.aA, 1); if (m.B) { at('aB', m.B, 4); at('aBq', m.Bq, 3); g.setAttribute('aBn', new THREE.BufferAttribute(m.Bn, 4, true)); } g.setIndex(IND); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), m.raio);
@@ -639,9 +640,15 @@ gl_FragColor=vec4(max(uMt*c,0.),a*uVis${Cena.cru ? '*mix(.45,1.,smoothstep(.5,1.
   }
   function desfaz(no) { const o = no.malha; if (!o) return; no.malha = null; o.parent && o.parent.remove(o); o.geometry.setIndex(null); o.geometry.dispose(); } // o índice é de todos: não vai junto
   function no_(solo, f, l, x, y) { const t = 2 / (1 << l), d = Mundos.dirFace(f, -1 + (x + .5) * t, -1 + (y + .5) * t, []), R = solo.rel.R; let r = 0; for (const [a, b] of [[0, 0], [1, 0], [0, 1], [1, 1], [.5, 0], [0, .5]]) { const q = Mundos.dirFace(f, -1 + (x + a) * t, -1 + (y + b) * t, dF); r = Math.max(r, Math.hypot(q[0] - d[0], q[1] - d[1], q[2] - d[2])); } return { solo, f, l, x, y, c: new THREE.Vector3(...d), r: r * R, ang: 2 * Math.asin(Math.min(1, r / 2)), tam: R * t * Math.PI / 4, malha: null, filhos: null, pede: 0, uso: 0, nota: 0, hx: solo.rel.hmax }; }
+  // ULTRA: os blocos do chão são pintados do mais perto para o mais longe, e antes das outras transparências da mesma ordem. O morro da frente já marcou a profundidade:
+  // o que está atrás dele nem é calculado. No padrão do three (do fundo para a frente) o mesmo ponto da tela pagava o shader do chão várias vezes
+  if (Cena.ultra) Cena.ren.setTransparentSort((a, b) => {
+    if (a.groupOrder !== b.groupOrder) return a.groupOrder - b.groupOrder; if (a.renderOrder !== b.renderOrder) return a.renderOrder - b.renderOrder;
+    const p = a.object.userData.chao ? 1 : 0, q = b.object.userData.chao ? 1 : 0; if (p !== q) return q - p; if (a.z !== b.z) return p ? a.z - b.z : b.z - a.z; return a.id - b.id;
+  });
   // ---- cada mundo tem o seu solo
   const solos = new Set(); let quadro = 0;
-  function novoSolo(mesh, mat, rel) { const s = { mesh, mat, rel, vivo: false, raiz: null, ult: 0, cheio: false, geo: mesh.geometry, alt: 1e30 }; rel.id = ++nRel; rel.solo = s; rel.hmax = rel.liso ? 0 : rel.S ? rel.S.topo + 5 : AMP + 1400; mesh.userData.solo = s; return s; }
+  function novoSolo(mesh, mat, rel) { const s = { mesh, mat, rel, vivo: false, raiz: null, ult: 0, cheio: false, geo: mesh.geometry, alt: 1e30 }; rel.id = ++nRel; rel.solo = s; rel.hmax = rel.liso ? 0 : rel.S ? rel.S.topo + 5 : AMP + 2100; mesh.userData.solo = s; return s; }
   const VAZIA = new THREE.BufferGeometry(); VAZIA.setAttribute('position', new THREE.BufferAttribute(new Float32Array(3), 3)); VAZIA.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1);
   function acordar(s) { if (s.vivo) return; s.vivo = true; s.raiz = [0, 1, 2, 3, 4, 5].map(f => no_(s, f, 0, 0, 0)); solos.add(s); }
   function apagar(no) { desfaz(no); if (no.filhos) { no.filhos.forEach(apagar); no.filhos = null; } }

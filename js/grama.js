@@ -43,7 +43,7 @@ float hz=clamp(1.-exp(-length(vW)*uHazeK),0.,1.);hz=max(hz,pow(1.-max(dot(up,V),
   const vagas = new Map(), livres = [...Array(VAGAS).keys()], EIX = [[0, 1, 2], [1, 2, 0], [2, 0, 1]], p = [0, 0, 0], loc = new THREE.Vector3(); let fila = [], R = 1, ux = 1e9, uy = 0, uz = 0;
   const ponto = (f, b, c) => { const [ia, ib, ic] = EIX[f >> 1], r2 = R * R - b * b - c * c; if (r2 <= 0) return false; const a = Math.sqrt(r2); if (a < Math.abs(b) || a < Math.abs(c)) return false; p[ia] = f & 1 ? -a : a; p[ib] = b; p[ic] = c; return true; };
   function encher(v, f, i, j) {
-    const o = v * POR, KQ = Math.max(1, R / 14400); let k = 0; const G = [], P = aP.array, C = aC.array;
+    const o = v * POR, KQ = Math.max(1, R / 14400); let k = 0, vivos = 0; const G = [], P = aP.array, C = aC.array;
     for (let a = 0; a < 4; a++) for (let b = 0; b < 4; b++) { // solo em 16 pontos; dentro, interpola
       if (!ponto(f, (i + a / 3) * Q, (j + b / 3) * Q)) { G.push([0, 1, 1, 0, 0]); continue; } const x = p[0] / R, y = p[1] / R, z = p[2] / R, c = M.campo(x, y, z);
       const ok = c.v <= .03 || c.lago > -.02 || c.rio < .065 || c.cid > (c.vila ? .27 : .16) || c.v > .4 ? 0 : 1; G.push([ok * (1 - Paisagem.sst(.07, .15, Paisagem.inclinacao(x, y, z, M))) * (1 - Paisagem.sst(LC, LC + .08, Math.abs(y))), c.u, Math.abs(y), c.v, 0]); }
@@ -54,13 +54,13 @@ float hz=clamp(1.-exp(-length(vW)*uHazeK),0.,1.);hz=max(hz,pow(1.-max(dot(up,V),
       const g = q => (A[q] * (1 - ta) + B[q] * ta) * (1 - tb) + (D[q] * (1 - ta) + E[q] * ta) * tb, x = p[0] / R, y = p[1] / R, z = p[2] / R;
       const seco = g(1), mancha = Utils.vn((x * 260 + 11) * KQ, (z * 260 + y * 190) * KQ), dens = g(0) * (1 - Paisagem.sst(.55, .8, seco) * .8) * (.5 + mancha); if (h3 > dens || M.terra && Planetas.pavimento(x, y, z)) continue;
       const h = R + M.alt(x, y, z), e = (.75 + h1 * .7) * (.7 + mancha * .8), ch = M.cor(g(2), seco), t = .86 + h2 * .3, campoF = Paisagem.sst(.56, .7, Utils.vn((x * 420 + 5) * KQ, (z * 420 + y * 310) * KQ)) * (M.S && !M.S.flo ? 0 : 1), flor = h3 < .02 + .26 * campoF && seco < .5, fc = !flor ? null : M.S && M.S.flo ? M.S.pal[h2 < .75 ? 16 : 17] : TF[Math.min(3, Utils.vn(x * 130 * KQ, (z * 130 + y * 90) * KQ) * 6 - 1 | 0) & 3];
-      P[n] = x * h - AN.x; P[n + 1] = y * h - AN.y; P[n + 2] = z * h - AN.z; P[n + 3] = e; C[n] = flor ? fc[0] : ch[0] * t; C[n + 1] = flor ? fc[1] : ch[1] * t; C[n + 2] = flor ? fc[2] : ch[2] * t * .9; C[n + 3] = h2 * 6.283;
+      vivos++; P[n] = x * h - AN.x; P[n + 1] = y * h - AN.y; P[n + 2] = z * h - AN.z; P[n + 3] = e; C[n] = flor ? fc[0] : ch[0] * t; C[n + 1] = flor ? fc[1] : ch[1] * t; C[n + 2] = flor ? fc[2] : ch[2] * t * .9; C[n + 3] = h2 * 6.283;
     }
-    for (const a of [aP, aC]) { a.addUpdateRange(o * 4, POR * 4); a.needsUpdate = true; }
+    if (vivos) for (const a of [aP, aC]) { a.addUpdateRange(o * 4, POR * 4); a.needsUpdate = true; } return vivos;
   }
   aP.onUpload(() => aP.clearUpdateRanges()); aC.onUpload(() => aC.clearUpdateRanges());
   const TF = [[.95, .82, .25], [.62, .42, .9], [.95, .3, .2], [.95, .72, .85]]; // campos amarelos, lilases, vermelhos e rosados
-  const AN = Ancora.mundo.A; let M = Paisagem.chao(null), LC = .7; // mundo da vez (a grama toma a cor do chão dele)
+  const AN = Ancora.mundo.A; let M = Paisagem.chao(null), LC = .7, muda = false; // mundo da vez (a grama toma a cor do chão dele)
   function atualizar(camPos, cen, raio, c) {
     const novo = Paisagem.chao(c) || Paisagem.chao(null); if (novo !== M) { M = novo; LC = M.S ? Math.min(.9, M.S.cap - .1) : .7; mat.uniforms.uSol = M.sol; vagas.clear(); livres.length = 0; for (let i = 0; i < VAGAS; i++) livres.push(i); for (let i = 3; i < aP.array.length; i += 4) aP.array[i] = 0; aP.clearUpdateRanges(); aP.needsUpdate = true; fila = []; ux = 1e9; }
     if (M.S && !(M.S.dens > .3 && M.S.tipo !== 'deserto')) { malha.visible = false; return; }
@@ -71,10 +71,11 @@ float hz=clamp(1.-exp(-length(vW)*uHazeK),0.,1.);hz=max(hz,pow(1.-max(dot(up,V),
       for (let f = 0; f < 6; f++) { const [ia, ib, ic] = EIX[f >> 1], sg = f & 1 ? -1 : 1; if (sg * c[ia] < R / Math.sqrt(3) - RAIO) continue;
         for (let i = Math.floor((c[ib] - RAIO) / Q); i <= (c[ib] + RAIO) / Q; i++) for (let j = Math.floor((c[ic] - RAIO) / Q); j <= (c[ic] + RAIO) / Q; j++) {
           if (!ponto(f, (i + .5) * Q, (j + .5) * Q)) continue; const q = (p[0] - ux) ** 2 + (p[1] - uy) ** 2 + (p[2] - uz) ** 2; if (q < (RAIO + Q * .3) ** 2) quer.set(f + ',' + i + ',' + j, [q, f, i, j]); } }
-      for (const [k, v] of vagas) if (!quer.has(k)) { vagas.delete(k); livres.push(v); }
+      for (const [k, v] of vagas) if (!quer.has(k)) { vagas.delete(k); if (v >= 0) { livres.push(v); muda = true; } }
       fila = [...quer].filter(([k]) => !vagas.has(k)).sort((a, b) => b[1][0] - a[1][0]); // o mais perto sai primeiro (fim da lista)
     }
-    const t0 = performance.now(); while (fila.length && livres.length && performance.now() - t0 < PLACA) { const [k, [, f, i, j]] = fila.pop(), v = livres.pop(); vagas.set(k, v); encher(v, f, i, j); }
+    const t0 = performance.now(); while (fila.length && livres.length && performance.now() - t0 < PLACA) { const [k, [, f, i, j]] = fila.pop(), v = livres.pop(); muda = true; if (encher(v, f, i, j)) vagas.set(k, v); else { vagas.set(k, -1); livres.push(v); } }
+    if (muda) { muda = false; livres.sort((a, b) => b - a); let m = -1; for (const v of vagas.values()) if (v > m) m = v; geo.instanceCount = (m + 1) * POR; } malha.visible = geo.instanceCount > 0; // quadrado sem grama (neve, areia, água) não ocupa vaga nem é desenhado
   }
   const mover = d => { Ancora.mover(aP.array, 4, d); aP.clearUpdateRanges(); aP.needsUpdate = true; };
   return { atualizar, mover, info: () => vagas.size + '/' + fila.length };

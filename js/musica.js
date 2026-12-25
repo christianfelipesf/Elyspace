@@ -59,7 +59,7 @@ const Musica = (() => {
   const passo = () => { if (!ctx || ctx.state !== 'running') return; const t = ctx.currentTime; if (prox < t) prox = t + .1; while (prox < t + 1.2) prox += compasso(g, cena, i++, prox); };
   const nivel = () => mudo || parada ? 0 : vol * vol * geral * geral * baixo * 1.5, ajustar = () => { if (ctx) g.out.gain.setTargetAtTime(nivel(), ctx.currentTime, .5); dormir(); };
   function dormir() { if (ctx) try { const p = document.hidden || (parada && !tPara) || mudo || !vol || !geral ? ctx.suspend() : ctx.resume(); if (p && p.catch) p.catch(() => {}); } catch (_) {} } // sem som, sem custo
-  function acordar() { if (!ctx) { if (mudo || !vol || !geral) return; try { ctx = new (window.AudioContext || window.webkitAudioContext)(); g = grafo(ctx); g.out.gain.value = 0; } catch (_) { ctx = null; return; } timer = setInterval(passo, 400); } if (ctx.state !== 'running' || !g.out.gain.value) ajustar(); }
+  function acordar() { if (!ctx) { if (mudo || !vol || !geral) return; try { ctx = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'playback' }); g = grafo(ctx); g.out.gain.value = 0; } catch (_) { ctx = null; return; } timer = setInterval(passo, 400); } if (ctx.state !== 'running' || !g.out.gain.value) ajustar(); }
   for (const e of ['pointerup', 'touchend', 'keydown']) addEventListener(e, acordar, { passive: true });
   document.addEventListener('visibilitychange', dormir);
   return {

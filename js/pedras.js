@@ -5,9 +5,9 @@
    ============================================================ */
 const Pedras = (() => {
   if (!Cena.ultra) return { atualizar() {}, info: () => 0 };
-  const { scene } = Cena, Q = 44, POR = 14, RAIO = Cena.coarse ? 150 : 270, VAGAS = Cena.coarse ? 60 : 150, N = VAGAS * POR;
+  const { scene } = Cena, Q = 44, POR = Cena.coarse ? 10 : 6, RAIO = Cena.coarse ? 150 : 270, VAGAS = Cena.coarse ? 60 : 150, N = VAGAS * POR;
   const geo = new THREE.InstancedBufferGeometry(); { // esfera indexada (normais lisas; os cantos vêm do shader)
-    const g = new THREE.IcosahedronGeometry(1, Cena.coarse ? 1 : 3), P = g.attributes.position, m = new Map(), p = [], ix = [];
+    const g = new THREE.IcosahedronGeometry(1, Cena.coarse ? 1 : 2), P = g.attributes.position, m = new Map(), p = [], ix = [];
     for (let i = 0; i < P.count; i++) { const k = [P.getX(i), P.getY(i), P.getZ(i)].map(v => v.toFixed(4)).join(); if (!m.has(k)) { m.set(k, p.length / 3); p.push(P.getX(i), P.getY(i), P.getZ(i)); } ix.push(m.get(k)); }
     geo.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); geo.setIndex(ix); }
   const aP = new THREE.InstancedBufferAttribute(new Float32Array(N * 4), 4), aC = new THREE.InstancedBufferAttribute(new Float32Array(N * 4), 4);
