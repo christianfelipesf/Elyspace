@@ -69,7 +69,7 @@ c+=vec3(1.,.5,.25)*band*pow(s,2.)*.5*uDay; // espalhamento: mais quente do lado 
 c+=vec3(1.,.97,.9)*exp(-pow(x/.012,2.))*${Cena.ultra ? '.1' : Cena.cru ? '.06' : '.22'}*uDay; // fio de luz no limite do planeta
 float tw=(1.-smoothstep(0.,.4,abs(dot(uUp,uSun))))*uA;
 if(uCV>.01){float an=clamp(-dot(normalize(d-uUp*h+1e-4),normalize(uSun-uUp*dot(uUp,uSun)+1e-4)),0.,1.),y0=max(-asin(clamp(dot(uUp,uSun),-1.,1.)),0.);an*=an*uCV;c*=1.-.3*an*smoothstep(y0+.05,y0-.03,x);c+=vec3(.34,.13,.2)*an*exp(-pow((x-y0-.13)/.09,2.));} // do lado oposto ao Sol: a sombra da Terra subindo, com a faixa rosa em cima
-c+=uCrep*tw*pow(s,3.)*.8*pow(1.-abs(h),2.);c+=vec3(1.,.85,.6)*pow(s,24.)*.6*uDay;
+c+=uCrep*tw*pow(s,3.)*.8*pow(1.-abs(h),2.);c+=vec3(1.,.85,.6)*pow(s,24.)*.6*uDay;c+=(uCrep*.5+vec3(.28,.06,.24))*tw*(1.-uDay*.6)*exp(-pow((x-.26)/.17,2.))*(.12+.6*s*s); // véu rosado acima do poente
 ${Cena.cru ? 'c=mix(c,vec3(1.,.97,.8),uDay*(.35*smoothstep(.985,.988,s)+.3*smoothstep(.994,.996,s)));' : ''} // cartoon: anéis chapados em volta do Sol
 c+=vec3(.05,.16,.08)*${Cena.ultra ? '.4' : '.8'}*uAg*exp(-pow((x-.14)/.05,2.))+vec3(.55,.6,.9)*uRl.w*pow(max(dot(d,uRl.xyz),0.),18.)*exp(-abs(x)/.16); // brilho verde da noite · relâmpago de calor
 if(uRc.w>.01)c+=vec3(.5,.6,1.)*uRc.w*(1.-.75*uDay)*(.1+.75*pow(max(dot(d,uRc.xyz),0.),5.))*exp(-max(x,0.)/.55); // o céu acende do lado em que o raio caiu
@@ -106,8 +106,9 @@ gl_FragColor=vec4(c,al*(1.-smoothstep(-.03,-.3,x)));}` }));
     solPrev.copy(solPos); solPos.copy(CEN).addScaledVector(sd, DSOL); if (dt > 0) solV.copy(solPos).sub(solPrev).multiplyScalar(1 / dt); solMesh.position.copy(solPos); if (solCoroa) { solCoroa.position.copy(solPos); if (!Cena.ultra) solCoroa.visible = cam.position.distanceTo(solPos) < RSOL * 45; } // fora do ultra: de longe o Sol é um pontinho, a coroa nem é desenhada
     const sdc = sdcT.copy(solPos).sub(cp).normalize(), dSol = cp.distanceTo(solPos); // direção do Sol vista de onde você está
     // Céu depende do corpo mais próximo: densidade do ar (rho) e posição do sol no local
-    const atm = corpo ? Utils.clamp(corpo.rho * 1.5, 0, 1) : 0, espacial = 1 - atm, noTerra = corpo && corpo.terra ? 1 : 0;
-    const udn = corpo ? corpo.up.dot(sdc) : 0, dia = corpo ? Utils.clamp(udn * 2.5 + .3, 0, 1) * atm * luz.k : 0;
+    const atm = corpo ? Utils.clamp(corpo.rho * 1.5 * (corpo.veu || 1), 0, 1) : 0, espacial = 1 - atm, noTerra = corpo && corpo.terra ? 1 : 0;
+    const sdL = corpo && corpo.sol || sdc; // o céu segue a estrela DESTE mundo, não o nosso Sol
+    const udn = corpo ? corpo.up.dot(sdL) : 0, dia = corpo ? Utils.clamp(udn * 2.5 + .3, 0, 1) * atm * luz.k : 0;
     ceu.copy(NOITE).lerp(corpo ? corpo.cor : DIA, dia)
       .lerp(CREP, Math.max(0, 1 - Math.abs(udn) / .25) * .5 * atm * luz.k)
       .lerp(TEMPESTADE, climaA * .75 * atm * noTerra)
@@ -116,12 +117,12 @@ gl_FragColor=vec4(c,al*(1.-smoothstep(-.03,-.3,x)));}` }));
     ceu.multiplyScalar(1 + clarão * 1.2); if (luz.cla > .01 && atm > .02) ceu.lerp(cExp, Math.min(.75, luz.cla * .5) * atm);
     scene.background.copy(ceu);
     if (corpo) { // céu do corpo atual: azul na Terra, tingido nos outros mundos
-      const tdia = noTerra ? TOPD : cTop.copy(corpo.cor).multiplyScalar(.75), hdia = noTerra ? HORD : cHor.copy(corpo.cor).lerp(HORD, .4);
+      const tdia = noTerra ? TOPD : cTop.copy(corpo.cor).multiplyScalar(.75), hdia = noTerra ? HORD : corpo.hor ? cHor.setRGB(...corpo.hor) : cHor.copy(corpo.cor).lerp(HORD, .4);
       domo.material.uniforms.uTop.value.copy(TOPN).lerp(tdia, dia); domo.material.uniforms.uHor.value.copy(HORN).lerp(hdia, dia);
       domo.material.uniforms.uTop.value.lerp(ZEN_ALTO, Utils.clamp((1 - atm) * 1.4, 0, 1) * .85); // subindo: o zênite vira azul-escuro antes do preto (o horizonte ainda brilha)
       if (noTerra) { domo.material.uniforms.uTop.value.lerp(cGr, climaA * .6 * dia); domo.material.uniforms.uHor.value.lerp(cGr, climaA * .6 * dia); const nt = climaA * .7 * (1 - dia); domo.material.uniforms.uTop.value.lerp(cNt, nt); domo.material.uniforms.uHor.value.lerp(cNh, nt); domo.material.uniforms.uRc.value.copy(Temporal.u.uRc.value); }
-      domo.material.uniforms.uUp.value.copy(corpo.up); domo.material.uniforms.uSun.value.copy(sdc);
-      Nuances.ceu(domo.material.uniforms, corpo, sdc, climaA * noTerra, scene.background);
+      domo.material.uniforms.uUp.value.copy(corpo.up); domo.material.uniforms.uSun.value.copy(sdL);
+      Nuances.ceu(domo.material.uniforms, corpo, sdL, climaA * noTerra, scene.background);
       const dipF = 1 - Utils.suave(.1, .3, corpo.dip || 0); // acima da atmosfera real (~300 km) o domo some: do espaço só se vê o planeta e o fino halo dele
       domo.material.uniforms.uA.value = atm * dipF; domo.material.uniforms.uDay.value = dia; domo.material.uniforms.uDip.value = corpo.dip || 0; domo.visible = atm * dipF > .01 || domo.material.uniforms.uMa.value > .01;
       Planetas.uHaze.value.copy(domo.material.uniforms.uHor.value); Planetas.uHazeK.value = atm * .00005;

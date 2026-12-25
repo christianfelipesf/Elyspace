@@ -32,7 +32,7 @@ col*=mix(.42,1.,smoothstep(-.25,.3,vY)); // pé da pedra: sujo e na sombra
 float nlc=dot(up,L),night=1.-smoothstep(-.12,.2,nlc),dif=clamp((dot(N,L)+.08)/1.08,0.,1.)*smoothstep(-.15,.1,nlc);
 vec3 c=col*(dif*1.12+.035)+col*(vec3(.045,.055,.09)+uAtm*.2*uAtmI)*night+col*(.05+.15*uAtmI)*(1.-night)*(.5+.5*dot(N,up));c+=brilhoS(N,V,L,ru)*dif;
 float ter=exp(-pow((nlc-.03)/.075,2.))*uAtmI;c+=vec3(.5,.16,.05)*ter*(.25+.75*min(dot(col,vec3(.4)),1.))*.55;
-float hz=clamp(1.-exp(-length(vW)*uHazeK),0.,1.);hz=max(hz,pow(1.-max(dot(up,V),0.),4.)*clamp(uHazeK*16000.,0.,1.)*.85*smoothstep(60.,700.,length(vW)));
+float hz=clamp(1.-exp(-length(vW)*uHazeK),0.,1.);hz=max(hz,pow(1.-max(dot(up,V),0.),4.)*clamp(uHazeK*16000.,0.,1.)*.85*smoothstep(90.,1000.,length(vW)));
 c=mix(c,uHaze+vec3(1.,.7,.38)*pow(max(dot(-V,L),0.),7.)*.32*smoothstep(-.15,.15,nlc),hz);gl_FragColor=vec4(c,1.);}`.replace('brilhoS(N,V,L,ru)', Pbr.GLSL ? 'brilhoPbr(N,V,L,ru)' : '0.') });
   if (!Pbr.GLSL) return { atualizar() {}, info: () => 0 };
   const malha = new THREE.Mesh(geo, mat); malha.frustumCulled = false; malha.visible = false; malha.layers.set(1); malha.layers.enable(4); scene.add(malha); Planetas.relCam(malha, uRel);
