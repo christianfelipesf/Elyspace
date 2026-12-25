@@ -309,5 +309,16 @@ if (cp.cid > .16) continue; // cidade: os quarteirões vêm depois
   function obstaculo(u, r, Rt) {
     const ax = u.x * Rt, ay = u.y * Rt, az = u.z * Rt; if (!ativo) return false; for (const g of todas) { if (g === pedras) continue; const A = g.m.instanceMatrix.array, caixa = g === predios || g === casas; for (let i = 0; i < g.m.count; i++) { const j = i * 16, x = A[j + 12] + AN.x, y = A[j + 13] + AN.y, z = A[j + 14] + AN.z, l = Rt / (Math.hypot(x, y, z) || 1), rr = r + (caixa ? Math.hypot(A[j], A[j + 1], A[j + 2]) * .7 : 0);
       if ((x * l - ax) ** 2 + (y * l - ay) ** 2 + (z * l - az) ** 2 < rr * rr) return true; } } return false; }
-  return { atualizar, chao, obstaculo, copasPerto, sst, corChao, inclinacao, info: () => todas.map(g => g.k) };
+  // batida nos prédios e casas. p: relativo ao centro da Terra · r: folga da nave · nrm: recebe a direção de saída. Devolve quanto a nave entrou (0 = livre)
+  // A lista dos que estão perto é refeita a cada 60 u andados ou meio segundo; por quadro só ela é testada
+  const cx = [], cxP = V(); let cxT = -1;
+  function bater(p, r, nrm) {
+    if (!ativo) return 0; const ag = performance.now();
+    if (ag - cxT > 500 || p.distanceToSquared(cxP) > 3600) { cxT = ag; cxP.copy(p); cx.length = 0; const X = p.x - AN.x, Y0 = p.y - AN.y, Z = p.z - AN.z;
+      for (const g of [predios, casas]) { const A = g.m.instanceMatrix.array; for (let i = 0; i < g.m.count; i++) { const j = i * 16, x = A[j + 12] - X, y = A[j + 13] - Y0, z = A[j + 14] - Z; if (x * x + y * y + z * z > 44100) continue; const s = [0, 4, 8].map(k => Math.hypot(A[j + k], A[j + k + 1], A[j + k + 2]) || 1); cx.push({ x: A[j + 12] + AN.x, y: A[j + 13] + AN.y, z: A[j + 14] + AN.z, s, e: s.map((l, k) => [A[j + k * 4] / l, A[j + k * 4 + 1] / l, A[j + k * 4 + 2] / l]) }); } } }
+    let fundo = 0; for (const b of cx) { const x = p.x - b.x, y = p.y - b.y, z = p.z - b.z, d = b.e.map(e => x * e[0] + y * e[1] + z * e[2]), fy = b.s[1] + r - d[1], fx = b.s[0] / 2 + r - Math.abs(d[0]), fz = b.s[2] / 2 + r - Math.abs(d[2]); if (fy <= 0 || fx <= 0 || fz <= 0) continue;
+      const k = fy < fx && fy < fz ? 1 : fx < fz ? 0 : 2, f = k === 1 ? fy : k ? fz : fx, g = k !== 1 && d[k] < 0 ? -1 : 1; if (f > fundo) { fundo = f; nrm.set(...b.e[k]).multiplyScalar(g); } }
+    return fundo;
+  }
+  return { atualizar, chao, obstaculo, bater, copasPerto, sst, corChao, inclinacao, info: () => todas.map(g => g.k) };
 })();
