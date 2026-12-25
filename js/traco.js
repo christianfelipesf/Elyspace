@@ -122,7 +122,7 @@ float v=length((u-vUv)/uPx);a=mix(a,.45,smoothstep(6.,60.,v));vec3 h=clamp(max(h
 float wn=a/(1.+max(n.r,max(n.g,n.b))),wh=(1.-a)/(1.+max(h.r,max(h.g,h.b)));gl_FragColor=vec4((n*wn+h*wh)/(wn+wh),zg);}`), hT = [alvo(), alvo()]; let vT = 0, tVale = false;
   let mFim = null; // montado no primeiro uso: precisa do ruído das nuvens (nuvens.js vem depois)
   const qCl = new THREE.Quaternion();
-  const montar = () => { Object.assign(U, Emissao.u, { tN: Nuvens.u.tN, uCob: Nuvens.u.uCob, uNub: Nuvens.u.uNub, uVen: Nuvens.u.uVen, uGi: Nuvens.u.uGi, uCs: Nuvens.u.uCs, uPl: Nuvens.u.uPl, uHc: Nuvens.u.uHc, tNv: Nuvens.imagem, tNz: Nuvens.fundo, uNuv: { value: 0 }, uPot: { value: 1 } }); mFim = mk(mFimFS.replace('__DENS__', Nuvens.DENS).replace('__VIS__', Nuvens.VIS).replace('__EMITE__', Emissao.GLSL)); };
+  const montar = () => { Object.assign(U, Emissao.u, { tN: Nuvens.u.tN, uCob: Nuvens.u.uCob, uSu: Nuvens.u.uSu, uNub: Nuvens.u.uNub, uVen: Nuvens.u.uVen, uGi: Nuvens.u.uGi, uCs: Nuvens.u.uCs, uPl: Nuvens.u.uPl, uHc: Nuvens.u.uHc, tNv: Nuvens.imagem, tNz: Nuvens.fundo, uNuv: { value: 0 }, uPot: { value: 1 } }); mFim = mk(mFimFS.replace('__DENS__', Nuvens.DENS).replace('__VIS__', Nuvens.VIS).replace('__EMITE__', Emissao.GLSL)); };
   const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mSombra); quad.frustumCulled = false;
   const cq = new THREE.Scene(); cq.add(quad); const camQ = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), m4 = new THREE.Matrix4();
   const passo = (m, a) => { quad.material = m; ren.setRenderTarget(a); ren.render(cq, camQ); };

@@ -1096,3 +1096,10 @@ O campo da Terra (`terra` em `js/mundos.js`) devolve `por`, o porte do lugar, e 
 - **Neve e rocha** descem pelas cristas; a mata sobe pelas ravinas. A bruma fica no vale e o pico sai limpo.
 - **Ultra, medido no teste de um PC com GTX 980** (limitado pela pintura do chão): blocos do chão do mais perto para o mais longe (`setTransparentSort`); pedras de 14 para 6 por quadrado e 180 triângulos em vez de 320; grama não ocupa vaga onde não nasce (era 1 milhão de triângulos até na neve); malha do chão um pouco menos densa (FAT 2,2). Nuvens e vento não mudaram.
 - **Som**: contextos de áudio com folga maior (`latencyHint`): naquele teste o FPS subia com o som desligado.
+
+## Simulador, testes, anéis em música e céu dos outros mundos
+- **Modo simulador** (`js/simula.js`, ligado em Configurações → Controles, só com teclado/mouse/controle): a potência fica onde foi deixada (Shift, X, roda do mouse; no topo, turbo). W/S nariz, A/D inclinam as asas (inclinada, ela curva), Q/E leme. O mouse só gira a câmera. Abaixo de 38 u/s no ar ela estola: o nariz cai e a nave afunda até ganhar velocidade. Sem ajuda de altura sobre o chão. Com o piloto automático ou no pouso automático, vale a pilotagem de sempre.
+- **Menu Testes** (menu principal e pausa): "Voo livre com tudo liberado" (`areia` em game.js: campanha dada como terminada, armas, sem relógio, nada é gravado) e "Testar desempenho", que agora leva a nave para um lugar pesado (`lugarPesado`: de dia, mata com cidade perto), voa sozinha e depois devolve a partida como estava.
+- **Anéis em música** (`AudioFX.anel`): quatro melodias no tom da trilha. Cada anel toca o próximo pedaço; com 4, 8, 16 e 28 seguidos entram grave, acorde, segunda voz e brilho. 6 s sem anel recomeça.
+- **Nuvens do Ultra não somem mais**: com o quadro acima de 22 ms por alguns segundos elas eram trocadas pelas leves, sem volta. Agora só ficam mais simples.
+- **Céu de Marte e Vênus**: o alto do céu usa a cor do próprio mundo (o azul da Terra deixava Marte roxo) e há uma faixa de ar no horizonte visto de cima. Nuvens dos outros mundos vistas de cima perdem o detalhe miúdo (`uSu`), que virava granulado. Na Terra não muda nada.

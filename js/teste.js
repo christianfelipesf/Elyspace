@@ -1,6 +1,6 @@
 'use strict';
 /* ============================================================
-   MÓDULO: Teste do aparelho (Pausa → Mais opções → "Testar aparelho")
+   MÓDULO: Teste do aparelho (menu Testes → "Testar desempenho")
    Joga sozinho por ~1 min e meio (piloto automático, tempo congelado) e desliga UMA parte de cada vez, para medir o que pesa NESTE
    aparelho. Cada parte é medida duas vezes, em ordens opostas, porque o aparelho esquenta e o FPS oscila. No fim baixa um JSON
    com tudo: aparelho, bateria, cada quadro medido, tempo por módulo, camadas do HUD e inventário da cena.

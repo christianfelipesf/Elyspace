@@ -393,3 +393,10 @@ body.campanha :is(#rank,#feed,#pips,.placar){display:none!important}
 @keyframes mancheSobe{from{transform:translateY(0)}to{transform:translateY(-54px)}}
 @media (prefers-reduced-motion:reduce){#b.dica::before{animation:none}}
 #b.meio i{background:#dff3ff;border-color:#fff;color:#0b2740}body.calmo #b{opacity:.6}body.calmo #b.dica{opacity:1}
+
+/* modo simulador: barra de potência (só muda quando o número muda) */
+#gas{position:fixed;left:calc(22px + env(safe-area-inset-left,0px));bottom:26px;width:52px;text-align:center;color:#dff3ff;font:600 12px system-ui,sans-serif;pointer-events:none;z-index:6;display:none}
+body.sim:not(.pausado):not(.clean) #gas{display:block}
+#gas i{display:block;width:10px;height:110px;margin:0 auto 6px;border:1px solid #ffffff55;border-radius:3px;background:#0a142088;overflow:hidden}#gas u{display:block;height:100%;transform-origin:bottom;transform:scaleY(0);background:#44ddff}
+#gas.turbo u{background:#ff9a3c}#gas.estol u{background:#ff4a3a}#gas.estol b{color:#ff8a7a}
+body.sim #feed{margin-left:74px}
