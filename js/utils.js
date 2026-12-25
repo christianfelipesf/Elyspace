@@ -2,6 +2,13 @@
 /* ============================================================
    MÓDULO: Utils — ruído procedural e relevo da base de lançamento
    ============================================================ */
+// PARTÍCULA RENTE À CÂMERA (fumaça, faísca, borrifo): sem limite, uma só cobria meia tela por um quadro e parecia defeito. Nenhuma passa de
+// 6% da altura da tela, e a que passaria vai ficando transparente. As caudas de cometa (size grande) ficam de fora
+{ const L = THREE.ShaderLib.points, a = '#include <logdepthbuf_vertex>', b = '#include <map_particle_fragment>';
+  if (L.vertexShader.includes(a) && L.fragmentShader.includes(b)) {
+    L.vertexShader = L.vertexShader.replace('void main() {', 'varying float vPt;\nvoid main() {').replace(a, 'vPt=1.;\n#ifdef USE_SIZEATTENUATION\nif(size<12.){float pM=scale*.11;vPt=min(1.,pM/max(gl_PointSize,.001));vPt*=vPt;gl_PointSize=min(gl_PointSize,pM);}\n#elif !defined(USE_MAP)\ngl_PointSize+=1.3;\n#endif\n' + a);
+    L.fragmentShader = L.fragmentShader.replace('void main() {', 'varying float vPt;\nvoid main() {').replace(b, 'diffuseColor.a*=vPt;\n#if !defined(USE_SIZEATTENUATION)&&!defined(USE_MAP)\ndiffuseColor.a*=smoothstep(1.,.3,length(gl_PointCoord-.5)*2.);\n#endif\n' + b); // estrelas: ponto macio. O quadrado duro pulava entre 2 e 3 pixels e o céu piscava miudinho
+  } else console.warn('partículas: shader mudou'); }
 const Utils = (() => {
   function hash(x, z) {
     let n = Math.imul(x, 374761393) + Math.imul(z, 668265263) | 0;

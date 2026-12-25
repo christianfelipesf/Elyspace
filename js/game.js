@@ -684,7 +684,8 @@ const Jogo = (() => {
       const d = cam.position.distanceTo(c.mesh.position);
       if (Fundo.em === c && Fundo.tunel) { if (!cfg.fp && d < c.R - 8) Fundo.conter(cam.position, 2, Fundo.tun.i); continue; }
       if (Fundo.em === c && !cfg.fp) { const fora = c.R - pos.distanceTo(c.mesh.position) < 3, lim = c.R + (fora ? 1.8 : -1.7); /* a câmera cruza a tona de uma vez: rente a ela o plano de corte veria através da água */ if (fora ? d < lim : d > lim) cam.position.sub(c.mesh.position).multiplyScalar(lim / d).add(c.mesh.position); if (fora || d > lim) continue; } // nadando rente à tona, a câmera fica dentro d'água
-      if (d < c.R + 460) { dirC.copy(cam.position).sub(c.mesh.position).multiplyScalar(1 / d); const rs = superf(c, dirC) + (cfg.fp ? .5 : 4 - 3.2 * paradaK); /* na cabine a câmera não sai do lugar do piloto */ if (d < rs) { cam.position.copy(c.mesh.position).addScaledVector(dirC, rs);
+      if (d < c.R + Math.max(460, c.mesh.userData && c.mesh.userData.solo ? c.mesh.userData.solo.rel.hmax + 20 : c === terra ? 2400 : 0)) { // até o topo das serras: com 460 fixos a câmera entrava nas montanhas altas
+         dirC.copy(cam.position).sub(c.mesh.position).multiplyScalar(1 / d); const rs = superf(c, dirC) + (cfg.fp ? .5 : 4 - 3.2 * paradaK); /* na cabine a câmera não sai do lugar do piloto */ if (d < rs) { cam.position.copy(c.mesh.position).addScaledVector(dirC, rs);
         if (paradaK > .3) { m4.lookAt(cam.position, pos, tmp3.set(0, 1, 0).applyQuaternion(camQ)); cam.quaternion.slerp(qLv.setFromRotationMatrix(m4), paradaK); } } } // pousada, de baixo: a câmera corre rente ao chão sem perder a nave
     }
     for (const o of Profundo.objetos) if (o.tipo === 'mundoBN') { const d = cam.position.distanceTo(o.pos); if (d < o.R + 260 && !cfg.fp) { dC.copy(cam.position).sub(o.pos).multiplyScalar(1 / (d || 1)); const m = superf(o, dC) + 20; if (d < m) cam.position.copy(o.pos).addScaledVector(dC, m); } }
