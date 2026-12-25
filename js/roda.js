@@ -34,16 +34,16 @@ const Roda = (() => {
     }
   }
   function marcar(i) {
-    sel = i; fatias.forEach((g, k) => g.classList.toggle('sel', k === i));
+    if (i !== sel) Som.toca('passo'); sel = i; fatias.forEach((g, k) => g.classList.toggle('sel', k === i));
     const it = itens[i]; meio.style.removeProperty('--c');
     if (it && it.ok && it.destino) { meio.style.setProperty('--c', it.cor || '#fff'); meio.innerHTML = `<b>${it.nome}</b><em>→ ${it.destino}</em><span>${it.dica || ''}</span>`; }
     else meio.innerHTML = it ? `<b>${it.nome}</b><span>${it.ok ? (it.dica || 'clique ou 1') : it.trava ? 'não descoberto<br>vá pela dobra' : (it.sub || '')}</span>` : '<b>AÇÕES</b><span>Esc fecha</span>';
   }
   function abrir(lista, fechado) {
-    itens = lista; aoFechar = fechado || null; mx = my = 0; montar(); aberta = true; el.classList.add('on'); fundo.classList.add('on');
+    Som.toca('abre'); itens = lista; aoFechar = fechado || null; mx = my = 0; montar(); aberta = true; el.classList.add('on'); fundo.classList.add('on');
     if (itens[0] && itens[0].trava) marcar(0); else marcar(itens.findIndex(it => it && it.ok) >= 0 ? itens.findIndex(it => it && it.ok) : -1);
   }
-  function fechar() { if (!aberta) return; aberta = false; el.classList.remove('on'); fundo.classList.remove('on'); const f = aoFechar; aoFechar = null; if (f) f(); }
+  function fechar() { if (!aberta) return; Som.toca('volta'); aberta = false; el.classList.remove('on'); fundo.classList.remove('on'); const f = aoFechar; aoFechar = null; if (f) f(); }
   function mover(dx, dy) { // mouse preso: a direção do movimento escolhe a fatia
     if (!aberta) return; mx = (mx + dx) * .9; my = (my + dy) * .9;
     if (Math.hypot(mx, my) < 18) return;
@@ -52,8 +52,8 @@ const Roda = (() => {
   }
   function confirmar() {
     if (!aberta) return; const it = itens[sel];
-    if (!it || !it.ok) { el.classList.remove('nega'); void el.offsetWidth; el.classList.add('nega'); return; }
-    fechar(); it.acao();
+    if (!it || !it.ok) { Som.toca('aviso'); el.classList.remove('nega'); void el.offsetWidth; el.classList.add('nega'); return; }
+    Som.toca('toque'); fechar(); it.acao();
   }
   return { abrir, fechar, mover, confirmar, get aberta() { return aberta; } };
 })();

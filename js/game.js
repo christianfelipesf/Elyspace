@@ -30,6 +30,8 @@ const Jogo = (() => {
   Bots.iniciar({ corpos: corpos.filter(c => c === terra || c.sol || Cosmos.sistemas[0].planetas.includes(c)), terra, superf, spawnDir }); // bots só no Sistema Solar
 
   const kmS = v => { const k = v / Config.cLuz * 299792.458; return k >= 1000 ? (k / 1000).toFixed(1).replace('.', ',') + ' mil' : String(Math.round(k)); }; // abaixo de 1% da luz o mostrador fala em km/s: "0,00c" parecia travado
+  // em viagem da campanha: enquanto o nariz não aponta para o destino, a velocidade não passa de uma fração da distância até ele. Assim dá tempo de fazer a curva, em vez de passar direto
+  const rumoV = new THREE.Vector3(), curvaMissao = () => { const c = Missoes.viajando && Missoes.corpo; if (!c || !c.mesh) return Infinity; rumoV.copy(c.mesh.position).sub(pos); const d = rumoV.length(), k = rumoV.dot(nose) / d; return k > .985 ? Infinity : Math.max(6e4, d * (.1 + .25 * Utils.clamp(k, 0, 1))); };
   let saiD = 0; // quanto a bolha já andou desde que se formou
   let count = 0, best = 0, started = false, boostSeg = 0, warpOn = false, travado = false, speedW = 0, speed = 40,
     keys = {}, mouseR = 0, tb = 0, down = false, wasBoost = false, arMode = '', pousado = false, alt = 0, calor = 0,
@@ -123,7 +125,7 @@ const Jogo = (() => {
     m4.lookAt(Z0, d, u); return out.setFromRotationMatrix(m4);
   }
   let freio = null; // { c, fora }: parada automática da dobra antes de abrir um portal
-  function respawn() { freio = null; // na cabeceira de um aeroporto que esteja de dia, pronta para decolar
+  function respawn() { tb = 0; freio = null; // na cabeceira de um aeroporto que esteja de dia, pronta para decolar
     if (cena) { Portal.A.fechar(); Portal.B.fechar(); fimCena(); } // recomeço no meio da cena do portal: encerra a cena
     Fenomenos.reiniciar(); Alienigenas.reiniciar(); Detalhes.novaCorrida();
     if (!Espaco.luz.terra || terra.morre) { nascerNoEspaco(); return; }
@@ -208,8 +210,19 @@ const Jogo = (() => {
   const fimToque = e => { for (const t of e.changedTouches) { if (t.identifier === sid) soltarMan(); if (t.identifier === hid) hid = null; } };
   addEventListener('touchend', fimToque); addEventListener('touchcancel', fimToque);
   const bt = $('b');
-  bt.onpointerdown = e => { tb = 1; try { bt.setPointerCapture(e.pointerId); } catch (_) {} };
-  bt.onpointerup = bt.onpointercancel = () => tb = 0;
+  // MANCHE (celular): em cima é foguete e dobra, embaixo é voo normal. Fica onde o dedo deixou, então tirar a mão sem querer não apaga o motor
+  const mch = { id: null, y0: 0, k0: 0, k: 0, on: false, mexeu: false, noGrip: false }, mchK = bt.querySelector('i'), mchCurso = () => bt.clientHeight - mchK.offsetHeight - 8;
+  const mchPor = k => { mch.k = k; mchK.style.transform = 'translateY(' + (-k * mchCurso()).toFixed(1) + 'px)'; };
+  const mchVer = () => { if (mch.on === !!tb) return; mch.on = !!tb; bt.classList.toggle('on', mch.on); bt.setAttribute('aria-checked', mch.on); if (mch.id === null) mchPor(tb); }; // só mexe na página quando a posição muda
+  const mchMudar = v => { if (v === tb) return; tb = v; vibra(v ? 25 : 12); Som.toca(v ? 'sobe' : 'desce'); mchVer(); };
+  bt.onpointerdown = e => { if (!started || cena || mch.id !== null) return; e.preventDefault(); mch.id = e.pointerId; mch.y0 = e.clientY; mch.k0 = tb; mch.mexeu = false; bt.classList.add('pega'); try { bt.setPointerCapture(e.pointerId); } catch (_) {} };
+  bt.onpointermove = e => { if (e.pointerId !== mch.id) return; const d = mch.y0 - e.clientY; if (Math.abs(d) > 6) mch.mexeu = true; if (!mch.mexeu) return; const k = Utils.clamp(mch.k0 + d / Math.max(30, mchCurso()), 0, 1); mchPor(k); if (k > .55) mchMudar(1); else if (k < .4) mchMudar(0); };
+  const mchFim = e => { if (e.pointerId !== mch.id) return; mch.id = null; bt.classList.remove('pega'); if (!mch.mexeu && !tb && e.type === 'pointerup') mchMudar(1); mchPor(tb); }; // toque simples só sobe: para baixar é preciso puxar
+  bt.onpointerup = bt.onpointercancel = mchFim; bt.onclick = e => { if (started && !e.detail && !e.pointerType) mchMudar(tb ? 0 : 1); }; // leitor de tela
+  const mchBaixar = () => { if (tb && started) Som.toca('desce'); tb = 0; if (mch.id !== null) { try { bt.releasePointerCapture(mch.id); } catch (_) {} mch.id = null; bt.classList.remove('pega'); } mch.on = true; mchVer(); };
+  let docaAnt = false; const mchQuadro = () => { const f = Missoes.fx, dc = !!Orbita.atracando && !Orbita.saindo; if (tb && (f.presa || f.auto || f.semTurbo && Missoes.fase === 'pousar' || Pouso.descendo && !mch.pouso || dc && !docaAnt || Cosmos.soltar)) mchBaixar(); mch.pouso = Pouso.descendo; docaAnt = dc; if (tb) mch.usou = true; mchVer();
+    if (mch.hip !== hiper) { mch.hip = hiper; bt.classList.toggle('dobra', hiper); } // na dobra ele fica roxo, como a bolha
+    const dica = Cena.coarse && !mch.usou && !tb && !f.presa && !cena && Missoes.on && Missoes.i === 0 && Pouso.noChao; if (mch.dica !== dica) { mch.dica = dica; bt.classList.toggle('dica', dica); } }; // primeira missão: uma seta mostra o manche até ele subir pela primeira vez // quando a nave pousa, atraca ou chega, ele volta para baixo
   const alvoT = () => { const a = Cosmos.ciclar(pos); Boosts.mostrar(a ? 'alvo da dobra: ' + a.nome : 'sem alvo'); };
   function atualizarBotoesModo() {
     document.body.classList.toggle('clean', cleanMode);
@@ -222,6 +235,7 @@ const Jogo = (() => {
   function pedirPouso(missao) {
     if (missao !== true && Missoes.fx.auto) return; // a missão está pousando a nave: ninguém cancela
     if (!started || cena || freio || pausadoMenu || Intro.ativa()) return;
+    if (!hiper) mchBaixar();
     if (!Pouso.noChao) { if (hiper) { Boosts.mostrar('saia da dobra para pousar'); return; } desligarPiloto(); olharLivre = curvaOn = false; autoBrakeT = 0; }
     if (Fundo.em) { if (!Fundo.tunel) { emergir = !emergir; Boosts.mostrar(emergir ? 'subindo à tona' : 'subida cancelada'); } return; } // pousar debaixo d'água: sobe, nivela e fica boiando
     if (!Pouso.noChao && refN.k && refN.k !== Pprev && refN.d - refN.R < 6000) { Boosts.mostrar('esta lua é só para sobrevoar'); return; }
@@ -286,7 +300,7 @@ const Jogo = (() => {
   document.addEventListener('visibilitychange', () => { if (!document.hidden && pausadoMenu && document.pointerLockElement) { sairLock = true; try { document.exitPointerLock(); } catch (_) {} } if (!document.hidden && started) manterTela(); AudioFX.pausar(document.hidden); }); // sair da aba: o som para e o jogo congela (o quadro não roda em aba oculta)
   addEventListener('pagehide', () => AudioFX.pausar(true)); addEventListener('pageshow', () => AudioFX.pausar(document.hidden));
   const vibra = ms => { if (cfg.vibra) Controle.vibrar(ms); if (Cena.coarse && cfg.vibra && navigator.vibrate) try { navigator.vibrate(ms); } catch (_) {} };
-  const pc = v => Math.round(v * 100) + '%', volumes = () => { AudioFX.volume(cfg.vol, cfg.volR); Musica.volume(cfg.volM, cfg.vol, cfg.mudo); };
+  const pc = v => Math.round(v * 100) + '%', volumes = () => { Som.volume(cfg.vol, cfg.mudo); AudioFX.volume(cfg.vol, cfg.volR); Musica.volume(cfg.volM, cfg.vol, cfg.mudo); };
   for (const [id, k] of [['cVol', 'vol'], ['cVolM', 'volM'], ['cVolR', 'volR'], ['cSens', 'sens']]) { $(id).value = cfg[k]; $(id + 'V').textContent = pc(cfg[k]); $(id).oninput = e => { cfg[k] = +e.target.value; $(id + 'V').textContent = pc(cfg[k]); if (k !== 'sens') volumes(); }; $(id).onchange = () => salvarCfg(); }
   Missoes.ligada(!cfg.semMissao); $('cMis').checked = !cfg.semMissao; $('cMis').onchange = e => { cfg.semMissao = !e.target.checked; Missoes.ligada(e.target.checked); salvarCfg(); };
   $('cInv').checked = cfg.inv; $('cInv').onchange = e => { cfg.inv = e.target.checked; salvarCfg(); };
@@ -318,7 +332,7 @@ const Jogo = (() => {
   function abrirPausa() {
     Roda.fechar();
     if (!started || pausadoMenu || Intro.fase() !== 'pronto') return;
-    pausadoMenu = true; tPausa = performance.now(); keys = {}; down = false; mouseR = 0; tb = 0;
+    pausadoMenu = true; tPausa = performance.now(); keys = {}; down = false; mouseR = 0;
     sairLock = true; try { document.exitPointerLock(); } catch (_) {}
     AudioFX.pausar(true); Musica.pausar(true); guardarPartida(); painel(false);
   }
@@ -392,7 +406,7 @@ const Jogo = (() => {
   $('pResDin').onclick = () => definirRes(Cena.resFixa ? null : RES.reduce((a, b) => Math.abs(b * DPR - pr) < Math.abs(a * DPR - pr) ? b : a)); // desligar: fica na opção mais próxima da atual
   document.querySelectorAll('#pRes button').forEach(b => b.onclick = () => definirRes(+b.dataset.r));
   Vigia.ligar({
-    pausar() { if (started) { keys = {}; down = false; mouseR = 0; tb = 0; sairLock = true; } AudioFX.pausar(true); Brilho.render(scene, cam); }, // redesenha: baixar a resolução limpa a tela
+    pausar() { if (started) { keys = {}; down = false; mouseR = 0; sairLock = true; } AudioFX.pausar(true); Brilho.render(scene, cam); }, // redesenha: baixar a resolução limpa a tela
     continuar() { if (!pausadoMenu) AudioFX.pausar(false); ultimoT = performance.now(); },
     salvar: () => started && !cena ? { t: Date.now(), count, timer: Math.max(timer, 15), combo } : null,
     aliviar() { Brilho.desligar(); Espaco.nuvensQ(.35); if (Cena.resFixa || performance.now() < travaRes) return; antesQ = { pr, ms: emaR, t: performance.now() }; teto = pr = Math.min(pr, Cena.coarse ? .7 : .5); ren.setPixelRatio(pr); tUp = performance.now() + 20000; },
@@ -458,7 +472,7 @@ const Jogo = (() => {
       const vt = Vigia.volta(); if (vt && Date.now() - vt.t < 600000) { count = vt.count | 0; timer = +vt.timer || 30; combo = vt.combo | 0; $('n').textContent = count; dificuldade(); } // o gráfico mudou no meio da partida: continua com os mesmos anéis
       assumir();
       let visto = false; try { visto = !!localStorage.getItem('ely_dica'); localStorage.setItem('ely_dica', '1'); } catch (_) {}
-      if (!visto) { Boosts.mostrar(Cena.coarse ? 'arraste para guiar · ▲ foguete · ⤓ pousa' : 'mouse guia · ESPAÇO foguete · CTRL pousa'); setTimeout(() => Boosts.mostrar('atravesse os anéis para ganhar tempo'), 3200); }
+      if (!visto) { Boosts.mostrar(Cena.coarse ? 'arraste para guiar · manche para cima: foguete · ⤓ pousa' : 'mouse guia · ESPAÇO foguete · CTRL pousa'); setTimeout(() => Boosts.mostrar('atravesse os anéis para ganhar tempo'), 3200); }
     });
   };
   // OBJETIVO: descobrir todos os lugares e voltar à sede. O que foi destruído não pode mais ser descoberto, então não conta.
@@ -480,7 +494,7 @@ const Jogo = (() => {
   Passagem.ligar(x => vibra(x)); Missoes.ligar({ terra, corpos, superf, anel: () => Aneis.lista[0] && Aneis.lista[0].p, vibra: x => vibra(x), pousar: () => pedirPouso(true), guardar: () => guardarPartida(), coletar(p, longe) { // anel de viagem: conta, brilha e soa como os outros
     count++; $('n').textContent = count; anelT = ultimoT; if (started && !hiper) timer = Math.min(40, timer + 4); AudioFX.anel(1 + count % 8); vibra(18); Feedback.acerto(Aneis.ALVO, 1, false, 1);
     if (!longe) for (let k = 0; k < 2; k++) { tmp.set(Math.random() - .5, Math.random() - .5, Math.random() - .5).multiplyScalar(60).add(p); Faiscas.estouro(tmp, 16, Math.random(), 22); }
-  }, soltar() { keys = {}; down = false; mouseR = 0; tb = 0; desligarPiloto(); if (document.pointerLockElement) { sairLock = true; try { document.exitPointerLock(); } catch (_) {} } }, aceita: () => travarMouse(), manual() { desligarPiloto(); }, abrir(tela = 'missao') { if (pausadoMenu || !started) return; pausadoMenu = true; tPausa = performance.now(); keys = {}; down = false; mouseR = 0; tb = 0; sairLock = !!document.pointerLockElement; try { document.exitPointerLock(); } catch (_) {} AudioFX.pausar(true); Musica.pausar(true); guardarPartida(); Telas.abrir(tela); } });
+  }, soltar() { keys = {}; down = false; mouseR = 0; tb = 0; desligarPiloto(); if (document.pointerLockElement) { sairLock = true; try { document.exitPointerLock(); } catch (_) {} } }, aceita: () => travarMouse(), manual() { desligarPiloto(); }, abrir(tela = 'missao') { if (pausadoMenu || !started) return; pausadoMenu = true; tPausa = performance.now(); keys = {}; down = false; mouseR = 0; sairLock = !!document.pointerLockElement; try { document.exitPointerLock(); } catch (_) {} AudioFX.pausar(true); Musica.pausar(true); guardarPartida(); Telas.abrir(tela); } });
   function finalAbismo() {
     let n = 0; try { n = +localStorage.getItem('elyFim') || 0; localStorage.setItem('elyFim', n + 1); } catch (_) {} Missoes.fim(); try { localStorage.setItem('elyArsenal', '1'); } catch (_) {} respawn(); guardarPartida();
     pausadoMenu = true; keys = {}; down = false; tb = 0; sairLock = true; try { document.exitPointerLock(); } catch (_) {} AudioFX.pausar(true);
@@ -763,7 +777,7 @@ const Jogo = (() => {
       if (k < melhorK) { melhorK = k; melhor = c; melhorA = a; }
     }
     if (melhor !== miraC) {
-      if (melhor && !miraLivre) { if (hiper || boost) miraT = .9; AudioFX.tick && AudioFX.tick(); Feedback.tique && Feedback.tique(false); Boosts.mostrar('◎ mirado: ' + melhor.nome + (hiper ? '' : ' · segure o foguete para ir · 1: ações')); }
+      if (melhor && !miraLivre) { if (hiper || boost) miraT = .9; AudioFX.tick && AudioFX.tick(); Feedback.tique && Feedback.tique(false); Boosts.mostrar('◎ mirado: ' + melhor.nome + (hiper ? '' : Cena.cmd(' · segure o foguete para ir · 1: ações'))); }
       if (!melhor && miraC) miraLivre = .4; // acabou de soltar: não agarra de novo no mesmo instante
       miraC = melhor && !miraLivre ? melhor : null;
     }
@@ -1267,7 +1281,7 @@ const Jogo = (() => {
       if (kU) pitch(-1.2 * inv() * kf * dt);
       if (kD) pitch(1.2 * inv() * kf * dt);
     }
-    const boostManual = !!(keys.Space || keys.ShiftLeft || keys.ShiftRight || mouseR || tb || (Controle.turbo && !freio)), turbo = Boosts.tem('turbo');
+    mchQuadro(); const boostManual = !!(keys.Space || keys.ShiftLeft || keys.ShiftRight || mouseR || tb || (Controle.turbo && !freio)), turbo = Boosts.tem('turbo');
     let boost = (boostManual || turbo) && !Missoes.fx.semTurbo;
     if (Pouso.noChao) autoBrakeT = 0;
     if (autoBrakeT > 0) {
@@ -1312,7 +1326,7 @@ const Jogo = (() => {
          // entrou no olhar livre: a vista parte de onde a câmera já está
         olharLivre = true; curvaOn = false;
         if (cfg.fp) lookQ.copy(fpInit ? fpQ : q); else lookQ.copy(camQ);
-        if (livre && t - avisoLivreT > 25000) { avisoLivreT = t; Boosts.mostrar('olhar livre · relógio parado · segure o foguete para ir aonde olha'); }
+        if (livre && t - avisoLivreT > 25000) { avisoLivreT = t; Boosts.mostrar(Cena.cmd('olhar livre · relógio parado · segure o foguete para ir aonde olha')); }
       } else if (!solto && olharLivre) { // saiu: com o propulsor, curva até onde olhava
         olharLivre = false;
         curvaDir.set(0, 0, -1).applyQuaternion(lookQ); curvaUp.set(0, 1, 0).applyQuaternion(lookQ);
@@ -1366,7 +1380,7 @@ const Jogo = (() => {
     }
     espDia = esp.dia;
     boostSeg = (boost && livre && !hiper && !(curvaOn && curvaAng > .2) && (!autoPilot || autoTravel)) ? Manhas.carga(boostSeg, dt) : Manhas.larga(boostSeg); // a dobra só carrega depois que a curva alinha
-    if (!hiper && boost && livre && boostSeg >= Adapta.carga && Bolha.pronta) { /* só fecha a bolha com os 4 emissores no lugar */ hiper = true; saiD = 0; speed = Math.max(speed, 400); AudioFX.warpIn(); vibra([70, 50, 160]); elFlash.style.opacity = .6; Boosts.mostrar('bolha de dobra formada'); }
+    if (!hiper && boost && livre && boostSeg >= Adapta.carga && Bolha.pronta) { /* só fecha a bolha com os 4 emissores no lugar */ hiper = true; saiD = 0; speed = Math.max(speed, 1500); /* arranca forte em qualquer lugar: devagar, parecia travada */ AudioFX.warpIn(); vibra([70, 50, 160]); elFlash.style.opacity = .6; Boosts.mostrar('bolha de dobra formada'); }
     const cancelarDobra = autoCancelWarp || !!freio;
     Profundo.atualizar(dt, t, pos, 1 - esp.dia);
     { const s = mvS; s.dt = dt; s.ts = t * .001; s.vis = 1 - esp.dia; s.speed = speed; s.hiper = hiper; s.livre = livre; s.cena = !!cena; s.started = started && !Intro.ativa(); mvR = Maravilhas.atualizar(s); speed *= mvR.mul; if (mvR.seg && !hiper) boostSeg = 0; }
@@ -1424,14 +1438,14 @@ const Jogo = (() => {
       // freio do poço gravitacional: só conta a parte da velocidade que vai EM DIREÇÃO ao mundo (≈ 1/3 s até o chão);
       // saindo dele ou passando de lado, a bolha acelera livre (antes ficava presa em ~3× a altitude mesmo se afastando)
       saiD += speed * dt; const altS = -radial.dot(nose) > .02 ? alt : Math.max(alt, saiD); // saindo de lado a altura quase não cresce, e o limite pela altura prendia a bolha: vale também o caminho já feito
-      const aprox = -radial.dot(nose), wMax = Math.min(Config.warpVel * (1 + 1.5 * Cosmos.espacoK()), Profundo.limite(pos, nose)), longe = P.sol || P.R < 2e5 ? 1 : Utils.suave(.15, 1.6, altS / P.R), vLim = vLimAtual = aprox > .02 ? Utils.clamp(alt * (.8 + 2.2 * longe) / aprox, 240, wMax) : longe < .999 ? Math.min(wMax, 300 + altS * (.6 + 2.4 * longe) / (1 - longe)) : wMax; /* longe: perto de um mundo grande a bolha cresce (e freia) devagar, para dar tempo de ver o globo se formar */ // entre sistemas a bolha chega a 2,5× (≈ 270 c)
+      const aprox = -radial.dot(nose), wMax = Math.min(Config.warpVel * (1 + 1.5 * Cosmos.espacoK()), Profundo.limite(pos, nose), curvaMissao()), longe = P.sol || P.R < 2e5 ? 1 : Utils.suave(.15, 1.6, altS / P.R), vLim = vLimAtual = aprox > .02 ? Utils.clamp(alt * (.8 + 2.2 * longe) / aprox, 240, wMax) : longe < .999 ? Math.min(wMax, 3000 + altS * (2 + 3 * longe) / (1 - longe)) : wMax; /* longe: perto de um mundo grande a bolha cresce (e freia) devagar, para dar tempo de ver o globo se formar */ // entre sistemas a bolha chega a 2,5× (≈ 270 c)
       // só acelera ENQUANTO o propulsor está apertado; soltou, a nave freia rápido e suave até a velocidade normal
       // MOTOR DE DOBRA: a nave fica parada numa bolha de espaço plano; o espaço encolhe à frente e estica atrás.
       // Sem força G, sem dilatação do tempo e sem a barreira da luz: a bolha só ganha velocidade (mais rápido acima de c).
       // O céu deformado (Relat) agora é a luz atravessando a parede da bolha, que age como lente.
       const C = Config.cLuz;
       if (boost) {
-        const v0 = speed; speed = Math.min(speed * Math.exp((speed < C ? .9 + 1.5 * longe : 3) * dt), vLim);
+        const v0 = speed; speed = Math.min(speed * Math.exp(3 * dt), vLim);
         if (v0 < C && speed >= C) { elFlash.style.opacity = .45; vibra(40); Boosts.mostrar('acima da luz · a bolha segura a nave'); }
       } else speed = Math.min(speed * Math.exp(-5 * dt), vLim);
       pos.addScaledVector(nose, speed * dt); Maravilhas.ancorar(pos);
@@ -1673,7 +1687,7 @@ const Jogo = (() => {
     else { setT($('sp'), Math.round(speed * 3.6 / 1.5)); setT($('un'), 'km/h'); }
     setT($('al'), Math.round(alt)); }
     const eT = $('tempo'); setT(eT, '⏱ ' + Math.max(0, timer).toFixed(0) + 's' + (combo > 1 && !Missoes.campanha ? '  ×' + combo : '')); eT.style.color = timer < 8 ? '#ff6a5a' : '#fff';
-    let dtx = hiper ? (boost ? 'dobra · solte o foguete para frear' : 'freando…') : (livre ? (boost ? 'formando a bolha de dobra…' : 'segure o foguete 1 s: hipervelocidade · T trava um alvo') : '');
+    let dtx = hiper ? (boost ? Cena.cmd('dobra · solte o foguete para frear') : 'freando…') : (livre ? (boost ? 'formando a bolha de dobra…' : Cena.cmd('segure o foguete 1 s: hipervelocidade · T trava um alvo')) : '');
     setT($('dest'), dtx || '');
     const al = Cosmos.fixoAtual() ? Cosmos.alvoAtual(pos, nose) : null, marcaM = al && Missoes.viajando && al.pl && al.pl === Missoes.corpo;
     if (marcaM && !livre && !Pouso.noChao) { // na campanha, dentro do ar: anel dourado em volta do destino, nome em cima e distância embaixo; fora da tela, uma seta na borda

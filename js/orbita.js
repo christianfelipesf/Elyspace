@@ -35,7 +35,7 @@ const Orbita = (() => {
     if (o.parado > espera) {
       rel.copy(s.prev).add(dl).sub(a.pos); const r = Math.max(1, rel.length()); er.copy(rel).multiplyScalar(1 / r);
       if (!o.on) { o.on = true; o.k = 0; o.vira = 4; o.rT = clamp(r, a.min, a.chao ? a.R + (a.alc - a.R) * .8 : a.alc * .8); o.n.crossVectors(er, s.nose); if (o.n.lengthSq() < .02) o.n.crossVectors(er, t1.set(0, 1, 0).applyQuaternion(s.q)); if (o.n.lengthSq() < 1e-4) o.n.set(0, 1, 0); o.n.normalize();
-        if (o.dito !== a) { o.dito = a; Boosts.mostrar('em órbita · ' + a.nome + ' · segure o foguete para sair'); } }
+        if (o.dito !== a) { o.dito = a; Boosts.mostrar('em órbita · ' + a.nome + Cena.cmd(' · segure o foguete para sair')); } }
       o.k = Math.min(1, o.k + s.dt / 2.2); const k = o.k * o.k * (3 - 2 * o.k), vO = clamp(o.rT * .06, 14, 60); v = s.speed + (vO - s.speed) * Math.min(1, 1.2 * s.dt);
       tg.crossVectors(o.n, er).normalize(); dv.copy(tg).multiplyScalar(v).addScaledVector(er, clamp((o.rT - r) * .4, -v * .8, v * .8)).normalize().lerp(s.nose, 1 - k).normalize();
       s.pos.copy(a.pos).add(rel).addScaledVector(dv, v * s.dt); const chao = a.chao ? a.R + Math.min(a.R * .02, 40) : a.R * 1.02; /* em u, não em % do raio: na Lua de tamanho real 2% são 52 mil u, e a nave era jogada lá para cima */ if (s.pos.distanceTo(a.pos) < chao) { t1.copy(s.pos).sub(a.pos).setLength(chao); s.pos.copy(a.pos).add(t1); }

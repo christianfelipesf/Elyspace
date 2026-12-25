@@ -999,7 +999,7 @@ luz em degraus (`scene.js` troca a conta do Lambert), chão em tons chapados, ma
 
 ## Dobra que não prende perto do mundo
 - **Caminho**: com o destino do outro lado do mundo, os anéis de viagem apontavam para dentro dele, e a nave caía de volta. Agora sobem de lado até o globo sair da frente (`montar`, em `missoes.js`).
-- **Velocidade**: saindo de lado, o limite usa também o caminho já feito (`saiD`), não só a altura. Abaixo de 1% da luz o mostrador fala em km/s, no lugar de "0,00c".
+- **Velocidade**: saindo de lado, o limite usa também o caminho já feito (`saiD`), não só a altura. A arrancada é a mesma em qualquer lugar: passa da luz em uns 6 s, também saindo de perto da Terra ou ao abrir uma partida salva. Abaixo de 1% da luz o mostrador fala em km/s, no lugar de "0,00c".
 
 ## Um anel à frente nunca se desfaz
 - **Saindo da zona do planeta** a fila não é mais apagada: só deixa de crescer (`Aneis.seca`), e cada anel some depois que a nave passa ou o deixa para trás, sem custo. Só então aparecem os anéis de viagem. A dobra e o mergulho ainda apagam tudo.
@@ -1012,7 +1012,18 @@ luz em degraus (`scene.js` troca a conta do Lambert), chão em tons chapados, ma
 - **"Sistemas normais"** não aparece mais: o aviso só vem quando há problema. No celular as mensagens ficam numa faixa fina no alto, o mostrador da dobra só aparece ao carregar ou quando algo a segura, e as falas dos rivais saíram.
 - **Campanha sem placar**: rank, recorde, contador de boost, combo, nível e falas dos rivais só aparecem depois que a campanha termina ou no voo sem missões (`body.campanha`). Na cabine, o contador de anéis do vidro e do console segue a mesma regra.
 
+## Manche do foguete (celular)
+- No lugar do botão ▲, um manche com duas posições: em cima liga o foguete (e a dobra, no espaço), embaixo é o voo normal. Ele fica onde o dedo deixou. Um toque simples só sobe; para baixar é preciso puxar.
+- Na dobra ele fica roxo. Na primeira missão, uma seta amarela ao lado dele mostra o movimento até a primeira subida.
+- A pausa não mexe nele. Ele desce sozinho no pouso, na doca, no recomeço, na chegada a outra estrela e enquanto a missão é explicada (`mchQuadro`, em `game.js`).
+- Os avisos trocam "segure o foguete" por "suba o manche" (`Cena.cmd`).
+
+## Som da interface — `js/som.js`
+- Botões, abrir e voltar menus, chaves, controles deslizantes, roda de ações, navegação por teclado/controle e o manche (sobe e trava, desce e trava). O mouse passando por cima de um botão faz um estalo bem baixo.
+- Tem contexto de áudio próprio, porque o do jogo fica suspenso na pausa. Dorme 2 s depois do último som. Segue o volume geral e "Som ligado". Para tocar: `Som.toca('toque')`.
+
 ## Da Terra até a Lua
 - **Mostrar o destino** (`olhar`, em `missoes.js`): no começo da segunda missão a câmera vira para a Lua e aproxima, o jogo para e uma seta mostra aonde ir. Só acontece uma vez, nessa viagem (`st.guiaL`). Se a Lua estiver do outro lado da Terra, a seta mostra a direção no horizonte.
 - **Marca do destino** (`#marcaMissao` e `.rmk.missao`): em todas as viagens da campanha, um anel dourado em volta do mundo, nome em cima e distância embaixo. Fora da tela, uma seta na borda.
+- **Curva até o destino** (`curvaMissao`): enquanto o nariz não aponta para o mundo da missão, a dobra não passa de uma fração da distância até ele, para dar tempo de virar.
 - **Anéis de viagem contam**: tocam, brilham, vibram e somam como os outros (`coletar`). Fora da zona do planeta, a fila só solta um anel depois de decidir se a nave passou por ele.
