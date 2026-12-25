@@ -933,6 +933,16 @@ eventos; gravidade a = 900·(Rh/d)², relógio mais lento perto dele, a dobra me
 desenhados como impostores (mesma direção, escala reduzida), por isso também as estrelas dos sistemas distantes se veem de longe.
 Sem lente gravitacional em tela (o espaço de efeito é da bolha de dobra): o anel de fótons é desenhado, não calculado.
 
+## Nave do jogador: toque espacial (js/heroi.js)
+- A asa começa atrás do funil do duto de ar: nada cruza a boca do respirador. No vácuo, a luva fixa cobre o vão da raiz.
+- Barriga de placas térmicas pretas, que não muda com a pintura.
+- Nariz com ponta de sensores e anel de luz, no lugar da sonda de avião; sem antenas-lâmina.
+- Blocos de manobra com três bicos de cada lado do nariz.
+- Tubeiras de foguete em sino, com anel de íons na garganta.
+- Deriva mais baixa e enflechada e duas aletas inclinadas sobre os motores, com fio de luz.
+- Filete de luz no ombro de cada duto e grelhas de radiador nas naceles.
+- Mesma escala e mesma cabine em primeira pessoa.
+
 ## Gráficos e desempenho
 
 **Desempenho = cartoon.** Em vez de uma versão pobre do realista, esse nível tem estilo próprio (só ele: tudo atrás de `Cena.cru` / `CRU==1`):
