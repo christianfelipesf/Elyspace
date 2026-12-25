@@ -33,7 +33,7 @@ vec3 formaSol(vec3 p){vEs=0.;if(uFo.x+uFo.y+uFo.z<.004)return p;float R=length(p
   }
   function criar(RSOL) {
     const m = Relat.shader(new THREE.ShaderMaterial({ uniforms: { uFo: Planetas.uFo, uT: Planetas.uT, uEsc: { value: 1 } }, transparent: true, depthWrite: false, fog: false, blending: THREE.AdditiveBlending,
-      vertexShader: `uniform float uEsc;varying vec2 vQ;void main(){vQ=position.xy*${S.toFixed(1)};vec4 mv=1modelViewMatrix*vec4(vec3(0.),1.);float D=length(mv.xyz),k=${RSOL.toFixed(1)}*uEsc/D;vec3 zc=-mv.xyz/D,cy=normalize(mat3(viewMatrix)*vec3(0.,1.,0.)),xc=normalize(cross(cy,zc)),yc=cross(zc,xc);
+      vertexShader: `uniform float uEsc;varying vec2 vQ;void main(){vQ=position.xy*${S.toFixed(1)};vec4 mv=modelViewMatrix*vec4(vec3(0.),1.);float D=length(mv.xyz),k=${RSOL.toFixed(1)}*uEsc/D;vec3 zc=-mv.xyz/D,cy=normalize(mat3(viewMatrix)*vec3(0.,1.,0.)),xc=normalize(cross(cy,zc)),yc=cross(zc,xc);
 vec4 mv2=mv;mv2.xyz+=(xc*vQ.x+yc*vQ.y)*${RSOL.toFixed(1)}*uEsc/sqrt(max(.05,1.-k*k));mv2.xyz=relV(mv2.xyz);gl_Position=projectionMatrix*mv2;if(gl_VertexID<0){gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}}`, // (a última atribuição só satisfaz Relat.shader; o centro fica escrito de outro jeito para ele não entortá-lo: entortar centro E vértices tirava a coroa do lugar)
       fragmentShader: `precision highp float;uniform float uT;uniform vec4 uFo;varying vec2 vQ;
 ${RUIDO}

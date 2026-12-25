@@ -19,7 +19,7 @@ const Cosmos = (() => {
   }
   // Brilho distante dos planetas: calculado POR PIXEL (círculo perfeito e queda suave até zero na borda, em qualquer zoom).
   // Textura de gradiente esticada demais mostra a interpolação como contorno poligonal; a conta no shader não.
-  const FAROL_VS = 'varying vec2 vUv;void main(){vUv=1uv;vec4 mv=1modelViewMatrix*vec4(0.,0.,0.,1.);vec2 sc=vec2(length(modelMatrix[0].xyz),length(modelMatrix[1].xyz));mv.xy+=position.xy*sc;gl_Position=projectionMatrix*mv;}';
+  const FAROL_VS = 'varying vec2 vUv;void main(){vUv=uv;vec4 mv=modelViewMatrix*vec4(0.,0.,0.,1.);vec2 sc=vec2(length(modelMatrix[0].xyz),length(modelMatrix[1].xyz));mv.xy+=position.xy*sc;gl_Position=projectionMatrix*mv;}';
   const FAROL_FS = 'precision highp float;uniform vec3 uC;uniform float uO;varying vec2 vUv;void main(){float r=length(vUv-.5)*2.;if(r>=1.)discard;float a=pow(1.-r,2.6)*(1.-pow(r,6.));gl_FragColor=vec4(uC,.9*a*uO);}';
   // Granulação estelar compartilhada (multiplica a cor da estrela)
   function telaGranulo() {

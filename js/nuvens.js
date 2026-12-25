@@ -60,7 +60,7 @@ float dens(vec3 p,bool f){return dens(p,f?1.:0.);}`;
   // quanto da nuvem (alfa a) está na frente de algo à distância r: o = (média, começo, fim) ao longo do raio
   const VIS = `float naFrente(vec3 o,float a,float r){return 1.-pow(max(1.-a,0.),clamp((r-o.y)/max(o.z-o.y,25.),0.,1.));}`;
   const U = { ...u, uP: { value: new THREE.Vector4() }, uPA: { value: new THREE.Vector4() }, uAnt: { value: new THREE.Matrix4() }, tH: { value: null }, tHd: { value: null }, uQ: { value: 0 }, uMis: { value: 1 }, uHaze: Planetas.uHaze, uHazeK: Planetas.uHazeK, uAlt: { value: 0 }, uEsp: { value: 0 }, uRel: { value: new THREE.Vector4() }, uRelA: { value: new THREE.Vector4() } };
-  const mat = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, depthTest: false, depthWrite: false, uniforms: U, vertexShader: 'out vec2 vUv;void main(){vUv=1uv;gl_Position=vec4(position.xy,0.,1.);}',
+  const mat = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, depthTest: false, depthWrite: false, uniforms: U, vertexShader: 'out vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}',
     fragmentShader: `precision highp float;layout(location=0) out vec4 oC;layout(location=1) out vec4 oD;in vec2 vUv;uniform vec3 uCen;${DENS}
 uniform vec4 uP,uPA,uRel,uRelA;uniform mat4 uAnt;uniform vec3 uSolC,uHaze,uRaR;uniform sampler2D tH,tHd;uniform float uQ,uMis,uHazeK,uAlt,uTemp,uEsp;uniform vec4 uRa;uniform vec3 uTom;
 vec2 esf(float b,float a){float c=a*(2.*uHc.w-a),h=b*b-c;if(h<0.)return vec2(1e9,-1e9);float q=b>0.?-b-sqrt(h):-b+sqrt(h),z=abs(q)>1e-3?c/q:0.;return vec2(min(q,z),max(q,z));} // a: câmera acima da esfera
@@ -89,7 +89,7 @@ vec4 cor=vec4(0.);float dm=0.,w=0.,ini=0.,fim=0.;
   else{vaz+=1.;t+=vaz>2.?dt*1.7:dt;}} // céu vazio: anda mais depressa
  cor.a=1.-tr;if(w>0.){dm/=w;float hz=1.-exp(-dm*uHazeK*.55);cor.rgb=mix(cor.rgb,uHaze*cor.a,clamp(hz,0.,1.)*uAlt);float lB=min(sqrt(uCs.x)*26.+max(0.,uHc.x-300.)*9.,5e4);cor*=1.-smoothstep(lB*.6,lB*1.15,dm);}} // some na bruma antes de mergulhar no horizonte
 bool nada=w<=0.;if(nada){dm=max((t0+min(t1,t0+500.))*.5,1.);ini=dm;fim=dm+25.;}
-vec3 q=(uAnt*vec4(d*dm,1.)).xyz;q=aber(normalize(q),uRelA.xyz,uRelA.w);vec2 v=1q.xy/(-q.z*uPA.xy)*.5+.5;
+vec3 q=(uAnt*vec4(d*dm,1.)).xyz;q=aber(normalize(q),uRelA.xyz,uRelA.w);vec2 v=q.xy/(-q.z*uPA.xy)*.5+.5;
 if(uMis<1.&&q.z<0.&&v.x>0.&&v.y>0.&&v.x<1.&&v.y<1.){vec4 h=texture(tH,v),z=texture(tHd,v);
  float m=mix(uMis,max(uMis,.3),smoothstep(.3,.75,abs(h.a-cor.a)));cor=mix(h,cor,m); // mudou muito: responde mais rápido, sem rastro
  if(z.r>0.){if(nada&&h.a>.01){dm=z.r;ini=z.g;fim=z.b;}else if(!nada&&h.a>.01){dm=mix(z.r,dm,m);ini=mix(z.g,ini,m);fim=mix(z.b,fim,m);}}}
@@ -101,7 +101,7 @@ oC=cor;oD=min(vec4(dm,ini,fim,1.),vec4(6e4));}` });
   const gl = ren.getContext(), fbo = r => { const p = ren.properties.get(r); return p.__webglMultisampledFramebuffer || p.__webglFramebuffer; };
   const Uf = { tC: { value: null }, tZ: { value: null }, tP: { value: rtP.depthTexture }, uPz: { value: 0 }, uPx: { value: new THREE.Vector2() }, uP: { value: new THREE.Vector4() }, uRel: U.uRel };
   const folha = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ uniforms: Uf, transparent: true, depthWrite: false, fog: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
-    vertexShader: 'varying vec2 vUv;void main(){vUv=1uv;gl_Position=vec4(position.xy,0.,1.);}',
+    vertexShader: 'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}',
     fragmentShader: `precision highp float;precision highp sampler2D;varying vec2 vUv;uniform sampler2D tC,tZ,tP;uniform vec2 uPx;uniform vec4 uP,uRel;uniform float uPz;${VIS}
 ${Relat.COR}
 float dist(ivec2 p){float d=texelFetch(tP,p,0).r;return d>=1.?1e6:uP.z/max(1.-d*(1.-uP.z/uP.w),uP.z*1e-6);}
