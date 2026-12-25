@@ -149,8 +149,8 @@ if(uQn>.001){float ax=abs(vNv.x),bo=exp(-max(vNv.z+.8-ax*.32,0.)*4.5)*smoothstep
   const ACAB = { // [tipo, metal, aspereza, variação, reflexo, relevo]
     original: [0, 0, 0, 0, 1, 1], plastico: [1, 0, .1, .04, 1.5, .1], fosca: [2, 0, .92, .1, .3, .6], metalica: [3, .72, .27, .2, 1.5, .5], perolada: [4, .4, .2, .1, 1.5, .3],
     escovada: [5, 1, .4, .25, 1.7, .8], cromada: [6, 1, .045, .05, 1.6, .2], carbono: [7, .3, .22, .08, 1.3, .3], camuflada: [8, 0, .85, .15, .4, .8], magma: [9, 0, .95, .1, .3, 1] };
-  const uSuj = { value: 0 }, uSujC = { value: new THREE.Color(0x5a4836) };
-  const FS_AC = `uniform float uSuj;uniform vec3 uSujC;uniform vec4 uAc;uniform float uTp;uniform vec3 uTom;varying vec3 vLp,vLn;
+  const uCh = { value: 0 }, uSuj = { value: 0 }, uSujC = { value: new THREE.Color(0x5a4836) };
+  const FS_AC = `uniform float uCh;uniform float uSuj;uniform vec3 uSujC;uniform vec4 uAc;uniform float uTp;uniform vec3 uTom;varying vec3 vLp,vLn;
 float aH(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
 float aN(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(aH(i),aH(i+vec3(1,0,0)),f.x),mix(aH(i+vec3(0,1,0)),aH(i+vec3(1,1,0)),f.x),f.y),mix(mix(aH(i+vec3(0,0,1)),aH(i+vec3(1,0,1)),f.x),mix(aH(i+vec3(0,1,1)),aH(i+vec3(1,1,1)),f.x),f.y),f.z);}
 void acabar(inout vec3 c,inout vec3 e,vec3 n,vec3 v,float luz){float t=uAc.x,d=clamp(dot(n,v),0.,1.),fw=max(length(fwidth(vLp)),1e-5);vec3 r=reflect(-v,n);
@@ -164,17 +164,27 @@ else if(t<7.5){vec3 a=abs(vLn);vec2 q=(a.y>a.x&&a.y>a.z?vLp.xz:a.x>a.z?vLp.zy:vL
 else if(t<8.5){vec3 q=vec3(vLp.x,vLp.y*.6,vLp.z)*2.3;float a=aN(q)+.4*aN(q*2.7+7.),b=aN(q*1.3+21.)+.4*aN(q*3.1+3.);c*=a>.82?.42:b>.8?1.75:1.;c=mix(c,vec3(dot(c,vec3(.33))),.2);}
 else{vec3 q=vLp*2.3;q+=.35*vec3(aN(q*2.),aN(q*2.+5.),aN(q*2.+9.));float a=abs(aN(q)-.5),b=abs(aN(q*1.9+11.)-.5),k=smoothstep(.045,0.,a)+.6*smoothstep(.04,0.,b);vec3 m=uTom/max(max(uTom.r,uTom.g),max(uTom.b,.05));c=vec3(.05,.045,.045)*(.6+.9*aN(vLp*22.));e+=(mix(m,vec3(1.,.95,.8),k*k*.45)*k*1.5+m*.35*smoothstep(.16,0.,a))*(.75+.25*sin(uTp*1.3+aN(vLp*1.5)*9.));}
 c=max(c,0.);}
+// chuva no casco: a chapa escurece e brilha, filetes escorrem pelos lados e gotas ficam (e estouram) em cima. Devolve onde há água
+float molhar(inout vec3 c){float ca=vLp.z*34.,id=floor(ca),r=aH(vec3(id,3.,1.)),fw=max(length(fwidth(vLp)),1e-5),v=smoothstep(.05,.012,fw),y=vLp.y*1.7+uTp*(.22+.5*r)+r*9.,l=1.-abs(vLn.y),x=fract(ca)-.5+.22*sin(vLp.y*11.+r*20.);
+float fi=smoothstep(.16,.03,abs(x))*.75*step(.55,aH(vec3(id,floor(y),5.)))*(1.-.8*fract(y))*l;
+vec3 g=vLp*vec3(21.,9.,19.)+vLp.zxy*1.7,gi=floor(g),gf=fract(g)-.5;float h1=fract(sin(dot(gi,vec3(12.99,78.23,37.72)))*4375.85),tq=uTp*2.3+h1*9.,h2=fract(sin(dot(gi+floor(tq),vec3(39.35,11.13,83.16)))*2375.4),h3=fract(h1*57.3),dg=length(gf.xz-.66*vec2(h3-.5,fract(h1*131.7)-.5)),rg=.05+.12*fract(h1*311.1);
+float go=(smoothstep(rg,rg*.55,dg)*step(.5,h1)*.4+step(.7,h2)*smoothstep(.06,.0,abs(dg-fract(tq)*.4))*(1.-fract(tq)))*max(vLn.y,0.),k=uCh*max(fi,go)*v;c*=1.-.24*uCh;c=mix(c,c*2.1+.035,k*.7);return k;}
 // sujeira: película de pó riscada no sentido do vento, depois crosta e, no pior caso, manchas de fuligem. Devolve quanto cobre
 float sujar(inout vec3 c){float n=.5*aN(vLp*vec3(6.,6.,1.6)+3.)+.32*aN(vLp*vec3(19.,19.,3.))+.18*aN(vLp*43.),f=clamp(uSuj*(.55+.65*smoothstep(.2,.8,n)),0.,1.);
 c=mix(c,uSujC*(.7+.5*n),f*.86);float g=smoothstep(.38,.85,.6*aN(vLp*vec3(2.6,2.6,.9)+17.)+.4*aN(vLp*vec3(15.,15.,2.5)+5.))*smoothstep(.35,1.,uSuj);c*=1.-.72*g;return max(f,g);}
 `;
-  for (const mt of pintadas) { const calor = mt.onBeforeCompile; mt.onBeforeCompile = sh => { calor(sh); Object.assign(sh.uniforms, { uAc, uTp, uTom, uSuj, uSujC });
+  for (const mt of pintadas) { const calor = mt.onBeforeCompile; mt.onBeforeCompile = sh => { calor(sh); Object.assign(sh.uniforms, { uAc, uTp, uTom, uSuj, uSujC, uCh });
     sh.vertexShader = 'varying vec3 vLp,vLn;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvLp=position;vLn=normal;');
     sh.fragmentShader = FS_AC + sh.fragmentShader.replace('#include <emissivemap_fragment>', `if(uAc.x>.5){
 #ifdef STANDARD
 float vr=roughnessFactor/max(roughness,.01)-.33;roughnessFactor=clamp(uAc.z+vr*uAc.w,.03,1.);metalnessFactor=uAc.y;acabar(diffuseColor.rgb,totalEmissiveRadiance,normal,normalize(vViewPosition),0.);
 #else
 acabar(diffuseColor.rgb,totalEmissiveRadiance,normal,normalize(vViewPosition),1.);
+#endif
+}
+if(uCh>.01){float ag=molhar(diffuseColor.rgb);
+#ifdef STANDARD
+roughnessFactor=mix(mix(roughnessFactor,.2,uCh*.65),.04,ag);
 #endif
 }
 if(uSuj>.004){float sj=sujar(diffuseColor.rgb);totalEmissiveRadiance*=1.-.8*sj;
@@ -345,6 +355,7 @@ roughnessFactor=mix(roughnessFactor,.96,sj);metalnessFactor*=1.-sj;
   g.traverse(o => { if (o.isMesh && quentes.includes(o.material)) o.onBeforeRender = (r, s, c) => { uVN.value.multiplyMatrices(mGi.copy(g.matrixWorld).invert(), c.matrixWorld); }; });
   scene.add(chave, chave.target, rim, rim.target, refl, refl.target);
   const v = new THREE.Vector3();
+  const CLARAO = new THREE.Color(.72, .82, 1), CONTRA = rim.color.clone(); let raioAnt = false;
   let armaOn = false, armaK = 0; // canhões: escondidos na asa até o tiro
   let tAnt = 0, vac = 0, quente = 0, empS = 0, empAnt = 0, tosse = 0;
   const qAnt = new THREE.Quaternion(), qW = new THREE.Quaternion(), wL = new THREE.Vector3(), wS = new THREE.Vector3(), vR = new THREE.Vector3();
@@ -360,7 +371,7 @@ roughnessFactor=mix(roughnessFactor,.96,sj);metalnessFactor*=1.-sj;
     // eu: a nave leve do jogo (posição/rotação a copiar) · emp: empuxo 0..2 · t: segundos
     atualizar(eu, emp, t, q, jogo, calor, st) {
       g.visible = true; cup.visible = aro.visible = poco.visible = piloto.visible = !(st && st.dentro); const jt = Contempla.jeito;
-      { const c = jt.cupula * jt.cupula * (3 - 2 * jt.cupula) * .75, cs = Math.cos(c), sn = Math.sin(c); cup.rotation.x = c; cup.position.set(0, .3 + .5 * sn, -.1 - .5 * cs); aro.rotation.x = Math.PI / 2 + c; aro.position.set(0, .22 + .5 * sn, -.1 - .5 * cs); piloto.rotation.set(jt.pit + Utils.clamp(Gestos.pit + Nuances.pit + Matizes.pit, -.7, .7), jt.yaw + Utils.clamp(Gestos.yaw + Nuances.yaw + Matizes.yaw, -1.5, 1.5), Gestos.rol + Nuances.rol, 'YXZ'); piloto.position.y = .412 + .07 * jt.cupula; piloto.position.z = -.56 + Gestos.z; } g.position.copy(eu.position); g.quaternion.copy(eu.quaternion);
+      { const c = jt.cupula * jt.cupula * (3 - 2 * jt.cupula) * .75, cs = Math.cos(c), sn = Math.sin(c); cup.rotation.x = c; cup.position.set(0, .3 + .5 * sn, -.1 - .5 * cs); aro.rotation.x = Math.PI / 2 + c; aro.position.set(0, .22 + .5 * sn, -.1 - .5 * cs); piloto.rotation.set(jt.pit + Utils.clamp(Gestos.pit + Nuances.pit + Matizes.pit + Temporal.pit, -.7, .7), jt.yaw + Utils.clamp(Gestos.yaw + Nuances.yaw + Matizes.yaw + Temporal.yaw, -1.5, 1.5), Gestos.rol + Nuances.rol, 'YXZ'); piloto.position.y = .412 + .07 * jt.cupula; piloto.position.z = -.56 + Gestos.z; } g.position.copy(eu.position); g.quaternion.copy(eu.quaternion); uCh.value = jogo ? Temporal.u.uCh.value : 0; if (jogo && !(st && st.dentro)) g.rotateZ(Temporal.bal); // a rajada balança a nave na suspensão
       const dt = Math.min(.1, Math.max(0, t - tAnt)); tAnt = t; uTp.value = t;
       // vac: 0 no ar, 1 no vácuo (com margem no jogo). As asas dobram/abrem em ~1,5 s com início e fim suaves.
       trem(st);
@@ -375,12 +386,12 @@ roughnessFactor=mix(roughnessFactor,.96,sj);metalnessFactor*=1.-sj;
       for (const c of canhoes) { c.can.visible = ak > .02; c.can.rotation.y = VARRE * vr; c.can.position.y = .02 - .14 * ak; c.can.scale.set(1, .3 + .7 * ak, .35 + .65 * ak); for (const p of c.portas) p.rotation.z = -p.l * 1.7 * ab; }
       for (const a of asas) {
         a.asa.rotation.y = -VARRE * vr; // no vácuo a asa varre para trás (no próprio plano, longe do casco); no ar ela abre
-        const rol = Utils.clamp(-inc * 1.1 + yaw * .25 + jt.ail, -.6, .6) + (Gestos.ail + Nuances.ail) * a.s, prof = Utils.clamp(pit * .3, -.45, .45);
-        a.asa.rotation.z += (Utils.clamp((((st && st.g) || 1) - 1) * .028, 0, .13) * ar + (jogo ? (Adapta.forma.arco + Matizes.asa) * ar : 0) - a.asa.rotation.z) * Math.min(1, 5 * dt); a.asa.rotation.z += (Gestos.asa - (a.gz || 0)); a.gz = Gestos.asa; // a asa verga com a força da curva
+        const rol = Utils.clamp(-inc * 1.1 + yaw * .25 + jt.ail, -.6, .6) + (Gestos.ail + Nuances.ail + (jogo ? Temporal.ail : 0)) * a.s, prof = Utils.clamp(pit * .3, -.45, .45);
+        a.asa.rotation.z += (Utils.clamp((((st && st.g) || 1) - 1) * .028, 0, .13) * ar + (jogo ? (Adapta.forma.arco + Matizes.asa + Temporal.asa) * ar : 0) - a.asa.rotation.z) * Math.min(1, 5 * dt); a.asa.rotation.z += (Gestos.asa - (a.gz || 0)); a.gz = Gestos.asa; // a asa verga com a força da curva
         a.aileron.rotation.x += ((rol + prof) * ar - a.aileron.rotation.x) * Math.min(1, 10 * dt); // superfícies só trabalham no ar
         a.flap.rotation.x += ((prof * .6 + (st && st.lento ? .35 : 0) + jt.flap + (jogo ? Nuances.flap : 0)) * ar - a.flap.rotation.x) * Math.min(1, 6 * dt);
       }
-      lemeM.rotation.y += (Utils.clamp(-yaw * .35 + jt.ail * .4 + Nuances.ail * .4, -.42, .42) * Math.max(ar, .0) - lemeM.rotation.y) * Math.min(1, 9 * dt); // leme acompanha a curva, só no ar
+      lemeM.rotation.y += (Utils.clamp(-yaw * .35 + jt.ail * .4 + Nuances.ail * .4 + (jogo ? Temporal.ail * 1.5 : 0), -.42, .42) * Math.max(ar, .0) - lemeM.rotation.y) * Math.min(1, 9 * dt); // leme acompanha a curva, só no ar
       // ω da nave (referencial dela), para os bicos de manobra
       if (dt > 0) { qW.copy(qAnt).invert().multiply(eu.quaternion); const sw = Math.sqrt(Math.max(0, 1 - qW.w * qW.w)); const ang = 2 * Math.acos(Utils.clamp(Math.abs(qW.w), -1, 1)); if (sw > 1e-6) wL.set(qW.x, qW.y, qW.z).multiplyScalar((qW.w < 0 ? -1 : 1) * ang / sw / dt); else wL.set(0, 0, 0); wS.lerp(wL, Math.min(1, 12 * dt)); }
       qAnt.copy(eu.quaternion);
@@ -434,6 +445,7 @@ roughnessFactor=mix(roughnessFactor,.96,sj);metalnessFactor*=1.-sj;
       chave.intensity += ((jogo ? Cena.ultra ? .75 * vs : 0 : 2.3) - chave.intensity) * .06; rim.intensity += ((jogo ? .9 : 1.9) - rim.intensity) * .06; // no jogo só o Sol real ilumina; o contraluz ciano segue de leve, e no ultra uma luz fraca no vácuo não deixa a nave sumir contra o preto
       chave.position.set(-9, 11, -7).applyQuaternion(q).add(eu.position); chave.target.position.copy(eu.position);
       rim.position.set(8, 3, 14).applyQuaternion(q).add(eu.position); rim.target.position.copy(eu.position);
+      { const r = jogo ? Temporal.raio : 0; if (r > 0) { rim.color.copy(CLARAO); rim.intensity = r * (Cena.ultra ? 1.6 : 2.8); rim.position.copy(Temporal.dir).multiplyScalar(14).addScaledVector(st && st.upP || Temporal.dir, 5).add(eu.position); } else if (raioAnt) { rim.color.copy(CONTRA); rim.intensity = .9; } raioAnt = r > 0; } // o raio ilumina a nave e a pista do lado em que caiu
       if (st && st.corP) { refl.color.copy(st.corP); refl.intensity += ((jogo ? st.kP : 0) - refl.intensity) * .1; refl.position.copy(eu.position).addScaledVector(st.upP, -10); refl.target.position.copy(eu.position); } else refl.intensity = 0;
     },
     grupo: g, gas: soltaGas, pintadas, sujar(k, c) { uSuj.value = k; uSujC.value.copy(c); }, CORES, ACABAMENTOS, pintar, acabar, get cor() { return corAtual; }, get acab() { return acabAtual; }, armar(on) { armaOn = on; },

@@ -373,6 +373,52 @@ Ficam em `js/matizes.js`, também sem nenhum objeto.
 58. Parado no vazio por um tempo, ouve-se o próprio coração.
 59. Debaixo do mar, um canto ao longe.
 
+## Temporal (js/temporal.js)
+
+O que a chuva, o vento e o raio fazem com o que já existe. Nenhum objeto novo.
+
+1. A chuva cai deitada na direção do vento de verdade
+2. A mesma rajada que deita a grama deita a chuva
+3. A chuva vem em cortinas que andam com o vento
+4. Aguaceiro: ela aperta e alivia sozinha
+5. Um raio perto faz a chuva apertar por uns segundos
+6. Gotas próximas mais fortes; as de longe somem no escuro
+7. O raio acende as gotas em prata
+8. Vermelho, verde e branco das luzes da nave pintam as gotas que passam perto
+9. O horizonte some atrás da chuva
+10. Sem estrelas atrás da nuvem de chuva
+11. Noite de chuva com céu azul de chumbo
+12. O céu clareia do lado em que o raio caiu
+13. Raios por todo o horizonte (antes caíam sempre à frente da câmera)
+14. O raio ilumina a nave pelo lado certo
+15. O raio ilumina o gramado e o relevo pelo lado certo (também no celular)
+16. Grama molhada: mais escura, mais pesada e baixa (Ultra)
+17. Cada gota dá um tranco na folha que acerta (Ultra)
+18. A água na folha brilha quando o vento a vira (Ultra)
+19. Anéis de gota nas poças e no asfalto molhado (Ultra)
+20. O casco molha aos poucos e seca devagar
+21. Casco molhado fica mais escuro e reflete mais
+22. Filetes de água escorrem pelos lados e pela deriva
+23. Gotas paradas e gotas estourando em cima das asas
+24. Névoa fina das gotas quebrando no casco (menos no Desempenho)
+25. Bocal quente vira vapor e chia na chuva
+26. Parada, a nave balança na suspensão com a rajada
+27. As pontas das asas cedem e tremem no vento
+28. Ailerons e leme tremem soltos na rajada
+29. O piloto vira a cabeça para onde o raio caiu
+30. Só o trovão de perto assusta o piloto
+31. Trovão perto: rasga, estoura e bate no peito
+32. Trovão longe: só um rolar grave e comprido
+33. O trovão vem do lado certo, e o eco volta de outros lados
+34. O rádio estala na hora do raio, antes do trovão chegar (cabine)
+35. Raio no chão bem perto: a cabine range e as telas falham um instante
+36. Parada, agora se ouve o vento, subindo com cada rajada
+37. O mato chia quando a onda de vento passa
+38. A chuva soa diferente na grama, no asfalto e no mar
+39. Pingos avulsos no metal da nave
+40. A rajada entorta os filetes no vidro da cabine
+41. O vidro embaça nas bordas com a chuva e limpa depois
+
 ## Campanha: quinze mundos — `js/missoes.js`, `js/cenas.js`
 Da pista da Terra ao Abismo, em linha reta: chegar ao mundo, seguir os anéis até a base (coluna de luz) e pousar. Cada mundo muda o jeito de voar: motor falhando (Vênus), contra o tempo (Mercúrio), fuga da erupção (Sol), rasante (Marte e Éris), chuva de asteroides (Ceres), sem instrumentos (Júpiter), planado (Saturno), comandos presos no gelo (Urano), carga frágil (Netuno), precisão (Plutão), sequência (Trappist). Errar tira metade dos anéis da missão, nunca o progresso.
 - **Cenas** (`Cenas`): guerra, esquadrilha, nave gigante, meteoros, lua que explode, erupção, naufrágio. Uma por mundo e nem em todos.

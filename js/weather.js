@@ -17,10 +17,13 @@ const Clima = (() => {
   // Chuva: poucas linhas, curtas, finas e translúcidas (aP = 0 embaixo, 1 em cima)
   const gChuva = new THREE.BufferGeometry(); { const s = sorteia(NCH), p = new Float32Array(NCH * 6), e = new Float32Array(NCH * 2); for (let i = 0; i < NCH; i++) { for (let k = 0; k < 3; k++) p[i * 6 + k] = p[i * 6 + 3 + k] = s[i * 3 + k]; e[i * 2 + 1] = 1; }
     gChuva.setAttribute('position', new THREE.BufferAttribute(p, 3)); gChuva.setAttribute('aP', new THREE.BufferAttribute(e, 1)); }
+  const uOnda = { value: new THREE.Vector3() }, Temporal_u = { uRc: { value: new THREE.Vector4() }, uLp: { value: Array.from({ length: 6 }, () => new THREE.Vector4()) }, uLc: { value: Array.from({ length: 6 }, () => new THREE.Vector4()) } }; let ligado = false, vx = 0, vz = 0, fase = 0; // os valores vêm de temporal.js
   const uRisco = { value: new THREE.Vector3(-.12, Config.chuvaTam, 0) };
-  const chuva = new THREE.LineSegments(gChuva, mat({ uRisco, uCor: { value: AZUL.clone() }, uOp: { value: Config.chuvaOp } },
-    'attribute float aP;uniform vec3 uRisco;void main(){gl_Position=projectionMatrix*olho(caixa(position)+uRisco*aP);}',
-    'uniform vec3 uCor;uniform float uOp;void main(){gl_FragColor=vec4(uCor,uOp);\n#include <colorspace_fragment>\n}'));
+  const chuva = new THREE.LineSegments(gChuva, mat({ uRisco, uOnda, uRc: Temporal_u.uRc, uLp: Temporal_u.uLp, uLc: Temporal_u.uLc, uCor: { value: AZUL.clone() }, uOp: { value: Config.chuvaOp } },
+    'attribute float aP;uniform vec3 uRisco,uOnda;uniform vec4 uRc,uLp[6],uLc[6];varying vec4 vL;void main(){vec3 r=caixa(position),q=r+uRisco*aP;float d=length(r),fl=uRc.w;vec3 w=uBx*q.x+uBy*q.y+uBz*q.z,s=vec3(0.);' +
+    // cortinas: a chuva vem em faixas que andam com o vento · de longe some · o raio congela as gotas em prata · as luzes da nave pintam as que passam perto
+    'for(int i=0;i<6;i++){if(uLc[i].w<.5)continue;vec3 e=uLp[i].xyz-w;s+=uLc[i].rgb*uLp[i].w/(dot(e,e)*2.2+uLp[i].w);}float c=.62+.38*sin(r.x*uOnda.x+r.z*uOnda.y+uOnda.z);vL=vec4(s*1.6+vec3(fl*.9),(c*(2.1-1.45*smoothstep(6.,58.,d))*(.6+.4*aP))*(1.+2.2*fl)+dot(s,vec3(.5)));gl_Position=projectionMatrix*olho(q);}',
+    'uniform vec3 uCor;uniform float uOp;varying vec4 vL;void main(){gl_FragColor=vec4(uCor+vL.rgb,min(.95,uOp*vL.a));\n#include <colorspace_fragment>\n}'));
 
   // Neve: pontos pequenos e redondos, com balanço próprio
   const gNeve = new THREE.BufferGeometry(); { const f = new Float32Array(NNV); for (let i = 0; i < NNV; i++) f[i] = Math.random() * 6.283; gNeve.setAttribute('position', new THREE.BufferAttribute(sorteia(NNV), 3)); gNeve.setAttribute('aF', new THREE.BufferAttribute(f, 1)); }
@@ -41,6 +44,8 @@ const Clima = (() => {
   function atualizar(dt, alvo, fria, cp, t, cima, cm) {
     cm = cm || null; if (cm !== ce) { if (intensidade > .04 && (cm || ce)) alvo = 0; if (intensidade <= .04 || !dt) { trocar(cm); } else { cm = ce; if (ce) fria = !!ce.p; } }
     if (cm) fria = !!cm.p;
+    if (!ligado) { ligado = true; for (const k in Temporal_u) chuva.material.uniforms[k].value = Temporal.u[k].value; }
+    if (!cm && !fria) alvo *= .82 + .18 * Math.sin(t * .00023) * Math.sin(t * .00009 + 2) + .3 * Temporal.aperto; // aguaceiro: aperta, alivia, e aperta depois de um raio perto
     // Transição suave: sem aparecer/desaparecer de repente
     intensidade += (Utils.clamp(alvo * 1.6, 0, 1) - intensidade) * Math.min(1, .8 * dt);
     vento += ((Math.random() - .5) * 4 - vento) * Math.min(1, .3 * dt);
@@ -50,10 +55,12 @@ const Clima = (() => {
     if (!chuva.visible && !neve.visible) { tem = false; return; }
     // eixos locais: a chuva cai para o chão em qualquer lugar do planeta (antes caía sempre no mesmo eixo do mundo, de lado em boa parte dele)
     q.setFromUnitVectors(Y, cima || Y); comum.uBx.value.set(1, 0, 0).applyQuaternion(q); comum.uBy.value.set(0, 1, 0).applyQuaternion(q); comum.uBz.value.set(0, 0, 1).applyQuaternion(q);
+    { const D = Vento.u.uVD.value, areia = cm && cm.nome === 'areia', F = areia ? 0 : (fria ? 5 : 26) * (.25 * Vento.u.uVF.value + Temporal.forca), k = Math.min(1, dt * 2.5); vx += (D.dot(comum.uBx.value) * F - vx) * k; vz += (D.dot(comum.uBz.value) * F - vz) * k; } // a chuva deita com a mesma rajada que deita a grama
     if (!tem) { cpA.copy(cp); tem = true; }
     d.copy(cp).sub(cpA); cpA.copy(cp); // a câmera anda e as gotas ficam: a caixa só desliza
-    des.set(mod(des.x + d.dot(comum.uBx.value) - vento * (cm && cm.nome === 'areia' ? 9 : fria ? .3 : 1) * dt), mod(des.y + d.dot(comum.uBy.value) + (cm ? cm.v : fria ? 7 : 55) * dt), mod(des.z + d.dot(comum.uBz.value)));
-    if (chuva.visible) { uRisco.value.set(-vento * (cm && cm.nome === 'areia' ? .5 : .04) - .12, cm ? cm.nome === 'areia' ? .1 : cm.tam : Config.chuvaTam, 0); gChuva.setDrawRange(0, n * 2); }
+    des.set(mod(des.x + d.dot(comum.uBx.value) - vento * (cm && cm.nome === 'areia' ? 9 : fria ? .3 : 1) * dt - vx * dt), mod(des.y + d.dot(comum.uBy.value) + (cm ? cm.v : fria ? 7 : 55) * dt), mod(des.z + d.dot(comum.uBz.value) - vz * dt));
+    { const D = Vento.u.uVD.value, wx = D.dot(comum.uBx.value), wz = D.dot(comum.uBz.value), l = 6.2832 / 60 / (Math.hypot(wx, wz) || 1); fase = (fase + (d.dot(comum.uBx.value) * wx + d.dot(comum.uBz.value) * wz) * l - dt * 1.7) % 6.2832; uOnda.value.set(wx * l, wz * l, fase); }
+    if (chuva.visible) { uRisco.value.set(-vento * (cm && cm.nome === 'areia' ? .5 : .04) - .12 - vx * Config.chuvaTam / 55, cm ? cm.nome === 'areia' ? .1 : cm.tam : Config.chuvaTam, -vz * Config.chuvaTam / 55); if (!cm) uRisco.value.multiplyScalar(1.7); gChuva.setDrawRange(0, n * 2); }
     else { uT.value = (t * .001) % 6283.185; uEsc.value = Cena.ren.getDrawingBufferSize(tam).y * .5; gNeve.setDrawRange(0, n); }
   }
   // nível 0..1 de chuva e de neve (o vidro da cabine reage a isso)

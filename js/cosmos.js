@@ -594,7 +594,7 @@ const Cosmos = (() => {
   function atualizar(dt, t, s) {
     // Céu e astros: planetas, estrelas e Via Láctea só aparecem à noite;
     // no espaço profundo, sempre (prof cobre o dia).
-    const vis = 1 - (s.dia || 0);
+    const vis = (1 - (s.dia || 0)) * (1 - .97 * Temporal.nuvem); // nem estrelas atrás de nuvem de chuva
     // Órbitas (ecossistema vivo): cada planeta gira ao redor do centro do seu
     // sistema — os locais, ao redor da Terra; os distantes, ao redor da estrela.
     for (const sys of sistemas) {
