@@ -64,7 +64,7 @@ const Feedback = (() => {
   function dobra(st) { // st: { modo: 'off'|'carga'|'dobra', f (0..1), meio (texto), rotulo, cor, k (0..1 intensidade do túnel), dt, t }
     if (!st || st.modo === 'off') { if (dobOn) { dobOn = false; document.body.classList.remove('dobrando'); dob.style.opacity = 0; tunel.style.opacity = 0; tunel.style.display = 'none'; } return; }
     if (!dobOn) document.body.classList.add('dobrando'); // o mostrador da dobra ocupa o lugar das bolinhas, do combo e do "sistemas normais"
-    dobOn = true; dob.style.opacity = 1;
+    dobOn = true; dob.style.opacity = st.quieto ? 0 : 1;
     const f = Math.max(0, Math.min(1, st.f));
     arco.setAttribute('stroke-dashoffset', (CIRC * (1 - f)).toFixed(1)); arco.setAttribute('stroke', st.cor || '#5fd8ff');
     dobAng = (dobAng + (st.dt || .016) * (st.modo === 'dobra' ? 160 + 400 * (st.k || 0) : 60)) % 360;
