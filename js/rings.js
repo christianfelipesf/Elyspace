@@ -117,7 +117,7 @@ const Aneis = (() => {
   // rumo.falta: anéis que a missão ainda pede. Se a base está mais perto do que eles, a cadeia dá uma volta antes de ir para ela
   function gerar(atraso) {
     const c = corpoPerto(ultimoP), pf0 = perfilDe(c), rm = api.rumo, base = c && rm && rm.c === c ? rm : null; let vira = !!base, calma = 1;
-    if (base) { const g = tw.copy(ultimoP).sub(c.mesh.position).normalize().angleTo(rm.d) * ultimoP.distanceTo(c.mesh.position), f = Math.max(0, (rm.falta || 0) - lista.length); if (!f && (g < 230 || g < 460 && g > gAnt - 40)) return false; gAnt = g; /* o último fica quase em cima da base (menos se a curva não deixar chegar mais perto) */ vira = !f || g > f * (pf0.arc + 35 + api.nivel * 8) * .85; if (g < 900) calma = .3; }
+    if (base) { const g = tw.copy(ultimoP).sub(c.mesh.position).normalize().angleTo(rm.d) * ultimoP.distanceTo(c.mesh.position), f = Math.max(0, (rm.falta || 0) - lista.length); if (!f && (g < 230 || g < 460 && g > gAnt - 40)) return false; gAnt = g; /* o último fica quase em cima da base (menos se a curva não deixar chegar mais perto) */ vira = !f || g > f * (pf0.arc + 35 + api.nivel * 8) * .85; if (g < 900) calma = .3; else if (rm.manso) calma = .4; }
     let solta = false; if (c && rm && rm.alvo) { nd.copy(rm.alvo).sub(ultimoP).normalize(); solta = nd.dot(u0.copy(ultimoP).sub(c.mesh.position).normalize()) > .12; }
     if (solta) { // o próximo mundo já está acima do horizonte: os anéis sobem direto para ele, virando aos poucos
       const an = ultimoD.angleTo(nd); if (an > .4) { eixo.crossVectors(ultimoD, nd); if (eixo.lengthSq() < 1e-6) eixo.copy(u0); nd.copy(ultimoD).applyAxisAngle(eixo.normalize(), .4); }
@@ -128,7 +128,7 @@ const Aneis = (() => {
       if (eixo.lengthSq() < 1e-6) eixo.set(0, 1, 0); else eixo.normalize();
       const r0 = rel.length();
       np.copy(rel).normalize(); const alvoD = rm && rm.alvo ? r2.copy(rm.alvo).sub(c.mesh.position).normalize() : vira ? rm.d : null; if (alvoD && alvoD.angleTo(np) * r0 > 200) { // vira aos poucos para a base (no máximo ~35° por anel: nunca nasce um anel atrás da nave)
-        tw.crossVectors(np, alvoD); if (tw.lengthSq() > .004) { tw.normalize(); const g = Math.atan2(tv.crossVectors(eixo, tw).dot(np), eixo.dot(tw)); eixo.applyAxisAngle(np, Utils.clamp(g, -.6, .6) + (Math.random() - .5) * .3 * calma); }
+        tw.crossVectors(np, alvoD); if (tw.lengthSq() > 1e-14) { /* em mundo de tamanho real, 3 mil u são .0003 rad: com o limite antigo a fila nunca virava para a base */ tw.normalize(); const g = Math.atan2(tv.crossVectors(eixo, tw).dot(np), eixo.dot(tw)); eixo.applyAxisAngle(np, Utils.clamp(g, -.6, .6) + (Math.random() - .5) * .3 * calma); }
       } else eixo.applyAxisAngle(np, (Math.random() - .5) * .6);
       rel.applyAxisAngle(eixo, (pf0.arc + Math.random() * 70 + api.nivel * 8) / r0);
       u0.copy(rel).normalize(); const pz = piso(c, u0);
@@ -214,6 +214,11 @@ const Aneis = (() => {
     pf.copy(np); dirN.copy(nd); emitir(c, pf0, 0, true);
     ultimoP.copy(np); ultimoD.copy(nd); manobra = 'reto'; restante = 3; passo = 0; recuperando = true;
   }
+  // perdeu um anel, mas o seguinte ainda está à frente: só o perdido some, o resto da fila fica onde está
+  function pular(pos, nose) {
+    const n = lista[1]; if (!n) return false; tv.copy(n.p).sub(pos); const d = tv.length(); if (d < 70 || d > 1100 || tv.dot(nose) < .45 * d) return false;
+    const r = lista.shift(); saindo.push({ m: r.m, esc: Math.max(r.escAtual, r.esc * .3), ini: agora, dur: 320 }); recuperando = false; while (lista.length < 6 && gerar(0)); return true;
+  }
   // anel acertado: sai da lista; se era o anel de recuperação, nasce a cadeia inteira à frente (em sequência), senão só repõe um
   function consumir(r) {
     scene.remove(r.m); lista.shift();
@@ -224,5 +229,5 @@ const Aneis = (() => {
     if (vel && vel.lengthSq() > 1) ultimoD.copy(vel).normalize();
     if (api.rumo && api.rumo.quieto) return; for (let i = 0; lista.length < 6 && gerar(i * 110); i++);
   }
-  return Object.assign(api, { lista, gerar, reiniciar, limpar, apagarTudo, recuperar, consumir, apagando: () => saindo.length > 0, atualizar, marcar, perfilDe, mats, NOMES, PTS, CSS, ALVO: '#ffd740', RR, raioFator, vento });
+  return Object.assign(api, { lista, gerar, reiniciar, limpar, apagarTudo, recuperar, pular, consumir, apagando: () => saindo.length > 0, atualizar, marcar, perfilDe, mats, NOMES, PTS, CSS, ALVO: '#ffd740', RR, raioFator, vento });
 })();

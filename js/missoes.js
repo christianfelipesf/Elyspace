@@ -11,7 +11,7 @@ const Missoes = (() => {
   const { scene } = Cena, V = () => new THREE.Vector3(), { clamp } = Utils, $ = id => document.getElementById(id);
   // m: mundo · n: anéis · tipo: o que muda · ordem / nota: o que a sede diz antes da partida
   const LISTA = [
-    { m: 'Terra', n: 20, tipo: 'rota', cena: ['esquadrilha', .5], ordem: 'Siga os anéis até o outro lado do planeta e pouse na base.', nota: 'Os anéis fazem o caminho. Uma coluna de luz marca a base.' },
+    { m: 'Terra', n: 12, tipo: 'rota', cena: ['esquadrilha', .5], ordem: 'Siga os anéis e pouse na base.', nota: 'Os anéis fazem o caminho. Uma coluna de luz marca a base.' },
     { m: 'Lua', n: 14, tipo: 'rota', ordem: 'Primeira viagem: chegue à Lua, siga os anéis e pouse na base.', nota: 'Os anéis sobem até o espaço e seguem até a Lua. Segure o foguete.' },
     { m: 'Vênus', n: 18, tipo: 'pane', ordem: 'Colete os anéis nas nuvens de ácido e leve a nave até a base.', nota: 'O ácido ataca o motor. Se ele falhar, siga assim mesmo: a base conserta.' },
     { m: 'Mercúrio', n: 18, tipo: 'corrida', t: 120, cena: ['meteoros', 0], ordem: 'Corrida: complete os anéis antes que o tempo da missão acabe.', nota: 'Na base, a nave recebe a blindagem para o Sol.' },
@@ -67,18 +67,18 @@ const Missoes = (() => {
   const eixoY = new THREE.Vector3(0, 1, 0), agua = (c, d) => c.nome === 'Terra' ? Planetas.agua(d.x, d.y, d.z) : !!(c.mesh.userData && c.mesh.userData.rel && Planetas.aguaDe(c.mesh.userData.rel, d.x, d.y, d.z));
   const lados = d => { a.set(Math.abs(d.y) < .9 ? 0 : 1, Math.abs(d.y) < .9 ? 1 : 0, 0).cross(d).normalize(); b.crossVectors(d, a); }, volta = (d, r, w, out) => out.copy(d).addScaledVector(a, Math.cos(w) * r).addScaledVector(b, Math.sin(w) * r).normalize();
   function por(c, d) { // monta a base neste ponto do mundo
-    base.c = null; base.d.copy(d).normalize(); base.pista = c === ac.terra; lados(base.d); let m = ac.superf(c, base.d);
+    base.c = null; base.d.copy(d).normalize(); base.pista = c === ac.terra && Planetas.portosPerto(base.d.x, base.d.y, base.d.z, 1).some(p => e0.fromArray(p.d).distanceTo(base.d) * c.R < 60); lados(base.d); let m = ac.superf(c, base.d);
     if (!base.pista) for (const r of [RP * .5, RP]) for (let i = 0; i < 8; i++) m = Math.max(m, ac.superf(c, volta(base.d, r / c.R, i * .785, d0))); base.topo = base.pista ? m : Math.max(m, c.R) + 3;
     const P = area.geometry.attributes.position, r = c === ac.terra ? 480 : Math.min(420, c.R * .35); e0.copy(base.d).multiplyScalar(base.topo);
     for (let i = 0; i < P.count; i++) { volta(base.d, r / c.R, i / P.count * 6.2832, d0); const h = ac.superf(c, d0) + 5; P.setXYZ(i, d0.x * h - e0.x, d0.y * h - e0.y, d0.z * h - e0.z); } P.needsUpdate = true;
     grupo.quaternion.setFromUnitVectors(eixoY, base.d); facho.quaternion.copy(grupo.quaternion); base.c = c; base.p.copy(c.mesh.position).addScaledVector(base.d, base.topo); if (S) dBase = Math.acos(clamp(S.radial.dot(base.d), -1, 1)) * c.R;
   }
-  // onde a base fica: na Terra, um aeroporto do outro lado; nos outros mundos, à frente da nave, na distância que os anéis pedem, em terreno plano
+  // onde a base fica: na Terra, um aeroporto (na primeira missão, uma plataforma perto: o aeroporto vizinho fica a quase 8 mil u); nos outros mundos, à frente da nave, na distância que os anéis pedem, em terreno plano
   function escolher(c) {
     const h = d0.copy(S.nose).addScaledVector(S.radial, -S.nose.dot(S.radial)); if (h.lengthSq() < 1e-3) h.set(S.radial.y, -S.radial.x, .1); h.normalize(); const u = c0.copy(S.radial), f = V().copy(h);
-    if (c === ac.terra) { let mel = null, mk = -9; for (const p of Planetas.portosPerto(u.x, u.y, u.z, 3)) { a.fromArray(p.d); const g = a.distanceTo(u) * Config.K; /* mesma distância em u de antes: ~12 mil */  b.copy(a).addScaledVector(u, -a.dot(u)).normalize(); const k = -Math.abs(g - .85) * 1.6 + b.dot(f) * .5 + clamp(a.dot(S.sol) * 3, -.3, .5); if (k > mk) { mk = k; mel = p; } } por(c, V().fromArray(mel.d)); return; }
-    const ei = V().crossVectors(u, f).normalize(), g0 = clamp(M().n * 205 / c.R, Math.min(.06, 900 / c.R), 2.7) /* o mínimo é em u: em ângulo, num mundo de tamanho real, a base caía a 150 mil u */; let mel = null, mk = 1e9;
-    for (let i = 0; i < 9; i++) { const d = V().copy(u).applyAxisAngle(ei, g0 + (i % 3 - 1) * Math.min(.12, g0 * .15)).applyAxisAngle(u, ((i / 3 | 0) - 1) * .16); lados(d); const h0 = ac.superf(c, d); let k = (agua(c, d) ? 60 : 0) + (c === ac.terra && Planetas.cidade(d.x, d.y, d.z) > .05 ? 60 : 0); /* nem na água, nem no meio dos prédios */ for (let j = 0; j < 6; j++) k += Math.abs(ac.superf(c, volta(d, 60 / c.R, j * 1.047, e0)) - h0); if (k < mk) { mk = k; mel = d; } }
+    if (c === ac.terra && st.i) { let mel = null, mk = -9; for (const p of Planetas.portosPerto(u.x, u.y, u.z, 3)) { a.fromArray(p.d); const g = a.distanceTo(u) * Config.K; /* mesma distância em u de antes: ~12 mil */  b.copy(a).addScaledVector(u, -a.dot(u)).normalize(); const k = -Math.abs(g - .85) * 1.6 + b.dot(f) * .5 + clamp(a.dot(S.sol) * 3, -.3, .5); if (k > mk) { mk = k; mel = p; } } por(c, V().fromArray(mel.d)); return; }
+    const ei = V().crossVectors(u, f).normalize(), g0 = clamp((c === ac.terra ? 2500 : M().n * 205) / c.R, Math.min(.06, 900 / c.R), 2.7) /* o mínimo é em u: em ângulo, num mundo de tamanho real, a base caía a 150 mil u */; let mel = null, mk = 1e9;
+    for (let i = 0; i < (c === ac.terra ? 21 : 9); i++) { const d = V().copy(u).applyAxisAngle(ei, g0 + (i % 3 - 1) * Math.min(.12, g0 * .15)).applyAxisAngle(u, ((i / 3 + 1 >> 1) * ((i / 3 | 0) % 2 ? 1 : -1)) * .16); lados(d); const h0 = ac.superf(c, d); let k = (agua(c, d) ? 60 : 0) + (c === ac.terra && Planetas.cidade(d.x, d.y, d.z) > .05 ? 60 : 0); /* nem na água, nem no meio dos prédios */ for (let j = 0; j < 6; j++) k += Math.abs(ac.superf(c, volta(d, 60 / c.R, j * 1.047, e0)) - h0); if (k < mk) { mk = k; mel = d; } }
     por(c, mel);
   }
   // chão da plataforma: chamado a toda hora pela física; sai na primeira conta quando não é o mundo da base
@@ -187,7 +187,7 @@ const Missoes = (() => {
     if (st.f === 'viajar') { if (aqui && !s.cena) comecarAneis(); }
     else if (st.f === 'aneis' || st.f === 'pousar') { const longe = m.tipo === 'abismo' ? !noAb : s.P !== corpo || s.hiper || s.alt > zonaDe(corpo) * 1.7; foraT = longe ? foraT + dt : 0; if (foraT > 2 && st.f === 'aneis') { st.f = 'viajar'; foraT = 0; } }
     if (st.f === 'aneis') {
-      Aneis.rumo = m.tipo === 'abismo' ? RA : base.c === corpo && corpo && !corpo.sol ? (RB.c = corpo, RB.falta = m.n - st.n, RB.quieto = false, RB) : null; Aneis.baixo = m.tipo === 'rasante';
+      Aneis.rumo = m.tipo === 'abismo' ? RA : base.c === corpo && corpo && !corpo.sol ? (RB.c = corpo, RB.falta = m.n - st.n, RB.quieto = false, RB.manso = !st.i, RB) : null; Aneis.baixo = m.tipo === 'rasante';
       if (m.tipo === 'abismo') { RA.p = abismo().pos; fx.zona = true; } else if (corpo && corpo.sol) fx.zona = true;
       if (m.t && voando && dt > 0) { st.t += dt; if (st.t > m.t) { metade(); diz('tempo da missão esgotado · metade dos anéis'); AudioFX.falha(); painelT = 0; } }
       if (m.tipo === 'cego') { fx.cego = true; fx.vento = 7; } else if (m.tipo === 'carga') { fx.vento = 9; fx.leme = .8; } else if (m.tipo === 'planar') { fx.semTurbo = voando; fx.base = 60; }
@@ -227,7 +227,7 @@ const Missoes = (() => {
     trilho.quadro(s, (st.f === 'viajar' || st.f === 'mergulho') && voando && !s.zona && !s.cena ? destino() : null);
     // ---- abre a tela da missão: no começo e ao chegar numa base
     if (st.lida < st.i && !s.cena && !s.hiper) { if (s.parada && st.i && !Povo.vis) fx.giro = .3; abrirT -= dt; if (abrirT <= 0 && (!(s.parada && Visita.espera) || Conversa.pulou)) { /* espera quem vem falar chegar e parar */ st.lida = st.i; ac.guardar(); ac.soltar(); Conversa.comecar(API.ordem()); } else if (s.parada && Visita.perto) Conversa.chamar(API.ordem()); } Conversa.quadro(dt);
-    estudar(s); if ((painelT -= dt) <= 0) { painelT = .5; escrever(texto()); }
+    estudar(s); if ((painelT -= dt) <= 0) { painelT = .5; { const l = texto(); if (l) { l[2] = l[2] || 0; l[3] = avanco(); } escrever(l); } }
   }
   let tentou = 0;
   function acontece(e) {
@@ -244,8 +244,14 @@ const Missoes = (() => {
   }
 
   // ---------- TEXTO do painel: muda poucas vezes por minuto
-  const elM = $('missao'), t1 = elM.children[0], t2 = elM.children[1]; let antes = null;
-  function escrever(l) { const k = l ? l.join('|') : ''; if (k === antes) return; antes = k; elM.hidden = !l; if (l) { elM.classList.toggle('aula', !!l[2]); t1.textContent = l[0]; t2.textContent = l[1]; } }
+  const elM = $('missao'), t1 = elM.children[0], t2 = elM.children[1], tb = elM.children[2], tp = tb.firstChild; let antes = null, dIni = 0, faseB = '';
+  // barra: quanto da etapa já foi: anéis passados, depois a distância até a base; em viagem, o caminho até o mundo. Anda em degraus de 5%: nada muda a cada quadro
+  function avanco() {
+    if (faseB !== st.i + st.f) { faseB = st.i + st.f; dIni = 0; } const m = M(), F = v => Math.round(clamp(v, 0, 1) * 20) * 5;
+    if (st.f === 'aneis') return F(st.n / m.n); if (st.f === 'pousar') { dIni = Math.max(dIni, dBase, 1); return S.solo && dBase < raio() ? 100 : F(1 - dBase / dIni); }
+    if (st.f === 'viajar') { const d = destino(); if (!d || !S) return 0; const k = Math.max(0, d.pos.distanceTo(S.pos) - (d.pl ? d.pl.R : 0)); dIni = Math.max(dIni, k, 1); return F(1 - k / dIni); } return 90;
+  }
+  function escrever(l) { const k = l ? l.join('|') : ''; if (k === antes) return; antes = k; elM.hidden = !l; if (l) { tb.hidden = l[3] === undefined; tp.style.transform = 'scaleX(' + (l[3] || 0) / 100 + ')'; elM.classList.toggle('aula', !!l[2]); t1.textContent = l[0]; t2.textContent = l[1]; } }
   const km = u => { const k = u / Config.kmU / 1; return k >= 1000 ? (k / 1000).toFixed(1).replace('.', ',') + ' mil km' : Math.max(10, Math.round(k / 50) * 50) + ' km'; };
   // primeira missão: uma lição por vez, no mesmo painel, maior. Some quando a pessoa faz (ou depois de 16 s) e não volta mais
   const aula = { ok: false, virou: 0, foguete: 0, t: 0, ant: new THREE.Vector3(), eixo: new THREE.Vector3() }; try { aula.ok = !!localStorage.getItem('elyAula'); } catch (_) {}
@@ -299,7 +305,8 @@ const Missoes = (() => {
     comandos, consertada() { st.dano = 0; }, recomecar() { Conversa.parar(); st = novo(); corpo = null; base.c = null; abrirT = .6; Cenas.limpar(); }, atrasar(s) { abrirT = s; },
     guardar: () => ({ v: 2, i: st.i, f: st.f === 'fuga' ? 'aneis' : st.f, n: st.n, vida: st.vida, pane: st.pane, dano: st.dano, zerou: st.zerou, guia: st.guia, ev: st.ev, b: base.c ? [base.c.nome, base.d.x, base.d.y, base.d.z, st.base === st.i ? 1 : 0] : null }),
     carregar(p) { Conversa.parar(); st = novo(); corpo = null; base.c = null; abrirT = 1; if (!p) return; if (!(p.v >= 2)) { const k = i => i < 6 ? i : i < 11 ? i + 1 : i + 2; p = { ...p, i: k(p.i | 0), ev: k(p.ev | 0) }; } /* partida de quando eram treze mundos: Ceres e Éris entraram no meio */ Object.assign(st, { i: clamp(p.i | 0, 0, N - 1), f: ['aneis', 'pousar', 'mergulho'].includes(p.f) ? p.f : 'viajar', n: p.n | 0, vida: p.vida || 3, pane: !!p.pane, dano: +p.dano || 0, zerou: !!p.zerou, guia: !!p.guia, ev: p.ev | 0 }); st.lida = st.i; // a missão já foi lida: não abre de novo ao carregar
-      const c = p.b && corpos.find(c => c.nome === p.b[0]); if (c) { por(c, V().set(p.b[1], p.b[2], p.b[3])); st.base = p.b[4] ? st.i : null; } if ((st.f === 'aneis' || st.f === 'pousar') && !['Sol', 'Abismo'].includes(M().m) && st.base === null) st.f = 'viajar'; },
+      const c = p.b && corpos.find(c => c.nome === p.b[0]); if (c) { por(c, V().set(p.b[1], p.b[2], p.b[3])); st.base = p.b[4] ? st.i : null; if (!st.i && base.pista && st.f === 'aneis') { base.c = null; st.base = null; } } // partida antiga: a base distante da primeira missão dá lugar à de perto
+      if ((st.f === 'aneis' || st.f === 'pousar') && !['Sol', 'Abismo'].includes(M().m) && st.base === null) st.f = 'viajar'; },
   };
   return API;
 })();
