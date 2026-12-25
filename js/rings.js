@@ -78,7 +78,7 @@ const Aneis = (() => {
   const lista = [], ultimoP = new THREE.Vector3(), ultimoD = new THREE.Vector3(0, 0, -1);
   const rel = new THREE.Vector3(), eixo = new THREE.Vector3(), np = new THREE.Vector3(), nd = new THREE.Vector3(),
     u0 = new THREE.Vector3(), side = new THREE.Vector3(), up2 = new THREE.Vector3(), pf = new THREE.Vector3(), r2 = new THREE.Vector3(), tv = new THREE.Vector3(), tw = new THREE.Vector3(), dirN = new THREE.Vector3(), dn2 = new THREE.Vector3();
-  const api = { corpos: [], nivel: 0, fac: 1, ventoF: 0, ventoX: 0, rumo: null, baixo: false /* missão: rumo { c, d } leva a cadeia até a direção d do mundo c; { p, perf } até um ponto do espaço; baixo: rente ao chão */ };
+  const api = { corpos: [], nivel: 0, fac: 1, ventoF: 0, ventoX: 0, rumo: null, seca: false, baixo: false /* missão: rumo { c, d } leva a cadeia até a direção d do mundo c; { p, perf } até um ponto do espaço; baixo: rente ao chão */ };
   let gAnt = 1e9, nEm = 0, passo = 0, manobra = 'reto', restante = 4, agora = 0, recuperando = false;
   const saindo = []; // anéis em animação de saída
   const piso = (c, d) => api.solo ? api.solo(c, d) : c.R;
@@ -116,6 +116,7 @@ const Aneis = (() => {
   // devolve false quando a cadeia já chegou à base da missão: depois do destino não nasce mais nenhum anel
   // rumo.falta: anéis que a missão ainda pede. Se a base está mais perto do que eles, a cadeia dá uma volta antes de ir para ela
   function gerar(atraso) {
+    if (api.seca) return false; // fora da zona: os anéis que já existem ficam até a nave passar, mas não nasce outro
     const c = corpoPerto(ultimoP), pf0 = perfilDe(c), rm = api.rumo, base = c && rm && rm.c === c ? rm : null; let vira = !!base, calma = 1;
     if (base) { const g = tw.copy(ultimoP).sub(c.mesh.position).normalize().angleTo(rm.d) * ultimoP.distanceTo(c.mesh.position), f = Math.max(0, (rm.falta || 0) - lista.length); if (!f && (g < 230 || g < 460 && g > gAnt - 40)) return false; gAnt = g; /* o último fica quase em cima da base (menos se a curva não deixar chegar mais perto) */ vira = !f || g > f * (pf0.arc + 35 + api.nivel * 8) * .85; if (g < 900) calma = .3; else if (rm.manso) calma = .4; }
     let solta = false; if (c && rm && rm.alvo) { nd.copy(rm.alvo).sub(ultimoP).normalize(); solta = nd.dot(u0.copy(ultimoP).sub(c.mesh.position).normalize()) > .12; }
@@ -219,6 +220,8 @@ const Aneis = (() => {
     const n = lista[1]; if (!n) return false; tv.copy(n.p).sub(pos); const d = tv.length(); if (d < 70 || d > 1100 || tv.dot(nose) < .45 * d) return false;
     const r = lista.shift(); saindo.push({ m: r.m, esc: Math.max(r.escAtual, r.esc * .3), ini: agora, dur: 320 }); recuperando = false; while (lista.length < 6 && gerar(0)); return true;
   }
+  // o primeiro ficou para trás fora da zona: some sozinho, sem erro
+  function soltar() { const r = lista.shift(); if (r) saindo.push({ m: r.m, esc: Math.max(r.escAtual, r.esc * .3), ini: agora, dur: 320 }); }
   // anel acertado: sai da lista; se era o anel de recuperação, nasce a cadeia inteira à frente (em sequência), senão só repõe um
   function consumir(r) {
     scene.remove(r.m); lista.shift();
@@ -229,5 +232,5 @@ const Aneis = (() => {
     if (vel && vel.lengthSq() > 1) ultimoD.copy(vel).normalize();
     if (api.rumo && api.rumo.quieto) return; for (let i = 0; lista.length < 6 && gerar(i * 110); i++);
   }
-  return Object.assign(api, { lista, gerar, reiniciar, limpar, apagarTudo, recuperar, pular, consumir, apagando: () => saindo.length > 0, atualizar, marcar, perfilDe, mats, NOMES, PTS, CSS, ALVO: '#ffd740', RR, raioFator, vento });
+  return Object.assign(api, { lista, gerar, reiniciar, limpar, apagarTudo, recuperar, pular, soltar, consumir, apagando: () => saindo.length > 0, atualizar, marcar, perfilDe, mats, NOMES, PTS, CSS, ALVO: '#ffd740', RR, raioFator, vento });
 })();

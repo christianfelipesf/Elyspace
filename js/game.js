@@ -1598,25 +1598,28 @@ const Jogo = (() => {
     // zona de anéis: só existem perto de um mundo. No espaço aberto e na hiperviagem eles somem (em sequência) e
     // voltam ao entrar na zona de outro mundo, então explorar não gera anéis em lugar nenhum.
     const Z = Utils.clamp(RJ(P.R) * .4, 1800, 6000);
-    if (hiper || Pouso.noChao || Fundo.em || sc > .25) zonaOn = false; else if (Missoes.fx.zona) zonaOn = true; else if (!zonaOn && alt < Z) zonaOn = true; else if (zonaOn && alt > Z * 1.25) zonaOn = false;
-    if (Pouso.noChao) atrasT = 0;
-    else if (!zonaOn) { if (aneis.length) Aneis.apagarTudo(); atrasT = 0; }
+    if (hiper || Pouso.noChao || Fundo.em || sc > .25) zonaOn = false; else if (Missoes.fx.zona) zonaOn = true; else if (!zonaOn && alt < Z && !(Missoes.trilho.ponto && nose.dot(radial) > 0)) zonaOn = true; /* subindo atrás de um anel de viagem: ele não dá lugar à fila do planeta */ else if (zonaOn && alt > Z * 1.25) zonaOn = false;
+    Aneis.seca = !zonaOn && !Pouso.noChao; if (Pouso.noChao) atrasT = 0;
+    else if (!zonaOn) { // saindo da zona: a fila não se desfaz na cara de quem vai pegar o anel. Cada um some depois que passou; só a dobra e o mergulho apagam tudo
+      atrasT = 0; if (hiper || Fundo.em) { if (aneis.length) Aneis.apagarTudo(); }
+      else while (aneis.length) { tmp.copy(aneis[0].p).sub(pos); const d = tmp.length(); if (d < 2600 && (tmp.dot(nose) > -.2 * d || tmp.dot(aneis[0].d) > 0)) break; Aneis.soltar(); }
+    }
     else if (!aneis.length && !Aneis.apagando()) Aneis.recuperar(pos, nose, vel, speed);
-    const r = aneis[0];
-    if (r && zonaOn) {
+    const r = aneis[0], erra = (txt, c) => zonaOn ? errou(txt, c, r) : Aneis.soltar(); // fora da zona, perder um anel não custa nada
+    if (r && aneis[0] === r && (zonaOn || !Pouso.noChao)) {
       Manhas.visto(r);
-      if (r.rest !== null && r.rest <= 0) errou('O ANEL SE APAGOU · -2s', 2, r);
+      if (r.rest !== null && r.rest <= 0 && !(tmp.copy(r.p).sub(pos).dot(nose) > 0 && tmp.length() < 420)) erra('O ANEL SE APAGOU · -2s', 2); // quase chegando: ele espera
       else {
         // cruzou o plano do anel pelo SEU movimento (o mundo do anel pode estar andando)
         const dN = tmp.copy(pos).sub(r.p).dot(r.d), dP = tmp2.copy(prev).sub(r.p).add(r.dp).dot(r.d);
         if ((dP < 0) !== (dN < 0)) {
           const f = dP / (dP - dN), dist = tmp.copy(prev).sub(tmp2.copy(r.p).sub(r.dp)).lerp(tmp3.copy(pos).sub(r.p), f).length(), raio = RR * Aneis.raioFator(r, nose) * (Boosts.tem('ima') ? 1.8 : Missoes.fx.ima);
-          if (Manhas.passa(dist, raio)) { if (Manhas.aberto(r) || autoPilot) aoAtravessar(r, dist / raio); else errou('ANEL FECHADO · -2s', 2, r); }
+          if (Manhas.passa(dist, raio)) { if (Manhas.aberto(r) || autoPilot) aoAtravessar(r, dist / raio); else erra('ANEL FECHADO · -2s', 2); }
           else r.fora = true; // cruzou o plano do anel ao lado dele, numa curva: ele continua lá. Só conta como perdido quando fica para trás
         } else { // ficou para trás sem cruzar (curva larga, meia-volta): também conta como errado, sem precisar voltar
           tmp.copy(r.p).sub(pos); const dd = tmp.length();
-          if (dd > 1800) errou('ANEL PERDIDO · anéis renovados', 0, r);
-          else if (dd > (r.fora ? 60 : 380) && tmp.dot(nose) < (r.fora ? -.35 : -.1) * dd) { atrasT += dt; if (atrasT > (r.fora ? .3 : .8)) errou(r.fora ? 'PASSOU BATIDO · anéis renovados' : 'ANEL PERDIDO · anéis renovados', 0, r); } else atrasT = 0;
+          if (dd > 1800 && (zonaOn || dd > 2600)) erra('ANEL PERDIDO · anéis renovados', 0);
+          else if (dd > (r.fora ? 60 : 380) && tmp.dot(nose) < (r.fora ? -.35 : -.1) * dd) { atrasT += dt; if (atrasT > (r.fora ? .3 : .8)) erra(r.fora ? 'PASSOU BATIDO · anéis renovados' : 'ANEL PERDIDO · anéis renovados', 0); } else atrasT = 0;
         }
       }
     }
