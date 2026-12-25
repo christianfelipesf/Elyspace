@@ -100,7 +100,7 @@ const Jogo = (() => {
   let ctlK = 1; // resposta do comando no mundo atual (Vênus pesada, Marte solta)
   const yaw = a => { if (Missoes.fx.auto) return; a *= ctlK; if (Pouso.noChao) { a *= Pouso.leme(speed); Pouso.e.dir = a > 0 ? .4 : a < 0 ? -.4 : 0; } giro(Ya, a); yawAcc += a; };
   function pitch(a) { // inclina, mas não passa da vertical perto de um mundo (o controle nunca inverte)
-    if (Pouso.noChao) return; // no chão, no pouso e na saída a altura do nariz é automática
+    if (Pouso.noChao || Missoes.fx.auto) return; // no chão, no pouso e na saída a altura do nariz é automática
     if (Math.abs(a) > 6e-4) pitT = .3; const cima = refN.k ? refN.n : radial;
     a *= ctlK; const s0 = Math.abs(nose.dot(cima)); qs.copy(q); giro(Xa, a);
     nose.set(0, 0, -1).applyQuaternion(q);
@@ -162,7 +162,7 @@ const Jogo = (() => {
     if (pausadoMenu && !e.repeat && (e.code === 'Enter' || e.code === 'NumpadEnter') && Telas.atual() === 'pausa' && document.activeElement === document.body) { fecharPausa(); return; } // Enter continua
     if (cena && !pausadoMenu && e.code === 'KeyR' && !e.repeat) { respawn(); return; }
     if (pausadoMenu || cena) return; // pausado: só o Esc conta; na cena do portal, também Espaço (pula) e R (recomeça)
-    if (freio && e.code !== 'KeyR') { if (e.code === 'KeyX' && !e.repeat) { freio = null; Boosts.mostrar('portal cancelado'); } if (e.code === 'Space') e.preventDefault(); return; } // parando para o portal: X desiste
+    if (freio && e.code !== 'KeyR') { if (/^(KeyX|KeyG|Control(Left|Right))$/.test(e.code) && !e.repeat) pedirPouso(); if (e.code === 'Space') e.preventDefault(); return; } // parando para o portal: X desiste
     if (e.repeat && !keys[e.code] && (e.code === 'Space' || e.code.startsWith('Shift'))) { e.preventDefault(); return; } // propulsor segurado desde antes da cena: só volta soltando e apertando de novo
     if (Roda.aberta && !e.repeat) { // roda de ações aberta: 1/Enter confirma, Q fecha; o resto do voo segue
       if (/^(Digit|Numpad)[13]$/.test(e.code)) return; // segurar 1 mantém a roda; confirma só com o mouse
@@ -227,12 +227,13 @@ const Jogo = (() => {
   const mchForca = (p, quieto) => { if (p === mch.p) return; if (mch.id !== null) { try { bt.releasePointerCapture(mch.id); } catch (_) {} mch.id = null; bt.classList.remove('pega'); } mchIr(p, quieto); };
   const mchBaixar = () => mchForca(Pouso.noChao ? 0 : Math.min(mch.p, 1));
   const mchVale = () => Cena.coarse && !Controle.ativo; // com controle ou teclado quem manda são os botões
-  const pairar = () => mchVale() && mch.p === 0 && started && !autoPilot && !Pouso.noChao && !Missoes.fx.auto && !Orbita.on && !Orbita.atracando && !cena && !keys.Space;
+  // parar no ar: manche embaixo no celular; X ou LT segurado no teclado e no controle
+  const pairar = () => (mchVale() && mch.p === 0 || (keys.KeyX || Controle.freio) && !hiper && !simOn()) && started && !autoPilot && !Pouso.noChao && !Missoes.fx.auto && !Orbita.on && !Orbita.atracando && !cena && !keys.Space;
   const mchQuadro = () => {
     if (manNovo) { manNovo = false; mch.chao = null; } const f = Missoes.fx, chao = Pouso.noChao, dc = !!Orbita.atracando && !Orbita.saindo;
     if (chao !== mch.chao || Pouso.descendo && !mch.desce) { if (mch.chao === null || !started || Pouso.descendo || chao && Pouso.solo) mchForca(chao ? 0 : 1, !started || mch.chao === null); else if (!chao && mch.p === 0) mchForca(1); mch.chao = chao; } mch.desce = Pouso.descendo; // pousou: parada. Saiu do chão: pelo menos voo normal
-    if (!tb && mch.p === 2) mchBaixar(); else if (tb && (f.presa || f.auto || f.semTurbo && Missoes.fase === 'pousar' || dc && !mch.doca || Cosmos.soltar)) mchBaixar(); mch.doca = dc; if (chao && f.presa) mchForca(0);
-    if (mchVale() && Pouso.solo && !autoPilot && !f.presa) { if (mch.p) Pouso.e.auto = true; else if (Pouso.e.auto) { Pouso.e.auto = false; Pouso.e.frear = true; } } // no chão, o manche solta ou aciona os freios
+    if (!tb && mch.p === 2) mchBaixar(); else if (tb && (f.presa || f.auto || f.semTurbo && Missoes.fase === 'pousar' || dc && !mch.doca || Cosmos.soltar)) mchBaixar(); mch.doca = dc; if (chao && f.auto) mchForca(0); if (Controle.ativo && mch.p === 2) mchBaixar(); // no chão, enquanto a missão pousa, fecha ou fala, o manche não solta os freios
+    if (mchVale() && Pouso.solo && !autoPilot && !f.auto) { if (mch.p) Pouso.e.auto = true; else if (Pouso.e.auto) { Pouso.e.auto = false; Pouso.e.frear = true; } } // no chão, o manche solta ou aciona os freios
     if (mch.p && started) mch.usou = true; mchVer();
     if (mch.hip !== hiper) { mch.hip = hiper; bt.classList.toggle('dobra', hiper); } // na dobra ele fica roxo, como a bolha
     const dica = Cena.coarse && !mch.usou && !f.presa && !cena && Missoes.on && Missoes.i === 0 && chao; if (mch.dica !== dica) { mch.dica = dica; bt.classList.toggle('dica', dica); }
@@ -248,7 +249,7 @@ const Jogo = (() => {
   function guardarAba() { addEventListener('beforeunload', segurarAba); clearTimeout(tAba); tAba = setTimeout(() => removeEventListener('beforeunload', segurarAba), 2000); }
   function pedirPouso(missao) {
     if (missao !== true && Missoes.fx.auto) return; // a missão está pousando a nave: ninguém cancela
-    if (!started || cena || freio || pausadoMenu || Intro.ativa()) return;
+    if (!started || cena || pausadoMenu || Intro.ativa()) return; if (freio) { freio = null; Boosts.mostrar('portal cancelado'); return; } // parando para o portal: o botão de pousar desiste, em qualquer aparelho
     if (!hiper) mchBaixar();
     if (!Pouso.noChao) { if (hiper) { Boosts.mostrar('saia da dobra para pousar'); return; } desligarPiloto(); olharLivre = curvaOn = false; autoBrakeT = 0; }
     if (Fundo.em) { if (!Fundo.tunel) { emergir = !emergir; Boosts.mostrar(emergir ? 'subindo à tona' : 'subida cancelada'); } return; } // pousar debaixo d'água: sobe, nivela e fica boiando
@@ -267,12 +268,11 @@ const Jogo = (() => {
     atualizarBotoesModo();
   }
   function mudarPiloto() {
-    if (Missoes.fx.auto) return;
-    if (freio) return;
+    if (Missoes.fx.auto || freio) return;
     if (autoPilot) { desligarPiloto(); Boosts.mostrar('piloto automático desligado'); return; }
     autoPilot = true; autoTravel = false; autoTravelT = 0; autoPegos = 0; autoZonaT = 0;
     autoTarget = Cosmos.fixoAtual() || proximoAlvo(Pprev || terra); autoBrakeT = 0; autoCancelWarp = false; autoAnelT = 0; autoPouco = false;
-    atualizarBotoesModo(); Boosts.mostrar('piloto automático ligado · P desliga');
+    atualizarBotoesModo(); Boosts.mostrar(Controle.diz('piloto automático ligado · P desliga', 'piloto automático ligado', 'piloto automático ligado'));
   }
   $('bcDesk').onclick = $('cClean').onchange = mudarClean;
   // FOTO: no fim do próximo quadro a cena 3D é desenhada de novo numa resolução bem maior que a da tela (sem HUD, sem cabine) e salva em PNG
@@ -325,7 +325,7 @@ const Jogo = (() => {
     $('cFp').checked = cfg.fp; $('cSom').checked = !cfg.mudo;
     $('cVib').checked = cfg.vibra; salvarCfg();
   }
-  const mudarFp = () => { if (cena) return; cfg.fp = !cfg.fp; aplicarCfg(); trocarVista(); Boosts.mostrar(!cfg.fp ? 'terceira pessoa' : Cena.coarse ? 'cabine · manche à esquerda · à direita, olhe em volta' : 'cabine · mouse vira a cabeça · WASD ou clique segurado pilota · B olha para a frente'); };
+  const mudarFp = () => { if (cena) return; cfg.fp = !cfg.fp; aplicarCfg(); trocarVista(); Boosts.mostrar(!cfg.fp ? 'terceira pessoa' : Controle.diz('cabine · mouse vira a cabeça · WASD ou clique segurado pilota · B olha para a frente', 'cabine · manche à esquerda · à direita, olhe em volta', 'cabine · analógico esquerdo pilota · direito olha em volta')); };
   const mudarSom = () => { cfg.mudo = !cfg.mudo; aplicarCfg(); Boosts.mostrar(cfg.mudo ? 'sem som' : 'som ligado'); };
   $('bo').onclick = () => { if (started) abrirPausa(); };
   // ---------- MENU DE PAUSA (Esc) com gráficos Auto / Ultra / Médio / Desempenho ----------
@@ -389,7 +389,7 @@ const Jogo = (() => {
     qD.setFromRotationMatrix(m4.lookAt(cD, pos, cU)); cam.position.lerp(cD, k); cam.quaternion.slerp(qD, k); docaV = true; Absocorp.abrirVista(cam.position);
   }
   function abrirPintura() { abrirPausa(); if (pausadoMenu) entrarEstudio('pintura'); }
-  function irPintar() { if (Orbita.presa) { abrirPintura(); return; } if (Orbita.atracando) return; desligarPiloto(); tDoca = 0; Orbita.atracar(pos, abrirPintura); } // a nave encaixa na doca da sede e a pintura abre
+  function irPintar() { if (Missoes.fx.auto) return; if (Orbita.presa) { abrirPintura(); return; } if (Orbita.atracando) return; desligarPiloto(); tDoca = 0; Orbita.atracar(pos, abrirPintura); } // a nave encaixa na doca da sede e a pintura abre
   Estudio.ligar({ foto: pedirFoto, jato() { AudioFX.pausar(false); AudioFX.jato(); vibra(40); Conquistas.marcar('cor'); }, fechou() { cfg.fp = camAnt.fp; Terreno.eu.visible = !cfg.fp; Heroi.estudio(false); cam.position.copy(camAnt.p); cam.quaternion.copy(camAnt.q); cam.fov = camAnt.fov; cam.near = camAnt.near; cam.updateProjectionMatrix(); luzDoca = 0; Absocorp.luzes(0); docaV = true; fecharPausa(); if (Orbita.presa) Boosts.mostrar('nave presa na doca · foguete para soltar'); } });
   $('pFoto').onclick = () => { if (pausadoMenu) entrarEstudio('foto'); };
   const chipSede = document.createElement('button'); chipSede.id = 'chipSede'; chipSede.className = 'tbtn'; const rotSede = () => { const h = (Controle.ativo ? `<b>${Controle.ps ? '○' : 'B'}</b> ` : Cena.coarse ? '<i>◐</i> ' : '<b>E</b> ') + 'Pintar a nave'; if (h !== chipSede._h) chipSede.innerHTML = chipSede._h = h; }; rotSede(); document.body.appendChild(chipSede); chipSede.onclick = e => { e.stopPropagation(); irPintar(); };
@@ -443,7 +443,7 @@ const Jogo = (() => {
       if (tstPts) { ({ count, best, combo } = tstPts); Aneis.nivel = tstPts.nivel; Aneis.fac = tstPts.fac; $('n').textContent = count; $('rec').textContent = best; try { localStorage.setItem('elytraBest', best); } catch (_) {} } }, // os anéis do piloto não contam ponto nem recorde
   };
   Controle.ligar({ sede: () => sedeOn && !pausadoMenu && !cena, pintar: irPintar, cena: () => !!cena, pular: pularCena, pausa: () => { if (started) abrirPausa(); }, voltar: () => { if (Estudio.on) Estudio.fechar(); else if (Telas.atual() && !Telas.voltar()) fecharPausa(); },
-    pouso: () => { if (freio) { freio = null; Boosts.mostrar('portal cancelado'); } else pedirPouso(); }, roda: abrirRoda, armas: abrirArmas, vista: () => { if (started) mudarFp(); }, alvo: () => { if (started) alvoT(); }, piloto: () => { if (started) mudarPiloto(); }, clean: mudarClean, frente: () => { if (!Contempla.saudar()) cabecaFrente(); }, /* L3 com a nave parada: ela responde */
+    pouso: () => pedirPouso(), roda: abrirRoda, armas: abrirArmas, vista: () => { if (started) mudarFp(); }, alvo: () => { if (started) alvoT(); }, piloto: () => { if (started) mudarPiloto(); }, clean: mudarClean, frente: () => { if (!Contempla.saudar()) cabecaFrente(); }, /* L3 com a nave parada: ela responde */
     radio: () => { if (started) radioAlternar(); }, foto: () => { if (started) pedirFoto(); }, estacao: d => radioBt(d) });
   $('cVib').onchange = e => { cfg.vibra = e.target.checked; aplicarCfg(); };
   aplicarCfg();
@@ -507,7 +507,7 @@ const Jogo = (() => {
       const vt = Vigia.volta(); if (vt && Date.now() - vt.t < 600000) { count = vt.count | 0; timer = +vt.timer || 30; combo = vt.combo | 0; $('n').textContent = count; dificuldade(); } // o gráfico mudou no meio da partida: continua com os mesmos anéis
       assumir(); if (areia) { soltarMissoes(); soltarNoAr(dirC.copy(pos).sub(CE).normalize(), 500); Boosts.mostrar('voo livre de teste · nada é gravado'); areia(); }
       let visto = false; try { visto = !!localStorage.getItem('ely_dica'); localStorage.setItem('ely_dica', '1'); } catch (_) {}
-      if (!visto) { Boosts.mostrar(Cena.coarse ? 'arraste para guiar · manche para cima: foguete · ⤓ pousa' : 'mouse guia · ESPAÇO foguete · CTRL pousa'); setTimeout(() => Boosts.mostrar('atravesse os anéis para ganhar tempo'), 3200); }
+      if (!visto) { Boosts.mostrar(Controle.diz('mouse guia · ESPAÇO foguete · CTRL pousa', 'arraste para guiar · manche para cima: foguete · ⤓ pousa', 'analógico guia · A foguete · B pousa')); setTimeout(() => Boosts.mostrar('atravesse os anéis para ganhar tempo'), 3200); }
     });
   };
   // OBJETIVO: descobrir todos os lugares e voltar à sede. O que foi destruído não pode mais ser descoberto, então não conta.
@@ -529,7 +529,7 @@ const Jogo = (() => {
   Passagem.ligar(x => vibra(x)); Missoes.ligar({ terra, corpos, superf, anel: () => Aneis.lista[0] && Aneis.lista[0].p, vibra: x => vibra(x), pousar: () => pedirPouso(true), guardar: () => guardarPartida(), coletar(p, longe) { // anel de viagem: conta, brilha e soa como os outros
     count++; $('n').textContent = count; anelT = ultimoT; if (started && !hiper) timer = Math.min(40, timer + 4); AudioFX.anel(1 + count % 8); vibra(18); Feedback.acerto(Aneis.ALVO, 1, false, 1);
     if (!longe) for (let k = 0; k < 2; k++) { tmp.set(Math.random() - .5, Math.random() - .5, Math.random() - .5).multiplyScalar(60).add(p); Faiscas.estouro(tmp, 16, Math.random(), 22); }
-  }, soltar() { keys = {}; down = false; mouseR = 0; tb = 0; desligarPiloto(); if (document.pointerLockElement) { sairLock = true; try { document.exitPointerLock(); } catch (_) {} } }, aceita: () => travarMouse(), manual() { desligarPiloto(); }, abrir(tela = 'missao') { if (pausadoMenu || !started) return; pausadoMenu = true; tPausa = performance.now(); keys = {}; down = false; mouseR = 0; sairLock = !!document.pointerLockElement; try { document.exitPointerLock(); } catch (_) {} AudioFX.pausar(true); Musica.pausar(true); guardarPartida(); Telas.abrir(tela); } });
+  }, soltar() { Roda.fechar(); freio = null; keys = {}; down = false; mouseR = 0; tb = 0; desligarPiloto(); if (document.pointerLockElement) { sairLock = true; try { document.exitPointerLock(); } catch (_) {} } }, aceita: () => travarMouse(), manual() { desligarPiloto(); }, abrir(tela = 'missao') { if (pausadoMenu || !started) return; pausadoMenu = true; tPausa = performance.now(); keys = {}; down = false; mouseR = 0; sairLock = !!document.pointerLockElement; try { document.exitPointerLock(); } catch (_) {} AudioFX.pausar(true); Musica.pausar(true); guardarPartida(); Telas.abrir(tela); } });
   function finalAbismo() {
     let n = 0; try { n = +localStorage.getItem('elyFim') || 0; localStorage.setItem('elyFim', n + 1); } catch (_) {} Missoes.fim(); try { localStorage.setItem('elyArsenal', '1'); } catch (_) {} respawn(); guardarPartida();
     pausadoMenu = true; keys = {}; down = false; tb = 0; sairLock = true; try { document.exitPointerLock(); } catch (_) {} AudioFX.pausar(true);
@@ -550,6 +550,7 @@ const Jogo = (() => {
     soltarMan(); hid = null; abrirPausa();
   };
   document.addEventListener('visibilitychange', () => { if (document.hidden) pausar(); });
+  addEventListener('blur', () => { keys = {}; down = false; mouseR = 0; }); // a janela perdeu o foco: a tecla solta lá fora não avisa, e o foguete ficava preso ligado
 
   // chamas 3D (propulsor e reentrada) presas à nave
   const mkCone = (r, l, cor) => { const geo = new THREE.ConeGeometry(r, l, 8, 1, true); geo.rotateX(Math.PI / 2); geo.translate(0, 0, l / 2 + .5);
@@ -971,7 +972,7 @@ const Jogo = (() => {
   let btPortalT = 0; const elPortal = $('bportal');
   const EMERGE = .5; // s com o portal de saída abrindo, vazio, antes da nave irromper
   function irPraCasa() { // de outro universo, a qualquer hora: N, o aviso no alto da tela ou a roda
-    if (!started || cena || freio || !Fenomenos.estado.uni) return; if (Fundo.em) { Boosts.mostrar('saia daqui primeiro'); return; } if (Pouso.noChao) Pouso.sair(); Orbita.zerar(); if (Fenomenos.voltar()) vibra(40);
+    if (Missoes.fx.auto || !started || cena || freio || !Fenomenos.estado.uni) return; if (Fundo.em) { Boosts.mostrar('saia daqui primeiro'); return; } if (Pouso.noChao) Pouso.sair(); Orbita.zerar(); if (Fenomenos.voltar()) vibra(40);
   }
   Fenomenos.botaoCasa.onclick = e => { e.stopPropagation(); irPraCasa(); };
   // roda de ações (tecla 1): por enquanto só o Portal — a viagem normal continua sendo a dobra, no propulsor
@@ -979,7 +980,7 @@ const Jogo = (() => {
     if (Missoes.fx.auto || !started || cena || freio || pausadoMenu || Intro.ativa()) return;
     const c = alvoPortal() || (hiper ? destinoDobra() : null);
     const ri = c && radarItens.find(r => r.corpo === c || (r.fixo && r.fixo === c.mesh.position)); // nome e cor do destino, mostrados na roda
-    const dica = Cena.coarse ? 'toque para ir' : 'clique para ir', freia = hiper ? 'para a dobra → ' : '→ ';
+    const dica = Controle.diz('clique para ir', 'toque para ir', 'A para ir'), freia = hiper ? 'para a dobra → ' : '→ ';
     const ret = destinoRetorno(), est = { nome: 'Estação espacial', mesh: { position: Cosmos.estacao.position }, R: 150, saidaD: 1600 };
     const longe = (d, lim) => pos.distanceTo(d.mesh.position) > lim;
     const fora = !!Fenomenos.estado.uni, novo = !!c && !Mapa.conhecido(c.nome); // mundo não descoberto: o portal não chega lá, só a dobra
@@ -1067,7 +1068,7 @@ const Jogo = (() => {
   function frearParaPortal(c) {
     if (autoPilot) { autoPilot = autoTravel = autoLivre = false; autoTravelT = autoPegos = 0; autoTarget = null; atualizarBotoesModo(); } // sem desligarPiloto(): ele cortaria a dobra num tranco
     freio = { c, fora: 0 }; olharLivre = false; curvaOn = false; vibra([30, 30, 30]);
-    Boosts.mostrar('fechando a dobra → portal para ' + c.nome + (Cena.coarse ? '' : ' · X cancela'));
+    Boosts.mostrar('fechando a dobra → portal para ' + c.nome + Controle.diz(' · X cancela', ' · ⤓ cancela', ' · B cancela'));
   }
   function freioPasso(dt) {
     keys = {}; down = false; mouseR = 0; tb = 0; if (Roda.aberta) Roda.fechar();
@@ -1518,8 +1519,8 @@ const Jogo = (() => {
         autoCancelWarp = false;
       }
     } else if (Pouso.noChao && !cena) { // pista, pouso, água e saída do chão: pouso.js
-      stP.dt = dt; stP.speed = speed; stP.P = P; stP.alt = alt; stP.boost = boost; stP.freio = keys.KeyS || keys.ArrowDown || Controle.freio || sim && Simula.e.gas < .02; stP.fp = cfg.fp; stP.radial = radial; stP.hiper = false; stP.sol = Planetas.uSol.value; if (P !== terra) stP.sol = tmpP.copy(Espaco.solPos).sub(pos).normalize();
-      if (dt > 0) { if (autoPilot && Pouso.solo) Pouso.e.auto = true; const v = Pouso.passo(stP); speed = v; }
+      stP.dt = dt; stP.speed = speed; stP.P = P; stP.alt = alt; stP.boost = boost; stP.freio = keys.KeyX || keys.KeyS || keys.ArrowDown || Controle.freio || sim && Simula.e.gas < .02; stP.fp = cfg.fp; stP.radial = radial; stP.hiper = false; stP.sol = Planetas.uSol.value; if (P !== terra) stP.sol = tmpP.copy(Espaco.solPos).sub(pos).normalize();
+      if (dt > 0) { if (autoPilot && Pouso.solo && !Missoes.fx.auto) Pouso.e.auto = true; const v = Pouso.passo(stP); speed = v; }
       pousado = true; Aneis.ventoF = 0; yawAcc *= .3; Pouso.e.dir *= Math.exp(-6 * dt);
     } else if ((Missoes.fx.presa || !boost && !Fundo.em && pairar()) && !cena) { // manche em "parada", ou no ar ouvindo a missão: para e paira, acompanhando o mundo
       speed *= Math.exp(-2.5 * dt); const h = pd - superf(P, tmp3.copy(radial)); pos.addScaledVector(nose, speed * dt).addScaledVector(P.v, dt * (1 - Utils.suave(Math.max(P.R, 6000), Math.max(P.R * 2.5, 14000), alt))); if (h < 30) pos.addScaledVector(radial, (30 - h) * Math.min(1, 2 * dt)); vel.copy(nose).multiplyScalar(speed); Aneis.ventoF = 0;

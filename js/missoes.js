@@ -324,7 +324,10 @@ const Missoes = (() => {
       if (m.m === 'Abismo') { x.fillStyle = '#000'; x.strokeStyle = CORES.Abismo; x.lineWidth = 6; x.beginPath(); x.arc(X2, Y, r2 - 14, 0, 7); x.fill(); x.stroke(); } else globo(X2, Y, r2, CORES[m.m]); area(X2, Y, r2 + 10); nome('Área da missão', X2, Y - r2 - 26, G); nome(nomeDe(m.m), X2, Y + r2 + 26); }
   }
   // até a missão ser aceita a nave não sai do lugar: sem comandos, sem foguete, sem decolagem automática. Só a vista se mexe
-  const passo = s => { quadro(s); if (!vivo && Conversa.fase) Conversa.parar(); if (!vivo || s.cena || s.hiper || st.i !== 1) vl.on = false; fx.presa = vivo && !s.cena && !s.hiper && (Conversa.on || vl.on || st.lida < st.i && s.noChao); if (fx.presa) fx.auto = fx.semTurbo = true; };
+  // tocou no chão da base com a missão cumprida: até parar e a missão fechar ninguém decola, por nenhum controle
+  const fechando = s => st.f === 'pousar' && s.solo && base.c && s.P === base.c && dBase <= raio();
+  const passo = s => { quadro(s); if (!vivo && Conversa.fase) Conversa.parar(); if (!vivo || s.cena || s.hiper || st.i !== 1) vl.on = false; fx.presa = vivo && !s.cena && !s.hiper && (Conversa.on || vl.on || st.lida < st.i && s.noChao || fechando(s)); if (fx.presa) fx.auto = fx.semTurbo = true;
+    else if (vivo && st.lida < st.i && !s.hiper) fx.semTurbo = true; }; // no ar, com a próxima missão por contar: sem foguete, para não entrar na dobra antes da comunicação
   const API = { get campanha() { return on(); }, olhar, get olhando() { return olhando; }, get guiaLua() { return vl.on ? vl.alem ? 2 : 1 : 0; }, quadro: passo, aceita: () => ac.aceita(), guia, sinal, trilho,
     fx, LISTA, N, piso, naBase, base, anel, errou, bateu, falhou, destino, mapa, texto,
     ligar(o) { ac = o; corpos = o.corpos; }, ligada(v) { ligado = v; }, get on() { return on(); }, get vivo() { return vivo; }, get i() { return st.i; }, get fase() { return st.f; }, get st() { return st; }, get viajando() { return vivo && st.f === 'viajar'; },
