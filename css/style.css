@@ -371,3 +371,6 @@ body:has(#conversa:not([hidden])) :is(#missao,#boost){opacity:0}body:has(#conver
 @media (pointer:coarse){#feed,#pips>div:nth-child(3){display:none!important}body:not(.fp) #boost{bottom:auto;top:calc(env(safe-area-inset-top,0px) + 84px);font-size:9px;letter-spacing:1px;padding:4px 10px;max-width:46vw}#dobraMostr{bottom:auto!important;top:calc(env(safe-area-inset-top,0px) + 42px)!important}}
 @media (pointer:coarse) and (orientation:portrait){body:not(.fp) #boost{top:calc(env(safe-area-inset-top,0px) + 178px);left:calc(50% + 54px);max-width:calc(100vw - 144px)}#dobraMostr{top:calc(env(safe-area-inset-top,0px) + 136px)!important}#alerta{top:calc(env(safe-area-inset-top,0px) + 214px)!important}#fen{top:calc(env(safe-area-inset-top,0px) + 244px)}}
 @media (pointer:coarse) and (max-height:480px){#alerta{top:calc(env(safe-area-inset-top,0px) + 116px)}#fen{top:calc(env(safe-area-inset-top,0px) + 146px)}}
+/* CAMPANHA: rank, recorde, contador de boost e falas dos rivais só aparecem depois que ela termina (ou no voo sem missões) */
+body.campanha :is(#rank,#feed,#pips,.placar){display:none!important}
+@media (pointer:coarse){body.campanha:not(.fp) #missao:not(.aula){top:calc(env(safe-area-inset-top,0px) + 86px)}}

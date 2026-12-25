@@ -653,12 +653,12 @@ const Jogo = (() => {
     timer = Math.min(40, timer + Math.max(2.5, 6 - nivel0 * .35) * (1 + .3 * tr) + (perfeito ? 1.5 : 0) + Manhas.salva(timer) + Manhas.acertou(perfeito, frac)); // anel difícil dá mais tempo; no centro, mais ainda
     count += pts + (combo % 5 === 0 ? 1 : 0) + (perfeito ? 1 : 0);
     vibra(perfeito ? 35 : 18); Feedback.acerto(Aneis.ALVO, pts + (perfeito ? 1 : 0), perfeito, combo);
-    if (perfeito) Boosts.mostrar('PERFEITO · +' + (pts + 1)); else if (combo % 10 === 0) Boosts.mostrar('combo ×' + combo); // banner só no raro
+    if (Missoes.campanha) { /* sem placar na campanha */ } else if (perfeito) Boosts.mostrar('PERFEITO · +' + (pts + 1)); else if (combo % 10 === 0) Boosts.mostrar('combo ×' + combo); // banner só no raro
     dificuldade();
     speed = Math.min(speed + 14, Boosts.tem('nitro') ? Config.velMaxEspaco : Config.velMax);
     for (let k = 0; k < 2; k++) { tmp.set(Math.random() - .5, Math.random() - .5, Math.random() - .5).multiplyScalar(60).add(r.p); Faiscas.estouro(tmp, 16, Math.random(), 22); }
     AudioFX.anel(combo); Missoes.anel(frac);
-    if (Math.floor(count / 10) > Math.floor(antes / 10)) { AudioFX.nivel(); Boosts.mostrar('nível ' + (1 + Math.floor(count / 10))); }
+    if (Math.floor(count / 10) > Math.floor(antes / 10)) { if (!Missoes.campanha) AudioFX.nivel(), Boosts.mostrar('nível ' + (1 + Math.floor(count / 10))); }
     if (Math.floor(count / Config.aneisParaBoost) > Math.floor(antes / Config.aneisParaBoost)) { Boosts.sortear(); Feedback.boost(); Faiscas.estouro(r.p, 40, Math.random(), 30); }
     if (count > best) { best = count; Detalhes.recorde(); $('rec').textContent = best; try { localStorage.setItem('elytraBest', best); } catch (_) {} }
     $('n').textContent = count;
@@ -1669,7 +1669,7 @@ const Jogo = (() => {
     }
     else { setT($('sp'), Math.round(speed * 3.6 / 1.5)); setT($('un'), 'km/h'); }
     setT($('al'), Math.round(alt)); }
-    const eT = $('tempo'); setT(eT, '⏱ ' + Math.max(0, timer).toFixed(0) + 's' + (combo > 1 ? '  ×' + combo : '')); eT.style.color = timer < 8 ? '#ff6a5a' : '#fff';
+    const eT = $('tempo'); setT(eT, '⏱ ' + Math.max(0, timer).toFixed(0) + 's' + (combo > 1 && !Missoes.campanha ? '  ×' + combo : '')); eT.style.color = timer < 8 ? '#ff6a5a' : '#fff';
     let dtx = hiper ? (boost ? 'dobra · solte o foguete para frear' : 'freando…') : (livre ? (boost ? 'formando a bolha de dobra…' : 'segure o foguete 1 s: hipervelocidade · T trava um alvo') : '');
     setT($('dest'), dtx || '');
     const al = Cosmos.fixoAtual() ? Cosmos.alvoAtual(pos, nose) : null;

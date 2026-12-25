@@ -184,8 +184,9 @@ const Missoes = (() => {
   function falhou(engolida) { if (!vivo) return 0; if (engolida) { if (M().tipo !== 'abismo') return 0; metade(); if (st.f === 'mergulho') st.f = 'aneis'; return 2; } if (st.f !== 'aneis' && st.f !== 'fuga') return st.i ? 1 : 0; metade(); painelT = 0; return 1; }
 
   const perto = () => S.P === corpo && !S.hiper && S.alt < zonaDe(corpo);
+  let campA = null;
   function quadro(s) { // s: dt, t, pos, nose, radial, P, alt, hiper, livre, speed, boost, parada, solo, noChao, cam, started, uni, cena, fp
-    S = s; const { dt } = s; vivo = on() && s.started && !s.uni; fx.semTurbo = false; fx.auto = false; fx.leme = 1; fx.cego = false; fx.zona = false; fx.relogio = 1; fx.base = 40; fx.vento = 0; fx.calor = st.i > 3 || st.zerou ? .4 : .8; fx.giro = 0; fx.velho = on() ? clamp((st.i - 4) / 10, 0, 1) : 0; fx.motor = st.i > 2 || st.zerou ? 1.12 : 1; fx.ima = st.i > 7 || st.zerou ? 1.15 : 1;
+    S = s; const { dt } = s; if (campA !== on()) document.body.classList.toggle('campanha', campA = on()); /* na campanha não há placar: rank, recorde e combo voltam quando ela termina */ vivo = on() && s.started && !s.uni; fx.semTurbo = false; fx.auto = false; fx.leme = 1; fx.cego = false; fx.zona = false; fx.relogio = 1; fx.base = 40; fx.vento = 0; fx.calor = st.i > 3 || st.zerou ? .4 : .8; fx.giro = 0; fx.velho = on() ? clamp((st.i - 4) / 10, 0, 1) : 0; fx.motor = st.i > 2 || st.zerou ? 1.12 : 1; fx.ima = st.i > 7 || st.zerou ? 1.15 : 1;
     if (base.c) { base.p.copy(base.c.mesh.position).addScaledVector(base.d, base.topo); const d = base.p.distanceTo(s.cam.position); grupo.visible = !s.uni && !base.pista && d < 9000 && base.c.ativo !== false && !base.c.morre; grupo.position.copy(base.p); marcas.visible = vivo && !s.hiper && st.base === st.i && (st.f === 'aneis' || st.f === 'pousar') && d < 40000 && base.c.ativo !== false; marcas.position.copy(base.p); if (marcas.visible) { facho.material.opacity = .4 + .12 * Math.sin(s.t * 2); area.visible = d < 6000; } dBase = Math.acos(clamp(s.radial.dot(base.d), -1, 1)) * base.c.R; } else grupo.visible = marcas.visible = false;
     if (!vivo) { trilho.sumir(); Aneis.rumo = null; Aneis.baixo = false; alvoG = null; fumaca(dt, 0); if ((painelT -= dt) <= 0) { painelT = 1; escrever(''); } return; }
     const m = M(); if (!corpo || corpo.nomeM !== m.m) { corpo = achar(m.m); if (corpo) corpo.nomeM = m.m; }
@@ -299,7 +300,7 @@ const Missoes = (() => {
   }
   // até a missão ser aceita a nave não sai do lugar: sem comandos, sem foguete, sem decolagem automática. Só a vista se mexe
   const passo = s => { quadro(s); if (!vivo && Conversa.fase) Conversa.parar(); fx.presa = vivo && !s.cena && !s.hiper && (Conversa.on || st.lida < st.i && s.noChao); if (fx.presa) fx.auto = fx.semTurbo = true; };
-  const API = { quadro: passo, aceita: () => ac.aceita(), guia, sinal, trilho,
+  const API = { get campanha() { return on(); }, quadro: passo, aceita: () => ac.aceita(), guia, sinal, trilho,
     fx, LISTA, N, piso, naBase, base, anel, errou, bateu, falhou, destino, mapa, texto,
     ligar(o) { ac = o; corpos = o.corpos; }, ligada(v) { ligado = v; }, get on() { return on(); }, get vivo() { return vivo; }, get i() { return st.i; }, get fase() { return st.f; }, get st() { return st; }, get viajando() { return vivo && st.f === 'viajar'; },
     // para o radar e o controle da dobra
