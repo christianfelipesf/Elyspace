@@ -29,7 +29,7 @@ return s;}
       if (ligado) {
         let dia = .5; if (mesh) { up.copy(cam.position).sub(mesh.position).normalize(); sol.copy(Astros.atual.pos).sub(cam.position).normalize(); dia = Utils.clamp((up.dot(sol) + .05) / .35, 0, 1); }
         exp = 1 - .8 * dia * (.6 + .4 * ar);
-        u.uNa.value.copy(Heroi.grupo.position).applyMatrix4(inv); Raios.emissores(por); Heroi.emissores(por);
+        u.uNa.value.copy(Heroi.grupo.position).applyMatrix4(inv); Raios.emissores(por); Heroi.emissores(por); Visita.emissores(por);
         perto.length = 0; for (const o of Bots.bots) if (o.glow.visible && o.mesh.visible) { const d = o.pos.distanceTo(cam.position); if (d < 400) perto.push([d, o]); }
         perto.sort((x, y) => x[0] - y[0]); for (const [, o] of perto.slice(0, 2)) por(o.pos, o.pos, c.set(o.cor), 60);
         perto.length = 0; for (const r of Aneis.lista) if (r.m.visible && r.escAtual > .05) { const d = r.m.position.distanceTo(cam.position); if (d < 700) perto.push([d, r]); }

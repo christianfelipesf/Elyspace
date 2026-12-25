@@ -8,7 +8,7 @@
    seguem viagem com ou sem alguém olhando, e só as próximas são desenhadas. CORRIDA: um circuito de balizas num lugar fixo do mundo.
    BRIGA: duas naves disputam um ponto fixo até uma fugir soltando fumaça. PATRULHA: persegue o contrabandista que cruza o céu, prende e leva;
    só vem até o jogador se ele bater ou destruir um mundo.
-   VISITA: quem passa a missão chega voando e para ao lado da nave na base (visitar); o rosto é desenhado aqui (retrato).
+   VISITA: quem passa a missão chega voando e para ao lado da nave na base (js/visita.js); o rosto é desenhado aqui (retrato).
    Cada casco é um desenho por quadro.
    ============================================================ */
 const Povo = (() => {
@@ -63,7 +63,7 @@ const Povo = (() => {
   function dirDe(n, k, o) { const z = h01(n, k) * 2 - 1, w = h01(n, k + .5) * 6.2832, q = Math.sqrt(1 - z * z); return o.set(q * Math.cos(w), z, q * Math.sin(w)); }
   const topo = d => S.superf(corpo, d);
   function trocar(P) { // povoa o mundo onde a nave chegou. Lugares e rotas saem do nome dele: sempre os mesmos
-    corpo = P; off.copy(S.pos).sub(P.mesh.position); for (const n of NAVES) n.on = false; briga = null; vis = null; for (const k of [...T.tiros, ...T.fumos]) k.v = 0; let n = 7; for (const x of P.nome) n = n * 31 + x.charCodeAt(0) & 65535;
+    corpo = P; off.copy(S.pos).sub(P.mesh.position); for (const n of NAVES) n.on = false; briga = null; for (const k of [...T.tiros, ...T.fumos]) k.v = 0; let n = 7; for (const x of P.nome) n = n * 31 + x.charCodeAt(0) & 65535;
     const G = gente(P), B = Missoes.base, base = B.c === P ? B.d : null, portos = []; for (let i = 0, k = 0; portos.length < NP && k < 90; k++) { const d = dirDe(n, k * 3 + 11, V()); if (base && k < 2) { px.crossVectors(base, Math.abs(base.y) < .9 ? eixo : px.set(1, 0, 0)).normalize(); d.copy(base).addScaledVector(px, (k ? -1 : 1) * 650 / P.R).normalize(); } if (base && d.angleTo(base) * P.R < 420 || S.radial.angleTo(d) * P.R < 420 || portos.some(p => p.angleTo(d) * P.R < 500)) continue; portos.push(d); i++; }
     T.portos = portos; T.porto.count = portos.length; T.alt = portos.map(topo); const N = Math.round(clamp(G.n * 4 * P.R * P.R / 2.6e6, 8, coarse ? 46 : 120)); VD = [];
     for (let i = 0; i < N; i++) { const w = n + i * 53, ali = h01(w, 1) < G.fora, L = ali ? ALI : ['cargueiro', 'cargueiro', 'onibus', 'onibus', 'corredor'], p = h01(w, 3) * portos.length | 0; let q2 = -1, m = 9; for (let j = 0; j < portos.length; j++) { const a = portos[p].angleTo(portos[j]), x = Math.abs(a - .25 - h01(w, 4) * .9); if (j !== p && a < 2.6 && x < m) { m = x; q2 = j; } } if (q2 < 0) continue;
@@ -130,11 +130,7 @@ const Povo = (() => {
     for (let i = 0; i < NF; i++) { const k = T.fumos[i]; if ((k.v -= dt) > 0) { const e = 2.4 - k.v; T.fumo.setMatrixAt(i, m4.compose(k.p, q.identity(), es.setScalar((1 + e * 2.6) * Math.min(1, k.v)))); } else T.fumo.setMatrixAt(i, m4.makeScale(0, 0, 0)); } T.fumo.instanceMatrix.needsUpdate = true;
   }
   // ---------- visita: quem passa a missão ----------
-  let vis = null;
-  function visitar(de) { vis = de && de.forma ? { de, cor: new THREE.Color(de.cor), p: V(), v: V(), t: 0, sai: 0, on: false } : null; }
-  function visita(dt) { const k = vis; k.t += dt; if (!k.on) { k.on = true; k.alvo = V().copy(S.pos).sub(S.cam.position); k.alvo.addScaledVector(u, -k.alvo.dot(u)).normalize(); a.crossVectors(k.alvo, u); k.p.copy(eu).addScaledVector(k.alvo, 420).addScaledVector(a, 170).addScaledVector(u, 150); k.alvo.multiplyScalar(26).addScaledVector(a, 15); } /* para do outro lado da nave, onde a câmera vê */ if (!S.solo || Missoes.st.lida >= Missoes.i && k.t > 2 || k.t > 60) k.sai += dt;
-    if (k.sai > 0) lugar(900, 700, 700, a); else a.copy(eu).add(k.alvo).addScaledVector(u, 8 + Math.sin(t * 1.3) * .8); a.sub(k.p); const d = a.length(), v = Math.min(d * 1.1, 190); k.v.lerp(a.multiplyScalar(v / (d || 1)), Math.min(1, dt * 2.5)); k.p.addScaledVector(k.v, dt); if (k.sai > 7) { vis = null; return; }
-    Passagem.ouvir(k, l0.copy(k.p).add(g.position), k.de.forma); cima(k.p, c); e1.copy(k.v).addScaledVector(c, -k.v.dot(c)); if (e1.length() < 14) e1.lerp(b.copy(eu).sub(k.p).addScaledVector(c, -b.dot(c)).normalize().multiplyScalar(14), 1 - e1.length() / 14); if (!k.d) k.d = e1.clone().normalize(); k.d.lerp(e1.normalize(), Math.min(1, dt * 3)).normalize(); virar(k.d, c, 0); const m = T.M[k.de.forma]; m.setColorAt(m.count, k.cor); m.setMatrixAt(m.count++, m4.compose(k.p, q, es.setScalar(ESCALA[k.de.forma] * (k.de.forma === 'cargueiro' ? .6 : 1)))); }
+  const visitar = de => Visita.chamar(de); // a nave de quem passa a missão: js/visita.js
   // ---------- rodovia: anel de balizas com quatro faixas; tudo é função do tempo, sem cabeça nem memória ----------
   const via = new THREE.Group(); via.visible = false; scene.add(via); let R = null, tv = 0; const VX = V(), VY = V(), VZ = V(), VL = coarse ? 1700 : 2800, NV = coarse ? 14 : 44, NBZ = coarse ? 56 : 120;
   const h01 = (n, k) => { const x = Math.sin(n * 127.1 + k * 311.7) * 43758.5453; return x - Math.floor(x); };
@@ -206,7 +202,7 @@ const Povo = (() => {
   }
   function naves(dt, calar) {
     for (const k of NOMES) T.M[k].count = 0;
-    vidas(dt); if (vis) visita(dt);
+    vidas(dt);
     for (let i = 0; i < NN; i++) { const n = NAVES[i];
       if (!n.on) { if (n.papel === 'duelo') continue; n.espera -= dt; if (alerta > 0 && n.papel === 'policia') { nascer(n); lugar(-260, n.lado * 120, 60, n.p); n.v.copy(f).multiplyScalar(S.speed + 60); } else if (n.espera <= 0 && !calar && !(n.papel === 'fora' && calmo()) && (n.papel !== 'policia' || NAVES[2].on || briga && briga.t > 40)) { nascer(n); if (n.papel === 'policia') n.p.copy((NAVES[2].on ? NAVES[2] : briga.a).p).addScaledVector(l, n.lado * 90).addScaledVector(f, 320); } }
       if (!n.on) continue;
@@ -217,11 +213,11 @@ const Povo = (() => {
   }
   function quadro(s, dt) { // s: o mesmo estado das missões
     if (dt > 0) tv += dt; rodovia(s, s.P, dt); S = s; const P = s.P, on = s.started && !s.uni && !s.cena && !s.hiper && P && P.nome && !P.sol && P.ativo !== false && !P.morre && s.alt < Math.min(1600, P.R * .9) && !s.mar;
-    if (!on) { if (g.visible) { g.visible = false; corpo = null; alerta = 0; vis = null; } return; } if (!(dt > 0)) return;
-    if (!T) montar(); { const B = Missoes.base; if (P !== corpo || (B.c === P && !B.pista) !== comBase) { comBase = B.c === P && !B.pista; u.copy(s.radial); trocar(P); } } g.visible = true; t += dt; n0++; g.position.copy(P.mesh.position).add(off); eu.copy(s.pos).sub(g.position); if (eu.lengthSq() > 4e7) { off.add(eu); g.position.add(eu); for (const n of [...NAVES, ...T.tiros, ...T.fumos]) n.p.sub(eu); if (vis) vis.p.sub(eu); eu.set(0, 0, 0); } // só muda a origem das contas
+    if (!on) { if (g.visible) { g.visible = false; corpo = null; alerta = 0; } return; } if (!(dt > 0)) return;
+    if (!T) montar(); { const B = Missoes.base; if (P !== corpo || (B.c === P && !B.pista) !== comBase) { comBase = B.c === P && !B.pista; u.copy(s.radial); trocar(P); } } g.visible = true; t += dt; n0++; g.position.copy(P.mesh.position).add(off); eu.copy(s.pos).sub(g.position); if (eu.lengthSq() > 4e7) { off.add(eu); g.position.add(eu); for (const n of [...NAVES, ...T.tiros, ...T.fumos]) n.p.sub(eu); eu.set(0, 0, 0); } // só muda a origem das contas
     cen.copy(P.mesh.position).sub(g.position); u.copy(s.radial); a.copy(s.nose).addScaledVector(u, -s.nose.dot(u)); if (a.lengthSq() < .01) a.copy(f); f.copy(a).normalize(); l.crossVectors(f, u).normalize();
     if (alerta > 0) { if (!avisou && NAVES[0].on && NAVES[0].p.distanceTo(eu) < 90) { avisou = true; Boosts.mostrar('PATRULHA · voe com calma'); } calma = s.speed < 65 ? calma + dt : 0; alerta -= dt; if (calma > 4 || alerta <= 0) { if (avisou) Boosts.mostrar('patrulha · pode seguir'); alerta = 0; for (const n of NAVES.slice(0, 2)) { n.est = 'passeio'; n.rumo.copy(f).addScaledVector(l, n.lado * 2).normalize(); n.t = 20; } } }
     const guerra = Cenas.tipo === 'guerra'; if (guerra) { for (const s of T.luz) s.visible = false; for (const k of NOMES) T.M[k].visible = false; T.tiro.visible = T.fumo.visible = T.porto.visible = T.marco.visible = false; } else { T.tiro.visible = T.fumo.visible = T.porto.visible = true; encontros(dt); naves(dt, false); }
   }
-  return { visitar, retrato, via, get vis() { return vis; }, quadro, get vidas() { return VD; }, get pista() { return pista; }, get arena() { return arena; }, apartar, get briga() { return briga; }, NAVES, get T() { return T; }, alertar(s = 26) { if (alerta > 0) return; alerta = s; calma = 0; avisou = false; }, get alerta() { return alerta; } };
+  return { visitar, retrato, via, get vis() { return Visita.vis; }, quadro, get vidas() { return VD; }, get pista() { return pista; }, get arena() { return arena; }, apartar, get briga() { return briga; }, NAVES, get T() { return T; }, alertar(s = 26) { if (alerta > 0) return; alerta = s; calma = 0; avisou = false; }, get alerta() { return alerta; } };
 })();

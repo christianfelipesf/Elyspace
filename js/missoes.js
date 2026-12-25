@@ -226,7 +226,7 @@ const Missoes = (() => {
       else if (trilho.ponto) { alvoG = pG.copy(trilho.ponto); fx.setaAnel = true; } }
     trilho.quadro(s, (st.f === 'viajar' || st.f === 'mergulho') && voando && !s.zona && !s.cena ? destino() : null);
     // ---- abre a tela da missão: no começo e ao chegar numa base
-    if (st.lida < st.i && !s.cena) { if (s.parada && st.i && !Povo.vis) fx.giro = .3; abrirT -= dt; if (abrirT <= 0) { st.lida = st.i; ac.abrir(); return; } }
+    if (st.lida < st.i && !s.cena) { if (s.parada && st.i && !Povo.vis) fx.giro = .3; abrirT -= dt; if (abrirT <= 0 && !(s.parada && Visita.espera)) { /* espera quem vem falar chegar e parar */ st.lida = st.i; ac.abrir(); return; } }
     estudar(s); if ((painelT -= dt) <= 0) { painelT = .5; escrever(texto()); }
   }
   let tentou = 0;
