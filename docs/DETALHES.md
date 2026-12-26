@@ -1206,3 +1206,7 @@ Com o chão leve (v299), o A17 passou a ser segurado pelo processador (~14 de 20
 - `js/campos.js` cobre as planícies da Terra com quadras de 770 m cercadas por estradas de terra. Cada quadra vira talhões sorteados: pasto, lavoura, canola, terra arada, palha com fardos, mata, plantio redondo irrigado, pomar, arrozal, flores, usina solar, estufas, açude e pedreira. Há cercas vivas, mata na beira dos rios, sítios com campo de futebol, rodovias com carros, galpões nos cruzamentos e turbinas eólicas girando.
 - A mesma conta roda na placa (cor do chão) e no processador (árvores, casas, fardos, capim). `CONTA` vem antes das flores e do outono, que não são calculados debaixo da lavoura; `PINTA` vem depois. De muito longe os talhões cabem num pixel e a cor volta à da região.
 - **Países que mudavam de forma na chegada em dobra**: os blocos do globo só se dividiam bem perto, e no Desempenho cada bloco tem poucos quadrados. Os três primeiros níveis agora se dividem bem antes (`CEDO`, em planetas.js), quando a Terra ainda é pequena na tela.
+
+## Pontes (v304)
+
+As rodovias agora vão até a margem dos rios (`rodovia` e `ASFALTO`, em campos.js) e uma ponte liga os dois lados (`pontes` em campos.js acha o trecho de água; `ponte` em paisagem.js monta). O tabuleiro tem um leve arco, guarda-corpo e pilares; vão acima de 130 u ganha torre com cabos. Margens com desnível grande ficam sem ponte. A ponte não tem batida: dá para passar por baixo e por cima.
