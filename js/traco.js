@@ -108,12 +108,12 @@ if(agua>.02){vec3 V=normalize(p),up=normalize(p-uCen),M=uInv*p+uCl;float pe=1.-s
  if(ok==0.&&d.z<-.05){vec2 u=tela(d*1e4);for(int k=1;k<9&&marcador(u);k++)u.x+=(k%2==0?1.:-1.)*float(k)*.014;if(!fora(u)&&zD(u)>9000.){vec2 b=smoothstep(vec2(0.),vec2(.1),min(u,1.-u));cor=min(texture2D(tC,u).rgb,vec3(4.));ok=b.x*b.y;}} // nada no caminho: o céu daquela direção
  float fr=.06+.94*pow(1.-nv,3.5);if(uCb>0.&&ok<1.){cor=mix(textureLod(tCb,uVM*d,1.5).rgb,cor,ok);ok=mix(.7,1.,ok);} // o reflexo que sai da tela continua, com o ambiente
  c=mix(c,cor,ok*fr*agua*.85*exp(-z*.00035));}
-if(vid>.02){vec3 q0=P(vUv),V=normalize(q0),n=normal(vUv,q0),d=reflect(V,n),o=q0+n*(.03+z*.002),cor=vec3(0.);float nv=max(dot(-V,n),0.),ok=0.,j=ru(gl_FragCoord.xy),t=(z*.004+.3)*(1.+j*.3),ant=0.; // VIDRO: o raio procura na tela o que está em frente
- for(int i=0;i<32;i++){vec3 q=o+d*t;if(q.z>-1.)break;vec2 u=tela(q);if(fora(u))break;float dz=-q.z-zD(u);
-  if(dz>0.){if(dz<(t-ant)*1.8+z*.01&&!marcador(u)){float x=ant,y=t;for(int k=0;k<4;k++){float m=(x+y)*.5;vec3 e=o+d*m;if(-e.z-zD(tela(e))>0.)y=m;else x=m;}vec2 u2=tela(o+d*y),b=smoothstep(vec2(0.),vec2(.08),min(u2,1.-u2));if(!marcador(u2)){cor=min(texture2D(tC,u2).rgb,vec3(4.));ok=b.x*b.y;}break;}}
-  ant=t;t*=1.2;}
+if(vid>.02){vec3 q0=P(vUv),V=normalize(q0),n=normal(vUv,q0),d=reflect(V,n),o=q0+n*(.03+z*.002),cor=vec3(0.);float nv=max(dot(-V,n),0.),ok=0.,t=z*.004+.35,ant=0.; // VIDRO: o raio procura na tela o que está em frente
+ for(int i=0;i<40;i++){vec3 q=o+d*t;if(q.z>-1.)break;vec2 u=tela(q);if(fora(u))break;float dz=-q.z-zD(u);
+  if(dz>0.){if(dz<(t-ant)*2.4+z*.02&&!marcador(u)){float x=ant,y=t;for(int k=0;k<4;k++){float m=(x+y)*.5;vec3 e=o+d*m;if(-e.z-zD(tela(e))>0.)y=m;else x=m;}vec2 u2=tela(o+d*y),b=smoothstep(vec2(0.),vec2(.08),min(u2,1.-u2));if(!marcador(u2)){cor=min(texture2D(tC,u2).rgb,vec3(4.));ok=b.x*b.y;}break;}}
+  ant=t;t*=1.16;}
  float amb=uCb>0.?.75:0.;if(uCb>0.)cor=mix(textureLod(tCb,uVM*d,1.).rgb,cor,ok);c=mix(c,cor,max(ok,amb)*vid*(.24+.7*pow(1.-nv,3.5))*(1.-smoothstep(.9,1.8,max(base.r,max(base.g,base.b)))));} // janela acesa continua acesa
-if(uEn+uEm>0.&&z<1400.&&c0.a>-.1){float m=max(base.r,max(base.g,base.b));vec3 e=emite(p,agua>.5?normalize(p-uCen):normal(vUv,P(vUv)),agua,on0);
+if(uEn+uEm+uPq>0.&&z<1400.&&c0.a>-.1){float m=max(base.r,max(base.g,base.b));vec3 e=emite(p,agua>.5?normalize(p-uCen):normal(vUv,P(vUv)),agua,on0);
  c+=e*mix(mix(vec3(.3),base/max(m,.02),.65)*clamp(m*2.5+.25,.25,.9),vec3(1.),agua)*(1.-smoothstep(.9,1.6,m));}
 gl_FragColor=vec4(mix(c,base,cob),1.);}`;
   // ESTABILIZAÇÃO NO TEMPO: junta o quadro com os anteriores, cada ponto procurado onde estava. A cor antiga só vale dentro do que os vizinhos

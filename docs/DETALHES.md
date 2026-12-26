@@ -1294,3 +1294,7 @@ O mapa de sombra (`sombra.js`) agora é lido direto pelo chão, pela pista e pel
 ## Path tracing: ambiente e vidro (v320)
 
 O cubo de ambiente do reflexo da nave (`Reflexo.cubo`) entra em `traco.js` (`tCb`, `uVM` = câmera → mundo). O raio que não bate em nada, ou sai da tela, traz dali a cor do céu, da serra ou do chão (nível de mipmap 4), e o reflexo da água continua fora da tela em vez de sumir. O cubo não tem árvores, prédios nem pista (camada 1) e precisa de "Reflexo na nave" ligado; sem ele, tudo funciona como antes. **Vidro**: janelas de prédios e do aeroporto gravam alfa .7 e recebem um raio de reflexo; alfa no Ultra: menos de .6 = anel (sinal), .6 a .97 = vidro, .98 a 1 = água e poça.
+
+## Postes que iluminam (v321)
+
+**Luz** (`emissao.js`, `uPo`; Ultra com path tracing): à noite, os 12 postes mais próximos (`Paisagem.postesPerto`) iluminam parede, telhado, árvore e nave, só para baixo; o chão já tem o círculo pintado. O último da fila entra apagado, para nenhum acender de estalo. **Vilas**: cada círculo de luz tem o seu poste (`postear`, em `paisagem.js`, com o mesmo sorteio do chão em `cidades.js`). **Emenda**: o círculo some antes da esquina, onde a divisa entre duas ruas o cortava em linha reta (todos os níveis). **Vidro**: o alfa da janela é só .7 ou 1; valores do meio viravam água no contorno. Em foto de teste com o tempo parado, os postes demoram a aparecer: o lote cresce com o relógio do jogo.

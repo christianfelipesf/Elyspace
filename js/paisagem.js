@@ -159,7 +159,7 @@ ${Pbr.GLSL ? "" : "bool torre=fract(vS*7.31)>.62;"}if(torre&&vH>24.){float fx=sm
 if(n1<.3&&vH>17.&&nF.x+nF.z>.5){vec2 o=vec2(meia/3.2,(alt-vH*.62)/(vH*.2));float in1=smoothstep(1.,.96,abs(o.x))*smoothstep(1.,.96,abs(o.y));if(in1>0.){float cena=floor(tt*.25+n1*40.);vec3 a1=.5+.5*cos(6.2832*(hs(vec2(cena,sd))+vec3(0.,.35,.62))),a2=.5+.5*cos(6.2832*(hs(vec2(cena+9.,sd))+vec3(.1,.4,.7)));
 float ds=smoothstep(.1,.0,abs(length(o*vec2(1.,.8)-vec2(sin(tt*.7+sd)*.3,0.))-.42))+step(.72,fract(o.y*2.5+tt*.2))*.5;vec3 pn=mix(a1*(.35+.4*(o.y*.5+.5)),a2,clamp(ds,0.,1.));c=mix(c,pn*mix(.55,1.9,nz),in1);}}} // painel luminoso que troca de anúncio` : ''}
 if(lamp)c=mix(vec3(.55,.08,.06)*(.3+dia),vec3(1.,.1,.06)*(.3+1.5*smoothstep(0.,.1,fract(uT*.00055+vS*7.))*smoothstep(.55,.35,fract(uT*.00055+vS*7.))),smoothstep(.2,.7,night));
-${BRUMA}gl_FragColor=vec4(c,1.${U ? '-.3*clamp(jan,0.,1.)' : ''});}` }); // Ultra: o alfa marca o vidro para traco.js
+${BRUMA}gl_FragColor=vec4(c,1.${U ? '-.3*step(.5,jan)' : ''});}` }); // Ultra: o alfa marca o vidro para traco.js
   const vC = V(), relC = (r, sc, cam, g, m) => { if (!m.uniforms) return; /* teste do ?debug com material simples */ m.uniforms.uCen.value.copy(CEN).sub(vC.setFromMatrixPosition(cam.matrixWorld)); m.uniforms.uBas.value.copy(m.uniforms.uCen.value).add(AN); m.uniformsNeedUpdate = true; };
   function malha(geo, n, m0) {
     const m = new THREE.InstancedMesh(geo, m0 || mat, n);
@@ -264,6 +264,9 @@ gl_FragColor=vec4(vC*d*pow(1.-min(vA,1.),1.7)*nz*.34*smoothstep(2.,30.,length(vW
       const por_ = (g, u, v, m, a, b, e, k, s, af) => em(u, v, m) && poe(g, tmp.x, tmp.y, tmp.z, a, b, e, null, k[0] * s, k[1] * s, k[2] * s, af);
       const arv = (u, v, k, e) => { if (!em(u, v, -1)) return; const t = .6 + h(k) * .2; poe(copas, tmp.x, tmp.y, tmp.z, e, e * (.9 + h(k + 1) * .3), e, h(k + 2) * 6.28, ch[0] * t * .85, ch[1] * t, ch[2] * t * .8, .4); };
       const L1 = RAIO - 45, meio = k => { LI = h(k) < .5 ? RAIO * .632 - 45 : L1; return longe < .38 || LI === L1; }; LI = L1;
+      // postes: um de cada lado da rua, a cada `passo`, a `fora` da beira do quarteirão, longe `mg` da esquina, com a lâmpada virada para a rua
+      const postear = (passo, fora, mg, aceso) => { LI = 940; for (let s = 0; s < 4; s++) { const a = (s < 2 ? B.x0 : B.y0) + mg, z = (s < 2 ? B.x1 : B.y1) - mg; for (let k = Math.ceil(a / passo - .5); (k + .5) * passo < z; k++) { if (aceso && !aceso(s, k)) continue; const t = (k + .5) * passo, l = s & 1 ? 1 : -1, u = s < 2 ? t : l > 0 ? B.x1 + fora : B.x0 - fora, v = s < 2 ? (l > 0 ? B.y1 + fora : B.y0 - fora) : t; if (!em(u, v, -2.5)) continue; if (s < 2) { if (l < 0) { b1z.negate(); b1x.negate(); } b1z.negate(); b1x.negate(); } else { const x = b1x.clone(); b1x.copy(b1z).multiplyScalar(l); b1z.copy(x).multiplyScalar(l); b1x.crossVectors(tmp, b1z); } poe(postes, tmp.x, tmp.y, tmp.z, 1, 1, 1, null, .3, .31, .33, 0); } } LI = L1; };
+      if (vila && U && dq < 9e5) postear(22, -4, 11, (s, k) => (Campos.H(k, s < 2 ? (B.j + (s & 1)) * 2 + 1 : (B.i + (s & 1)) * 2 + 800, 8) & 255) >= 128);
       if (vila) { // VILAREJO: casas soltas à beira da estrada de terra, quintal com árvore atrás, roças no fundo; a capela com o largo dela, um moinho, um celeiro
         const cap = h1 < .16; if (cap) { por_(igrejas, B.x0 + 16, B.y0 + 14, 9, 1, 1, 1, [.88, .85, .78], 1, 0); arv(B.x0 + 30, B.y0 + 8, 210, 1); arv(B.x0 + 5, B.y0 + 30, 214, .9); }
         if (h2 < .14) por_(moinhos, um, vm, 6, 1, 1, 1, [.9, .88, .8], 1, 0); else if (h2 < .34) { por_(casas, um + 10, vm, 9, 10, 9, 17, [.56, .2, .15], 1, 1); if (h2 < .24) por_(silos, um + 21, vm, 4, 1, 1, 1, [.7, .72, .74], 1, 0); } else if (h2 < .42) por_(caixas, B.x1 - 30, vm, 5, 1, 1, 1, [.62, .7, .74], 1, 0);
@@ -277,7 +280,7 @@ gl_FragColor=vec4(vC*d*pow(1.-min(vA,1.),1.7)*nz*.34*smoothstep(2.,30.,length(vW
       if ((tp === 1 || tp === 3) && h1 < Z.CAMPO) continue; // campinho
       // calçada arborizada (o bairro rico tem mais; a favela e a indústria, quase nada) e postes nas poças de luz do chão
       const nA = tp === 2 ? 1 : tp === 3 || tp === 4 ? .12 : .5; if (dq < (U ? 1.2e6 : 2.4e5)) { LI = U ? 1060 : 480; const pa = lite ? 21 : 13; for (let s = 0; s < 2; s++) for (let u = B.x0 + 5; u < B.x1 - 3; u += pa) { const k = 700 + s * 60 + (u - B.x0) | 0; if (h(k) < nA * .7) arv(u, s ? B.y1 + 1.6 : B.y0 - 1.6, k + 200, .42 + h(k + 1) * .2); } LI = L1; }
-      if (U && dq < 9e5) { LI = 940; for (let s = 0; s < 4; s++) { const a = s < 2 ? B.x0 : B.y0, z = s < 2 ? B.x1 : B.y1; for (let k = Math.ceil(a / 15.33 - .5); (k + .5) * 15.33 < z; k++) { const t = (k + .5) * 15.33, l = s & 1 ? 1 : -1, u = s < 2 ? t : l > 0 ? B.x1 + 2.1 : B.x0 - 2.1, v = s < 2 ? (l > 0 ? B.y1 + 2.1 : B.y0 - 2.1) : t; if (!em(u, v, -2.5)) continue; if (s < 2) { if (l < 0) { b1z.negate(); b1x.negate(); } b1z.negate(); b1x.negate(); } else { const x = b1x.clone(); b1x.copy(b1z).multiplyScalar(l); b1z.copy(x).multiplyScalar(l); b1x.crossVectors(tmp, b1z); } poe(postes, tmp.x, tmp.y, tmp.z, 1, 1, 1, null, .3, .31, .33, 0); } } LI = L1; }
+      if (U && dq < 9e5) postear(15.33, 2.1, 0);
       if (tp === 4) { // INDÚSTRIA: fábrica com chaminés, galpões, silos; na cidade pequena, só um galpão ou outro
         const q = [[.74, .76, .78], [.5, .58, .66], [.68, .62, .54], [.58, .3, .24]][h(3) * 4 | 0];
         if (h2 < .07 && por > .6 && w > 130) { por_(estadios, um, vm, 40, 1, 1, 1, [.82, .84, .86], 1, 0); continue; }
@@ -479,5 +482,12 @@ gl_FragColor=vec4(vC*d*pow(1.-min(vA,1.),1.7)*nz*.34*smoothstep(2.,30.,length(vW
       const k = fy < fx && fy < fz ? 1 : fx < fz ? 0 : 2, f = k === 1 ? fy : k ? fz : fx, g = k !== 1 && d[k] < 0 ? -1 : 1; if (f > fundo) { fundo = f; nrm.set(...b.e[k]).multiplyScalar(g); } }
     return fundo;
   }
-  return { atualizar, chao, obstaculo, noCaminho, bater, copasPerto, sst, corChao, inclinacao, info: () => todas.map(g => g.k) };
+  // os n postes mais perto de p (mundo): enche `l` com [distância, x, y, z da lâmpada]. A busca inteira só a cada 10 quadros ou quando o lote muda
+  let pQ = 0, pV = -1; const pL = [], pM = new THREE.Matrix4(), pP = V();
+  function postesPerto(p, n, l) {
+    l.length = 0; if (!U || !postes.m.visible || !postes.m.count) return; const m = postes.m, e = m.instanceMatrix.array, w = m.matrixWorld; pP.copy(p).applyMatrix4(pM.copy(w).invert());
+    if (pV !== m.instanceMatrix.version || --pQ <= 0) { pQ = 10; pV = m.instanceMatrix.version; pL.length = 0; for (let i = 0; i < m.count; i++) { const o = i * 16, d = (e[o + 12] - pP.x) ** 2 + (e[o + 13] - pP.y) ** 2 + (e[o + 14] - pP.z) ** 2; if (d < 4e4) pL.push([d, i]); } pL.sort((a, b) => a[0] - b[0]); pL.length = Math.min(pL.length, n + 1); }
+    for (const [, i] of pL) { const o = i * 16; tmp.set(e[o + 12] + e[o + 4] * 4.8 + e[o + 8] * 1.45, e[o + 13] + e[o + 5] * 4.8 + e[o + 9] * 1.45, e[o + 14] + e[o + 6] * 4.8 + e[o + 10] * 1.45); const d = tmp.distanceTo(pP); tmp.applyMatrix4(w); l.push([d, tmp.x, tmp.y, tmp.z]); }
+  }
+  return { postesPerto, atualizar, chao, obstaculo, noCaminho, bater, copasPerto, sst, corChao, inclinacao, info: () => todas.map(g => g.k) };
 })();

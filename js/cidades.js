@@ -67,7 +67,7 @@ void cidP(vec2 g,bool vila){vec2 w=g+70.*sin(g.yx*${f(W1)}+vec2(0.,2.))+20.*sin(
   cC+=bo*1.5;rua=LI(-cC);ru=terra;mR*=.92;float te2=smoothstep(.45,.7,gr+.22*(1.-smoothstep(4.,16.,cC)))*.6;
   float nn=floor(cQ.x/24.);uint hr=fH(ivec2(int(nn),int(cH.z*255.)),7);float kr=fB(hr,0u),ln=mix(.5,smoothstep(.3,.7,abs(fract(cQ.y/2.4)-.5)*2.),clamp(.9/aw-.3,0.,1.));
   vec3 pl=mix(vec3(.42,.32,.2),kr<.3?vec3(.74,.62,.27):kr<.75?vec3(.33,.47,.17):vec3(.5,.6,.25),ln)*(.9+.2*fB(hr,8u));lo=mix(col,terra,te2);
-  lo=mix(lo,mix(pl,col*.8,FX(abs(cQ.x/24.-nn-.5)*24.-12.,.6)),LI(cC-27.)*step(.2,kr)*.9);lz=.75*exp(-(pow(cC-7.,2.)+pow((fract(cS/22.)-.5)*22.,2.))*.035)*step(.5,fract(sin(floor(cS/22.)*12.99+cN*7.)*437.5));ru=mix(ru,ru*.8,FX(abs(cD)-.8,.25)*pd);
+  lo=mix(lo,mix(pl,col*.8,FX(abs(cQ.x/24.-nn-.5)*24.-12.,.6)),LI(cC-27.)*step(.2,kr)*.9);lz=.75*exp(-(pow(cC-7.,2.)+pow((fract(cS/22.)-.5)*22.,2.))*.035)*step(128.,float(fH(ivec2(int(floor(cS/22.)),int(cN*2.)),8)&255u))*(1.-cAv)*smoothstep(4.,14.,cO-cC); /* o poste de cada luz está em paisagem.js (mesmo sorteio); some antes da esquina: ali a emenda das duas ruas cortava o círculo em linha reta */ ru=mix(ru,ru*.8,FX(abs(cD)-.8,.25)*pd);
  }else{
   bool pob=cT==3,ind=cT==4;float tr=cAv>.5?1.-smoothstep(.1,.22,ck):1.-t; // tr: rua de terra, só onde a cidade já acabou. Dentro dela é tudo asfalto e toda rua vai de avenida a avenida
   cC+=(1.-smoothstep(.08,.26,ck))*cW*.55+tr*bo*1.6;rua=LI(-cC);calc=(LI(${f(CALC)}-cC)-rua)*(1.-tr)*(pob?.55:1.);
@@ -89,7 +89,7 @@ void cidP(vec2 g,bool vila){vec2 w=g+70.*sin(g.yx*${f(W1)}+vec2(0.,2.))+20.*sin(
      lo=mix(lo,te*(v*sign(cBl.y)*(ind?0.:1.)>0.?.78:1.05),lg*LI(mx-abs(fu))*LI(am-abs(v)));}}}
   lo=mix(lo,vec3(.62,.6,.565)*(.9+.2*gr),calc);lo*=1.-.35*FX(cC-.12,.12)*pd;
   if(!ind&&cT!=2)lo=mix(lo,lo*.72,FX(cC-3.2,.14)*pd); // muros
-  float ap=step(.12,fract(sin(floor(cS/15.33)*3.7+cN*9.1)*437.5)),poca=exp(-(pow(cC-.9,2.)+pow((fract(cS/15.33)-.5)*15.33,2.))*.05)*(pob?ap*.7:ind?1.15:1.);
+  float ap=step(.12,fract(sin(floor(cS/15.33)*3.7+cN*9.1)*437.5)),poca=exp(-(pow(cC-.9,2.)+pow((fract(cS/15.33)-.5)*15.33,2.))*.05)*(pob?ap*.7:ind?1.15:1.)*smoothstep(0.,3.,cO-cC);
   lz=mix(poca*(.62-.3*rua)+rua*.05,rua*(cAv>.5?.3:.42)+.08+.16*cH.z*cH.z,smoothstep(1.,5.,aw))*(1.-smoothstep(5.,40.,aw)*.45)*max(mL,mR*rua);
   // TRÂNSITO: cada carro na sua faixa, farol branco na frente e lanterna vermelha atrás; de longe viram rios de luz (branco vem, vermelho vai)
   carro=vec3(0.);if(rua>0.&&aw<14.&&tr<.5&&cC<0.){bool lg=cAv>.5&&cW>7.;float nf=lg?floor(clamp((cD-1.)/3.5,0.,1.)):0.,mx=lg?2.8+nf*3.5:cW*.525,hr=fract(sin(cN*17.3+cL*5.1+nf*3.3)*917.3),sv=cL*cS-uT*.001*(cAv>.5?14.+9.*hr:6.+5.*hr)+hr*400.,pa=cAv>.5?21.:30.,cn=floor(sv/pa);uint hc=fH(ivec2(int(cn),int(cN*2.)+int(cL)*7+int(nf)*3),9);float ex=fB(hc,0u),q=(fract(sv/pa)-.5)*pa+(fB(hc,8u)-.5)*7.;
