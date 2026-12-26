@@ -45,15 +45,18 @@ float hz=clamp(1.-exp(-length(vW)*uHazeK),0.,1.);hz=max(hz,pow(1.-max(dot(up,V),
   function encher(v, f, i, j) {
     const o = v * POR, KQ = Math.max(1, R / 14400); let k = 0, vivos = 0; const G = [], P = aP.array, C = aC.array;
     for (let a = 0; a < 4; a++) for (let b = 0; b < 4; b++) { // solo em 16 pontos; dentro, interpola
-      if (!ponto(f, (i + a / 3) * Q, (j + b / 3) * Q)) { G.push([0, 1, 1, 0, 0]); continue; } const x = p[0] / R, y = p[1] / R, z = p[2] / R, c = M.campo(x, y, z);
-      const ok = c.v <= .03 || c.lago > -.02 || c.rio < .065 || c.cid > (c.vila ? .27 : .16) || c.v > .4 ? 0 : 1; G.push([ok * (1 - Paisagem.sst(.07, .15, Paisagem.inclinacao(x, y, z, M))) * (1 - Paisagem.sst(LC, LC + .08, Math.abs(y))), c.u, Math.abs(y), c.v, 0]); }
+      if (!ponto(f, (i + a / 3) * Q, (j + b / 3) * Q)) { G.push([0, 1, 1, 0, 0, 0]); continue; } const x = p[0] / R, y = p[1] / R, z = p[2] / R, c = M.campo(x, y, z);
+      const inc = Paisagem.inclinacao(x, y, z, M), ro = M.terra && Campos.serve(c, Math.abs(y), inc) ? 1 : 0;
+      const ok = c.v <= .03 || c.lago > -.02 || c.rio < .065 || c.cid > (c.vila ? .27 : .16) || c.v > .4 ? 0 : 1; G.push([ok * (1 - Paisagem.sst(.07, .15, inc)) * (1 - Paisagem.sst(LC, LC + .08, Math.abs(y))), c.u, Math.abs(y), c.v, 0, ro]); }
     for (let a = 0; a < L; a++) for (let b = 0; b < L; b++) {
       const h1 = hsh(i * L + a, j * L + b, f, 1), h2 = hsh(i * L + a, j * L + b, f, 2), h3 = hsh(i * L + a, j * L + b, f, 3), n = (o + k) * 4; k++; P[n + 3] = 0;
       const fa = (a + h1) / L, fb = (b + h2) / L; if (!ponto(f, (i + fa) * Q, (j + fb) * Q)) continue;
       const ga = fa * 3, gb = fb * 3, ia = Math.min(2, ga | 0), ib = Math.min(2, gb | 0), ta = ga - ia, tb = gb - ib, A = G[ia * 4 + ib], B = G[ia * 4 + 4 + ib], D = G[ia * 4 + 1 + ib], E = G[ia * 4 + 5 + ib];
       const g = q => (A[q] * (1 - ta) + B[q] * ta) * (1 - tb) + (D[q] * (1 - ta) + E[q] * ta) * tb, x = p[0] / R, y = p[1] / R, z = p[2] / R;
       const seco = g(1), mancha = Utils.vn((x * 260 + 11) * KQ, (z * 260 + y * 190) * KQ), dens = g(0) * (1 - Paisagem.sst(.55, .8, seco) * .8) * (.5 + mancha); if (h3 > dens || M.terra && Planetas.pavimento(x, y, z)) continue;
-      const h = R + M.alt(x, y, z), e = (.75 + h1 * .7) * (.7 + mancha * .8), ch = M.cor(g(2), seco), t = .86 + h2 * .3, campoF = Paisagem.sst(.56, .7, Utils.vn((x * 420 + 5) * KQ, (z * 420 + y * 310) * KQ)) * (M.S && !M.S.flo ? 0 : 1), flor = h3 < .02 + .26 * campoF && seco < .5, fc = !flor ? null : M.S && M.S.flo ? M.S.pal[h2 < .75 ? 16 : 17] : TF[Math.min(3, Utils.vn(x * 130 * KQ, (z * 130 + y * 90) * KQ) * 6 - 1 | 0) & 3];
+      let ca = g(5) > .5 ? Campos.em((i + fa) * Q, (j + fb) * Q) : null, alt = 1, tal = null; if (ca && ca.rod < 12) continue; if (ca && ca.on) { // talhão: o capim é o que foi plantado ali
+        if (ca.t === Campos.ARADA || ca.t >= Campos.ARROZ || ca.estrada && ca.d < 6 || ca.sitio < 40) continue; if (ca.t === Campos.CANOLA) { tal = [.93, .79, .12]; alt = 1.25; } else if (ca.t === Campos.PALHA) { tal = [.8, .7, .46]; alt = .5; } else if (ca.t === Campos.LAVOURA || ca.t === Campos.PIVO) { tal = [.19, .46, .17]; alt = 1.15; } else if (ca.t === Campos.PASTO) { tal = [.48, .6, .24]; alt = .8; } } else ca = null;
+      const h = R + M.alt(x, y, z), e = (.75 + h1 * .7) * (.7 + mancha * .8) * alt, ch = tal || M.cor(g(2), seco), t = .86 + h2 * .3, campoF = Paisagem.sst(.56, .7, Utils.vn((x * 420 + 5) * KQ, (z * 420 + y * 310) * KQ)) * (M.S && !M.S.flo ? 0 : 1), flor = !tal && h3 < .02 + .26 * campoF && seco < .5, fc = !flor ? null : M.S && M.S.flo ? M.S.pal[h2 < .75 ? 16 : 17] : TF[Math.min(3, Utils.vn(x * 130 * KQ, (z * 130 + y * 90) * KQ) * 6 - 1 | 0) & 3];
       vivos++; P[n] = x * h - AN.x; P[n + 1] = y * h - AN.y; P[n + 2] = z * h - AN.z; P[n + 3] = e; C[n] = flor ? fc[0] : ch[0] * t; C[n + 1] = flor ? fc[1] : ch[1] * t; C[n + 2] = flor ? fc[2] : ch[2] * t * .9; C[n + 3] = h2 * 6.283;
     }
     if (vivos) for (const a of [aP, aC]) { a.addUpdateRange(o * 4, POR * 4); a.needsUpdate = true; } return vivos;
