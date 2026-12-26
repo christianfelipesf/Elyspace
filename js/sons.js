@@ -34,6 +34,14 @@ const Sons = (() => {
     if (!m) return; a.copy(m.p).sub(dir).normalize(); const k = 1 - dm / 150; if (m.medo > .4) { AudioFX.voz('revoada', k, lado(s)); bandoT = 1.6; } else if (R() < .3) { AudioFX.voz(!m.rev && m.tam > 1.8 ? 'grasnado' : 'bando', k, lado(s)); bandoT = rndT(); }
   }
   const rndT = () => 1.5 + R() * 4;
+  // TRÂNSITO, TREM, MÁQUINAS E AERONAVES que passam perto de verdade: o som sai do lado em que estão e some com a distância. Fila parada buzina
+  const espera = {}; let filaT = 0, apT = 0;
+  function passantes(dt, s) {
+    for (const k in espera) espera[k] -= dt; filaT -= dt; apT -= dt; if (document.hidden) return; dir.copy(s.pos).sub(s.cen); const toca = (n, d, al, esp, p) => { const k = 1 - d / al; if (k <= .04 || espera[n] > 0) return false; espera[n] = esp * (.8 + R() * .5); a.copy(p).sub(dir).normalize(); AudioFX.voz(n, Math.min(1, k * k * 1.1 + .05), lado(s)); return true; };
+    for (const v of Veiculos.sons) if (v.d < 1e17) toca(v.n, v.p.distanceTo(dir), v.al, v.esp, v.p);
+    const d = Paisagem.tremPerto(dir, c); if (d < 420) toca('trilhos', d, 420, 2.05, c); if (d < 900 && apT <= 0) { apT = 25 + R() * 30; a.copy(c).sub(dir).normalize(); AudioFX.voz('apito', 1 - d / 950, lado(s)); }
+    if (filaT <= 0 && Veiculos.lotado > 7) { filaT = 2.5 + R() * 7; AudioFX.voz('buzinas', .55 * suave(240, 20, s.hs), R() * 1.4 - .7); }
+  }
   function atualizar(s) {
     const dt = s.dt; if (!(dt > 0)) { for (const k in L) L[k] = 0; AudioFX.lugar(L); return; }
     const vivo = !s.hiper && !s.mar && s.rho > .05, terra = vivo && s.terra && s.hs < 1500, perto = terra ? suave(620, 25, s.hs) : 0;
@@ -48,7 +56,7 @@ const Sons = (() => {
     AudioFX.lugar(L);
     vao -= dt; const f = Math.max(perto * clamp(1.15 - s.speed / 240, .3, 1), L.furacao, terra ? chuva * .8 : 0, vivo ? Alturas.estado.k * .9 : 0); if (f > .05 && vao <= 0 && !document.hidden) for (const k in taxas) if (R() < taxas[k] * dt / 60 && (perto > .05 || /lufada|destroco|ventania|trovoada/.test(k))) { AudioFX.voz(k, f * (.55 + .45 * R()), R() * 1.6 - .8); vao = .35; break; }
     if (!terra) { taxas = {}; if (vivo) { taxas.lufada = L.furacao * 20 + Alturas.estado.k * 8; taxas.ventania = Alturas.estado.k * 10; } }
-    bandos(dt, s, perto);
+    bandos(dt, s, perto); if (terra) passantes(dt, s);
     // nave: o braço do trem anda; o motor para e volta a girar
     const tr = s.trem || 0; if (tr > tremA && tremA < .02 && tr > 0) AudioFX.voz('trem', 1, 0); else if (tr < tremA && tremA > .98) AudioFX.voz('trem', .8, 0); tremA = tr;
     if (parA !== null && s.parada !== parA) AudioFX.voz(s.parada ? 'desliga' : 'liga', 1, 0); parA = !!s.parada;

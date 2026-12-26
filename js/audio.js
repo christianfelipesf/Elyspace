@@ -367,6 +367,14 @@ const AudioFX = (() => {
     sirenes(e, t, k) { for (let i = 0; i < 7; i++) pip(e, t + i * .62, i & 1 ? 1050 : 620, i & 1 ? 620 : 1050, .64, .022 * k * Math.sin((i + 1) / 8 * 3.14), 'triangle', .03); },
     metro(e, t, k) { sopro(e, t, B.marrom, 4.5, 200, 140, .6, .3 * k, 'lowpass', 1.4); for (let i = 0; i < 8; i++) for (const d of [0, .12]) sopro(e, t + .6 + i * .42 + d, B.rosa, .05, 620, 300, 2, .16 * k, 'bandpass', .002); },
     helicoptero(e, t, k) { for (let i = 0; i < 44; i++) { const v = Math.sin((i + 1) / 45 * 3.14); sopro(e, t + i * .095, B.marrom, .08, 210, 90, .9, .34 * k * v, 'lowpass', .012); } },
+    // o que passa perto (Sons.passantes): chega agudo e vai embora grave
+    carroPassa(e, t, k) { const f = rnd(700, 1000); sopro(e, t, B.rosa, .8, f * .7, f * 1.3, .8, .26 * k, 'bandpass', .6); sopro(e, t + .6, B.rosa, 1.3, f * 1.2, f * .45, .8, .28 * k, 'bandpass', .12); pip(e, t, 118, 124, .8, .018 * k, 'sawtooth', .5); pip(e, t + .75, 112, 84, 1.1, .018 * k, 'sawtooth', .05); },
+    caminhaoPassa(e, t, k) { sopro(e, t, B.marrom, 1.5, 190, 260, .7, .42 * k, 'lowpass', 1); sopro(e, t + 1.2, B.marrom, 2, 250, 110, .7, .42 * k, 'lowpass', .15); sopro(e, t + .8, B.rosa, 1.8, 900, 380, .7, .18 * k, 'bandpass', .5); pip(e, t, 66, 70, 1.4, .04 * k, 'sawtooth', .8); pip(e, t + 1.3, 64, 50, 1.7, .04 * k, 'sawtooth', .06); if (Math.random() < .22) for (const f of [233, 294]) pip(e, t + .5, f, f * .97, .9, .03 * k, 'sawtooth', .05); },
+    motoPassa(e, t, k) { pip(e, t, 150, 215, .8, .035 * k, 'sawtooth', .4); pip(e, t + .75, 200, 110, 1.4, .035 * k, 'sawtooth', .04); sopro(e, t, B.rosa, 2, 900, 420, .8, .14 * k, 'bandpass', .7); },
+    trilhos(e, t, k) { sopro(e, t, B.marrom, 2.6, 230, 170, .6, .36 * k, 'lowpass', .5); for (let i = 0; i < 5; i++) for (const d of [0, .11]) { sopro(e, t + .1 + i * .5 + d, B.rosa, .06, 900, 380, 2, .3 * k, 'bandpass', .001); pip(e, t + .1 + i * .5 + d, 185, 130, .07, .04 * k, 'triangle', .001); } },
+    apito(e, t, k) { for (const [d, u] of [[0, .8], [1.05, .8], [2.1, .35], [2.65, 1.7]]) for (const f of [311, 370, 466, 554]) pip(e, t + d, f, f * .985, u, .022 * k, 'sawtooth', .07); },
+    trator(e, t, k) { for (let i = 0; i < 22; i++) sopro(e, t + i * .1, B.marrom, .07, 240, 110, 1.2, .3 * k * Math.sin((i + 1) / 23 * 3.14), 'lowpass', .006); },
+    helice(e, t, k) { pip(e, t, 108, 128, 1.3, .045 * k, 'sawtooth', .8); pip(e, t + 1.2, 124, 82, 2, .045 * k, 'sawtooth', .06); sopro(e, t, B.rosa, 3, 520, 280, .9, .18 * k, 'bandpass', 1.2); },
     navio(e, t, k) { for (const f of [82, 123, 165]) pip(e, t, f, f * .985, 2.8, .035 * k, 'sawtooth', .3); },
     // deserto, noite, gelo e montanha
     cascavel(e, t, k) { for (let i = 0; i < 46; i++) sopro(e, t + i * .03, B.branco, .02, 6800, 5200, 1.4, .09 * k * Math.sin((i + 1) / 47 * 3.14), 'bandpass', .003); },

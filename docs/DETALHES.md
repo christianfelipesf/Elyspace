@@ -1336,3 +1336,15 @@ De longe a profundidade guardada pela placa não separa o anel do planeta: cada 
 **Adutora**: mede o chão da linha inteira antes de montar. O cano nunca encosta nele, passa reto por cima da água, com pilares, e entra na terra onde acaba.
 
 **Pinheiros da neve** (`gNevado`, `nevados`, em `paisagem.js`): antes nenhuma árvore nascia acima de .42 de altura nem na neve. Agora há pinheiros ralos e tortos a partir de .5, ou além de .66 de latitude, em manchas, até o limite da serra; de longe viram o pinheiro simples.
+
+## v328: veículos com volume, fazendas, helicópteros e mar
+
+- **Veículos** (`js/veiculos.js`): carros, picapes, motos, ônibus, carretas, caçambas e tanques em 3D até `Campos.PERTO` (900 u no Ultra, 680 no Médio, 480 no Desempenho, 380 no celular). Seguem o leito de `Mundos.via`, por isso passam por pontes e viadutos e contornam as rotatórias. Mais longe, e nas ruas residenciais, continuam pintados no chão. Não há memória: a posição é função do relógio.
+- **Trânsito**: cada via e sentido é livre, normal ou congestionado (`transito`). A posição passa por uma curva (`fila`) que aperta os carros no ponto de lentidão. Piora com o Sol baixo e alivia à noite.
+- **Luzes**: farol e lanterna com brilho visível de longe e facho no asfalto, só à noite.
+- **Fazendas**: parte dos sítios tem colheitadeira, trator com roçadeira ou com grade; poucos têm pista de terra, hangar e avião agrícola (`Campos.pistaAgro`). Todos saem, trabalham, voltam e ficam parados a maior parte do tempo; à noite não saem.
+- **Helicópteros**: helipontos em aeroportos, no alto de alguns prédios e nas plataformas. Sobem, dão uma volta e pousam no mesmo lugar.
+- **Mar**: porta-contêineres gigante, petroleiro, plataformas de petróleo e, raramente, um petroleiro adernado com mancha de óleo.
+- **Sons** (`Sons.passantes`): carro, caminhão, moto, trator, avião, helicóptero e trem soam quando passam perto, do lado em que estão; o trem apita; fila buzina.
+- **Distância direta**: na matriz da peça, canto [15] acima de 9e6 quer dizer `1e7 + distância`, sem o desconto do lote (`cresce` em `js/paisagem.js`).
+- **Correção**: o capim nascia na rodovia fora da terra de cultivo (`Paisagem.naRua`).

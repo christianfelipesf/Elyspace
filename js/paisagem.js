@@ -129,8 +129,8 @@ hz=max(hz,pow(1.-max(dot(up,V),0.),4.)*clamp(uHazeK*16000.,0.,1.)*.85*smoothstep
   // NADA APARECE DE ESTALO: cada peça guarda (no canto livre da matriz) até que distância ela existe, e cresce aos poucos antes disso.
   // canto = máx + 4096·mín (mín: versão simples, só de longe); negativo = peça esticada, que engorda sem encolher no comprimento.
   // máx = DET: par detalhada/simples, troca seca no mesmo lugar. uOff: quanto a câmera se afastou do meio do lote (o que passar disso ainda não existe)
-  const uOff = { value: RAIO }, CRESCE = `uniform float uOff;float cresce(out bool fio){float D=instanceMatrix[3].w;fio=D<0.;D=abs(D);float mn=floor(D/4096.);D-=mn*4096.;
-vec3 o=instanceMatrix[3].xyz+uBas,n=normalize(uCen);o-=n*dot(o,n);float d=length(o),L=max(D-uOff,1.),h=fract(dot(instanceMatrix[0].xyz,vec3(17.3,31.7,11.9))),e=L*(.9+.1*h);
+  const uOff = { value: RAIO }, CRESCE = `uniform float uOff;float cresce(out bool fio){float D=instanceMatrix[3].w;fio=D<0.;D=abs(D);bool dt=D>9e6;/* veículo: distância direta, sem o desconto do lote */if(dt)D-=1e7;float mn=dt?0.:floor(D/4096.);D-=mn*4096.;
+vec3 o=instanceMatrix[3].xyz+uBas,n=normalize(uCen);o-=n*dot(o,n);float d=length(o),L=dt?D:max(D-uOff,1.),h=fract(dot(instanceMatrix[0].xyz,vec3(17.3,31.7,11.9))),e=L*(.9+.1*h);
 float k=abs(D-${DET}.)<.5?step(d,L):1.-smoothstep(e*.84,e,d);if(mn>.5){float S=mn-uOff;k*=abs(mn-${DET}.)<.5?step(S,d):smoothstep(S*.8,S*1.15,d);}return k;}`;
   const uni = () => ({ uSol: Planetas.uSol, uHaze: Planetas.uHaze, uHazeK: Planetas.uHazeK, uCen: { value: V() }, uBas: { value: V() }, uAncP: { value: AN }, uOff });
   const VS = `uniform vec3 uCen,uBas,uAncP;${U ? Vento.GLSL + 'uniform float uArv;attribute vec2 aUv;varying vec2 vF;' : 'uniform float uVT,uVF,uArv;uniform vec3 uVD;'}attribute float aParte;attribute vec3 aCor;varying vec3 vN,vW,vC,vL,vNo;varying float vP,vH;flat varying float vS;
@@ -170,7 +170,7 @@ if(lado>.5){float an=smoothstep(.0,.05,abs(fr.y-.02)-.03);if(!torre)col*=mix(1.,
 col*=1.-.28*smoothstep(7.,0.,yt)*(.5+.5*hs(floor(f*1.5)))*.7;col*=mix(1.,.7+.3*smoothstep(0.,1.,fr.y),jan*0.);col=mix(col,vec3(.13,.13,.14),loja*(1.-jan)*.6);if(torre)col=mix(col,vec3(.2,.22,.25),.6);}
 else{col=mix(vec3(.34,.33,.32),col,.35);vec2 tq=vL.xz/3.1+sd;float tr=hs(floor(tq));vec2 tf=abs(fract(tq)-.5);col*=1.-.22*step(.72,tr)*step(max(tf.x,tf.y),.36)*fN;col=mix(col,vec3(.62,.63,.65),step(.9,tr)*step(max(tf.x,tf.y),.3)*fN*.7);} // telhado: máquinas e remendos
 if(lado>.5&&!torre&&vP<1.04){float kf=fract(sd*.713);vec3 pf=kf<.2?vec3(.80,.72,.60):kf<.38?vec3(.66,.42,.33):kf<.55?vec3(.84,.83,.80):kf<.7?vec3(.55,.58,.62):kf<.85?vec3(.78,.63,.50):vec3(.62,.66,.60);col=mix(col,pf*(dot(col,vec3(.333))/.6),.6);} // cada prédio com a sua pintura` : ''}
-bool lamp=abs(vP-4.25)<.1;if(vP>1.04&&vP<1.5){float k=fract(vP*7.3+vS*.37);col=mix(col,k<.3?vec3(.62,.36,.27):k<.5?vec3(.78,.7,.56):k<.65?vec3(.42,.6,.68):k<.8?vec3(.8,.6,.32):vec3(.7,.68,.64),.65);}if(vP>7.5){col=vec3(.24,.52,.2)*(.92+.16*step(.5,fract(vL.x/11.)));vec2 z=abs(vL.xz);float l=min(abs(max(z.x-29.,z.y-18.)),max(z.y-18.,z.x));l=min(l,abs(length(z)-5.));col=mix(col,vec3(.93),step(l,.3)*step(max(z.x-29.3,z.y-18.3),0.));jan=0.;}else if(vP>3.3&&vP<3.5)col=vec3(.2,.42,.62);else if(vP>2.5){col=vP<4.5?vC:vP<5.5||vP>6.5?vec3(.9,.87,.8):vec3(.26,.25,.25);jan=0.;}else if(vP>1.5){col=mix(vec3(.5,.24,.16),vec3(.3,.29,.3),step(.6,fract(vS*3.71)))*(.85+.3*fract(vS*7.7));jan=0.;}
+bool lamp=abs(vP-4.25)<.1;if(vP>1.04&&vP<1.5){float k=fract(vP*7.3+vS*.37);col=mix(col,k<.3?vec3(.62,.36,.27):k<.5?vec3(.78,.7,.56):k<.65?vec3(.42,.6,.68):k<.8?vec3(.8,.6,.32):vec3(.7,.68,.64),.65);}if(vP>8.5){col=vP>10.5?vec3(1.,.45,.1):vP>9.5?vec3(.55,.05,.04):vec3(.92,.92,.86);jan=0.;}else if(vP>7.5){col=vec3(.24,.52,.2)*(.92+.16*step(.5,fract(vL.x/11.)));vec2 z=abs(vL.xz);float l=min(abs(max(z.x-29.,z.y-18.)),max(z.y-18.,z.x));l=min(l,abs(length(z)-5.));col=mix(col,vec3(.93),step(l,.3)*step(max(z.x-29.3,z.y-18.3),0.));jan=0.;}else if(vP>3.3&&vP<3.5)col=vec3(.2,.42,.62);else if(vP>2.5){col=vP<4.5?vC:vP<5.5||vP>6.5?vec3(.9,.87,.8):vec3(.26,.25,.25);jan=0.;}else if(vP>1.5){col=mix(vec3(.5,.24,.16),vec3(.3,.29,.3),step(.6,fract(vS*3.71)))*(.85+.3*fract(vS*7.7));jan=0.;}
 ${LUZ}
 ${Pbr.GLSL ? 'c+=col*(.14+.1*dot(N,up))*dia;' : ''}
 ${Pbr.GLSL ? `{vec3 Ng=normalize(vN+(hs(id+sd)-.5)*.025),rf=reflect(-V,Ng);float ry=dot(rf,up),fr2=.1+.9*pow(1.-max(dot(V,Ng),0.),4.);
@@ -184,6 +184,7 @@ ${U ? `{float nz=smoothstep(.2,.8,night),n1=hs(vec2(sd,3.1)),tt=uT*.001,alt=f.y,
 ${Pbr.GLSL ? "" : "bool torre=fract(vS*7.31)>.62;"}if(torre&&vH>24.){float fx=smoothstep(.55,.2,abs(alt-vH+1.1))*lado;if(n1>.45)c+=cn*fx*2.6*nz;else if(n1>.25){float sb=lado*smoothstep(.5,.15,abs(fract(alt/11.)-.5)*11.)*step(vH*.55,alt);c+=cn*sb*1.5*nz;}} // friso e anéis de néon no alto das torres
 if(n1<.3&&vH>17.&&nF.x+nF.z>.5){vec2 o=vec2(meia/3.2,(alt-vH*.62)/(vH*.2));float in1=smoothstep(1.,.96,abs(o.x))*smoothstep(1.,.96,abs(o.y));if(in1>0.){float cena=floor(tt*.25+n1*40.);vec3 a1=.5+.5*cos(6.2832*(hs(vec2(cena,sd))+vec3(0.,.35,.62))),a2=.5+.5*cos(6.2832*(hs(vec2(cena+9.,sd))+vec3(.1,.4,.7)));
 float ds=smoothstep(.1,.0,abs(length(o*vec2(1.,.8)-vec2(sin(tt*.7+sd)*.3,0.))-.42))+step(.72,fract(o.y*2.5+tt*.2))*.5;vec3 pn=mix(a1*(.35+.4*(o.y*.5+.5)),a2,clamp(ds,0.,1.));c=mix(c,pn*mix(.55,1.9,nz),in1);}}} // painel luminoso que troca de anúncio` : ''}
+if(vP>10.5)c=vec3(2.6,1.05,.22);else if(vP>8.5)c+=(vP>9.5?vec3(1.,.05,.03):vec3(1.,.93,.78))*2.6*smoothstep(.35,.9,night);
 if(lamp)c=mix(vec3(.55,.08,.06)*(.3+dia),vec3(1.,.1,.06)*(.3+1.5*smoothstep(0.,.1,fract(uT*.00055+vS*7.))*smoothstep(.55,.35,fract(uT*.00055+vS*7.))),smoothstep(.2,.7,night));
 ${BRUMA}gl_FragColor=vec4(c,1.${U ? '-.3*step(.5,jan)' : ''});}` }); // Ultra: o alfa marca o vidro para traco.js
   const vC = V(), relC = (r, sc, cam, g, m) => { if (!m.uniforms) return; /* teste do ?debug com material simples */ m.uniforms.uCen.value.copy(CEN).sub(vC.setFromMatrixPosition(cam.matrixWorld)); m.uniforms.uBas.value.copy(m.uniforms.uCen.value).add(AN); m.uniformsNeedUpdate = true; };
@@ -327,7 +328,7 @@ gl_FragColor=vec4(vC*d*pow(1.-min(vA,1.),1.7)*nz*.34*smoothstep(2.,30.,length(vW
       // CENTRO e CLASSE MÉDIA: o lote dá para a rua; no centro os prédios se encostam e sobem conforme o tamanho da cidade
       if (tp !== 3 && !pequena && h1 > .11 && h1 < .145 && w > 46) { por_(obrasP, um, vm, 14, 1, 1, 1, h(3) < .5 ? [.95, .72, .1] : [.85, .2, .14], 1, 1); continue; } // prédio em obra, com guindaste
       if (tp === 0 && por >= .5 && cid > .5 && h2 < .16 + cid * .14) { const n = w > 62 ? 2 : 1; for (let k = 0; k < n; k++) { const s = 20 + k * 6, a = por < .8 ? 20 + h(s) * (12 + cid * 38) : 32 + h(s) * (24 + cid * 92), W = Math.min(26, w / n - 6), cp = CORES_P[h(s + 1) * 6 | 0]; if (por >= .8 && a > 55 && h(s + 2) < .4) { por_(escadas, B.x0 + (k + .5) * w / n, vm, W * .6, W, a, W, cp, 1.15, 3); continue; }
-          if (!em(B.x0 + (k + .5) * w / n, vm, W * .6)) continue; poe(predios, tmp.x, tmp.y, tmp.z, W - h(s + 3) * 5, a, W - h(s + 4) * 5, null, cp[0] * 1.15, cp[1] * 1.15, cp[2] * 1.15, 3); if (U && a > 38 && h(s + 5) < .6) poe(antenas, tmp.x, tmp.y, tmp.z, 1, .7 + h(s + 5), 1, 0, .4, .4, .42, 3 - a); if (U && a > 60 && h(s + 5) > .8) poe(holofotes, tmp.x, tmp.y, tmp.z, 1, 1, 1, 0, .85, .85, .95, 3 - a); } continue; }
+          if (!em(B.x0 + (k + .5) * w / n, vm, W * .6)) continue; poe(predios, tmp.x, tmp.y, tmp.z, W - h(s + 3) * 5, a, W - h(s + 4) * 5, null, cp[0] * 1.15, cp[1] * 1.15, cp[2] * 1.15, 3); if (W > 19 && a > 34 && h(s + 6) < .14) { if (topoG.length < 8) { const u = V(tmp.x, tmp.y, tmp.z).normalize(), n = V(-u.z, 0, u.x).normalize(), q = Math.round(u.x * R / 9) * 31 ^ Math.round(u.z * R / 9) * 17 ^ Math.round(u.y * R / 9); topoG.push({ k: 't' + q, u, n, h: M.alt(u.x, u.y, u.z) + a - 2.4, s: Campos.H(q & 65535, q >> 16 & 65535, 83), sobe: 175 }); } continue; } if (U && a > 38 && h(s + 5) < .6) poe(antenas, tmp.x, tmp.y, tmp.z, 1, .7 + h(s + 5), 1, 0, .4, .4, .42, 3 - a); if (U && a > 60 && h(s + 5) > .8) poe(holofotes, tmp.x, tmp.y, tmp.z, 1, 1, 1, 0, .85, .85, .95, 3 - a); } continue; }
       const com = tp === 0, lote = com ? 15 : 13.5, n = Math.max(1, Math.round(w / lote)), lg = w / n; for (let j = 0; j < 2; j++) for (let k = 0; k < n; k++) { const s = 20 + k * 12 + j * 6; if (h(s) > (com ? .62 : .55) + cid * .45) continue;
         const pr = com ? .25 + centro * .75 : centro > .42 ? (centro - .42) * .9 : pequena && h(s + 1) > .97 ? 1 : 0, predio = h(s + 1) < pr, fu = d / 2 - 1.5, W = predio ? lg * (com ? .96 : .86) : Math.min(11, lg * .78), Dp = Math.min(fu, predio ? 14 + h(s + 2) * 4 : 10 + h(s + 2) * 3), rec = predio && com ? .4 : 1.6 + h(s + 3) * 2.4, V1 = (j ? B.y1 - rec - Dp / 2 : B.y0 + rec + Dp / 2), U1 = B.x0 + (k + .5) * lg; if (!predio && !meio(s + 4)) continue; LI = predio ? L1 : LI;
         if (!em(U1, V1, Math.max(W, Dp) * .5)) continue; const cp = (predio ? CORES_P : CORES_V)[h(s + 5) * (predio ? 6 : 5) | 0];
@@ -351,6 +352,7 @@ gl_FragColor=vec4(vC*d*pow(1.-min(vA,1.),1.7)*nz*.34*smoothstep(2.,30.,length(vW
       cidA = cd; ant = p; } }
   }
   // TREM: anda no horário dele, sem ligar para a nave. Onde o trilho some (serra), o vagão está no túnel
+  let topo = [], topoG = []; // helipontos no alto dos prédios (o voo é de veiculos.js)
   const PF = [], tremV = []; for (let i = 0; i < 15; i++) tremV.push(V()); let tremOk = false;
   function trem(cLocal) {
     const g = vagoes; g.m.visible = false; if (!M.terra || !tremOk) return; const c = [cLocal.x, cLocal.y, cLocal.z], ax = c.map(Math.abs), ia = ax[0] >= ax[1] && ax[0] >= ax[2] ? 0 : ax[1] >= ax[2] ? 1 : 2, ib = (ia + 1) % 3, ic = (ia + 2) % 3, sg = Math.sign(c[ia]), q = Campos.trem(c[ib], c[ic], Planetas.uT.value, RAIO * 1.3); if (!q) return;
@@ -426,6 +428,10 @@ gl_FragColor=vec4(vC*d*pow(1.-min(vA,1.),1.7)*nz*.34*smoothstep(2.,30.,length(vW
     const ch = corChao(lat, cp.u), n = lite ? 7 : 14; for (let k = 0; k < n; k++) { const w = (k + h(20 + k) * .7) / n * 6.283, r = 40 + h(40 + k) * 13, e = .9 + h(60 + k) * .8; if (Math.abs(Math.cos(w) + 1) < .06) continue; em(lat > .5 ? pinhos : copas, Math.cos(w) * r, Math.sin(w) * r, e, e, e, h(80 + k) * 6.28, [ch[0] * .85, ch[1], ch[2] * .8], .62 + h(k + 90) * .2, .5); }
   }
   // mata fechada: onde a floresta é densa, cada árvore ganha companheiras menores em volta
+  // rodovia fora da terra de cultivo (o capim nascia no asfalto): só onde a estrada existe mesmo
+  // o vagão mais perto de o (relativo ao centro da Terra), para o som do trem
+  function tremPerto(o, out) { if (!vagoes.m.visible) return 1e9; const m = vagoes.m.instanceMatrix.array; let b = 1e18; for (let i = 0; i < vagoes.m.count; i++) { const j = i * 16, x = m[j + 12] + AN.x, y = m[j + 13] + AN.y, z = m[j + 14] + AN.z, d = (x - o.x) ** 2 + (y - o.y) ** 2 + (z - o.z) ** 2; if (d < b) { b = d; out.set(x, y, z); } } return Math.sqrt(b); }
+  const naRua = (x, y, z) => { const a = Math.abs(x), b = Math.abs(y), c = Math.abs(z), q = a >= b && a >= c ? 0 : b >= c ? 1 : 2, B = (q === 0 ? y : q === 1 ? z : x) * R, C = (q === 0 ? z : q === 1 ? x : y) * R; if (Campos.em(B, C).rod >= 12) return false; const D = Campos.ROD, w = B + 70 * Math.sin(C * .000546364) + 20 * Math.sin(C * .002731819 + 1), u = C + 70 * Math.sin(B * .000546364 + 2) + 20 * Math.sin(B * .002731819), f = q * 2 + ((q === 0 ? x : q === 1 ? y : z) > 0 ? 0 : 1), n0 = Math.round(w / D), n1 = Math.round(u / D - .5); return Math.abs(w - n0 * D) < 45 && Mundos.via(f, 0, n0, Math.round(u / 26) * 26).m > 0 || Math.abs(u - n1 * D - D / 2) < 45 && Mundos.via(f, 1, n1, Math.round(w / 26) * 26).m > 0; };
   const naPista = (x, y, z) => { if (!M.terra) return false; const a = Math.abs(x), b = Math.abs(y), c = Math.abs(z), q = a >= b && a >= c ? Campos.em(y * R, z * R) : b >= c ? Campos.em(z * R, x * R) : Campos.em(x * R, y * R); return q.rod < 16; };
   function moita(i, j, s0, nx, ny, nz, mancha, pin, e, alto, ch, k, perto) {
     const n = lite ? mancha > .62 ? 1 : 0 : mancha > .66 ? 3 : mancha > .5 ? 2 : mancha > .38 ? 1 : 0; if (!n) return; const g = pin ? pinhos : copas, gL = pin ? pinhosL : copasL; if ((perto < DET ? g : gL).k > g.n * .92) return;
@@ -451,7 +457,7 @@ gl_FragColor=vec4(vC*d*pow(1.-min(vA,1.),1.7)*nz*.34*smoothstep(2.,30.,length(vW
   // há mar de verdade a uns 130 do ponto? (planície baixa não conta)
   function beiraMar(ia, ib, ic, sg, pb, pc) { let s = false; for (let k = 0; k < 8 && !s; k++) s = noPlano(ia, ib, ic, sg, pb + Math.cos(k * .785) * 130, pc + Math.sin(k * .785) * 130) && M.campo(tmp.x, tmp.y, tmp.z).v < 0; return s; }
   function* gerar(cx, cy, cz) { // (cx,cy,cz): ponto da superfície (relativo ao centro da Terra) sob a câmera
-    for (const g of todas) g.k = 0; AG.copy(Ancora.mundo.A); PF.length = LIMPO.length = 0; cG.set(cx, cy, cz); LI = RAIO;
+    topoG = []; for (const g of todas) g.k = 0; AG.copy(Ancora.mundo.A); PF.length = LIMPO.length = 0; cG.set(cx, cy, cz); LI = RAIO;
     const eixos = [[0, 1, 2], [1, 2, 0], [2, 0, 1]], c = [cx, cy, cz], lim = R / Math.sqrt(3) - RAIO;
     for (const [ia, ib, ic] of eixos) for (const sg of [1, -1]) {
       if (sg * c[ia] < lim) continue; // esta face do cubo não encosta na região
@@ -521,7 +527,7 @@ gl_FragColor=vec4(vC*d*pow(1.-min(vA,1.),1.7)*nz*.34*smoothstep(2.,30.,length(vW
         }
       }
     }
-    tremOk = true; AN.copy(AG); cMos.copy(cG); durG = Math.min(4, (performance.now() - t0G) / 1000); for (const g of todas) g.m.position.copy(CEN).add(AN);
+    tremOk = true; topo = topoG; AN.copy(AG); cMos.copy(cG); durG = Math.min(4, (performance.now() - t0G) / 1000); for (const g of todas) g.m.position.copy(CEN).add(AN);
     for (const g of todas) { g.m.instanceMatrix.array.set(g.sm.subarray(0, g.k * 16)); g.cor.array.set(g.sc.subarray(0, g.k * 3)); g.m.count = g.k; g.m.instanceMatrix.needsUpdate = true; g.cor.needsUpdate = true; }
   }
   const cMos = V(1e9, 0, 0), cAnt = V(1e9, 0, 0), vel = V(); let t0G = 0, durG = .3, tAnt = 0; // meio do lote à mostra; velocidade rente ao chão
@@ -536,7 +542,7 @@ gl_FragColor=vec4(vC*d*pow(1.-min(vA,1.),1.7)*nz*.34*smoothstep(2.,30.,length(vW
     cLocal.copy(camPos).sub(cen); const d = cLocal.length(), alt = d - R;
     const on = alt < 2600 && (M.terra || M.S.dens > 0);
     if (on !== ativo) { ativo = on; for (const g of todas) g.m.visible = on; if (!on) { centro.set(1e9, 0, 0); tarefa = null; } }
-    if (!on) { vagoes.m.visible = false; return; }
+    if (!on) { vagoes.m.visible = false; Veiculos.atualizar(cen, cLocal, false, R); return; }
     for (const g of todas) g.m.position.copy(cen).add(AN);
     cLocal.multiplyScalar(R / d); // ponto da superfície sob a câmera
     { const ag = performance.now(), dt = Math.max(0, Math.min(.1, (ag - tAnt) / 1000)); if (dt > .001 || ag < tAnt) { tAnt = ag; tmp.copy(cLocal).sub(cAnt); if (tmp.lengthSq() < 1e6) vel.lerp(tmp.multiplyScalar(1 / Math.max(dt, .004)), .15); else vel.set(0, 0, 0); cAnt.copy(cLocal); }
@@ -544,7 +550,7 @@ gl_FragColor=vec4(vC*d*pow(1.-min(vA,1.),1.7)*nz*.34*smoothstep(2.,30.,length(vW
     if (!tarefa && performance.now() > confT) { confT = performance.now() + 900; const n = alturas(); if (altC && centro.x < 1e8 && n.some((v, i) => Math.abs(v - altC[i]) > 1.2)) { centro.set(1e9, 0, 0); } } // o chão ganhou detalhe depois que tudo foi posto: assenta de novo
     if (!tarefa && tmp.copy(cLocal).sub(centro).lengthSq() > Math.max(PASSO * .35, PASSO - vel.length() * durG) ** 2) { /* rápido: começa o próximo lote mais cedo */ centro.copy(cLocal).addScaledVector(vel, Math.min(durG, RAIO * .3 / (vel.length() + 1))) /* mira onde a nave estará quando o lote ficar pronto */; centro.multiplyScalar(R / centro.length()); t0G = performance.now(); for (const g of todas) g.k = 0; tarefa = gerar(centro.x, centro.y, centro.z); altC = alturas(); confT = performance.now() + 900; }
     if (tarefa) { prazo = performance.now() + BUD; if (tarefa.next().done) tarefa = null; }
-    trem(cLocal);
+    trem(cLocal); Veiculos.atualizar(cen, cLocal, M.terra && tremOk && alt < 1600, R);
   }
   // folhosas a menos de r da câmera (o: relativo ao centro da Terra), para as folhas soltas (vida.js)
   function copasPerto(o, r) { const A = copas.m.instanceMatrix.array, C = copas.cor.array, l = []; for (let i = 0; i < copas.m.count && l.length < 160; i++) { const j = i * 16, x = A[j + 12] + AN.x, y = A[j + 13] + AN.y, z = A[j + 14] + AN.z; if ((x - o.x) ** 2 + (y - o.y) ** 2 + (z - o.z) ** 2 < r * r) l.push({ x, y, z, e: Math.hypot(A[j], A[j + 1], A[j + 2]), r: C[i * 3], g: C[i * 3 + 1], b: C[i * 3 + 2] }); } return l; }
@@ -574,5 +580,5 @@ gl_FragColor=vec4(vC*d*pow(1.-min(vA,1.),1.7)*nz*.34*smoothstep(2.,30.,length(vW
     if (pV !== m.instanceMatrix.version || --pQ <= 0) { pQ = 10; pV = m.instanceMatrix.version; pL.length = 0; for (let i = 0; i < m.count; i++) { const o = i * 16, d = (e[o + 12] - pP.x) ** 2 + (e[o + 13] - pP.y) ** 2 + (e[o + 14] - pP.z) ** 2; if (d < 4e4) pL.push([d, i]); } pL.sort((a, b) => a[0] - b[0]); pL.length = Math.min(pL.length, n + 1); }
     for (const [, i] of pL) { const o = i * 16; tmp.set(e[o + 12] + e[o + 4] * 4.8 + e[o + 8] * 1.45, e[o + 13] + e[o + 5] * 4.8 + e[o + 9] * 1.45, e[o + 14] + e[o + 6] * 4.8 + e[o + 10] * 1.45); const d = tmp.distanceTo(pP); tmp.applyMatrix4(w); l.push([d, tmp.x, tmp.y, tmp.z]); }
   }
-  return { naPista, postesPerto, atualizar, chao, obstaculo, noCaminho, bater, copasPerto, sst, corChao, inclinacao, info: () => todas.map(g => g.k) };
+  return { kit: { junta, malha, matP, cx_, cil, AN, uOff, get TOPO() { return topo; } }, naPista, naRua, tremPerto, postesPerto, atualizar, chao, obstaculo, noCaminho, bater, copasPerto, sst, corChao, inclinacao, info: () => todas.map(g => g.k) };
 })();
