@@ -89,9 +89,9 @@ vec4 cor=vec4(0.);float dm=0.,w=0.,ini=0.,fim=0.;
    float a=1.-exp(-x*dt*mix(.045,.07,cg));if(w<=0.)ini=max(t-dt*.5,0.);fim=t+dt*.5;cor.rgb+=tr*a*li;dm+=t*tr*a;w+=tr*a;tr*=1.-a;t+=dt;}
   else{vaz+=1.;t+=gCob<=0.&&vaz>1.?max(dt*1.7,min(dt*3.,240.)):vaz>2.?dt*1.7:dt;}} // céu vazio: anda mais depressa
  cor.a=1.-tr;if(w>0.){dm/=w;float hz=1.-exp(-dm*uHazeK*.55);cor.rgb=mix(cor.rgb,uHaze*cor.a,clamp(hz,0.,1.)*uAlt);float lB=min(sqrt(uCs.x)*26.+max(0.,uHc.x-300.)*9.,5e4);cor*=1.-smoothstep(lB*.6,lB*1.15,dm);}} // some na bruma antes de mergulhar no horizonte
-bool nada=w<=0.;if(nada){dm=max((t0+min(t1,t0+500.))*.5,1.);ini=dm;fim=dm+25.;}
+if(ruim(cor)||ruim(vec3(dm,ini,fim))){cor=vec4(0.);w=0.;}bool nada=w<=0.;if(nada){dm=max((t0+min(t1,t0+500.))*.5,1.);ini=dm;fim=dm+25.;}
 vec3 q=(uAnt*vec4(d*dm,1.)).xyz;q=aber(normalize(q),uRelA.xyz,uRelA.w);vec2 v=q.xy/(-q.z*uPA.xy)*.5+.5;
-if(uMis<1.&&q.z<0.&&v.x>0.&&v.y>0.&&v.x<1.&&v.y<1.){vec4 h=texture(tH,v),z=texture(tHd,v);if(!(h.r+h.g+h.b+h.a<1e4)){h=cor;z=vec4(0.);} // conta estragada não passa para o quadro seguinte
+if(uMis<1.&&q.z<0.&&v.x>0.&&v.y>0.&&v.x<1.&&v.y<1.){vec4 h=texture(tH,v),z=texture(tHd,v);if(ruim(h)||ruim(z)){h=cor;z=vec4(0.);} // conta estragada não passa para o quadro seguinte
  float m=mix(uMis,max(uMis,.3),smoothstep(.3,.75,abs(h.a-cor.a)));cor=mix(h,cor,m); // mudou muito: responde mais rápido, sem rastro
  if(z.r>0.){if(nada&&h.a>.01){dm=z.r;ini=z.g;fim=z.b;}else if(!nada&&h.a>.01){dm=mix(z.r,dm,m);ini=mix(z.g,ini,m);fim=mix(z.b,fim,m);}}}
 oC=cor;oD=min(vec4(dm,ini,fim,1.),vec4(6e4));}` });

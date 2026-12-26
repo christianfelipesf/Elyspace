@@ -67,10 +67,10 @@ for(int c=0;c<2;c++){vec3 p=p0,n=n0,tr=vec3(1.);
 float fd=1.-smoothstep(600.,${LONGE},z);gl_FragColor=vec4(g*.5*fd,mix(1.,ceu*.5,fd));}`);
   // ACÚMULO: acha onde este ponto estava no quadro anterior (o planeta gira e a câmera anda) e mistura; se era outra coisa, recomeça
   const mAcum = mk(`uniform sampler2D t,tH,tZ;uniform mat4 uAnt;uniform vec4 uPA;uniform float uA;
-void main(){vec4 n=texture2D(t,vUv);float z=zD(vUv);if(uSo>.5)n.g=min(z,3e4);if(uA>=1.||z>${LONGE}){gl_FragColor=n;return;}
+void main(){vec4 n=texture2D(t,vUv);if(ruim(n))n=vec4(0.,0.,0.,1.);float z=zD(vUv);if(uSo>.5)n.g=min(z,3e4);if(uA>=1.||z>${LONGE}){gl_FragColor=n;return;}
 vec3 q=(uAnt*vec4(pos(vUv,z),1.)).xyz;vec2 u=q.xy/(-q.z*uPA.xy)*.5+.5;float ok=(q.z<-.5&&!fora(u)&&abs(texture2D(tZ,u).g+q.z)<-q.z*.03+.05)?1.:0.;
 if(ok<.5){u=vUv;ok=abs(texture2D(tZ,u).g-z)<z*.02?1.:0.;} // a nave acompanha a câmera: mesmo lugar da tela
-gl_FragColor=ok>.5?vec4(mix(texture2D(tH,u),n,uA).rgb,mix(texture2D(tH,u).a,n.a,uA)):n;if(uSo>.5)gl_FragColor.g=min(z,3e4);}`);
+vec4 an=texture2D(tH,u);gl_FragColor=ok>.5&&!ruim(an)?mix(an,n,uA):n;if(uSo>.5)gl_FragColor.g=min(z,3e4);}`);
   // desfoque que não atravessa bordas (compara a profundidade)
   const mBorra = mk(`uniform sampler2D t;uniform vec2 uD;void main(){float z=zD(vUv);vec4 s=texture2D(t,vUv);float w=1.;
 for(int i=1;i<4;i++){for(int k=-1;k<2;k+=2){vec2 u=vUv+uD*float(i*k);float q=exp(-float(i*i)*.12)*max(0.,1.-abs(zD(u)-z)/(z*.02+.05));s+=texture2D(t,u)*q;w+=q;}}gl_FragColor=s/w;}`);
@@ -80,7 +80,7 @@ __EMITE__
 float hs(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
 float vn(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);
 return mix(mix(mix(hs(i),hs(i+vec3(1,0,0)),f.x),mix(hs(i+vec3(0,1,0)),hs(i+vec3(1,1,0)),f.x),f.y),mix(mix(hs(i+vec3(0,0,1)),hs(i+vec3(1,0,1)),f.x),mix(hs(i+vec3(0,1,1)),hs(i+vec3(1,1,1)),f.x),f.y),f.z);}
-void main(){vec4 c0=texture2D(tC,vUv);vec3 c=max(c0.rgb,vec3(0.));float z=zD(vUv);if(z>9000.){gl_FragColor=vec4(c,1.);return;}
+void main(){vec4 c0=limpa(tC,vUv);vec3 c=max(c0.rgb,vec3(0.));float z=zD(vUv);if(z>9000.){gl_FragColor=vec4(c,1.);return;}
 float cob=uNuv>.5?naFrente(texture2D(tNz,vUv).rgb,texture2D(tNv,vUv).a,z*length(vec3((vUv*2.-1.)*uP.xy,1.))):0.; // nuvem na frente deste ponto: o sombreamento do que está atrás não a escurece
 vec3 p=pos(vUv,z),on0=vec3(0.,1.,0.);vec3 base=c;float agua=uRaio>0.&&c0.a>.5?clamp((1.-c0.a)*50.,0.,1.):0.;
 if(agua<.98){ // meia resolução -> cheia: 4 vizinhos, pesando só os da mesma superfície
@@ -112,14 +112,14 @@ gl_FragColor=vec4(mix(c,base,cob),1.);}`;
   const mTempo = mk(`uniform sampler2D t,tV;uniform mat4 uAnt;uniform vec4 uPA;uniform float uA;
 vec3 hist(vec2 u){vec2 s=vec2(textureSize(tV,0)),p=u*s-.5,f=fract(p),i=floor(p)+.5,w0=f*(-.5+f*(1.-.5*f)),w1=1.+f*f*(-2.5+1.5*f),w2=f*(.5+f*(2.-1.5*f)),w3=f*f*(-.5+.5*f),w=w1+w2,a=(i-1.)/s,b=(i+w2/w)/s,c=(i+2.)/s; // cúbica: não borra ao andar
 return (texture2D(tV,vec2(b.x,a.y)).rgb*w.x*w0.y+texture2D(tV,vec2(a.x,b.y)).rgb*w0.x*w.y+texture2D(tV,b).rgb*w.x*w.y+texture2D(tV,vec2(c.x,b.y)).rgb*w3.x*w.y+texture2D(tV,vec2(b.x,c.y)).rgb*w.x*w3.y)/(w.x*w0.y+w0.x*w.y+w.x*w.y+w3.x*w.y+w.x*w3.y);}
-void main(){vec3 n=texture2D(t,vUv).rgb;float z=zD(vUv),zg=min(z,6e4);if(uA>=1.){gl_FragColor=vec4(n,zg);return;}
+void main(){vec3 n=limpa(t,vUv).rgb;float z=zD(vUv),zg=min(z,6e4);if(uA>=1.){gl_FragColor=vec4(n,zg);return;}
 vec3 q=(uAnt*vec4(pos(vUv,z),1.)).xyz;vec2 u=q.xy/(-q.z*uPA.xy)*.5+.5;float a=uA,ok=0.;
 if(q.z<-.5&&!fora(u)){float h=texture2D(tV,u).a;ok=z>5e4?step(5e4,h):step(abs(h+q.z),-q.z*.04+.06);}
 if(ok<.5){u=vUv;ok=step(abs(texture2D(tV,u).a-zg),zg*.012+.01);a=max(a,.4);} // a nave acompanha a câmera
 if(ok<.5){gl_FragColor=vec4(n,zg);return;}
 vec3 m=vec3(0.),d=vec3(0.);for(int y=-1;y<2;y++)for(int x=-1;x<2;x++){vec3 c=min(texture2D(t,vUv+vec2(x,y)*uPx).rgb,vec3(8.));m+=c;d+=c*c;}m/=9.;d=sqrt(max(d/9.-m*m,0.));
 float v=length((u-vUv)/uPx);a=mix(a,.45,smoothstep(6.,60.,v));vec3 h=clamp(max(hist(u),vec3(0.)),m-d*1.1,m+d*1.1);
-float wn=a/(1.+max(n.r,max(n.g,n.b))),wh=(1.-a)/(1.+max(h.r,max(h.g,h.b)));gl_FragColor=vec4((n*wn+h*wh)/(wn+wh),zg);}`), hT = [alvo(), alvo()]; let vT = 0, tVale = false;
+float wn=a/(1.+max(n.r,max(n.g,n.b))),wh=(1.-a)/(1.+max(h.r,max(h.g,h.b)));gl_FragColor=vec4((n*wn+h*wh)/(wn+wh),zg);if(ruim(gl_FragColor))gl_FragColor=vec4(n,zg);}`), hT = [alvo(), alvo()]; let vT = 0, tVale = false;
   let mFim = null; // montado no primeiro uso: precisa do ruído das nuvens (nuvens.js vem depois)
   const qCl = new THREE.Quaternion();
   const montar = () => { Object.assign(U, Emissao.u, { tN: Nuvens.u.tN, uCob: Nuvens.u.uCob, uSu: Nuvens.u.uSu, uNub: Nuvens.u.uNub, uVen: Nuvens.u.uVen, uGi: Nuvens.u.uGi, uCs: Nuvens.u.uCs, uPl: Nuvens.u.uPl, uHc: Nuvens.u.uHc, tNv: Nuvens.imagem, tNz: Nuvens.fundo, uNuv: { value: 0 }, uPot: { value: 1 } }); mFim = mk(mFimFS.replace('__DENS__', Nuvens.DENS).replace('__VIS__', Nuvens.VIS).replace('__EMITE__', Emissao.GLSL)); };

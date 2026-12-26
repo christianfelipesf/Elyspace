@@ -16,7 +16,7 @@ const Brilho = (() => {
   const rtB = new THREE.WebGLRenderTarget(1, 1, Object.assign({ depthBuffer: false }, opt)), rtC = rtB.clone(), rtE = rtB.clone(), rtF = rtB.clone(), rtR = rtB.clone(); // B/C: 1/4 · E/F: 1/16 (halo largo) · R: raios do Sol
   const VS = 'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}';
   const mk = (fs, u) => new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader: fs, uniforms: u, depthTest: false, depthWrite: false });
-  const claro = mk('uniform sampler2D t;uniform float uLim;varying vec2 vUv;void main(){vec3 c=min(max(texture2D(t,vUv).rgb,vec3(0.)),vec3(8.));c*=1.3/max(1.3,max(c.r,max(c.g,c.b)));float l=dot(c,vec3(.2126,.7152,.0722));gl_FragColor=vec4(c*smoothstep(uLim,uLim+.18,l),1.);}', { t: { value: null }, uLim: { value: Cena.ultra ? .82 : .9 } });
+  const claro = mk('uniform sampler2D t;uniform float uLim;varying vec2 vUv;void main(){vec3 c=min(max(limpa(t,vUv).rgb,vec3(0.)),vec3(8.));c*=1.3/max(1.3,max(c.r,max(c.g,c.b)));float l=dot(c,vec3(.2126,.7152,.0722));gl_FragColor=vec4(c*smoothstep(uLim,uLim+.18,l),1.);}', { t: { value: null }, uLim: { value: Cena.ultra ? .82 : .9 } });
   const borra = mk(`uniform sampler2D t;uniform vec2 uD;varying vec2 vUv;void main(){
 vec3 s=texture2D(t,vUv).rgb*.2270;
 s+=(texture2D(t,vUv+uD*1.3846).rgb+texture2D(t,vUv-uD*1.3846).rgb)*.3162;
@@ -56,7 +56,7 @@ vec3 d=normalize(vec3((uv*2.-1.)*uP.xy,-1.));float m=dot(d,uFs),fa=.45+.35*m*m+1
   const VEU = 'float sv=uCam>.5?texture2D(tX,vec2(.5)).g:1.;if(uCam>.5&&uSf*sv>.003){vec2 e=vUv-uS;e.x*=uAsp;float r=length(e);c+=(uSc*uSc*(exp(-r*13.)*1.9+exp(-r*3.4)*.42)+mix(uSc,vec3(1.),.5)*exp(-r*r*700.)*5.)*uSf*sv;}'; // luz demais para a lente: véu largo e miolo estourado
   const soma = mk('precision highp float;uniform float uSf,uFx;uniform vec3 uSc,uFc,uFs;uniform sampler2D tD,tX,tFx;uniform sampler2D tNv,tNz;uniform float uNv;uniform float uCam,uMv;uniform vec4 uP;uniform mat4 uAnt;uniform sampler2D tC,tB,tE,tR;uniform vec2 uS;uniform float uR,uG,uK,uOnda,uT,uLr,uLk,uAsp;uniform vec2 uLc;varying vec2 vUv;void main(){vec2 uv=vUv+uOnda*.0035*vec2(sin(vUv.y*70.+uT*9.)+.5*sin(vUv.y*23.-uT*5.),cos(vUv.x*60.+uT*7.));'+
     'if(uLk>0.){vec2 d=uv-uLc;d.x*=uAsp;float r=length(d)+1e-5,w=uLr*.22,g=exp(-(r-uLr)*(r-uLr)/(w*w));uv-=d/r*vec2(1./uAsp,1.)*g*w*.55*uLk;}'+
-    'vec3 c=texture2D(tC,uv).rgb;' + RASTRO + FEIXE + VEU + 'vec3 b=texture2D(tB,uv).rgb+texture2D(tE,uv).rgb*.22;c=max(c,vec3(0.));c=min(c,vec3(8.));c*=1.6/max(1.6,max(c.r,max(c.g,c.b)));float cl=clamp(dot(c,vec3(.2126,.7152,.0722)),0.,1.);c+=b*uK*(1.-cl*.7);if(uR>0.)c+=min(texture2D(tR,uv).rgb,vec3(.5))*uSc*uSc*uR*(1.-cl);'+
+    'vec3 c=limpa(tC,uv).rgb;' + RASTRO + FEIXE + VEU + 'vec3 b=texture2D(tB,uv).rgb+texture2D(tE,uv).rgb*.22;if(ruim(c))c=limpa(tC,uv).rgb;c=max(c,vec3(0.));c=min(c,vec3(8.));c*=1.6/max(1.6,max(c.r,max(c.g,c.b)));float cl=clamp(dot(c,vec3(.2126,.7152,.0722)),0.,1.);c+=b*uK*(1.-cl*.7);if(uR>0.)c+=min(texture2D(tR,uv).rgb,vec3(.5))*uSc*uSc*uR*(1.-cl);'+
     'if(uG>0.){vec2 e=vUv-uS;e.x*=uAsp;float r=length(e),an=atan(e.y,e.x);' + // Sol visível: clarão, estrela de 6 pontas e dois reflexos de lente
     'float g=exp(-r*46.)*1.5+exp(-r*9.)*.26+pow(abs(cos(an*3.)),90.)*exp(-r*11.)*.42+exp(-abs(e.y)*210.)*exp(-abs(e.x)*3.6)*.3;' +
     'vec2 m=.5-uS,g1=vUv-(uS+m*1.45),g2=vUv-(uS+m*2.1);g1.x*=uAsp;g2.x*=uAsp;' +

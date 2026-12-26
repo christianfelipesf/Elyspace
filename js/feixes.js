@@ -29,9 +29,9 @@ for(int i=0;i<20;i++){float f=(float(i)+j)/20.,t=fim*f*sqrt(f),dt=t-ant;ant=t;ve
  // só o CONTRASTE conta: luz a mais ou a menos que a média em volta. A luz média já está na bruma do jogo; somada de novo, lavava tudo de branco
  float T=texture(tM,q*.5+.5).r-textureLod(tM,q*.5+.5,4.3).r;
  s+=T*(1.-smoothstep(.75,1.,max(abs(q.x),abs(q.y))))*(1.-smoothstep(.1,1.,h*cu))*exp(-max(h+base,0.)*.0007-t*.00018)*dt;} // dentro da camada o feixe nasce aos poucos; o que está longe a bruma já cobre
-s*=.0045;float g=min(z,3e4);
+s*=.0045;if(ruim(s))s=0.;float g=min(z,3e4);
 vec3 q=(uAnt*vec4(d*min(fim*.5,2500.),1.)).xyz;vec2 v=q.xy/(-q.z*uPA.xy)*.5+.5;float a=uMis;
-if(a<1.&&q.z<0.&&v.x>0.&&v.y>0.&&v.x<1.&&v.y<1.){vec4 h=texture(tH,v);if(abs(h.g-g)<g*.15+2.)s=mix(h.r,s,a);else s=mix(texture(tH,vUv).r,s,.4);}
+if(a<1.&&q.z<0.&&v.x>0.&&v.y>0.&&v.x<1.&&v.y<1.){vec4 h=texture(tH,v);if(!ruim(h)&&abs(h.g-g)<g*.15+2.)s=mix(h.r,s,a);else{float o=texture(tH,vUv).r;s=ruim(o)?s:mix(o,s,.4);}}
 oC=vec4(s,g,0.,1.);}`);
   const mBorra = mk(`uniform sampler2D t;uniform vec2 uD;void main(){vec4 c=texture(t,vUv);float s=c.r,w=1.;for(int i=-3;i<4;i++){if(i==0)continue;vec4 o=texture(t,vUv+uD*float(i));float k=exp(-float(i*i)*.14)*max(0.,1.-abs(o.g-c.g)/(c.g*.25+2.));s+=o.r*k;w+=k;}oC=vec4(s/w,c.g,0.,1.);}`);
   const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mMapa); quad.frustumCulled = false; const cq = new THREE.Scene(); cq.add(quad); const camQ = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);

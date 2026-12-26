@@ -1266,3 +1266,7 @@ O trem (`trem`, em `paisagem.js`) dava erro a cada quadro onde o número da linh
 **Tempestades** (`js/tormenta.js`): cada bioma tem as suas. Deserto: areia · savana e semiárido: terra vermelha · gelo, tundra e alta montanha: nevasca · perto dos polos com céu aberto: neve soprada · temporal temperado: granizo · beira do frio: chuva congelada. Têm lugar no mapa, andam com o vento e chegam com uma parede visível de longe (areia, terra e nevasca). O que cai vai para `weather.js` (`vt` = empurrão do vento), a força para `vento.js`, a cor e a névoa para `space.js`. A chuva comum só vira neve onde é frio. `Espaco.forcarClima(1, null, 'areia')` força uma.
 
 **Aurora** (`js/aurora.js`): cortinas de 95 a 320 km de altura num oval em volta de cada polo frio (eixo y, o mesmo dos biomas). A mesma malha serve do chão, à noite, e do espaço; só acende no lado escuro. De longe o planeta a recorta por conta no shader, porque a profundidade não tem precisão para isso.
+
+## Proteção contra manchas pretas (v313)
+
+`js/protege.js`: todo shader de cor passa por ele antes de compilar. `pow`, `sqrt`, `log`, `asin`, `acos`, `normalize` e parecidas viram versões que sempre dão um número. `ruim(c)` diz se a cor está estragada e `limpa(textura, uv)` usa o vizinho bom mais próximo; estão onde a imagem é guardada para o quadro seguinte ou vai para a tela. Etapa nova que leia ou guarde quadros deve usar as duas. No Médio e no Desempenho o chão estragado recebe a cor do ar.
