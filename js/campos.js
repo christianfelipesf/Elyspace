@@ -99,6 +99,9 @@ vec4 talhao(vec2 g,float aw,float rio,float seco,float dv){
  else q=especial(k,p-p0,l,s,d,dv,va,aw);
  if(seco>.35&&k<${TETO[LAVOURA]}&&!(pv&&dc>=0.))q=mix(q,vec3(.7,.62,.36)*(.86+.28*dv),smoothstep(.35,.7,seco)*.8);
  if(k>=${TETO[LAVOURA]}&&k<${TETO[PALHA]}||k>=${TETO[PASTO]}&&k<${TETO[LAVOURA]}||pv&&dc>=0.){float tr=fract(s/36.)*36.;q*=1.-.22*(smoothstep(1.,.5,abs(tr-16.))+smoothstep(1.,.5,abs(tr-20.)))*FA(3.);} // rastro do trator
+#if ULT==0
+ if(k<${TETO[CANOLA]}||pv&&dc>=0.){float fv=FA(60.);if(fv>0.){float a=dot(g,vec2(.064570287,.052152924))-uT*.0013+dv*7.,b=dot(g,vec2(-.0074504177,.012417363))-uT*.0002;q*=1.+.32*fv*(smoothstep(.35,.95,sin(a))-.3)*smoothstep(-.5,.6,sin(b)+dv-.5);}} // vento: faixas claras que correm pelo pasto e pela plantação (frequências inteiras em 253000 u, para não dar salto)
+#endif
  if(pv&&dc>=0.){vec2 z=p-(p0+p1)*.5;float an=va*6.283;q*=1.-.12*step(0.,z.x*cos(an)+z.y*sin(an));} // metade recém-molhada
  vec3 mt=mix(vec3(.08,.25,.1),vec3(.15,.34,.12),dv);
  float cv=fB(m,24u)<.62&&de>14.?clamp((6.5-d+(dv-.5)*5.)/max(aw,1.)+.5,0.,1.)*min(1.,13./aw):0.;ma=max(ma,cv);if(ma>.5)fSp=0.;

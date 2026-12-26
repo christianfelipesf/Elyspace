@@ -1229,3 +1229,11 @@ As rodovias agora vão até a margem dos rios (`rodovia` e `ASFALTO`, em campos.
 - No Ultra, árvore detalhada e simples existem juntas na faixa de troca, e os grupos de copas encolhem onde as árvores inteiras crescem.
 - Quem puser peça nova: ajuste `LI` (alcance) antes de `poe`/`vao` se ela só existir perto.
 - **Rastro do Sol na água (Desempenho)**: faixa de luz do Sol até o horizonte, dourada quando ele está baixo. É uma conta só para a água, no shader do chão (`planetas.js`), que reaproveita o desenho de onda já calculado; some com tempestade, gelo e nuvem na frente.
+
+## Efeitos leves (v306)
+
+Só mudam cor ou posição do que já é desenhado (nenhum objeto a mais, nenhuma passada extra):
+
+- **Todos os níveis**: bruma que acende na direção do Sol (antes só no Ultra); lâmpada vermelha que pisca no alto das torres de energia à noite (parte `4.25` da malha; cresce com a distância para não sumir).
+- **Desempenho e Médio**: árvores balançando com o vento (`VS` em `paisagem.js`, onda sem ruído); faixas de vento em pasto e plantação (`talhao` em `campos.js`, frequências inteiras em 253000 u); folhas acesas contra o Sol; Sol piscando nas janelas (conta só o rumo, não a altura).
+- **Desempenho**: rastro da Lua na água, à noite. `Planetas.uLua` = direção da Lua com tamanho igual à fase: lua nova não deixa rastro.
