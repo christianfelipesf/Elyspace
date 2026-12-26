@@ -424,3 +424,7 @@ body.sim #feed{margin-left:74px}
 .anelI{font-size:14px}
 /* menu Testes: hora do dia, clima e mapa do tempo (tempoteste.js) */
 .tempoL{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.tempoL .tbtn{width:auto;flex:0 1 auto;padding:8px 13px;border-radius:999px;border:1px solid #ffffff3a;background:#ffffff14;font-size:13px;cursor:pointer}.tempoL .tbtn:hover{background:#ffffff26}.tempoL .tbtn.on{background:#0b6a88;border-color:#44ddff}.tempoH{font-size:18px;font-weight:600;font-variant-numeric:tabular-nums}#tTempo input[type=range]{width:100%;margin:6px 0}.tempoM{display:block;width:min(100%,320px);aspect-ratio:1;border-radius:8px;background:#001}.tempoG{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;opacity:.85}.tempoG i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px}
+
+/* painel de missões e o "Agora não" da conversa */
+#tMisNao{flex:none;width:100%;min-height:42px;margin-top:6px;border:1px solid #ffffff2e;border-radius:4px;background:#ffffff10;color:#fff;font:500 15px/1.2 system-ui,sans-serif;cursor:pointer}.f-chama #tMisNao{display:none!important}
+#tMissoes .vaga{border-left-color:#ffc64a}#tMissoes .vaga p{margin:6px 0 4px;font-size:15px;line-height:1.4}#tMissoes .acoes .on{border-color:#ffc64a;color:#ffc64a}#tMisL{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px;margin-top:10px}

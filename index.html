@@ -10,12 +10,12 @@
 <link rel="icon" type="image/svg+xml" href="icons/icon.svg"><link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><link rel="manifest" href="manifest.webmanifest">
 <title>Elytra Infinito</title>
-<link rel="stylesheet" href="css/style.css?v=330">
+<link rel="stylesheet" href="css/style.css?v=331">
 </head><body>
 <div id="hud"><div id="hudL"><i class="anelI"></i><span class="n" id="n">0</span><span class="dim"> anéis</span><br><span class="placar"><span class="dim">rec </span><span id="rec">0</span><br><span class="dim" id="prog"></span><br></span><span class="dim" id="zone">terra</span><span class="dim" id="sys"></span><br><span class="dim" id="mec"></span><div id="fx"></div></div><div id="hudR"><span class="n" id="sp">0</span> <span class="dim" id="un">m/s</span><br><span id="al">0</span><span class="dim"> m</span><br><span id="rel"></span><br><span class="dim" id="dest"></span></div></div>
 <div id="tempo"></div>
 <div id="missao" hidden><b></b><span></span><i><u></u></i></div>
-<div id="conversa" hidden role="dialog" aria-labelledby="cvNome"><div id="tMisC"><canvas id="tMisR" aria-hidden="true"></canvas><div><p id="cvC"><b id="cvNome"></b><i aria-hidden="true"><u></u><u></u><u></u><u></u></i></p><h2 id="tMisT"></h2><p id="tMisN"></p></div></div><div id="cvL" aria-live="polite"></div><canvas class="mapaM" id="tMapa" aria-hidden="true"></canvas><button id="tMisVai" class="tbtn"><span>Aceitar missão</span><kbd>Enter</kbd></button></div>
+<div id="conversa" hidden role="dialog" aria-labelledby="cvNome"><div id="tMisC"><canvas id="tMisR" aria-hidden="true"></canvas><div><p id="cvC"><b id="cvNome"></b><i aria-hidden="true"><u></u><u></u><u></u><u></u></i></p><h2 id="tMisT"></h2><p id="tMisN"></p></div></div><div id="cvL" aria-live="polite"></div><canvas class="mapaM" id="tMapa" aria-hidden="true"></canvas><button id="tMisVai" class="tbtn"><span>Aceitar missão</span><kbd>Enter</kbd></button><button id="tMisNao" class="tbtn">Agora não</button></div>
 <div id="boost"></div>
 <div id="flash"></div>
 <div id="fogo"></div>
@@ -29,19 +29,20 @@
 <header><button id="tVolta" class="tbtn" aria-label="voltar">‹</button><b id="tTit" class="pt">Pausado</b></header>
 <div id="tCorpo">
 <section data-tela="guia" hidden><p id="tGuiaT">O anel amarelo é o próximo. Passe por dentro dele e siga até a base.</p><p id="tGuiaA"></p><p id="tGuiaB"></p><button id="tGuiaVai" class="tbtn">Continuar</button></section>
-<section data-tela="pausa"><p id="pObj"></p><canvas class="mapaM" id="pMapa" aria-hidden="true"></canvas><nav class="lista"><button id="pCont" class="tbtn">Continuar</button><button id="pSalvos" class="tbtn">Salvar e carregar</button><button id="pConfig" class="tbtn">Configurações</button><button id="pConq" class="tbtn">Conquistas</button><button id="pFoto" class="tbtn">Modo foto</button><button id="br" class="tbtn">Voltar para a pista</button><button id="pMenu" class="tbtn">Menu principal</button></nav></section>
+<section data-tela="pausa"><p id="pObj"></p><canvas class="mapaM" id="pMapa" aria-hidden="true"></canvas><nav class="lista"><button id="pCont" class="tbtn">Continuar</button><button id="pMissoes" class="tbtn">Missões</button><button id="pSalvos" class="tbtn">Salvar e carregar</button><button id="pConfig" class="tbtn">Configurações</button><button id="pConq" class="tbtn">Conquistas</button><button id="pFoto" class="tbtn">Modo foto</button><button id="br" class="tbtn">Voltar para a pista</button><button id="pMenu" class="tbtn">Menu principal</button></nav></section>
 <section data-tela="config" hidden><div id="abas" role="tablist"><button class="tbtn" role="tab" data-aba="video">Vídeo</button><button class="tbtn" role="tab" data-aba="audio">Áudio</button><button class="tbtn" role="tab" data-aba="controles">Controles</button><button class="tbtn" role="tab" data-aba="jogo">Jogo</button></div>
 <div data-painel="video"><h3>Gráficos</h3><div id="pGraf" class="pseg"><button class="tbtn" data-g="auto">Auto</button><button class="tbtn" data-g="ultra">Ultra</button><button class="tbtn" data-g="medio">Médio</button><button class="tbtn" data-g="desempenho">Desempenho</button><button class="tbtn" data-g="opcional">Opcional</button></div><small id="pGrafInfo" class="pinfo"></small><button id="pAvanc" class="tbtn pbtn">Gráficos avançados</button>
 <h3>Resolução</h3><button id="pResDin" class="tbtn pbtn"></button><div id="pRes" class="pseg"></div><small id="pResInfo" class="pinfo"></small>
 <button id="bf" class="tbtn pbtn">Tela cheia</button></div>
 <div data-painel="audio" hidden><label class="op"><span>Som ligado</span><input type="checkbox" id="cSom"></label><label class="op"><span>Volume geral</span><input type="range" id="cVol" min="0" max="1" step="0.05"><output id="cVolV"></output></label><label class="op"><span>Música</span><input type="range" id="cVolM" min="0" max="1" step="0.05"><output id="cVolMV"></output></label><label class="op"><span>Rádio da cabine</span><input type="range" id="cVolR" min="0" max="1" step="0.05"><output id="cVolRV"></output></label></div>
 <div data-painel="controles" hidden><label class="op"><span>Sensibilidade</span><input type="range" id="cSens" min="0.3" max="2.5" step="0.1"><output id="cSensV"></output></label><label class="op"><span>Inverter eixo vertical</span><input type="checkbox" id="cInv"></label><label class="op pc-t"><span>Modo simulador</span><input type="checkbox" id="cSim"></label><small class="pinfo pc-t">Shift e Ctrl sobem e descem a potência (ou a roda do mouse). No zero e devagar, Ctrl pousa. W S movem o nariz, A D inclinam, Q E leme. O mouse só olha. Devagar demais, a nave cai.</small><label class="op"><span>Vibração</span><input type="checkbox" id="cVib"></label><h3 class="pc-t">Teclado e mouse</h3><dl class="pc-t"><dt>Mouse / WASD</dt><dd>guiar a nave</dd><dt>Espaço</dt><dd>foguete; decolar; segure no espaço para a dobra</dd><dt>Ctrl ou G</dt><dd>pousar; no chão, frear</dd><dt>X</dt><dd>segurado: parar no ar, frear, sair da dobra</dd><dt>1</dt><dd>portal e outras viagens</dd><dt>3</dt><dd>armas (perto de um corpo)</dd><dt>V</dt><dd>primeira ou terceira pessoa</dd><dt>P</dt><dd>piloto automático</dd><dt>R</dt><dd>voltar para a pista</dd><dt>Esc</dt><dd>pausa</dd></dl><h2 class="pc-t">Controle (gamepad)</h2><dl class="pc-t"><dt>Analógico esq.</dt><dd>guiar a nave</dd><dt>Analógico dir.</dt><dd>olhar em volta (cabine ou parada)</dd><dt>A ou RT</dt><dd>foguete, decolar e dobra</dd><dt>LT</dt><dd>segurado: parar no ar, frear, sair da dobra</dd><dt>B</dt><dd>pousar</dd><dt>X</dt><dd>portal e outras viagens</dd><dt>Y</dt><dd>primeira ou terceira pessoa</dd><dt>LB / RB</dt><dd>mirar alvo / piloto automático</dd><dt>Direcional</dt><dd>rádio e foto</dd><dt>Start</dt><dd>pausa</dd></dl><dl class="cel-t"><dt>Arrastar</dt><dd>guiar a nave; parada, ver em volta</dd><dt>Manche</dt><dd>embaixo: parada; no meio: voo normal; em cima: foguete e dobra</dd><dt>⤓</dt><dd>pousar; no chão, frear</dd><dt>◎</dt><dd>portal e outras viagens</dd><dt>✦</dt><dd>piloto automático</dd><dt>❚❚</dt><dd>pausa e opções</dd></dl></div>
-<div data-painel="jogo" hidden><label class="op"><span>Assistente de anéis</span><input type="checkbox" id="cAnel"></label><small class="pinfo">Vira a nave de leve para o próximo anel.</small><label class="op"><span>Piloto automático</span><input type="checkbox" id="cAuto"></label><label class="op"><span>Primeira pessoa</span><input type="checkbox" id="cFp"></label><label class="op"><span>Esconder o painel</span><input type="checkbox" id="cClean"></label><h3>Idioma</h3><div class="pseg"><button class="tbtn" data-l="pt" lang="pt">Português</button><button class="tbtn" data-l="en" lang="en">English</button><button class="tbtn" data-l="es" lang="es">Español</button></div><h3>Testes e diagnóstico</h3><button id="cTestes" class="tbtn pbtn">Abrir o menu completo</button><small class="pinfo">Voo livre com tudo liberado, teste de desempenho e painel de diagnóstico.</small><button id="cApagar" class="tbtn pbtn perigo">Apagar todo o progresso</button></div></section>
+<div data-painel="jogo" hidden><label class="op"><span>Assistente de anéis</span><input type="checkbox" id="cAnel"></label><small class="pinfo">Vira a nave de leve para o próximo anel.</small><label class="op"><span>Piloto automático</span><input type="checkbox" id="cAuto"></label><label class="op"><span>Primeira pessoa</span><input type="checkbox" id="cFp"></label><label class="op"><span>Esconder o painel</span><input type="checkbox" id="cClean"></label><h3>Idioma</h3><div class="pseg"><button class="tbtn" data-l="pt" lang="pt">Português</button><button class="tbtn" data-l="en" lang="en">English</button><button class="tbtn" data-l="es" lang="es">Español</button></div><h3>Testes e diagnóstico</h3><button id="cTestes" class="tbtn pbtn">Abrir o menu completo</button><small class="pinfo">Liberar tudo, teste de desempenho e painel de diagnóstico.</small><button id="cApagar" class="tbtn pbtn perigo">Apagar todo o progresso</button></div></section>
+<section data-tela="missoes" hidden><div id="tMissoes"></div></section>
 <section data-tela="salvos" hidden><div id="tSalvos"></div><small id="tSalvosInfo" class="pinfo" aria-live="polite">&nbsp;</small></section>
 <section data-tela="conquistas" hidden><p id="tConqN"></p><div id="tConq"></div></section>
 <section data-tela="novidades" hidden><div id="mNotas"></div></section>
 <section data-tela="avancado" id="tAvancado" hidden></section>
-<section data-tela="testes" hidden><button id="cLivre" class="tbtn pbtn">Voo livre com tudo liberado</button><small class="pinfo">Sem missões, sem relógio e com as armas. Nada é gravado: sua partida fica como está.</small><button id="cTeste" class="tbtn pbtn">Testar desempenho</button><small class="pinfo">Voa sozinho por um lugar pesado durante um minuto e meio e baixa um arquivo.</small><label class="op"><span>Painel de diagnóstico</span><input type="checkbox" id="cDbg"></label><div id="tTempo"></div></section>
+<section data-tela="testes" hidden><button id="cLivre" class="tbtn pbtn">Liberar tudo</button><small class="pinfo">Armas e campanha completa, sem relógio. A partida para de ser salva a partir daqui; o que já foi salvo fica como está.</small><button id="cTeste" class="tbtn pbtn">Testar desempenho</button><small class="pinfo">Voa sozinho por um lugar pesado durante um minuto e meio e baixa um arquivo.</small><label class="op"><span>Painel de diagnóstico</span><input type="checkbox" id="cDbg"></label><div id="tTempo"></div></section>
 <section data-tela="creditos" hidden><h2>ELYTRA INFINITO</h2><p>Criado por<br><b>Christian Felipe</b><br><a href="https://sobrechr.web.app/" target="_blank" rel="noopener">sobrechr.web.app</a></p><p>Motor 3D: Three.js (MIT)<br>Texturas do Ultra: Poly Haven (CC0)<br>Mundos, sons e música gerados por código</p><p><small>© Christian Felipe. Todos os direitos reservados.</small></p></section>
 </div></div></div>
 <div id="carga" hidden><img id="gFoto" alt=""><div class="gCx"><h1>ELYTRA<small>INFINITO</small></h1><p class="lema">Quinze mundos, um caminho de anéis e um lugar de onde ninguém volta.</p><div class="gLin"><img class="gMini" src="img/menu-saturno.webp" alt=""><div role="status"><h2 id="gT">Baixando as texturas do Ultra</h2><progress id="gB" max="100" value="0" aria-labelledby="gT"></progress><p id="gP">0%</p><div id="gO" hidden><button id="gDeNovo" class="tbtn">Tentar de novo</button><button id="gSem" class="tbtn">Jogar sem elas</button></div></div></div></div><p class="gAut">Criado por <b>Christian Felipe</b></p></div>
@@ -52,118 +53,118 @@
 <div id="mIdioma" role="group" aria-label="Idioma"><button data-l="pt" lang="pt">Português</button><button data-l="en" lang="en">English</button><button data-l="es" lang="es">Español</button></div></div>
 <p id="mPe"><span id="mRecorde"></span><span id="mVersao"></span></p></div>
 <div id="sem3d" role="alert" hidden><b>Este navegador não conseguiu abrir o 3D</b><p>O jogo precisa de WebGL. Ligue a aceleração de hardware nas configurações do navegador, atualize-o ou tente outro (Chrome, Firefox, Edge ou Safari).</p></div>
-<script>if(/[?&]diretor\b/.test(location.search))document.write('<script src="js/diretor.js?v=330"><\/script>')</script><!-- gravação de cenas: docs/GRAVAR.md -->
-<script src="js/idioma.js?v=330"></script>
-<script src="vendor/three.global.min.js?v=330"></script>
-<script src="js/config.js?v=330"></script>
-<script src="js/utils.js?v=330"></script>
-<script src="js/juntar.js?v=330"></script>
-<script src="js/ancora.js?v=330"></script>
-<script src="js/audio.js?v=330"></script>
-<script src="js/som.js?v=330"></script>
-<script src="js/grafico.js?v=330"></script>
-<script src="js/protege.js?v=330"></script>
-<script src="js/scene.js?v=330"></script>
-<script src="js/sombrau.js?v=330"></script>
-<script src="js/hudgl.js?v=330"></script>
-<script src="js/reflexo.js?v=330"></script>
-<script src="js/terrain.js?v=330"></script>
-<script src="js/particles.js?v=330"></script>
-<script src="js/weather.js?v=330"></script>
-<script src="js/pbr.js?v=330"></script>
-<script src="js/mundos.js?v=330"></script>
-<script src="js/nuvsprite.js?v=330"></script>
-<script src="js/nuvperto.js?v=330"></script>
-<script src="js/campos.js?v=330"></script>
-<script src="js/cidades.js?v=330"></script>
-<script src="js/planetas.js?v=330"></script>
-<script src="js/discos.js?v=330"></script>
-<script src="js/sol.js?v=330"></script>
-<script src="js/raios.js?v=330"></script>
-<script src="js/meteo.js?v=330"></script>
-<script src="js/tormenta.js?v=330"></script>
-<script src="js/aurora.js?v=330"></script>
-<script src="js/space.js?v=330"></script>
-<script src="js/vento.js?v=330"></script>
-<script src="js/paisagem.js?v=330"></script>
-<script src="js/veiculos.js?v=330"></script>
-<script src="js/grama.js?v=330"></script>
-<script src="js/pedras.js?v=330"></script>
-<script src="js/vida.js?v=330"></script>
-<script src="js/monitor.js?v=330"></script>
-<script src="js/cabine.js?v=330"></script>
-<script src="js/rings.js?v=330"></script>
-<script src="js/boosts.js?v=330"></script>
-<script src="js/cosmos.js?v=330"></script>
-<script src="js/absocorp.js?v=330"></script>
-<script src="js/bots.js?v=330"></script>
-<script src="js/alienigenas.js?v=330"></script>
-<script src="js/feedback.js?v=330"></script>
-<script src="js/universos.js?v=330"></script>
-<script src="js/fenomenos.js?v=330"></script>
-<script src="js/pista.js?v=330"></script>
-<script src="js/mar.js?v=330"></script>
-<script src="js/pouso.js?v=330"></script>
-<script src="js/heroi.js?v=330"></script>
-<script src="js/intro.js?v=330"></script>
-<script src="js/poeira.js?v=330"></script>
-<script src="js/emissao.js?v=330"></script>
-<script src="js/sombra.js?v=330"></script>
-<script src="js/traco.js?v=330"></script>
-<script src="js/nuvens.js?v=330"></script>
-<script src="js/feixes.js?v=330"></script>
-<script src="js/brilho.js?v=330"></script>
-<script src="js/bolha.js?v=330"></script>
-<script src="js/portal.js?v=330"></script>
-<script src="js/roda.js?v=330"></script>
-<script src="js/controle.js?v=330"></script>
-<script src="js/sensacoes.js?v=330"></script>
-<script src="js/ventania.js?v=330"></script>
-<script src="js/alturas.js?v=330"></script>
-<script src="js/nuvleve.js?v=330"></script>
-<script src="js/furacao.js?v=330"></script>
-<script src="js/reentrada.js?v=330"></script>
-<script src="js/contempla.js?v=330"></script>
-<script src="js/altura.js?v=330"></script>
-<script src="js/ares.js?v=330"></script>
-<script src="js/miudezas.js?v=330"></script>
-<script src="js/ambiente.js?v=330"></script>
-<script src="js/sons.js?v=330"></script>
-<script src="js/colossos.js?v=330"></script>
-<script src="js/gestos.js?v=330"></script>
-<script src="js/nuances.js?v=330"></script>
-<script src="js/matizes.js?v=330"></script>
-<script src="js/temporal.js?v=330"></script>
-<script src="js/adapta.js?v=330"></script>
-<script src="js/observador.js?v=330"></script>
-<script src="js/manhas.js?v=330"></script>
-<script src="js/detalhes.js?v=330"></script>
-<script src="js/profundo.js?v=330"></script>
-<script src="js/maravilhas.js?v=330"></script>
-<script src="js/astros.js?v=330"></script>
-<script src="js/cristais.js?v=330"></script>
-<script src="js/armas.js?v=330"></script>
-<script src="js/fundo.js?v=330"></script><script src="js/mergulho.js?v=330"></script>
-<script src="js/debug.js?v=330"></script>
-<script src="js/teste.js?v=330"></script>
-<script src="js/tempoteste.js?v=330"></script>
-<script src="js/vigia.js?v=330"></script>
-<script src="js/oficina.js?v=330"></script>
-<script src="js/musica.js?v=330"></script>
-<script src="js/conquistas.js?v=330"></script>
-<script src="js/menu.js?v=330"></script>
-<script src="js/telas.js?v=330"></script>
-<script src="js/casco.js?v=330"></script>
-<script src="js/cenas.js?v=330"></script>
-<script src="js/passagem.js?v=330"></script>
-<script src="js/visita.js?v=330"></script>
-<script src="js/conversa.js?v=330"></script>
-<script src="js/frota.js?v=330"></script>
-<script src="js/povo.js?v=330"></script>
-<script src="js/missoes.js?v=330"></script>
-<script src="js/estudio.js?v=330"></script>
-<script src="js/orbita.js?v=330"></script><script src="js/simula.js?v=330"></script>
-<script src="js/game.js?v=330"></script>
+<script>if(/[?&]diretor\b/.test(location.search))document.write('<script src="js/diretor.js?v=331"><\/script>')</script><!-- gravação de cenas: docs/GRAVAR.md -->
+<script src="js/idioma.js?v=331"></script>
+<script src="vendor/three.global.min.js?v=331"></script>
+<script src="js/config.js?v=331"></script>
+<script src="js/utils.js?v=331"></script>
+<script src="js/juntar.js?v=331"></script>
+<script src="js/ancora.js?v=331"></script>
+<script src="js/audio.js?v=331"></script>
+<script src="js/som.js?v=331"></script>
+<script src="js/grafico.js?v=331"></script>
+<script src="js/protege.js?v=331"></script>
+<script src="js/scene.js?v=331"></script>
+<script src="js/sombrau.js?v=331"></script>
+<script src="js/hudgl.js?v=331"></script>
+<script src="js/reflexo.js?v=331"></script>
+<script src="js/terrain.js?v=331"></script>
+<script src="js/particles.js?v=331"></script>
+<script src="js/weather.js?v=331"></script>
+<script src="js/pbr.js?v=331"></script>
+<script src="js/mundos.js?v=331"></script>
+<script src="js/nuvsprite.js?v=331"></script>
+<script src="js/nuvperto.js?v=331"></script>
+<script src="js/campos.js?v=331"></script>
+<script src="js/cidades.js?v=331"></script>
+<script src="js/planetas.js?v=331"></script>
+<script src="js/discos.js?v=331"></script>
+<script src="js/sol.js?v=331"></script>
+<script src="js/raios.js?v=331"></script>
+<script src="js/meteo.js?v=331"></script>
+<script src="js/tormenta.js?v=331"></script>
+<script src="js/aurora.js?v=331"></script>
+<script src="js/space.js?v=331"></script>
+<script src="js/vento.js?v=331"></script>
+<script src="js/paisagem.js?v=331"></script>
+<script src="js/veiculos.js?v=331"></script>
+<script src="js/grama.js?v=331"></script>
+<script src="js/pedras.js?v=331"></script>
+<script src="js/vida.js?v=331"></script>
+<script src="js/monitor.js?v=331"></script>
+<script src="js/cabine.js?v=331"></script>
+<script src="js/rings.js?v=331"></script>
+<script src="js/boosts.js?v=331"></script>
+<script src="js/cosmos.js?v=331"></script>
+<script src="js/absocorp.js?v=331"></script>
+<script src="js/bots.js?v=331"></script>
+<script src="js/alienigenas.js?v=331"></script>
+<script src="js/feedback.js?v=331"></script>
+<script src="js/universos.js?v=331"></script>
+<script src="js/fenomenos.js?v=331"></script>
+<script src="js/pista.js?v=331"></script>
+<script src="js/mar.js?v=331"></script>
+<script src="js/pouso.js?v=331"></script>
+<script src="js/heroi.js?v=331"></script>
+<script src="js/intro.js?v=331"></script>
+<script src="js/poeira.js?v=331"></script>
+<script src="js/emissao.js?v=331"></script>
+<script src="js/sombra.js?v=331"></script>
+<script src="js/traco.js?v=331"></script>
+<script src="js/nuvens.js?v=331"></script>
+<script src="js/feixes.js?v=331"></script>
+<script src="js/brilho.js?v=331"></script>
+<script src="js/bolha.js?v=331"></script>
+<script src="js/portal.js?v=331"></script>
+<script src="js/roda.js?v=331"></script>
+<script src="js/controle.js?v=331"></script>
+<script src="js/sensacoes.js?v=331"></script>
+<script src="js/ventania.js?v=331"></script>
+<script src="js/alturas.js?v=331"></script>
+<script src="js/nuvleve.js?v=331"></script>
+<script src="js/furacao.js?v=331"></script>
+<script src="js/reentrada.js?v=331"></script>
+<script src="js/contempla.js?v=331"></script>
+<script src="js/altura.js?v=331"></script>
+<script src="js/ares.js?v=331"></script>
+<script src="js/miudezas.js?v=331"></script>
+<script src="js/ambiente.js?v=331"></script>
+<script src="js/sons.js?v=331"></script>
+<script src="js/colossos.js?v=331"></script>
+<script src="js/gestos.js?v=331"></script>
+<script src="js/nuances.js?v=331"></script>
+<script src="js/matizes.js?v=331"></script>
+<script src="js/temporal.js?v=331"></script>
+<script src="js/adapta.js?v=331"></script>
+<script src="js/observador.js?v=331"></script>
+<script src="js/manhas.js?v=331"></script>
+<script src="js/detalhes.js?v=331"></script>
+<script src="js/profundo.js?v=331"></script>
+<script src="js/maravilhas.js?v=331"></script>
+<script src="js/astros.js?v=331"></script>
+<script src="js/cristais.js?v=331"></script>
+<script src="js/armas.js?v=331"></script>
+<script src="js/fundo.js?v=331"></script><script src="js/mergulho.js?v=331"></script>
+<script src="js/debug.js?v=331"></script>
+<script src="js/teste.js?v=331"></script>
+<script src="js/tempoteste.js?v=331"></script>
+<script src="js/vigia.js?v=331"></script>
+<script src="js/oficina.js?v=331"></script>
+<script src="js/musica.js?v=331"></script>
+<script src="js/conquistas.js?v=331"></script>
+<script src="js/menu.js?v=331"></script>
+<script src="js/telas.js?v=331"></script>
+<script src="js/casco.js?v=331"></script>
+<script src="js/cenas.js?v=331"></script>
+<script src="js/passagem.js?v=331"></script>
+<script src="js/visita.js?v=331"></script>
+<script src="js/conversa.js?v=331"></script>
+<script src="js/frota.js?v=331"></script>
+<script src="js/povo.js?v=331"></script>
+<script src="js/missoes.js?v=331"></script>
+<script src="js/estudio.js?v=331"></script>
+<script src="js/orbita.js?v=331"></script><script src="js/simula.js?v=331"></script>
+<script src="js/game.js?v=331"></script>
 <script>(function(){var s=document.getElementById("splash");if(!s)return;var f=function(){if(s.parentNode)s.remove()};requestAnimationFrame(function(){requestAnimationFrame(function(){s.classList.add("go");setTimeout(function(){s.classList.add("sai");setTimeout(f,500)},1850)})});setTimeout(f,7000)})()</script>
 <script>try{if(!Cena.ren)throw 0}catch(e){document.getElementById("sem3d").hidden=false}</script>
 </body></html>

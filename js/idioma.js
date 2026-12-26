@@ -716,6 +716,35 @@ Missão|Mission|Misión
 Missões|Missions|Misiones
 MISSÃO|MISSION|MISIÓN
 Aceitar missão|Accept mission|Aceptar misión
+Agora não|Not now|Ahora no
+em andamento|in progress|en curso
+disponível|available|disponible
+Cancelar missão|Cancel mission|Cancelar misión
+Cancelar mesmo?|Really cancel?|¿Cancelar de verdad?
+Fixada|Pinned|Fijada
+Fixar|Pin|Fijar
+Longe da área por 15 segundos, a missão é cancelada. Você pode aceitar de novo.|Away from the area for 15 seconds, the mission is cancelled. You can accept it again.|Lejos del área durante 15 segundos, la misión se cancela. Puedes aceptarla de nuevo.
+A seta aponta para a missão fixada. Ao chegar na área, a chamada abre sozinha.|The arrow points to the pinned mission. When you reach the area, the call opens by itself.|La flecha apunta a la misión fijada. Al llegar al área, la llamada se abre sola.
+Campanha completa. As armas são suas.|Campaign complete. The weapons are yours.|Campaña completa. Las armas son tuyas.
+cumprida|done|cumplida
+trancada|locked|bloqueada
+missão cancelada · longe da área|mission cancelled · away from the area|misión cancelada · lejos del área
+missão cancelada|mission cancelled|misión cancelada
+voo livre · as missões ficam no menu de pausa|free flight · missions are in the pause menu|vuelo libre · las misiones están en el menú de pausa
+voo livre|free flight|vuelo libre
+aceite no menu de pausa|accept it in the pause menu|acéptala en el menú de pausa
+siga a coluna de luz|follow the column of light|sigue la columna de luz
+desça até a área da missão|descend to the mission area|baja hasta el área de la misión
+a seta aponta para lá|the arrow points there|la flecha apunta hacia allí
+Volte para a área da missão|Return to the mission area|Vuelve al área de la misión
+cancela em|cancels in|se cancela en
+Voo livre · próxima missão:|Free flight · next mission:|Vuelo libre · próxima misión:
+Liberar tudo, teste de desempenho e painel de diagnóstico.|Unlock everything, performance test and diagnostics panel.|Desbloquear todo, prueba de rendimiento y panel de diagnóstico.
+Liberar tudo|Unlock everything|Desbloquear todo
+Armas e campanha completa, sem relógio. A partida para de ser salva a partir daqui; o que já foi salvo fica como está.|Weapons and full campaign, no clock. The game stops saving from here on; what was already saved stays as it is.|Armas y campaña completa, sin reloj. La partida deja de guardarse desde aquí; lo ya guardado queda como está.
+A partida vai parar de salvar. Tocar de novo|The game will stop saving. Tap again|La partida dejará de guardarse. Toca de nuevo
+tudo liberado · nada mais é salvo|everything unlocked · nothing is saved anymore|todo desbloqueado · ya no se guarda nada
+Tudo liberado · nada é salvo|Everything unlocked · nothing is saved|Todo desbloqueado · no se guarda nada
 Área da missão|Mission area|Área de la misión
 você|you|tú
 faltam|left:|faltan
@@ -780,7 +809,6 @@ a base fica a|the base is|la base está a
 aperte B para pousar|press B to land|pulsa B para aterrizar
 toque em ⤓ para pousar|tap ⤓ to land|toca ⤓ para aterrizar
 aperte G para pousar|press G to land|pulsa G para aterrizar
-siga a coluna de luz|follow the column of light|sigue la columna de luz
 Suba!|Climb!|¡Sube!
 fuja da erupção|escape the eruption|huye de la erupción
 só falta entrar|all that's left is to go in|solo falta entrar

@@ -131,7 +131,7 @@ const Jogo = (() => {
   const simOn = () => cfg.sim && !Cena.coarse && started && !autoPilot && !cena && !Missoes.fx.auto && !Intro.ativa(); // modo simulador: simula.js
   let manNovo = true; // partida nova ou carregada: o manche se acerta sozinho (no chão, parada; no ar, voo normal)
   let freio = null; // { c, fora }: parada automática da dobra antes de abrir um portal
-  function respawn() { tb = 0; manNovo = true; freio = null; // na cabeceira de um aeroporto que esteja de dia, pronta para decolar
+  function respawn() { Missoes.voltou(); tb = 0; manNovo = true; freio = null; // na cabeceira de um aeroporto que esteja de dia, pronta para decolar
     if (cena) { Portal.A.fechar(); Portal.B.fechar(); fimCena(); } // recomeço no meio da cena do portal: encerra a cena
     Fenomenos.reiniciar(); Alienigenas.reiniciar(); Detalhes.novaCorrida();
     if (!Espaco.luz.terra || terra.morre) { nascerNoEspaco(); return; }
@@ -467,7 +467,7 @@ const Jogo = (() => {
   // teste do aparelho (teste.js): o piloto voa sozinho perto da Terra e o tempo da partida fica parado
   let tstTempo = 0, tstPiloto = false, tstPts = null;
   $('cTeste').onclick = () => { if (started) Teste.rodar(); else vooLivre(() => setTimeout(() => Teste.rodar(), 1500)); };
-  $('cLivre').onclick = () => vooLivre();
+  Telas.confirmar($('cLivre'), 'A partida vai parar de salvar. Tocar de novo', () => vooLivre());
   Debug.controle = {
     pronto: () => started && !cena && Intro.fase() === 'pronto',
     comecar() { tstP = partidaAgora(); travaSalvar = true; soltarMissoes(); if (Espaco.luz.terra && !terra.morre) soltarNoAr(lugarPesado(), 120); tstTempo = timer; tstPts = { count, best, combo, nivel: Aneis.nivel, fac: Aneis.fac }; fecharPausa(); keys = {}; down = false; tb = 0; tstPiloto = autoPilot; if (!autoPilot) mudarPiloto(); },
@@ -495,7 +495,7 @@ const Jogo = (() => {
   function vooLivre(depois) {
     guardarPartida(); travaSalvar = true; areia = depois || (() => {});
     if (!started) { iniciar(null); return; }
-    fecharPausa(); soltarMissoes(); respawn(); soltarNoAr(dirC, 500); areia(); }
+    fecharPausa(); soltarMissoes(); Boosts.mostrar('tudo liberado · nada mais é salvo'); areia(); } // continua onde estava
   let travaSalvar = false, fimVisto = false; // travaSalvar: vai recarregar com outra partida, nada pode ser gravado por cima
   function guardarPartida() { const p = travaSalvar || Debug.testando ? null : partidaAgora(); if (p) Menu.salvar(p); }
   function partidaAgora() {
@@ -538,7 +538,7 @@ const Jogo = (() => {
       prev.copy(pos); Pprev = null; trilhaReset();
       camQ.copy(q); fpInit = false; started = true; guardarVolta();
       const vt = Vigia.volta(); if (vt && Date.now() - vt.t < 600000) { count = vt.count | 0; timer = +vt.timer || 30; combo = vt.combo | 0; $('n').textContent = count; dificuldade(); } // o gráfico mudou no meio da partida: continua com os mesmos anéis
-      assumir(); if (areia) { soltarMissoes(); soltarNoAr(dirC.copy(pos).sub(CE).normalize(), 500); Boosts.mostrar('voo livre de teste · nada é gravado'); areia(); }
+      assumir(); if (areia) { soltarMissoes(); soltarNoAr(dirC.copy(pos).sub(CE).normalize(), 500); Boosts.mostrar('tudo liberado · nada mais é salvo'); areia(); }
       let visto = false; try { visto = !!localStorage.getItem('ely_dica'); localStorage.setItem('ely_dica', '1'); } catch (_) {}
       if (!visto) { Boosts.mostrar(Controle.diz('mouse guia · ESPAÇO foguete · CTRL pousa', 'arraste para guiar · manche para cima: foguete · ⤓ pousa', 'analógico guia · A foguete · B pousa')); setTimeout(() => Boosts.mostrar('atravesse os anéis para ganhar tempo'), 3200); }
     });
@@ -547,9 +547,9 @@ const Jogo = (() => {
   const perdido = n => Armas.regs.some(r => r.morre && r.nome === n);
   const mapaCompleto = () => Mapa.faltam().every(perdido);
   const lugares = () => Mapa.total - Mapa.faltam().filter(perdido).length, feitosN = () => Mapa.total - Mapa.faltam().length;
-  Telas.ligar({ jogando: () => started, partida: partidaAgora, fechar: fecharPausa, travar() { travaSalvar = true; },
+  Telas.ligar({ jogando: () => started, partida: () => areia ? null : partidaAgora(), fechar: fecharPausa, travar() { travaSalvar = true; },
     missao: () => Missoes.ordem(), temMissao: () => Missoes.on,
-    objetivo: () => Missoes.on ? 'Missão ' + (Missoes.i + 1) + '/' + Missoes.N + ' · ' + Missoes.ordem().ordem : mapaCompleto() ? (fimVisto ? 'Mapa completo' : 'Mapa completo · volte à sede da ABSOCORP') : 'Mapa: ' + feitosN() + '/' + lugares() + ' lugares descobertos',
+    objetivo: () => areia ? 'Tudo liberado · nada é salvo' : Missoes.on && !Missoes.aceitaJa ? 'Voo livre · próxima missão: ' + Missoes.ordem().nome : Missoes.on ? 'Missão ' + (Missoes.i + 1) + '/' + Missoes.N + ' · ' + Missoes.ordem().ordem : mapaCompleto() ? (fimVisto ? 'Mapa completo' : 'Mapa completo · volte à sede da ABSOCORP') : 'Mapa: ' + feitosN() + '/' + lugares() + ' lugares descobertos',
     config() { $('cDbg').checked = Debug.on; $('cClean').checked = cleanMode; grafInfo(); resInfo(); },
     carregar(p) { if (!started) { iniciar(p); return; } travaSalvar = true; try { localStorage.setItem('elyPartida', JSON.stringify(p)); sessionStorage.setItem('elyCarregar', '1'); } catch (_) {} location.reload(); } }); // os mundos são montados no início: trocar de partida recarrega
   function verFinal() { // com o mapa completo, a sede encerra a coleta
@@ -562,7 +562,7 @@ const Jogo = (() => {
   Passagem.ligar(x => vibra(x)); Missoes.ligar({ terra, corpos, superf, anel: () => Aneis.lista[0] && Aneis.lista[0].p, vibra: x => vibra(x), pousar: () => pedirPouso(true), guardar: () => guardarPartida(), coletar(p, longe) { // anel de viagem: conta, brilha e soa como os outros
     count++; $('n').textContent = count; anelT = ultimoT; if (started && !hiper) timer = Math.min(40, timer + 4); AudioFX.anel(1 + count % 8); vibra(18); Feedback.acerto(Aneis.ALVO, 1, false, 1);
     if (!longe) for (let k = 0; k < 2; k++) { tmp.set(Math.random() - .5, Math.random() - .5, Math.random() - .5).multiplyScalar(60).add(p); Faiscas.estouro(tmp, 16, Math.random(), 22); }
-  }, soltar() { Roda.fechar(); freio = null; keys = {}; down = false; mouseR = 0; tb = 0; desligarPiloto(); if (document.pointerLockElement) { sairLock = true; try { document.exitPointerLock(); } catch (_) {} } }, aceita: () => travarMouse(), manual() { desligarPiloto(); }, abrir(tela = 'missao') { if (pausadoMenu || !started) return; pausadoMenu = true; tPausa = performance.now(); keys = {}; down = false; mouseR = 0; sairLock = !!document.pointerLockElement; try { document.exitPointerLock(); } catch (_) {} AudioFX.pausar(true); Musica.pausar(true); guardarPartida(); Telas.abrir(tela); } });
+  }, soltar() { Roda.fechar(); freio = null; keys = {}; down = false; mouseR = 0; tb = 0; desligarPiloto(); if (document.pointerLockElement) { sairLock = true; try { document.exitPointerLock(); } catch (_) {} } }, aceita() { timer = Math.max(timer, 40); if (!pausadoMenu) travarMouse(); }, volta: () => travarMouse(), manual() { desligarPiloto(); }, abrir(tela = 'missao') { if (pausadoMenu || !started) return; pausadoMenu = true; tPausa = performance.now(); keys = {}; down = false; mouseR = 0; sairLock = !!document.pointerLockElement; try { document.exitPointerLock(); } catch (_) {} AudioFX.pausar(true); Musica.pausar(true); guardarPartida(); Telas.abrir(tela); } });
   function finalAbismo() {
     let n = 0; try { n = +localStorage.getItem('elyFim') || 0; localStorage.setItem('elyFim', n + 1); } catch (_) {} Missoes.fim(); try { localStorage.setItem('elyArsenal', '1'); } catch (_) {} respawn(); guardarPartida();
     pausadoMenu = true; keys = {}; down = false; tb = 0; sairLock = true; try { document.exitPointerLock(); } catch (_) {} AudioFX.pausar(true);
@@ -752,7 +752,7 @@ const Jogo = (() => {
     speed = Math.min(speed + 14, Boosts.tem('nitro') ? Config.velMaxEspaco : Config.velMax);
     for (let k = 0; k < 2; k++) { tmp.set(Math.random() - .5, Math.random() - .5, Math.random() - .5).multiplyScalar(60).add(r.p); Faiscas.estouro(tmp, 16, Math.random(), 22); }
     AudioFX.anel(combo); Missoes.anel(frac);
-    if (Math.floor(count / 10) > Math.floor(antes / 10)) { if (!Missoes.campanha) AudioFX.nivel(), Boosts.mostrar('nível ' + (1 + Math.floor(count / 10))); }
+    if (Math.floor(count / 10) > Math.floor(antes / 10)) { if (!Missoes.on) AudioFX.nivel(), Boosts.mostrar('nível ' + (1 + Math.floor(count / 10))); }
     if (Math.floor(count / Config.aneisParaBoost) > Math.floor(antes / Config.aneisParaBoost)) { Boosts.sortear(); Feedback.boost(); Faiscas.estouro(r.p, 40, Math.random(), 30); }
     if (count > best) { best = count; Detalhes.recorde(); $('rec').textContent = best; try { localStorage.setItem('elytraBest', best); } catch (_) {} }
     $('n').textContent = count;
@@ -930,7 +930,7 @@ const Jogo = (() => {
       } else { if (it.tipoB && wh) it.fixo.copy(wh.p); it.p.copy(it.fixo); it.d = pos.distanceTo(it.p); }
     }
     radarItens.sort((a, b) => a.d - b.d);
-    const mFoco = mundoFoco(); let nBorda = 0, nNaves = 0, nOutros = 0; const foco = (boost || hiper) && Missoes.on; // sem missão (voo livre, campanha terminada) as marcas ficam sempre: são elas que dizem aonde ir · com o foguete ligado a tela é da nave e dos anéis: só o destino e o que estiver na mira têm marca. As outras voltam ao soltar, para escolher aonde ir
+    const mFoco = mundoFoco(); let nBorda = 0, nNaves = 0, nOutros = 0; const foco = (boost || hiper) && Missoes.vivo; // sem missão (voo livre, campanha terminada) as marcas ficam sempre: são elas que dizem aonde ir · com o foguete ligado a tela é da nave e dos anéis: só o destino e o que estiver na mira têm marca. As outras voltam ao soltar, para escolher aonde ir
     for (const it of radarItens) {
       let mostra = true; if (it.tipoB && (!wh || (wh.tipo === 'volta') !== !!it.casa)) mostra = false; if (uni && !it.tipoB && !it.corpo && !it.sis) mostra = false;
       if (mostra && !it.missao && !it.casa && (it.corpo || it.sis || it.campo) && (mFoco && it.corpo !== mFoco && it.corpo !== terra || atrasDe(it.p, it.corpo, P))) mostra = false; // nada de marca atravessando o globo, nem de outros mundos na chegada da missão
@@ -1374,7 +1374,7 @@ const Jogo = (() => {
       if (kD) pitch(1.2 * inv() * kf * dt); }
     }
     if (dt > 0 && !autoPilot && !olharLivre && !curvaOn && !Pouso.noChao && !cena && !Fundo.em && !freio) { // ESTRADA DE ANÉIS: a caminho do próximo mundo o nariz é puxado para o anel seguinte. Quem insiste em virar sai dela
-      const tp = Missoes.trilho.ponto, r = !tp && Missoes.on && Missoes.st.f === 'viajar' ? Aneis.lista[0] : null; rotaA = 9; // no ar, a subida segue a fila do planeta
+      const tp = Missoes.trilho.ponto, r = !tp && Missoes.vivo && Missoes.st.f === 'viajar' ? Aneis.lista[0] : null; rotaA = 9; // no ar, a subida segue a fila do planeta
       if (tp || r) { const d = tmp.copy(tp || r.p).sub(pos).length(); if (d < Math.max(tp ? 120 : 40, speed * .5)) tmp.copy(tp ? Missoes.trilho.eixo : r.d); else tmp.multiplyScalar(1 / d);
       const an = Math.acos(Utils.clamp(nose.dot(tmp), -1, 1)); rotaA = tp ? an : 9; const mao = Math.min(1, (Math.abs(yawAcc) + Math.abs(pitchAcc)) / dt / 1.6);
       // na dobra o caminho faz viradas grandes: a nave acompanha todas. Só larga a rota quem vira para longe dela por mais de um segundo; volta a valer ao apontar para um anel
@@ -1388,7 +1388,7 @@ const Jogo = (() => {
       autoBrakeT = Math.max(0, autoBrakeT - dt);
     }
     if (pilPede && dt > 0 && started && !cena && !freio && !Missoes.fx.auto && !Intro.ativa()) { if (autoPilot) pilPede = false; else mudarPiloto(); }
-    if (areia && started) timer = Math.max(timer, 30);
+    if (started && (areia || !Missoes.fx.relogio)) timer = Math.max(timer, 30); // tudo liberado ou voo livre: o tempo não acaba, nem com batida
     if (fimP) { const m = fimP; fimP = null; if (m === '@abismo') finalAbismo(); else fim(m === '-' ? '' : m); }
     // mundo mais próximo: ar, céu, altitude, "para cima" local
     let P = vazio, pa = 1e18, pd = 1;
@@ -1795,7 +1795,7 @@ const Jogo = (() => {
     }
     else { setT($('sp'), Math.round(speed * 3.6 / 1.5)); setT($('un'), 'km/h'); }
     setT($('al'), Math.round(alt)); setT($('rel'), Espaco.relogio.hora + ' · ' + Espaco.relogio.data); }
-    const eT = $('tempo'); setT(eT, '⏱ ' + Math.max(0, timer).toFixed(0) + 's' + (combo > 1 && !Missoes.campanha ? '  ×' + combo : '')); eT.style.color = timer < 8 ? '#ff6a5a' : '#fff';
+    const eT = $('tempo'); setT(eT, (Missoes.fx.relogio ? '⏱ ' + Math.max(0, timer).toFixed(0) + 's' : '') + (combo > 1 && !Missoes.campanha ? '  ×' + combo : '')); eT.style.color = timer < 8 ? '#ff6a5a' : '#fff';
     let dtx = hiper ? (boost ? Cena.cmd('dobra · solte o foguete para frear') : 'freando…') : (livreD ? (boost ? 'formando a bolha de dobra…' : Cena.cmd('segure o foguete 1 s: hipervelocidade · ' + Controle.diz('T', '⌖', 'LB') + ' trava um alvo')) : '');
     setT($('dest'), dtx || '');
     const al = Cosmos.fixoAtual() ? Cosmos.alvoAtual(pos, nose) : null, marcaM = al && Missoes.viajando && al.pl && al.pl === Missoes.corpo;

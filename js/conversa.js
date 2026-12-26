@@ -2,7 +2,7 @@
 /* ============================================================
    MÓDULO: Conversa — quem passa a missão fala pelo rádio com o mundo rolando atrás. A nave do jogador fica presa (Missoes.fx.presa) até a missão ser aceita.
    Fases: chamada (faixa pequena e bipes, enquanto a nave de quem fala chega; tocar nela pula a espera) → painel grande: as falas aparecem uma a uma
-   e ficam, com o mapa e o botão. Tocar no painel adianta a próxima fala; o botão, Enter ou A no controle aceitam. Só muda o HTML quando muda a fala.
+   e ficam, com o mapa e o botão. Tocar no painel adianta a próxima fala; o botão, Enter ou A no controle aceitam; "Agora não" volta ao voo livre. Só muda o HTML quando muda a fala.
    ============================================================ */
 const Conversa = (() => {
   const $ = id => document.getElementById(id), el = $('conversa'), bt = $('tMisVai');
@@ -20,13 +20,14 @@ const Conversa = (() => {
   }
   function parar() { if (!fase) return; fase = ''; dono = null; el.hidden = true; }
   function avancar() { if (fase === 'chama') pulou = true; else if (fase === 'fala' && t > .25 && i < L.length - 1) { i++; mostrar(); } }
-  function aceitar() { if (fase !== 'fala' || !i && t < .4) return; AudioFX.comunica('fecha'); parar(); Missoes.aceita(); }
+  function aceitar() { if (fase !== 'fala' || !i && t < .4) return; AudioFX.comunica('fecha'); parar(); Missoes.aceitar(); }
+  function recusar() { if (fase !== 'fala') return; AudioFX.comunica('fecha'); parar(); Missoes.recusar(); }
   function quadro(dt) {
     if (!fase || !(dt > 0)) return; t += dt;
     if (fase === 'chama') { if (!Visita.vis) { parar(); return; } if ((bip -= dt) < 0) { bip = 2.4; AudioFX.comunica('chama'); } return; }
     if (t > dur) avancar();
   }
-  el.addEventListener('click', e => { e.stopPropagation(); if (e.target.closest('#tMisVai')) aceitar(); else avancar(); }); for (const n of ['mousedown', 'touchstart', 'pointerdown']) el.addEventListener(n, e => e.stopPropagation(), { passive: true });
+  el.addEventListener('click', e => { e.stopPropagation(); if (e.target.closest('#tMisVai')) aceitar(); else if (e.target.closest('#tMisNao')) recusar(); else avancar(); }); for (const n of ['mousedown', 'touchstart', 'pointerdown']) el.addEventListener(n, e => e.stopPropagation(), { passive: true });
   addEventListener('keydown', e => { if (fase && !e.repeat && (e.code === 'Enter' || e.code === 'NumpadEnter') && !document.body.classList.contains('pausado')) { e.preventDefault(); fase === 'fala' ? aceitar() : avancar(); } });
-  return { chamar, comecar, avancar, aceitar, quadro, parar, get on() { return fase === 'fala'; }, get fase() { return fase; }, get pulou() { return fase === 'chama' && pulou; } };
+  return { chamar, comecar, avancar, aceitar, recusar, quadro, parar, get on() { return fase === 'fala'; }, get fase() { return fase; }, get pulou() { return fase === 'chama' && pulou; } };
 })();

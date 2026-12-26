@@ -1,6 +1,7 @@
 'use strict';
 /* ============================================================
    MÓDULO: Missoes — a campanha: quinze mundos em linha (o Sistema Solar inteiro, outra estrela e o Abismo), da pista da Terra ao Abismo.
+   A nave voa livre até a missão ser aceita (st.ac): na área dela, na conversa ou no painel de missões. Fora da área por PRAZO segundos, a missão é cancelada.
    Cada missão: viajar → pegar N anéis (eles formam o caminho até a base) → pousar na base → a próxima missão.
    Cada mundo muda UMA coisa no voo (tipo). Nada de anel se mexendo e nada de voltar ao começo: falhar custa metade dos anéis.
    O jogo só pergunta: fx (o que muda na nave agora), piso() (a base é chão de verdade), destino() (para onde a dobra aponta).
@@ -44,8 +45,8 @@ const Missoes = (() => {
   const REGRA = { pane: 'motor falhando · siga até a base', rasante: 'anéis rente ao chão', cego: 'sem instrumentos · siga a luz', planar: 'motor desligado · desça para acelerar', gelo: 'cada anel derrete o gelo', precisao: 'passe perto do centro', sequencia: 'não erre a sequência', abismo: 'siga os anéis' };
   // o que muda na nave neste instante (lido pelo jogo a cada quadro)
   const fx = { semTurbo: false, solta: false, leme: 1, cego: false, zona: false, relogio: 1, base: 40, vento: 0, calor: 1, motor: 1, ima: 1, giro: 0, velho: 0, auto: false, presa: false };
-  const novo = () => ({ i: 0, f: 'viajar', n: 0, base: null, lida: -1, zerou: false, guia: false, t: 0, vida: 3, pane: false, dano: 0, ev: 0 });
-  let cenaOk = false, st = novo(), ac = null, ligado = true, vivo = false, corpos = [], corpo = null, foraT = 0, frio = 0, tos = 0, abrirT = 0, guiaT = 0, dica = '', painelT = 0, dBase = 0, S = null;
+  const novo = () => ({ ac: false, fix: true, i: 0, f: 'viajar', n: 0, base: null, lida: -1, zerou: false, guia: false, t: 0, vida: 3, pane: false, dano: 0, ev: 0 });
+  let cenaOk = false, st = novo(), ac = null, ligado = true, vivo = false, pode = false, rec = false, marco = null, dMin = 1e9, dAnt = 0, corpos = [], corpo = null, foraT = 0, frio = 0, tos = 0, abrirT = 0, guiaT = 0, dica = '', painelT = 0, dBase = 0, S = null;
   const M = () => LISTA[Math.min(st.i, N - 1)], on = () => ligado && !st.zerou, abismo = () => Profundo.porNome.Abismo;
   const nomeDe = m => m === 'Trappist' ? (achar(m) || { nome: 'Trappist' }).nome : m, achar = m => corpos.find(c => m === 'Trappist' ? c.sistema === m : c.nome === m) || null;
   const zonaDe = c => c.sol ? 3000 : clamp(RJ(c.R) * .4, 1800, 6000), raio = () => base.c ? base.c === ac.terra ? 480 : Math.min(420, base.c.R * .35) : 0;
@@ -75,6 +76,13 @@ const Missoes = (() => {
     const P = area.geometry.attributes.position, r = c === ac.terra ? 480 : Math.min(420, c.R * .35); e0.copy(base.d).multiplyScalar(base.topo);
     for (let i = 0; i < P.count; i++) { volta(base.d, r / c.R, i / P.count * 6.2832, d0); const h = ac.superf(c, d0) + 5; P.setXYZ(i, d0.x * h - e0.x, d0.y * h - e0.y, d0.z * h - e0.z); } P.needsUpdate = true;
     grupo.quaternion.setFromUnitVectors(eixoY, base.d); facho.quaternion.copy(grupo.quaternion); base.c = c; base.p.copy(c.mesh.position).addScaledVector(base.d, base.topo); if (S) dBase = Math.acos(clamp(S.radial.dot(base.d), -1, 1)) * c.R;
+  }
+  // MARCO: onde a primeira missão espera por quem voa livre: coluna de luz e contorno à frente da pista, sem plataforma
+  const PRAZO = 15, RM = 480; const marcoP = V();
+  function marcar(c) {
+    const f = d0.copy(S.nose).addScaledVector(S.radial, -S.nose.dot(S.radial)).normalize(), d = V().copy(S.radial).multiplyScalar(c.R).addScaledVector(f, 2600).normalize(), P = area.geometry.attributes.position, h = ac.superf(c, d);
+    lados(d); e0.copy(d).multiplyScalar(h); for (let i = 0; i < P.count; i++) { volta(d, RM / c.R, i / P.count * 6.2832, d0); const y = ac.superf(c, d0) + 5; P.setXYZ(i, d0.x * y - e0.x, d0.y * y - e0.y, d0.z * y - e0.z); } P.needsUpdate = true;
+    facho.quaternion.setFromUnitVectors(eixoY, d); marco = { c, d, h };
   }
   // onde a base fica: na Terra, um aeroporto (na primeira missão, uma plataforma perto: o aeroporto vizinho fica a quase 8 mil u); nos outros mundos, à frente da nave, na distância que os anéis pedem, em terreno plano
   function escolher(c) {
@@ -185,11 +193,11 @@ const Missoes = (() => {
   // ---------- ANDAMENTO
   const diz = t => Boosts.mostrar(t), metade = () => { st.n = Math.floor(st.n / 2); st.t = 0; st.vida = 3; };
   function comecarAneis() {
-    const m = M(); st.f = 'aneis'; st.t = 0; frio = 0; if (!st.n) st.pane = false; if (!base.c || base.c !== corpo || st.base !== st.i) if (corpo && !corpo.sol) { escolher(corpo); st.base = st.i; }
+    const m = M(); st.f = 'aneis'; st.t = 0; foraT = 0; dMin = 1e9; marco = null; frio = 0; if (!st.n) st.pane = false; if (!base.c || base.c !== corpo || st.base !== st.i) if (corpo && !corpo.sol) { escolher(corpo); st.base = st.i; }
     cenaOk = false; Cenas.limpar(); /* a fila que já está à frente continua e vale para a missão */ if (S.started && !S.solo) diz(REGRA[m.tipo] || m.ordem);
   }
   function concluir() {
-    const m = M(), nm = nomeDe(m.m); st.i++; st.f = 'viajar'; st.n = 0; st.t = 0; st.vida = 3; st.pane = false; st.dano = 0; AudioFX.nivel(); AudioFX.encaixe && AudioFX.encaixe(1, true); diz('missão concluída · ' + nm); ac.vibra([40, 60, 120]); if (S.parada) Povo.visitar(M().de); aprendeu(); Conquistas.marcar('missao1'); if (st.i >= 7) Conquistas.marcar('missao7'); abrirT = S.parada ? 6 : 3; if (S.parada) Cenas.faixas(abrirT); ac.guardar();
+    const m = M(), nm = nomeDe(m.m); st.i++; st.ac = false; st.fix = true; rec = false; st.f = 'viajar'; st.n = 0; st.t = 0; st.vida = 3; st.pane = false; st.dano = 0; AudioFX.nivel(); AudioFX.encaixe && AudioFX.encaixe(1, true); diz('missão concluída · ' + nm); ac.vibra([40, 60, 120]); if (S.parada) Povo.visitar(M().de); aprendeu(); Conquistas.marcar('missao1'); if (st.i >= 7) Conquistas.marcar('missao7'); abrirT = S.parada ? 6 : 3; if (S.parada) Cenas.faixas(abrirT); ac.guardar();
   }
   function passarAneis() { const m = M(); AudioFX.nivel();
     if (m.tipo === 'sol') { ac.manual(); st.f = 'fuga'; st.t = 0; Cenas.comecar('erupcao', S, corpo); diz('ERUPÇÃO SOLAR · SUBA AGORA'); Feedback.impacto(1); ac.vibra([80, 40, 160]); }
@@ -206,18 +214,49 @@ const Missoes = (() => {
   // o relógio zerou ou a nave foi engolida. 0: o jogo decide (volta para a pista) · 1: continua aqui · 2: volta para fora do buraco negro
   function falhou(engolida) { if (!vivo) return 0; if (engolida) { if (M().tipo !== 'abismo') return 0; metade(); if (st.f === 'mergulho') st.f = 'aneis'; return 2; } if (st.f !== 'aneis' && st.f !== 'fuga') return st.i ? 1 : 0; metade(); painelT = 0; return 1; }
 
+  // ---------- ACEITAR, CANCELAR, FIXAR (conversa ou painel de missões)
+  function aceitar() { if (!on() || st.ac) return false; if (Conversa.fase) Conversa.parar(); st.ac = true; st.fix = true; st.lida = st.i; st.f = 'viajar'; rec = false; foraT = 0; painelT = 0; ac.aceita(); ac.guardar(); return true; }
+  function cancelar(txt) { if (!st.ac) return; st.ac = false; Object.assign(st, { f: 'viajar', n: 0, t: 0, vida: 3, pane: false, base: null }); rec = true; vl.on = false; foraT = 0; painelT = 0; Cenas.limpar(); Aneis.rumo = null; diz(txt || 'missão cancelada'); AudioFX.falha(); ac.guardar(); }
+  function recusar() { rec = true; painelT = 0; ac.volta(); ac.guardar(); diz('voo livre · as missões ficam no menu de pausa'); }
+  // voo livre: a missão fixada só aponta o caminho; quem chega na área recebe a chamada
+  const naArea = m => m.m === 'Terra' ? !!marco && S.P === marco.c && marcoP.distanceTo(S.pos) < RM * 1.6 : m.tipo === 'abismo' ? !S.hiper && S.pos.distanceTo(abismo().pos) < abismo().chegada * 1.15 : !!corpo && perto();
+  function livre(s) {
+    const m = M(), T = ac.terra; vl.on = false; if (!corpo || corpo.nomeM !== m.m) { corpo = achar(m.m); if (corpo) corpo.nomeM = m.m; }
+    if (corpo && corpo.morre) { diz(nomeDe(m.m) + ' não existe mais · missão cancelada'); st.i++; st.base = null; corpo = null; abrirT = 2.5; return; }
+    if (m.m === 'Terra' && s.P === T && !s.hiper && !s.cena) { if (marco) marcoP.copy(T.mesh.position).addScaledVector(marco.d, marco.h); if ((!marco || marcoP.distanceTo(s.pos) > 25000) && s.alt < 6000) { marcar(T); marcoP.copy(T.mesh.position).addScaledVector(marco.d, marco.h); } } else if (m.m !== 'Terra') marco = null;
+    const aqui = naArea(m), voando = !s.noChao; if (!aqui) rec = false; const guiaM = st.fix && !Conversa.on;
+    marcas.visible = guiaM && !!marco && s.P === T && !s.hiper; if (marcas.visible) { marcas.position.copy(marcoP); area.visible = marcoP.distanceTo(s.pos) < 6000; facho.material.opacity = .4 + .12 * Math.sin(s.t * 2); }
+    if (guiaM && !aqui && voando && !s.hiper && !s.cena) { const d = marco ? marcoP : (destino() || {}).pos; if (d) { alvoG = pG.copy(d); if (marco) alvoG.addScaledVector(marco.d, 30); horizonte(alvoG, s); soFora = false; pertoB = false; fx.setaAnel = true; } }
+    // a conversa: na base, logo depois de cumprir a anterior; ou ao chegar na área da missão fixada
+    if (!s.cena && !s.hiper) {
+      if (st.i && st.lida < st.i) { if (s.parada && !Povo.vis) fx.giro = .3; abrirT -= s.dt; if (abrirT <= 0 && (!(s.parada && Visita.espera) || Conversa.pulou)) { /* espera quem vem falar chegar e parar */ st.lida = st.i; ac.guardar(); ac.soltar(); Conversa.comecar(API.ordem()); } else if (s.parada && Visita.perto) Conversa.chamar(API.ordem()); }
+      else if (aqui && st.fix && !rec && voando && !Conversa.fase && s.dt > 0) { ac.soltar(); Conversa.comecar(API.ordem()); }
+    }
+    Conversa.quadro(s.dt); if ((painelT -= s.dt) <= 0) { painelT = .5; escrever(textoLivre(aqui)); }
+  }
+  function textoLivre(aqui) {
+    if (!st.fix || Conversa.on) return ''; const l = licao(); if (l) return [l, 'voo livre', 1]; const nm = nomeDe(M().m); if (S.hiper) return '';
+    return ['Missão ' + (st.i + 1) + ' · ' + nm, aqui ? 'aceite no menu de pausa' : marco ? 'siga a coluna de luz' : S.P === corpo ? 'desça até a área da missão' : 'a seta aponta para lá', 0];
+  }
+  // longe da área com a missão valendo: a contagem corre e, se ninguém voltar, a missão é cancelada
+  function vigiar(s, dt, m, noAb) {
+    if (dBase > dAnt + 2500 || dBase < dAnt - 2500) dMin = dBase; dAnt = dBase; const temB = base.c === corpo && !m.sol && m.tipo !== 'abismo' && m.tipo !== 'sol'; if (temB && s.P === corpo) dMin = Math.min(dMin, dBase);
+    const fora = m.tipo === 'abismo' ? !noAb : s.P !== corpo || s.hiper || s.alt > zonaDe(corpo) * 1.7 || temB && dBase > dMin + 4000; if (!fora) { if (foraT) painelT = 0; foraT = 0; return; }
+    if (s.cena || !(dt > 0)) return; const a0 = Math.ceil(PRAZO - foraT); foraT += dt; const r = Math.ceil(PRAZO - foraT); if (r !== a0 || foraT === dt) { painelT = 0; AudioFX.tick(); } if (foraT >= PRAZO) cancelar('missão cancelada · longe da área');
+  }
+
   const perto = () => S.P === corpo && !S.hiper && S.alt < zonaDe(corpo);
   let campA = null;
   function quadro(s) { // s: dt, t, pos, nose, radial, P, alt, hiper, livre, speed, boost, parada, solo, noChao, cam, started, uni, cena, fp
-    S = s; const { dt } = s; if (campA !== on()) document.body.classList.toggle('campanha', campA = on()); /* na campanha não há placar: rank, recorde e combo voltam quando ela termina */ vivo = on() && s.started && !s.uni; fx.semTurbo = fx.solta = false; fx.fila = false; fx.auto = false; fx.leme = 1; fx.cego = false; fx.zona = false; fx.relogio = .75; /* na campanha o relógio é mais manso: sem o foguete, um piloto calmo não perde a missão */ fx.base = 40; fx.vento = 0; fx.calor = st.i > 3 || st.zerou ? .4 : .8; fx.giro = 0; fx.velho = on() ? clamp((st.i - 4) / 10, 0, 1) : 0; fx.motor = st.i > 2 || st.zerou ? 1.12 : 1; fx.ima = st.i > 7 || st.zerou ? 1.15 : 1;
+    S = s; const { dt } = s; if (campA !== (on() && st.ac)) document.body.classList.toggle('campanha', campA = on() && st.ac); /* na campanha não há placar: rank, recorde e combo voltam quando ela termina */ pode = on() && s.started && !s.uni; vivo = pode && st.ac; fx.semTurbo = fx.solta = false; fx.fila = false; fx.auto = false; fx.leme = 1; fx.cego = false; fx.zona = false; fx.relogio = vivo ? .75 : 0; /* em voo livre o tempo não corre; na campanha o relógio é mais manso: sem o foguete, um piloto calmo não perde a missão */ fx.base = 40; fx.vento = 0; fx.calor = st.i > 3 || st.zerou ? .4 : .8; fx.giro = 0; fx.velho = on() ? clamp((st.i - 4) / 10, 0, 1) : 0; fx.motor = st.i > 2 || st.zerou ? 1.12 : 1; fx.ima = st.i > 7 || st.zerou ? 1.15 : 1;
     if (base.c) { base.p.copy(base.c.mesh.position).addScaledVector(base.d, base.topo); const d = base.p.distanceTo(s.cam.position); grupo.visible = !s.uni && !base.pista && d < 9000 && base.c.ativo !== false && !base.c.morre; grupo.position.copy(base.p); marcas.visible = vivo && !s.hiper && st.base === st.i && (st.f === 'aneis' || st.f === 'pousar') && d < 40000 && base.c.ativo !== false; marcas.position.copy(base.p); if (marcas.visible) { facho.material.opacity = .4 + .12 * Math.sin(s.t * 2); area.visible = d < 6000; } dBase = Math.acos(clamp(s.radial.dot(base.d), -1, 1)) * base.c.R; } else grupo.visible = marcas.visible = false;
-    if (!vivo) { trilho.sumir(); Aneis.rumo = null; Aneis.baixo = false; alvoG = null; fumaca(dt, 0); if ((painelT -= dt) <= 0) { painelT = 1; escrever(''); } return; }
+    if (!vivo) { trilho.sumir(); Aneis.rumo = null; Aneis.baixo = false; alvoG = null; fx.setaAnel = false; fumaca(dt, 0); if (pode) livre(s); else if ((painelT -= dt) <= 0) { painelT = 1; escrever(''); } return; }
     const m = M(); if (!corpo || corpo.nomeM !== m.m) { corpo = achar(m.m); if (corpo) corpo.nomeM = m.m; }
     if (corpo && corpo.morre) { diz(nomeDe(m.m) + ' não existe mais · missão cancelada'); Cenas.limpar(); st.i++; st.n = 0; st.f = 'viajar'; st.base = null; corpo = null; abrirT = 2.5; return; } // o piloto destruiu o mundo da missão
     const noAb = m.tipo === 'abismo' && !s.hiper && s.pos.distanceTo(abismo().pos) < abismo().chegada * 1.15, aqui = m.tipo === 'abismo' ? noAb : corpo && perto(), voando = !s.noChao;
     // ---- fases
     if (st.f === 'viajar') { if (aqui && !s.cena) comecarAneis(); }
-    else if (st.f === 'aneis' || st.f === 'pousar') { const longe = m.tipo === 'abismo' ? !noAb : s.P !== corpo || s.hiper || s.alt > zonaDe(corpo) * 1.7; foraT = longe ? foraT + dt : 0; if (foraT > 2 && st.f === 'aneis') { st.f = 'viajar'; foraT = 0; } }
+    else if (st.f === 'aneis' || st.f === 'pousar') { vigiar(s, dt, m, noAb); if (!st.ac) { fx.relogio = 0; return; } }
     fx.fila = !s.hiper && s.P === corpo && (st.f === 'aneis' || st.f === 'pousar'); // anéis da missão valendo: sem supercruzeiro, que desligava a fila no meio do caminho (game.js)
     if (st.f === 'aneis') {
       Aneis.rumo = m.tipo === 'abismo' ? RA : base.c === corpo && corpo && !corpo.sol ? (RB.c = corpo, RB.falta = m.n - st.n, RB.quieto = false, RB.manso = !st.i, RB) : null; Aneis.baixo = m.tipo === 'rasante';
@@ -258,10 +297,9 @@ const Missoes = (() => {
       if (pertoB && base.c) { alvoG = pG.copy(base.p).addScaledVector(base.d, 30); soFora = false; fx.setaAnel = true; }
       else if (st.f !== 'fuga' && n) { alvoG = pG.copy(n); fx.setaAnel = true; }
       else if (st.f === 'pousar' && base.c) { alvoG = pG.copy(base.p); horizonte(alvoG, s); }
-      else if (trilho.ponto) { alvoG = pG.copy(trilho.ponto); fx.setaAnel = true; } }
+      else if (trilho.ponto) { alvoG = pG.copy(trilho.ponto); fx.setaAnel = true; }
+      if (foraT > 0 && corpo) { alvoG = pG.copy(m.tipo === 'abismo' ? abismo().pos : base.c === corpo ? base.p : corpo.mesh.position); horizonte(alvoG, s); soFora = false; fx.setaAnel = true; } }
     trilho.quadro(s, (st.f === 'viajar' || st.f === 'mergulho') && voando && !s.zona && !s.cena && !Aneis.lista.length ? destino() : null);
-    // ---- abre a tela da missão: no começo e ao chegar numa base
-    if (st.lida < st.i && !s.cena && !s.hiper) { if (s.parada && st.i && !Povo.vis) fx.giro = .3; abrirT -= dt; if (abrirT <= 0 && (!(s.parada && Visita.espera) || Conversa.pulou)) { /* espera quem vem falar chegar e parar */ st.lida = st.i; ac.guardar(); ac.soltar(); Conversa.comecar(API.ordem()); } else if (s.parada && Visita.perto) Conversa.chamar(API.ordem()); } Conversa.quadro(dt);
     estudar(s); if ((painelT -= dt) <= 0) { painelT = .5; { const l = texto(); if (l) { l[2] = l[2] || 0; l[3] = avanco(); } escrever(l); } }
   }
   let tentou = 0;
@@ -298,6 +336,7 @@ const Missoes = (() => {
     else if (st.f === 'pousar' && dBase < 2400) return 'Continue até a base'; return null; }
   const comandos = () => { const T = Controle.meio === 'toque', G = typeof Controle !== 'undefined' && Controle.ativo; return G ? ['Use o analógico esquerdo para virar', 'Segure A para acelerar'] : T ? ['Arraste o dedo na tela para virar', 'Suba o manche até o topo para acelerar'] : ['Mova o mouse ou use WASD para virar', 'Segure ESPAÇO para acelerar']; };
   function texto() {
+    if (foraT > 0) return ['Volte para a área da missão', 'cancela em ' + Math.max(0, Math.ceil(PRAZO - foraT)) + ' s'];
     const li = licao(); if (li) return [li, st.f === 'aneis' ? 'anéis ' + st.n + '/' + M().n : 'a nave pousa sozinha', 1];
     const m = M(), nm = nomeDe(m.m), T = Controle.meio === 'toque', G = typeof Controle !== 'undefined' && Controle.ativo, guiar = st.i < 3; let q = '', d = '';
     if (st.f === 'aneis') { q = nm + ' · ' + st.n + '/' + m.n + (m.t ? ' · ' + Math.max(0, Math.ceil((m.t - st.t) / 5) * 5) + ' s' : m.tipo === 'carga' ? ' · ' + '◆'.repeat(st.vida) : '');
@@ -330,9 +369,11 @@ const Missoes = (() => {
   // até a missão ser aceita a nave não sai do lugar: sem comandos, sem foguete, sem decolagem automática. Só a vista se mexe
   // tocou no chão da base com a missão cumprida: até parar e a missão fechar ninguém decola, por nenhum controle
   const fechando = s => st.f === 'pousar' && s.solo && base.c && s.P === base.c && dBase <= raio();
-  const passo = s => { quadro(s); if (!vivo && Conversa.fase) Conversa.parar(); if (!vivo || s.cena || s.hiper || st.i !== 1) vl.on = false; fx.presa = vivo && !s.cena && !s.hiper && (Conversa.on || vl.on || st.lida < st.i && s.noChao || fechando(s)); if (fx.presa) fx.auto = fx.semTurbo = true;
-    else if (vivo && st.lida < st.i && !s.hiper) fx.semTurbo = true; }; // no ar, com a próxima missão por contar: sem foguete, para não entrar na dobra antes da comunicação
-  const API = { get campanha() { return on(); }, olhar, get olhando() { return olhando; }, get guiaLua() { return vl.on ? vl.alem ? 2 : 1 : 0; }, quadro: passo, aceita: () => ac.aceita(), guia, sinal, trilho,
+  const passo = s => { quadro(s); if (!pode && Conversa.fase) Conversa.parar(); if (!vivo || s.cena || s.hiper || st.i !== 1) vl.on = false; fx.presa = pode && !s.cena && !s.hiper && (Conversa.on || vl.on || st.i > 0 && st.lida < st.i && s.noChao || fechando(s)); if (fx.presa) fx.auto = fx.semTurbo = true;
+    else if (pode && st.i > 0 && st.lida < st.i && !s.hiper) fx.semTurbo = true; }; // no ar, com a próxima missão por contar: sem foguete, para não entrar na dobra antes da comunicação
+  const API = { get campanha() { return on() && st.ac; }, olhar, get olhando() { return olhando; }, get guiaLua() { return vl.on ? vl.alem ? 2 : 1 : 0; }, quadro: passo, aceitar, recusar, cancelar, fixar(v) { st.fix = v; painelT = 0; ac.guardar(); }, get aceitaJa() { return st.ac; }, get fixada() { return st.fix; }, get fora() { return foraT; }, get marco() { return marco && marcoP; },
+    voltou() { foraT = 0; dMin = 1e9; marco = null; if (st.ac && st.i && (st.f === 'aneis' || st.f === 'pousar' || st.f === 'mergulho')) st.f = 'viajar'; }, // levada de volta à pista: a missão continua aceita
+    guia, sinal, trilho,
     fx, LISTA, N, piso, naBase, base, anel, errou, bateu, falhou, destino, mapa, texto,
     ligar(o) { ac = o; corpos = o.corpos; }, ligada(v) { ligado = v; }, get on() { return on(); }, get vivo() { return vivo; }, get i() { return st.i; }, get fase() { return st.f; }, get st() { return st; }, get viajando() { return vivo && st.f === 'viajar'; },
     // para o radar e o controle da dobra
@@ -340,13 +381,16 @@ const Missoes = (() => {
     // pouso assistido: perto da base, com os anéis prontos, a nave desce até a plataforma
     alvoPouso: p => vivo && st.f === 'pousar' && base.c && dBase < 2600 ? base.p.copy(base.c.mesh.position).addScaledVector(base.d, base.topo) : null,
     get trilha() { if (!vivo || st.f === 'viajar') return null; if (st.f === 'fuga') return 'perigo'; const k = Cenas.tipo; return k === 'guerra' || k === 'meteoros' ? 'guerra' : k === 'lua' && Cenas.luaT > 5 ? 'melancolia' : M().tipo === 'abismo' || M().tipo === 'precisao' ? 'melancolia' : null; },
-    beira: p => { if (!vivo || M().tipo !== 'abismo' || st.f === 'mergulho') return null; const o = abismo(); return p.distanceTo(o.pos) < o.chegada ? o : null; }, // a dobra acaba na borda, onde estão os anéis: com o manche em cima a nave entrava direto no buraco negro
+    beira: p => { if (!pode || !st.fix || M().tipo !== 'abismo' || st.f === 'mergulho') return null; const o = abismo(); return p.distanceTo(o.pos) < o.chegada ? o : null; }, // a dobra acaba na borda, onde estão os anéis: com o manche em cima a nave entrava direto no buraco negro
     engolida: o => vivo && M().tipo === 'abismo' && st.f === 'mergulho' && o.nome === 'Abismo', fim() { Cenas.limpar(); st.zerou = true; st.i = N - 1; st.f = 'viajar'; st.n = 0; Conquistas.marcar('campanha'); },
     dificuldade: () => vivo || on() ? { nivel: Math.min(6, st.i * .5), fac: Math.max(.74, 1 - st.i * .02) } : null,
     ordem: () => { const m = M(); return { num: st.i + 1, nome: nomeDe(m.m), ordem: m.ordem, nota: m.nota, n: m.n, de: m.de || null, hum: m.hum, noticia: (EVENTOS.find(e => e.i === st.i) || {}).noticia || '' }; },
-    comandos, consertada() { st.dano = 0; }, recomecar() { Conversa.parar(); st = novo(); corpo = null; base.c = null; abrirT = .6; Cenas.limpar(); }, atrasar(s) { abrirT = s; },
-    guardar: () => ({ v: 2, i: st.i, f: st.f === 'fuga' ? 'aneis' : st.f, n: st.n, vida: st.vida, pane: st.pane, dano: st.dano, zerou: st.zerou, guia: st.guia, guiaL: st.guiaL, ev: st.ev, l: Conversa.on || Conversa.fase ? st.i - 1 : st.lida /* saiu no meio da conversa: ela volta do começo */, b: base.c ? [base.c.nome, base.d.x, base.d.y, base.d.z, st.base === st.i ? 1 : 0] : null }),
-    carregar(p) { Conversa.parar(); st = novo(); corpo = null; base.c = null; abrirT = 1; if (!p) return; if (!(p.v >= 2)) { const k = i => i < 6 ? i : i < 11 ? i + 1 : i + 2; p = { ...p, i: k(p.i | 0), ev: k(p.ev | 0) }; } /* partida de quando eram treze mundos: Ceres e Éris entraram no meio */ Object.assign(st, { i: clamp(p.i | 0, 0, N - 1), f: ['aneis', 'pousar', 'mergulho'].includes(p.f) ? p.f : 'viajar', n: Math.max(0, p.n | 0), vida: p.vida || 3, pane: !!p.pane, dano: +p.dano || 0, zerou: !!p.zerou, guia: !!p.guia, guiaL: !!p.guiaL, ev: p.ev | 0 }); st.lida = p.zerou || !Number.isFinite(p.l) ? st.i : clamp(p.l, -1, st.i); // a missão já lida não abre de novo ao carregar
+    // para o painel de missões
+    resumo: () => ({ atual: on() ? API.ordem() : null, aceita: st.ac, fixada: st.fix, lista: LISTA.map((l, i) => ({ nome: nomeDe(l.m), feita: st.zerou || i < st.i, agora: on() && i === st.i })) }),
+    comandos, consertada() { st.dano = 0; }, recomecar() { Conversa.parar(); st = novo(); corpo = null; base.c = null; marco = null; rec = false; foraT = 0; abrirT = .6; Cenas.limpar(); }, atrasar(s) { abrirT = s; },
+    guardar: () => ({ v: 2, a: st.ac, x: st.fix, i: st.i, f: st.f === 'fuga' ? 'aneis' : st.f, n: st.n, vida: st.vida, pane: st.pane, dano: st.dano, zerou: st.zerou, guia: st.guia, guiaL: st.guiaL, ev: st.ev, l: Conversa.on || Conversa.fase ? st.i - 1 : st.lida /* saiu no meio da conversa: ela volta do começo */, b: base.c ? [base.c.nome, base.d.x, base.d.y, base.d.z, st.base === st.i ? 1 : 0] : null }),
+    carregar(p) { Conversa.parar(); st = novo(); corpo = null; base.c = null; marco = null; rec = false; foraT = 0; dMin = 1e9; abrirT = 1; if (!p) return; if (!(p.v >= 2)) { const k = i => i < 6 ? i : i < 11 ? i + 1 : i + 2; p = { ...p, i: k(p.i | 0), ev: k(p.ev | 0) }; } /* partida de quando eram treze mundos: Ceres e Éris entraram no meio */ Object.assign(st, { i: clamp(p.i | 0, 0, N - 1), f: ['aneis', 'pousar', 'mergulho'].includes(p.f) ? p.f : 'viajar', n: Math.max(0, p.n | 0), vida: p.vida || 3, pane: !!p.pane, dano: +p.dano || 0, zerou: !!p.zerou, guia: !!p.guia, guiaL: !!p.guiaL, ev: p.ev | 0 }); st.lida = p.zerou || !Number.isFinite(p.l) ? st.i : clamp(p.l, -1, st.i); /* a missão já lida não abre de novo ao carregar */ st.fix = p.x !== false; st.ac = !st.zerou && (typeof p.a === 'boolean' ? p.a : st.lida >= st.i); // partida de antes do voo livre: a missão de quem estava no meio continua aceita
+     
       const c = p.b && corpos.find(c => c.nome === p.b[0]); if (c) { por(c, V().set(p.b[1], p.b[2], p.b[3])); st.base = p.b[4] ? st.i : null; if (!st.i && st.f === 'aneis') { base.c = null; st.base = null; } } // primeira missão: a base é marcada de novo à frente, na distância dos anéis que faltam
       if ((st.f === 'aneis' || st.f === 'pousar') && !['Sol', 'Abismo'].includes(M().m) && st.base === null) st.f = 'viajar'; },
   };

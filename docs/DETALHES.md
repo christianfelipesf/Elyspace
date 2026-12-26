@@ -1360,3 +1360,13 @@ De longe a profundidade guardada pela placa não separa o anel do planeta: cada 
 - **Clima**: "natural" deixa cada lugar com o seu tempo; os outros valem no planeta inteiro até voltar ao natural. `Espaco.forcarClima` ganhou o nublado separado da chuva, e `Meteo.forcar` faz as nuvens obedecerem.
 - **Mapa do tempo**: as tempestades locais que já existem (`meteo.js`, `tormenta.js`) em volta da nave, com norte em cima, em 40, 160 ou 800 km. `Tormenta.em(x, y, z)` diz o que há num ponto qualquer.
 - **Trazer furacão**: `Meteo.trazer` procura mar a até 40 km da nave.
+
+## v331: voo livre, painel de missões e "Liberar tudo"
+
+- **Começo livre**: a partida nova começa sem missão e sem relógio (`st.ac` em `js/missoes.js`: missão aceita ou não). `Missoes.on` diz se a campanha existe; `Missoes.vivo`, se há missão valendo.
+- **Aceitar**: ao chegar na área da missão fixada a conversa abre sozinha, com "Aceitar missão" e "Agora não"; ou pela pausa → Missões. Na primeira, a área é uma coluna de luz à frente da pista (`marcar`); nas outras, o mundo de destino. Depois de cumprir uma missão, a próxima é oferecida na base, e dá para recusar.
+- **Fixar** (`st.fix`): a seta aponta para a missão fixada. Solta, nada aparece na tela e nenhuma chamada abre.
+- **Limite da área** (`vigiar`): só vale nos anéis e no pouso, nunca em viagem. Sair do mundo, subir demais ou se afastar 4 mil u além do ponto mais perto da base abre uma contagem de 15 s (`PRAZO`); no fim, a missão é cancelada e pode ser aceita de novo. Voltar para a pista não cancela.
+- **Relógio**: só corre com missão valendo, durante os anéis. Em voo livre ele some e a batida não acaba com a partida.
+- **Partidas antigas**: quem estava no meio da campanha continua na mesma missão, já aceita.
+- **Liberar tudo** (menu Testes) entrou no lugar do "Voo livre com tudo liberado": pede um segundo toque, continua de onde a nave está e a partida para de ser salva, inclusive nos espaços.
