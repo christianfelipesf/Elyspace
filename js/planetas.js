@@ -29,15 +29,19 @@ vec3 forma(vec3 p,float d){vDf=vec4(p,1.);vNd=vec3(0.);float f=smoothstep(.12,.8
 `;
 // uMo: de onde até onde (u) o bloco vai virando o do nível acima; zw: uDes dele e do pai
   const VS = FORMA + 'attribute float aH,aA;attribute vec2 aC;attribute vec3 aQ;attribute vec4 aB,aBn;attribute vec3 aBq;uniform vec4 uMo;uniform vec3 uRi;varying float vDes,vRi;uniform vec3 uRel,uSol,uOg,uOm;varying vec3 vP,vD,vW,vNm,vQ,vSl;varying float vH,vCid,vA,vHs;void main(){mat3 M=mat3(modelMatrix);vec3 p0=position;float mo=uMo.y>0.?max(uRi.z,smoothstep(uMo.x,uMo.y,length(M*position+uRel))):0.;vDes=mix(uMo.z,uMo.w,mo);vRi=mix(uRi.x,uRi.y,mo);if(mo>0.)p0+=normalize(uOg+position)*(aB.x-aA)*mo;vHs=mix(aC.y,aB.z,mo);vP=uOg+p0;vD=uOm+p0;vA=mix(aA,aB.x,mo);vH=mix(aH,aB.y,mo);vQ=mix(aQ,aBq,mo);vCid=mix(aC.x,aB.w,mo);vNm=mo>0.?normalize(mix(normal,aBn.xyz,mo)):normal;vW=(M*p0+uRel)*M;vSl=uSol*M;vec3 pD=uFo.x+uFo.y+uFo.z<.004?p0:p0+forma(vP,length(M*p0+uRel))-vP;\n#define position pD\nvW=(M*position+uRel)*M;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}'; // vW e vSl (rumo do Sol) nos eixos do próprio mundo: Urano gira deitado
+  // RUÍDO EM TEXTURA (leve): o mesmo ruído de valor, periódico em 256, guardado em 256 × 256. A camada z+1 é a camada z deslocada (37, 17) e mora no canal G: uma leitura filtrada
+  // faz o serviço de oito sorteios. O chão usa de 5 a 15 ruídos por ponto da tela, e era isso que segurava o celular (medido num Galaxy A17)
+  const uNo = { value: null }; if (Cena.lite) { const n = 256, a = new Uint8Array(n * n), d = new Uint8Array(n * n * 2); let s = 7919; for (let i = 0; i < a.length; i++) { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; a[i] = s >>> 24; } for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const i = (y * n + x) * 2; d[i] = a[y * n + x]; d[i + 1] = a[(y + 17 & 255) * n + (x + 37 & 255)]; }
+    const t = uNo.value = new THREE.DataTexture(d, n, n, THREE.RGFormat); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = t.magFilter = THREE.LinearFilter; t.unpackAlignment = 1; t.needsUpdate = true; }
   const NZ = `precision highp float;
 #define OCT ${Cena.cru ? 4 : Cena.lite ? 5 : 8}
 #define CRU ${Cena.cru ? 1 : 0}
 #define ULT ${Cena.ultra ? 1 : 0}
 #define DETF ${Cena.lite ? '.5' : 'vn(Pr*.85+1.)'}
-uniform float uR,uSeed;
+uniform float uR,uSeed;uniform sampler2D uNo;
 float hs(vec3 p){p=mod(p,256.);p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
-float vn(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);
-return mix(mix(mix(hs(i),hs(i+vec3(1,0,0)),f.x),mix(hs(i+vec3(0,1,0)),hs(i+vec3(1,1,0)),f.x),f.y),mix(mix(hs(i+vec3(0,0,1)),hs(i+vec3(1,0,1)),f.x),mix(hs(i+vec3(0,1,1)),hs(i+vec3(1,1,1)),f.x),f.y),f.z);}
+${Cena.lite ? `float vn(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);vec2 t=textureLod(uNo,(mod(i.xy+vec2(37.,17.)*i.z,256.)+f.xy+.5)*.00390625,0.).xy;return mix(t.x,t.y,f.z);}` : `float vn(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);
+return mix(mix(mix(hs(i),hs(i+vec3(1,0,0)),f.x),mix(hs(i+vec3(0,1,0)),hs(i+vec3(1,1,0)),f.x),f.y),mix(mix(hs(i+vec3(0,0,1)),hs(i+vec3(1,0,1)),f.x),mix(hs(i+vec3(0,1,1)),hs(i+vec3(1,1,1)),f.x),f.y),f.z);}`}
 float gPx2=1.;float vf(vec3 p,float f){float w=clamp(.42/(f*gPx2)-.6,0.,1.);return w<=0.?.5:mix(.5,vn(p),w);}
 float fbm(vec3 p,float px){float a=.5,s=0.,f=1.;for(int i=0;i<OCT;i++){float w=clamp(6.2832*uR/(2.2*f)/px*.4-.5,0.,1.);if(w<=0.){s+=a;break;}s+=a*(w*vn(p*f+uSeed)+(1.-w)*.5);f*=2.03;a*=.5;}return s;}`;
   const fsDe = ALI => `#define ALI ${ALI}
@@ -629,7 +633,7 @@ gl_FragColor=vec4(max(uMt*c,0.),a*uVis${Cena.cru ? '*mix(.45,1.,smoothstep(.5,1.
   // ---- fábrica de blocos
   const IND = (() => { const n1 = NB + 1, ix = []; for (let j = 0; j < NB; j++) for (let i = 0; i < NB; i++) { const a = j * n1 + i; ix.push(a, a + 1, a + n1 + 1, a, a + n1 + 1, a + n1); } const nv = n1 * n1, ns = 4 * NB, bor = k => { k %= ns; const l = k / NB | 0, t = k % NB; return l === 0 ? t : l === 1 ? t * n1 + NB : l === 2 ? NB * n1 + NB - t : (NB - t) * n1; }; for (let k = 0; k < ns; k++) { const a = bor(k), b = bor(k + 1), c = nv + k, d = nv + (k + 1) % ns; ix.push(a, c, b, b, c, d); } return new THREE.BufferAttribute(new Uint16Array(ix), 1); })();
   let nRel = 0, nPed = 0, usina = null; const NW = Cena.coarse ? 2 : 3, pedidos = new Map(), fila = [];
-  function abrir() { usina = []; try { for (let i = 0; i < NW; i++) { const w = new Worker('js/mundos.js?v=298'); w.sabe = new Set(); w.n = 0; w.onmessage = ({ data: m }) => { w.n--; const q = pedidos.get(m.id); pedidos.delete(m.id); if (q) { q.pede = 0; if (q.solo.vivo) erguer(q, m); } }; w.onerror = () => { usina = []; for (const q of pedidos.values()) q.pede = 0; pedidos.clear(); }; usina.push(w); } } catch (e) { usina = []; } }
+  function abrir() { usina = []; try { for (let i = 0; i < NW; i++) { const w = new Worker('js/mundos.js?v=299'); w.sabe = new Set(); w.n = 0; w.onmessage = ({ data: m }) => { w.n--; const q = pedidos.get(m.id); pedidos.delete(m.id); if (q) { q.pede = 0; if (q.solo.vivo) erguer(q, m); } }; w.onerror = () => { usina = []; for (const q of pedidos.values()) q.pede = 0; pedidos.clear(); }; usina.push(w); } } catch (e) { usina = []; } }
   const encomenda = no => ({ R: no.solo.rel.R, f: no.f, l: no.l, x: no.x, y: no.y, N: NB, L: no.solo.rel.L }), semente = rel => rel.liso ? null : rel.S || 't';
   function erguer(no, m) { // os números viram uma malha
     const S = no.solo, g = new THREE.BufferGeometry(), at = (k, v, n) => g.setAttribute(k, new THREE.BufferAttribute(v, n)); at('position', m.P, 3); at('normal', m.N, 3); at('aH', m.aH, 1); at('aQ', m.aQ, 3); at('aC', m.aC, 2); at('aA', m.aA, 1); if (m.B) { at('aB', m.B, 4); at('aBq', m.Bq, 3); g.setAttribute('aBn', new THREE.BufferAttribute(m.Bn, 4, true)); } g.setIndex(IND); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), m.raio);
@@ -640,9 +644,9 @@ gl_FragColor=vec4(max(uMt*c,0.),a*uVis${Cena.cru ? '*mix(.45,1.,smoothstep(.5,1.
   }
   function desfaz(no) { const o = no.malha; if (!o) return; no.malha = null; o.parent && o.parent.remove(o); o.geometry.setIndex(null); o.geometry.dispose(); } // o índice é de todos: não vai junto
   function no_(solo, f, l, x, y) { const t = 2 / (1 << l), d = Mundos.dirFace(f, -1 + (x + .5) * t, -1 + (y + .5) * t, []), R = solo.rel.R; let r = 0; for (const [a, b] of [[0, 0], [1, 0], [0, 1], [1, 1], [.5, 0], [0, .5]]) { const q = Mundos.dirFace(f, -1 + (x + a) * t, -1 + (y + b) * t, dF); r = Math.max(r, Math.hypot(q[0] - d[0], q[1] - d[1], q[2] - d[2])); } return { solo, f, l, x, y, c: new THREE.Vector3(...d), r: r * R, ang: 2 * Math.asin(Math.min(1, r / 2)), tam: R * t * Math.PI / 4, malha: null, filhos: null, pede: 0, uso: 0, nota: 0, hx: solo.rel.hmax }; }
-  // ULTRA: os blocos do chão são pintados do mais perto para o mais longe, e antes das outras transparências da mesma ordem. O morro da frente já marcou a profundidade:
+  // Os blocos do chão são pintados do mais perto para o mais longe, e antes das outras transparências da mesma ordem. O morro da frente já marcou a profundidade:
   // o que está atrás dele nem é calculado. No padrão do three (do fundo para a frente) o mesmo ponto da tela pagava o shader do chão várias vezes
-  if (Cena.ultra) Cena.ren.setTransparentSort((a, b) => {
+  Cena.ren.setTransparentSort((a, b) => {
     if (a.groupOrder !== b.groupOrder) return a.groupOrder - b.groupOrder; if (a.renderOrder !== b.renderOrder) return a.renderOrder - b.renderOrder;
     const p = a.object.userData.chao ? 1 : 0, q = b.object.userData.chao ? 1 : 0; if (p !== q) return q - p; if (a.z !== b.z) return p ? a.z - b.z : b.z - a.z; return a.id - b.id;
   });
@@ -669,6 +673,9 @@ gl_FragColor=vec4(max(uMt*c,0.),a*uVis${Cena.cru ? '*mix(.45,1.,smoothstep(.5,1.
     const { mesh, rel } = s; mesh.getWorldPosition(cM); cL.setFromMatrixPosition(cam.matrixWorld).sub(cM).applyQuaternion(qI.copy(mesh.quaternion).invert()).multiplyScalar(1 / (mesh.scale.x || 1)); Rs = rel.R; dC = cL.length(); cM.copy(cL).multiplyScalar(1 / dC); hor = Math.acos(Math.min(1, Rs / Math.max(dC, Rs))); s.alt = dC - Rs; if (s.nuvem) { const n = s.mat.uniforms.uNuv.value; n.w = s.nuvem * Utils.suave(3500, 16000, s.alt); n.x = s.mat.uniforms.uT.value * 6e-8 + s.rel.id; }
     if (uFo.value.x + uFo.value.y > .01) hor = 4; // mundo partido pela gravidade: vê-se o outro lado pelas frestas
     if (!s.cheio) { let ok = true; for (const n of s.raiz) if (!n.malha) { ok = false; if (!n.pede) { n.nota = -1; fila.push(n); } } if (!ok) return; s.cheio = true; mesh.geometry = VAZIA; }
+    // CHÃO SÓLIDO: perto do solo ele entra como opaco, antes do céu e do halo. A placa pula o céu atrás do chão e o morro atrás do morro (no celular isso vale muito); a imagem é a mesma.
+    // Fica transparente onde a ordem antiga importa: no ultra (o alfa marca a água), de longe (esmaece no céu do dia), partido pela gravidade e debaixo d'água
+    s.mat.transparent = Cena.ultra || s.alt > 4000 || s.mat.uniforms.uVis.value < 1 || uFo.value.x + uFo.value.y > .004 || !!(Fundo.em || Fundo.sub) || Planetas.semSolido === true;
     for (const n of s.raiz) visita(n);
   }
   function entregar() { // manda os pedidos mais urgentes
@@ -686,7 +693,7 @@ gl_FragColor=vec4(max(uMt*c,0.),a*uVis${Cena.cru ? '*mix(.45,1.,smoothstep(.5,1.
   const cVelha = new THREE.Vector3(); let corteT = -1e9;
   function cuidar(cam) { // uma vez por quadro, com a câmera do jogo já no lugar
     quadro++; ordem.length = 0; for (const o of jaVistos) o.visible = false; jaVistos.clear(); mostrar.length = 0;
-    for (const m of mundosV) { const s = m.userData.solo; if (!m.visible || (m.parent && !m.parent.visible)) { s.d = 1e30; if (s.vivo && quadro - s.ult > 600) dormir(s); continue; } m.getWorldPosition(pc); s.d = pc.distanceTo(cam.position) / (s.rel.R * m.scale.x); if (s.d < 260 && s.rel.R > 40) ordem.push(s); else if (s.vivo && s.d > 400) dormir(s); }
+    for (const m of mundosV) { const s = m.userData.solo; s.mat.transparent = true; if (!m.visible || (m.parent && !m.parent.visible)) { s.d = 1e30; if (s.vivo && quadro - s.ult > 600) dormir(s); continue; } m.getWorldPosition(pc); s.d = pc.distanceTo(cam.position) / (s.rel.R * m.scale.x); if (s.d < 260 && s.rel.R > 40) ordem.push(s); else if (s.vivo && s.d > 400) dormir(s); }
     ordem.sort((a, b) => a.d - b.d); for (let i = CHEIAS; i < ordem.length; i++) if (ordem[i].vivo && i > CHEIAS + 1) dormir(ordem[i]);
     for (let i = 0; i < Math.min(CHEIAS, ordem.length); i++) { const s = ordem[i]; acordar(s); s.ult = quadro; andar(s, cam); if (i === 0 && s.rel === relT && s.alt < 60000) verPistas(cM.x, cM.y, cM.z); }
     // BLOCO NOVO: entra com a forma do nível de cima e se ajusta em meio segundo. Os que chegavam atrasados (nave rápida, aparelho ocupado) trocavam o chão num quadro só.
@@ -775,7 +782,7 @@ float nz=dot(uUpN,uSol),dy=smoothstep(-.1,.28,nz);t.rgb*=mix(vec3(1.),vec3(.42,.
     const S = nome === 'Terra' ? null : Mundos.sortear(nome, tipo, seed, R), P = S ? { k: 0, cap: S.cap, A: S.pal[7], B: S.pal[S.dens ? 1 : 4], atmI: NOMEADOS[nome] ? NOMEADOS[nome].atmI : 1 } : params(nome, tipo, seed), fis = fisica(nome, tipo, R), _g = S && S.g ? (fis.g *= S.g, fis.GM *= S.g) : 0, solU = nome === 'Terra' ? uSol : { value: new THREE.Vector3(0, 1, 0) };
     const col = (v, d) => v instanceof THREE.Color ? v : (v ? C(v[0], v[1], v[2]) : C(d, d, d));
     const mat = Relat.shader(new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader: fsDe(S ? 1 : 0), transparent: true, uniforms: {
-      uTem, uMol, uPi, uR: { value: R }, uSeed: { value: seed * 1.37 }, uK: { value: P.k }, uCap: { value: P.cap }, uLz: { value: 1 }, uBr: { value: 0 }, uBa: { value: new THREE.Vector4(0, 0, 0, 0) }, uBb: { value: new THREE.Vector4(0, 0, 0, 0) }, uXd: { value: new THREE.Vector3(0, 1, 0) }, uXc: { value: new THREE.Vector3() }, 
+      uNo, uTem, uMol, uPi, uR: { value: R }, uSeed: { value: seed * 1.37 }, uK: { value: P.k }, uCap: { value: P.cap }, uLz: { value: 1 }, uBr: { value: 0 }, uBa: { value: new THREE.Vector4(0, 0, 0, 0) }, uBb: { value: new THREE.Vector4(0, 0, 0, 0) }, uXd: { value: new THREE.Vector3(0, 1, 0) }, uXc: { value: new THREE.Vector3() }, 
       uF: { value: P.F || 10 }, uMt, uFo, uGz: { value: tipo === 'gas' ? 1 : 0 }, uFg: uFgT, uFu: nome === 'Terra' ? uFuT : { value: FURACOES[nome] ? new THREE.Vector4(...new THREE.Vector3(...FURACOES[nome].dir).normalize().toArray(), FURACOES[nome].r) : new THREE.Vector4() }, uFc: { value: new THREE.Vector3(...(FURACOES[nome] ? FURACOES[nome].cor : [0, 0, 0])) }, uAnN: { value: new THREE.Vector3(0, 0, 1) }, uAnR: { value: new THREE.Vector3() }, uMg: { value: nome === 'Urano' || nome === 'Netuno' ? 1 : 0 }, uVis: { value: 1 }, uT, uAtmI: { value: fis.rho0 > 0 ? (P.atmI || 1) : 0 },
       uA: { value: col(P.A, 0) }, uB: { value: col(P.B, .5) }, uC: { value: col(P.C, .5) }, uAtm: { value: new THREE.Color(atmoCor || 0x4aa8ff) }, uSol: solU, ...uSb, uHaze, uHazeK, uGeo: { value: nome === 'Terra' || S ? 1 : 0 }, ...Pbr.u, uPl: { value: camadas(nome, tipo, S) }, ...(S ? { uPal: { value: S.pal.map(v => new THREE.Vector3(...v)) }, uFlo: { value: S.flo }, uMin: { value: S.min }, uNeve: { value: S.neve - (S.tipo === 'deserto' && !S.molhado ? .32 : 0) }, uCra: { value: S.cr || 0 }, uSec: { value: S.molhado ? 0 : S.perfil ? 1 : .8 }, uMarT: { value: S.marT }, uBio: { value: S.bio }, uAgL: { value: S.aguaLuz || 0 } } : {}), uRel: { value: new THREE.Vector3() }, uOg: { value: new THREE.Vector3() }, uOm: { value: new THREE.Vector3() }, uOc: { value: new THREE.Vector3() }, uNuv: { value: new THREE.Vector4(seed % 7, seed % 11, seed % 5, 0) }, uNuC: { value: new THREE.Vector3(1, 1, 1) }, uMo: { value: new THREE.Vector4() }, uRi: { value: new THREE.Vector3(1, 1, 0) } } }), nome);
     const ehTerra = nome === 'Terra', seg = Cena.lite ? 72 : 96; // esfera lisa: o contorno do planeta não pode mostrar facetas

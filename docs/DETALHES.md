@@ -1173,3 +1173,10 @@ Cada nuvem do Desempenho e do Médio era uma foto só num cartão virado para a 
 - **Assistente de anéis** (`cfg.anel`, ligado de fábrica): puxa o nariz para o próximo anel na viagem e na dobra ("estrada de anéis", game.js) e alarga os anéis depois de erros seguidos (`Aneis.assiste`). Desligado, a mão faz tudo.
 - **Piloto automático** no menu é o mesmo da tecla P. Marcado antes de voar ou com a nave presa, espera (`pilPede`) e liga assim que ela fica solta. Não é gravado entre partidas.
 - A chave "Missões" saiu das configurações: voo sem missões é o "Voo livre com tudo liberado". Quem estava com ela desligada volta a ter missões.
+
+## Chão mais leve no celular (v299, medido num Galaxy A17)
+
+- O teste do aparelho mostrou limite de placa de vídeo: ~15 FPS com tudo, 75 a 85 sem o 3D, e ~58 sem os materiais transparentes, que incluíam o chão.
+- **Chão sólido** (`cuidar`/`andar` em planetas.js): abaixo de 4 000 u, fora do Ultra, o material do chão vira opaco (`mat.transparent = false`). Ele é desenhado do perto para o longe e antes do céu, e o que fica atrás dele não é calculado. A imagem é a mesma, ponto por ponto.
+- **Ruído em textura** (`uNo`): no Desempenho e no celular, `vn()` lê uma textura de 256 × 256 em vez de sortear oito cantos. O relevo não muda; as manchas de flores e capim ficaram em outros lugares.
+- **Teste do aparelho**: "sem o chão" agora tira os blocos do relevo (antes tirava só a bola, que nem é desenhada de perto), "sem nuvens" inclui as nuvens de perto e "sem nada transparente" não leva mais o chão junto.
