@@ -674,7 +674,7 @@ const Jogo = (() => {
   // marcador do alvo da dobra
   const mira = document.createElement('div');
   mira.id = 'target-marker';
-  mira.style.cssText = 'position:fixed;left:0;top:0;pointer-events:none;color:#7fe;font:600 12px sans-serif;z-index:3;display:none;text-shadow:0 0 4px #000;white-space:nowrap';
+  mira.style.cssText = 'position:fixed;left:0;top:0;pointer-events:none;color:#7fe;font:600 12px system-ui,sans-serif;z-index:3;display:none;text-shadow:0 0 4px #000;white-space:nowrap';
   document.body.appendChild(mira); const miraM = document.createElement('div'); miraM.id = 'marcaMissao'; miraM.className = 'rmk alvo missao'; miraM.style.display = 'none'; const mmI = miraM.appendChild(document.createElement('i')), mmB = miraM.appendChild(document.createElement('b')), mmS = miraM.appendChild(document.createElement('span')); document.body.appendChild(miraM); // destino da campanha: a mesma marca do espaço, também dentro do ar
   const arEl = $('ar'), elZone = $('zone'), elFlash = HudGL.camada('flash', $('flash')), elFogo = HudGL.camada('fogo', $('fogo')); if (!HudGL.on) { Utils.soVisivel(elFlash); Utils.soVisivel(elFogo); } else arEl.remove(); // celular: seta e efeitos de tela são desenhados no 3D
   let hudN = 0, alT = 0, miraV = false, miraE = false, miraX = -1, miraY = -1; // celular: os números do HUD mudam ~4 vezes por segundo (cada troca de texto refaz a página por cima do jogo)

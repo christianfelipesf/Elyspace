@@ -726,6 +726,13 @@ Reiniciar: os anéis recomeçam à sua frente. Abandonar: você voa livre e a mi
 voo livre · a missão continua fixada|free flight · the mission stays pinned|vuelo libre · la misión sigue fijada
 Longe dos anéis ou da área por 10 segundos, o jogo pergunta se você quer reiniciar ou abandonar.|Away from the rings or the area for 10 seconds, the game asks if you want to restart or abandon.|Lejos de los anillos o del área durante 10 segundos, el juego pregunta si quieres reiniciar o abandonar.
 Pintura|Paint|Pintura
+Placar|Scoreboard|Marcador
+Destino|Destination|Destino
+Ativo|Active|Activo
+Hora|Time|Hora
+Lugar|Place|Lugar
+Recorde|Record|Récord
+Saldo|Balance|Saldo
 Loja de pinturas|Paint shop|Tienda de pinturas
 Comprar por|Buy for|Comprar por
 Faltam|Missing|Faltan

@@ -450,10 +450,8 @@ body:is(.calmo,.altura,.filme,.estudio) #mini{opacity:0!important;pointer-events
 #mini.g{background-color:#050919e0}
 #hud #zone{opacity:1;color:var(--cit)}
 /* botões: os mesmos das Configurações */
-#quick .tbtn,#estudio .tbtn,#vigia .tbtn,#teste button,.tempoL .tbtn,#chipSede,#conversa .tbtn{border-radius:4px;border:1px solid var(--bd);font:500 14px/1.2 system-ui,sans-serif}
-#quick .tbtn{min-height:38px;padding:8px 12px;background:var(--pn);font-size:13px}#quick .tbtn:hover{background:#16203a}
-#quick .tbtn.on,#estudio .sim,#vigia .sim,.tempoL .tbtn.on{background:#1b6c8c;border-color:var(--ci);box-shadow:none}
-#radioBtns .tbtn{border-radius:4px;border-color:var(--bd);background:var(--pn)}
+#estudio .tbtn,#vigia .tbtn,#teste button,.tempoL .tbtn,#chipSede,#conversa .tbtn{border-radius:4px;border:1px solid var(--bd);font:500 14px/1.2 system-ui,sans-serif}
+#estudio .sim,#vigia .sim,.tempoL .tbtn.on{background:#1b6c8c;border-color:var(--ci);box-shadow:none}
 #tGuiaVai{background:#1b6c8c;color:#fff;border:1px solid var(--ci)}#pausa.t-guia #tTit{color:#fff}
 /* cartões das telas: fundo firme, para o cenário não atrapalhar a leitura */
 .vaga,.cq{background:#0c1530d9;border-radius:0 4px 4px 0}.cq{border-radius:4px}.cq.ok{background:#1b4a66e6}
@@ -466,6 +464,47 @@ body:is(.calmo,.altura,.filme,.estudio) #mini{opacity:0!important;pointer-events
   #estudio.pintura .cores{justify-content:flex-start;gap:8px}#estudio.pintura .info{text-align:left;text-shadow:none}#estudio.pintura .tbtn{min-height:42px;flex:1 1 40%;touch-action:manipulation}
 }
 @media (max-width:759px),(max-height:480px){#estudio .pt{font-size:16px;text-align:center;text-shadow:0 1px 4px #000}}
-/* celular: em pé, o minimapa fica acima das duas fileiras de botões; na ajuda, ele sai da frente */
-@media (pointer:coarse) and (orientation:portrait){#mini:not(.g){bottom:calc(env(safe-area-inset-bottom,0px) + 134px)}body.comMini:not(.fp) #feed{bottom:calc(env(safe-area-inset-bottom,0px) + 266px)!important}}
 @media (max-height:480px){body:has(#pausa.t-guia:not([style*="none"])) #mini{visibility:hidden}}
+/* BOTÕES DO VOO: ícones de linha (desenhos no topo do index.html) e o mesmo jeito do menu: caixa alta, realce azul e traço ciano no que está ligado */
+.ic{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+#quick{right:12px;bottom:12px;gap:0;background:var(--pn);border:1px solid var(--bd);border-right:3px solid var(--ci);border-radius:4px;overflow:hidden}
+#quick .tbtn{display:flex;align-items:center;gap:8px;min-height:40px;padding:8px 14px;border:0;border-radius:0;background:none;box-shadow:none;color:#d5e2f0;font:600 12px/1.2 system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;cursor:pointer}
+#quick .tbtn+.tbtn{border-left:1px solid #ffffff1c}#quick span{margin:0;font-size:inherit;letter-spacing:inherit}#quick .ic{width:17px;height:17px;color:var(--cit)}
+#quick .tbtn:is(:hover,:focus-visible){outline:none;color:#fff;background:linear-gradient(0deg,#44ddff40,#44ddff00)}
+#quick .tbtn.on{color:#fff;background:#1b6c8c;box-shadow:inset 0 -3px var(--ci)}#quick .on .ic{color:#fff}
+#tc .tbtn,#bo,#radioBtns .tbtn{border-radius:4px;border:1px solid var(--bd);background:var(--pn);color:#d5e2f0}
+#radioBtns .tbtn{display:grid;place-items:center;font:600 14px system-ui,sans-serif}
+#tc .tbtn .ic{width:23px;height:23px}#tc .tbtn:active,#bo:active,#radioBtns .tbtn:active{background:#1b6c8c}
+#tc .tbtn.on,#tc #bportal.on{color:#fff;background:#1b6c8cd9;border-color:var(--ci);box-shadow:none}#tc #barmas.on{color:#ffb48a;background:var(--pn);border-color:#ff8a4a}
+#b{border-radius:4px;border-color:var(--bd);background-color:#0509198c}#b i{border-radius:3px}
+@media (pointer:coarse){#bo{display:grid;place-items:center}}
+#roda .rF path{fill:#070d22f2;stroke:var(--bd)}#roda .rF.vazia path{fill:#070d22b3;stroke:#ffffff14}#roda .rF.sel.ok path{fill:#1b6c8c;stroke:var(--ci)}
+#roda .ic{color:var(--cit);stroke:var(--cit)}#roda .sel.ok .ic{stroke:#fff}#roda .rF.off .ic{stroke:#8aa0b4}#roda .rNome{font-weight:600;letter-spacing:.06em}#roda text{fill:#fff}#roda .rSub{fill:#a9bccf}#roda .rMeio{background:#050919f0;border-color:var(--bd)}
+#roda .rF.sel.off path{fill:#1a2440;stroke:#8aa0b4}
+
+/* ---------- CELULAR: só o necessário. Uma faixa no topo (anéis, tempo, velocidade e altitude) e a pausa ao lado; embaixo da faixa, o minimapa e a ordem da missão.
+   Saldo, recorde, lugar, hora, boosts e placar ficam na pausa (resumo, em telas.js). Vale sobre todas as regras de celular acima ---------- */
+#pInfo{display:none}
+@media (pointer:coarse){
+  body:not(.fp) #hud{top:calc(env(safe-area-inset-top,0px) + 6px);left:calc(env(safe-area-inset-left,0px) + 8px);right:calc(env(safe-area-inset-right,0px) + 54px);height:38px;padding:0 10px;align-items:center;background:var(--pn);border:1px solid var(--bd);border-left:3px solid var(--ci);border-radius:4px;font-size:12px}
+  #hud>div{background:none;border:0!important;padding:0;width:auto!important;max-width:none!important;white-space:nowrap;display:flex;align-items:center;gap:4px}#hud .n{font-size:15px}
+  #hud :is(br,#saldoL,.placar,#zone,#sys,#fx,#rel,#dest),#hudL>.dim:not(#mec){display:none!important}#hud #mec{opacity:1;margin-left:8px}#hudL .anelI{margin:0 2px 0 0}#hudR #al{margin-left:8px;font-size:15px;font-weight:600}
+  body.fp #hud,#rank,#feed,#pips,#tempo:empty{display:none!important}
+  #bo{top:calc(env(safe-area-inset-top,0px) + 6px);right:calc(env(safe-area-inset-right,0px) + 8px);width:40px;height:40px}
+  body:not(.fp) #tempo{top:calc(env(safe-area-inset-top,0px) + 6px)!important;left:calc(50% - 23px);height:40px;display:grid;place-items:center;padding:0;background:none;border:0;font-size:15px}
+  body:not(.fp) #mini:not(.g){top:calc(env(safe-area-inset-top,0px) + 52px);left:calc(env(safe-area-inset-left,0px) + 8px);bottom:auto;width:112px;height:84px}
+  body:not(.fp) #missao:is(.aula,:not(.aula)){top:calc(env(safe-area-inset-top,0px) + 52px);left:calc(env(safe-area-inset-left,0px) + 128px);transform:none;width:auto;max-width:min(240px,calc(100vw - 140px - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px)));padding:6px 10px 9px;background:var(--pn)}
+  body:not(.comMini):not(.fp) #missao:is(.aula,:not(.aula)){left:calc(env(safe-area-inset-left,0px) + 8px)}
+  #missao.aula b{font-size:14px}#missao.aula span{font-size:11px}
+  body #boost,body:not(.fp) #boost{top:auto;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 16px);max-width:44vw;font-size:10px;letter-spacing:.08em;padding:6px 10px}
+  body:has(#chipSede.on) #boost{bottom:calc(env(safe-area-inset-bottom,0px) + 64px)}
+  #pInfo{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:8px 14px;margin:0 0 14px;padding:10px 12px;border-left:3px solid var(--ci);border-radius:0 4px 4px 0;background:#0c1530d9;font-size:13px}#pInfo small{display:block;font-size:11px;color:#a9bccf}#pInfo b{font-weight:600}#pInfo .pRank{grid-column:1/-1}#pInfo p{margin:2px 0 0;font-size:12px;line-height:1.5}
+}
+@media (pointer:coarse) and (orientation:portrait){
+  body #boost,body:not(.fp) #boost{bottom:calc(env(safe-area-inset-bottom,0px) + 212px);max-width:86vw}body:has(#chipSede.on) #boost{bottom:calc(env(safe-area-inset-bottom,0px) + 256px)}
+  #dobraMostr{top:calc(env(safe-area-inset-top,0px) + 146px)!important}
+}
+@media (pointer:coarse) and (orientation:landscape){#dobraMostr{top:calc(env(safe-area-inset-top,0px) + 48px)!important}body:not(.fp) #missao:is(.aula,:not(.aula)){max-width:26vw}}
+@media (pointer:coarse){#pInfo{grid-template-columns:repeat(auto-fit,minmax(84px,1fr));gap:6px 12px;padding:8px 12px}#pInfo b{white-space:nowrap}#pInfo p{columns:2;column-gap:16px;font-size:11px}#pInfo p :is(small,b,span){display:inline;font-size:inherit}}
+@media (pointer:coarse) and (orientation:portrait){#pausa.t-pausa .mapaM{max-width:300px;margin:0 0 6px}#pausa.t-pausa .lista button{min-height:42px}}
+@media (pointer:coarse) and (orientation:landscape){#pausa.t-pausa .pcx{width:62vw}#pInfo{position:fixed;top:calc(env(safe-area-inset-top,0px) + 14px);right:calc(env(safe-area-inset-right,0px) + 14px);width:31vw;box-sizing:border-box;margin:0;grid-template-columns:1fr 1fr}#pInfo p{columns:1}}

@@ -7,6 +7,7 @@
    ============================================================ */
 const Roda = (() => {
   const N = 6, R1 = 62, R2 = 150, NS = 'http://www.w3.org/2000/svg';
+  const DES = { '◎': 'portal', '⌂': 'casa', '↺': 'retorno', '⚄': 'dado', '✚': 'estacao', '✺': 'armas', '◐': 'tinta' }; // os desenhos ficam no topo do index.html
   const fundo = document.createElement('div'); fundo.id = 'rodaFundo'; document.body.appendChild(fundo); // escurece a tela; tocar fora fecha
   fundo.addEventListener('click', () => fechar());
   const el = document.createElement('div'); el.id = 'roda';
@@ -25,7 +26,7 @@ const Roda = (() => {
       const path = document.createElementNS(NS, 'path'); path.setAttribute('d', arco(a0, a1, R1, R2)); g.appendChild(path);
       if (it) {
         const cx = Math.sin(am) * (R1 + R2) / 2, cy = -Math.cos(am) * (R1 + R2) / 2;
-        const ic = document.createElementNS(NS, 'text'); ic.setAttribute('x', cx); ic.setAttribute('y', cy - 6); ic.setAttribute('class', 'rIc'); ic.textContent = it.icone || '◎'; g.appendChild(ic);
+        const de = DES[it.icone || '◎'], ic = document.createElementNS(NS, de ? 'use' : 'text'); ic.setAttribute('x', de ? cx - 12 : cx); ic.setAttribute('y', de ? cy - 29 : cy - 6); if (de) { ic.setAttribute('width', 24); ic.setAttribute('height', 24); ic.setAttribute('href', '#ic-' + de); } else ic.textContent = it.icone; ic.setAttribute('class', de ? 'ic' : 'rIc'); g.appendChild(ic);
         const t1 = document.createElementNS(NS, 'text'); t1.setAttribute('x', cx); t1.setAttribute('y', cy + 16); t1.setAttribute('class', 'rNome'); t1.textContent = it.nome; g.appendChild(t1);
         const t2 = document.createElementNS(NS, 'text'); t2.setAttribute('x', cx); t2.setAttribute('y', cy + 30); t2.setAttribute('class', 'rSub'); t2.textContent = it.sub || ''; g.appendChild(t2);
         g.addEventListener('pointerenter', () => marcar(i)); g.addEventListener('click', e => { e.stopPropagation(); marcar(i); confirmar(); });

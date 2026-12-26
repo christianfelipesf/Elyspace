@@ -1402,3 +1402,9 @@ De longe a profundidade guardada pela placa não separa o anel do planeta: cada 
 
 - **Padrão**: a tela inicial e as Configurações. Azul-marinho, cantos de 4 px, borda fina e um traço de cor na lateral: ciano para navegação e lugar, amarelo para missão. As regras ficam juntas no fim de `css/style.css` ("UM VISUAL SÓ"), com as cores em variáveis (`--pn`, `--bd`, `--ci`, `--cit`, `--am`).
 - **O que mudou**: painel do voo, placar, minimapa, avisos, botões do canto, cartões das telas (fundo firme), "Siga os anéis" e a loja de pinturas, que virou coluna à esquerda com título (no celular, continua embaixo). A pausa já seguia o padrão.
+
+## v337: botões do voo no visual do menu
+
+- **Ícones de linha** (`<symbol id="ic-…">` no topo do `index.html`, classe `.ic`) no lugar dos emojis e símbolos soltos: canto, toque, pausa, rádio e roda de ações (`DES` em `js/roda.js`).
+- **Canto** (`#quick`): uma barra só, em caixa alta, com o realce do menu; o que está ligado fica azul com traço ciano. Botões de toque e alavanca com cantos de 4 px.
+- **Celular**: uma faixa no topo (anéis, tempo, velocidade, altitude) e a pausa; embaixo, minimapa sem texto e a ordem da missão. Saldo, recorde, lugar, hora, boosts e placar foram para a pausa (`resumo` em `js/telas.js`).

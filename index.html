@@ -10,8 +10,9 @@
 <link rel="icon" type="image/svg+xml" href="icons/icon.svg"><link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><link rel="manifest" href="manifest.webmanifest">
 <title>Elytra Infinito</title>
-<link rel="stylesheet" href="css/style.css?v=336">
+<link rel="stylesheet" href="css/style.css?v=337">
 </head><body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="ic-clean" viewBox="0 0 24 24"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="2.8"/></symbol><symbol id="ic-piloto" viewBox="0 0 24 24"><path d="M12 3l7 17-7-4-7 4z"/></symbol><symbol id="ic-foto" viewBox="0 0 24 24"><path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.4"/></symbol><symbol id="ic-alvo" viewBox="0 0 24 24"><circle cx="12" cy="12" r="6"/><path d="M12 2v6M12 16v6M2 12h6M16 12h6"/></symbol><symbol id="ic-portal" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/></symbol><symbol id="ic-pouso" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M4 20h16"/></symbol><symbol id="ic-armas" viewBox="0 0 24 24"><path d="M12 2v6M12 16v6M2 12h6M16 12h6M5 5l4 4M15 15l4 4M19 5l-4 4M9 15l-4 4"/></symbol><symbol id="ic-pausa" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></symbol><symbol id="ic-radio" viewBox="0 0 24 24"><path d="M4 9h16v11H4zM7 9l10-5M15 13h2M15 16h2"/><circle cx="9.5" cy="14.5" r="2.3"/></symbol><symbol id="ic-ant" viewBox="0 0 24 24"><path d="M16 5l-8 7 8 7z"/></symbol><symbol id="ic-prox" viewBox="0 0 24 24"><path d="M8 5l8 7-8 7z"/></symbol><symbol id="ic-casa" viewBox="0 0 24 24"><path d="M3 11l9-8 9 8M6 9v11h12V9"/></symbol><symbol id="ic-retorno" viewBox="0 0 24 24"><path d="M5 4v6h6M5.6 10A7.5 7.5 0 1 1 5 14"/></symbol><symbol id="ic-dado" viewBox="0 0 24 24"><path d="M4 4h16v16H4z"/><path d="M8.5 8.5h.01M15.5 8.5h.01M12 12h.01M8.5 15.5h.01M15.5 15.5h.01" stroke-width="2.6"/></symbol><symbol id="ic-estacao" viewBox="0 0 24 24"><path d="M9 9h6v6H9zM12 2v7M12 15v7M2 12h7M15 12h7"/></symbol><symbol id="ic-tinta" viewBox="0 0 24 24"><path d="M12 3s6.5 7 6.5 11.5a6.5 6.5 0 0 1-13 0C5.5 10 12 3 12 3z"/></symbol></svg>
 <div id="hud"><div id="hudL"><i class="anelI"></i><span class="n" id="n">0</span><span class="dim"> anéis</span><br><span id="saldoL"><span class="dim">saldo </span><span id="saldo">0</span></span><br><span class="placar"><span class="dim">rec </span><span id="rec">0</span><br><span class="dim" id="prog"></span><br></span><span class="dim" id="zone">terra</span><span class="dim" id="sys"></span><br><span class="dim" id="mec"></span><div id="fx"></div></div><div id="hudR"><span class="n" id="sp">0</span> <span class="dim" id="un">m/s</span><br><span id="al">0</span><span class="dim"> m</span><br><span id="rel"></span><br><span class="dim" id="dest"></span></div></div>
 <div id="tempo"></div>
 <div id="missao" hidden><b></b><span></span><i><u></u></i></div>
@@ -21,15 +22,15 @@
 <div id="fogo"></div>
 <div id="ar"></div>
 <button id="b" class="tbtn" role="slider" aria-valuemin="0" aria-valuemax="2" aria-valuenow="0" aria-label="manche"><i>■</i></button>
-<div id="tc"><button id="bt" class="tbtn" aria-label="mirar alvo">⌖</button><button id="bportal" class="tbtn" aria-label="ações: portal">◎</button><button id="barmas" class="tbtn" aria-label="armas">✺</button><button id="bpouso" class="tbtn" aria-label="pousar">⤓</button><button id="bp" class="tbtn" aria-label="piloto automático" title="Piloto automático (P)">✦</button><button id="bfoto" class="tbtn" aria-label="tirar foto" title="Foto em alta resolução (C)">📷</button></div>
-<button id="bo" class="tbtn" aria-label="pausa">❚❚</button>
-<div id="radioBtns"><button id="rOn" class="tbtn" aria-label="rádio liga/desliga">📻</button><button id="rPrev" class="tbtn" aria-label="estação anterior">◀</button><button id="rNext" class="tbtn" aria-label="próxima estação">▶</button><button id="rAuto" class="tbtn" aria-label="rádio automático">A</button></div>
-<div id="quick"><button id="bcDesk" class="tbtn" aria-label="alternar layout clean" title="Layout clean (H)">◉ <span>Clean</span></button><button id="bpDesk" class="tbtn" aria-label="piloto automático" title="Piloto automático (P)">✦ <span>Piloto auto</span></button><button id="bfotoDesk" class="tbtn" aria-label="tirar foto" title="Foto em alta resolução, sem HUD (C)">📷 <span>Foto</span></button></div>
+<div id="tc"><button id="bt" class="tbtn" aria-label="mirar alvo"><svg class="ic" aria-hidden="true"><use href="#ic-alvo"/></svg></button><button id="bportal" class="tbtn" aria-label="ações: portal"><svg class="ic" aria-hidden="true"><use href="#ic-portal"/></svg></button><button id="barmas" class="tbtn" aria-label="armas"><svg class="ic" aria-hidden="true"><use href="#ic-armas"/></svg></button><button id="bpouso" class="tbtn" aria-label="pousar"><svg class="ic" aria-hidden="true"><use href="#ic-pouso"/></svg></button><button id="bp" class="tbtn" aria-label="piloto automático" title="Piloto automático (P)"><svg class="ic" aria-hidden="true"><use href="#ic-piloto"/></svg></button><button id="bfoto" class="tbtn" aria-label="tirar foto" title="Foto em alta resolução (C)"><svg class="ic" aria-hidden="true"><use href="#ic-foto"/></svg></button></div>
+<button id="bo" class="tbtn" aria-label="pausa"><svg class="ic" aria-hidden="true"><use href="#ic-pausa"/></svg></button>
+<div id="radioBtns"><button id="rOn" class="tbtn" aria-label="rádio liga/desliga"><svg class="ic" aria-hidden="true"><use href="#ic-radio"/></svg></button><button id="rPrev" class="tbtn" aria-label="estação anterior"><svg class="ic" aria-hidden="true"><use href="#ic-ant"/></svg></button><button id="rNext" class="tbtn" aria-label="próxima estação"><svg class="ic" aria-hidden="true"><use href="#ic-prox"/></svg></button><button id="rAuto" class="tbtn" aria-label="rádio automático">A</button></div>
+<div id="quick"><button id="bcDesk" class="tbtn" aria-label="alternar layout clean" title="Layout clean (H)"><svg class="ic" aria-hidden="true"><use href="#ic-clean"/></svg><span>Clean</span></button><button id="bpDesk" class="tbtn" aria-label="piloto automático" title="Piloto automático (P)"><svg class="ic" aria-hidden="true"><use href="#ic-piloto"/></svg><span>Piloto auto</span></button><button id="bfotoDesk" class="tbtn" aria-label="tirar foto" title="Foto em alta resolução, sem HUD (C)"><svg class="ic" aria-hidden="true"><use href="#ic-foto"/></svg><span>Foto</span></button></div>
 <div id="pausa" style="display:none"><div class="pcx" role="dialog" aria-labelledby="tTit">
 <header><button id="tVolta" class="tbtn" aria-label="voltar">‹</button><b id="tTit" class="pt">Pausado</b></header>
 <div id="tCorpo">
 <section data-tela="guia" hidden><p id="tGuiaT">O anel amarelo é o próximo. Passe por dentro dele e siga até a base.</p><p id="tGuiaA"></p><p id="tGuiaB"></p><button id="tGuiaVai" class="tbtn">Continuar</button></section>
-<section data-tela="pausa"><p id="pObj"></p><canvas class="mapaM" id="pMapa" aria-hidden="true"></canvas><nav class="lista"><button id="pCont" class="tbtn">Continuar</button><button id="pMissoes" class="tbtn">Missões</button><button id="pSalvos" class="tbtn">Salvar e carregar</button><button id="pConfig" class="tbtn">Configurações</button><button id="pConq" class="tbtn">Conquistas</button><button id="pPint" class="tbtn">Loja de pinturas</button><button id="pFoto" class="tbtn">Modo foto</button><button id="br" class="tbtn">Voltar para a pista</button><button id="pMenu" class="tbtn">Menu principal</button></nav></section>
+<section data-tela="pausa"><p id="pObj"></p><div id="pInfo"></div><canvas class="mapaM" id="pMapa" aria-hidden="true"></canvas><nav class="lista"><button id="pCont" class="tbtn">Continuar</button><button id="pMissoes" class="tbtn">Missões</button><button id="pSalvos" class="tbtn">Salvar e carregar</button><button id="pConfig" class="tbtn">Configurações</button><button id="pConq" class="tbtn">Conquistas</button><button id="pPint" class="tbtn">Loja de pinturas</button><button id="pFoto" class="tbtn">Modo foto</button><button id="br" class="tbtn">Voltar para a pista</button><button id="pMenu" class="tbtn">Menu principal</button></nav></section>
 <section data-tela="config" hidden><div id="abas" role="tablist"><button class="tbtn" role="tab" data-aba="video">Vídeo</button><button class="tbtn" role="tab" data-aba="audio">Áudio</button><button class="tbtn" role="tab" data-aba="controles">Controles</button><button class="tbtn" role="tab" data-aba="jogo">Jogo</button></div>
 <div data-painel="video"><h3>Gráficos</h3><div id="pGraf" class="pseg"><button class="tbtn" data-g="auto">Auto</button><button class="tbtn" data-g="ultra">Ultra</button><button class="tbtn" data-g="medio">Médio</button><button class="tbtn" data-g="desempenho">Desempenho</button><button class="tbtn" data-g="opcional">Opcional</button></div><small id="pGrafInfo" class="pinfo"></small><button id="pAvanc" class="tbtn pbtn">Gráficos avançados</button>
 <h3>Resolução</h3><button id="pResDin" class="tbtn pbtn"></button><div id="pRes" class="pseg"></div><small id="pResInfo" class="pinfo"></small>
@@ -54,118 +55,118 @@
 <div id="mIdioma" role="group" aria-label="Idioma"><button data-l="pt" lang="pt">Português</button><button data-l="en" lang="en">English</button><button data-l="es" lang="es">Español</button></div></div>
 <p id="mPe"><span id="mRecorde"></span><span id="mVersao"></span></p></div>
 <div id="sem3d" role="alert" hidden><b>Este navegador não conseguiu abrir o 3D</b><p>O jogo precisa de WebGL. Ligue a aceleração de hardware nas configurações do navegador, atualize-o ou tente outro (Chrome, Firefox, Edge ou Safari).</p></div>
-<script>if(/[?&]diretor\b/.test(location.search))document.write('<script src="js/diretor.js?v=336"><\/script>')</script><!-- gravação de cenas: docs/GRAVAR.md -->
-<script src="js/idioma.js?v=336"></script>
-<script src="vendor/three.global.min.js?v=336"></script>
-<script src="js/config.js?v=336"></script>
-<script src="js/utils.js?v=336"></script>
-<script src="js/juntar.js?v=336"></script>
-<script src="js/ancora.js?v=336"></script>
-<script src="js/audio.js?v=336"></script>
-<script src="js/som.js?v=336"></script>
-<script src="js/grafico.js?v=336"></script>
-<script src="js/protege.js?v=336"></script>
-<script src="js/scene.js?v=336"></script>
-<script src="js/sombrau.js?v=336"></script>
-<script src="js/hudgl.js?v=336"></script>
-<script src="js/reflexo.js?v=336"></script>
-<script src="js/terrain.js?v=336"></script>
-<script src="js/particles.js?v=336"></script>
-<script src="js/weather.js?v=336"></script>
-<script src="js/pbr.js?v=336"></script>
-<script src="js/mundos.js?v=336"></script>
-<script src="js/nuvsprite.js?v=336"></script>
-<script src="js/nuvperto.js?v=336"></script>
-<script src="js/campos.js?v=336"></script>
-<script src="js/cidades.js?v=336"></script>
-<script src="js/planetas.js?v=336"></script>
-<script src="js/discos.js?v=336"></script>
-<script src="js/sol.js?v=336"></script>
-<script src="js/raios.js?v=336"></script>
-<script src="js/meteo.js?v=336"></script>
-<script src="js/tormenta.js?v=336"></script>
-<script src="js/aurora.js?v=336"></script>
-<script src="js/space.js?v=336"></script>
-<script src="js/vento.js?v=336"></script>
-<script src="js/paisagem.js?v=336"></script>
-<script src="js/veiculos.js?v=336"></script>
-<script src="js/grama.js?v=336"></script>
-<script src="js/pedras.js?v=336"></script>
-<script src="js/vida.js?v=336"></script>
-<script src="js/monitor.js?v=336"></script>
-<script src="js/cabine.js?v=336"></script>
-<script src="js/rings.js?v=336"></script>
-<script src="js/boosts.js?v=336"></script>
-<script src="js/cosmos.js?v=336"></script>
-<script src="js/absocorp.js?v=336"></script>
-<script src="js/bots.js?v=336"></script>
-<script src="js/alienigenas.js?v=336"></script>
-<script src="js/feedback.js?v=336"></script>
-<script src="js/universos.js?v=336"></script>
-<script src="js/fenomenos.js?v=336"></script>
-<script src="js/pista.js?v=336"></script>
-<script src="js/mar.js?v=336"></script>
-<script src="js/pouso.js?v=336"></script>
-<script src="js/heroi.js?v=336"></script>
-<script src="js/intro.js?v=336"></script>
-<script src="js/poeira.js?v=336"></script>
-<script src="js/emissao.js?v=336"></script>
-<script src="js/sombra.js?v=336"></script>
-<script src="js/traco.js?v=336"></script>
-<script src="js/nuvens.js?v=336"></script>
-<script src="js/feixes.js?v=336"></script>
-<script src="js/brilho.js?v=336"></script>
-<script src="js/bolha.js?v=336"></script>
-<script src="js/portal.js?v=336"></script>
-<script src="js/roda.js?v=336"></script>
-<script src="js/controle.js?v=336"></script>
-<script src="js/sensacoes.js?v=336"></script>
-<script src="js/ventania.js?v=336"></script>
-<script src="js/alturas.js?v=336"></script>
-<script src="js/nuvleve.js?v=336"></script>
-<script src="js/furacao.js?v=336"></script>
-<script src="js/reentrada.js?v=336"></script>
-<script src="js/contempla.js?v=336"></script>
-<script src="js/altura.js?v=336"></script>
-<script src="js/ares.js?v=336"></script>
-<script src="js/miudezas.js?v=336"></script>
-<script src="js/ambiente.js?v=336"></script>
-<script src="js/sons.js?v=336"></script>
-<script src="js/colossos.js?v=336"></script>
-<script src="js/gestos.js?v=336"></script>
-<script src="js/nuances.js?v=336"></script>
-<script src="js/matizes.js?v=336"></script>
-<script src="js/temporal.js?v=336"></script>
-<script src="js/adapta.js?v=336"></script>
-<script src="js/observador.js?v=336"></script>
-<script src="js/manhas.js?v=336"></script>
-<script src="js/detalhes.js?v=336"></script>
-<script src="js/profundo.js?v=336"></script>
-<script src="js/maravilhas.js?v=336"></script>
-<script src="js/astros.js?v=336"></script>
-<script src="js/cristais.js?v=336"></script>
-<script src="js/armas.js?v=336"></script>
-<script src="js/fundo.js?v=336"></script><script src="js/mergulho.js?v=336"></script>
-<script src="js/debug.js?v=336"></script>
-<script src="js/teste.js?v=336"></script>
-<script src="js/tempoteste.js?v=336"></script>
-<script src="js/vigia.js?v=336"></script>
-<script src="js/carteira.js?v=336"></script><script src="js/oficina.js?v=336"></script>
-<script src="js/musica.js?v=336"></script>
-<script src="js/conquistas.js?v=336"></script>
-<script src="js/menu.js?v=336"></script>
-<script src="js/telas.js?v=336"></script>
-<script src="js/casco.js?v=336"></script>
-<script src="js/cenas.js?v=336"></script>
-<script src="js/passagem.js?v=336"></script>
-<script src="js/visita.js?v=336"></script>
-<script src="js/conversa.js?v=336"></script>
-<script src="js/frota.js?v=336"></script>
-<script src="js/povo.js?v=336"></script>
-<script src="js/cargas.js?v=336"></script><script src="js/missoes.js?v=336"></script>
-<script src="js/minimapa.js?v=336"></script><script src="js/estudio.js?v=336"></script>
-<script src="js/orbita.js?v=336"></script><script src="js/simula.js?v=336"></script>
-<script src="js/game.js?v=336"></script>
+<script>if(/[?&]diretor\b/.test(location.search))document.write('<script src="js/diretor.js?v=337"><\/script>')</script><!-- gravação de cenas: docs/GRAVAR.md -->
+<script src="js/idioma.js?v=337"></script>
+<script src="vendor/three.global.min.js?v=337"></script>
+<script src="js/config.js?v=337"></script>
+<script src="js/utils.js?v=337"></script>
+<script src="js/juntar.js?v=337"></script>
+<script src="js/ancora.js?v=337"></script>
+<script src="js/audio.js?v=337"></script>
+<script src="js/som.js?v=337"></script>
+<script src="js/grafico.js?v=337"></script>
+<script src="js/protege.js?v=337"></script>
+<script src="js/scene.js?v=337"></script>
+<script src="js/sombrau.js?v=337"></script>
+<script src="js/hudgl.js?v=337"></script>
+<script src="js/reflexo.js?v=337"></script>
+<script src="js/terrain.js?v=337"></script>
+<script src="js/particles.js?v=337"></script>
+<script src="js/weather.js?v=337"></script>
+<script src="js/pbr.js?v=337"></script>
+<script src="js/mundos.js?v=337"></script>
+<script src="js/nuvsprite.js?v=337"></script>
+<script src="js/nuvperto.js?v=337"></script>
+<script src="js/campos.js?v=337"></script>
+<script src="js/cidades.js?v=337"></script>
+<script src="js/planetas.js?v=337"></script>
+<script src="js/discos.js?v=337"></script>
+<script src="js/sol.js?v=337"></script>
+<script src="js/raios.js?v=337"></script>
+<script src="js/meteo.js?v=337"></script>
+<script src="js/tormenta.js?v=337"></script>
+<script src="js/aurora.js?v=337"></script>
+<script src="js/space.js?v=337"></script>
+<script src="js/vento.js?v=337"></script>
+<script src="js/paisagem.js?v=337"></script>
+<script src="js/veiculos.js?v=337"></script>
+<script src="js/grama.js?v=337"></script>
+<script src="js/pedras.js?v=337"></script>
+<script src="js/vida.js?v=337"></script>
+<script src="js/monitor.js?v=337"></script>
+<script src="js/cabine.js?v=337"></script>
+<script src="js/rings.js?v=337"></script>
+<script src="js/boosts.js?v=337"></script>
+<script src="js/cosmos.js?v=337"></script>
+<script src="js/absocorp.js?v=337"></script>
+<script src="js/bots.js?v=337"></script>
+<script src="js/alienigenas.js?v=337"></script>
+<script src="js/feedback.js?v=337"></script>
+<script src="js/universos.js?v=337"></script>
+<script src="js/fenomenos.js?v=337"></script>
+<script src="js/pista.js?v=337"></script>
+<script src="js/mar.js?v=337"></script>
+<script src="js/pouso.js?v=337"></script>
+<script src="js/heroi.js?v=337"></script>
+<script src="js/intro.js?v=337"></script>
+<script src="js/poeira.js?v=337"></script>
+<script src="js/emissao.js?v=337"></script>
+<script src="js/sombra.js?v=337"></script>
+<script src="js/traco.js?v=337"></script>
+<script src="js/nuvens.js?v=337"></script>
+<script src="js/feixes.js?v=337"></script>
+<script src="js/brilho.js?v=337"></script>
+<script src="js/bolha.js?v=337"></script>
+<script src="js/portal.js?v=337"></script>
+<script src="js/roda.js?v=337"></script>
+<script src="js/controle.js?v=337"></script>
+<script src="js/sensacoes.js?v=337"></script>
+<script src="js/ventania.js?v=337"></script>
+<script src="js/alturas.js?v=337"></script>
+<script src="js/nuvleve.js?v=337"></script>
+<script src="js/furacao.js?v=337"></script>
+<script src="js/reentrada.js?v=337"></script>
+<script src="js/contempla.js?v=337"></script>
+<script src="js/altura.js?v=337"></script>
+<script src="js/ares.js?v=337"></script>
+<script src="js/miudezas.js?v=337"></script>
+<script src="js/ambiente.js?v=337"></script>
+<script src="js/sons.js?v=337"></script>
+<script src="js/colossos.js?v=337"></script>
+<script src="js/gestos.js?v=337"></script>
+<script src="js/nuances.js?v=337"></script>
+<script src="js/matizes.js?v=337"></script>
+<script src="js/temporal.js?v=337"></script>
+<script src="js/adapta.js?v=337"></script>
+<script src="js/observador.js?v=337"></script>
+<script src="js/manhas.js?v=337"></script>
+<script src="js/detalhes.js?v=337"></script>
+<script src="js/profundo.js?v=337"></script>
+<script src="js/maravilhas.js?v=337"></script>
+<script src="js/astros.js?v=337"></script>
+<script src="js/cristais.js?v=337"></script>
+<script src="js/armas.js?v=337"></script>
+<script src="js/fundo.js?v=337"></script><script src="js/mergulho.js?v=337"></script>
+<script src="js/debug.js?v=337"></script>
+<script src="js/teste.js?v=337"></script>
+<script src="js/tempoteste.js?v=337"></script>
+<script src="js/vigia.js?v=337"></script>
+<script src="js/carteira.js?v=337"></script><script src="js/oficina.js?v=337"></script>
+<script src="js/musica.js?v=337"></script>
+<script src="js/conquistas.js?v=337"></script>
+<script src="js/menu.js?v=337"></script>
+<script src="js/telas.js?v=337"></script>
+<script src="js/casco.js?v=337"></script>
+<script src="js/cenas.js?v=337"></script>
+<script src="js/passagem.js?v=337"></script>
+<script src="js/visita.js?v=337"></script>
+<script src="js/conversa.js?v=337"></script>
+<script src="js/frota.js?v=337"></script>
+<script src="js/povo.js?v=337"></script>
+<script src="js/cargas.js?v=337"></script><script src="js/missoes.js?v=337"></script>
+<script src="js/minimapa.js?v=337"></script><script src="js/estudio.js?v=337"></script>
+<script src="js/orbita.js?v=337"></script><script src="js/simula.js?v=337"></script>
+<script src="js/game.js?v=337"></script>
 <script>(function(){var s=document.getElementById("splash");if(!s)return;var f=function(){if(s.parentNode)s.remove()};requestAnimationFrame(function(){requestAnimationFrame(function(){s.classList.add("go");setTimeout(function(){s.classList.add("sai");setTimeout(f,500)},1850)})});setTimeout(f,7000)})()</script>
 <script>try{if(!Cena.ren)throw 0}catch(e){document.getElementById("sem3d").hidden=false}</script>
 </body></html>
