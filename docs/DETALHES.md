@@ -1316,3 +1316,15 @@ De longe a profundidade guardada pela placa não separa o anel do planeta: cada 
 ## Sombra da cidade vista do alto e prédios novos (v325)
 
 **Sombra ao longe** (Ultra, path tracing): três coisas a apagavam. (1) O mapa do Sol só ia até ~285 da câmera: `Sombra.longe` desenha um segundo, de 2800 de lado, só com o que não anda (camada 5), a cada 40 quadros ou 260 de caminho; `Sombra.aliviar` o tira primeiro se pesar. (2) O desfoque tinha tamanho fixo na tela e dissolvia a sombra de um prédio distante: agora encurta com a distância (`mBorra`, só na sombra). (3) De longe a profundidade é grosseira e a inclinação calculada com pontos vizinhos virava ruído: `normalE` mede com pontos mais afastados. A sombra distante também é mais escura, porque a bruma a clareia. **Prédios** (`paisagem.js`): as janelas acendem por andar, poucas no fim da tarde e com brilho variado (de longe, a média, sem chuvisco); o vidro reflete o laranja do pôr do sol e tem três tons; cada prédio tem a sua pintura e os telhados têm máquinas.
+
+## Rodovias que ligam as cidades (v326)
+
+**Leito** (`rua`, `perfilRua`, `leitoRua`, em `mundos.js`): as linhas de rodovia e ferrovia dos campos ganharam um perfil próprio, tirado do chão natural a cada 200 u, com rampa de projeto de 5,5% (ferrovia 3%). O chão embaixo é cortado ou aterrado até ele na mesma função que gera o relevo, como nos aeroportos. Perto dos cruzamentos a rampa pode subir um pouco (até uns 9%; o pior ponto medido foi 11%), porque a estrada se acerta com a altura da que cruza. Aterro acima de ~25 u vira viaduto, corte acima de ~52 u vira túnel, água vira ponte. Só existe o pedaço que liga dois lugares (`trechoRua`: cruzamento ou cidade); o resto some inteiro.
+
+**Aviso ao shader**: `T.lago = -4` quer dizer "aqui não se pinta estrada" (debaixo de viaduto, em cima de túnel, trecho que não existe, aeroporto). Quem lê `lago` só pode testar "menor que".
+
+**Tipos** (`tipoRua`, a mesma conta em `rodovia`, em `campos.js`): estadual simples, duplicada com canteiro e duas faixas por lado, e estrada de terra. Na cidade todas viram avenida. Rotatória onde duas se cruzam fora da cidade.
+
+**Na beira** (`estradas`, em `paisagem.js`, a partir de `Mundos.via`): placas, pórticos, radares, canteiros de obra com máquinas, postos, pedágio (só na duplicada), adutora com reservatórios na entrada da cidade e linha de alta tensão ao lado da rodovia, que termina em subestação. `LIMPO` guarda os lugares sem árvore. Prédios em obra com guindaste ficam em `cidade`. Rio largo ganha hidrelétrica (`gUsina`) nas linhas de barragem; o nível da água é o mesmo dos dois lados.
+
+**Correção antiga**: `Campos.em` media a distância às rodovias de linha c no lugar errado, e nasciam árvores e capim em cima delas.

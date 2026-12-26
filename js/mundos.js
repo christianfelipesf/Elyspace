@@ -307,14 +307,69 @@ const Mundos = (() => {
     if (nos.size > 60000) { nos.clear(); nucleos.clear(); grupos.clear(); beiras.clear(); }
     return sst(.5, 1, (perto1(f, i, j) * (1 - u) + perto1(f, i + 1, j) * u) * (1 - v) + (perto1(f, i, j + 1) * (1 - u) + perto1(f, i + 1, j + 1) * u) * v);
   }
+  // RODOVIAS E FERROVIA: seguem as linhas dos campos (campos.js). Aqui sai o PERFIL delas: a altura do leito, com rampa limitada (RG), tirada do chão natural a cada RN u.
+  // O chão embaixo é cortado ou aterrado até o leito; onde o aterro seria alto demais, ou há água, fica como é e passa uma ponte (paisagem.js).
+  // Só existe o pedaço que liga dois lugares (cruzamento ou cidade): estrada que morre na serra ou no mar some inteira
+  const RQ = 11500, RN = 200, RG = [.055, .055, .03], RV = 14, RW1 = 6.283185307 / 11500, RW2 = 6.283185307 / 2300, NOF = 26, rNo = new Map(), rMe = new Map(), rTr = new Map(), T3 = {}; let semRua = false;
+  const cR = (f, e, n, i) => ((f * 3 + e) * 2048 + n + 1024) * 262144 + i + 131072, offR = [0, 5 * 1150, 5 * 1150];
+  function pontoRua(f, e, n, t) { // eixo e (0 e 2: linha em b · 1: linha em c), linha n, posição t ao longo dela -> direção no globo (null: fora da face)
+    const X = e === 1 ? t : n * RQ + offR[e], Y = e === 1 ? n * RQ + offR[1] : t; let b = X, c = Y; for (let k = 0; k < 4; k++) { const B = b, C = c; b = X - 70 * Math.sin(C * RW1) - 20 * Math.sin(C * RW2 + 1); c = Y - 70 * Math.sin(B * RW1 + 2) - 20 * Math.sin(B * RW2); }
+    const u = b / RT, v = c / RT, a2 = 1 - u * u - v * v; if (a2 < u * u || a2 < v * v) return null; const a = Math.sqrt(a2) * (f & 1 ? -1 : 1), q = f >> 1; return q === 0 ? [a, u, v] : q === 1 ? [v, a, u] : [u, v, a];
+  }
+  // nó: altura natural · tipo (0 não passa · 1 chão · 2 água) · cidade?
+  function noRua(f, e, n, i) {
+    const k = cR(f, e, n, i); let r = rNo.get(k); if (r) return r; const d = pontoRua(f, e, n, i * RN); r = { h: 0, q: 0, c: false };
+    if (d && Math.abs(d[1]) < .625) { Object.assign(T3, T); const g = LX, s = semRua; LX = 0; semRua = true; terraCrua(d[0], d[1], d[2]); LX = g; semRua = s; const ag = T.v <= .02 || T.lago > -.02 || T.rio < .045; r.h = T.h; r.q = ag ? (T.v > -.06 ? 2 : 0) : 1; r.c = T.cid > .15; Object.assign(T, T3); }
+    rNo.set(k, r); return r;
+  }
+  // morro alto demais para cortar não puxa a estrada para cima: conta como serra (3) e a estrada passa por baixo dela, em túnel
+  const serraRua = (f, e, n, i) => { const q = noRua(f, e, n, i); if (q.q !== 1) return q.q; if (q.s === undefined) { let b = 1e9; const g = RG[e] * RN; for (let j = -NOF; j <= NOF; j++) { const o = noRua(f, e, n, i + j); if (o.q === 1) b = Math.min(b, o.h + Math.abs(j) * g); } q.s = q.h - b > 95 ? 3 : 1; } return q.s; };
+  // meio entre a envoltória de cima e a de baixo: acompanha o chão manso e nunca passa da rampa
+  function meioRua(f, e, n, i) { const k = cR(f, e, n, i); let r = rMe.get(k); if (r !== undefined) return r; let a = -1e9, b = 1e9; const g = RG[e] * RN; for (let j = -52; j <= 52; j++) { if (serraRua(f, e, n, i + j) !== 1) continue; const q = noRua(f, e, n, i + j), d = Math.abs(j) * g; a = Math.max(a, q.h - d); b = Math.min(b, q.h + d); } r = a < -1e8 ? 0 : Math.min(a + b, 2 * b + 95) / 2; rMe.set(k, r); return r; }
+  // trecho m: de um cruzamento ao seguinte. Lista dos pedaços [de, até] que ligam dois lugares
+  function trechoRua(f, e, n, m) {
+    const k = cR(f, e, n, m); let r = rTr.get(k); if (r) return r; r = []; const t0 = m * RQ + (e === 1 ? 0 : 5750), i0 = Math.ceil(t0 / RN), i1 = Math.floor((t0 + RQ) / RN); let p = t0, u = null, ag = 0, se = 0;
+    const fecha = () => { if (p !== null && u !== null && u - p > 500) r.push([p, u]); p = u = null; };
+    for (let i = i0; i <= i1; i++) { const q = noRua(f, e, n, i), z = serraRua(f, e, n, i); ag = z === 2 ? ag + 1 : 0; se = z === 3 ? se + 1 : 0; if (z === 0 || ag > 6 || se > 16) { fecha(); continue; } if (q.c && z === 1) { if (p === null) p = i * RN; else u = i * RN; } }
+    if (p !== null) { u = t0 + RQ; fecha(); } rTr.set(k, r); return r;
+  }
+  const temRua = (f, e, n, t) => { for (const s of trechoRua(f, e, n, Math.floor((t - (e === 1 ? 0 : 5750)) / RQ))) if (t >= s[0] && t <= s[1]) return true; return false; };
+  function perfilRua(f, e, n, t) { const x = t / RN, i = Math.floor(x), u = x - i, a = meioRua(f, e, n, i - 1), b = meioRua(f, e, n, i), c = meioRua(f, e, n, i + 1), d = meioRua(f, e, n, i + 2), w = 1 - u; return (w * w * w * a + (3 * u * u * u - 6 * u * u + 4) * b + (3 * w * w * w - 6 * w * w + 4) * c + u * u * u * d) / 6; } // curva suave por cima dos nós (não aumenta a rampa)
+  // leito de verdade: perto de cada cruzamento a estrada de linha c se acerta com a altura da rodovia (rotatória) ou do trilho (passagem de nível) que cruza
+  function leitoRua(f, e, n, t) {
+    let h = perfilRua(f, e, n, t); if (e !== 1) return h; const X = Math.round(t / 5750), d = Math.abs(t - X * 5750); if (d >= 2600) return h; const o = X & 1 ? 2 : 0, m = X >> 1, tc = n * RQ + offR[1];
+    if (temRua(f, o, m, tc)) h += (perfilRua(f, o, m, tc) - perfilRua(f, 1, n, X * 5750)) * (1 - d / 2600); return h;
+  }
+  const rH = (a, b, s) => { let n = Math.imul(a, 374761393) + Math.imul(b, 668265263) + Math.imul(s, 362437) | 0; n = Math.imul(n ^ (n >>> 13), 1274126177); return ((n ^ (n >>> 16)) >>> 0) & 255; };
+  // tipo da via: 0 estadual · 1 duplicada · 2 estrada de terra · 3 ferrovia (a mesma conta em campos.js, no shader)
+  const tipoRua = (e, n) => { if (e === 2) return 3; const v = rH((n % 22 + 22) % 22, e, 77) / 255; return v < .5 ? 0 : v < .8 ? 1 : 2; }, LARG = [11, 20, 8, 5];
+  // aplaina o chão deste ponto, se alguma via passa por perto. Lago -4 é um aviso ao shader (e a Campos.passa): aqui não se pinta estrada
+  function rua(x, y, z) {
+    const X = Math.abs(x), Y = Math.abs(y), Z = Math.abs(z), a = X >= Y && X >= Z ? 0 : Y >= Z ? 1 : 2, sg = a === 0 ? x : a === 1 ? y : z, f = a * 2 + (sg > 0 ? 0 : 1), b = (a === 0 ? y : a === 1 ? z : x) * RT, c = (a === 0 ? z : a === 1 ? x : y) * RT, w = b + 70 * Math.sin(c * RW1) + 20 * Math.sin(c * RW2 + 1), u = c + 70 * Math.sin(b * RW1 + 2) + 20 * Math.sin(b * RW2), cel = LX * RT;
+    let tem = false, apaga = false; const riv = sst(.03, .041, T.rio) * (1 - sst(-.03, -.012, T.lago)) * sst(.015, .03, T.v), h0 = T.h;
+    for (let e = 0; e < 3; e++) { const p = e === 1 ? u : w, t = e === 1 ? w : u, n = Math.round((p - offR[e]) / RQ), d = Math.abs(p - n * RQ - offR[e]); if (d > 140 + cel) continue; const tp = tipoRua(e, n), L = LARG[tp] + 4 + cel * .9;
+      const o0 = e === 1 ? 0 : 5750, tc = Math.round((t - o0) / RQ) * RQ + o0, ru = e < 2 && Math.abs(t - tc) < 62 + cel; /* a rotatória é inteira, mesmo onde falta um braço */
+      if (!temRua(f, e, n, t) && !(ru && (temRua(f, e, n, tc - 1) || temRua(f, e, n, tc + 1)))) { if (d < 30 + cel) apaga = true; continue; }
+      const hr = leitoRua(f, e, n, t), dh = hr - h0, k = riv * (1 - sst(21, 28, dh)) * (1 - sst(48, 56, -dh)), s = k * (1 - sst(L, L + 25 + 1.6 * Math.min(54, Math.abs(dh)), d)); if (d < LARG[tp] + 12 + cel) { if (k >= .5 || riv < .5) tem = true; else apaga = true; }
+      if (s > 0) { T.h += (hr - T.h) * s; T.v += (Math.max(.05, Math.min(.235, T.v)) - T.v) * s; } }
+    if (apaga && !tem && T.v > .02 && T.lago < -.012 && T.rio > .041) T.lago = -4;
+  }
+  // um ponto do eixo da via, para quem monta pontes, túneis e placas: m 0 nada · 1 no chão · 2 sobre a água · 3 viaduto · 4 túnel. h: leito · hn: chão natural
+  const rPt = new Map();
+  function via(f, e, n, t) {
+    const ch = cR(f, e, n, 0) + ':' + t; let r = rPt.get(ch); if (r) return r; if (rPt.size > 20000) rPt.clear(); r = { m: 0, h: 0, hn: 0, cid: 0, d: null };
+    if (temRua(f, e, n, t)) { const d = pontoRua(f, e, n, t); if (d) { Object.assign(T3, T); semRua = true; terraCrua(d[0], d[1], d[2]); semRua = false; const h = leitoRuaSalva(f, e, n, t), riv = sst(.03, .041, T.rio) * (1 - sst(-.03, -.012, T.lago)) * sst(.015, .03, T.v), dh = h - T.h; r = { m: T.pista > .3 ? 0 : riv < .5 ? 2 : dh > 24.5 ? 3 : -dh > 52 ? 4 : 1, h, hn: T.h, cid: T.cid, d }; Object.assign(T, T3); } }
+    rPt.set(ch, r); return r;
+  }
+  const leitoRuaSalva = (f, e, n, t) => { const g = { ...T }, h = leitoRua(f, e, n, t); Object.assign(T, g); return h; };
   function terra(x, y, z) {
     terraCrua(x, y, z); if (T.cid > .04 && LX * RT < 700) { Object.assign(T2, T); const g = LX; LX = 0; const k = inteira(x, y, z); LX = g; Object.assign(T, T2); T.cid *= k; } return T;
   }
   function terraCrua(x, y, z) {
-    if (LX * RT < 900) portosDe(x, y, z); /* antes: sortear um aeroporto novo usa o mesmo T e estragava este ponto */ terraNat(x, y, z); if (LX * RT < 900) { if (T.cb > 0) cidadeDoPorto(x, y, z); if (T.pl > 0) T.h += (T.hp - T.h) * T.pl; const h0 = T.h; formas(x, y, z); if (T.cid > 0) T.cid *= 1 - sst(4, 20, Math.abs(T.h - h0)); /* a cidade para no pé da serra */ } const longe = LX * RT > 150; if (LX * RT > 700) return T;
+    if (LX * RT < 900) portosDe(x, y, z); /* antes: sortear um aeroporto novo usa o mesmo T e estragava este ponto */ terraNat(x, y, z); if (LX * RT < 900) { if (T.cb > 0) cidadeDoPorto(x, y, z); if (T.pl > 0) T.h += (T.hp - T.h) * T.pl; const h0 = T.h; formas(x, y, z); if (T.cid > 0) T.cid *= 1 - sst(4, 20, Math.abs(T.h - h0)); /* a cidade para no pé da serra */ if (!semRua && LX * RT <= 150) { if (rNo.size > 150000) { rNo.clear(); rMe.clear(); rTr.clear(); } rua(x, y, z); } } const longe = LX * RT > 150; if (LX * RT > 700) return T;
     for (const p of portosDe(x, y, z)) { const ex = (x - p.d[0]) * RT, ey = (y - p.d[1]) * RT, ez = (z - p.d[2]) * RT; const l2 = ex * ex + ey * ey + ez * ez; if (l2 < 9e6 && T.cid > 0) { const a = Math.abs(ex * p.h[0] + ey * p.h[1] + ez * p.h[2]), b = Math.abs(ex * p.s[0] + ey * p.s[1] + ez * p.s[2]); T.cid *= Math.max(sst(255, 330, b), sst(2000, 2700, a)); } /* nem prédio perto da pista, nem no caminho de quem pousa e decola */ if (longe || l2 > 3e5) continue;
       const a = ex * p.h[0] + ey * p.h[1] + ez * p.h[2], b = ex * p.s[0] + ey * p.s[1] + ez * p.s[2], k = 1 - sst(0, P_B, Math.hypot(Math.max(0, Math.abs(a) - P_L), Math.max(0, Math.abs(b) - P_W))); if (k <= 0) continue;
-      T.h += (p.alt - T.h) * k; T.v += (p.v - T.v) * k; T.s += (p.v - T.s) * k; T.u += (p.u - T.u) * k; T.rio += .2 * k; T.rs += (T.rs < 0 ? -.2 : .2) * k; T.lago += (Math.min(T.lago, -.2) - T.lago) * k; T.cid *= 1 - k; T.pista = k; }
+      T.h += (p.alt - T.h) * k; T.v += (p.v - T.v) * k; T.s += (p.v - T.s) * k; T.u += (p.u - T.u) * k; T.rio += .2 * k; T.rs += (T.rs < 0 ? -.2 : .2) * k; T.lago += (Math.min(T.lago, -.2) - T.lago) * k; T.cid *= 1 - k; T.pista = k; if (k > .3 && !semRua) T.lago = -4; /* rodovia não atravessa o aeroporto */ }
     return T;
   }
   // chão pavimentado (pista, táxi e pátio): sem grama
@@ -357,6 +412,6 @@ const Mundos = (() => {
       N[i * 3] = a; N[i * 3 + 1] = b; N[i * 3 + 2] = d; }
     return { P, N, aH, aQ, G, W, H };
   }
-  return { vulcoes, sortear, campo, malha, FIXOS, KR, AMP, terra, pavimento, portosPerto, bloco, dirFace, faceDe, h3, vn3 };
+  return { vulcoes, sortear, campo, malha, FIXOS, KR, AMP, terra, pavimento, portosPerto, bloco, dirFace, faceDe, h3, vn3, trechoRua, temRua, leitoRua, perfilRua, pontoRua, tipoRua, via, LARG };
 })();
 if (typeof document === 'undefined') { const mundos = new Map(); self.onmessage = ({ data: d }) => { if (d.S) mundos.set(d.w, d.S); const t = Date.now(), S = mundos.get(d.w), m = Mundos.bloco({ ...d, S: S === 'liso' ? null : S }); m.id = d.id; m.ms = Date.now() - t; self.postMessage(m, [m.P.buffer, m.N.buffer, m.aH.buffer, m.aQ.buffer, m.aC.buffer, m.aA.buffer, m.G.buffer, ...(m.B ? [m.B.buffer, m.Bq.buffer, m.Bn.buffer] : [])]); }; }

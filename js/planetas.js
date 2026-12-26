@@ -109,7 +109,7 @@ if(uK<.5){
   float sd=400.,sl=400.,rioA=0.;vec3 fluxo=vec3(0.),wR=AGR,wM=AGR,wF=AGF,wI=CRU==1?CAI:AGI;float wP=1.-smoothstep(1400.,3400.,dist);
   {vec3 d1=dFdx(vW),d2=dFdy(vW),c1=cross(d2,N),c2=cross(N,d1);float dt_=dot(N,cross(d1,d2));dt_=abs(dt_)<1e-7?1e-7:dt_;
    vec3 gH=(dFdx(vH)*c1+dFdy(vH)*c2)/dt_,gL=(dFdx(vQ.z)*c1+dFdy(vQ.z)*c2)/dt_,gR=(dFdx(vQ.y)*c1+dFdy(vQ.y)*c2)/dt_;float lH=max(length(gH),1e-6),lL=max(length(gL),1e-6),lR=max(length(gR),1e-6);
-   if(wP>0.){float a=-vH/lH,b=vQ.z/lL,c=(.04-abs(vQ.y))/lR;sd=clamp(max(a,max(b,c)),0.,400.);sl=clamp(min(-a,min(-b,-c)),0.,400.);
+   if(wP>0.){float a=-vH/lH,b=lL>.02?-400.:vQ.z/lL,c=(.04-abs(vQ.y))/lR;sd=clamp(max(a,max(b,c)),0.,400.);sl=clamp(min(-a,min(-b,-c)),0.,400.);
     if(h>0.&&vQ.z<0.){rioA=1.;fluxo=cross(N,gR)/lR;if(ALI==1)fluxo*=sign(dot(fluxo,vec3(.57,.21,.79)));}}}
   float doce=h<=0.&&ALI==0?smoothstep(0.,.03,vQ.z)*(1.-smoothstep(.2,.5,-h)):0.; // mar raso de dentro do continente: a mesma cor do lago vizinho (mundos.js marca)
   if(agua>0.){ // COR DA ÁGUA conforme o lugar: trópico turquesa, temperado azul-esverdeado, polo cor de aço; por dentro, rio de mata, de deserto, barrento ou de degelo
@@ -619,7 +619,7 @@ gl_FragColor=vec4(max(uMt*c,0.),a*uVis${Cena.cru ? '*mix(.45,1.,smoothstep(.5,1.
   // ---- fábrica de blocos
   const IND = (() => { const n1 = NB + 1, ix = []; for (let j = 0; j < NB; j++) for (let i = 0; i < NB; i++) { const a = j * n1 + i; ix.push(a, a + 1, a + n1 + 1, a, a + n1 + 1, a + n1); } const nv = n1 * n1, ns = 4 * NB, bor = k => { k %= ns; const l = k / NB | 0, t = k % NB; return l === 0 ? t : l === 1 ? t * n1 + NB : l === 2 ? NB * n1 + NB - t : (NB - t) * n1; }; for (let k = 0; k < ns; k++) { const a = bor(k), b = bor(k + 1), c = nv + k, d = nv + (k + 1) % ns; ix.push(a, c, b, b, c, d); } return new THREE.BufferAttribute(new Uint16Array(ix), 1); })();
   let nRel = 0, nPed = 0, usina = null; const NW = Cena.coarse ? 2 : 3, pedidos = new Map(), fila = [];
-  function abrir() { usina = []; try { for (let i = 0; i < NW; i++) { const w = new Worker('js/mundos.js?v=325'); w.sabe = new Set(); w.n = 0; w.onmessage = ({ data: m }) => { w.n--; const q = pedidos.get(m.id); pedidos.delete(m.id); if (q) { q.pede = 0; if (q.solo.vivo) erguer(q, m); } }; w.onerror = () => { usina = []; for (const q of pedidos.values()) q.pede = 0; pedidos.clear(); }; usina.push(w); } } catch (e) { usina = []; } }
+  function abrir() { usina = []; try { for (let i = 0; i < NW; i++) { const w = new Worker('js/mundos.js?v=326'); w.sabe = new Set(); w.n = 0; w.onmessage = ({ data: m }) => { w.n--; const q = pedidos.get(m.id); pedidos.delete(m.id); if (q) { q.pede = 0; if (q.solo.vivo) erguer(q, m); } }; w.onerror = () => { usina = []; for (const q of pedidos.values()) q.pede = 0; pedidos.clear(); }; usina.push(w); } } catch (e) { usina = []; } }
   const encomenda = no => ({ R: no.solo.rel.R, f: no.f, l: no.l, x: no.x, y: no.y, N: NB, L: no.solo.rel.L }), semente = rel => rel.liso ? null : rel.S || 't';
   // MENOS ENVIOS: os blocos do chão usam o mesmo material, e o three reenviava os ~70 ajustes dele a cada bloco. Do segundo bloco em diante, no mesmo desenho, vão só os que mudam.
   // Só vale com o chão sólido: ali os blocos saem em sequência, sem outro material no meio
