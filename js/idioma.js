@@ -717,6 +717,14 @@ Missões|Missions|Misiones
 MISSÃO|MISSION|MISIÓN
 Aceitar missão|Accept mission|Aceptar misión
 Agora não|Not now|Ahora no
+Você se afastou|You flew away|Te alejaste
+Os anéis da missão ficaram para trás.|You left the mission rings behind.|Dejaste atrás los anillos de la misión.
+Reiniciar missão|Restart mission|Reiniciar misión
+Abandonar missão|Abandon mission|Abandonar misión
+Abandonar mesmo?|Really abandon?|¿Abandonar de verdad?
+Reiniciar: os anéis recomeçam à sua frente. Abandonar: você voa livre e a missão continua fixada.|Restart: the rings begin again ahead of you. Abandon: you fly free and the mission stays pinned.|Reiniciar: los anillos empiezan de nuevo delante de ti. Abandonar: vuelas libre y la misión sigue fijada.
+voo livre · a missão continua fixada|free flight · the mission stays pinned|vuelo libre · la misión sigue fijada
+Longe dos anéis ou da área por 10 segundos, o jogo pergunta se você quer reiniciar ou abandonar.|Away from the rings or the area for 10 seconds, the game asks if you want to restart or abandon.|Lejos de los anillos o del área durante 10 segundos, el juego pregunta si quieres reiniciar o abandonar.
 Loja de pinturas|Paint shop|Tienda de pinturas
 Comprar por|Buy for|Comprar por
 Faltam|Missing|Faltan
@@ -764,16 +772,23 @@ paga|pays|paga
 vale|worth|vale
 em andamento|in progress|en curso
 disponível|available|disponible
-Cancelar missão|Cancel mission|Cancelar misión
 Cancelar mesmo?|Really cancel?|¿Cancelar de verdad?
 Fixada|Pinned|Fijada
 Fixar|Pin|Fijar
-Longe da área por 15 segundos, a missão é cancelada. Você pode aceitar de novo.|Away from the area for 15 seconds, the mission is cancelled. You can accept it again.|Lejos del área durante 15 segundos, la misión se cancela. Puedes aceptarla de nuevo.
+Volte para os anéis|Return to the rings|Vuelve a los anillos
+Minimapa|Minimap|Minimapa
+Tecla J ou um toque no mapa: aumenta e diminui.|J key or a tap on the map: bigger or smaller.|Tecla J o un toque en el mapa: agranda y reduce.
+minimapa: aumentar ou diminuir|minimap: bigger or smaller|minimapa: agrandar o reducir
+medindo o terreno|scanning terrain|midiendo el terreno
+sem sinal|no signal|sin señal
+Órbita|Orbit|Órbita
+Dobra|Warp|Curvatura
+Espaço|Space|Espacio
+Base|Base|Base
 A seta aponta para a missão fixada. Ao chegar na área, a chamada abre sozinha.|The arrow points to the pinned mission. When you reach the area, the call opens by itself.|La flecha apunta a la misión fijada. Al llegar al área, la llamada se abre sola.
 Campanha completa. As armas são suas.|Campaign complete. The weapons are yours.|Campaña completa. Las armas son tuyas.
 cumprida|done|cumplida
 trancada|locked|bloqueada
-missão cancelada · longe da área|mission cancelled · away from the area|misión cancelada · lejos del área
 missão cancelada|mission cancelled|misión cancelada
 voo livre · as missões ficam no menu de pausa|free flight · missions are in the pause menu|vuelo libre · las misiones están en el menú de pausa
 voo livre|free flight|vuelo libre
@@ -782,7 +797,7 @@ siga a coluna de luz|follow the column of light|sigue la columna de luz
 desça até a área da missão|descend to the mission area|baja hasta el área de la misión
 a seta aponta para lá|the arrow points there|la flecha apunta hacia allí
 Volte para a área da missão|Return to the mission area|Vuelve al área de la misión
-cancela em|cancels in|se cancela en
+perde a missão em|mission lost in|pierdes la misión en
 Voo livre · próxima missão:|Free flight · next mission:|Vuelo libre · próxima misión:
 Liberar tudo, teste de desempenho e painel de diagnóstico.|Unlock everything, performance test and diagnostics panel.|Desbloquear todo, prueba de rendimiento y panel de diagnóstico.
 Liberar tudo|Unlock everything|Desbloquear todo

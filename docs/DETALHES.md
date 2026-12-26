@@ -1383,3 +1383,11 @@ De longe a profundidade guardada pela placa não separa o anel do planeta: cada 
 - **Loja** (pausa → Loja de pinturas): a tela de pintura abre em qualquer lugar (`Estudio` no modo `loja`); a doca da ABSOCORP continua igual. Dá para ver a tinta na nave antes de comprar.
 - **Preço** (`PRECO` em `js/oficina.js`): cada cor e acabamento preso pode ser liberado pelo feito de sempre ou comprado com o saldo. O que já estava liberado continua. Quatro cores são só da loja: Bordô, Duna, Ciano e Verde neon.
 - **Comprado** fica em `elyCarteira` (lista `c`). Com "Liberar tudo", todas as tintas ficam abertas e nada é gravado.
+
+## v334: minimapa e anéis presos
+
+- **Minimapa** (`js/minimapa.js`, embaixo à esquerda): maquete quadrada em 2.5D, com borda, desenhada em canvas 2D. A frente da nave é sempre para cima; o N marca o norte. Clique ou tecla J aumenta; dá para desligar nas opções.
+- **O que mostra**: no chão, o relevo com as cores reais do mundo (`Paisagem.corChao` e a paleta de cada planeta), água, neve, casas, árvores, estradas e pistas; nos gigantes de gás, nuvens; em órbita, o globo; no espaço, os mundos em volta, com distância em escala logarítmica. Alfinete amarelo = missão; seta na borda = missão fora do mapa.
+- **Custo**: o relevo é medido aos poucos (`ORC` ms por quadro) e só de novo quando a nave anda; o desenho é refeito cerca de 20 vezes por segundo (11 no Desempenho e no celular). As facetas da borda são aparadas no quadrado (`apara`).
+- **Anéis da missão presos**: não renascem mais na frente da nave. Longe do próximo anel (`LONGE`), corre um prazo de 10 s (`PRAZO`, no lugar dos 15 s da v331).
+- **Ao se afastar**, a tela `perdida` pergunta: reiniciar ou abandonar a missão. Abandonada, ela continua fixada, a coluna de luz volta ao lugar e o voo fica livre.

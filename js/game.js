@@ -49,7 +49,7 @@ const Jogo = (() => {
   const setT = (el, t) => { if (el._t !== t) { el._t = t; el.textContent = t; } }; // evita reflow do DOM quando nada mudou
   const vtmp = V(), tmp2 = V(), tmp3 = V(), rV = V(), qB2 = new THREE.Quaternion(); let fitaE = null, fitaD = null, vacNave = 0; const heroiSt = { vac: 0, yaw: 0, pitch: 0, bank: 0, lento: false }; let avisoP = null, sunHeat = 0, perigoK = 0, perigoNome = '', protK = 0, protOn = false, ondaP = 0, ondaBip = 0, perigoPos = null, zonaOn = false, atrasT = 0;
   // ---- preferências (salvas no aparelho)
-  const cfg = Object.assign({ fp: false, mudo: false, visuais: false, vibra: true, vol: 1, volM: .55, volR: .8, sens: 1, inv: false, sim: false, anel: true }, // anel: assistente de anéis · vol/volM/volR: geral, música, rádio · sens/inv: comandos
+  const cfg = Object.assign({ fp: false, mudo: false, visuais: false, vibra: true, vol: 1, volM: .55, volR: .8, sens: 1, inv: false, sim: false, anel: true, mini: true }, // anel: assistente de anéis · vol/volM/volR: geral, música, rádio · sens/inv: comandos
     (() => { try { return JSON.parse(localStorage.getItem('elytraCfg') || '{}'); } catch (_) { return {}; } })());
   const salvarCfg = () => { try { localStorage.setItem('elytraCfg', JSON.stringify(cfg)); } catch (_) {} };
   try { best = +localStorage.getItem('elytraBest') || 0; } catch (_) {}
@@ -185,6 +185,7 @@ const Jogo = (() => {
     if (['KeyA','KeyD','KeyW','KeyS','ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.code)) desligarPiloto();
     if (e.code === 'KeyR' && started) respawn(); if (e.code === 'KeyT' && started) alvoT();
     if (e.code === 'KeyV' && started) mudarFp(); if (e.code === 'KeyB' && started) { cabecaFrente(); Simula.frente(); }
+    if (!e.repeat && e.code === 'KeyJ' && started) Minimapa.mudar();
     if (e.code === 'KeyM') mudarSom();
     if (!e.repeat && e.code === 'KeyC') pedirFoto();
     if (started && !e.repeat) {
@@ -329,6 +330,7 @@ const Jogo = (() => {
   for (const [id, k] of [['cVol', 'vol'], ['cVolM', 'volM'], ['cVolR', 'volR'], ['cSens', 'sens']]) { $(id).value = cfg[k]; $(id + 'V').textContent = pc(cfg[k]); $(id).oninput = e => { cfg[k] = +e.target.value; $(id + 'V').textContent = pc(cfg[k]); if (k !== 'sens') volumes(); }; $(id).onchange = () => salvarCfg(); }
   delete cfg.semMissao; // a chave de missões saiu do menu (v298): voo sem missões é o "Voo livre com tudo liberado"
   Aneis.assiste = cfg.anel; $('cAnel').checked = cfg.anel; $('cAnel').onchange = e => { Aneis.assiste = cfg.anel = e.target.checked; salvarCfg(); };
+  Minimapa.ligar(cfg.mini); $('cMini').checked = cfg.mini; $('cMini').onchange = e => { cfg.mini = e.target.checked; Minimapa.ligar(cfg.mini); salvarCfg(); };
   $('cAuto').onchange = e => { pilPede = e.target.checked; if (!pilPede) { desligarPiloto(); atualizarBotoesModo(); } }; // ligar espera a nave estar solta (ver o quadro)
   $('cSim').checked = cfg.sim; $('cSim').onchange = e => { cfg.sim = e.target.checked; Simula.frente(); salvarCfg(); };
   $('cInv').checked = cfg.inv; $('cInv').onchange = e => { cfg.inv = e.target.checked; salvarCfg(); };
@@ -733,6 +735,7 @@ const Jogo = (() => {
     Feedback.aplicar(dt, cam, cfg.fp); // tremida de câmera + vinheta de alerta
   }
   let emergir = false, hidroDito = false; const merS = { pos, q, nose, cima: radial };
+  const mnV = { pos, q, terra, corpos, bots: Bots.bots, aneis: Aneis.lista }; // o que o minimapa vê
   let calorAr = 0; const reSt = {}, mnS = { pos, nose, radial, terra, bots: Bots.bots }, ctS = { pos, q, radial, terra, corpos, bots: Bots.bots }, miS = { pos, q, radial, corpos, terraC: terra, superf, solPos: Espaco.solPos, bots: Bots.bots, vibra: x => vibra(x) };
   let mvR = { mul: 1 }; const mvS = { pos, prev, nose, q, bonus, vibra: ms => vibra(ms), tremer: k => Feedback.impacto(Math.min(1, k)), flash: k => { elFlash.style.opacity = k; } }; // cemitério de naves, casulo, baleias, encontros na dobra: maravilhas.js
   function bonus(txt, n) {
@@ -767,7 +770,7 @@ const Jogo = (() => {
     const segue = Aneis.pular(pos, nose); combo = Manhas.errou(combo, !custo); comboT = combo ? 6 : 0; atrasT = 0; Boosts.mostrar(segue && !custo ? 'passou do anel · siga o próximo' : txt); AudioFX.bate(); vibra(custo ? [40, 30, 40] : 25);
     Feedback.erro(custo); Missoes.errou();
     if (r) Faiscas.estouro(r.p, 14, .0, 14);
-    if (!segue) Aneis.recuperar(pos, nose, vel, speed);
+    if (!segue) { if (Missoes.prende) Aneis.perder(); else Aneis.recuperar(pos, nose, vel, speed); } // na missão a fila não nasce de novo à frente: continua onde estava
   }
   let fimP = null; // o recomeço espera o começo do próximo quadro: no meio dele a nave ia para a Terra ainda presa ao chão do mundo anterior, e era jogada longe
   function fim(msg) {
@@ -1729,10 +1732,10 @@ const Jogo = (() => {
     Aneis.seca = !zonaOn && !Pouso.noChao; if (Pouso.noChao) atrasT = 0;
     else if (!zonaOn) { // saindo da zona: a fila não se desfaz na cara de quem vai pegar o anel. Cada um some depois que passou; só a dobra e o mergulho apagam tudo
       if (hiper || Fundo.em) { atrasT = 0; if (aneis.length) Aneis.apagarTudo(); }
-      else while (aneis.length) { if ((tmp2.copy(prev).sub(aneis[0].p).add(aneis[0].dp).dot(aneis[0].d) < 0) !== (tmp.copy(pos).sub(aneis[0].p).dot(aneis[0].d) < 0)) break; /* está cruzando agora: quem decide é a passagem, logo abaixo */ tmp.copy(aneis[0].p).sub(pos); const d = tmp.length(); if (d < 2600 && (tmp.dot(nose) > -.2 * d || tmp.dot(aneis[0].d) > 0)) break; Aneis.soltar(); }
+      else if (!Missoes.prende) while (aneis.length) { if ((tmp2.copy(prev).sub(aneis[0].p).add(aneis[0].dp).dot(aneis[0].d) < 0) !== (tmp.copy(pos).sub(aneis[0].p).dot(aneis[0].d) < 0)) break; /* está cruzando agora: quem decide é a passagem, logo abaixo */ tmp.copy(aneis[0].p).sub(pos); const d = tmp.length(); if (d < 2600 && (tmp.dot(nose) > -.2 * d || tmp.dot(aneis[0].d) > 0)) break; Aneis.soltar(); }
     }
     else if (!aneis.length && !Aneis.apagando()) Aneis.recuperar(pos, nose, vel, speed);
-    const r = aneis[0], erra = (txt, c) => zonaOn ? errou(txt, c, r) : Aneis.soltar(); // fora da zona, perder um anel não custa nada
+    const presa = Missoes.prende && !autoPilot, r = aneis[0], erra = (txt, c) => zonaOn ? errou(txt, c, r) : Aneis.soltar(); // fora da zona, perder um anel não custa nada
     if (r && aneis[0] === r && (zonaOn || !Pouso.noChao)) {
       Manhas.visto(r);
       if (r.rest !== null && r.rest <= 0 && !(tmp.copy(r.p).sub(pos).dot(nose) > 0 && tmp.length() < 420)) erra('O ANEL SE APAGOU · -2s', 2); // quase chegando: ele espera
@@ -1745,7 +1748,8 @@ const Jogo = (() => {
           else r.fora = true; // cruzou o plano do anel ao lado dele, numa curva: ele continua lá. Só conta como perdido quando fica para trás
         } else { // ficou para trás sem cruzar (curva larga, meia-volta): também conta como errado, sem precisar voltar
           tmp.copy(r.p).sub(pos); const dd = tmp.length();
-          if (dd > 1800 && (zonaOn || dd > 2600)) erra('ANEL PERDIDO · anéis renovados', 0);
+          if (presa && !Aneis.temProximo(pos, nose)) atrasT = 0; // anéis da missão: esperam a nave voltar (longe demais, a missão se perde)
+          else if (!presa && dd > 1800 && (zonaOn || dd > 2600)) erra('ANEL PERDIDO · anéis renovados', 0);
           else if (dd > (r.fora ? 60 : 380) && tmp.dot(nose) < (r.fora ? -.35 : -.1) * dd) { atrasT += dt; if (atrasT > (r.fora ? .3 : .8)) erra(r.fora ? 'PASSOU BATIDO · anéis renovados' : 'ANEL PERDIDO · anéis renovados', 0); } else atrasT = 0;
         }
       }
@@ -1958,6 +1962,7 @@ const Jogo = (() => {
     cam.updateMatrixWorld(); Relat.camara(cam); Planetas.cuidar(cam); Planetas.recortar(Espaco.terra, cam);
     for (const o of scene.children) o.matrixWorldAutoUpdate = o.visible; // escondido não recalcula posição
     { let m = null, am = 1e9; for (const c0 of corpos) { const c = c0 === terra ? terraM : c0; if (c.sol || c.ativo === false || c.morre || (c === terraM && terra.morre) || !c.mesh.matrixWorld) continue; const a = cam.position.distanceTo(c.mesh.position) - c.R; if (a < am) { am = a; m = c; } } { const comAr = m && (m.nome === 'Terra' || m.rho0 > .05); if (Nuvens.onde) Nuvens.onde(comAr && am < m.R * 14 ? m : null); NuvLeve.atualizar(pausadoMenu ? 0 : dt, comAr && !hiper && !cena ? m : null, pos, cam); Raios.mundo(comAr && !hiper && am < 9000 ? m : null, d => m.nome === 'Terra' ? Planetas.alturaMalha(...vRa.copy(d).applyQuaternion(qRa.copy(m.mesh.quaternion).invert()).toArray()) : superf(m, d) - m.R); } if (Pbr.GLSL) { Pbr.passo(dt); Pedras.atualizar(cam.position, m && am < 500 ? m : null); } const perto = m && am < m.R; Sombra.onde(perto && !hiper && Relat.beta() < .01 ? m.mesh : null, perto ? m.R : 0); if (Traco.pode) Traco.onde(perto ? m.mesh : null, perto ? m.R : 0, perto && m.nome === 'Terra' ? Utils.clamp(1.4 - am / Config.atmoFim, 0, 1) : perto ? .5 : 0, hiper || Relat.beta() > .01); }
+    { const m = mnV; m.P = Pprev || vazio; m.alt = alt; m.speed = speed; m.hiper = hiper; m.boost = boostSeg > 0; m.t = t; m.uni = !!Fenomenos.estado.uni; m.cego = Missoes.fx.cego || !!Fundo.em; m.mostra = started && !Intro.ativa() && !pausadoMenu && !cena && !cfg.fp && !Estudio.on && !cleanMode; Minimapa.quadro(m); }
     Missoes.sinal(cam); solNaTela(); Debug.m2(); if (window.Diretor) Diretor.jogo = { pos, q, corpos, vel(v) { speed = v; }, pessoa(n) { if (cfg.fp !== (n === 1)) mudarFp(); }, cabeca(y, p) { cabY = y; cabP = p; cabParada = 0; } }; /* gravação de cenas: docs/GRAVAR.md */ Brilho.render(scene, cam);
     if (fotoPedida) { fotoPedida = false; tirarFoto(); }
     if (!Estudio.on) HudGL.desenhar(t); // celular: seta e efeitos de tela

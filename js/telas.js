@@ -6,7 +6,7 @@
    Nada aqui roda por quadro: só no toque. Com um menu aberto o painel do jogo some (body.pausado).
    ============================================================ */
 const Telas = (() => {
-  const $ = id => document.getElementById(id), el = $('pausa'), N = 3, TIT = { guia: 'Siga os anéis', pausa: 'Pausado', missoes: 'Missões', config: 'Configurações', salvos: 'Partidas salvas', conquistas: 'Conquistas', novidades: 'Novidades', creditos: 'Créditos', testes: 'Testes', avancado: 'Gráficos avançados' };
+  const $ = id => document.getElementById(id), el = $('pausa'), N = 3, TIT = { guia: 'Siga os anéis', pausa: 'Pausado', missoes: 'Missões', perdida: 'Você se afastou', config: 'Configurações', salvos: 'Partidas salvas', conquistas: 'Conquistas', novidades: 'Novidades', creditos: 'Créditos', testes: 'Testes', avancado: 'Gráficos avançados' };
   let ac = {}, tela = '', raiz = '', foco = null;
   const ler = i => { try { const p = JSON.parse(localStorage.getItem('elySlot' + i)); return p && p.v === 1 && Array.isArray(p.r) && p.r.concat(p.q).every(Number.isFinite) ? p : null; } catch (_) { return null; } };
   const novo = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt !== undefined) e.textContent = txt; return e; };
@@ -33,10 +33,10 @@ const Telas = (() => {
   function missoes() {
     const L = $('tMissoes'), q = Missoes.resumo(), cg = Cargas.ativa; L.textContent = ''; clearInterval(misT); const bt = (txt, fn) => { const b = novo('button', 'tbtn', txt); if (fn) b.onclick = fn; return b; }, de = () => { missoes(); focar(L); };
     if (q.atual) { const m = q.atual, d = novo('div', 'vaga'), t = novo('div'), b = novo('div', 'acoes'); t.append(novo('b', '', m.nome), novo('small', '', 'Missão ' + m.num + '/' + Missoes.N + ' · ' + (q.aceita ? 'em andamento' : 'disponível') + ' · paga ' + q.paga + ' anéis'), novo('p', '', m.ordem), novo('small', '', m.nota));
-      if (q.aceita) { const c = bt('Cancelar missão'); confirmar(c, 'Cancelar mesmo?', () => { Missoes.cancelar(); de(); }); b.append(c); }
+      if (q.aceita) { const c = bt('Abandonar missão'); confirmar(c, 'Abandonar mesmo?', () => { Missoes.cancelar('voo livre · a missão continua fixada'); de(); }); b.append(bt('Reiniciar missão', () => { Missoes.reiniciar(); ac.fechar(); }), c); }
       else if (cg) b.append(novo('small', '', 'entregue ou cancele a carga primeiro'));
       else { b.append(bt('Aceitar missão', () => { Missoes.aceitar(); ac.fechar(); })); const f = bt(q.fixada ? 'Fixada' : 'Fixar', () => { Missoes.fixar(!q.fixada); de(); }); f.classList.toggle('on', q.fixada); f.setAttribute('aria-pressed', q.fixada); b.append(f); }
-      d.append(t, b); L.append(d); L.append(novo('small', 'pinfo', q.aceita ? 'Longe da área por 15 segundos, a missão é cancelada. Você pode aceitar de novo.' : 'A seta aponta para a missão fixada. Ao chegar na área, a chamada abre sozinha.')); }
+      d.append(t, b); L.append(d); L.append(novo('small', 'pinfo', q.aceita ? 'Longe dos anéis ou da área por 10 segundos, o jogo pergunta se você quer reiniciar ou abandonar.' : 'A seta aponta para a missão fixada. Ao chegar na área, a chamada abre sozinha.')); }
     else L.append(novo('p', '', 'Campanha completa. As armas são suas.'));
     // cargas
     const tit = novo('h3', '', 'Cargas'), sal = novo('small', 'pinfo'); sal.append(novo('span', '', 'Saldo:'), ' ' + Carteira.saldo + ' ', novo('span', '', 'anéis')); L.append(tit, sal);
@@ -56,14 +56,15 @@ const Telas = (() => {
   const focar = r => { if (Cena.coarse && !Controle.ativo) return; const f = focaveis(r)[0]; if (f) f.focus({ preventScroll: true }); };
   function mostrar(n) {
     Som.toca(tela && n === raiz ? 'volta' : 'abre');
-    tela = n; el.style.display = 'flex'; el.className = 't-' + n; document.body.classList.add('pausado'); $('tTit').textContent = TIT[n]; $('tVolta').style.display = n === 'pausa' || n === 'guia' ? 'none' : '';
+    tela = n; el.style.display = 'flex'; el.className = 't-' + n; document.body.classList.add('pausado'); $('tTit').textContent = TIT[n]; $('tVolta').style.display = n === 'pausa' || n === 'guia' || n === 'perdida' ? 'none' : '';
     for (const s of el.querySelectorAll('[data-tela]')) s.hidden = s.dataset.tela !== n;
-    if (n === 'pausa') { $('pObj').textContent = ac.objetivo(); const m = ac.temMissao(); $('pMapa').hidden = !m; if (m) Missoes.mapa($('pMapa')); } else if (n === 'guia') { const L = Missoes.guiaLua, c = L ? ['Os anéis sobem até o espaço e seguem até ela.', Missoes.comandos()[1]] : Missoes.comandos(); if (L) $('tTit').textContent = 'Próximo destino: a Lua'; $('tGuiaT').textContent = L === 2 ? 'A Lua está atrás do horizonte, nesta direção.' : L ? 'É para lá que você vai agora.' : 'O anel amarelo é o próximo. Passe por dentro dele e siga até a base.'; $('tGuiaA').textContent = c[0]; $('tGuiaB').textContent = c[1]; } else if (n === 'config') { aba('video'); ac.config(); } else if (n === 'salvos') { $('tSalvosInfo').textContent = ''; salvos(); } else if (n === 'avancado') Grafico.mostrar(); else if (n === 'conquistas') conquistas(); else if (n === 'missoes') missoes(); $('tCorpo').scrollTop = 0;
+    if (n === 'pausa') { $('pObj').textContent = ac.objetivo(); const m = ac.temMissao(); $('pMapa').hidden = !m; if (m) Missoes.mapa($('pMapa')); } else if (n === 'guia') { const L = Missoes.guiaLua, c = L ? ['Os anéis sobem até o espaço e seguem até ela.', Missoes.comandos()[1]] : Missoes.comandos(); if (L) $('tTit').textContent = 'Próximo destino: a Lua'; $('tGuiaT').textContent = L === 2 ? 'A Lua está atrás do horizonte, nesta direção.' : L ? 'É para lá que você vai agora.' : 'O anel amarelo é o próximo. Passe por dentro dele e siga até a base.'; $('tGuiaA').textContent = c[0]; $('tGuiaB').textContent = c[1]; } else if (n === 'config') { aba('video'); ac.config(); } else if (n === 'salvos') { $('tSalvosInfo').textContent = ''; salvos(); } else if (n === 'avancado') Grafico.mostrar(); else if (n === 'conquistas') conquistas(); else if (n === 'missoes') missoes(); else if (n === 'perdida') $('tPerN').textContent = Missoes.ordem().nome; $('tCorpo').scrollTop = 0;
     focar(el.querySelector('[data-tela="' + n + '"]'));
   }
   function fechar() { if (!tela) return; Som.toca('volta'); tela = raiz = ''; el.style.display = 'none'; document.body.classList.remove('pausado'); if (foco && foco.isConnected && !Cena.coarse) foco.focus({ preventScroll: true }); foco = null; }
   // devolve true se só voltou um nível (a pausa continua aberta)
   const voltar = () => { if (tela && tela !== raiz) { mostrar(tela === 'testes' || tela === 'avancado' ? 'config' : raiz); return true; } return false; };
+  $('tPerRei').onclick = () => { Missoes.reiniciar(); ac.fechar(); }; $('tPerSai').onclick = () => { Missoes.cancelar('voo livre · a missão continua fixada'); ac.fechar(); };
   $('tGuiaVai').onclick = () => ac.fechar();
   // carregamento do Ultra: o jogo só abre com as texturas prontas; sem internet, dá para tentar de novo ou jogar sem elas
   // da partida escolhida ao primeiro voo: a tela aparece no toque e só sai quando o 3D já está correndo solto (o primeiro desenho monta tudo e trava)

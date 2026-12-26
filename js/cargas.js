@@ -38,7 +38,7 @@ const Cargas = (() => {
     const l = alvo(), c = corpo(l.m); if (!c || !corpo(at.B.m)) { Boosts.mostrar('carga cancelada · o destino não existe mais'); fim(); return null; }
     pos(l, alvoV); const la = s.P === c && !s.hiper && !s.cena, perto = l.t === 'mundo' ? la : la && alvoV.distanceTo(s.pos) < (l.t === 'plat' ? 260 : RP + 200), chegou = perto && (l.t === 'plat' ? !s.noChao : s.solo && s.parada);
     if (chegou && s.dt > 0) { if (!at.tem) { at.tem = true; AudioFX.encaixe && AudioFX.encaixe(1, true); Boosts.mostrar('carga a bordo · leve até ' + at.B.n); ac.guardar(); } else { const v = paga(); Carteira.ganhar(v); AudioFX.nivel(); Boosts.mostrar('carga entregue · +' + v + ' anéis'); ac.vibra([40, 60, 120]); fim(); return null; } }
-    const q = alvo(); saida.c = c; saida.d = q === l && l.d ? l.d : null; const d = s.pos.distanceTo(alvoV) - (l.d ? 0 : c.R);
+    const q = alvo(); saida.nome = q.n; saida.c = c; saida.d = q === l && l.d ? l.d : null; const d = s.pos.distanceTo(alvoV) - (l.d ? 0 : c.R);
     saida.linha = [(at.tem ? 'Entregar: ' : 'Buscar: ') + at.c, q !== l ? q.n : l.n + ' · ' + (perto ? l.t === 'plat' ? 'passe rente para soltar' : s.noChao ? 'pare a nave' : l.t === 'mundo' ? 'pouse em qualquer lugar' : 'pouse aqui' : dist(Math.max(0, d)))]; return saida;
   }
   return { ligar(o) { ac = o; }, ver(s) { S = s; }, quadro, ofertas, dist, get ativa() { return at; }, get paga() { return at ? paga() : 0; }, outras() { lista = []; return ofertas(); },

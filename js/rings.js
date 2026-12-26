@@ -226,6 +226,9 @@ const Aneis = (() => {
     const n = lista[1]; if (!n) return false; tv.copy(n.p).sub(pos); const d = tv.length(); if (d < 70 || d > 1100 || tv.dot(nose) < .45 * d) return false;
     const r = lista.shift(); saindo.push({ m: r.m, esc: Math.max(r.escAtual, r.esc * .3), ini: agora, dur: 320 }); recuperando = false; while (lista.length < 6 && gerar(0)); return true;
   }
+  // fila presa da missão: não nasce outra na frente da nave. temProximo: dá para seguir do seguinte · perder: o primeiro some e a fila continua dali
+  const temProximo = (pos, nose) => { const n = lista[1]; if (!n) return false; tv.copy(n.p).sub(pos); const d = tv.length(); return d >= 70 && d <= 1100 && tv.dot(nose) >= .45 * d; };
+  function perder() { const r = lista.shift(); if (!r) return; saindo.push({ m: r.m, esc: Math.max(r.escAtual, r.esc * .3), ini: agora, dur: 320 }); recuperando = false; for (let i = 0; lista.length < 6 && gerar(i * 110); i++); }
   // o primeiro ficou para trás fora da zona: some sozinho, sem erro
   function soltar() { const r = lista.shift(); if (r) saindo.push({ m: r.m, esc: Math.max(r.escAtual, r.esc * .3), ini: agora, dur: 320 }); }
   // anel acertado: sai da lista; se era o anel de recuperação, nasce a cadeia inteira à frente (em sequência), senão só repõe um
@@ -238,5 +241,5 @@ const Aneis = (() => {
     if (vel && vel.lengthSq() > 1) ultimoD.copy(vel).normalize();
     if (api.rumo && api.rumo.quieto) return; for (let i = 0; lista.length < 6 && gerar(i * 110); i++);
   }
-  return Object.assign(api, { lista, gerar, reiniciar, limpar, apagarTudo, recuperar, pular, soltar, consumir, apagando: () => saindo.length > 0, atualizar, marcar, perfilDe, mats, NOMES, PTS, CSS, ALVO: '#ffd740', RR, raioFator, vento });
+  return Object.assign(api, { lista, gerar, reiniciar, limpar, apagarTudo, recuperar, pular, temProximo, perder, soltar, consumir, apagando: () => saindo.length > 0, atualizar, marcar, perfilDe, mats, NOMES, PTS, CSS, ALVO: '#ffd740', RR, raioFator, vento });
 })();
