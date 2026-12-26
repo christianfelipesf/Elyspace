@@ -1305,6 +1305,10 @@ Três opções do grupo Luz, **ligadas de fábrica no Ultra** e com chave nos gr
 
 ## Faróis só na costa e menos pássaros (v323)
 
-**Faróis** (`beiraMar`, em `paisagem.js`, Ultra): antes bastava o chão ser baixo, e planícies longe do mar ganhavam dezenas deles. Agora só onde há mar a uns 130 do ponto, em metade dos trechos de 1600 e com um quarto da chance. As listras (parte 6) caíam na regra do clarão da torre de TV (parte 5) e piscavam em branco; agora são vermelhas e fixas. **Pássaros** (`vida.js`): de 16 para 9 bandos no máximo (Ultra e Médio) e de 8 para 6 no Desempenho e no celular; o que fica para trás espera de 8 a 30 s antes de voltar, nasce a 430–600 de distância, fora do caminho da nave, e cresce em 1,4 s em vez de surgir pronto.
+**Faróis** (`beiraMar`, em `paisagem.js`, Ultra): antes bastava o chão ser baixo, e planícies longe do mar ganhavam dezenas deles. Agora só onde há mar a uns 130 do ponto, em metade dos trechos de 1600 e com um quarto da chance. As listras (parte 6) caíam na regra do clarão da torre de TV (parte 5) e piscavam em branco; agora são vermelhas e fixas. **Pássaros** (`vida.js`): de 16 para 9 bandos no máximo (Ultra e Médio) e de 8 para 6 no Desempenho e no celular; o que fica para trás espera de 8 a 30 s antes de voltar, nasce a 850–1100 de distância (v324; ali é um pontinho), fora do caminho da nave, e cresce em 3 s em vez de surgir pronto.
 
 **Mapa da missão** (pausa e tela de aceitar, `mapa` em `missoes.js`, v323): no mundo da missão, o planeta virou um horizonte grande e a área da missão tem o dobro do tamanho. O ângulo entre a nave e a base é só ilustrativo (.9 a 1.5), para os dois textos nunca se encostarem; a distância certa é a escrita.
+
+## Anéis sem gomos piscando (v324)
+
+De longe a profundidade guardada pela placa não separa o anel do planeta: cada triângulo do anel ganhava ou perdia por arredondamento, e gomos inteiros piscavam na borda de Saturno. Em `discos.js`, o anel vem um fio para a frente (1.5e-6) e o trecho atrás do planeta é cortado por conta exata (raio da câmera × esfera). Vale para todos os anéis. No Diretor, `passaros: false` numa cena deixa o céu sem bandos.
