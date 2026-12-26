@@ -1210,3 +1210,10 @@ Com o chão leve (v299), o A17 passou a ser segurado pelo processador (~14 de 20
 ## Pontes (v304)
 
 As rodovias agora vão até a margem dos rios (`rodovia` e `ASFALTO`, em campos.js) e uma ponte liga os dois lados (`pontes` em campos.js acha o trecho de água; `ponte` em paisagem.js monta). O tabuleiro tem um leve arco, guarda-corpo e pilares; vão acima de 130 u ganha torre com cabos. Margens com desnível grande ficam sem ponte. A ponte não tem batida: dá para passar por baixo e por cima.
+
+## Florestas densas, ferrovia, energia, barcos e barragens (v304)
+
+- **Floresta**: `floresta` (campos.js) desenha manchas de contorno solto fora das lavouras, também nas encostas. De longe ela é só cor no chão (copas claras e escuras); perto da nave entram grupos de copas (`matas`, 105 triângulos por grupo no Desempenho) e, em volta dela, árvores inteiras. O teto de grupos muda com o nível gráfico.
+- **Ferrovia**: uma a cada 7,7 km, com brita e trilhos pintados, ponte de treliça nos rios e um trem no próprio horário (`trem`). Ele segue a tabela de horários, não a nave. Onde o trilho some na serra, os vagões estão no túnel.
+- **Linhas de energia** (`energia`): torres a cada 287 u com seis fios; nada perto de aeroporto ou cidade. **Barcos** ancorados no meio dos rios, com a proa na correnteza. **Barragens** de comportas em rios de até 320 u.
+- O chão parou de calcular a areia da praia longe da praia, e o relevo miúdo debaixo de lavoura e mata.

@@ -202,13 +202,14 @@ if(uK<.5){
 #else
    const float pa=1.;
 #endif
-   vec3 arP=CRU==1?PRC:PRA;
+   if(h<.1){vec3 arP=CRU==1?PRC:PRA; // só na praia
 #if ALI==0
    {float ta=vn(N*83.+5.);arP=mix(arP,vec3(1.,.95,.84),(1.-smoothstep(.2,.4,lat))*.6);arP=mix(arP,arP*vec3(.93,.74,.62),smoothstep(.6,.72,ta));arP=mix(arP,vec3(.3,.29,.31),smoothstep(.36,.28,ta)*.85);} // areia branca no trópico, dourada, avermelhada ou vulcânica
 #endif
    arP*=1.-.3*wP*(1.-smoothstep(3.+3.*sin(uT*.0011+vn(Pw*.035)*5.),13.,sl));
    col=CRU==1?mix(arP,col,smoothstep((.052-.03*uDes)*pa,(.058-.026*uDes)*pa,h+dv*.024*pa)):mix(arP,col,smoothstep((.028-.02*uDes)*pa,(.092-.045*uDes)*pa,h+dv*.024*pa)); // praia
    if(CRU==0){float mo=1.-smoothstep(.004,.018,h+dv*.008);col=mix(col,col*vec3(.66,.62,.56),mo*(1.-smoothstep(.02,.05,h)));} // areia molhada na beira
+   }
    float rocha=max(smoothstep(.07,.17,slope+dv*.03+(fine-.5)*.06+(g1-.5)*.04),smoothstep(.36,.56,h+(g1-.5)*.08)*ROA);
    if(rocha>0.){ // ruído de rocha só onde há rocha
    float est=CRU==1?mix(.5,smoothstep(-.12,.12,sin(hr*.13+g1*4.)+.8*sin(hr*.047+g1*2.+2.)),clamp(10./px-.6,0.,1.)*(1.-uDes)*(.12+.36*smoothstep(.1,.34,slope))):mix(.5,sin(hr*.17+vf(Pr*.02,.02)*8.)*.3+sin(hr*.55+vf(Pr*.02,.02)*5.)*.13+.5,clamp(2.4/px-.6,0.,1.)*(1.-uDes)); // estratos: camadas que seguem a altura REAL (não as arestas da malha)
@@ -221,8 +222,8 @@ if(uK<.5){
    col=mix(col,mix(col*.75+TER,rc,CRU==1?smoothstep(.4,.46,rocha):smoothstep(.35,.7,rocha)),CRU==1?smoothstep(.25,.3,rocha):smoothstep(0.,.35,rocha));} // borda: cascalho/terra
    float neve=smoothstep(.6,.72,h+max(0.,h-.72)*1.6+NVD+dv*.1-slope*.9+(g1-.5)*.06);if(CRU==1)neve=smoothstep(.45,.52,neve);col=mix(col,NEV*(.92+.08*fine),neve);roG=rocha*(1.-neve);Nm=normalize(Nm+cra);
    ${ALI ? '' : Campos.ASFALTO}
-   if(perto>0.){vec3 dp=Pr*.05;float d0=vn(dp);vec3 g=vec3(vn(dp+vec3(.3,0,0)),vn(dp+vec3(0,.3,0)),vn(dp+vec3(0,0,.3)))-d0;g-=N*dot(g,N);
-    float kb=(.4+.35*rocha)*(1.-smoothstep(250.,1800.,dist));
+   if(perto>0.${ALI ? '' : '&&cmpK<.97'}){vec3 dp=Pr*.05;float d0=vn(dp);vec3 g=vec3(vn(dp+vec3(.3,0,0)),vn(dp+vec3(0,.3,0)),vn(dp+vec3(0,0,.3)))-d0;g-=N*dot(g,N);
+    float kb=${ALI ? '' : '(1.-cmpK)*'}(.4+.35*rocha)*(1.-smoothstep(250.,1800.,dist));
     if(nearF>0.){vec3 dq=Pr*.23;float e0=vn(dq);vec3 g2v=vec3(vn(dq+vec3(.25,0,0)),vn(dq+vec3(0,.25,0)),vn(dq+vec3(0,0,.25)))-e0;g2v-=N*dot(g2v,N);g+=g2v*(.25+.55*rocha)*nearF*liso;}
     Nm=normalize(Nm-g*kb);} // relevo fino só bem de perto (de longe parecia papel amassado)
 #ifdef PBR

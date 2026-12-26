@@ -7,17 +7,21 @@
    Tudo se repete a cada 253 000 u (RUA, de planetas.js): a posição no chão chega ao shader com esse resto. Q tem de dividir esse número.
    ============================================================ */
 const Campos = (() => {
-  const Q = 1150, N = 220, RG = 5, PI2 = 6.283185307, W1 = PI2 / 11500, W2 = PI2 / 2300, CORTE = .4, FAIXA = .09, mod = (a, n) => (a % n + n) % n;
+  const Q = 1150, N = 220, RG = 5, PI2 = 6.283185307, W1 = PI2 / 11500, W2 = PI2 / 2300, CORTE = .4, mod = (a, n) => (a % n + n) % n;
   const PASTO = 0, LAVOURA = 1, CANOLA = 2, ARADA = 3, PALHA = 4, MATA = 5, PIVO = 6, POMAR = 7, ARROZ = 8, FLORES = 9, SOLAR = 10, ESTUFA = 11, ACUDE = 12, PEDREIRA = 13, ROD = Q * 10,
     TETO = [.23, .39, .49, .61, .69, .77, .81, .87, .905, .912, .935, .957, .982, 1.01]; // até onde vai cada tipo no sorteio · ROD: distância entre as rodovias
   const H = (a, b, s) => { let n = Math.imul(a, 374761393) + Math.imul(b, 668265263) + Math.imul(s, 362437) | 0; n = Math.imul(n ^ (n >>> 13), 1274126177); return (n ^ (n >>> 16)) >>> 0; }, by = (n, k) => (n >>> k & 255) / 255;
   const sst = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); }, liga = t => t * t * (3 - 2 * t);
   // há cultivo nesta quadra? Regiões de alguns quilômetros, com a borda recortada quadra a quadra
-  function ativa(i, j) { const x = i / RG, y = j / RG, a = Math.floor(x), b = Math.floor(y), u = liga(x - a), v = liga(y - b), M = N / RG, r = (p, q) => by(H(mod(p, M), mod(q, M), 91), 0); return (r(a, b) * (1 - u) + r(a + 1, b) * u) * (1 - v) + (r(a, b + 1) * (1 - u) + r(a + 1, b + 1) * u) * v + (by(H(i, j, 5), 24) - .5) * .3 - CORTE; } // > 0: cultivo · de -FAIXA a 0: mata fechada na borda da região
+  function ativa(i, j) { const x = i / RG, y = j / RG, a = Math.floor(x), b = Math.floor(y), u = liga(x - a), v = liga(y - b), M = N / RG, r = (p, q) => by(H(mod(p, M), mod(q, M), 91), 0); return (r(a, b) * (1 - u) + r(a + 1, b) * u) * (1 - v) + (r(a, b + 1) * (1 - u) + r(a + 1, b + 1) * u) * v + (by(H(i, j, 5), 24) - .5) * .3 - CORTE; } // > 0: cultivo
+  // FLORESTA: manchas de contorno solto, de um a vários quilômetros, onde não há cultivo (também nas encostas). > 0: mata fechada
+  function vn2(x, y, n) { const a = Math.floor(x), b = Math.floor(y), u = liga(x - a), v = liga(y - b), r = (p, q) => by(H(mod(p, n), mod(q, n), 55), 0); return (r(a, b) * (1 - u) + r(a + 1, b) * u) * (1 - v) + (r(a, b + 1) * (1 - u) + r(a + 1, b + 1) * u) * v; }
+  const floresta = (b, c) => { b = mod(b, 253000); c = mod(c, 253000); return vn2(b / 2875, c / 2875, 88) * .7 + vn2(b / 718.75, c / 718.75, 352) * .3 - .5; };
+  const arboriza = (cp, lat, incl) => cp.v > .06 && cp.v < .34 && incl < .13 && lat < .63 && cp.u < .57 && cp.cid < .1 && cp.lago < -.03 && cp.rio > .05 && !(cp.pista > 0);
   const o = { on: false, t: 0, d: 0, db: 0, dc: 0, estrada: false, cerca: false, sitio: 1e9, cor: 0, x: 0, y: 0, tr: 0, rod: 1e9 };
   function em(b, c) { // (b, c): posição na face do cubo, em u. Devolve o talhão, a distância até a divisa e o passo até ela
-    b = mod(b, 253000); c = mod(c, 253000); const gx = b + 70 * Math.sin(c * W1) + 20 * Math.sin(c * W2 + 1), gy = c + 70 * Math.sin(b * W1 + 2) + 20 * Math.sin(b * W2), ci = Math.floor(gx / Q), cj = Math.floor(gy / Q), i = mod(ci, N), j = mod(cj, N), rx = mod(gx + ROD / 2, ROD) - ROD / 2, ry = mod(gy - ROD / 2, ROD) - ROD / 2; o.rod = Math.min(Math.abs(rx), Math.abs(ry));
-    const at = ativa(i, j); o.on = at > -FAIXA; if (!o.on) return o; const qx = gx - ci * Q, qy = gy - cj * Q; if (at <= 0) { o.t = MATA; o.d = 99; o.estrada = o.cerca = false; o.sitio = 1e9; return o; } o.sitio = 1e9; const n = H(i, j, 1), tr = n & 1, x = tr ? qy : qx, y = tr ? qx : qy; let x0 = 0, x1 = Q, y0 = 0, y1 = Q, id = 0;
+    b = mod(b, 253000); c = mod(c, 253000); const gx = b + 70 * Math.sin(c * W1) + 20 * Math.sin(c * W2 + 1), gy = c + 70 * Math.sin(b * W1 + 2) + 20 * Math.sin(b * W2), ci = Math.floor(gx / Q), cj = Math.floor(gy / Q), i = mod(ci, N), j = mod(cj, N), rx = mod(gx + ROD / 2, ROD) - ROD / 2, ry = mod(gy - ROD / 2, ROD) - ROD / 2; o.rod = Math.min(Math.abs(rx), Math.abs(ry), Math.abs(mod(gx, ROD) - ROD / 2) + 6);
+    const at = ativa(i, j); o.on = at > 0; if (!o.on) return o; const qx = gx - ci * Q, qy = gy - cj * Q; o.sitio = 1e9; const n = H(i, j, 1), tr = n & 1, x = tr ? qy : qx, y = tr ? qx : qy; let x0 = 0, x1 = Q, y0 = 0, y1 = Q, id = 0;
     const sx = Q * (.34 + .32 * by(n, 1)); if (x > sx) { x0 = sx; id = 1; } else x1 = sx; const sy = Q * (.28 + .44 * by(n, id ? 9 : 17)); if (y > sy) { y0 = sy; id += 2; } else y1 = sy;
     let m = H(i, j, 10 + id); if (by(m, 0) < .5) { if (x1 - x0 > y1 - y0) { const s = (x0 + x1) / 2; if (x > s) { x0 = s; id += 4; } else x1 = s; } else { const s = (y0 + y1) / 2; if (y > s) { y0 = s; id += 4; } else y1 = s; } m = H(i, j, 10 + id); }
     const k = by(m, 8), lx = x1 - x0, ly = y1 - y0; o.t = TETO.findIndex(v => k < v); if (o.t === PIVO && Math.min(lx, ly) < 330) o.t = LAVOURA; if (i % 10 === 0 && j % 10 === 5 && qx < 400 && qy < 340 && by(H(i, j, 33), 0) <= .75) o.sitio = -1; o.x = x - x0; o.y = y - y0; o.tr = tr; o.cor = by(m, 16);
@@ -34,11 +38,15 @@ const Campos = (() => {
   const passa = (cp, lat, incl) => cp.v > .038 && cp.v < .25 && incl < .1 && lat < .63 && cp.cid < .1 && cp.lago < -.012 && cp.rio > .041;
   // PONTES: segue as rodovias a menos de r de (b, c) e devolve os trechos de água. ver(b, c): 0 água · 1 passa · 2 não passa
   function pontes(b, c, r, ver) {
-    const l = [], P = 14, MAX = 34, ci = Math.floor(b / Q), cj = Math.floor(c / Q), n = Math.ceil(r / Q) + 1;
-    for (let e = 0; e < 2; e++) for (let k = (e ? cj : ci) - n; k <= (e ? cj : ci) + n; k++) { if (mod(k, 10) !== (e ? 5 : 0)) continue; const o0 = e ? b : c, em = t => e ? lugar(0, k, t, 0) : lugar(k, 0, 0, t); let ini = null, ant = null, m = 0;
-      for (let t = Math.floor((o0 - r) / P) * P; t <= o0 + r; t += P) { const p = em(t), q = ver(p[0], p[1]); if (q === 0) { if (!ini && ant && ant.q === 1) { ini = ant; m = 0; } if (ini && ++m > MAX) ini = null; } else { if (ini && q === 1) l.push({ a: ini.t, z: t, em }); ini = null; } ant = { t, q }; } }
+    const l = [], P = 14, MAX = 34, LIN = [[0, 0, 0], [1, 5, 0], [0, 5, 1], [1, 2, 2]] /* eixo, quadra (de 10 em 10), tipo: 0 rodovia · 1 ferrovia · 2 barragem */, ci = Math.floor(b / Q), cj = Math.floor(c / Q), n = Math.ceil(r / Q) + 1;
+    for (const [e, qk, tipo] of LIN) for (let k = (e ? cj : ci) - n; k <= (e ? cj : ci) + n; k++) { if (mod(k, 10) !== qk) continue; const o0 = e ? b : c, em = t => e ? lugar(0, k, t, 0) : lugar(k, 0, 0, t); let ini = null, ant = null, m = 0;
+      for (let t = Math.floor((o0 - r) / P) * P; t <= o0 + r; t += P) { const p = em(t), q = ver(p[0], p[1]); if (q === 0) { if (!ini && ant && ant.q === 1) { ini = ant; m = 0; } if (ini && ++m > MAX) ini = null; } else { if (ini && q === 1) l.push({ a: ini.t, z: t, em, tipo, k }); ini = null; } ant = { t, q }; } }
     return l;
   }
+  // o trem da ferrovia mais perto de (b, c): um a cada 7 667 u, sempre no mesmo horário. Devolve { k, t (frente), em } ou null
+  function trem(b, c, ms, r) { const x = b + 70 * Math.sin(c * W1) + 20 * Math.sin(c * W2 + 1), y = c + 70 * Math.sin(b * W1 + 2) + 20 * Math.sin(b * W2), n = Math.round((x - ROD / 2) / ROD), X = n * ROD + ROD / 2; if (Math.abs(x - X) > r) return null; const E = 253000 / 33, s = n & 1 ? 1 : -1, fase = mod(s * ms * .045, E), t = Math.round((y - fase) / E) * E + fase; return Math.abs(t - y) > r + 300 ? null : { k: n * 10 + 5, t, s, em: q => lugar(n * 10 + 5, 0, 0, q) }; }
+  // LINHA DE TRANSMISSÃO: uma torre a cada 287,5 u, em linha com as rodovias. Devolve as torres perto de (b, c), por linha
+  function energia(b, c, r) { const l = [], n0 = Math.floor((b - r - 2645) / ROD), n1 = Math.ceil((b + r - 2645) / ROD); for (let n = n0; n <= n1; n++) { const v = []; for (let j = Math.floor((c - r) / 287.5); j <= (c + r) / 287.5; j++) v.push(lugar(0, 0, n * ROD + 2645, (j + .37) * 287.5)); l.push(v); } return l; }
   function lugar(ci, cj, x, y) { const X = ci * Q + x, Y = cj * Q + y; let b = X, c = Y; for (let k = 0; k < 4; k++) { const B = b, C = c; b = X - 70 * Math.sin(C * W1) - 20 * Math.sin(C * W2 + 1); c = Y - 70 * Math.sin(B * W1 + 2) - 20 * Math.sin(B * W2); } return [b, c]; }
   // o lugar serve para cultivo? cp: campo do relevo · lat: |y| · incl: inclinação (1 - cos). O rio fica de fora daqui: a beira dele é mata
   const serve = (cp, lat, incl) => cp.v > .085 && cp.v < .25 && incl < .035 && lat < .63 && cp.cid < .1 && cp.lago < -.035 && !(cp.pista > 0);
@@ -47,7 +55,7 @@ const Campos = (() => {
   const GLSL = `uint fH(ivec2 c,int s){uint n=uint(c.x)*374761393u+uint(c.y)*668265263u+uint(s)*362437u;n=(n^(n>>13u))*1274126177u;return n^(n>>16u);}
 float fB(uint n,uint k){return float((n>>k)&255u)/255.;}
 ivec2 fM(ivec2 a,int n){return ivec2(a.x-n*int(floor(float(a.x)/float(n))),a.y-n*int(floor(float(a.y)/float(n))));}
-float fSp,cmpK=0.;
+float fSp=0.,fMa=0.,cmpK=0.;
 #define FA(x) clamp((x)/aw*.35-.35,0.,1.)
 #define FL(x) (abs(fract(x)-.5)*2.)
 // o que não é lavoura comum. z: posição no talhão · l: tamanho · s: através das fileiras · d: distância à divisa
@@ -66,13 +74,16 @@ vec4 rodovia(vec2 g,float aw){vec2 w=g+70.*sin(g.yx*${f(W1)}+vec2(0.,2.))+20.*si
  vec2 rr=mod(w+vec2(${f(ROD / 2)},0.),${f(ROD)})-${f(ROD / 2)};bool rv=abs(rr.x)<abs(rr.y);float rx=rv?rr.x:rr.y,ro=clamp((11.-abs(rx))/aw+.5,0.,1.)*min(1.,22./aw);vec3 rc=vec3(0.);
  if(ro>0.){float al=rv?w.y:w.x,ax=abs(rx);rc=mix(vec3(.3,.3,.32),vec3(.52,.46,.36),clamp((ax-8.)/aw+.5,0.,1.));rc=mix(rc,vec3(.9,.9,.86),clamp((.2-abs(ax-7.2))/aw+.5,0.,1.)*min(1.,.8/aw));rc=mix(rc,vec3(.95,.74,.15),clamp((.25-ax)/aw+.5,0.,1.)*min(1.,.8/aw)*step(fract(al/18.),.6));
   float md=rx>0.?1.:-1.,ca=al-md*mod(uT*.036,15180.),cc=floor(ca/66.);uint ch=fH(ivec2(int(cc),rx>0.?3:4),int(rv?cf.x:cf.y)&3);if(fB(ch,0u)<.42){vec2 cp=abs(vec2(rx-md*3.6,ca-(cc+.3+.4*fB(ch,8u))*66.));float gd=fB(ch,16u)>.78?2.4:1.;cp-=vec2(1.5+.25*gd,3.2*gd);float cr=clamp(-max(cp.x,cp.y)/aw+.5,0.,1.)*smoothstep(.2,.4,aw)*(1.-smoothstep(3.,7.,aw));float cz=fB(ch,24u);rc=mix(rc,cz<.35?vec3(.95):cz<.55?vec3(.75,.12,.1):cz<.75?vec3(.12,.14,.18):cz<.9?vec3(.15,.32,.62):vec3(.93,.72,.12),cr);}}
+ float rl=mod(w.x,${f(ROD)})-${f(ROD / 2)},rt=clamp((5.2-abs(rl))/aw+.5,0.,1.)*min(1.,10./aw)*(1.-ro);if(rt>0.){float al=abs(rl);vec3 t=mix(vec3(.46,.42,.38),vec3(.3,.23,.18),step(fract(w.y/1.5),.42)*step(al,2.)*FA(1.5));t=mix(t,vec3(.62,.62,.66),clamp((.16-abs(al-1.1))/aw+.5,0.,1.)*min(1.,.5/aw));rc=ro>0.?mix(t,rc,ro):t;ro=max(ro,rt);} // ferrovia: brita, dormentes e trilhos
  return vec4(rc,ro);}
+float fV(vec2 p,int n){vec2 i=floor(p),u=p-i;u*=u*(3.-2.*u);ivec2 a=fM(ivec2(i),n),b=fM(a+1,n);return mix(mix(fB(fH(a,55),0u),fB(fH(ivec2(b.x,a.y),55),0u),u.x),mix(fB(fH(ivec2(a.x,b.y),55),0u),fB(fH(b,55),0u),u.x),u.y);}
+float floresta(vec2 g){float a=fV(g*${f(1 / 2875)},88)*.7;return a<.2?-1.:a+fV(g*${f(1 / 718.75)},352)*.3-.5;}
 vec4 talhao(vec2 g,float aw,float rio,float seco,float dv){
  vec2 w=g+70.*sin(g.yx*${f(W1)}+vec2(0.,2.))+20.*sin(g.yx*${f(W2)}+vec2(1.,0.)),cf=floor(w/${f(Q)}),qq=w-cf*${f(Q)};ivec2 c=fM(ivec2(cf),${N});
  vec2 r=vec2(c)/${RG}.,ra=floor(r),u=r-ra;u*=u*(3.-2.*u);ivec2 a=ivec2(ra),b=fM(a+1,${N / RG});uint h5=fH(c,5);
  float at=mix(mix(fB(fH(a,91),0u),fB(fH(ivec2(b.x,a.y),91),0u),u.x),mix(fB(fH(ivec2(a.x,b.y),91),0u),fB(fH(b,91),0u),u.x),u.y)+(fB(h5,24u)-.5)*.3;
  fSp=0.;
- if(at<=${f(CORTE)}){float mf=at>${f(CORTE - FAIXA)}?smoothstep(4.,20.,min(min(qq.x,qq.y),${f(Q)}-max(qq.x,qq.y))+(dv-.5)*60.):0.;return vec4(mix(vec3(.08,.25,.1),vec3(.15,.34,.12),dv),mf);}
+ fMa=0.;if(at<=${f(CORTE)})return vec4(0.);
  uint n=fH(c,1);vec2 p=(n&1u)==1u?qq.yx:qq,p0=vec2(0.),p1=vec2(${f(Q)});int id=0;
  float sx=${f(Q)}*(.34+.32*fB(n,1u));if(p.x>sx){p0.x=sx;id=1;}else p1.x=sx;float sy=${f(Q)}*(.28+.44*fB(n,id==1?9u:17u));if(p.y>sy){p0.y=sy;id+=2;}else p1.y=sy;
  uint m=fH(c,10+id);if(fB(m,0u)<.5){vec2 md=(p0+p1)*.5,l=p1-p0;if(l.x>l.y){if(p.x>md.x){p0.x=md.x;id+=4;}else p1.x=md.x;}else{if(p.y>md.y){p0.y=md.y;id+=4;}else p1.y=md.y;}m=fH(c,10+id);}
@@ -91,7 +102,7 @@ vec4 talhao(vec2 g,float aw,float rio,float seco,float dv){
  if(pv&&dc>=0.){vec2 z=p-(p0+p1)*.5;float an=va*6.283;q*=1.-.12*step(0.,z.x*cos(an)+z.y*sin(an));} // metade recém-molhada
  vec3 mt=mix(vec3(.08,.25,.1),vec3(.15,.34,.12),dv);
  float cv=fB(m,24u)<.62&&de>14.?clamp((6.5-d+(dv-.5)*5.)/max(aw,1.)+.5,0.,1.)*min(1.,13./aw):0.;ma=max(ma,cv);if(ma>.5)fSp=0.;
- ma=max(ma,1.-smoothstep(.08,.084,rio));q=mix(q,mt,ma);
+ ma=max(ma,1.-smoothstep(.08,.084,rio));q=mix(q,mt,ma);fMa=ma;
  q=mix(q,q*.72,(1.-ma)*clamp((1.6-d)/max(aw,.8)+.5,0.,1.)*min(1.,3./aw));
  q=mix(q,mix(vec3(.6,.47,.32),vec3(.72,.6,.43),dv),clamp((4.6-de)/max(aw,.6)+.5,0.,1.)*min(1.,9./aw)); // estrada de terra
  if(c.x%10==0&&c.y%10==5&&fB(fH(c,33),0u)<=.75&&qq.x<400.&&qq.y<340.)q=mix(vec3(.5,.49,.47),vec3(.58,.56,.53),dv);
@@ -101,10 +112,13 @@ vec4 talhao(vec2 g,float aw,float rio,float seco,float dv){
 `;
   // no chão (planetas.js, só na Terra). De muito longe os talhões cabem num pixel e a cor volta à da região
   // CONTA vem antes das flores e do outono, que assim nem são calculados debaixo da lavoura; PINTA vem depois
-  const CONTA = `vec4 tq=vec4(0.),rdv=vec4(0.);if(uK<.5&&h>.035&&h<.27&&lat<.64&&slope<.12&&vQ.z<-.01&&abs(vCid)<.13){float awF=max(px/max(abs(dot(N,V)),.1),.03),fz=smoothstep(.083,.087,h+dv*.004)*(1.-smoothstep(.245,.26,h+dv*.01))*(1.-smoothstep(.03,.045,slope))*(1.-smoothstep(.625,.635,lat+dv*.004))*smoothstep(-.033,-.037,vQ.z)*(1.-smoothstep(.09,.12,abs(vCid)))*(1.-smoothstep(90.,330.,awF));
+  const CONTA = `vec4 tq=vec4(0.),rdv=vec4(0.);if(uK<.5&&h>.035&&h<.37&&lat<.64&&slope<.16&&vQ.z<-.01&&abs(vCid)<.13){float awF=max(px/max(abs(dot(N,V)),.1),.03),fz=smoothstep(.083,.087,h+dv*.004)*(1.-smoothstep(.245,.26,h+dv*.01))*(1.-smoothstep(.03,.045,slope))*(1.-smoothstep(.625,.635,lat+dv*.004))*smoothstep(-.033,-.037,vQ.z)*(1.-smoothstep(.09,.12,abs(vCid)))*(1.-smoothstep(90.,330.,awF));
     vec3 an=abs(N),Pg=vD-uOm+uOc-N*vA;vec2 gF=an.x>=an.y&&an.x>=an.z?Pg.yz:(an.y>=an.z?Pg.zx:Pg.xy);if(awF<330.){rdv=rodovia(gF,awF);rdv.a*=smoothstep(.035,.04,h)*(1.-smoothstep(.245,.26,h))*(1.-smoothstep(.09,.115,slope))*(1.-smoothstep(.625,.635,lat))*(1.-smoothstep(.09,.12,abs(vCid)))*(1.-smoothstep(90.,330.,awF));}
-    if(fz>.004){tq=talhao(gF,awF,abs(vQ.y),seco,dv);cmpK=fz*tq.a;spec=fSp*fz;fres=pow(1.-max(dot(N,V),0.),5.)*min(spec*1.4,1.);}}`,
+    if(fz>.004){tq=talhao(gF,awF,abs(vQ.y),seco,dv);cmpK=fz*tq.a;fMa*=cmpK;spec=fSp*fz;fres=pow(1.-max(dot(N,V),0.),5.)*min(spec*1.4,1.);}
+    float fm=(1.-cmpK)*smoothstep(.058,.066,h+dv*.006)*(1.-smoothstep(.31,.36,h+dv*.02))*(1.-smoothstep(.11,.15,slope+dv*.02))*(1.-smoothstep(.625,.635,lat))*(1.-smoothstep(.09,.12,abs(vCid)))*(1.-smoothstep(.3,.5,seco))*smoothstep(-.028,-.034,vQ.z)*smoothstep(.046,.052,abs(vQ.y))*(1.-smoothstep(200.,700.,awF));
+    if(fm>.004){fm*=smoothstep(-.012,.012,floresta(gF)+(dv-.5)*.05);if(fm>.004){vec3 mt=mix(mix(vec3(.08,.25,.1),vec3(.15,.34,.12),dv),vec3(.07,.22,.15),smoothstep(.45,.56,lat));float k=cmpK+fm;tq.rgb=mix(tq.rgb,mt,fm/k);cmpK=k;fMa+=fm;}}
+    if(fMa>.01){float n=vf(Pr*.12+2.,.12),n2=vf(Pr*.29+9.,.29),r=mix(1.,CRU==1?.66+.3*step(.42,n*.6+n2*.4)+.26*step(.58,n*.6+n2*.4):.45+1.1*(n*.6+n2*.4),clamp(fMa,0.,1.));tq.rgb*=r;}}`, // copas: claro em cima, escuro entre elas
     PINTA = `if(cmpK>0.)col=mix(col,tq.rgb*(.94+.12*g1),cmpK);`,
     ASFALTO = `if(rdv.a>0.){col=mix(col,rdv.rgb,rdv.a);cmpK=max(cmpK,rdv.a);spec*=1.-rdv.a;fres*=1.-rdv.a;}`; // por cima da areia e da pedra da margem
-  return { Q, o, em, sitio, turbinas, galpoes, serve, POMAR, ARROZ, FLORES, SOLAR, ESTUFA, ACUDE, PEDREIRA, GLSL, CONTA, PINTA, ASFALTO, passa, pontes, PASTO, LAVOURA, CANOLA, ARADA, PALHA, MATA, PIVO };
+  return { Q, ROD, o, em, floresta, arboriza, trem, energia, sitio, turbinas, galpoes, serve, POMAR, ARROZ, FLORES, SOLAR, ESTUFA, ACUDE, PEDREIRA, GLSL, CONTA, PINTA, ASFALTO, passa, pontes, PASTO, LAVOURA, CANOLA, ARADA, PALHA, MATA, PIVO };
 })();
