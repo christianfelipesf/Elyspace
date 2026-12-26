@@ -63,7 +63,7 @@ vec4 buraco(vec3 N,float S){vec3 q=N*(uR/S)+S*.0137,i=floor(q),d=q-i-.5;float ra
 float racha(vec3 q){vec3 w=CRU==1?q+(vn(q*.6)-.5)*vec3(1.4,-1.4,1.):q+(vec3(vn(q*.6),vn(q*.6+9.),vn(q*.6+21.))-.5)*1.4;float a=1.-abs(2.*vn(w*.5)-1.),b=1.-abs(2.*vn(w*1.3+5.)-1.);return max(smoothstep(.9,.97,a),smoothstep(.93,.985,b)*.6);}
 vec2 banco(vec3 q,vec3 o){q+=(vn(q*.31+4.)-.5)*1.6;float a=vn(q*.37+9.)*.4+vn(q)*.38+vn(q*2.9+5.)*.22,b=vn((q+o)*.37+9.)*.4+vn(q+o)*.38+vn((q+o)*2.9+5.)*.22;return vec2(a,a-b);}
 #if ALI==0
-${Campos.GLSL}uniform sampler2D uSbT;uniform vec4 uSbE,uSbF;uniform float uSbK;uniform vec3 uLua;
+${Campos.GLSL}${Cidades.GLSL}uniform sampler2D uSbT;uniform vec4 uSbE,uSbF;uniform float uSbK;uniform vec3 uLua;
 float avn(vec2 g,float e,float l,float aw){vec2 d=abs(fract(g/e+.5)-.5)*e;float m=min(d.x,d.y);return clamp((l*.5-m)/aw+.5,0.,1.)*min(1.,l/aw);} // avenida a cada e, com largura l
 // cúmulos de lado S: x cobertura · y luz (borda cinza, miolo claro) · z sombra no chão
 vec4 cumul(vec3 N,vec3 Nc,vec3 Ls,float S,float px){vec3 q=Nc*(uR/S),o=Ls*max(.17,420./S);float m=vn(q*.075+2.),f1=vn(q*3.1),b0=vn(q+7.),d=clamp(S/px*.03-.5,0.,1.),b=b0*.6+f1*.28+mix(.5,vn(q*9.3),d)*.12;
@@ -229,33 +229,7 @@ if(uK<.5){
     Nm=normalize(Nm-g*kb);} // relevo fino só bem de perto (de longe parecia papel amassado)
 #ifdef PBR
 
-   if(ULT==1){float cb=smoothstep(.2,.27,vCid+(g1-.5)*.05);if(cb>0.){
-    // cidade: a MESMA grade dos prédios (paisagem.js): quarteirões de 46 u com rua de 8 u, meio-fio e calçada de 3 u
-    vec3 Pg=vD-uOm+uOc-N*vA,an=abs(N);vec2 g=an.x>=an.y&&an.x>=an.z?Pg.yz:(an.y>=an.z?Pg.zx:Pg.xy),ci=floor(g/46.),f=g-(ci+.5)*46.,e=23.-abs(f);
-    float aw=max(px/max(abs(dot(normalize(vNm),V)),.12),.03),dd=min(e.x,e.y),oo=max(e.x,e.y),s=e.x<e.y?g.y:g.x;
-#define LI(x) clamp((x)/aw+.5,0.,1.)
-#define FX(x,w) (LI((w)-abs(x))*min(1.,2.*(w)/aw))
-    float rua2=LI(4.-dd),calc=LI(7.-dd)-rua2,parque=step(mod(ci.x*3.+ci.y*5.,11.),.5)*(1.-LI(7.-dd));
-    float pm=vf(Pr*.11,.11),pd=1.-smoothstep(1.,6.,aw);
-    vec3 as=vec3(.27,.272,.28)*(.86+.3*pm),ca=vec3(.62,.6,.565)*(.9+.2*pm),lo=mix(vec3(.52,.5,.47),vec3(.42,.4,.36),step(.5,fract(ci.x*.37+ci.y*.61)))*(.8+.4*pm);
-    as*=1.-.22*smoothstep(1.1,.2,abs(abs(dd-2.1)-.75))*pd; // trilho dos pneus
-    float longe2=step(7.6,oo),cen=FX(dd,.11)*step(fract(s/7.),.55)*longe2,bor=FX(dd-3.5,.07)*longe2,fxp=step(4.7,oo)*step(oo,6.9)*step(dd,3.4)*smoothstep(.0,.1,.25-abs(fract(dd/1.15)-.5))*pd;
-    float gasto=.55+.45*smoothstep(.3,.6,vn(Pr*1.7));
-    as=mix(as,vec3(.86,.68,.2),cen*.85*gasto);as=mix(as,vec3(.82),max(bor*.75,fxp*.85)*gasto);
-    vec3 cc=as*rua2+ca*calc+lo*(1.-rua2-calc);cc=mix(cc,col,parque);
-    cc*=1.-.45*FX(dd-3.95,.12)*pd;cc=mix(cc,vec3(.66,.65,.62),FX(dd-4.2,.16)*.8); // sarjeta e meio-fio
-    float m1=cb*(1.-parque);col=mix(col,cc,m1);
-    if(uPbr>0.&&nearF>0.){vec3 q1=Pr/7.;pt(10.,q1,W,dX/7.,dY/7.,rua2*m1*re);pt(11.,Pr/5.2,W,dX/5.2,dY/5.2,(1.-rua2)*m1*re);re*=1.-m1;}
-    // luz: postes a cada ~15 u nas calçadas (poças de luz quente); de longe, a malha das ruas acesa
-    vec2 pq=vec2(dd-4.9,(fract(s/15.33)-.5)*15.33);float poca=exp(-dot(pq,pq)*.05);poca=mix(exp(-(pow(dd-4.9,2.)+pow(oo-4.9,2.))*.045),poca,smoothstep(3.6,5.6,oo)); // no cruzamento, a luz vem dos postes das esquinas
-    
-    lights=cb*(1.-agua)*mix(poca*.75+rua2*.05,rua2*.55+.12,smoothstep(1.,5.,aw))*(1.-smoothstep(5.,30.,aw)*.45);acende=vf(Pr*.004+3.,.004);
-    // carros: faróis brancos num sentido, lanternas vermelhas no outro, cada um na sua faixa
-    if(rua2>0.&&aw<4.){float ladoR=e.x<e.y?sign(f.x):sign(f.y),rn=e.x<e.y?floor(g.x/46.+.5):floor(g.y/46.+.5),hr=fract(sin(rn*17.3+ladoR*5.1)*917.3),sv=ladoR*s-uT*.001*(9.+7.*hr)+hr*400.,cn=floor(sv/27.),q=(fract(sv/27.)-.5)*27.,ex=fract(sin(cn*12.9898+rn*78.2+ladoR)*43758.5);
-     if(ex>.4){q+=(ex-.7)*16.;float la=abs(abs(dd-2.1)-.62),sg2=.18+aw*.6,am2=.0324/(sg2*sg2)*(1.+aw*2.),fa=exp(-(la*la+(q-2.)*(q-2.))/(2.*sg2*sg2)),lt=exp(-(la*la+(q+2.)*(q+2.))/(2.*sg2*sg2)),pf=exp(-(q-8.)*(q-8.)/22.-(dd-2.1)*(dd-2.1)/1.6)*step(2.,q);
-      carro=(vec3(1.,.95,.85)*fa*5.+vec3(1.,.06,.03)*lt*4.)*am2+vec3(1.,.9,.72)*pf*.4;carro*=cb*(1.-agua)*smoothstep(4.,2.5,aw);
-      float cx=LI(2.1-abs(q))*LI(.85-abs(dd-2.1))*(1.-smoothstep(.3,1.5,aw));col=mix(col,vec3(.05)+.12*ex,cx*noiteC);}}
-   }}
+   ${ALI ? '' : 'float cb=0.;' + Cidades.CHAO}
    // FOTOS (pbr.js): cada material entra com seu peso; as falhas da rocha e da terra saem da altura da própria foto
    if(fot>0.){vec3 q1=Pr/8.,a1=dX/8.,b1=dY/8.;float am=vf(Pr*.031+21.,.031),av=vf(Pr*.09+5.,.09),k;
     float kn=neve,kr=smoothstep(.4,.75,rocha),kc=smoothstep(.12,.4,rocha)*.9+smoothstep(.66,.8,am)*smoothstep(.35,.6,av)*.8${ALI ? '' : '*(1.-cmpK)'},kp=1.-smoothstep(.02,.07,h+dv*.02),ks=seco,kb=smoothstep(.56,.72,av*.6+am*.4)*.85${ALI ? '' : '*(1.-cmpK)'};
@@ -271,31 +245,11 @@ if(uK<.5){
     // segunda escala (52 u): quebra a repetição e dá textura à meia distância
     vec4 mc=vec4(0.);vec3 qg=Pr/52.+.37,ag=dX/52.,bg=dY/52.;float lg=kr>.5?2.:3.;
     if(W.x>.04)mc+=W.x*textureGrad(uPa,vec3(qg.yz,lg),ag.yz,bg.yz);if(W.y>.04)mc+=W.y*textureGrad(uPa,vec3(qg.zx,lg),ag.zx,bg.zx);if(W.z>.04)mc+=W.z*textureGrad(uPa,vec3(qg.yx,lg),ag.yx,bg.yx);
-    float cbM=smoothstep(.2,.27,vCid);
+    float cbM=${ALI ? 'smoothstep(.2,.27,vCid)' : 'cAs'};
     ${ALI ? '' : 'float ft0=fot;fot*=1.-.8*cmpK;'}col*=mix(vec3(1.),ra,fot*(1.-.15*re))*mix(1.,.55+.9*dot(mc.rgb,vec3(.3333)),fot*.75*(1.-cbM));${ALI ? '' : 'fot=ft0;'} // na lavoura a foto do solo quase some: manchava estufas e plantações
     gn-=N*dot(gn,N);Nm=normalize(Nm+gn*(.8-.25*re)*fot);rgP=mix(.8,.6,cbM);brP=max(brP,cbM*.6)*fot;}
 #else
-   // cidade: a MESMA grade de 46 u dos prédios (paisagem.js) e do ultra, sem as fotos. aw: pixel no chão, esticado quando se olha rasante
-   float cb=smoothstep(.2,.27,vCid);if(cb>0.){
-    vec3 Pg=vD-uOm+uOc-N*vA,an=abs(N);vec2 g=an.x>=an.y&&an.x>=an.z?Pg.yz:(an.y>=an.z?Pg.zx:Pg.xy),ci=floor(g/46.),f=g-(ci+.5)*46.,e=23.-abs(f);
-    float aw=max(px/max(abs(dot(normalize(vNm),V)),.12),.03),dd=min(e.x,e.y),oo=max(e.x,e.y),s=e.x<e.y?g.y:g.x,ph=fract(sin(ci.x*12.99+ci.y*78.23)*437.5);
-#define LI(x) clamp((x)/aw+.5,0.,1.)
-    float rua=LI(4.-dd),calc=LI(7.-dd)-rua,w2=1.-smoothstep(10.,30.,aw),pq2=step(mod(ci.x*3.+ci.y*5.,11.),.5)*(1.-LI(7.-dd));
-    vec3 lo=mix(mix(vec3(.5,.48,.46),vec3(.42,.4,.38),ph),vec3(.46,.45,.44),1.-w2),cc=vec3(.25,.255,.27)*rua+vec3(.6,.58,.55)*calc+lo*(1.-rua-calc);
-    cc=mix(cc,vec3(.86,.7,.3),LI(.14-dd)*step(fract(s/7.),.55)*step(7.6,oo)*.8);cc=mix(cc,vec3(.44,.44,.43),1.-w2);col=mix(col,mix(cc,col,pq2),cb*.92);
-    vec2 pq=vec2(dd-4.9,(fract(s/15.33)-.5)*15.33);float poca=mix(exp(-(pow(dd-4.9,2.)+pow(oo-4.9,2.))*.045),exp(-dot(pq,pq)*.05),smoothstep(3.6,5.6,oo));
-    lights=cb*(1.-agua)*mix(poca*.8+rua*.06,rua*.6+.1+.16*ph*ph,smoothstep(1.,5.,aw))*(1.-smoothstep(5.,40.,aw)*.45);acende=vf(Pr*.004+3.,.004);} // cada bairro acende num momento do crepúsculo
-#endif
-#if ALI==0
-   // vilarejo: caminhos de terra tortos no lugar das ruas, terreiro gasto em volta das casas e roças em faixas (as mesmas de paisagem.js)
-   float cv=smoothstep(.2,.27,-vCid);if(cv>0.){
-    vec3 Pg=vD-uOm+uOc-N*vA,an=abs(N);vec2 g=an.x>=an.y&&an.x>=an.z?Pg.yz:(an.y>=an.z?Pg.zx:Pg.xy),ci=floor(g/46.);float aw=max(px/max(abs(dot(normalize(vNm),V)),.12),.03),pe=1.-smoothstep(8.,26.,aw);
-    vec2 g3=g+(vec2(vf(Pr*.045+2.,.045),vf(Pr*.045+7.,.045))-.5)*9.,f=g-(ci+.5)*46.,e=23.-abs(g3-(floor(g3/46.)+.5)*46.);float dd=min(e.x,e.y),bo=(vf(Pr*.5,.5)-.5)*1.4,r1=vf(Pr*.09+5.,.09);
-    vec3 te=mix(vec3(.5,.39,.26),vec3(.62,.51,.35),r1);float cam=clamp((2.-dd+bo)/max(aw,.5)+.5,0.,1.)*pe,roca=step(mod(ci.x+ci.y*2.,5.),.5),ci2=max(abs(f.x),abs(f.y));
-    float te2=pe*(1.-roca)*smoothstep(.45,.7,r1+(1.-smoothstep(6.,17.,length(f)))*.2)*.6;
-    float dentro=mix(.12,roca*(1.-smoothstep(16.5,17.5,ci2)),pe)*(1.-.8*smoothstep(20.,60.,aw)),fx=clamp(.9/aw-.3,0.,1.),li=mix(.5,smoothstep(.3,.7,abs(fract((mod(ci.x,2.)<.5?f.x:f.y)/2.4)-.5)*2.),fx);
-    vec3 pl=mix(vec3(.42,.32,.2),mod(ci.y,4.)<1.5?vec3(.74,.62,.27):vec3(.33,.47,.17),li);
-    col=mix(col,te,max(cam*.9,te2)*cv);col=mix(col,pl,dentro*cv*.92);brP*=1.-max(cam,dentro)*cv*.5;lights=max(lights,cv*(1.-agua)*.5*exp(-dot(f,f)*.012)*(1.-roca)*step(.4,fract(sin(ci.x*12.99+ci.y*78.23)*437.5)));}
+   ${ALI ? '' : 'float cb=0.;' + Cidades.CHAO}
 #endif
    col=mix(col,wI,agua);brP*=1.-agua;if(agua>.5){spec=agua;fres=pow(1.-max(dot(N,V),0.),5.)*agua;}
 #if ALI==1
