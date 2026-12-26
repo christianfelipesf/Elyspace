@@ -215,7 +215,7 @@ if(uK<.5){
    col=CRU==1?mix(arP,col,smoothstep((.052-.03*uDes)*pa,(.058-.026*uDes)*pa,h+dv*.024*pa)):mix(arP,col,smoothstep((.028-.02*uDes)*pa,(.092-.045*uDes)*pa,h+dv*.024*pa)); // praia
    if(CRU==0){float mo=1.-smoothstep(.004,.018,h+dv*.008);col=mix(col,col*vec3(.66,.62,.56),mo*(1.-smoothstep(.02,.05,h)));} // areia molhada na beira
    }
-   float rocha=max(smoothstep(.07,.17,slope+dv*.03+(fine-.5)*.06+(g1-.5)*.04),smoothstep(.36,.56,h+(g1-.5)*.08)*ROA);
+   float hA=${ALI ? 'h' : 'h*mix(.42,1.,smoothstep(170.,430.,hr))'},mata_=(1.-smoothstep(.32,.5,hA))*(1.-seco);float rocha=max(smoothstep(.07+.07*mata_,.17+.13*mata_,slope+dv*.03+(fine-.5)*.06+(g1-.5)*.04),smoothstep(.36,.56,hA+(g1-.5)*.08)*ROA);
    if(rocha>0.){ // ruído de rocha só onde há rocha
    float est=CRU==1?mix(.5,smoothstep(-.12,.12,sin(hr*.13+g1*4.)+.8*sin(hr*.047+g1*2.+2.)),clamp(10./px-.6,0.,1.)*(1.-uDes)*(.12+.36*smoothstep(.1,.34,slope))):mix(.5,sin(hr*.17+vf(Pr*.02,.02)*8.)*.3+sin(hr*.55+vf(Pr*.02,.02)*5.)*.13+.5,clamp(2.4/px-.6,0.,1.)*(1.-uDes)); // estratos: camadas que seguem a altura REAL (não as arestas da malha)
    float rid=CRU==1?.6:1.-abs(2.*vf(Pr*.09+5.,.09)-1.); // fendas
@@ -225,10 +225,10 @@ if(uK<.5){
    rc*=.86+.2*rid; // blocos de rocha (claro nas cristas, escuro nos sulcos), sem linhas desenhadas
    rc=mix(rc,LIQ,smoothstep(.6,.85,g2)*.2*nearF*(1.-smoothstep(.3,.6,h))); // líquen
    col=mix(col,mix(col*.75+TER,rc,CRU==1?smoothstep(.4,.46,rocha):smoothstep(.35,.7,rocha)),CRU==1?smoothstep(.25,.3,rocha):smoothstep(0.,.35,rocha));} // borda: cascalho/terra
-   float neve=smoothstep(.6,.72,h+max(0.,h-.72)*1.6+NVD+dv*.1-slope*.9+(g1-.5)*.06);if(CRU==1)neve=smoothstep(.45,.52,neve);
+   float neve=smoothstep(.6,.72,hA+max(0.,hA-.72)*1.6+NVD+dv*.1-slope*.9+(g1-.5)*.06);if(CRU==1)neve=smoothstep(.45,.52,neve);
 #if ALI==0
-   if(h>.5){ // ALTA MONTANHA: a neve não segura na parede; sobra rocha escura em faixas, e o relevo miúdo dá luz e sombra
-    float ka=smoothstep(.5,.7,h),kd=clamp(14./px-.4,0.,1.),q1=vf(Pr*.016+3.,.016),q2=vf(Pr*.052+8.,.052),pe=smoothstep(.2,.36,slope+(q1-.5)*.42+(q2-.5)*.26+(dv-.5)*.1);if(CRU==1)pe=smoothstep(.4,.55,pe);
+   if(hA>.5){ // ALTA MONTANHA: a neve não segura na parede; sobra rocha escura em faixas, e o relevo miúdo dá luz e sombra
+    float ka=smoothstep(.5,.7,hA),kd=clamp(14./px-.4,0.,1.),q1=vf(Pr*.016+3.,.016),q2=vf(Pr*.052+8.,.052),pe=smoothstep(.2,.36,slope+(q1-.5)*.42+(q2-.5)*.26+(dv-.5)*.1);if(CRU==1)pe=smoothstep(.4,.55,pe);
     neve*=1.-.94*pe*ka;alp=ka;col=mix(col,col*vec3(.5,.52,.57)*(.75+.5*q2),pe*ka);
     if(kd>0.){vec3 dm=Pr*.021;float m0=vn(dm);vec3 gm=vec3(vn(dm+vec3(.35,0,0)),vn(dm+vec3(0,.35,0)),vn(dm+vec3(0,0,.35)))-m0;gm-=N*dot(gm,N);Nm=normalize(Nm-gm*(.7+.9*pe)*ka*kd);}
    }
@@ -617,7 +617,7 @@ gl_FragColor=vec4(max(uMt*c,0.),a*uVis${Cena.cru ? '*mix(.45,1.,smoothstep(.5,1.
   // ---- fábrica de blocos
   const IND = (() => { const n1 = NB + 1, ix = []; for (let j = 0; j < NB; j++) for (let i = 0; i < NB; i++) { const a = j * n1 + i; ix.push(a, a + 1, a + n1 + 1, a, a + n1 + 1, a + n1); } const nv = n1 * n1, ns = 4 * NB, bor = k => { k %= ns; const l = k / NB | 0, t = k % NB; return l === 0 ? t : l === 1 ? t * n1 + NB : l === 2 ? NB * n1 + NB - t : (NB - t) * n1; }; for (let k = 0; k < ns; k++) { const a = bor(k), b = bor(k + 1), c = nv + k, d = nv + (k + 1) % ns; ix.push(a, c, b, b, c, d); } return new THREE.BufferAttribute(new Uint16Array(ix), 1); })();
   let nRel = 0, nPed = 0, usina = null; const NW = Cena.coarse ? 2 : 3, pedidos = new Map(), fila = [];
-  function abrir() { usina = []; try { for (let i = 0; i < NW; i++) { const w = new Worker('js/mundos.js?v=317'); w.sabe = new Set(); w.n = 0; w.onmessage = ({ data: m }) => { w.n--; const q = pedidos.get(m.id); pedidos.delete(m.id); if (q) { q.pede = 0; if (q.solo.vivo) erguer(q, m); } }; w.onerror = () => { usina = []; for (const q of pedidos.values()) q.pede = 0; pedidos.clear(); }; usina.push(w); } } catch (e) { usina = []; } }
+  function abrir() { usina = []; try { for (let i = 0; i < NW; i++) { const w = new Worker('js/mundos.js?v=318'); w.sabe = new Set(); w.n = 0; w.onmessage = ({ data: m }) => { w.n--; const q = pedidos.get(m.id); pedidos.delete(m.id); if (q) { q.pede = 0; if (q.solo.vivo) erguer(q, m); } }; w.onerror = () => { usina = []; for (const q of pedidos.values()) q.pede = 0; pedidos.clear(); }; usina.push(w); } } catch (e) { usina = []; } }
   const encomenda = no => ({ R: no.solo.rel.R, f: no.f, l: no.l, x: no.x, y: no.y, N: NB, L: no.solo.rel.L }), semente = rel => rel.liso ? null : rel.S || 't';
   // MENOS ENVIOS: os blocos do chão usam o mesmo material, e o three reenviava os ~70 ajustes dele a cada bloco. Do segundo bloco em diante, no mesmo desenho, vão só os que mudam.
   // Só vale com o chão sólido: ali os blocos saem em sequência, sem outro material no meio

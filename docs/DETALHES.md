@@ -1282,3 +1282,7 @@ Regra: **montanha tem vento forte, e o vento cresce com a altura**. `js/alturas.
 ## Montanha, nuvem de vale e pássaros (v317)
 
 **Alta montanha** (`planetas.js`, `alp`): a neve não segura em parede íngreme; sobra rocha escura, a sombra recebe menos luz do céu e o relevo miúdo ganha volume. **Nuvem de vale** (`nuvens.js`, `uVal`, só no Ultra): bancos macios a meia encosta (`Alturas.estado.vale`), levados pelo vento; perto da serra há menos nuvem comum, para o vale não virar branco total. **Pássaros** (`vida.js`, todos os níveis): bandos em V baixos e altos, revoadas de centenas que ondulam e águias girando na serra; a maioria nasce à frente da nave. Sentem o vento: derivam, voam contra ele, baixam e sacodem; em vendaval e furacão a maioria desce e se abriga (`F`, `abrigo`).
+
+## Morros perto dos aeroportos (v318)
+
+**Forma** (`mundos.js`, `morro`): três tamanhos de crista dão cumes desiguais e ravinas aos morros baixos, sem mexer em pista, rio, lago ou cidade. O eixo da pista vira um vale aberto, para não haver paredão na cabeceira. **Cor** (`planetas.js`, `hA`): rocha e neve dependem também da altura real; morro baixo fica verde, com rocha só onde é íngreme. `alturas.js` usa a mesma conta para o vento de montanha.

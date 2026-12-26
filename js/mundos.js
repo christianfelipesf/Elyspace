@@ -241,10 +241,20 @@ const Mundos = (() => {
   // FORMAS GRANDES da Terra: serras altas, vulcões, cânions com rio, mesas do deserto e picos de mata que saem do mar. Somam na altura depois de tudo
   // escolhido (aeroporto, cidade, rio e lago não mudam de lugar) e se afastam deles. O que é menor que a malha some aos poucos, como o resto
   const LP = RT * Math.PI / 2 / GP; // lado do quadrado de cada aeroporto
+  // MORROS (também em volta dos aeroportos, onde a serra não entra): a onda redonda e comprida ganha cumes desiguais, esporões e ravinas. Rio, lago, cidade e cabeceira da pista não mudam
+  function morro(x, y, z, q) {
+    if (T.v < .05 || T.h < 24) return; let perto = 1;
+    for (const p of portosDe(x, y, z)) { const ex = (x - p.d[0]) * RT, ey = (y - p.d[1]) * RT, ez = (z - p.d[2]) * RT, a = Math.abs(ex * p.h[0] + ey * p.h[1] + ez * p.h[2]), b = Math.abs(ex * p.s[0] + ey * p.s[1] + ez * p.s[2]), bd = Math.min(1 - Math.abs((pf[1] + 1) / 2 * GP % 1 * 2 - 1), 1 - Math.abs((pf[2] + 1) / 2 * GP % 1 * 2 - 1)) * LP / 2;
+      perto *= sst(0, 170, Math.hypot(Math.max(0, a - 420), Math.max(0, b - 330))); const vale = (1 - sst(150, 620, b)) * (1 - sst(1300, 2900, a)) * sst(0, 700, bd) * .8; // o eixo da pista é um vale aberto: morro na cabeceira virava um paredão
+      if (vale > 0 && T.h > p.alt) { T.h = p.alt + (T.h - p.alt) * (1 - vale); if (T.v > p.v) T.v = p.v + (T.v - p.v) * (1 - vale); } }
+    let w = perto * sst(24, 95, T.h) * sst(-.04, -.16, T.lago) * sst(.05, .14, T.rio) * (1 - sst(0, .06, T.cid)) * (1 - .65 * q); if (w <= 0) return;
+    const K = KR, ow = .03 / K, wx = x + (vl(x, y, z, 9 * K, 4, 4, 1) - .5) * ow, wy = y + (vl(x, y, z, 9 * K, 9, 2, 6) - .5) * ow, wz = z + (vl(x, y, z, 9 * K, 1, 7, 7) - .5) * ow;
+    const g = vl(wx, wy, wz, 15 * K, 6, 2, 9) - .5, c1 = crista(wx, wy, wz, 27 * K, 5, 3, 8), c2 = crista(wx, wy, wz, 62 * K, 1, 9, 4), c3 = crista(wx, wy, wz, 145 * K, 7, 4, 2), e = .5 * c1 + .32 * c2 + .18 * c3;
+    T.h *= 1 + w * (g * .9 + (e - .47) * .95); T.v = Math.max(.05, T.v + w * ((e - .42) * .16 + g * .1)); }
   function formas(x, y, z) {
     const v = T.v, vs = T.vs; if (v < -.3) return; const K = KR, seco = T.u, ay = Math.abs(y);
     let q = 1; for (const p of portosDe(x, y, z)) { const l = Math.hypot(x - p.d[0], y - p.d[1], z - p.d[2]) * RT; if (l < 3600) { const b = Math.min(1 - Math.abs((pf[1] + 1) / 2 * GP % 1 * 2 - 1), 1 - Math.abs((pf[2] + 1) / 2 * GP % 1 * 2 - 1)) * LP / 2; q = 1 - (1 - sst(1300, 3500, l)) * sst(0, 700, b) - (1 - sst(1000, 1400, l)) * (1 - sst(0, 700, b)); } }
-    if (q <= 0) return; let m = 0; const terra_ = sst(.02, .07, v), agua = sst(-.04, -.16, T.lago) * sst(.06, .15, T.rio);
+    morro(x, y, z, q); if (q <= 0) return; let m = 0; const terra_ = sst(.02, .07, v), agua = sst(-.04, -.16, T.lago) * sst(.06, .15, T.rio);
     // VULCÃO: 3 km de encosta, neve só no alto e caldeira. A encosta inteira é dele: sem rio, lago nem braço de mar; no mar raso, vira ilha
     const c = q > 0 ? cone(x * 171, y * 171, z * 171, [11.3, 4.7, 23.1], 171, 530.1) * sst(-.28, -.14, v) : 0;
     if (c > 0) { const k = c * q, s = sst(.0, .16, c) * q; T.h = mix(T.h, 20 + .12 * T.h, s); T.rio = mix(T.rio, .5, s); T.rs = mix(T.rs, T.rs < 0 ? -.5 : .5, s) + (T.rs < 0 ? -40 : 40) * sst(.3, .9, s); T.lago = mix(T.lago, Math.min(T.lago, -.3), s); T.h += k * 950; m = Math.max(m, k); T.v = mix(v, Math.max(.6 * v, .1), s) + k * .74; T.s = T.v; }
