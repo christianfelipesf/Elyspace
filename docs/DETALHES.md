@@ -1270,3 +1270,11 @@ O trem (`trem`, em `paisagem.js`) dava erro a cada quadro onde o número da linh
 ## Proteção contra manchas pretas (v313)
 
 `js/protege.js`: todo shader de cor passa por ele antes de compilar. `pow`, `sqrt`, `log`, `asin`, `acos`, `normalize` e parecidas viram versões que sempre dão um número. `ruim(c)` diz se a cor está estragada e `limpa(textura, uv)` usa o vizinho bom mais próximo; estão onde a imagem é guardada para o quadro seguinte ou vai para a tela. Etapa nova que leia ou guarde quadros deve usar as duas. No Médio e no Desempenho o chão estragado recebe a cor do ar.
+
+## Sons dos lugares (v316)
+
+`js/sons.js` olha onde a nave está e a hora, e pede a `audio.js` duas coisas: **camadas** contínuas (`AudioFX.lugar`: cidade, mar, rio, insetos, vento fraco e vento forte, árvores balançando, furacão/tornado, areia, neve, granizo) e **vozes** soltas (`AudioFX.voz`: pássaros, gaivota, galo, cachorro, sino, buzina, obra, metrô, águia, cascavel, duna, coruja, lobo, geleira, trovoada, destroços...). As taxas em `sortes` são vezes por minuto; os volumes das camadas ficam em `VOLL`. Tudo sintetizado. Na nave: vidro da cabine (`vidroAbre`/`vidroFecha`, no tempo da animação de `contempla.js`), trem de pouso e motor parando e partindo. Na cabine, com o vidro fechado, o som de fora chega abafado.
+
+## Vento nas alturas e nas montanhas (v316)
+
+Regra: **montanha tem vento forte, e o vento cresce com a altura**. `js/alturas.js` calcula `Alturas.estado.k` (0 a 1: altura da nave + relevo alto embaixo, sumindo onde o ar acaba) e `monte` (só o relevo). Som, empurrão de lado, tremor da nave, árvores da montanha e os fiapos de ar na tela saem todos daí. Vale em todo mundo com ar; o relevo conta só na Terra.

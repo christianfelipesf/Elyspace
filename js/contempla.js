@@ -90,7 +90,7 @@ const Contempla = (() => {
     if (gesto > 0) { gesto -= dt; ail += Math.sin(gesto * 12.6) * .4 * Math.min(1, gesto * 2); flap += .3 * Math.sin(clamp(gesto / 1.5, 0, 1) * Math.PI); }
     jeito.ail = ail; jeito.flap = flap; jeito.pisca = Math.max(0, jeito.pisca - dt); jeito.dorme = s.parada && parT > 18 && gestoT > 6 ? 1 : 0;
     // a cúpula abre em dia bom; fecha com chuva, poeira ou na hora de sair
-    const abre = s.parada && arBom && parT > 11 && s.chuva < .05 && Ventania.estado.puxou < .05 && !s.fp; if (abre !== encT) { encT = abre; if (parT > 1 || jeito.cupula > .2) AudioFX.miudo('cupula'); } jeito.cupula = clamp(jeito.cupula + (abre ? dt / 2.6 : -dt / 1.1), 0, 1);
+    const abre = s.parada && arBom && parT > 11 && s.chuva < .05 && Ventania.estado.puxou < .05 && !s.fp; if (abre !== encT) { encT = abre; if (parT > 1 || jeito.cupula > .2) AudioFX.miudo('cupula', abre ? 1 : 0); } jeito.cupula = clamp(jeito.cupula + (abre ? dt / 2.6 : -dt / 1.1), 0, 1);
     // o piloto olha para onde você olha; se um pássaro pousou e a vista está quieta, olha para ele
     dir.set(0, 0, -1).applyQuaternion(cam.quaternion).applyQuaternion(qa.copy(s.q).invert()); const av = semOlhar > 3 && aves.find(v => v.fase === 2); if (av) dir.copy(av.casa).sub(a.set(0, .42, -.5)).normalize();
     const yA = s.calmo ? clamp(Math.atan2(-dir.x, -dir.z), -1.35, 1.35) : 0, pA = s.calmo ? clamp(Math.asin(clamp(dir.y, -1, 1)), -.45, .6) : 0, kc = Math.min(1, 2.6 * dt); jeito.yaw += (yA - jeito.yaw) * kc; jeito.pit += (pA - jeito.pit) * kc;

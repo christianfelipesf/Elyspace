@@ -301,11 +301,96 @@ const AudioFX = (() => {
     N.canB = bq('bandpass', 1500, 22); N.canG = G(0); ligar(laco(B.rosa), N.canB, N.canG, busCab);               // assobio da canopy
     N.rmG = G(0); ligar(laco(B.marrom), bq('lowpass', 105, .7), N.rmG, busCab);                                 // rumor da estrutura
     N.rcG = G(0); ligar(laco(B.chuva), bq('bandpass', 2600, .6), N.rcG, busCab);                                // chuva na canopy
+    iniciarLugar();
     porta(cabG, mg); porta(radioG, mg); // cabine e rádio inteiros dormem na 3ª pessoa
     for (const g of [N.eG1, N.eG2, N.eG3, N.eG4, N.rG, N.hG, N.hG2, N.howG, N.cG, N.cSg]) porta(g, busExt);
     porta(N.whG, N.panW); porta(N.mG, N.mP); porta(N.wBg, N.gust); porta(N.wHg, N.gust); porta(N.cGc, busCab); porta(N.rcG, busCab);
     pronto = true;
   }
+  // ---------- O LUGAR (sons.js): camadas contínuas e vozes de bichos, gente, cidade e tempestade ----------
+  const LUG = { cidade: 0, mar: 0, rio: 0, insetos: 0, furacao: 0, areia: 0, neve: 0, granizo: 0, arvores: 0, brisa: 0, vento: 0 }; let lug = LUG;
+  function mkInsetos() { // grilos: cada um com seu tom, seu ritmo e seu lado; o laço fecha exato porque todo ritmo cabe um número inteiro de vezes em 6 s
+    const sr = ctx.sampleRate, n = sr * 6, b = ctx.createBuffer(2, n, sr), l = b.getChannelData(0), r = b.getChannelData(1);
+    for (let i = 0; i < 9; i++) { const f = rnd(3300, 5600), nT = Math.round(rnd(5, 15)), per = n / nT, pul = 2 + i % 4, w = Math.random(), v = rnd(.25, 1), fase = Math.random() * per;
+      for (let k = 0; k < nT; k++) for (let p = 0; p < pul; p++) { const i0 = Math.floor(fase + k * per + p * sr * .034), m = Math.floor(sr * .024); for (let q = 0; q < m; q++) { const x = Math.sin(Math.PI * q / m) * Math.sin(6.2832 * f * q / sr) * v * .3, j = (i0 + q) % n; l[j] += x * (1 - w); r[j] += x * w; } } }
+    return b;
+  }
+  function iniciarLugar() {
+    N.lb = G(1.5); N.lb.connect(busExt); N.lr = G(0); N.lb.connect(N.lr); N.lr.connect(revIn); porta(N.lr, revIn); N.lp = [-.75, -.35, 0, .35, .75].map(v => { const p = pan(v); p.connect(N.lb); return p; }); // vozes: cinco direções fixas e um pouco de eco (só fora da cabine)
+    const L = N.L = {}, cam = k => { const g = G(0); g.connect(busExt); porta(g, busExt); return L[k] = g; }, onda = (f, v, p) => ligar(osc('sine', f), G(v), p);
+    { const g = cam('cidade'), m = G(.75); ligar(laco(B.marrom), bq('lowpass', 230, .5), G(1.1), g); ligar(laco(B.rosa), bq('bandpass', 620, .5), m, g); onda(.07, .3, m.gain); } // ronco de ruas longe
+    { const g = cam('mar'), m = G(.5), e = G(.16); ligar(laco(B.rosa), bq('lowpass', 750, .4), m, g); ligar(laco(B.branco), bq('bandpass', 3400, .5), e, g); onda(.11, .32, m.gain); onda(.067, .14, m.gain); onda(.11, .13, e.gain); }
+    { const g = cam('rio'); ligar(laco(B.rosa), bq('bandpass', 1500, .7), G(.7), g); ligar(laco(B.chuva), bq('bandpass', 900, 1.2), G(.5), g); }
+    ligar(laco(mkInsetos()), cam('insetos'));
+    { const g = cam('furacao'), u1 = bq('bandpass', 310, 6), u2 = bq('bandpass', 640, 9), m = G(.8); ligar(laco(B.marrom), bq('lowpass', 150, .7), m, g); onda(.23, .25, m.gain); const r = laco(B.rosa); ligar(r, u1, G(2.2), g); ligar(r, u2, G(1.5), g); ligar(r, bq('bandpass', 1500, .5), G(.35), g); onda(.09, 90, u1.frequency); onda(.17, 45, u1.frequency); onda(.13, 190, u2.frequency); } // ronco de trem, dois uivos que sobem e descem e o ar rasgando
+    { const g = cam('areia'), m = G(.6), f = bq('bandpass', 5200, .6); ligar(laco(B.branco), f, m, g); onda(.19, .3, m.gain); onda(.31, .18, m.gain); onda(.12, 1500, f.frequency); ligar(laco(B.rosa), bq('bandpass', 420, .8), G(.6), g); } // grãos chiando no casco
+    { const g = cam('neve'), u = bq('bandpass', 760, 11), m = G(1.6); ligar(laco(B.rosa), u, m, g); onda(.1, 230, u.frequency); onda(.16, .9, m.gain); ligar(laco(B.rosa), bq('lowpass', 900, .4), G(.45), g); }
+    { const g = cam('arvores'), m = G(.5), f = bq('bandpass', 2300, .55); ligar(laco(B.branco), f, m, g); onda(.14, .3, m.gain); onda(.33, .17, m.gain); onda(.09, 700, f.frequency); ligar(laco(B.estalo), bq('bandpass', 3800, .8), G(.35), g); ligar(laco(B.rosa), bq('bandpass', 520, .6), G(.3), g); } // copas balançando: vem em ondas, com folhas batendo
+    { const g = cam('brisa'), m = G(.55), f = bq('bandpass', 520, .5); ligar(laco(B.rosa), f, m, g); onda(.083, .3, m.gain); onda(.19, .14, m.gain); onda(.06, 190, f.frequency); } // vento fraco: sopro macio que vem e vai
+    { const g = cam('vento'), m = G(.65), f = bq('bandpass', 240, .7), a = bq('bandpass', 560, 9), z = bq('bandpass', 1150, 14), r = laco(B.rosa); ligar(r, f, G(1.3), m, g); ligar(r, a, G(1.5), m); ligar(r, z, G(.8), m); ligar(laco(B.marrom), bq('lowpass', 120, .7), G(.6), m); onda(.13, .26, m.gain); onda(.37, .2, m.gain); onda(.13, 100, f.frequency); onda(.11, 190, a.frequency); onda(.16, 330, z.frequency); } // vento forte: ronco, rajadas e dois uivos
+    { const g = cam('granizo'); ligar(laco(B.estalo), bq('highpass', 1700, .6), G(1.6), g); ligar(laco(B.chuva), bq('bandpass', 3000, .7), G(1.2), g); }
+  }
+  const VOLL = { cidade: .16, mar: .2, rio: .11, insetos: .1, furacao: .5, areia: .17, neve: .24, granizo: .3, arvores: .2, brisa: .13, vento: .36 };
+  const VOZ = { // e: saída (já com direção) · t: agora · k: volume 0–1
+    // pássaros: cinco jeitos de cantar
+    passaro(e, t, k) { const j = Math.floor(Math.random() * 5), f = rnd(2300, 4300), v = .05 * k;
+      if (j === 0) for (let i = 0, n = 4 + Math.floor(rnd(0, 5)); i < n; i++) pip(e, t + i * .115, f * 1.25, f * .85, .08, v, 'sine', .012);
+      else if (j === 1) { let q = t; for (let i = 0; i < 6; i++) { const a = f * rnd(.75, 1.2), d = rnd(.07, .2); pip(e, q, a, a * rnd(.75, 1.35), d, v, 'sine', .02); q += d + rnd(.02, .08); } }
+      else if (j === 2) for (let i = 0; i < 16; i++) pip(e, t + i * .052, f * (i & 1 ? 1.12 : .95), f, .045, v * Math.sin((i + 1) / 17 * 3.14), 'sine', .01);
+      else if (j === 3) { pip(e, t, f * .8, f * .78, .3, v, 'sine', .04); pip(e, t + .36, f * .64, f * .62, .42, v, 'sine', .04); }
+      else for (let i = 0; i < 3; i++) { pip(e, t + i * .42, f * .7, f * 1.15, .16, v, 'sine', .03); pip(e, t + i * .42 + .17, f * 1.15, f * .9, .1, v * .7, 'sine', .01); } },
+    pomba(e, t, k) { for (const [d, f, u] of [[0, 430, .28], [.38, 520, .5], [1, 430, .3], [1.5, 520, .5]]) pip(e, t + d, f, f * .9, u, .055 * k, 'sine', .08); },
+    corvo(e, t, k) { for (let i = 0; i < 3; i++) { pip(e, t + i * .48, 640, 480, .28, .022 * k, 'sawtooth', .03); sopro(e, t + i * .48, B.branco, .26, 1500, 1050, 2.5, .07 * k, 'bandpass', .03); } },
+    picapau(e, t, k) { for (let i = 0; i < 15; i++) sopro(e, t + i * .058, B.branco, .03, 1250, 900, 7, .22 * k * (1 - i * .045), 'bandpass', .001); },
+    arara(e, t, k) { for (let i = 0; i < 3; i++) { const f = rnd(900, 1250); pip(e, t + i * .5, f, f * .7, .32, .02 * k, 'sawtooth', .03); pip(e, t + i * .5, f * 1.52, f, .3, .013 * k, 'square', .03); } },
+    bando(e, t, k) { for (let i = 0; i < 9; i++) { const f = rnd(2600, 4200); pip(e, t + rnd(0, 1.3), f, f * .8, .07, .035 * k, 'sine', .01); } },
+    grasnado(e, t, k) { for (let i = 0; i < 4; i++) { const f = rnd(420, 560), d = i * .3 + rnd(0, .1); pip(e, t + d, f, f * 1.22, .1, .03 * k, 'sawtooth', .02); pip(e, t + d + .1, f * 1.22, f * .85, .12, .026 * k, 'sawtooth', .01); } },
+    revoada(e, t, k) { for (let i = 0; i < 20; i++) sopro(e, t + i * .06 + rnd(0, .03), B.rosa, .06, 1100, 500, .8, .22 * k * (1 - i * .04), 'bandpass', .012); VOZ.bando(e, t, k); },
+    gaivota(e, t, k) { for (let i = 0, n = 3 + Math.floor(rnd(0, 4)); i < n; i++) { const d = i * .36, f = 1150 - i * 35; pip(e, t + d, f, f * 1.45, .1, .035 * k, 'triangle', .02); pip(e, t + d + .1, f * 1.45, f * .85, .2, .035 * k, 'triangle', .005); } },
+    aguia(e, t, k) { pip(e, t, 2500, 2950, .12, .04 * k, 'triangle', .03); pip(e, t + .12, 2950, 1750, 1.1, .045 * k, 'triangle', .01); sopro(e, t + .1, B.branco, 1.1, 2900, 1800, 9, .07 * k, 'bandpass', .05); },
+    coruja(e, t, k) { for (const [d, u] of [[0, .22], [.42, .16], [.66, .16], [1.05, .7]]) pip(e, t + d, 365, 335, u, .08 * k, 'sine', .06); },
+    galho(e, t, k) { const f = rnd(150, 260); for (let i = 0; i < 14; i++) { const x = Math.sin((i + 1) / 15 * 3.14); pip(e, t + i * .075 + rnd(0, .02), f * (1 + x * .5), f * (1.05 + x * .5), .06, .03 * k * x, 'sawtooth', .012); sopro(e, t + i * .075, B.rosa, .05, f * 4, f * 5, 6, .12 * k * x, 'bandpass', .008); } }, // a árvore range ao balançar
+    folhagem(e, t, k) { sopro(e, t, B.branco, 3.4, 1700, 3600, .6, .13 * k, 'bandpass', 1.3); sopro(e, t + .5, B.estalo, 2.6, 3200, 4200, .7, .14 * k, 'bandpass', .9); },
+    // vila e campo
+    galo(e, t, k) { for (const [d, a, b, u] of [[0, 520, 700, .16], [.22, 700, 760, .14], [.42, 760, 1020, .3], [.74, 1020, 560, .85]]) { pip(e, t + d, a, b, u, .035 * k, 'sawtooth', .03); pip(e, t + d, a * 2, b * 2, u, .018 * k, 'triangle', .03); } },
+    galinha(e, t, k) { for (let i = 0; i < 6; i++) { const u = i === 5; pip(e, t + i * .24, u ? 620 : 430, u ? 820 : 360, u ? .3 : .07, .024 * k, 'sawtooth', .012); } },
+    cachorro(e, t, k) { let q = t; for (let i = 0, n = 2 + Math.floor(rnd(0, 4)); i < n; i++) { pip(e, q, 560, 270, .14, .045 * k, 'sawtooth', .008); sopro(e, q, B.rosa, .15, 950, 480, 1.4, .2 * k, 'bandpass', .008); q += rnd(.26, .6); } },
+    vaca(e, t, k) { pip(e, t, 125, 172, .5, .04 * k, 'sawtooth', .15); pip(e, t + .4, 172, 118, 1.2, .045 * k, 'sawtooth', .1); sopro(e, t, B.rosa, 1.6, 420, 300, 2.5, .09 * k, 'bandpass', .3); },
+    ovelha(e, t, k) { for (let i = 0; i < 9; i++) pip(e, t + i * .085, 455 - i * 6, 415 - i * 6, .08, .026 * k, 'sawtooth', .015); },
+    sino(e, t, k) { for (let i = 0; i < 3; i++) for (const [h, v, u] of [[.5, .5, 3.4], [1, 1, 2.6], [1.19, .5, 2], [1.5, .35, 1.6], [2, .45, 1.2], [2.74, .2, .7]]) pip(e, t + i * 1.6, 392 * h, 391 * h, u, .04 * v * k, 'sine', .003); },
+    martelo(e, t, k) { for (let i = 0; i < 6; i++) { sopro(e, t + i * .42, B.branco, .05, 2200, 800, 2, .2 * k, 'bandpass', .001); pip(e, t + i * .42, 1650, 1620, .12, .02 * k, 'sine', .001); } },
+    // cidade
+    buzinas(e, t, k) { const f = rnd(340, 480), n = 1 + Math.floor(rnd(0, 3)); for (let i = 0; i < n; i++) for (const h of [1, 1.26]) pip(e, t + i * .3, f * h, f * h * .995, i === n - 1 ? rnd(.2, .6) : .16, .017 * k, 'square', .015); },
+    moto(e, t, k) { pip(e, t, 95, 190, 1.1, .035 * k, 'sawtooth', .3); pip(e, t + 1, 130, 230, 1.4, .03 * k, 'sawtooth', .1); sopro(e, t, B.rosa, 2.6, 500, 900, .7, .1 * k, 'bandpass', .8); },
+    onibus(e, t, k) { sopro(e, t, B.marrom, 2.6, 260, 120, .6, .28 * k, 'lowpass', .8); sopro(e, t + 2.2, B.branco, .55, 4200, 2000, .8, .08 * k, 'bandpass', .01); },
+    obra(e, t, k) { if (Math.random() < .5) for (let i = 0; i < 22; i++) sopro(e, t + i * .07, B.rosa, .05, 900, 350, 1.3, .22 * k, 'bandpass', .002); else for (let i = 0; i < 3; i++) { pip(e, t + i * .9, 160, 60, .25, .1 * k, 'sine', .002); sopro(e, t + i * .9, B.branco, .16, 1900, 700, 3, .13 * k, 'bandpass', .001); } },
+    sirenes(e, t, k) { for (let i = 0; i < 7; i++) pip(e, t + i * .62, i & 1 ? 1050 : 620, i & 1 ? 620 : 1050, .64, .022 * k * Math.sin((i + 1) / 8 * 3.14), 'triangle', .03); },
+    metro(e, t, k) { sopro(e, t, B.marrom, 4.5, 200, 140, .6, .3 * k, 'lowpass', 1.4); for (let i = 0; i < 8; i++) for (const d of [0, .12]) sopro(e, t + .6 + i * .42 + d, B.rosa, .05, 620, 300, 2, .16 * k, 'bandpass', .002); },
+    helicoptero(e, t, k) { for (let i = 0; i < 44; i++) { const v = Math.sin((i + 1) / 45 * 3.14); sopro(e, t + i * .095, B.marrom, .08, 210, 90, .9, .34 * k * v, 'lowpass', .012); } },
+    navio(e, t, k) { for (const f of [82, 123, 165]) pip(e, t, f, f * .985, 2.8, .035 * k, 'sawtooth', .3); },
+    // deserto, noite, gelo e montanha
+    cascavel(e, t, k) { for (let i = 0; i < 46; i++) sopro(e, t + i * .03, B.branco, .02, 6800, 5200, 1.4, .09 * k * Math.sin((i + 1) / 47 * 3.14), 'bandpass', .003); },
+    duna(e, t, k) { pip(e, t, 86, 98, 4.5, .05 * k, 'sine', 1.8); pip(e, t, 172, 196, 4.2, .02 * k, 'triangle', 1.8); sopro(e, t, B.branco, 4.6, 3200, 4600, .7, .05 * k, 'bandpass', 1.8); }, // a duna que canta
+    areiaSopro(e, t, k) { sopro(e, t, B.branco, 3.2, 2600, 5600, .6, .08 * k, 'bandpass', 1.4); sopro(e, t + .4, B.rosa, 3, 380, 560, 5, .16 * k, 'bandpass', 1.2); },
+    coiote(e, t, k) { for (let i = 0; i < 3; i++) pip(e, t + i * .22, 720, 940, .13, .03 * k, 'triangle', .02); pip(e, t + .7, 820, 1180, .5, .035 * k, 'triangle', .1); pip(e, t + 1.2, 1180, 760, 1.4, .035 * k, 'triangle', .02); },
+    lobo(e, t, k) { for (const [d, m] of [[0, 1], [1.3, 1.22]]) { pip(e, t + d, 330 * m, 520 * m, .8, .045 * k, 'triangle', .3); pip(e, t + d + .78, 520 * m, 390 * m, 2.6, .045 * k, 'triangle', .04); } },
+    sapo(e, t, k) { const f = rnd(150, 260), n = 2 + Math.floor(rnd(0, 3)); for (let j = 0; j < n; j++) for (let i = 0; i < 7; i++) pip(e, t + j * .55 + i * .026, f * 2, f * 1.7, .024, .05 * k, 'triangle', .004); },
+    geleira(e, t, k) { pip(e, t, rnd(1500, 2300), 190, .4, .07 * k, 'sine', .001); sopro(e, t + .05, B.marrom, 2.4, 300, 70, .6, .3 * k, 'lowpass', .03); for (let i = 0; i < 5; i++) sopro(e, t + rnd(0, .8), B.branco, .03, rnd(2500, 5000), 1500, 3, .12 * k, 'bandpass', .001); },
+    ventania(e, t, k) { const f = rnd(380, 620); sopro(e, t, B.rosa, 4.2, f, f * rnd(1.2, 1.7), 8, .32 * k, 'bandpass', 1.7); },
+    pedras(e, t, k) { for (let i = 0; i < 12; i++) { const d = i * .16 + rnd(0, .1); sopro(e, t + d, B.branco, .05, rnd(700, 1700), 400, 3, .16 * k * (1 - i / 14), 'bandpass', .001); } },
+    // furacão e tempestades
+    lufada(e, t, k) { const f = rnd(260, 520); sopro(e, t, B.rosa, 2.8, f, f * 2, 3.5, .4 * k, 'bandpass', 1.1); sopro(e, t + .2, B.marrom, 2.4, 170, 90, .6, .35 * k, 'lowpass', .8); },
+    destroco(e, t, k) { const f = rnd(420, 1300); sopro(e, t, B.branco, .07, f * 2, f, 2, .3 * k, 'bandpass', .001); for (const h of [1, 1.47, 2.09]) pip(e, t, f * h, f * h * .98, .4, .025 * k, 'triangle', .002); }, // chapa e galho batendo
+    trovoada(e, t, k) { let q = t; for (let i = 0; i < 5; i++) { sopro(e, q, B.marrom, rnd(1.4, 2.8), rnd(130, 240), 48, .6, .55 * k * (1 - i * .15), 'lowpass', .12); q += rnd(.25, .8); } }, // temporal rolando ao longe
+    // nave
+    trem(e, t, k) { pip(e, t, 210, 330, .62, .035 * k, 'sawtooth', .05); pip(e, t, 640, 900, .62, .012 * k, 'triangle', .05); sopro(e, t, B.branco, .6, 2400, 1500, 1, .05 * k, 'bandpass', .04); pip(e, t + .64, 170, 62, .16, .13 * k, 'sine', .002); sopro(e, t + .64, B.branco, .05, 1900, 900, 2, .13 * k, 'bandpass', .001); },
+    desliga(e, t, k) { pip(e, t, 620, 60, 3.6, .035 * k, 'triangle', .05); pip(e, t, 1240, 120, 3.2, .012 * k, 'sine', .05); sopro(e, t, B.rosa, 3.4, 1500, 160, .8, .12 * k, 'bandpass', .05); },
+    liga(e, t, k) { pip(e, t, 70, 560, 1.5, .035 * k, 'triangle', .2); sopro(e, t, B.rosa, 1.6, 260, 1700, .8, .12 * k, 'bandpass', .5); },
+    // o vidro da cabine: trava solta, a pressão escapa, o braço hidráulico sobe por 2,6 s e encosta
+    vidroAbre(e, t, k) { for (const d of [0, .11]) { sopro(e, t + d, B.branco, .035, 2600, 1300, 2.5, .28 * k, 'bandpass', .001); pip(e, t + d, 240, 120, .06, .1 * k, 'triangle', .001); } sopro(e, t + .16, B.branco, 1.1, 5200, 1700, .7, .16 * k, 'bandpass', .015); pip(e, t + .3, 165, 262, 2.1, .04 * k, 'sawtooth', .18); pip(e, t + .3, 497, 786, 2.1, .014 * k, 'triangle', .18); sopro(e, t + .3, B.rosa, 2.2, 700, 1150, 2.5, .13 * k, 'bandpass', .25); pip(e, t + 2.5, 150, 58, .2, .16 * k, 'sine', .002); sopro(e, t + 2.5, B.branco, .06, 1500, 700, 2, .16 * k, 'bandpass', .001); },
+    vidroFecha(e, t, k) { pip(e, t, 270, 160, .95, .045 * k, 'sawtooth', .08); pip(e, t, 810, 480, .95, .014 * k, 'triangle', .08); sopro(e, t, B.rosa, 1, 1150, 650, 2.5, .13 * k, 'bandpass', .08); pip(e, t + 1.02, 130, 46, .26, .24 * k, 'sine', .002); sopro(e, t + 1.02, B.branco, .08, 1300, 600, 1.6, .28 * k, 'bandpass', .001); sopro(e, t + 1.16, B.branco, .6, 1800, 4800, .8, .12 * k, 'bandpass', .02); sopro(e, t + 1.75, B.branco, .03, 2800, 1500, 3, .22 * k, 'bandpass', .001); }
+  };
+  function voz(n, k = 1, pn = 0) { if (!VOZ[n] || !(k > .02) || !pronta()) return; VOZ[n](N.lp[Math.round(clamp(pn, -.75, .75) / .375) + 2], ctx.currentTime + .01, Math.min(1, k)); }
   function criarCtx() { // celular: 32 mil amostras por segundo (2/3 do trabalho; o que se perde fica acima de 16 kHz) e blocos um pouco maiores
     const AC = window.AudioContext || window.webkitAudioContext;
     if (matchMedia('(pointer:coarse)').matches) try { return new AC({ sampleRate: 32000, latencyHint: 'balanced' }); } catch (_) {}
@@ -397,6 +482,7 @@ const AudioFX = (() => {
     if (cargaV >= 0) { set(N.cG.gain, .1, .05); set(N.cGc.gain, .5, .05); set(N.cO.frequency, 80 + cargaV * 640, .05); set(N.cF.frequency, 300 + cargaV * 3200, .05); set(N.cSg.gain, .05 + .08 * cargaV, .08); set(N.cS.frequency, 42 + cargaV * 90, .08); }
     else if (hiper) { const zz = .5 + .5 * Math.sin(t * 1.7); set(N.cG.gain, .035, .4); set(N.cGc.gain, .25, .4); set(N.cO.frequency, 55 + zz * 4, .3); set(N.cF.frequency, 380, .4); set(N.cSg.gain, .11, .4); set(N.cS.frequency, 33, .4); } // dobra: zumbido grave e estável da bolha
     else { set(N.cG.gain, 0, .08); set(N.cGc.gain, 0, .08); set(N.cSg.gain, 0, .1); }
+    { const f = hiper || s.agua ? 0 : 1; for (const k in N.L) set(N.L[k].gain, VOLL[k] * (lug[k] || 0) * f, .9); set(N.lr.gain, fp || !f ? 0 : .22 * rhoE, .4); } // o lugar
     // --- cabine: turbina, canopy, rumor, chuva
     set(N.whiG.gain, (.008 + .03 * Bs) * (hiper ? 1.4 : 1) * (.5 + .5 * sp), .2); set(N.whiB.frequency, 330 + sp * 650 + Bs * 140, .2);
     set(N.canG.gain, .028 * Math.pow(wL, 1.4), .15); set(N.canB.frequency, 1100 + sp * 1800, .15);
@@ -525,7 +611,7 @@ const AudioFX = (() => {
     bate() { if (!pronta()) return; const t = ctx.currentTime; pip(busExt, t, 150, 34, .35, .3, 'sine', .003); pip(busCab, t, 120, 30, .4, .3, 'sine', .003); sopro(busExt, t, B.branco, .12, 2200, 700, 1.1, .22, 'bandpass', .002); sopro(busExt, t, B.marrom, .4, 500, 90, .5, .35, 'lowpass', .004);
       if (fp) { chacoalhar(1); setTimeout(() => rangido(1), 70); setTimeout(() => rangido(.7), 330); } },
     falha() { if (!pronta()) return; const t = ctx.currentTime; pip(busFx, t, 440, 55, 1, .14, 'sawtooth', .01); pip(busFx, t + .15, 330, 40, 1.1, .1, 'sawtooth', .01); pip(busExt, t, 80, 26, 1.4, .35, 'sine', .01); [0, .3, .6].forEach(k => bip(880, .14, .06, busFx, k, 'triangle')); },
-    trovão: trovao, temporal(x) { tempo = x; }, estatica(k = 1) { if (!pronto) return; const t = ctx.currentTime + .003; for (let i = 0; i < 4; i++) sopro(busRadio, t + i * rnd(.02, .07), B.branco, rnd(.02, .09), rnd(1400, 3600), 900, .6, .3 * k * rnd(.4, 1), 'bandpass', .001); },
+    trovão: trovao, temporal(x) { tempo = x; }, lugar(x) { lug = x; }, voz, VOZES: Object.keys(VOZ), estatica(k = 1) { if (!pronto) return; const t = ctx.currentTime + .003; for (let i = 0; i < 4; i++) sopro(busRadio, t + i * rnd(.02, .07), B.branco, rnd(.02, .09), rnd(1400, 3600), 900, .6, .3 * k * rnd(.4, 1), 'bandpass', .001); },
     bolha(lava) { if (!pronta()) return; const t = ctx.currentTime + .005, n = 1 + (Math.random() * 3 | 0), f = lava ? .28 : 1; for (const b of [busExt, busCab]) for (let i = 0; i < n; i++) pip(b, t + i * .07 + Math.random() * .04, (240 + Math.random() * 260) * f, (520 + Math.random() * 480) * f, lava ? .22 : .08, (b === busCab ? .5 : 1) * .035, 'sine', .01); },
     mergulho(entra, f = .7) { if (!pronta()) return; const t = ctx.currentTime + .005; for (const b of [busExt, busCab]) { const k = (b === busCab ? .5 : 1) * (.45 + .6 * f); sopro(b, t, B.branco, .8 + .6 * f, entra ? 2400 : 900, entra ? 260 : 3200, .7, .5 * k, 'lowpass', .01); pip(b, t, 95, 34, .8, .4 * k, 'sine', .005); if (entra) for (let i = 0; i < 7; i++) pip(b, t + .3 + i * .13 + Math.random() * .08, 260 + Math.random() * 300, 620 + Math.random() * 500, .09, .05 * k, 'sine', .01); } },
     jato() { const f = () => { if (!pronta()) return; const t = ctx.currentTime + .02; for (const [q, d] of [[0, .5], [.55, .32], [.92, .5]]) { sopro(busFx, t + q, B.branco, d, 5200, 6800, .8, .22, 'bandpass', .04); sopro(busFx, t + q, B.rosa, d, 1500, 2300, .7, .1, 'bandpass', .04); } }; if (ctx && ctx.state === 'suspended') setTimeout(f, 90); else f(); }, // spray da oficina
@@ -596,7 +682,7 @@ const AudioFX = (() => {
       if (tipo === 'oi') { const n = k === 1 ? [660, 660, 880, 660, 990] : k === 2 ? [990, 740] : [740, 990]; n.forEach((f, i) => pip(e, t + i * .11, f, f * 1.04, .1, .045, 'triangle', .006)); if (k === 2) sopro(e, t + .15, B.branco, .7, 2600, 900, .8, .05, 'bandpass', .03); }
       else if (tipo === 'tique') { const f = rnd(1500, 3600); pip(e, t, f, f * .95, rnd(.03, .09), .018 + .03 * k, 'sine', .001); }
       else if (tipo === 'gas') { sopro(e, t, B.branco, .22, 3800, 2300, 1.1, .05, 'bandpass', .004, k * .6); pip(busCab, t, 82, 60, .1, .035, 'sine', .003); }
-      else if (tipo === 'cupula') { sopro(e, t, B.branco, .5, 1800, 700, 1.2, .05, 'bandpass', .02); pip(e, t, 120, 190, 1.4, .02, 'sawtooth', .2); pip(e, t + 1.5, 210, 90, .08, .06, 'sine', .002); }
+      else if (tipo === 'cupula') voz(k ? 'vidroAbre' : 'vidroFecha');
       else if (tipo === 'grilo') { const f = rnd(4100, 4900), n = 2 + Math.floor(Math.random() * 3); for (let i = 0; i < n; i++) for (let j = 0; j < 3; j++) pip(e, t + i * .19 + j * .028, f, f, .022, .012, 'sine', .004); }
       else if (tipo === 'pio') { const n = 2 + Math.floor(Math.random() * 4), f = rnd(2300, 3800); for (let i = 0; i < n; i++) pip(e, t + i * rnd(.09, .15), f * rnd(.9, 1.15), f * rnd(.8, 1.4), .07, .014, 'sine', .008); }
       else if (tipo === 'gaivota') { const n = 2 + Math.floor(Math.random() * 3); for (let i = 0; i < n; i++) pip(e, t + i * .3, 1250, 820, .24, .012, 'sawtooth', .04); }
