@@ -4,7 +4,8 @@
    SUJEIRA: voar baixo no ar junta poeira da cor do mundo, e a reentrada deixa fuligem; rajada, redemoinho e tornado de poeira sujam rápido. Quanto mais sujo, mais rápido suja.
    Chuva e mergulho tiram só uma parte (nunca abaixo de 70% do pior ponto); limpeza completa, na doca e nas bases. É só visual: não muda o voo.
    CONSERTO: cinco torres da doca passam lasers no casco, com faíscas no ponto de solda, até a nave ficar limpa; depois seguem mais devagar.
-   NAS BASES: a nave para, quatro navinhas operárias chegam voando, soltam os mesmos lasers no casco, trocando de lugar enquanto trabalham, e vão embora.
+   NAS BASES: a nave para, um abrigo sobe do piso ali perto e abre a porta; as quatro navinhas operárias que moram nele saem das vagas, soltam os mesmos lasers no casco,
+   trocando de lugar enquanto trabalham, e voltam cada uma para a sua vaga. A porta fecha e o abrigo desce.
    ============================================================ */
 const Casco = (() => {
   const V = () => new THREE.Vector3(), { clamp } = Utils, e = { s: 0, pico: 0, avisou: false }, cor = new THREE.Color(0x5a4836), alvoC = new THREE.Color(), TERRA = new THREE.Color(0x5a4836), CINZA = new THREE.Color(0x6e6a66);
@@ -37,40 +38,58 @@ const Casco = (() => {
   function apagar() { if (!vivo) return; vivo = false; for (const f of feixes) { f.on = f.n.visible = f.h.visible = f.b.visible = false; f.esp = Math.random() * .6; } fl.fill(0); fp.fill(-1e4); gP.attributes.position.needsUpdate = true; fa.visible = false; }
   // ---------- OPERÁRIAS: quatro navinhas, em coordenadas próprias (origem na nave parada). O bico do laser aponta para +z
   const campo = new THREE.Group(), naves = [], relC = V(); campo.visible = false; Cena.scene.add(campo);
+  // ABRIGO: caixa com quatro vagas (duas em cima, duas embaixo). A frente é +z, virada para a nave; y = 0 é o piso
+  const abrigo = new THREE.Group(), corpoA = new THREE.Group(), porta = new THREE.Group(), AL = 3.1, VAGA = [[-1.15, 2.05], [1.15, 2.05], [-1.15, .85], [1.15, .85]], ab = { x: 0, z: 0, y: 0, g: 0 };
+  const juntar = l => { const n = l.reduce((s, x) => s + x[0].attributes.position.count, 0), p = new Float32Array(n * 3), no = new Float32Array(n * 3), co = new Float32Array(n * 3); let o = 0; for (const [g, c, x, y, z] of l) { g.translate(x, y, z); p.set(g.attributes.position.array, o); no.set(g.attributes.normal.array, o); for (let i = 0; i < g.attributes.position.count; i++) c.toArray(co, o + i * 3); o += g.attributes.position.count * 3; g.dispose(); } const G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.BufferAttribute(p, 3)); G.setAttribute('normal', new THREE.BufferAttribute(no, 3)); G.setAttribute('color', new THREE.BufferAttribute(co, 3)); return G; };
+  { const L = () => { const l = []; l.b = (c, w, h, d, x, y, z) => l.push([new THREE.BoxGeometry(w, h, d).toNonIndexed(), new THREE.Color(c), x, y, z]); return l; }, mA = new THREE.MeshLambertMaterial({ vertexColors: true, emissive: 0x14181c }), l = L(), f = L(), q = L(), u = L();
+    for (const x of [-2.45, 2.45]) l.b(0xd7dce0, .2, AL, 2.6, x, AL / 2, 0); l.b(0xaab2b9, 5.1, AL, .2, 0, AL / 2, -1.3); l.b(0xf2b632, 5.2, .22, 2.8, 0, AL + .02, 0); l.b(0x39424b, 4.7, .12, 2.5, 0, .1, 0); l.b(0x59626c, 4.7, .1, 2.3, 0, 1.42, -.05); l.b(0x59626c, .1, AL - .2, 2.3, 0, AL / 2, -.05); l.b(0x39424b, 1.1, .3, 1, -1.4, AL + .25, -.5); // paredes, teto, prateleira, divisória e máquina no teto
+    for (const x of [-1.15, 1.15]) for (const y of [1.3, AL - .16]) u.b(0xffe7b0, 1.5, .06, .12, x, y, .9); u.b(0xff7a2a, .34, .26, .34, 1.9, AL + .25, .9); // luz de cada vaga e sinaleiro
+    q.b(0x8b949c, 4.72, AL - .1, .1, 0, -(AL - .1) / 2, 0); for (let i = 1; i < 5; i++) q.b(i === 4 ? 0xf2b632 : 0x59626c, 4.72, .07, .13, 0, -i * (AL - .1) / 5, 0); // porta de enrolar: encolhe para cima
+    for (const z of [-1.62, 1.62]) f.b(0x2b333b, 5.7, .5, .26, 0, -.05, z); for (const x of [-2.75, 2.75]) f.b(0xf2b632, .26, .5, 3.5, x, -.05, 0); // moldura no piso
+    corpoA.add(new THREE.Mesh(juntar(l), mA), new THREE.Mesh(juntar(u), new THREE.MeshBasicMaterial({ vertexColors: true, fog: false })), porta); porta.add(new THREE.Mesh(juntar(q), mA)); porta.position.set(0, AL - .06, 1.24); abrigo.add(new THREE.Mesh(juntar(f), mA), corpoA); campo.add(abrigo); }
+  function porAbrigo(o, pe) { // ao lado e à frente da nave; se ali o piso não for plano, tenta os outros lados
+    const R = relC.length(), chao = (x, z) => { p2.set(x, 0, z).applyQuaternion(campo.quaternion).add(relC); const d = p2.length(); return o.superf(o.P, p2.multiplyScalar(1 / d)) - R; }, h0 = chao(0, 0); let mel = 1e9;
+    for (const [sx, sz] of [[1, -1], [-1, -1], [1, 1], [-1, 1]]) { const x = sx * (pe ? 4.6 : 7.5), z = sz * (pe ? 11 : 9.5); let k = 0, y = -1e9; for (const [i, j] of [[0, 0], [-3, -2], [3, -2], [-3, 2], [3, 2]]) { const h = chao(x + i, z + j); y = Math.max(y, h); k = Math.max(k, Math.abs(h - h0)); } if (k < mel - .4) { mel = k; ab.x = x; ab.z = z; ab.y = y; } if (mel < .4) break; }
+    ab.g = Math.atan2(-ab.x, -ab.z); abrigo.position.set(ab.x, ab.y, ab.z); abrigo.rotation.y = ab.g; naves.forEach((n, i) => { const [x, y] = VAGA[i], c = Math.cos(ab.g), s = Math.sin(ab.g), P = (z, v) => v.set(ab.x + x * c + z * s, ab.y + y, ab.z - x * s + z * c); P(-.25, n.vaga); P(2.6, n.saida); n.qv.setFromAxisAngle(p2.set(0, 1, 0), ab.g); });
+  }
   { const l = [], P = (g, c, x, y, z) => l.push([g.index ? g.toNonIndexed() : g, new THREE.Color(c), x, y, z]), B = (w, h, d) => new THREE.BoxGeometry(w, h, d), Ci = (a, b, h) => new THREE.CylinderGeometry(a, b, h, 8).rotateX(Math.PI / 2);
     P(new THREE.SphereGeometry(.5, 10, 7).scale(1, .8, 1.25), 0xf2b632, 0, 0, 0); P(B(.62, .2, .3), 0x16202c, 0, .16, .46); P(B(1.7, .09, .34), 0x59626c, 0, .04, -.1); // casco amarelo, visor e travessa
     for (const x of [-.92, .92]) { P(Ci(.2, .24, .86), 0xe6eaee, x, .04, -.12); P(B(.07, .42, .4), 0xf2b632, x, .34, -.34); } P(Ci(.09, .13, .7), 0x3a424b, 0, -.24, .72); P(B(.5, .1, .6), 0x59626c, 0, -.4, -.05); // motores, lemes e bico
-    const n = l.reduce((s, x) => s + x[0].attributes.position.count, 0), p = new Float32Array(n * 3), no = new Float32Array(n * 3), co = new Float32Array(n * 3); let o = 0;
-    for (const [g, c, x, y, z] of l) { g.translate(x, y, z); p.set(g.attributes.position.array, o); no.set(g.attributes.normal.array, o); for (let i = 0; i < g.attributes.position.count; i++) c.toArray(co, o + i * 3); o += g.attributes.position.count * 3; g.dispose(); }
-    const G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.BufferAttribute(p, 3)); G.setAttribute('normal', new THREE.BufferAttribute(no, 3)); G.setAttribute('color', new THREE.BufferAttribute(co, 3));
+    const G = juntar(l);
     const gl = new Float32Array(12 * 9 * 2); let w = 0; for (const x of [-.92, .92]) for (let i = 0; i < 12; i++) for (const [rr, zz, k] of [[0, -.57, 0], [.18, -.57, i + 1], [.18, -.57, i]]) { const h = k / 12 * Math.PI * 2; gl[w++] = x + Math.cos(h) * rr; gl[w++] = .04 + Math.sin(h) * rr; gl[w++] = zz; }
     const GL = new THREE.BufferGeometry(); GL.setAttribute('position', new THREE.BufferAttribute(gl, 3));
     const mt = new THREE.MeshLambertMaterial({ vertexColors: true, emissive: 0x2a2418 }), mg = new THREE.MeshBasicMaterial({ color: 0x7fe4ff, side: THREE.DoubleSide, fog: false });
-    for (const [x, y, z] of [[-4.9, 3, -4.2], [4.7, 3.4, -4.8], [-5.1, 3.3, 1.8], [4.9, 2.8, 2.4]]) { const g = new THREE.Group(); g.add(new THREE.Mesh(G, mt), new THREE.Mesh(GL, mg)); g.scale.setScalar(.8); campo.add(g); naves.push({ g, x0: x, casa: V().set(x, y, z), p: V(), alvo: V(), t: 0, f: Math.random() * 6 }); }
+    for (const [x, y, z] of [[-4.9, 3, -4.2], [4.7, 3.4, -4.8], [-5.1, 3.3, 1.8], [4.9, 2.8, 2.4]]) { const g = new THREE.Group(); g.add(new THREE.Mesh(G, mt), new THREE.Mesh(GL, mg)); g.scale.setScalar(.8); campo.add(g); naves.push({ g, x0: x, casa: V().set(x, y, z), p: V(), alvo: V(), vaga: V(), saida: V(), qv: new THREE.Quaternion(), t: 0, f: Math.random() * 6 }); }
     if (Cena.ultra) campo.traverse(o => { o.layers.set(1); o.layers.enable(4); }); }
   function lugar(g) { // os feixes trabalham na doca ou no campo, nunca nos dois
     if (dk === g) return; apagar(); dk = g; boca = g === campo ? .87 : 1.5; campo.visible = g === campo; nF = g === campo ? 4 : feixes.length;
     feixes.forEach((f, i) => { f.t = g === campo && i < 4 ? naves[i].g : Absocorp.torres[i]; f.mira.set(0, 0, 0); f.dir.set(0, 0, 0); for (const o of [f.n, f.h, f.b]) { g.add(o); o.layers.set(g === campo && Cena.ultra ? 1 : 0); } }); g.add(fa); fa.layers.set(g === campo && Cena.ultra ? 1 : 0);
   }
-  const sv = { voou: false, on: false, k: 0, t: 0, taxa: 0 };
+  const sv = { voou: false, on: false, sobe: 0, abre: 0, k: 0, t: 0, taxa: 0, P: null }, suave = x => x * x * (3 - 2 * x), qA = new THREE.Quaternion(); // sobe: abrigo · abre: porta · k: voo das navinhas. Um só anda quando o anterior acabou, na ida e na volta
  
   function base(dt, t, o) {
     if (!o.solo) sv.voou = true;
     if (o.on && sv.voou && dt > 0) { // acabou de chegar
-      sv.voou = false; sv.on = true; sv.t = 0; sv.taxa = Math.max(.11, e.s / 3.4); lugar(campo); relC.copy(o.pos).sub(o.P.mesh.position); p1.copy(o.nose).addScaledVector(o.cima, -o.nose.dot(o.cima)).normalize();
-      campo.quaternion.setFromRotationMatrix(m4.lookAt(O, p1, o.cima)); const pe = innerHeight > innerWidth; for (const n of naves) { n.casa.x = n.x0 * (pe ? .62 : 1); /* celular em pé: mais perto, para caber na tela */ n.p.copy(n.casa); n.alvo.copy(n.casa); n.t = 1 + Math.random(); }
+      sv.voou = false; sv.on = true; sv.t = sv.sobe = sv.abre = sv.k = 0; sv.P = o.P; sv.taxa = Math.max(.11, e.s / 3); lugar(campo); relC.copy(o.pos).sub(o.P.mesh.position); p1.copy(o.nose).addScaledVector(o.cima, -o.nose.dot(o.cima)).normalize();
+      campo.quaternion.setFromRotationMatrix(m4.lookAt(O, p1, o.cima)); const pe = innerHeight > innerWidth; for (const n of naves) { n.casa.x = n.x0 * (pe ? .62 : 1); /* celular em pé: mais perto, para caber na tela */ n.p.copy(n.casa); n.alvo.copy(n.casa); n.t = 1 + Math.random(); } porAbrigo(o, pe);
     }
     if (dk !== campo) { AudioFX.operarias(0, 0); return; } if (!o.on) sv.on = false;
-    sv.k = clamp(sv.k + (sv.on ? dt / 1.1 : -dt / (o.on ? 1.8 : .9)), 0, 1); const lon = 1 - sv.k, fo = lon * lon; // chegam freando e saem acelerando, cada uma para o seu lado
-    campo.position.copy(o.P.mesh.position).add(relC);
-    for (const n of naves) {
+    if (o.pos.distanceToSquared(p1.copy(sv.P.mesh.position).add(relC)) > 9e6) { apagar(); AudioFX.operarias(0, 0); sv.sobe = sv.abre = sv.k = 0; lugar(doca); return; } // foi embora de vez
+    const anda = (k, s) => clamp(sv[k] + (sv.on ? dt : -dt) / s, 0, 1), a0 = sv.abre;
+    if (sv.on) { if (sv.sobe < 1) sv.sobe = anda('sobe', .7); else if (sv.abre < 1) sv.abre = anda('abre', .4); else sv.k = anda('k', 1.6); }
+    else if (sv.k) sv.k = anda('k', 1.8); else if (sv.abre) sv.abre = anda('abre', .4); else sv.sobe = anda('sobe', .8);
+    if (dt > 0 && AudioFX.encaixe && (!a0 && sv.abre || a0 && !sv.abre)) AudioFX.encaixe(.3);
+    campo.position.copy(sv.P.mesh.position).add(relC); corpoA.position.y = (suave(sv.sobe) - 1) * (AL + .7); abrigo.children[0].scale.set(Math.min(1, .02 + sv.sobe * 4), 1, Math.min(1, .02 + sv.sobe * 4)); porta.scale.y = 1 - .94 * suave(sv.abre);
+    naves.forEach((n, i) => {
       if (sv.k === 1 && (n.t -= dt) < 0) { n.t = 1.2 + Math.random() * 1.4; n.alvo.copy(n.casa); n.alvo.x += (Math.random() - .5) * 2; n.alvo.y += Math.random() * 1.6 - .5; n.alvo.z += (Math.random() - .5) * 3; } // muda de lugar para alcançar outra parte
-      n.p.lerp(n.alvo, Math.min(1, 1.8 * dt)); n.g.position.copy(n.p); n.g.position.y += Math.sin(t * 2.1 + n.f) * .12; if (fo) { n.g.position.x += n.casa.x * fo * 13; n.g.position.z += n.casa.z * fo * 9; n.g.position.y += fo * 34; }
-      if (sv.k < 1) { p1.copy(n.g.position); if (sv.on) p1.negate(); p1.y *= .35; n.g.quaternion.setFromRotationMatrix(m4.lookAt(p1.normalize(), O, p2.set(0, 1, 0))); }
-    }
+      n.p.lerp(n.alvo, Math.min(1, 1.8 * dt)); const u = suave(clamp(sv.k * 1.6 - i * .2, 0, 1)), g = n.g.position; // uma de cada vez
+      if (u < .25) g.lerpVectors(n.vaga, n.saida, u / .25); else { const w = (u - .25) / .75; p1.lerpVectors(n.vaga, n.saida, 1.9); p1.y += 1.6; p2.copy(p1).lerp(n.p, w); g.copy(n.saida).lerp(p1, w).lerp(p2, w); } // sai reto da vaga e sobe em curva até o casco
+      g.y += Math.sin(t * 2.1 + n.f) * .12 * u + (u ? 0 : corpoA.position.y); // guardada, sobe e desce com o abrigo
+      if (sv.k < 1) { if (u < .25) n.g.quaternion.slerp(n.qv, u ? Math.min(1, 9 * dt) : 1); else { p1.copy(g).normalize(); qA.setFromRotationMatrix(m4.lookAt(p1, O, p2.set(0, 1, 0))); n.g.quaternion.slerp(qA, Math.min(1, 6 * dt)); } } // na vaga, de frente para a porta; no ar, de frente para a nave
+    });
     campo.updateMatrixWorld(true); AudioFX.operarias(dt > 0 ? sv.k : 0, sv.on && vivo ? acesos() : 0, o.ar);
-    if (!sv.on) { apagar(); if (!sv.k) lugar(doca); return; }
-    sv.t += dt; if (sv.k === 1) consertar(dt, t, campo, sv.taxa); if (sv.t > 5 && !e.s) { sv.on = false; o.pronta(); }
+    if (!sv.on) { apagar(); if (!sv.sobe) lugar(doca); return; }
+    if (sv.k < 1) return; sv.t += dt; consertar(dt, t, campo, sv.taxa); if (sv.t > 2.6 && !e.s) { sv.on = false; o.pronta(); }
   }
   const acesos = () => { let n = 0; for (let i = 0; i < nF; i++) if (feixes[i].on) n++; return Math.min(1, n / 2.5); };
   function consertar(dt, t, onde = doca, taxa = .11) {

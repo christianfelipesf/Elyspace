@@ -1194,3 +1194,9 @@ Com o chão leve (v299), o A17 passou a ser segurado pelo processador (~14 de 20
 - **Picos de pedra** (mundos.js, `formas`): o pico afasta o rio e o lago que estavam embaixo dele; antes a correnteza subia pintada pela encosta.
 - **Mar raso dentro do continente** (`terraNat`, M > 0): já nasce fundo e marcado como água de dentro (`lago > 0`), e `doce` (planetas.js) dá a ele a cor do lago vizinho. Era o borrão ciano ao lado da água escura. O mar aberto e a costa não mudam.
 - Lagos escurecem com a distância aos poucos (era uma troca brusca a ~3400 u).
+
+## Abrigo das operárias, manche e desenho do anel (v302)
+
+- **Abrigo** (casco.js): ao parar numa base, uma caixa com quatro vagas sobe do piso ao lado da nave, a porta enrola e as navinhas saem uma de cada vez; no fim cada uma volta para a sua vaga, a porta fecha e a caixa desce. `sv.sobe` → `sv.abre` → `sv.k`, na volta ao contrário. O lugar é escolhido onde o piso é plano (`porAbrigo`).
+- **Manche do celular**: só `Missoes.fx.solta` (chegando na base, com ela à frente) baixa o manche. Antes era `semTurbo` na fase "Pouse na base", e a tosse do motor danificado também liga `semTurbo`: o manche caía a cada tosse. O aviso de motor danificado se repete a cada 25 s de foguete.
+- **Desenho do anel**: `.anelI` no quadro de anéis e `#missao.temAnel` no cartão da missão, só CSS.

@@ -43,7 +43,7 @@ const Missoes = (() => {
   ];
   const REGRA = { pane: 'motor falhando · siga até a base', rasante: 'anéis rente ao chão', cego: 'sem instrumentos · siga a luz', planar: 'motor desligado · desça para acelerar', gelo: 'cada anel derrete o gelo', precisao: 'passe perto do centro', sequencia: 'não erre a sequência', abismo: 'siga os anéis' };
   // o que muda na nave neste instante (lido pelo jogo a cada quadro)
-  const fx = { semTurbo: false, leme: 1, cego: false, zona: false, relogio: 1, base: 40, vento: 0, calor: 1, motor: 1, ima: 1, giro: 0, velho: 0, auto: false, presa: false };
+  const fx = { semTurbo: false, solta: false, leme: 1, cego: false, zona: false, relogio: 1, base: 40, vento: 0, calor: 1, motor: 1, ima: 1, giro: 0, velho: 0, auto: false, presa: false };
   const novo = () => ({ i: 0, f: 'viajar', n: 0, base: null, lida: -1, zerou: false, guia: false, t: 0, vida: 3, pane: false, dano: 0, ev: 0 });
   let cenaOk = false, st = novo(), ac = null, ligado = true, vivo = false, corpos = [], corpo = null, foraT = 0, frio = 0, tos = 0, abrirT = 0, guiaT = 0, dica = '', painelT = 0, dBase = 0, S = null;
   const M = () => LISTA[Math.min(st.i, N - 1)], on = () => ligado && !st.zerou, abismo = () => Profundo.porNome.Abismo;
@@ -208,7 +208,7 @@ const Missoes = (() => {
   const perto = () => S.P === corpo && !S.hiper && S.alt < zonaDe(corpo);
   let campA = null;
   function quadro(s) { // s: dt, t, pos, nose, radial, P, alt, hiper, livre, speed, boost, parada, solo, noChao, cam, started, uni, cena, fp
-    S = s; const { dt } = s; if (campA !== on()) document.body.classList.toggle('campanha', campA = on()); /* na campanha não há placar: rank, recorde e combo voltam quando ela termina */ vivo = on() && s.started && !s.uni; fx.semTurbo = false; fx.fila = false; fx.auto = false; fx.leme = 1; fx.cego = false; fx.zona = false; fx.relogio = .75; /* na campanha o relógio é mais manso: sem o foguete, um piloto calmo não perde a missão */ fx.base = 40; fx.vento = 0; fx.calor = st.i > 3 || st.zerou ? .4 : .8; fx.giro = 0; fx.velho = on() ? clamp((st.i - 4) / 10, 0, 1) : 0; fx.motor = st.i > 2 || st.zerou ? 1.12 : 1; fx.ima = st.i > 7 || st.zerou ? 1.15 : 1;
+    S = s; const { dt } = s; if (campA !== on()) document.body.classList.toggle('campanha', campA = on()); /* na campanha não há placar: rank, recorde e combo voltam quando ela termina */ vivo = on() && s.started && !s.uni; fx.semTurbo = fx.solta = false; fx.fila = false; fx.auto = false; fx.leme = 1; fx.cego = false; fx.zona = false; fx.relogio = .75; /* na campanha o relógio é mais manso: sem o foguete, um piloto calmo não perde a missão */ fx.base = 40; fx.vento = 0; fx.calor = st.i > 3 || st.zerou ? .4 : .8; fx.giro = 0; fx.velho = on() ? clamp((st.i - 4) / 10, 0, 1) : 0; fx.motor = st.i > 2 || st.zerou ? 1.12 : 1; fx.ima = st.i > 7 || st.zerou ? 1.15 : 1;
     if (base.c) { base.p.copy(base.c.mesh.position).addScaledVector(base.d, base.topo); const d = base.p.distanceTo(s.cam.position); grupo.visible = !s.uni && !base.pista && d < 9000 && base.c.ativo !== false && !base.c.morre; grupo.position.copy(base.p); marcas.visible = vivo && !s.hiper && st.base === st.i && (st.f === 'aneis' || st.f === 'pousar') && d < 40000 && base.c.ativo !== false; marcas.position.copy(base.p); if (marcas.visible) { facho.material.opacity = .4 + .12 * Math.sin(s.t * 2); area.visible = d < 6000; } dBase = Math.acos(clamp(s.radial.dot(base.d), -1, 1)) * base.c.R; } else grupo.visible = marcas.visible = false;
     if (!vivo) { trilho.sumir(); Aneis.rumo = null; Aneis.baixo = false; alvoG = null; fumaca(dt, 0); if ((painelT -= dt) <= 0) { painelT = 1; escrever(''); } return; }
     const m = M(); if (!corpo || corpo.nomeM !== m.m) { corpo = achar(m.m); if (corpo) corpo.nomeM = m.m; }
@@ -232,7 +232,7 @@ const Missoes = (() => {
     // ---- a galáxia muda: depois que a tela da missão fecha, uma vez só
     if (st.ev < st.i && st.lida >= st.i && !s.cena && !s.hiper && dt > 0) { const e = EVENTOS.find(e => e.i === st.i); if (!e || acontece(e)) st.ev = st.i; }
     // ---- motor doente: tosse e solta fumaça
-    const ruim = st.pane ? 1 : st.dano >= .6 ? .8 : st.dano >= .25 ? .35 : 0; if (ruim >= .8 && voando && !s.hiper && !s.livre) { tos = (tos + dt) % 2.8; if (tos > 1.7) fx.semTurbo = true; }
+    const ruim = st.pane ? 1 : st.dano >= .6 ? .8 : st.dano >= .25 ? .35 : 0; if (ruim >= .8 && voando && !s.hiper && !s.livre) { tos = (tos + dt) % 2.8; if (s.boost && !st.pane && (avisoM -= dt) <= 0) { avisoM = 25; diz('motor danificado · pouse na base para consertar'); } if (tos > 1.7) fx.semTurbo = true; }
     fumaca(dt, s.hiper || s.cena || s.parada ? 0 : ruim);
     // ---- perto da base a missão assume: o foguete desliga, os comandos ficam presos e a nave pousa sozinha. O controle volta quando ela para
     if (st.f === 'pousar' && s.P === base.c && !s.hiper && !s.cena) {
@@ -241,7 +241,7 @@ const Missoes = (() => {
       else if (pediu && !s.solo && !Pouso.descendo && dt > 0) pediu = false; // algo tirou a nave do pouso: tenta de novo
       if (pediu && s.parada && dBase > raio()) pediu = false; // parou fora da área: devolve o controle
     } else pediu = false;
-    fx.auto = pediu; if (pediu || st.f === 'pousar' && dBase < 700 && Aneis.lista.length < 2) fx.semTurbo = true; // no último anel o foguete já solta: ela não passa da base
+    fx.auto = pediu; if (pediu || st.f === 'pousar' && dBase < 700 && Aneis.lista.length < 2 && s.P === base.c && a.copy(base.p).sub(s.pos).dot(s.nose) > 0) fx.semTurbo = fx.solta = true; // no último anel o foguete já solta: ela não passa da base. De costas para ela, o piloto quer ir embora: foguete livre · solta: baixa também o manche do celular (a tosse do motor não baixa)
     if (dt > 0) { if (vl.abriu) { vl.on = vl.abriu = false; st.guiaL = true; ac.guardar(); } guiaOn = false; }
     // ---- segunda missão, da Terra para a Lua: antes de sair, a câmera mostra o destino
     if (st.i === 1 && !st.zerou && !st.guiaL && !vl.on && dt > 0 && st.lida === 1 && !Conversa.fase && st.f === 'viajar' && corpo && s.P === ac.terra && !s.cena && !s.hiper && s.alt < 3000 && (s.noChao ? s.parada : Pouso.e.modo === 'voo')) { vl.on = true; vl.t = 0; vl.k = 0; vl.abriu = false; ac.soltar(); }
@@ -278,6 +278,7 @@ const Missoes = (() => {
   }
 
   // ---------- TEXTO do painel: muda poucas vezes por minuto
+  let avisoM = 8;
   const elM = $('missao'), t1 = elM.children[0], t2 = elM.children[1], tb = elM.children[2], tp = tb.firstChild; let antes = null, dIni = 0, faseB = '';
   // barra: quanto da etapa já foi: anéis passados, depois a distância até a base; em viagem, o caminho até o mundo. Anda em degraus de 5%: nada muda a cada quadro
   function avanco() {
@@ -285,7 +286,7 @@ const Missoes = (() => {
     if (st.f === 'aneis') return F(st.n / m.n); if (st.f === 'pousar') { dIni = Math.max(dIni, dBase, 1); return S.solo && dBase < raio() ? 100 : F(1 - dBase / dIni); }
     if (st.f === 'viajar') { const d = destino(); if (!d || !S) return 0; const k = Math.max(0, d.pos.distanceTo(S.pos) - (d.pl ? d.pl.R : 0)); dIni = Math.max(dIni, k, 1); return F(1 - k / dIni); } return 90;
   }
-  function escrever(l) { const k = l ? l.join('|') : ''; if (k === antes) return; antes = k; elM.hidden = !l; if (l) { tb.hidden = l[3] === undefined; tp.style.transform = 'scaleX(' + (l[3] || 0) / 100 + ')'; elM.classList.toggle('aula', !!l[2]); t1.textContent = l[0]; t2.textContent = l[1]; } }
+  function escrever(l) { const k = l ? l.join('|') : ''; if (k === antes) return; antes = k; elM.hidden = !l; if (l) { tb.hidden = l[3] === undefined; tp.style.transform = 'scaleX(' + (l[3] || 0) / 100 + ')'; elM.classList.toggle('aula', !!l[2]); elM.classList.toggle('temAnel', st.f === 'aneis'); t1.textContent = l[0]; t2.textContent = l[1]; } }
   const km = u => { const k = u / Config.kmU / 1; return k >= 1000 ? (k / 1000).toFixed(1).replace('.', ',') + ' mil km' : Math.max(10, Math.round(k / 50) * 50) + ' km'; };
   // primeira missão: uma lição por vez, no mesmo painel, maior. Some quando a pessoa faz (ou depois de 16 s) e não volta mais
   const aula = { ok: false, virou: 0, foguete: 0, t: 0, ant: new THREE.Vector3(), eixo: new THREE.Vector3() }; try { aula.ok = !!localStorage.getItem('elyAula'); } catch (_) {}
