@@ -62,7 +62,7 @@ vec4 buraco(vec3 N,float S){vec3 q=N*(uR/S)+S*.0137,i=floor(q),d=q-i-.5;float ra
 float racha(vec3 q){vec3 w=CRU==1?q+(vn(q*.6)-.5)*vec3(1.4,-1.4,1.):q+(vec3(vn(q*.6),vn(q*.6+9.),vn(q*.6+21.))-.5)*1.4;float a=1.-abs(2.*vn(w*.5)-1.),b=1.-abs(2.*vn(w*1.3+5.)-1.);return max(smoothstep(.9,.97,a),smoothstep(.93,.985,b)*.6);}
 vec2 banco(vec3 q,vec3 o){q+=(vn(q*.31+4.)-.5)*1.6;float a=vn(q*.37+9.)*.4+vn(q)*.38+vn(q*2.9+5.)*.22,b=vn((q+o)*.37+9.)*.4+vn(q+o)*.38+vn((q+o)*2.9+5.)*.22;return vec2(a,a-b);}
 #if ALI==0
-uniform sampler2D uSbT;uniform vec4 uSbE,uSbF;uniform float uSbK;
+${Campos.GLSL}uniform sampler2D uSbT;uniform vec4 uSbE,uSbF;uniform float uSbK;
 float avn(vec2 g,float e,float l,float aw){vec2 d=abs(fract(g/e+.5)-.5)*e;float m=min(d.x,d.y);return clamp((l*.5-m)/aw+.5,0.,1.)*min(1.,l/aw);} // avenida a cada e, com largura l
 // cúmulos de lado S: x cobertura · y luz (borda cinza, miolo claro) · z sombra no chão
 vec4 cumul(vec3 N,vec3 Nc,vec3 Ls,float S,float px){vec3 q=Nc*(uR/S),o=Ls*max(.17,420./S);float m=vn(q*.075+2.),f1=vn(q*3.1),b0=vn(q+7.),d=clamp(S/px*.03-.5,0.,1.),b=b0*.6+f1*.28+mix(.5,vn(q*9.3),d)*.12;
@@ -184,18 +184,20 @@ if(uK<.5){
     col*=mix(.84,1.1,m1);col=mix(col,col*MCAR,m2);
     float tf=1.-smoothstep(60.,420.,dist);if(tf>0.){float t=vn(Pr*vec3(.9,.9,.9));col*=1.-.2*tf*smoothstep(.68,.72,t);col*=1.+.16*tf*(1.-smoothstep(.25,.29,t));}} // tufos só de perto
    // paisagem viva: bosques de outono, campos floridos e terra em faixas de minério
-   float jv=(1.-seco)*(1.-smoothstep(.04,.14,slope))*(1.-smoothstep(.3,.42,h))*(1.-.86*smoothstep(1.2,7.,px)); // de longe as flores e o outono se misturam ao verde
+   ${ALI ? '' : Campos.CONTA}
+   float jv=${ALI ? '' : '(1.-cmpK)*'}(1.-seco)*(1.-smoothstep(.04,.14,slope))*(1.-smoothstep(.3,.42,h))*(1.-.86*smoothstep(1.2,7.,px)); // de longe as flores e o outono se misturam ao verde
 #if ALI==0
-   if(jv>.01&&lat>.34&&lat<.66)col=mix(col,mix(vec3(.66,.3,.09),vec3(.74,.55,.13),vf(Pr*.034+2.,.034))*(.8+.35*dv),jv*smoothstep(.34,.42,lat)*(1.-smoothstep(.58,.66,lat))*(CRU==1?smoothstep(.52,.55,vf(Pw*.003+17.,.003)):smoothstep(.46,.66,vf(Pw*.003+17.,.003)))*.7);
+   if(jv>.01&&lat>.34&&lat<.66)col=mix(col,mix(vec3(.66,.3,.09),vec3(.74,.55,.13),vf(Pr*.034+2.,.034))*(.8+.35*dv),jv*smoothstep(.34,.42,lat)*(1.-smoothstep(.58,.66,lat))*(CRU==1?smoothstep(.52,.55,vf(Pw*.003+17.,.003)):smoothstep(.46,.66,vf(Pw*.003+17.,.003)))*(CRU==1?.5:.7));
 #endif
-   if(jv>.01&&FLO>0.&&lat<.68){float fa=vf(Pr*.006+31.,.006),fp=CRU==1?smoothstep(.64,.66,fa):smoothstep(.6,.72,fa);if(fp>0.){float fb=vf(Pr*.003+8.,.003),pt1=CRU==1?0.:clamp(2.6/px*.25-.5,0.,1.),gr=mix(CRU==1?.62+.4*step(.45,g1):.66,.42+.58*smoothstep(.35,.7,vn(Pr*1.5+3.)*.6+vf(Pr*.3,.3)*.4),pt1);col=mix(col,mix(FL1,FL2,CRU==1?step(.5,fb):smoothstep(.44,.56,fb))*(.82+.36*dv),fp*jv*gr*FLO);}}
+   if(jv>.01&&FLO>0.&&lat<.68){float fa=vf(Pr*.006+31.,.006),fp=CRU==1?smoothstep(.64,.66,fa):smoothstep(.6,.72,fa);if(fp>0.){float fb=vf(Pr*.003+8.,.003),pt1=CRU==1?0.:clamp(2.6/px*.25-.5,0.,1.),gr=mix(CRU==1?.62+.4*step(.45,g1):.66,.42+.58*smoothstep(.35,.7,vn(Pr*1.5+3.)*.6+vf(Pr*.3,.3)*.4),pt1);col=mix(col,mix(FL1,FL2,CRU==1?step(.5,fb):smoothstep(.44,.56,fb))*(.82+.36*dv),fp*jv*gr*FLO*(CRU==1&&ALI==0?.6:1.));}}
    {float mk=seco*smoothstep(.015,.08,slope)*(1.-smoothstep(2.5,9.,px))*(1.-uDes);if(mk>.01){float bb=hr*.12+vf(Pr*.006+4.,.006)*7.,s1=sin(bb),s2=sin(bb*1.73+1.);if(CRU==1){s1=s1>0.?1.:-1.;s2=s2>.55?1.:0.;}vec3 mi=mix(mix(MIA,MIB,s1*.5+.5),MIC,smoothstep(.45,.9,s2)*.7);col=mix(col,mi*(.85+.3*dv),mk*.62*MIK);}}
    col*=1.+(fine-.5)*.35*nearF*liso; // grão
 #if ALI==1
    if(uCra>.05){float n=max(log2(px*42./200.)*.5,0.),n0=floor(n),t=n-n0,S=200.*exp2(n0*2.);vec4 k=buraco(N,S*4.);if(t<.97)k+=buraco(N,S)*(1.-t);if(t>.03)k+=buraco(N,S*16.)*t;k*=uCra*(1.-uFo.x)*step(S,uR*.12);cra=k.xyz;col*=1.+k.w*1.5+(CRU==1?clamp(dot(k.xyz,L),-.5,.5)*.75*smoothstep(-.05,.2,dot(N,L)):0.);} // crateras de todos os tamanhos: as que cabem na tela a esta distância
 #endif
    #if ALI==0
-   if(uK<.5){float al=smoothstep(2.,12.,px);if(al>0.){float re=vn(N*(uR/9000.))*.45+vn(N*(uR/52000.)+7.)*.55,m=CRU==1?smoothstep(.44,.47,re)*.5+smoothstep(.56,.59,re)*.5:smoothstep(.34,.66,re);col=mix(col,col*mix(vec3(.72,.8,.8),vec3(CRU==1?1.12:1.3,CRU==1?.96:1.1,.78),m),al*.75);}} // do alto: matas escuras e campos claros do tamanho de estados
+   if(uK<.5){float al=smoothstep(2.,12.,px);if(al>0.&&cmpK<.99){float re=vn(N*(uR/9000.))*.45+vn(N*(uR/52000.)+7.)*.55,m=CRU==1?smoothstep(.44,.47,re)*.5+smoothstep(.56,.59,re)*.5:smoothstep(.34,.66,re);col=mix(col,col*mix(vec3(.72,.8,.8),vec3(CRU==1?1.12:1.3,CRU==1?.96:1.1,.78),m),al*.75);}} // do alto: matas escuras e campos claros do tamanho de estados
+   ${Campos.PINTA}
    float pa=1.-.72*smoothstep(4.,28.,px)*step(uK,.5); // do alto, a areia é só um fio na costa: senão toda baixada parecia praia
 #else
    const float pa=1.;
@@ -253,7 +255,7 @@ if(uK<.5){
    }}
    // FOTOS (pbr.js): cada material entra com seu peso; as falhas da rocha e da terra saem da altura da própria foto
    if(fot>0.){vec3 q1=Pr/8.,a1=dX/8.,b1=dY/8.;float am=vf(Pr*.031+21.,.031),av=vf(Pr*.09+5.,.09),k;
-    float kn=neve,kr=smoothstep(.4,.75,rocha),kc=smoothstep(.12,.4,rocha)*.9+smoothstep(.66,.8,am)*smoothstep(.35,.6,av)*.8,kp=1.-smoothstep(.02,.07,h+dv*.02),ks=seco,kb=smoothstep(.56,.72,av*.6+am*.4)*.85;
+    float kn=neve,kr=smoothstep(.4,.75,rocha),kc=smoothstep(.12,.4,rocha)*.9+smoothstep(.66,.8,am)*smoothstep(.35,.6,av)*.8${ALI ? '' : '*(1.-cmpK)'},kp=1.-smoothstep(.02,.07,h+dv*.02),ks=seco,kb=smoothstep(.56,.72,av*.6+am*.4)*.85${ALI ? '' : '*(1.-cmpK)'};
     vec3 ch=CHA,br=BAR;
     k=kn*re;if(k>.03)pt(6.,q1,W,a1,b1,k);re-=k;brP=k*.35;
     k=kr*re;if(k>.03)pt(2.,q1*.7,W,a1*.7,b1*.7,k);re-=k;brP+=k*.5;
@@ -267,7 +269,7 @@ if(uK<.5){
     vec4 mc=vec4(0.);vec3 qg=Pr/52.+.37,ag=dX/52.,bg=dY/52.;float lg=kr>.5?2.:3.;
     if(W.x>.04)mc+=W.x*textureGrad(uPa,vec3(qg.yz,lg),ag.yz,bg.yz);if(W.y>.04)mc+=W.y*textureGrad(uPa,vec3(qg.zx,lg),ag.zx,bg.zx);if(W.z>.04)mc+=W.z*textureGrad(uPa,vec3(qg.yx,lg),ag.yx,bg.yx);
     float cbM=smoothstep(.2,.27,vCid);
-    col*=mix(vec3(1.),ra,fot*(1.-.15*re))*mix(1.,.55+.9*dot(mc.rgb,vec3(.3333)),fot*.75*(1.-cbM));
+    ${ALI ? '' : 'float ft0=fot;fot*=1.-.8*cmpK;'}col*=mix(vec3(1.),ra,fot*(1.-.15*re))*mix(1.,.55+.9*dot(mc.rgb,vec3(.3333)),fot*.75*(1.-cbM));${ALI ? '' : 'fot=ft0;'} // na lavoura a foto do solo quase some: manchava estufas e plantações
     gn-=N*dot(gn,N);Nm=normalize(Nm+gn*(.8-.25*re)*fot);rgP=mix(.8,.6,cbM);brP=max(brP,cbM*.6)*fot;}
 #else
    // cidade: a MESMA grade de 46 u dos prédios (paisagem.js) e do ultra, sem as fotos. aw: pixel no chão, esticado quando se olha rasante
@@ -362,7 +364,8 @@ if(uK<.5){
 }
 #if ULT==1
 if(uMol>.01&&uK<.5&&dist<2600.){ // chuva: a terra escurece, brilha, e a água junta nas partes planas
- float ml=uMol*(1.-mar)*(1.-gel)*(1.-smoothstep(1100.,2600.,dist)),pl=smoothstep(.03,.006,1.-dot(normalize(vNm),N))*(1.-smoothstep(260.,900.,dist)),pc=smoothstep(.62,.7,vn(vD*.085)*.6+vn(vD*.33+3.)*.4+.09*uMol)*pl*ml;
+ float ml=uMol*(1.-mar)*(1.-gel)*(1.-smoothstep(1100.,2600.,dist)),pl=smoothstep(.03,.006,1.-dot(normalize(vNm),N))*(1.-smoothstep(260.,900.,dist)),pc=smoothstep(.62,.7,vn(vD*.085)*.6+vn(vD*.33+3.)*.4+.09*uMol)*pl*ml${ALI ? '' : '*(1.-.9*cmpK)'}; // poça não se forma sobre lavoura, estufa e estrada
+
  col*=1.-ml*.34;rgP=mix(rgP,.34,ml*.8);brP=max(brP,ml*.55);col*=1.-.45*pc;Nm=normalize(mix(Nm,N,pc));if(uPi.x>.05&&dist<90.){vec3 gq=vD*.9,gi=floor(gq);float h0=hs(gi),gp=fract(uPi.y*1.3+h0);vec3 ge=fract(gq)-.5;float gd=length(ge),gr=gd-gp*.45;Nm=normalize(Nm+ge/max(gd,.05)*sin(gr*42.)*exp(-abs(gr)*16.)*(1.-gp)*step(1.-uPi.x,hs(gi+floor(uPi.y*1.3+h0)*3.1))*.9*pc*(1.-dist/90.));} // anéis das gotas nas poças
  spec=max(spec,pc*.85);fres=max(fres,pc*.8*pow(1.-max(dot(N,V),0.),5.));}
 #endif
@@ -603,7 +606,9 @@ gl_FragColor=vec4(max(uMt*c,0.),a*uVis${Cena.cru ? '*mix(.45,1.,smoothstep(.5,1.
   // O globo tem milhares de km: não cabe numa malha só. Cada face do cubo inflado (Mundos.dirFace) é uma árvore de blocos: o que está perto da
   // câmera é dividido em quatro, e de novo, até o quadrado ter ~37 u; o que está longe fica largo. Os blocos são feitos em Workers (Mundos.bloco).
   // A colisão usa a MESMA grade do nível mais fino, calculada na hora: vale mesmo onde o bloco ainda não chegou.
-  const AMP = Mundos.AMP, NB = [24, 32, 48][Cena.op.relevo], FAT = [1.7, 2, 2.2][Cena.op.relevo], ESP = 37, PER = 256000, RUA = 253000;
+  const AMP = Mundos.AMP, NB = [24, 32, 48][Cena.op.relevo], FAT = [1.7, 2, 2.2][Cena.op.relevo],
+    // os três primeiros níveis (o globo inteiro) se dividem bem antes: quem chega em dobra já encontra a costa no desenho certo. Com poucos quadrados por bloco, os países mudavam de forma na chegada
+    CEDO = [[40, 14, 3.2], [30, 9, 2.6], [30, 6, 2.2]][Cena.op.relevo], fat = l => l < 3 ? CEDO[l] : FAT, ESP = 37, PER = 256000, RUA = 253000;
   const campo = Mundos.terra, T_ = campo(0, 1, 0);
   const PISTAS = []; // os aeroportos perto da nave, o mais próximo primeiro (há milhares no globo)
   const uPis = new THREE.Vector3(9, 9, 9); function verPistas(x, y, z) { if ((uPis.x - x) ** 2 + (uPis.y - y) ** 2 + (uPis.z - z) ** 2 < (1500 / Config.terraR) ** 2) return; uPis.set(x, y, z); const l = Mundos.portosPerto(x, y, z, 2); PISTAS.length = 0; PISTAS.push(...l); }
@@ -634,7 +639,7 @@ gl_FragColor=vec4(max(uMt*c,0.),a*uVis${Cena.cru ? '*mix(.45,1.,smoothstep(.5,1.
   // ---- fábrica de blocos
   const IND = (() => { const n1 = NB + 1, ix = []; for (let j = 0; j < NB; j++) for (let i = 0; i < NB; i++) { const a = j * n1 + i; ix.push(a, a + 1, a + n1 + 1, a, a + n1 + 1, a + n1); } const nv = n1 * n1, ns = 4 * NB, bor = k => { k %= ns; const l = k / NB | 0, t = k % NB; return l === 0 ? t : l === 1 ? t * n1 + NB : l === 2 ? NB * n1 + NB - t : (NB - t) * n1; }; for (let k = 0; k < ns; k++) { const a = bor(k), b = bor(k + 1), c = nv + k, d = nv + (k + 1) % ns; ix.push(a, c, b, b, c, d); } return new THREE.BufferAttribute(new Uint16Array(ix), 1); })();
   let nRel = 0, nPed = 0, usina = null; const NW = Cena.coarse ? 2 : 3, pedidos = new Map(), fila = [];
-  function abrir() { usina = []; try { for (let i = 0; i < NW; i++) { const w = new Worker('js/mundos.js?v=302'); w.sabe = new Set(); w.n = 0; w.onmessage = ({ data: m }) => { w.n--; const q = pedidos.get(m.id); pedidos.delete(m.id); if (q) { q.pede = 0; if (q.solo.vivo) erguer(q, m); } }; w.onerror = () => { usina = []; for (const q of pedidos.values()) q.pede = 0; pedidos.clear(); }; usina.push(w); } } catch (e) { usina = []; } }
+  function abrir() { usina = []; try { for (let i = 0; i < NW; i++) { const w = new Worker('js/mundos.js?v=303'); w.sabe = new Set(); w.n = 0; w.onmessage = ({ data: m }) => { w.n--; const q = pedidos.get(m.id); pedidos.delete(m.id); if (q) { q.pede = 0; if (q.solo.vivo) erguer(q, m); } }; w.onerror = () => { usina = []; for (const q of pedidos.values()) q.pede = 0; pedidos.clear(); }; usina.push(w); } } catch (e) { usina = []; } }
   const encomenda = no => ({ R: no.solo.rel.R, f: no.f, l: no.l, x: no.x, y: no.y, N: NB, L: no.solo.rel.L }), semente = rel => rel.liso ? null : rel.S || 't';
   // MENOS ENVIOS: os blocos do chão usam o mesmo material, e o three reenviava os ~70 ajustes dele a cada bloco. Do segundo bloco em diante, no mesmo desenho, vão só os que mudam.
   // Só vale com o chão sólido: ali os blocos saem em sequência, sem outro material no meio
@@ -646,7 +651,7 @@ gl_FragColor=vec4(max(uMt*c,0.),a*uVis${Cena.cru ? '*mix(.45,1.,smoothstep(.5,1.
   function erguer(no, m) { // os números viram uma malha
     const S = no.solo, g = new THREE.BufferGeometry(), at = (k, v, n) => g.setAttribute(k, new THREE.BufferAttribute(v, n)); at('position', m.P, 3); at('normal', m.N, 3); at('aH', m.aH, 1); at('aQ', m.aQ, 3); at('aC', m.aC, 2); at('aA', m.aA, 1); if (m.B) { at('aB', m.B, 4); at('aBq', m.Bq, 3); g.setAttribute('aBn', new THREE.BufferAttribute(m.Bn, 4, true)); } g.setIndex(IND); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), m.raio);
     const o = new THREE.Mesh(g, S.mat); o.position.fromArray(m.O); o.updateMatrix(); o.matrixAutoUpdate = false; o.visible = false; o.renderOrder = S.mesh.renderOrder; o.layers.mask = S.mesh.layers.mask; o.castShadow = S.mesh.castShadow; o.receiveShadow = S.mesh.receiveShadow; o.userData.chao = true; o.userData.nasce = 0; o.userData.t0 = 0;
-    const u = S.mat.uniforms, og = new THREE.Vector3().fromArray(m.O), mo = p => new THREE.Vector3(...m.O.map(v => Math.round((v - Math.round(v / p) * p) * 64) / 64)), om = mo(PER), oc = mo(RUA), cel = S.rel.R * Math.PI / 2 / (1 << no.l) / NB, desDe = (l, c) => S.rel.S && S.rel.S.pq || l >= S.rel.L ? 0 : 1 - Utils.clamp((9000 / c - 2) / 3, 0, 1), lar = c => S.rel === relT ? Utils.clamp((1200 / c - 1.8) / 3, 0, 1) : 1, rio = new THREE.Vector3(lar(cel), lar(cel * 2), 0) /* largura dos rios neste nível e no de cima */, mor = m.B ? new THREE.Vector4(no.tam * (FAT + 1), no.tam * FAT * 2, desDe(no.l, cel), desDe(no.l - 1, cel * 2)) : new THREE.Vector4(0, 0, desDe(no.l, cel), 0), v = new THREE.Vector3();
+    const u = S.mat.uniforms, og = new THREE.Vector3().fromArray(m.O), mo = p => new THREE.Vector3(...m.O.map(v => Math.round((v - Math.round(v / p) * p) * 64) / 64)), om = mo(PER), oc = mo(RUA), cel = S.rel.R * Math.PI / 2 / (1 << no.l) / NB, desDe = (l, c) => S.rel.S && S.rel.S.pq || l >= S.rel.L ? 0 : 1 - Utils.clamp((9000 / c - 2) / 3, 0, 1), lar = c => S.rel === relT ? Utils.clamp((1200 / c - 1.8) / 3, 0, 1) : 1, rio = new THREE.Vector3(lar(cel), lar(cel * 2), 0) /* largura dos rios neste nível e no de cima */, mor = m.B ? new THREE.Vector4(no.tam * (FAT + 1) * fat(no.l - 1) / FAT, no.tam * fat(no.l - 1) * 2, desDe(no.l, cel), desDe(no.l - 1, cel * 2)) : new THREE.Vector4(0, 0, desDe(no.l, cel), 0), v = new THREE.Vector3();
     o.onBeforeRender = (r, sc, cam) => { u.uRel.value.setFromMatrixPosition(o.matrixWorld).sub(v.setFromMatrixPosition(cam.matrixWorld)); u.uOg.value.copy(og); u.uOm.value.copy(om); u.uOc.value.copy(oc); u.uMo.value.copy(mor); rio.z = o.userData.nasce; u.uRi.value.copy(rio); enxuto(r, S.mat); };
     if (no.malha) desfaz(no); S.mesh.add(o); o.updateMatrixWorld(true); no.malha = o; no.hx = m.hx; no.raio = m.raio;
   }
@@ -669,7 +674,7 @@ gl_FragColor=vec4(max(uMt*c,0.),a*uVis${Cena.cru ? '*mix(.45,1.,smoothstep(.5,1.
   const distNo = no => Math.max(0, eF.copy(no.c).multiplyScalar(Rs).distanceTo(cL) - no.r);
   function visita(no) { // desenha este nó ou os filhos; devolve nada
     no.uso = quadro; const s = no.solo, some = Math.acos(Math.max(-1, Math.min(1, cM.dot(no.c)))) - no.ang > hor + Math.acos(Math.min(1, Rs / (Rs + no.hx + 1))) + .02 / (1 + no.l); if (some && no.l) return; // atrás do horizonte
-    const d = distNo(no); if (!some && no.l < s.rel.L && d < no.tam * FAT) {
+    const d = distNo(no); if (!some && no.l < s.rel.L && d < no.tam * fat(no.l)) {
       if (!no.filhos) no.filhos = [0, 1, 2, 3].map(k => no_(s, no.f, no.l + 1, no.x * 2 + (k & 1), no.y * 2 + (k >> 1)));
       let ok = true; for (const c of no.filhos) { c.uso = quadro; if (!c.malha) { ok = false; if (!c.pede) { c.nota = d / no.tam + no.l * .02; fila.push(c); } } }
       if (ok) { for (const c of no.filhos) visita(c); return; }

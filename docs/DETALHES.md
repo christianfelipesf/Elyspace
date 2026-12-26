@@ -1200,3 +1200,9 @@ Com o chão leve (v299), o A17 passou a ser segurado pelo processador (~14 de 20
 - **Abrigo** (casco.js): ao parar numa base, uma caixa com quatro vagas sobe do piso ao lado da nave, a porta enrola e as navinhas saem uma de cada vez; no fim cada uma volta para a sua vaga, a porta fecha e a caixa desce. `sv.sobe` → `sv.abre` → `sv.k`, na volta ao contrário. O lugar é escolhido onde o piso é plano (`porAbrigo`).
 - **Manche do celular**: só `Missoes.fx.solta` (chegando na base, com ela à frente) baixa o manche. Antes era `semTurbo` na fase "Pouse na base", e a tosse do motor danificado também liga `semTurbo`: o manche caía a cada tosse. O aviso de motor danificado se repete a cada 25 s de foguete.
 - **Desenho do anel**: `.anelI` no quadro de anéis e `#missao.temAnel` no cartão da missão, só CSS.
+
+## A Terra vista do avião (v303)
+
+- `js/campos.js` cobre as planícies da Terra com quadras de 770 m cercadas por estradas de terra. Cada quadra vira talhões sorteados: pasto, lavoura, canola, terra arada, palha com fardos, mata, plantio redondo irrigado, pomar, arrozal, flores, usina solar, estufas, açude e pedreira. Há cercas vivas, mata na beira dos rios, sítios com campo de futebol, rodovias com carros, galpões nos cruzamentos e turbinas eólicas girando.
+- A mesma conta roda na placa (cor do chão) e no processador (árvores, casas, fardos, capim). `CONTA` vem antes das flores e do outono, que não são calculados debaixo da lavoura; `PINTA` vem depois. De muito longe os talhões cabem num pixel e a cor volta à da região.
+- **Países que mudavam de forma na chegada em dobra**: os blocos do globo só se dividiam bem perto, e no Desempenho cada bloco tem poucos quadrados. Os três primeiros níveis agora se dividem bem antes (`CEDO`, em planetas.js), quando a Terra ainda é pequena na tela.
