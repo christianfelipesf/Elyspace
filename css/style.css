@@ -508,3 +508,13 @@ body:is(.calmo,.altura,.filme,.estudio) #mini{opacity:0!important;pointer-events
 @media (pointer:coarse){#pInfo{grid-template-columns:repeat(auto-fit,minmax(84px,1fr));gap:6px 12px;padding:8px 12px}#pInfo b{white-space:nowrap}#pInfo p{columns:2;column-gap:16px;font-size:11px}#pInfo p :is(small,b,span){display:inline;font-size:inherit}}
 @media (pointer:coarse) and (orientation:portrait){#pausa.t-pausa .mapaM{max-width:300px;margin:0 0 6px}#pausa.t-pausa .lista button{min-height:42px}}
 @media (pointer:coarse) and (orientation:landscape){#pausa.t-pausa .pcx{width:62vw}#pInfo{position:fixed;top:calc(env(safe-area-inset-top,0px) + 14px);right:calc(env(safe-area-inset-right,0px) + 14px);width:31vw;box-sizing:border-box;margin:0;grid-template-columns:1fr 1fr}#pInfo p{columns:1}}
+/* o topo é dividido: anéis, velocidade e altitude na metade esquerda; a ordem da missão na direita, até a pausa. O tempo da missão fica ao lado do minimapa */
+@media (pointer:coarse){
+  body:not(.fp) #hud{right:auto;box-sizing:border-box;width:calc(50vw - 8px - env(safe-area-inset-left,0px));height:40px;overflow:hidden;gap:6px}
+  body:not(.fp) #missao:is(.aula,:not(.aula)),body:not(.comMini):not(.fp) #missao:is(.aula,:not(.aula)){top:calc(env(safe-area-inset-top,0px) + 6px);left:calc(50vw + 6px);right:calc(env(safe-area-inset-right,0px) + 54px);width:auto;max-width:none;min-height:40px;padding:4px 8px 6px}
+  body:not(.fp) #missao.aula b,#missao b{font-size:12px;line-height:1.2}
+  body:not(.fp) #tempo{top:calc(env(safe-area-inset-top,0px) + 52px)!important;left:calc(env(safe-area-inset-left,0px) + 126px);transform:none;height:32px;padding:0 10px;background:var(--pn);border:1px solid var(--bd);border-radius:4px;box-sizing:border-box}
+  body:not(.comMini):not(.fp) #tempo{left:calc(env(safe-area-inset-left,0px) + 8px)}
+}
+@media (pointer:coarse) and (orientation:portrait){body:not(.fp) #hud{padding:0 7px}#hud .n,#hudR #al{font-size:13px;letter-spacing:-.02em}#hud .dim{font-size:10px}#hudR #al{margin-left:4px}#hud>div{gap:2px}#hudL .anelI{font-size:12px}}
+@media (pointer:coarse){#hudL{flex:none}#hudL .anelI{flex:none}}

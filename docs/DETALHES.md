@@ -1407,4 +1407,4 @@ De longe a profundidade guardada pela placa não separa o anel do planeta: cada 
 
 - **Ícones de linha** (`<symbol id="ic-…">` no topo do `index.html`, classe `.ic`) no lugar dos emojis e símbolos soltos: canto, toque, pausa, rádio e roda de ações (`DES` em `js/roda.js`).
 - **Canto** (`#quick`): uma barra só, em caixa alta, com o realce do menu; o que está ligado fica azul com traço ciano. Botões de toque e alavanca com cantos de 4 px.
-- **Celular**: uma faixa no topo (anéis, tempo, velocidade, altitude) e a pausa; embaixo, minimapa sem texto e a ordem da missão. Saldo, recorde, lugar, hora, boosts e placar foram para a pausa (`resumo` em `js/telas.js`).
+- **Celular**: o topo é dividido entre a faixa (anéis, velocidade, altitude), a ordem da missão e a pausa; embaixo, minimapa sem texto e o tempo da missão (v338). Saldo, recorde, lugar, hora, boosts e placar foram para a pausa (`resumo` em `js/telas.js`).
