@@ -513,6 +513,12 @@ supernova · a onda de choque chega à Terra em|supernova · the shock wave reac
 a última luz do Sol ainda viaja · a Terra a vê por|the Sun's last light is still travelling · Earth sees it for|la última luz del Sol aún viaja · la Tierra la ve por
 a proteção segurou a onda de choque|the shield held the shock wave|la protección detuvo la onda de choque
 PERIGO · onda de choque chegando · proteção ativada|DANGER · shock wave incoming · shield activated|PELIGRO · llega una onda de choque · protección activada
+tempestade de areia|sandstorm|tormenta de arena
+tempestade de terra|dust storm|tormenta de polvo
+nevasca|blizzard|ventisca
+neve soprada pelo vento|wind-blown snow|nieve arrastrada por el viento
+chuva de granizo|hailstorm|granizada
+chuva congelada|freezing rain|lluvia helada
 tempestade solar · proteção ativada|solar storm · shield activated|tormenta solar · protección activada
 onda de choque|shock wave|onda de choque
 fechando a dobra → portal para|closing warp → portal to|cerrando el warp → portal a

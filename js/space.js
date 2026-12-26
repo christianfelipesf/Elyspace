@@ -99,7 +99,7 @@ gl_FragColor=vec4(c,al*(1.-smoothstep(-.03,-.3,x)));}` }));
   scene.add(domo, solGlow, solMesh, estrelas, terra, brilho, nuvens);
 
   const solCor0 = solGlow.material.color.clone(), solVerde = new THREE.Color(.25, 1, .45);
-  const olhaV = new THREE.Vector3(), vT = new THREE.Vector3(); let climaF = null, friaF = null; const forcarClima = (v, neva = null) => { climaF = v; friaF = neva; };
+  const olhaV = new THREE.Vector3(), vT = new THREE.Vector3(); let climaF = null, friaF = null; const forcarClima = (v, neva = null, tormenta = null) => { climaF = v; friaF = neva; Tormenta.forcar(v === null ? null : tormenta || ''); };
   const sdT2 = new THREE.Vector3(), cExp = new THREE.Color(1, .82, .6), sdT = new THREE.Vector3(), sdcT = new THREE.Vector3();
   // luz do Sol depois das armas: k = quanto ainda chega à câmera, vis/esc = o Sol ainda existe e o tamanho dele, cla = clarão de explosão no céu, terra = false quando ela já não existe
   const luz = { k: 1, vis: true, esc: 1, cla: 0, terra: true };
@@ -110,7 +110,7 @@ gl_FragColor=vec4(c,al*(1.-smoothstep(-.03,-.3,x)));}` }));
     hora += dt * 6.283 / 1500 * fDia; qDia.setFromAxisAngle(EIXO, hora);
     if (climaF !== null) climaA = climaF; // clima forçado pelo teste do aparelho
     // o tempo é de cada LUGAR (meteo.js): dá para entrar na chuva e sair dela
-    vT.copy(cam.position).sub(CEN); const mt = luz.terra && fDia > .01 ? Meteo.passo(dt, vT) : null;
+    vT.copy(cam.position).sub(CEN); const mt = luz.terra && fDia > .01 ? Meteo.passo(dt, vT) : null, to = Tormenta.passo(dt, vT, corpo && corpo.terra ? mt : null);
     const alvoT = climaF !== null ? climaF : mt ? Math.max(mt.chu, .9 * Furacao.estado.k) * (1 - Furacao.estado.olho) : 0; nubA += ((climaF !== null ? climaF : mt ? mt.nub * .5 * (1 - Furacao.estado.olho) : 0) - nubA) * Math.min(1, .4 * dt);
     climaA += (alvoT - climaA) * Math.min(1, .4 * dt);
     const sa = Math.sin(hora), cp = cam.position, sd = sdT.copy(S0).applyQuaternion(qDia);
@@ -153,9 +153,10 @@ gl_FragColor=vec4(c,al*(1.-smoothstep(-.03,-.3,x)));}` }));
     terra.visible = brilho.visible = luz.terra; terra.position.set(0, Mundo_Gen.SEA * Mundo_Gen.B - R, 0);
     brilho.position.copy(terra.position); nuvens.position.copy(terra.position); nuvens.rotation.y += dt * 14 / R;
     verNuvens(cp);
+    { const fe = corpo && noTerra ? Tormenta.ceu(domo.material.uniforms, dia, scene.background) : 0; if (fe > 0) { solGlow.material.opacity *= 1 - .85 * fe; estrelas.material.opacity *= 1 - fe; domo.material.uniforms.uBn.value *= 1 - fe; } Aurora.atualizar(dt, vT, dia, Math.max(climaA, nubA * 1.4, fe), luz.terra); }
     const alvoClima = climaA * noTerra * (1 - Utils.suave(250, 700, pyM));
-    const fria = Utils.vn(cp.x * .003 + 300, cp.z * .003 + 300) - pyM / 900 < .3;
-    const cm = climaF === null && corpo && corpo.clima; Clima.atualizar(dt, cm ? corpo.climaK : alvoClima, (friaF === null ? fria : friaF) && alvoClima > .02, cp, t, corpo && corpo.up, cm);
+    const fria = to.frio > .5; // neva onde é frio: perto dos polos e no alto das montanhas
+    const cm = to.clima || climaF === null && corpo && corpo.clima; Clima.atualizar(dt, to.clima ? to.nivel : cm ? corpo.climaK : alvoClima, (friaF === null ? fria : friaF) && alvoClima > .02, cp, t, corpo && corpo.up, cm);
     return { espacial, dia, clarão };
   }
   const ceuNaCamara = p => estrelas.position.copy(p);

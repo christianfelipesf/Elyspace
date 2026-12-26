@@ -1260,3 +1260,9 @@ O trem (`trem`, em `paisagem.js`) dava erro a cada quadro onde o número da linh
 ## Gravação de cenas (v308)
 
 `js/diretor.js` (só com `?diretor`) + `ferramentas/gravar.js`: trailers e cenas quadro a quadro, com roteiro, câmera por chaves, 1ª pessoa, clima, eventos e a música dos anéis. Guia: `docs/GRAVAR.md`. O que é guia de missão na cena 3D (base, seta) tem `name = 'guia'` para o diretor poder esconder.
+
+## Tempestades e aurora (v310)
+
+**Tempestades** (`js/tormenta.js`): cada bioma tem as suas. Deserto: areia · savana e semiárido: terra vermelha · gelo, tundra e alta montanha: nevasca · perto dos polos com céu aberto: neve soprada · temporal temperado: granizo · beira do frio: chuva congelada. Têm lugar no mapa, andam com o vento e chegam com uma parede visível de longe (areia, terra e nevasca). O que cai vai para `weather.js` (`vt` = empurrão do vento), a força para `vento.js`, a cor e a névoa para `space.js`. A chuva comum só vira neve onde é frio. `Espaco.forcarClima(1, null, 'areia')` força uma.
+
+**Aurora** (`js/aurora.js`): cortinas de 95 a 320 km de altura num oval em volta de cada polo frio (eixo y, o mesmo dos biomas). A mesma malha serve do chão, à noite, e do espaço; só acende no lado escuro. De longe o planeta a recorta por conta no shader, porque a profundidade não tem precisão para isso.

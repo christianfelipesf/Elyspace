@@ -23,8 +23,8 @@ window.Diretor = (() => {
     return Array.isArray(a) ? a.map((_, j) => um(a[j], b[j], A && A[1][j], B && B[1][j])) : um(a, b, A && A[1], B && B[1]);
   }
   const degrau = (k, t) => { if (!ehChave(k)) return k; let v = k[0][1]; for (const [a, b] of k) if (t >= a - 1e-6) v = b; return v; }; // troca seca (pessoa, clima)
-  // tempo na Terra: 'limpo' | 'chuva' | 'garoa' | 'tempestade' | 'neve' | 'natural'
-  const CLIMAS = { natural: [null, null], limpo: [0, false], garoa: [.35, false], chuva: [.75, false], tempestade: [1, false], neve: [1, true] };
+  // tempo na Terra: 'limpo' | 'chuva' | 'garoa' | 'tempestade' | 'neve' | 'natural' | as tempestades de tormenta.js: 'areia', 'terra', 'nevasca', 'soprada', 'granizo', 'gelo'
+  const CLIMAS = { natural: [null, null], limpo: [0, false], garoa: [.35, false], chuva: [.75, false], tempestade: [1, false], neve: [1, true], ...Object.fromEntries(['areia', 'terra', 'nevasca', 'soprada', 'granizo', 'gelo'].map(t => [t, [{ nevasca: .5, granizo: .8, gelo: .7 }[t] || 0, null, t]])) };
   const EVENTOS = { raio: () => Raios.ja() };
   const corpo = n => { if (n === 'Terra') return { p: Espaco.terra.position, R: Config.terraR }; const c = D.jogo.corpos.find(c => c.nome === n); if (!c) throw Error('mundo desconhecido: ' + n + '. Existem: ' + D.jogo.corpos.map(c => c.nome).join(', ')); return { p: c.mesh.position, R: c.R }; };
   const perp = (d, a) => { const e = V(0, 1, 0).cross(d).normalize(), n = d.clone().cross(e); return e.multiplyScalar(Math.cos(a)).addScaledVector(n, Math.sin(a)); };

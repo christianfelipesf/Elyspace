@@ -100,16 +100,17 @@ oC=cor;oD=min(vec4(dm,ini,fim,1.),vec4(6e4));}` });
   // cópia da profundidade do que já foi desenhado (chão, árvores, nave), tirada no instante em que a folha entra
   const rtP = new THREE.WebGLRenderTarget(1, 1, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }); rtP.depthTexture = new THREE.DepthTexture(1, 1, THREE.FloatType); rtP.depthTexture.minFilter = rtP.depthTexture.magFilter = THREE.NearestFilter;
   const gl = ren.getContext(), fbo = r => { const p = ren.properties.get(r); return p.__webglMultisampledFramebuffer || p.__webglFramebuffer; };
-  const Uf = { tC: { value: null }, tZ: { value: null }, tP: { value: rtP.depthTexture }, uPz: { value: 0 }, uPx: { value: new THREE.Vector2() }, uP: { value: new THREE.Vector4() }, uRel: U.uRel };
+  const Uf = { tC: { value: null }, tZ: { value: null }, tP: { value: rtP.depthTexture }, uPz: { value: 0 }, uPx: { value: new THREE.Vector2() }, uP: { value: new THREE.Vector4() }, uRel: U.uRel, uAr: Tormenta.uAr };
   const folha = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ uniforms: Uf, transparent: true, depthWrite: false, fog: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
     vertexShader: 'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}',
-    fragmentShader: `precision highp float;precision highp sampler2D;varying vec2 vUv;uniform sampler2D tC,tZ,tP;uniform vec2 uPx;uniform vec4 uP,uRel;uniform float uPz;${VIS}
+    fragmentShader: `precision highp float;precision highp sampler2D;varying vec2 vUv;uniform sampler2D tC,tZ,tP;uniform vec2 uPx;uniform vec4 uP,uRel,uAr;uniform float uPz;${VIS}
 ${Relat.COR}
 float dist(ivec2 p){float d=texelFetch(tP,p,0).r;return d>=1.?1e6:uP.z/max(1.-d*(1.-uP.z/uP.w),uP.z*1e-6);}
 void main(){vec4 c=texture2D(tC,vUv)*.4;for(int i=0;i<4;i++){vec2 o=vec2(i<2?float(i)*2.-1.:0.,i<2?0.:float(i)*2.-5.);c+=texture2D(tC,vUv+o*uPx)*.15;}if(c.a<.004)discard;
 vec3 o=texture2D(tZ,vUv).rgb;float cs=1./length(vec3((vUv*2.-1.)*uP.xy,1.)),z=1e6;
 if(uPz>.5){ivec2 p=ivec2(gl_FragCoord.xy),m=textureSize(tP,0)-1;z=max(max(dist(p),dist(min(p+ivec2(1,0),m))),max(dist(max(p-ivec2(1,0),ivec2(0))),max(dist(min(p+ivec2(0,1),m)),dist(max(p-ivec2(0,1),ivec2(0))))));} // o mais distante dos vizinhos: na borda, quem recorta é o teste de profundidade (com antisserrilhado)
 if(z<9e5){float a=naFrente(o,c.a,z/cs);c*=a/max(c.a,1e-4);if(c.a<.004)discard;}
+c.rgb=mix(c.rgb,uAr.rgb*c.a,uAr.a); // dentro da tempestade a nuvem tem a cor do ar
 gl_FragDepth=clamp(uP.w/(uP.w-uP.z)*(1.-uP.z/max(o.y*cs,uP.z)),0.,1.);
 if(uRel.w>1e-4){float k=dot(vec3((vUv*2.-1.)*uP.xy,-1.)*cs,uRel.xyz);k=(k-uRel.w)/(1.-uRel.w*k);c.rgb=doppler(c.rgb/c.a,(1.+uRel.w*k)*inversesqrt(1.-uRel.w*uRel.w))*c.a;}gl_FragColor=c;}` }));
   folha.frustumCulled = false; folha.renderOrder = -40; folha.layers.set(1); cam.layers.enable(1); folha.visible = false; scene.add(folha); // camada 1: só a câmera do jogo vê (o reflexo da nave não)
