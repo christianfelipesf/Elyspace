@@ -30,7 +30,7 @@ Grava tudo e monta `gravacoes/<nome>/<nome>.mp4`. Se parar no meio, rode de novo
 
 Opções: `--cenas a,b` · `--paralelo 2` (no Ultra, cada cena usa uns 8 GB de memória) · `--nivel ultra|medio|desempenho` · `--idioma pt-BR|en|es` · `--saida pasta` · `GPU=1` na frente usa a placa de vídeo (bem mais rápido onde houver).
 
-Sem placa de vídeo, um quadro 720×1280 leva cerca de 5 s no Ultra (chão) e 0,3 s no Médio. Rode em segundo plano.
+Sem placa de vídeo (4 núcleos), um quadro 720×1280 leva de 1,3 a 2 s no Ultra e 0,5 s no Médio: um trailer de 30 s no Ultra sai em cerca de meia hora. Rode em segundo plano. Se interromper, confira se não sobrou navegador ligado (`pgrep -f chrome-headless`): um que sobra come a memória e deixa tudo lento.
 
 ## O roteiro
 
