@@ -1377,3 +1377,9 @@ De longe a profundidade guardada pela placa não separa o anel do planeta: cada 
 - **Pagamento**: cresce com a distância (`nova`). Cada batida com a carga a bordo tira 10%, até a metade. Uma carga por vez, nunca junto com missão da campanha. Fica salva na partida (`cargas`).
 - **Saldo** (`js/carteira.js`): anéis para gastar, em `elyCarteira`, fora da partida. Começa com o recorde do jogador. Entra a cada anel atravessado, carga entregue e missão cumprida (`pagaDe`); o piloto automático não ganha. Perder o tempo ou recomeçar não tira nada.
 - **Missões trancadas**: em cinza, com o nome embaralhado mudando enquanto o painel está aberto (parado para quem pede menos movimento no sistema).
+
+## v333: loja de pinturas
+
+- **Loja** (pausa → Loja de pinturas): a tela de pintura abre em qualquer lugar (`Estudio` no modo `loja`); a doca da ABSOCORP continua igual. Dá para ver a tinta na nave antes de comprar.
+- **Preço** (`PRECO` em `js/oficina.js`): cada cor e acabamento preso pode ser liberado pelo feito de sempre ou comprado com o saldo. O que já estava liberado continua. Quatro cores são só da loja: Bordô, Duna, Ciano e Verde neon.
+- **Comprado** fica em `elyCarteira` (lista `c`). Com "Liberar tudo", todas as tintas ficam abertas e nada é gravado.

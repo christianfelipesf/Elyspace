@@ -717,6 +717,14 @@ Missões|Missions|Misiones
 MISSÃO|MISSION|MISIÓN
 Aceitar missão|Accept mission|Aceptar misión
 Agora não|Not now|Ahora no
+Loja de pinturas|Paint shop|Tienda de pinturas
+Comprar por|Buy for|Comprar por
+Faltam|Missing|Faltan
+só na loja|shop only|solo en la tienda
+Bordô|Burgundy|Burdeos
+Duna|Dune|Duna
+Ciano|Cyan|Cian
+Verde neon|Neon green|Verde neón
 saldo|balance|saldo
 Saldo:|Balance:|Saldo:
 Cargas|Cargo|Cargas

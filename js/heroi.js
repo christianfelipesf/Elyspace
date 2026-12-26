@@ -354,7 +354,7 @@ roughnessFactor=mix(roughnessFactor,.96,sj);metalnessFactor*=1.-sj;
   }
   scene.add(g);
   // ---- PINTURA (escolhida na sede da ABSOCORP): o desenho das chapas é o mesmo; só a tinta azul é trocada. Faixas ciano e âmbar ficam
-  const CORES = [['azul', 'Azul original', '#2c4a86'], ['branco', 'Branco', '#dfe4ea'], ['preto', 'Preto', '#1b1d22'], ['vermelho', 'Vermelho', '#a81e22'], ['laranja', 'Laranja', '#d2691a'], ['verde', 'Verde', '#2c6b45'], ['ferrugem', 'Ferrugem de Marte', '#8f4326'], ['turquesa', 'Turquesa', '#159a94'], ['netuno', 'Azul Netuno', '#2f6be0'], ['rosa', 'Rosa', '#d8437f'], ['ouro', 'Dourado', '#b98a2c'], ['roxo', 'Roxo ABSOCORP', '#5a1fa8']];
+  const CORES = [['azul', 'Azul original', '#2c4a86'], ['branco', 'Branco', '#dfe4ea'], ['preto', 'Preto', '#1b1d22'], ['vermelho', 'Vermelho', '#a81e22'], ['laranja', 'Laranja', '#d2691a'], ['verde', 'Verde', '#2c6b45'], ['ferrugem', 'Ferrugem de Marte', '#8f4326'], ['turquesa', 'Turquesa', '#159a94'], ['netuno', 'Azul Netuno', '#2f6be0'], ['rosa', 'Rosa', '#d8437f'], ['ouro', 'Dourado', '#b98a2c'], ['roxo', 'Roxo ABSOCORP', '#5a1fa8'], ['bordo', 'Bordô', '#5c1024'], ['duna', 'Duna', '#b59a6a'], ['ciano', 'Ciano', '#19b8dc'], ['neon', 'Verde neon', '#5bd92c']];
   const ACABAMENTOS = [['original', 'Original'], ['plastico', 'Plástico'], ['fosca', 'Fosco'], ['metalica', 'Metálico'], ['perolada', 'Perolado'], ['escovada', 'Metal escovado'], ['carbono', 'Fibra de carbono'], ['camuflada', 'Camuflado'], ['magma', 'Magma'], ['cromada', 'Cromado']];
   const telas = [texCasco, texAsa.cor, texDer.cor, texNac.cor].map(t => ({ t, o: null })); let corAtual = 'azul';
   function pintar(id) {
