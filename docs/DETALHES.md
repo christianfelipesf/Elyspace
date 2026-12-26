@@ -1217,3 +1217,14 @@ As rodovias agora vão até a margem dos rios (`rodovia` e `ASFALTO`, em campos.
 - **Ferrovia**: uma a cada 7,7 km, com brita e trilhos pintados, ponte de treliça nos rios e um trem no próprio horário (`trem`). Ele segue a tabela de horários, não a nave. Onde o trilho some na serra, os vagões estão no túnel.
 - **Linhas de energia** (`energia`): torres a cada 287 u com seis fios; nada perto de aeroporto ou cidade. **Barcos** ancorados no meio dos rios, com a proa na correnteza. **Barragens** de comportas em rios de até 320 u.
 - O chão parou de calcular a areia da praia longe da praia, e o relevo miúdo debaixo de lavoura e mata.
+
+## Nada aparece de estalo (v305)
+
+Árvores, casas, prédios, pontes e o resto de `js/paisagem.js` são postos em lotes em volta da nave. Antes, cada lote novo surgia pronto. Agora:
+
+- Cada peça leva, no canto livre da matriz (`instanceMatrix[3].w`), a distância até onde ela existe: `máx + 4096·mín`. Negativo = peça esticada (ponte, fio, trem, barco), que engorda sem encolher no comprimento.
+- O shader (`CRESCE`) aumenta a peça do nada até o tamanho dela nos últimos ~16% dessa distância, com um pequeno sorteio por peça.
+- `uOff` = quanto a câmera se afastou do meio do lote à mostra. O que ainda não foi gerado nunca chega à parte visível: na troca do lote, a imagem não muda. Voando muito rápido, o alcance encolhe aos poucos em vez de piscar.
+- O lote é refeito a cada 12–13% do alcance e mira onde a nave estará quando ele ficar pronto.
+- No Ultra, árvore detalhada e simples existem juntas na faixa de troca, e os grupos de copas encolhem onde as árvores inteiras crescem.
+- Quem puser peça nova: ajuste `LI` (alcance) antes de `poe`/`vao` se ela só existir perto.
