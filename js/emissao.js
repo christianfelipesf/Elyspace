@@ -16,12 +16,15 @@ const Emissao = (() => {
     u,
     GLSL: `uniform vec4 uEa[${N}],uAp[${M}],uAn[${M}];uniform vec3 uEb[${N}],uEc[${N}],uAc[${M}];uniform float uEn,uEm,uPq;uniform vec4 uPo[${Q}];uniform vec3 uCim;uniform vec3 uNa;
 float cai(vec3 L,vec3 n,float k){float d2=dot(L,L);return k/(d2+k)*smoothstep(.0015,.006,k/(d2+k))*max(0.,(dot(n,L)*inversesqrt(d2+1e-6)+.15)/1.15);}
+// a luz chega até p? anda pela tela de p até perto da fonte (folga: o que fica junto dela não conta). Só com a opção "Sombra das luzes"
+float chega(vec3 p,vec3 n,vec3 L,float folga){float l=length(L);if(uSl<.5||l<folga+.5)return 1.;vec3 d=L/l,o=p+n*(.05-p.z*.002);float j=fract(ru(gl_FragCoord.xy)+uQ*.618034);l-=folga;
+for(int i=0;i<12;i++){vec3 q=o+d*l*(float(i)+j)/12.;if(q.z>-.6)break;vec2 u=tela(q);if(fora(u))break;float dz=-q.z-zD(u);if(dz>.06-q.z*.002&&dz<2.5-q.z*.01&&!marcador(u))return .12;}return 1.;}
 vec3 emite(vec3 p,vec3 n,float agua,vec3 on){vec3 s=vec3(0.),V=normalize(p);float pr=mix(.12,1.,smoothstep(3.8,7.,length(p-uNa))); // a própria nave: a nacele e o casco tampam quase toda a luz do jato
 for(int i=0;i<${N};i++){if(float(i)>=uEn)break;vec3 A=uEa[i].xyz,e=uEb[i]-A,L=A+e*clamp(dot(p-A,e)/max(dot(e,e),1e-5),0.,1.)-p;float k=uEa[i].w,f=cai(L,n,k)*pr;
- if(agua>.02)f=mix(f,f*.15+k/(dot(L,L)+k)*pow(max(dot(normalize(normalize(L)-V),on),0.),28.)*1.5,agua);s+=uEc[i]*f;} // na água: o brilho espelhado, partido pelas ondas
+ if(agua>.02)f=mix(f,f*.15+k/(dot(L,L)+k)*pow(max(dot(normalize(normalize(L)-V),on),0.),28.)*1.5,agua);if(f>.04)f*=chega(p,n,L,4.);s+=uEc[i]*f;} // na água: o brilho espelhado, partido pelas ondas
 for(int i=0;i<${M};i++){if(float(i)>=uEm)break;vec3 w=p-uAp[i].xyz,h=w-uAn[i].xyz*dot(w,uAn[i].xyz);vec3 L=h*(uAp[i].w/max(length(h),1e-3))-w;s+=uAc[i]*cai(L,n,uAn[i].w)*(1.-smoothstep(12.,65.,length(L)))*(1.-agua*.85);}
 for(int i=0;i<${Q};i++){if(float(i)>=uPq)break;vec3 L=uPo[i].xyz-p;float d2=dot(L,L),f=40./(d2+40.);if(f<.03)continue;float h=dot(L,uCim); // POSTES: luz para baixo, em parede, árvore, carro e nave; o chão já tem o círculo pintado (cidades.js)
- s+=vec3(1.,.74,.4)*2.8*uPo[i].w*f*smoothstep(.03,.1,f)*max(0.,(dot(n,L)*inversesqrt(d2+1e-4)+.2)/1.2)*smoothstep(-1.,1.5,h)*(1.-smoothstep(.85,.97,dot(n,uCim))*smoothstep(3.,4.2,h))*(1.-agua);}
+ s+=vec3(1.,.74,.4)*2.8*uPo[i].w*f*smoothstep(.03,.1,f)*max(0.,(dot(n,L)*inversesqrt(d2+1e-4)+.2)/1.2)*smoothstep(-1.,1.5,h)*(1.-smoothstep(.85,.97,dot(n,uCim))*smoothstep(3.,4.2,h))*(1.-agua)*(f>.12?chega(p,n,L,1.):1.);}
 return s;}
 `,
     testar(v) { const k = ligado; ligado = v; return () => { ligado = k; }; },

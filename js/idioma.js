@@ -1145,6 +1145,12 @@ Raios do Sol|Sun rays|Rayos del Sol
 Feixes de luz e reflexos de lente.|Light shafts and lens flares.|Haces de luz y reflejos de lente.
 Luz que rebate no chão, reflexos e sombras suaves. É o que mais pesa.|Light bouncing off the ground, reflections and soft shadows. The heaviest one.|Luz que rebota en el suelo, reflejos y sombras suaves. Es lo que más pesa.
 Sombras|Shadows|Sombras
+Reflexo no metal|Metal reflections|Reflejo en el metal
+Nave e hangares espelham o que está na tela. Precisa do path tracing.|The ship and hangars mirror what is on screen. Needs path tracing.|La nave y los hangares reflejan lo que está en pantalla. Necesita path tracing.
+Alcance do path tracing|Path tracing range|Alcance del path tracing
+Até onde vão a luz que rebate e as sombras do relevo.|How far bounced light and terrain shadows reach.|Hasta dónde llegan la luz rebotada y las sombras del relieve.
+Sombra das luzes|Shadows from lights|Sombra de las luces
+Postes e motores também fazem sombra. Precisa do path tracing.|Street lamps and engines cast shadows too. Needs path tracing.|Las farolas y los motores también hacen sombra. Necesita path tracing.
 Sombra da nave, das árvores e dos prédios no chão. No alto, mais nítida.|Shadows of the ship, trees and buildings on the ground. Sharper on High.|Sombra de la nave, los árboles y los edificios en el suelo. En Alto, más nítida.
 Reflexo na nave|Ship reflections|Reflejos en la nave
 O casco espelha o lugar onde você está.|The hull mirrors the place you are in.|El casco refleja el lugar donde estás.

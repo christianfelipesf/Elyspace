@@ -19,10 +19,11 @@ const Traco = (() => {
   const rtL = alvo(), rtL2 = alvo(), rtS = alvo(), rtS2 = alvo(), rtF = alvo(), hL = [alvo(), alvo()], hS = [alvo(), alvo()], w0 = { x: 0, y: 0 };
   const U = { tC: { value: null }, tD: { value: null }, tL: { value: null }, tS: { value: null }, t: { value: null }, uD: { value: new THREE.Vector2() },
     uP: { value: new THREE.Vector4() }, uSol: { value: new THREE.Vector3() }, uCen: { value: new THREE.Vector3() }, uCl: { value: new THREE.Vector3() }, uRaio: { value: 0 }, uAr: { value: 0 }, uPx: { value: new THREE.Vector2() }, uT: { value: 0 }, uInv: { value: new THREE.Matrix3() },
-    uQ: { value: 0 }, uSo: { value: 0 }, uA: { value: 1 }, tH: { value: null }, tZ: { value: null }, uAnt: { value: new THREE.Matrix4() }, uPA: { value: new THREE.Vector4() }, tV: { value: null }, tCb: { value: null }, uCb: { value: 0 }, uVM: { value: new THREE.Matrix3() }, ...Sombra.u };
+    uQ: { value: 0 }, uSo: { value: 0 }, uA: { value: 1 }, tH: { value: null }, tZ: { value: null }, uAnt: { value: new THREE.Matrix4() }, uPA: { value: new THREE.Vector4() }, tV: { value: null }, tCb: { value: null }, uCb: { value: 0 }, uLg: { value: 1400 }, uPs: { value: 9 }, uMet: { value: 0 }, uSl: { value: 0 }, uVM: { value: new THREE.Matrix3() }, ...Sombra.u };
   const VS = 'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}';
   // uP: (1/P00, 1/P11, near, far). Tudo no espaço da câmera (olhando para -z)
   const BASE = `precision highp float;precision highp sampler2D;varying vec2 vUv;
+uniform float uLg,uPs,uMet,uSl; // opções avançadas: alcance, passos por raio, metal, sombra das luzes
 uniform samplerCube tCb;uniform float uCb;uniform mat3 uVM; // o ambiente em volta da nave (reflexo.js): cor do céu e do que está fora da tela
 uniform sampler2D tSM,tSC;uniform mat4 uSM;uniform float uSmK,uSmT;
 uniform sampler2D tC,tD;uniform vec4 uP;uniform vec3 uSol,uCen;uniform vec2 uPx;uniform float uRaio,uAr,uT,uQ,uSo;uniform mat3 uInv;uniform vec3 uCl;
@@ -40,13 +41,13 @@ bool marcador(vec2 u){return texture2D(tC,u).a<.6;} // anel (alfa negativo): é 
 float dia(vec3 p){return uRaio>0.?mix(1.,smoothstep(-.02,.14,dot(normalize(p-uCen),uSol)),uAr):1.;}
 `;
   const mk = fs => new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader: BASE + fs, uniforms: U, depthTest: false, depthWrite: false });
-  const LONGE = '1400.';
+  const LONGE = 'uLg'; // 1400, ou 4000 com a opção "Alcance"
   const mSombra = mk(`void main(){float z=zD(vUv);if(z>${LONGE}){gl_FragColor=vec4(1.);return;}
-vec3 p=P(vUv),n=normal(vUv,p);z=-p.z;float nl=dot(n,uSol),k=smoothstep(.02,.22,nl)*dia(p)*(1.-smoothstep(700.,${LONGE},z));
+vec3 p=P(vUv),n=normal(vUv,p);z=-p.z;float nl=dot(n,uSol),k=smoothstep(.02,.22,nl)*dia(p)*(1.-smoothstep(uLg*.5,${LONGE},z));
 if(k<=0.){gl_FragColor=vec4(1.);return;}
-vec3 o=p+n*(.012+z*.0022);float alc=clamp(z*1.3,5.,260.),j=fract(ru(gl_FragCoord.xy)+uQ*.618034),j2=fract(ru(gl_FragCoord.yx+71.)+uQ*.7548777)*6.28318,luz=1.,ant=0.;
+vec3 o=p+n*(.012+z*.0022);float alc=clamp(z*1.3,5.,uLg*.186),np=uPs*4.,j=fract(ru(gl_FragCoord.xy)+uQ*.618034),j2=fract(ru(gl_FragCoord.yx+71.)+uQ*.7548777)*6.28318,luz=1.,ant=0.;
 vec3 sx=normalize(cross(uSol,vec3(.31,.9,.3))),S=normalize(uSol+(sx*cos(j2)+cross(uSol,sx)*sin(j2))*sqrt(fract(j*7.3))*.022); // o Sol tem tamanho: borda da sombra macia ao longe
-for(int i=0;i<36;i++){float f=(float(i)+j)/36.,t=alc*f*f+z*.0015;vec3 q=o+S*t;if(q.z>-.6)break;vec2 u=tela(q);if(fora(u))break;
+for(int i=0;i<60;i++){if(float(i)>=np)break;float f=(float(i)+j)/np,t=alc*f*f+z*.0015;vec3 q=o+S*t;if(q.z>-.6)break;vec2 u=tela(q);if(fora(u))break;
  float dz=-q.z-zD(u),passo=t-ant;ant=t;
  if(dz>z*.0012&&dz<passo*1.6+z*.012+.25&&acima(u,p,n)&&!marcador(u)){luz=smoothstep(.3,1.,f);break;}} // sombra mais fraca quanto mais longe está quem a faz
 vec2 b=smoothstep(vec2(0.),vec2(.04),min(vUv,1.-vUv));
@@ -60,12 +61,12 @@ gl_FragColor=vec4(mix(1.,luz,k));}`);
 void main(){float z=zD(vUv);if(z>${LONGE}){gl_FragColor=vec4(0.,0.,0.,1.);return;}
 sem=fract(ru(gl_FragCoord.xy)+uQ*.618034);vec3 p0=P(vUv),n0=normal(vUv,p0),g=vec3(0.);float ceu=0.;
 for(int c=0;c<2;c++){vec3 p=p0,n=n0,tr=vec3(1.);
- for(int r=0;r<3;r++){float an=6.28318*al(),x=al(),s=sqrt(x),R=clamp(-p.z*.2,1.,60.),j=al();
+ for(int r=0;r<3;r++){float an=6.28318*al(),x=al(),s=sqrt(x),R=clamp(-p.z*.2,1.,uLg*.043),j=al();
   vec3 a=normalize(abs(n.y)<.9?cross(n,vec3(0.,1.,0.)):cross(n,vec3(1.,0.,0.))),d=a*cos(an)*s+cross(n,a)*sin(an)*s+n*sqrt(1.-x),o=p+n*(.01-p.z*.002);bool bateu=false;
-  for(int i=0;i<9;i++){float f=(float(i)+.3+.7*j)/9.,t=R*f*f;vec3 q=o+d*t;if(q.z>-.6)break;vec2 u=tela(q);if(fora(u))break;float zq=zD(u),dz=-q.z-zq;
+  for(int i=0;i<15;i++){if(float(i)>=uPs)break;float f=(float(i)+.3+.7*j)/uPs,t=R*f*f;vec3 q=o+d*t;if(q.z>-.6)break;vec2 u=tela(q);if(fora(u))break;float zq=zD(u),dz=-q.z-zq;
    if(dz>-q.z*.0012&&dz<R*.4&&acima(u,p,n)&&!marcador(u)){vec3 k=min(max(texture2D(tC,u).rgb,vec3(0.)),vec3(4.));g+=tr*k;tr*=k/max(.3,max(k.r,max(k.g,k.b)))*.8;p=P(u);n=normal(u,p);bateu=true;break;}}
   if(!bateu){if(r==0)ceu+=1.;if(uCb>0.){vec3 a=textureLod(tCb,uVM*d,4.).rgb;g+=tr*max(mix(vec3(dot(a,vec3(.333))),a,1.7),0.)*.2*uCb;}break;}}} // não bateu em nada: traz a cor do céu, da serra ou do chão daquele lado
-float fd=1.-smoothstep(600.,${LONGE},z);gl_FragColor=vec4(g*.5*fd,mix(1.,ceu*.5,fd));}`);
+float fd=1.-smoothstep(uLg*.43,${LONGE},z);gl_FragColor=vec4(g*.5*fd,mix(1.,ceu*.5,fd));}`);
   // ACÚMULO: acha onde este ponto estava no quadro anterior (o planeta gira e a câmera anda) e mistura; se era outra coisa, recomeça
   const mAcum = mk(`uniform sampler2D t,tH,tZ;uniform mat4 uAnt;uniform vec4 uPA;uniform float uA;
 void main(){vec4 n=texture2D(t,vUv);if(ruim(n))n=vec4(0.,0.,0.,1.);float z=zD(vUv);if(uSo>.5)n.g=min(z,3e4);if(uA>=1.||z>${LONGE}){gl_FragColor=n;return;}
@@ -83,7 +84,7 @@ float vn(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);
 return mix(mix(mix(hs(i),hs(i+vec3(1,0,0)),f.x),mix(hs(i+vec3(0,1,0)),hs(i+vec3(1,1,0)),f.x),f.y),mix(mix(hs(i+vec3(0,0,1)),hs(i+vec3(1,0,1)),f.x),mix(hs(i+vec3(0,1,1)),hs(i+vec3(1,1,1)),f.x),f.y),f.z);}
 void main(){vec4 c0=limpa(tC,vUv);vec3 c=max(c0.rgb,vec3(0.));float z=zD(vUv);if(z>9000.){gl_FragColor=vec4(c,1.);return;}
 float cob=uNuv>.5?naFrente(texture2D(tNz,vUv).rgb,texture2D(tNv,vUv).a,z*length(vec3((vUv*2.-1.)*uP.xy,1.))):0.; // nuvem na frente deste ponto: o sombreamento do que está atrás não a escurece
-vec3 p=pos(vUv,z),on0=vec3(0.,1.,0.);vec3 base=c;float agua=uRaio>0.&&c0.a>.97?clamp((1.-c0.a)*50.,0.,1.):0.,vid=c0.a>.6&&c0.a<.97?clamp((1.-c0.a)/.3,0.,1.)*(1.-smoothstep(500.,900.,z)):0.; // alfa: 1 a .98 = água · .7 = vidro (paisagem.js, pista.js)
+vec3 p=pos(vUv,z),on0=vec3(0.,1.,0.);vec3 base=c;float agua=uRaio>0.&&c0.a>.97?clamp((1.-c0.a)*50.,0.,1.):0.,vid=(c0.a>.6&&c0.a<.78?1.:0.)*(1.-smoothstep(500.,900.,z)),met=uMet>.5&&c0.a>.79&&c0.a<.93?1.-smoothstep(400.,800.,z):0.; // alfa: 1 a .98 = água · .9 = metal com reflexo próprio (reflexo.js) · .82 = chapa (pista.js) · .7 = vidro (paisagem.js, pista.js)
 if(agua<.98){ // meia resolução -> cheia: 4 vizinhos, pesando só os da mesma superfície
  vec4 L=vec4(0.);float S=0.,w=0.;for(int i=0;i<4;i++){vec2 u=vUv+(vec2(float(i&1),float(i>>1))*2.-1.)*uPx;float q=1e-4+max(0.,1.-abs(zD(u)-z)/(z*.02+.05));L+=texture2D(tL,u)*q;S+=texture2D(tS,u).r*q;w+=q;}
  L/=w;S/=w;
@@ -108,11 +109,15 @@ if(agua>.02){vec3 V=normalize(p),up=normalize(p-uCen),M=uInv*p+uCl;float pe=1.-s
  if(ok==0.&&d.z<-.05){vec2 u=tela(d*1e4);for(int k=1;k<9&&marcador(u);k++)u.x+=(k%2==0?1.:-1.)*float(k)*.014;if(!fora(u)&&zD(u)>9000.){vec2 b=smoothstep(vec2(0.),vec2(.1),min(u,1.-u));cor=min(texture2D(tC,u).rgb,vec3(4.));ok=b.x*b.y;}} // nada no caminho: o céu daquela direção
  float fr=.06+.94*pow(1.-nv,3.5);if(uCb>0.&&ok<1.){cor=mix(textureLod(tCb,uVM*d,1.5).rgb,cor,ok);ok=mix(.7,1.,ok);} // o reflexo que sai da tela continua, com o ambiente
  c=mix(c,cor,ok*fr*agua*.85*exp(-z*.00035));}
-if(vid>.02){vec3 q0=P(vUv),V=normalize(q0),n=normal(vUv,q0),d=reflect(V,n),o=q0+n*(.03+z*.002),cor=vec3(0.);float nv=max(dot(-V,n),0.),ok=0.,t=z*.004+.35,ant=0.; // VIDRO: o raio procura na tela o que está em frente
+if(vid+met>.02){vec3 q0=P(vUv),V=normalize(q0),n=normal(vUv,q0);if(met>0.){vec3 s=n;for(int i=0;i<4;i++){vec2 u=vUv+(vec2(float(i&1),float(i>>1))*2.-1.)*uPx*3.;vec3 e=P(u);if(abs(e.z-q0.z)<.03*z){vec3 m=normal(u,e);if(dot(m,n)>.6)s+=m;}}n=normalize(s);} // chapa curva: a média das faces vizinhas esconde as quinas
+ vec3 d=reflect(V,n),o=q0+n*(.03+z*.002),cor=vec3(0.);float nv=max(dot(-V,n),0.),ok=0.,t=z*.004+.35,ant=0.; // VIDRO: o raio procura na tela o que está em frente
  for(int i=0;i<40;i++){vec3 q=o+d*t;if(q.z>-1.)break;vec2 u=tela(q);if(fora(u))break;float dz=-q.z-zD(u);
-  if(dz>0.){if(dz<(t-ant)*2.4+z*.02&&!marcador(u)){float x=ant,y=t;for(int k=0;k<4;k++){float m=(x+y)*.5;vec3 e=o+d*m;if(-e.z-zD(tela(e))>0.)y=m;else x=m;}vec2 u2=tela(o+d*y),b=smoothstep(vec2(0.),vec2(.08),min(u2,1.-u2));if(!marcador(u2)){cor=min(texture2D(tC,u2).rgb,vec3(4.));ok=b.x*b.y;}break;}}
+  if(dz>0.){if(dz<(t-ant)*2.4+z*.02&&!marcador(u)){float x=ant,y=t;for(int k=0;k<4;k++){float m=(x+y)*.5;vec3 e=o+d*m;if(-e.z-zD(tela(e))>0.)y=m;else x=m;}vec2 u2=tela(o+d*y),b=smoothstep(vec2(0.),vec2(.08),min(u2,1.-u2));if(!marcador(u2)){cor=min(texture2D(tC,u2).rgb,vec3(4.));ok=b.x*b.y;
+   if(met>0.){vec2 r=(.05+.16*y)/(max(-(o+d*y).z,1.)*uP.xy)*.5;cor=min(cor,vec3(.7));float g=ru(gl_FragCoord.xy)*6.283;for(int k=0;k<10;k++){float a=g+float(k)*2.4;cor+=min(texture2D(tC,clamp(u2+vec2(cos(a),sin(a))*r*sqrt((float(k)+.5)/10.),0.,1.)).rgb,vec3(.7));}cor/=11.;} // metal pintado: reflexo embaçado, mais quanto mais longe
+  }break;}}
   ant=t;t*=1.16;}
- float amb=uCb>0.?.75:0.;if(uCb>0.)cor=mix(textureLod(tCb,uVM*d,1.).rgb,cor,ok);c=mix(c,cor,max(ok,amb)*vid*(.24+.7*pow(1.-nv,3.5))*(1.-smoothstep(.9,1.8,max(base.r,max(base.g,base.b)))));} // janela acesa continua acesa
+ if(met>0.){float mx=max(base.r,max(base.g,base.b)),am=uCb>0.&&c0.a<.86?.7:0.;vec3 tom=mix(vec3(1.),base/max(mx,.03),.6);if(am>0.)cor=mix(textureLod(tCb,uVM*d,3.).rgb,cor,ok);c=mix(c,cor*tom,max(ok,am)*met*(.2+.6*pow(1.-nv,3.))*(1.-smoothstep(.9,1.8,mx)));}
+ else{float amb=uCb>0.?.75:0.;if(uCb>0.)cor=mix(textureLod(tCb,uVM*d,1.).rgb,cor,ok);c=mix(c,cor,max(ok,amb)*vid*(.24+.7*pow(1.-nv,3.5))*(1.-smoothstep(.9,1.8,max(base.r,max(base.g,base.b)))));}} // janela acesa continua acesa
 if(uEn+uEm+uPq>0.&&z<1400.&&c0.a>-.1){float m=max(base.r,max(base.g,base.b));vec3 e=emite(p,agua>.5?normalize(p-uCen):normal(vUv,P(vUv)),agua,on0);
  c+=e*mix(mix(vec3(.3),base/max(m,.02),.65)*clamp(m*2.5+.25,.25,.9),vec3(1.),agua)*(1.-smoothstep(.9,1.6,m));}
 gl_FragColor=vec4(mix(c,base,cob),1.);}`;
@@ -148,6 +153,7 @@ float wn=a/(1.+max(n.r,max(n.g,n.b))),wh=(1.-a)/(1.+max(h.r,max(h.g,h.b)));gl_Fr
     U.tC.value = rt.texture; U.tD.value = rt.depthTexture; U.uP.value.set(1 / e[0], 1 / e[5], cam.near, cam.far); U.uPx.value.set(1 / w, 1 / h); U.uT.value = (performance.now() * .001) % 3600;
     Relat.aberrar(U.uSol.value.copy(Astros.atual.pos), cam.position).sub(cam.position).normalize(); Sombra.passar(cam, U.uSol.value, corpo && mundo.mesh.position, corpo && cam.position.distanceTo(mundo.mesh.position) - mundo.R < 420); U.uSol.value.transformDirection(cam.matrixWorldInverse);
     if (corpo) { U.uCen.value.copy(mundo.mesh.position).applyMatrix4(cam.matrixWorldInverse); U.uInv.value.setFromMatrix4(m4.multiplyMatrices(cam.matrixWorldInverse, mundo.mesh.matrixWorld)).transpose(); U.uCl.value.copy(cam.position).sub(mundo.mesh.position).applyQuaternion(qCl.copy(mundo.mesh.quaternion).invert()); const l = U.uCl.value; for (const e of ['x', 'y', 'z']) l[e] %= 2000; }
+    { const o = Cena.op; U.uLg.value = o.alcance ? 4000 : 1400; U.uPs.value = o.alcance ? 15 : 9; U.uMet.value = o.metal ? 1 : 0; U.uSl.value = o.sombraLuz ? 1 : 0; }
     { const cb = Reflexo.cubo; U.tCb.value = cb; U.uCb.value = cb && corpo ? 1 : 0; U.uVM.value.setFromMatrix4(cam.matrixWorld); }
     U.uRaio.value = corpo ? mundo.R : 0; U.uAr.value = mundo.ar;
     // ponto na câmera de agora -> preso ao planeta -> câmera do quadro anterior

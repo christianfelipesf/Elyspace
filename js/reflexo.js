@@ -35,11 +35,13 @@ const Reflexo = (() => {
     rtC = new THREE.WebGLCubeRenderTarget(Cena.op.reflexo === 1 ? 128 : 256, { format: THREE.RGBAFormat, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter });
     camC = new THREE.CubeCamera(1, Config.camLonge, rtC); scene.add(camC);
   }
+  // Ultra: o alfa diz a traco.js que aquilo é metal (.9 = tem o próprio reflexo de ambiente). Só pinta o alfa: sem a opção "Reflexo no metal", nada muda
+  if (Cena.ultra) THREE.ShaderChunk.opaque_fragment += '\n#if defined(MARCA_METAL) && defined(OPAQUE)\ngl_FragColor.a=.9;\n#endif\n';
   const mats = []; let atual = null, ctxAtual = '';
   // DESEMPENHO: troca o PBR (MeshStandard + reflexo) por Lambert — luz simples por vértice, bem mais barato na placa
   const LAMB = ['color', 'map', 'emissive', 'emissiveIntensity', 'emissiveMap', 'transparent', 'opacity', 'side', 'fog', 'vertexColors', 'alphaTest', 'depthWrite'];
   function cru(mat) { const l = new THREE.MeshLambertMaterial(); for (const k of LAMB) if (mat[k] !== undefined) { if (mat[k] && mat[k].isColor) l[k].copy(mat[k]); else l[k] = mat[k]; } if (mat.userData.casco !== false) l.defines = { CASCO: 1 }; mat.dispose(); return l; }
-  function usar(mat, k) { if (Cena.cru && mat.isMeshStandardMaterial) return cru(mat); mat.envMap = atual || PRONTOS.terra; mat.envMapIntensity = k === undefined ? 1 : k; mat.needsUpdate = true; mats.push(mat); return mat; }
+  function usar(mat, k) { if (Cena.cru && mat.isMeshStandardMaterial) return cru(mat); if (Cena.ultra && mat.metalness >= .4) mat.defines = Object.assign(mat.defines || {}, { MARCA_METAL: 1 }); mat.envMap = atual || PRONTOS.terra; mat.envMapIntensity = k === undefined ? 1 : k; mat.needsUpdate = true; mats.push(mat); return mat; }
   // metalness: 0 = tinta, plástico, vidro · perto de 1 = metal nu (valores do meio só para tinta metálica) · roughness: 0 espelho, 1 fosco · env: força do reflexo
   const TIPOS = {
     metal: { metalness: .95, roughness: .34, env: 1.2 },      // alumínio, titânio

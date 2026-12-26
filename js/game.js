@@ -422,7 +422,7 @@ const Jogo = (() => {
     partes() {
       const o = Cena.op, r = {}, op0 = k => () => { const a = o[k]; o[k] = 0; return () => { o[k] = a; }; }, some = f => () => { const m = []; scene.traverse(x => { if (!x.isLight && f(x)) { m.push([x, x.layers.mask]); x.layers.mask = 0; } }); return () => { for (const [x, k] of m) x.layers.mask = k; }; }, transp = x => [].concat(x.material || []).some(m => m.transparent), planta = x => x.material && x.material.uniforms && x.material.uniforms.uVN;
       if (Brilho.ligado) { if (o.bloom) r.bloom = op0('bloom'); if (o.camera) r.camera = () => Brilho.cam(false); if (o.raios) r.raios = op0('raios'); }
-      if (Traco.ligado) { r.tracado = () => Traco.testar(false); } if (o.sombra && SombraU.on) r.sombra = op0('sombra');
+      if (Traco.ligado) { r.tracado = () => Traco.testar(false); for (const k of ['metal', 'alcance', 'sombraLuz']) if (o[k]) r[k] = op0(k); } if (o.sombra && SombraU.on) r.sombra = op0('sombra');
       if (Nuvens.on) r.nuvens = () => Nuvens.testar(false); else if (o.nuvens !== 'nao') { const s = new Set(); for (const g of [Espaco.nuvensTerra, NuvLeve.L.m, NuvLeve.L.bolotas.m]) g.traverse(x => s.add(x)); r.nuvens = some(x => s.has(x)); }
       r.paisagem = some(x => x.isInstancedMesh && !transp(x)); if (o.grama || o.vida) r.grama = some(planta); if (Clima.chuva && Clima.chuva.visible) r.chuva = some(x => x === Clima.chuva); return r;
     },
