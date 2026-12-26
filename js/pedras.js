@@ -45,7 +45,7 @@ c=mix(c,uHaze+vec3(1.,.7,.38)*pow(max(dot(-V,L),0.),7.)*.32*smoothstep(-.15,.15,
       const n = (o + k) * 4, h1 = hsh(i, j, f, k * 5 + 1), h2 = hsh(i, j, f, k * 5 + 2), h3 = hsh(i, j, f, k * 5 + 3), h4 = hsh(i, j, f, k * 5 + 4); P[n + 3] = 0;
       const junto = k > 0 && h4 < .5, fa = junto ? gx + (h1 - .5) * .28 : h1, fb = junto ? gy + (h2 - .5) * .28 : h2; // metade em montinhos em volta de uma maior
       if (!ponto(f, (i + fa) * Q, (j + fb) * Q)) continue; const x = p[0] / R, y = p[1] / R, z = p[2] / R; let e = .22 + Math.pow(h3, 5) * 2.3, h = R; if (k === 0 && h4 < .3) e = 1.2 + h3 * 2.2;
-      if (M) { const c = M.campo(x, y, z); if (c.v <= .015 || c.lago > -.015 || c.rio < .058 || c.cid > .15 || c.pista > .4) continue;
+      if (M) { const c = M.campo(x, y, z); if (c.v <= .015 || c.lago > -.015 || c.rio < .058 || c.cid > .15 || c.pista > .4 || terra && c.lago > -2 && Paisagem.naPista(x, y, z)) continue;
         const ro = Math.max(Paisagem.sst(.05, .15, Paisagem.inclinacao(x, y, z, M)), Paisagem.sst(.3, .5, c.v)); if (h4 * .999 > .22 + ro * .8 + Paisagem.sst(.5, .75, c.u) * .3) continue; h += M.alt(x, y, z); e *= 1 + ro * .5;
         if (!terra) { const p = M.S.pal, a = p[6], b = p[7], q = .25 + h2 * .5, f = .8 + h1 * .3; for (let i = 0; i < 3; i++) C[n + i] = (a[i] + (b[i] - a[i]) * q) * f; P[n] = x * h - AP.A.x; P[n + 1] = y * h - AP.A.y; P[n + 2] = z * h - AP.A.z; P[n + 3] = e; C[n + 3] = h2 * .97 + .01; continue; }
         const t = .5 + h2 * .22, ch = Paisagem.corChao(Math.abs(y), c.u); C[n] = t * 1.04 * .8 + ch[0] * .12; C[n + 1] = t * .8 + ch[1] * .12; C[n + 2] = t * .92 * .8 + ch[2] * .12; if (Math.abs(y) + c.v * .1 > .83) { C[n] = .5; C[n + 1] = .6; C[n + 2] = .72; } } // na calota: bloco azulado com neve em cima

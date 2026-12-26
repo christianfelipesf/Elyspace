@@ -1328,3 +1328,11 @@ De longe a profundidade guardada pela placa não separa o anel do planeta: cada 
 **Na beira** (`estradas`, em `paisagem.js`, a partir de `Mundos.via`): placas, pórticos, radares, canteiros de obra com máquinas, postos, pedágio (só na duplicada), adutora com reservatórios na entrada da cidade e linha de alta tensão ao lado da rodovia, que termina em subestação. `LIMPO` guarda os lugares sem árvore. Prédios em obra com guindaste ficam em `cidade`. Rio largo ganha hidrelétrica (`gUsina`) nas linhas de barragem; o nível da água é o mesmo dos dois lados.
 
 **Correção antiga**: `Campos.em` media a distância às rodovias de linha c no lugar errado, e nasciam árvores e capim em cima delas.
+
+## Emendas das rodovias e pinheiros da neve (v327)
+
+**Largura do leito** (`rua`, em `mundos.js`): o nivelamento usava `LX`, que vale 0 no nível mais fino, mas a malha desenhada tem quadrados de 37 u. A faixa plana saía mais estreita que um quadrado: o chão cedia antes da ponte, o morro entrava na boca do túnel e a rotatória saía cortada. Agora conta no mínimo 37. Ponte, viaduto e túnel são decididos no eixo da via (`via`), igual para o chão e para as peças. A ponte avança 2 trechos sobre a estrada e o túnel tem uma galeria de 56 u antes do morro. Onde falta um braço na rotatória, `lago` cresce em linha reta a partir de -2.1 (o corte no shader), e a borda sai reta.
+
+**Adutora**: mede o chão da linha inteira antes de montar. O cano nunca encosta nele, passa reto por cima da água, com pilares, e entra na terra onde acaba.
+
+**Pinheiros da neve** (`gNevado`, `nevados`, em `paisagem.js`): antes nenhuma árvore nascia acima de .42 de altura nem na neve. Agora há pinheiros ralos e tortos a partir de .5, ou além de .66 de latitude, em manchas, até o limite da serra; de longe viram o pinheiro simples.

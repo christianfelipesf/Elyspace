@@ -345,23 +345,26 @@ const Mundos = (() => {
   const tipoRua = (e, n) => { if (e === 2) return 3; const v = rH((n % 22 + 22) % 22, e, 77) / 255; return v < .5 ? 0 : v < .8 ? 1 : 2; }, LARG = [11, 20, 8, 5];
   // aplaina o chão deste ponto, se alguma via passa por perto. Lago -4 é um aviso ao shader (e a Campos.passa): aqui não se pinta estrada
   function rua(x, y, z) {
-    const X = Math.abs(x), Y = Math.abs(y), Z = Math.abs(z), a = X >= Y && X >= Z ? 0 : Y >= Z ? 1 : 2, sg = a === 0 ? x : a === 1 ? y : z, f = a * 2 + (sg > 0 ? 0 : 1), b = (a === 0 ? y : a === 1 ? z : x) * RT, c = (a === 0 ? z : a === 1 ? x : y) * RT, w = b + 70 * Math.sin(c * RW1) + 20 * Math.sin(c * RW2 + 1), u = c + 70 * Math.sin(b * RW1 + 2) + 20 * Math.sin(b * RW2), cel = LX * RT;
-    let tem = false, apaga = false; const riv = sst(.03, .041, T.rio) * (1 - sst(-.03, -.012, T.lago)) * sst(.015, .03, T.v), h0 = T.h;
+    const X = Math.abs(x), Y = Math.abs(y), Z = Math.abs(z), a = X >= Y && X >= Z ? 0 : Y >= Z ? 1 : 2, sg = a === 0 ? x : a === 1 ? y : z, f = a * 2 + (sg > 0 ? 0 : 1), b = (a === 0 ? y : a === 1 ? z : x) * RT, c = (a === 0 ? z : a === 1 ? x : y) * RT, w = b + 70 * Math.sin(c * RW1) + 20 * Math.sin(c * RW2 + 1), u = c + 70 * Math.sin(b * RW1 + 2) + 20 * Math.sin(b * RW2), cel = Math.max(37, LX * RT); /* 37: o lado do quadrado da malha mais fina */
+    let tem = false, apaga = false, ponta = 0; const riv = sst(.03, .041, T.rio) * (1 - sst(-.03, -.012, T.lago)) * sst(.015, .03, T.v), h0 = T.h;
     for (let e = 0; e < 3; e++) { const p = e === 1 ? u : w, t = e === 1 ? w : u, n = Math.round((p - offR[e]) / RQ), d = Math.abs(p - n * RQ - offR[e]); if (d > 140 + cel) continue; const tp = tipoRua(e, n), L = LARG[tp] + 4 + cel * .9;
-      const o0 = e === 1 ? 0 : 5750, tc = Math.round((t - o0) / RQ) * RQ + o0, ru = e < 2 && Math.abs(t - tc) < 62 + cel; /* a rotatória é inteira, mesmo onde falta um braço */
-      if (!temRua(f, e, n, t) && !(ru && (temRua(f, e, n, tc - 1) || temRua(f, e, n, tc + 1)))) { if (d < 30 + cel) apaga = true; continue; }
-      const hr = leitoRua(f, e, n, t), dh = hr - h0, k = riv * (1 - sst(21, 28, dh)) * (1 - sst(48, 56, -dh)), s = k * (1 - sst(L, L + 25 + 1.6 * Math.min(54, Math.abs(dh)), d)); if (d < LARG[tp] + 12 + cel) { if (k >= .5 || riv < .5) tem = true; else apaga = true; }
+      const o0 = e === 1 ? 0 : 5750, m = Math.round((t - o0) / RQ), tc = m * RQ + o0, s0 = Math.abs(t - tc), existe = temRua(f, e, n, t);
+      if (!existe) { let ru = false; if (e < 2 && s0 < 130 + cel) { const c1 = n * RQ + offR[e]; ru = temRua(f, e, n, tc - 1) || temRua(f, e, n, tc + 1) || temRua(f, 1 - e, m, c1 - 1) || temRua(f, 1 - e, m, c1 + 1); }
+        if (ru) { if (d < 30 + cel) ponta = Math.min(ponta, Math.max(-4, -2.1 - (s0 - 52) * .05)); if (s0 > 62 + cel) continue; } /* braço que falta na rotatória: o aviso cresce em linha reta, e o corte sai reto mesmo na malha grossa */
+        else { if (d < 30 + cel) apaga = true; continue; } }
+      // ponte, viaduto e túnel são decididos no EIXO da via (o mesmo que via() diz a quem monta as peças), não ponto a ponto
+      const hr = leitoRua(f, e, n, t), q = t / 26, i = Math.floor(q), A = via(f, e, n, i * 26), B = via(f, e, n, i * 26 + 26), dA = A.d ? A.h - A.hn : 0, dB = B.d ? B.h - B.hn : dA, dc = dA + (dB - dA) * (q - i), kc = existe ? (1 - sst(21, 28, dc)) * (1 - sst(48, 56, -dc)) : 1, s = riv * kc * (1 - sst(L, L + 25 + 1.6 * Math.min(54, Math.abs(hr - h0)), d));
+      if (d < LARG[tp] + 12 + cel) { if (kc >= .95) tem = true; else apaga = true; }
       if (s > 0) { T.h += (hr - T.h) * s; T.v += (Math.max(.05, Math.min(.235, T.v)) - T.v) * s; } }
-    if (apaga && !tem && T.v > .02 && T.lago < -.012 && T.rio > .041) T.lago = -4;
+    if (T.v > .02 && T.lago < -.012 && T.rio > .041) { if (apaga && !tem) T.lago = -4; else if (ponta < -.3) T.lago = Math.min(T.lago, ponta); }
   }
   // um ponto do eixo da via, para quem monta pontes, túneis e placas: m 0 nada · 1 no chão · 2 sobre a água · 3 viaduto · 4 túnel. h: leito · hn: chão natural
   const rPt = new Map();
   function via(f, e, n, t) {
     const ch = cR(f, e, n, 0) + ':' + t; let r = rPt.get(ch); if (r) return r; if (rPt.size > 20000) rPt.clear(); r = { m: 0, h: 0, hn: 0, cid: 0, d: null };
-    if (temRua(f, e, n, t)) { const d = pontoRua(f, e, n, t); if (d) { Object.assign(T3, T); semRua = true; terraCrua(d[0], d[1], d[2]); semRua = false; const h = leitoRuaSalva(f, e, n, t), riv = sst(.03, .041, T.rio) * (1 - sst(-.03, -.012, T.lago)) * sst(.015, .03, T.v), dh = h - T.h; r = { m: T.pista > .3 ? 0 : riv < .5 ? 2 : dh > 24.5 ? 3 : -dh > 52 ? 4 : 1, h, hn: T.h, cid: T.cid, d }; Object.assign(T, T3); } }
+    if (temRua(f, e, n, t)) { const d = pontoRua(f, e, n, t); if (d) { const T0 = { ...T }, g = LX, s = semRua; LX = 0; semRua = true; terraCrua(d[0], d[1], d[2]); semRua = s; const Tn = { ...T }, h = leitoRua(f, e, n, t); Object.assign(T, Tn); const riv = sst(.03, .041, T.rio) * (1 - sst(-.03, -.012, T.lago)) * sst(.015, .03, T.v), dh = h - T.h; r = { m: T.pista > .3 ? 0 : riv < .95 ? 2 : dh > 21 ? 3 : -dh > 48 ? 4 : 1, h, hn: T.h, cid: T.cid, d }; Object.assign(T, T0); LX = g; } }
     rPt.set(ch, r); return r;
   }
-  const leitoRuaSalva = (f, e, n, t) => { const g = { ...T }, h = leitoRua(f, e, n, t); Object.assign(T, g); return h; };
   function terra(x, y, z) {
     terraCrua(x, y, z); if (T.cid > .04 && LX * RT < 700) { Object.assign(T2, T); const g = LX; LX = 0; const k = inteira(x, y, z); LX = g; Object.assign(T, T2); T.cid *= k; } return T;
   }
