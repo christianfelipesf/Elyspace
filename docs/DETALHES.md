@@ -1397,3 +1397,8 @@ De longe a profundidade guardada pela placa não separa o anel do planeta: cada 
 - **Painel** (`js/minimapa.js`): a maquete 2.5D da v334 deu lugar a um painel irmão do HUD: mesma largura, fundo, borda e letras. O lugar vem em ciano, com a largura do mapa à direita; embaixo, a missão e a distância.
 - **Mapa plano**: zonas de cor chapada e borda nítida (6 tons tirados do próprio lugar), puxadas para o azul do painel, curvas de nível, estradas e pistas claras. Missão = argola amarela, ou seta na borda quando está fora; nave = seta branca.
 - **Custo**: o chão é pintado uma vez por medição (`pinta`, aos poucos, no mesmo tempo por quadro da medição) numa imagem, que só gira e desliza depois.
+
+## v336: um visual só
+
+- **Padrão**: a tela inicial e as Configurações. Azul-marinho, cantos de 4 px, borda fina e um traço de cor na lateral: ciano para navegação e lugar, amarelo para missão. As regras ficam juntas no fim de `css/style.css` ("UM VISUAL SÓ"), com as cores em variáveis (`--pn`, `--bd`, `--ci`, `--cit`, `--am`).
+- **O que mudou**: painel do voo, placar, minimapa, avisos, botões do canto, cartões das telas (fundo firme), "Siga os anéis" e a loja de pinturas, que virou coluna à esquerda com título (no celular, continua embaixo). A pausa já seguia o padrão.

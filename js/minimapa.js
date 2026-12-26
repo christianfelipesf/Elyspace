@@ -10,7 +10,7 @@
 const Minimapa = (() => {
   const lite = Cena.lite || Cena.coarse, cru = !!Cena.cru, N = lite ? 22 : cru ? 26 : 32, MG = Math.ceil(N * .28) /* sobra: os cantos do mapa ficam mais longe que os lados */, M = N + MG * 2 + 1, ORC = lite ? .7 : 1.2, PASSO = lite || cru ? 90 : 50, ESC = [4000, 14000, 50000, 200000, 900000];
   const el = document.createElement('canvas'); el.id = 'mini'; el.hidden = true; el.setAttribute('role', 'button'); el.setAttribute('aria-label', 'minimapa: aumentar ou diminuir'); document.body.appendChild(el); const x = el.getContext('2d');
-  const V = () => new THREE.Vector3(), AM = '#ffd34d', { clamp } = Utils, sst = (a, b, v) => { v = clamp((v - a) / (b - a), 0, 1); return v * v * (3 - 2 * v); };
+  const V = () => new THREE.Vector3(), AM = '#ffc64a', { clamp } = Utils, sst = (a, b, v) => { v = clamp((v - a) / (b - a), 0, 1); return v * v * (3 - 2 * v); };
   const TOM = { Terra: [95, 220, 255], Lua: [205, 214, 224], 'Vênus': [240, 200, 120], 'Mercúrio': [200, 176, 156], Marte: [240, 130, 84], Ceres: [180, 176, 166], 'Júpiter': [236, 190, 140], Saturno: [238, 218, 160], Urano: [150, 232, 236], Netuno: [96, 146, 255], 'Plutão': [226, 204, 180], 'Éris': [232, 230, 240], Sol: [255, 180, 60] };
   let S = null, tD = 0, grande = false, W = 0, H = 0, K = 0, cy = 0, ligado = true, nivel = 0, visivel = false, HM = 0;
   const ra = V(), eA = V(), eB = V(), eL = V(), eN = V(), v = V(), w = V(), fr = V(), eF = V(0, 0, 1), eR = V(1, 0, 0);
@@ -59,7 +59,7 @@ const Minimapa = (() => {
 
   // ---------- DESENHO
   const dist = u => { const k = u / Config.kmU; return k < 1 ? Math.round(k * 1000 / 10) * 10 + ' m' : k < 10 ? k.toFixed(1).replace('.', ',') + ' km' : k < 1000 ? Math.round(k) + ' km' : k < 1e6 ? Math.round(k / 1000) + ' mil km' : Math.round(k / 1e6) + ' milhões de km'; };
-  const CI = '#5fdcff', FR = 'rgba(255,255,255,.62)', LI = 'rgba(255,255,255,.13)', TOM_P = [.05, .085, .18], PX = .42, tom = (c, k) => TOM_P[k] * PX + c * (1 - PX); // tudo puxado para o azul do painel
+  const CI = '#7fd8ff', FR = 'rgba(255,255,255,.62)', LI = 'rgba(255,255,255,.13)', TOM_P = [.05, .085, .18], PX = .42, tom = (c, k) => TOM_P[k] * PX + c * (1 - PX); // tudo puxado para o azul do painel
   const escreve = (s, px, py, t, c, a = 'left', p = 400) => { x.font = p + ' ' + t + 'px system-ui,-apple-system,sans-serif'; x.textAlign = a; x.fillStyle = c; x.fillText(s, px, py); return x.measureText(s).width; };
   // as duas linhas de texto, como as do HUD: o lugar em ciano (o alcance à direita) e a missão
   function legenda(l1, dir, rot, val) { const t = grande ? 15 : W < 200 ? 11 : 13, m = 10, y2 = H - (grande ? 11 : 9), y1 = y2 - t * 1.4; x.fillStyle = LI; x.fillRect(0, HM, W, 1); escreve(l1, m, val ? y1 : (HM + H) / 2 + t * .36, t, CI); if (dir) escreve(dir, W - m, val ? y1 : (HM + H) / 2 + t * .36, t, FR, 'right'); if (val) { const l = escreve(rot, m, y2, t, FR); escreve(val, m + l + t * .4, y2, t, AM); } }

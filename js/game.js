@@ -669,7 +669,7 @@ const Jogo = (() => {
   }
   const rankEl = document.createElement('div');
   rankEl.id = 'rank';
-  rankEl.style.cssText = 'position:fixed;right:10px;top:calc(env(safe-area-inset-top,0px) + 118px);font:600 12px sans-serif;z-index:3;pointer-events:none;text-shadow:0 0 4px #000;text-align:right;line-height:1.35;background:rgba(6,12,28,.55);border:1px solid rgba(255,255,255,.12);border-radius:10px;padding:6px 8px;max-width:46vw';
+  rankEl.style.cssText = 'position:fixed;right:12px;top:calc(env(safe-area-inset-top,0px) + 118px);font:600 12px system-ui,sans-serif;z-index:3;pointer-events:none;text-align:right;line-height:1.4;padding:7px 10px;max-width:46vw';
   document.body.appendChild(rankEl);
   // marcador do alvo da dobra
   const mira = document.createElement('div');

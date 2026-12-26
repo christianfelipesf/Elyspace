@@ -14,7 +14,7 @@ const Estudio = (() => {
   // cor e acabamento se combinam. Item bloqueado pode ser visto na nave, mas não aplicado: a linha de texto diz o que falta
   function montarPintura() {
     antes = { cor: Heroi.cor, acab: Heroi.acab }; alvo = Object.assign({}, antes);
-    const info = document.createElement('div'); info.className = 'info'; info.setAttribute('aria-live', 'polite'); const nm = {}; let sim;
+    const info = document.createElement('div'); info.className = 'info'; const tt = document.createElement('b'); tt.className = 'pt'; tt.textContent = modo === 'loja' ? 'Loja de pinturas' : 'Pintura'; el.appendChild(tt); info.setAttribute('aria-live', 'polite'); const nm = {}; let sim;
     const fila = (lista, chave, por) => { const l = document.createElement('div'); l.className = 'cores'; for (const [id, nome, hex] of lista) { nm[id] = nome; const b = document.createElement('button'), f = Oficina.falta(id); b.className = 'cor' + (f ? ' presa' : ''); if (hex) b.style.background = hex; else b.dataset.ac = id; b.title = nome; b.setAttribute('aria-label', nome + (f ? ', bloqueado: ' + f : ''));
       b.dataset.id = id; b.onclick = e => { e.stopPropagation(); if (gasto) return; alvo[chave] = id; por(id); mostrar(); }; l.appendChild(b); } el.appendChild(l); };
     const mostrar = () => { for (const b of el.querySelectorAll('.cor')) { const on = b.dataset.id === alvo.cor || b.dataset.id === alvo.acab; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); } el.style.setProperty('--tinta', Heroi.CORES.find(c => c[0] === alvo.cor)[2]);

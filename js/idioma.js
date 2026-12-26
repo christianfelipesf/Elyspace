@@ -725,6 +725,7 @@ Abandonar mesmo?|Really abandon?|¿Abandonar de verdad?
 Reiniciar: os anéis recomeçam à sua frente. Abandonar: você voa livre e a missão continua fixada.|Restart: the rings begin again ahead of you. Abandon: you fly free and the mission stays pinned.|Reiniciar: los anillos empiezan de nuevo delante de ti. Abandonar: vuelas libre y la misión sigue fijada.
 voo livre · a missão continua fixada|free flight · the mission stays pinned|vuelo libre · la misión sigue fijada
 Longe dos anéis ou da área por 10 segundos, o jogo pergunta se você quer reiniciar ou abandonar.|Away from the rings or the area for 10 seconds, the game asks if you want to restart or abandon.|Lejos de los anillos o del área durante 10 segundos, el juego pregunta si quieres reiniciar o abandonar.
+Pintura|Paint|Pintura
 Loja de pinturas|Paint shop|Tienda de pinturas
 Comprar por|Buy for|Comprar por
 Faltam|Missing|Faltan

@@ -438,3 +438,34 @@ body.sim #feed{margin-left:74px}
 body.comMini:not(.fp) #feed{bottom:calc(env(safe-area-inset-bottom,0px) + 246px)!important}body.sim #mini{left:calc(env(safe-area-inset-left,0px) + 92px)}
 body:is(.calmo,.altura,.filme,.estudio) #mini{opacity:0!important;pointer-events:none;transition:opacity 1.2s}body.clean #mini{display:none}
 @media (pointer:coarse),(max-width:640px),(max-height:480px){#mini{left:calc(env(safe-area-inset-left,0px) + 12px);bottom:calc(env(safe-area-inset-bottom,0px) + 74px);width:150px;height:124px}body.comMini:not(.fp) #feed{bottom:calc(env(safe-area-inset-bottom,0px) + 206px)!important}#mini.g{width:min(86vw,96vh);height:min(73vw,81vh);bottom:calc(env(safe-area-inset-bottom,0px) + 10px)}}
+
+/* ---------- UM VISUAL SÓ: o jogo segue a tela inicial e as Configurações. Azul-marinho, cantos de 4 px, borda fina e o traço de cor na lateral:
+   ciano = navegação e lugar, amarelo = missão. Fica no fim do arquivo para valer sobre os estilos antigos de cada peça ---------- */
+:root{--pn:#050919b8;--bd:#ffffff2e;--ci:#44ddff;--cit:#7fd8ff;--am:#ffc64a}
+#hud>div,#rank,#mini,#missao,#tempo,#boost,#alerta,#conversa.f-chama,#teste,#vigia .vcx,#chipSede,#pbrChip,.fchip,.rmk b{border-radius:4px}
+#hud>div,#rank,#mini,#missao,#tempo,#boost{background-color:var(--pn);border:1px solid var(--bd)}
+#hudL,#mini{border-left:3px solid var(--ci)!important}#hudR,#rank{border-right:3px solid var(--ci)!important}
+#missao{border-left:3px solid var(--am);text-align:left;padding-left:12px}
+#boost{letter-spacing:.14em;font-weight:600;font-size:12px}
+#mini.g{background-color:#050919e0}
+#hud #zone{opacity:1;color:var(--cit)}
+/* botões: os mesmos das Configurações */
+#quick .tbtn,#estudio .tbtn,#vigia .tbtn,#teste button,.tempoL .tbtn,#chipSede,#conversa .tbtn{border-radius:4px;border:1px solid var(--bd);font:500 14px/1.2 system-ui,sans-serif}
+#quick .tbtn{min-height:38px;padding:8px 12px;background:var(--pn);font-size:13px}#quick .tbtn:hover{background:#16203a}
+#quick .tbtn.on,#estudio .sim,#vigia .sim,.tempoL .tbtn.on{background:#1b6c8c;border-color:var(--ci);box-shadow:none}
+#radioBtns .tbtn{border-radius:4px;border-color:var(--bd);background:var(--pn)}
+#tGuiaVai{background:#1b6c8c;color:#fff;border:1px solid var(--ci)}#pausa.t-guia #tTit{color:#fff}
+/* cartões das telas: fundo firme, para o cenário não atrapalhar a leitura */
+.vaga,.cq{background:#0c1530d9;border-radius:0 4px 4px 0}.cq{border-radius:4px}.cq.ok{background:#1b4a66e6}
+/* loja de pinturas: a mesma coluna da esquerda das outras telas */
+#estudio .pt{width:100%;font-size:clamp(22px,3.4vw,34px);font-weight:800;letter-spacing:.08em;line-height:1.1;text-transform:uppercase}
+#estudio .cor{border-radius:4px}#estudio .cor.on{box-shadow:0 0 0 2px var(--ci)}
+#estudio .info p{color:#a9bccf}#estudio .info .saldo{color:var(--am)}
+@media (min-width:760px) and (min-height:481px){
+  #estudio.pintura{right:auto;top:0;bottom:0;box-sizing:border-box;width:min(560px,60vw);padding:clamp(14px,6vh,64px) 120px 20px clamp(18px,5vw,80px);align-content:flex-start;justify-content:flex-start;gap:16px 8px;background:linear-gradient(90deg,#050919f5 0,#050919e0 62%,#05091900)}
+  #estudio.pintura .cores{justify-content:flex-start;gap:8px}#estudio.pintura .info{text-align:left;text-shadow:none}#estudio.pintura .tbtn{min-height:42px;flex:1 1 40%;touch-action:manipulation}
+}
+@media (max-width:759px),(max-height:480px){#estudio .pt{font-size:16px;text-align:center;text-shadow:0 1px 4px #000}}
+/* celular: em pé, o minimapa fica acima das duas fileiras de botões; na ajuda, ele sai da frente */
+@media (pointer:coarse) and (orientation:portrait){#mini:not(.g){bottom:calc(env(safe-area-inset-bottom,0px) + 134px)}body.comMini:not(.fp) #feed{bottom:calc(env(safe-area-inset-bottom,0px) + 266px)!important}}
+@media (max-height:480px){body:has(#pausa.t-guia:not([style*="none"])) #mini{visibility:hidden}}
