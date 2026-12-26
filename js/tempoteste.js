@@ -13,6 +13,9 @@ const TempoTeste = (() => {
   const cria = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt) e.textContent = txt; caixa.appendChild(e); return e; };
   const linha = () => cria('div', 'tempoL'), bot = (p, t, f) => { const b = document.createElement('button'); b.className = 'tbtn'; b.textContent = t; b.onclick = () => f(b); p.appendChild(b); return b; };
   const acertar = h => { if (naTerra()) { Espaco.acertarHora(lugar(), h); rotulo(); } }, marca = (g, k) => { for (const q in g) { g[q].classList.toggle('on', q === k); g[q].setAttribute('aria-pressed', q === k); } };
+  // BIOMAS: leva a nave até o lugar mais perto daquele tipo (Mundos.achar) e deixa o dia claro
+  cria('h3', '', 'Ir para um bioma'); const API = { FORCA, ir: null }; { const l = linha(); for (const n of Mundos.BIOMAS) bot(l, n[0].toUpperCase() + n.slice(1), b => { const t = b.textContent, d = naTerra() && API.ir && Mundos.achar(n, ...lugar().toArray()); if (!d) { b.textContent = 'não encontrado'; setTimeout(() => b.textContent = t, 2000); return; } API.ir(dP.fromArray(d), n); Espaco.acertarHora(dP, 9.5); }); }
+  cria('small', 'pinfo', 'Leva a nave ao lugar mais perto desse tipo. Só funciona na Terra.');
   cria('h3', '', 'Hora do dia'); const rot = cria('div', 'tempoH'), slider = cria('input'); slider.type = 'range'; slider.min = 0; slider.max = 23.75; slider.step = .25; slider.setAttribute('aria-label', 'Hora do dia'); slider.oninput = () => acertar(+slider.value);
   { const l = linha(); for (const [t, h] of [['Amanhecer', 6.2], ['Meio-dia', 12], ['Pôr do sol', 17.7], ['Noite', 23]]) bot(l, t, () => { slider.value = h; acertar(h); }); }
   cria('h3', '', 'Clima'); { const l = linha(); for (const k in FORCA) bts[k] = bot(l, k, () => { climaAt = k; Espaco.forcarClima(...FORCA[k].slice(0, 4)); Meteo.forcar(FORCA[k][4]); marca(bts, k); }); bot(l, 'trazer furacão', b => { const ok = naTerra() && Meteo.trazer(lugar()); b.textContent = ok ? 'furacão perto ✓' : 'sem mar perto'; setTimeout(() => b.textContent = 'trazer furacão', 2500); mapa.y = mapa.i = mapa.t = 0; }); marca(bts, climaAt); }
@@ -32,5 +35,5 @@ const TempoTeste = (() => {
     dQ.set(0, 0, -1).applyQuaternion(Cena.cam.quaternion); const w = Math.atan2(dQ.dot(eL), dQ.dot(eN)); x.save(); x.translate(MW / 2, MW / 2); x.rotate(w); x.fillStyle = '#fff'; x.strokeStyle = '#000'; x.lineWidth = .8; x.beginPath(); x.moveTo(0, -4.5); x.lineTo(3, 3.5); x.lineTo(0, 2); x.lineTo(-3, 3.5); x.closePath(); x.fill(); x.stroke(); x.restore();
   }
   new IntersectionObserver(e => { if (e[e.length - 1].isIntersecting && !pediu) { mapa.y = mapa.i = mapa.t = 0; pediu = requestAnimationFrame(quadro); } }).observe(caixa);
-  return { FORCA };
+  return API;
 })();

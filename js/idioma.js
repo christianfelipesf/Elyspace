@@ -266,6 +266,24 @@ noite|night|noche
 neve|snow|nieve
 chuva|rain|lluvia
 Hora do dia|Time of day|Hora del día
+Ir para um bioma|Go to a biome|Ir a un bioma
+Leva a nave ao lugar mais perto desse tipo. Só funciona na Terra.|Takes the ship to the nearest place of that kind. Works only on Earth.|Lleva la nave al lugar más cercano de ese tipo. Solo funciona en la Tierra.
+não encontrado|not found|no encontrado
+Amazônia|Amazon|Amazonia
+Pantanal|Wetlands|Pantanal
+Mar de dunas|Sea of dunes|Mar de dunas
+Oásis|Oasis|Oasis
+Lençóis|White dunes|Dunas blancas
+Fiordes|Fjords|Fiordos
+Atol|Atoll|Atolón
+Bancos de areia|Sandbanks|Bancos de arena
+Ilha|Island|Isla
+Ilha de mata|Jungle island|Isla de selva
+Ilha vulcânica|Volcanic island|Isla volcánica
+Vila branca|White village|Pueblo blanco
+Falésias|Sea cliffs|Acantilados
+Cidade na neve|Snow city|Ciudad en la nieve
+Icebergs|Icebergs|Icebergs
 Amanhecer|Sunrise|Amanecer
 Meio-dia|Noon|Mediodía
 Pôr do sol|Sunset|Atardecer

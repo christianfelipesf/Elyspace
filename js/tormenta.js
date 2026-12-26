@@ -21,8 +21,8 @@ const Tormenta = (() => {
   const campo = (x, y, z) => .75 * vn(x * F + 70, y * F + o, z * F + 13) + .25 * vn(x * F * 2.7, y * F * 2.7 + o * 1.6, z * F * 2.7 + 31);
   // que tempestade este lugar pode ter, e com que força
   function escolher(mt) {
-    const { x, y, z } = d, c = Planetas.campoTerra(x, y, z), lat = Math.abs(y), mar = c.v < .001, u = c.u, f = campo(x, y, z), chu = mt.chu; let alto = mar ? 0 : c.h;
-    if (!mar) { e1.set(0, 1, 0).cross(d).normalize(); e2.crossVectors(d, e1); for (let i = 0; i < 4; i++) { a.copy(d).addScaledVector(i & 1 ? e1 : e2, (i & 2 ? -700 : 700) / R).normalize(); alto = Math.max(alto, Planetas.alturaTerra(a.x, a.y, a.z)); } } // o pico mais alto em volta: a serra nevada inteira tem o mesmo tempo, não só o cume
+    const { x, y, z } = d, c = Planetas.campoTerra(x, y, z), lat = Math.abs(y), mar = c.v < .001, u = c.u, f = campo(x, y, z), chu = mt.chu; const ilha = c.il; let alto = mar || ilha ? 0 : c.h; /* morro de ilha não é serra nevada */
+    if (!mar && !ilha) { e1.set(0, 1, 0).cross(d).normalize(); e2.crossVectors(d, e1); for (let i = 0; i < 4; i++) { a.copy(d).addScaledVector(i & 1 ? e1 : e2, (i & 2 ? -700 : 700) / R).normalize(); const q = Planetas.campoTerra(a.x, a.y, a.z); if (!q.il) alto = Math.max(alto, q.h); } } // o pico mais alto em volta: a serra nevada inteira tem o mesmo tempo, não só o cume
     const serra = S(125, 175, alto), g = Math.max(S(.55, .67, f), serra * S(.46, .58, f)); // na montanha de neve a nevasca é mais comum
     r.frio = Math.max(S(.6, .7, lat), serra); const arido = mar ? 0 : S(.45, .56, u) * (1 - S(.5, .62, lat)); let n = null, k = 0; perto = 0;
     if (r.frio > .5) { k = Math.max(g, S(.6, 1, chu)); n = lat > .8 && chu < .15 && mt.nub < .3 ? 'soprada' : 'nevasca'; perto = S(.42, .56, f); }

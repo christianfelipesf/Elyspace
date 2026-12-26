@@ -494,6 +494,7 @@ const Jogo = (() => {
     return nota > -1e9 ? m : s; }
   function soltarNoAr(d, h) { Pouso.sair(); Pouso.e.trem = Pouso.e.boia = 0; Fundo.sair(); hiper = false; freio = null; dirC.copy(d).normalize(); Planetas.garantir(Espaco.terra, tmp.copy(dirC).applyQuaternion(new THREE.Quaternion().copy(Espaco.terra.quaternion).invert())); radial.copy(dirC);
     pos.copy(CE).addScaledVector(dirC, superf(terra, dirC) + h); tmp.crossVectors(dirC, Ya).normalize(); olhar(tmp, dirC, q); nose.set(0, 0, -1).applyQuaternion(q); camQ.copy(q); fpInit = false; olharLivre = curvaOn = false; speed = 60; vel.copy(nose).multiplyScalar(speed); prev.copy(pos); Pprev = null; manNovo = true; timer = 40; trilhaReset(); Aneis.reiniciar(pos, nose); }
+  TempoTeste.ir = d => { if (!started || cena || terra.morre) return; soltarNoAr(d, 260); fecharPausa(); };
   function soltarMissoes() { if (cena) { Portal.A.fechar(); Portal.B.fechar(); fimCena(); } Missoes.recomecar(); Missoes.carregar(LIVRE); dificuldade(); }
   function vooLivre(depois) {
     guardarPartida(); travaSalvar = true; Carteira.liberar(); areia = depois || (() => {});

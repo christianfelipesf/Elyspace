@@ -1422,3 +1422,11 @@ De longe a profundidade guardada pela placa não separa o anel do planeta: cada 
 - **Estradas sem ponta solta** (`trechoPoda`, `segue` em `js/mundos.js`): um cruzamento só conta como destino se outra via sai dele. A ponta que morre ali recua até a última cidade; sem cidade, o pedaço some. A conta se repete `PODA` (4) vezes, porque tirar uma ponta pode soltar a seguinte. Cidade apagada (`inteira`) deixou de valer como destino. Para não faltar estrada, ponte vai até 3000 u e túnel até 8000 u. Medido por amostra: de 33% para cerca de 2% de pontas soltas por trecho.
 - **Luzes da noite**: os pontos sorteados de `povo` (planetas.js), sem nada embaixo, só aparecem de muito alto. Mais perto, só cidades e vilas de verdade.
 - **Casas na montanha** (`js/cabanas.js`): lugarejos de 2 a 8 casas nas encostas mansas, também na neve, com janela acesa. De longe cada casa é um ponto de luz no mesmo lugar dela.
+
+## v341: biomas, ilhas e cidades na neve
+- **Biomas** (`js/mundos.js`, `biomas`): Amazônia (`T.ba`), pantanal (`T.bp`), mar de dunas (`T.bd`) com oásis (`T.oa`), lençóis (`T.bl`) e fiordes (`T.fi`), máscaras de 0 a 1; `T.bt` é a maior delas. O bloco leva `aBio` (pantanal, dunas, lençóis, mata) para o shader do chão.
+- **Ilhas** (`ilha`, `T.il`): 1 atol, 2 bancos de areia, 3 mata, 4 vulcânica, 5 vila branca, 6 falésias (mares frios, sem lavoura). Só em mar aberto.
+- **Inverno** (`inverno`): a mesma conta no relevo e nos shaders põe neve no chão, nos telhados e nas copas. Cidades vão até latitude mais alta, com casas coloridas e igrejas de cúpula (`cebolas`). As ruas ficam menos cobertas que os quarteirões.
+- **Icebergs** (`gelos`) e **palmeiras** (`palmas`) em `js/paisagem.js`.
+- **Nevasca**: morro de ilha não conta mais como serra nevada (`js/tormenta.js`).
+- **Testes**: "Ir para um bioma" (`js/tempoteste.js`, `Mundos.achar`) leva ao lugar mais próximo de cada tipo. O minimapa mostra o nome do bioma.

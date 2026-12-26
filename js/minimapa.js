@@ -62,6 +62,9 @@ const Minimapa = (() => {
   const CI = '#7fd8ff', FR = 'rgba(255,255,255,.62)', LI = 'rgba(255,255,255,.13)', TOM_P = [.05, .085, .18], PX = .42, tom = (c, k) => TOM_P[k] * PX + c * (1 - PX); // tudo puxado para o azul do painel
   const escreve = (s, px, py, t, c, a = 'left', p = 400) => { x.font = p + ' ' + t + 'px system-ui,-apple-system,sans-serif'; x.textAlign = a; x.fillStyle = c; x.fillText(s, px, py); return x.measureText(s).width; };
   // as duas linhas de texto, como as do HUD: o lugar em ciano (o alcance à direita) e a missão
+  // nome do bioma embaixo da nave (conferido a cada 2 s)
+  let bioN = 'Terra', bioT = 0; const NIL = ['', 'Atol', 'Bancos de areia', 'Ilha', 'Ilha vulcânica', 'Vila branca', 'Falésias'];
+  function bioma() { const t = performance.now(); if (t > bioT) { bioT = t + 2000; const c = Planetas.campoTerra(ra.x, ra.y, ra.z); bioN = c.il ? NIL[c.il] : c.ba > .5 ? 'Amazônia' : c.bp > .5 ? 'Pantanal' : c.oa > .3 ? 'Oásis' : c.bd > .5 ? 'Mar de dunas' : c.bl > .5 ? 'Lençóis' : c.fi > .5 ? 'Fiordes' : 'Terra'; } return Idioma.T(bioN); }
   function legenda(l1, dir, rot, val) { if (HM === H) { if (!dir && !val) escreve(l1, W / 2, H / 2 + 4, 10, FR, 'center'); return; } /* celular: só o mapa */ const t = grande ? 15 : W < 200 ? 11 : 13, m = 10, y2 = H - (grande ? 11 : 9), y1 = y2 - t * 1.4; x.fillStyle = LI; x.fillRect(0, HM, W, 1); escreve(l1, m, val ? y1 : (HM + H) / 2 + t * .36, t, CI); if (dir) escreve(dir, W - m, val ? y1 : (HM + H) / 2 + t * .36, t, FR, 'right'); if (val) { const l = escreve(rot, m, y2, t, FR); escreve(val, m + l + t * .4, y2, t, AM); } }
   const seta = (px, py, w_, t, c) => { x.save(); x.translate(px, py); x.rotate(w_); x.fillStyle = c; x.beginPath(); x.moveTo(t, 0); x.lineTo(-t * .7, t * .75); x.lineTo(-t * .7, -t * .75); x.closePath(); x.fill(); x.restore(); };
   const ponta = (a, b, m) => { const px = a * K, py = -b * K, k = Math.min((W / 2 - m) / Math.max(1e-6, Math.abs(px)), (HM / 2 - m) / Math.max(1e-6, Math.abs(py))); return [px, py, k]; }; // k < 1: fora do mapa
@@ -117,7 +120,7 @@ const Minimapa = (() => {
     } else nuvens(P);
     const e = rel ? T.H : alc; S.aneis.slice(0, 6).forEach((r, k) => { v.copy(r.p).sub(S.pos); x.fillStyle = k ? CI : AM; x.beginPath(); x.arc(X(v.dot(eR) / e), Y(v.dot(eF) / e), grande ? 3.4 : 2.2, 0, 7); x.fill(); });
     for (const b of S.bots) { if (!b.pos) continue; v.copy(b.pos).sub(S.pos); if (v.lengthSq() > e * e) continue; const px = X(v.dot(eR) / e), py = Y(v.dot(eF) / e); x.fillStyle = '#' + (b.cor || 0xffffff).toString(16).padStart(6, '0'); x.beginPath(); x.arc(px, py, grande ? 5 : 3.2, 0, 7); x.fill(); if (grande) escreve(b.nome, px, py - 9, 11, '#fff', 'center'); }
-    const o = Missoes.alvoMapa; norte(); if (o) { v.copy(o.p).sub(S.pos); let a = v.dot(eR) / e, b = v.dot(eF) / e; if (v.dot(ra) < -P.R * .3) { /* do outro lado do mundo */ const l = Math.hypot(a, b) || 1; a *= 9 / l; b *= 9 / l; } missao(a, b); } nave(); x.restore(); legenda(P.nome, dist(e * 2), ...alvoTxt(o));
+    const o = Missoes.alvoMapa; norte(); if (o) { v.copy(o.p).sub(S.pos); let a = v.dot(eR) / e, b = v.dot(eF) / e; if (v.dot(ra) < -P.R * .3) { /* do outro lado do mundo */ const l = Math.hypot(a, b) || 1; a *= 9 / l; b *= 9 / l; } missao(a, b); } nave(); x.restore(); legenda(P === S.terra ? bioma() : P.nome, dist(e * 2), ...alvoTxt(o));
   }
   function desenhaGlobo(P, alti) { // visto de cima da nave
     const R = K * .74 * (.55 + .45 * P.R / (P.R + alti)), cx = W / 2, g = globo(P), n = Math.max(1, g.k); x.fillStyle = rgb(...g.base.map((c, k) => tom(c / n * .7, k))); x.beginPath(); x.arc(cx, cy, R, 0, 7); x.fill(); x.save(); x.clip(); const q = R * (lite ? .125 : .09); w.copy(Espaco.solPos).sub(P.mesh.position).normalize();

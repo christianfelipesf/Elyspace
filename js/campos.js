@@ -17,7 +17,7 @@ const Campos = (() => {
   // FLORESTA: manchas de contorno solto, de um a vários quilômetros, onde não há cultivo (também nas encostas). > 0: mata fechada
   function vn2(x, y, n) { const a = Math.floor(x), b = Math.floor(y), u = liga(x - a), v = liga(y - b), r = (p, q) => by(H(mod(p, n), mod(q, n), 55), 0); return (r(a, b) * (1 - u) + r(a + 1, b) * u) * (1 - v) + (r(a, b + 1) * (1 - u) + r(a + 1, b + 1) * u) * v; }
   const floresta = (b, c) => { b = mod(b, 253000); c = mod(c, 253000); return vn2(b / 2875, c / 2875, 88) * .7 + vn2(b / 718.75, c / 718.75, 352) * .3 - .5; };
-  const arboriza = (cp, lat, incl) => cp.v > .06 && cp.v < .34 && incl < .13 && lat < .63 && cp.u < .57 && cp.cid < .1 && cp.lago < -.03 && cp.rio > .05 && !(cp.pista > 0);
+  const arboriza = (cp, lat, incl) => cp.v > .06 && cp.v < .34 && incl < .13 && lat < .63 && cp.u < .57 && cp.cid < .1 && cp.lago < -.03 && cp.rio > .05 && !(cp.pista > 0) && !(cp.bt > .4);
   const o = { on: false, t: 0, d: 0, db: 0, dc: 0, estrada: false, cerca: false, sitio: 1e9, cor: 0, x: 0, y: 0, tr: 0, rod: 1e9 };
   // pista de terra do avião agrícola: algumas quadras com sítio
   const pistaAgro = (i, j) => { const h = H(mod(i, N), mod(j, N), 5); return by(h, 0) < .4 && by(h, 8) < .16; };
@@ -51,7 +51,7 @@ const Campos = (() => {
   function energia(b, c, r) { const l = [], n0 = Math.floor((b - r - 2645) / ROD), n1 = Math.ceil((b + r - 2645) / ROD); for (let n = n0; n <= n1; n++) { const v = []; for (let j = Math.floor((c - r) / 287.5); j <= (c + r) / 287.5; j++) v.push(lugar(0, 0, n * ROD + 2645, (j + .37) * 287.5)); l.push(v); } return l; }
   function lugar(ci, cj, x, y) { const X = ci * Q + x, Y = cj * Q + y; let b = X, c = Y; for (let k = 0; k < 4; k++) { const B = b, C = c; b = X - 70 * Math.sin(C * W1) - 20 * Math.sin(C * W2 + 1); c = Y - 70 * Math.sin(B * W1 + 2) - 20 * Math.sin(B * W2); } return [b, c]; }
   // o lugar serve para cultivo? cp: campo do relevo · lat: |y| · incl: inclinação (1 - cos). O rio fica de fora daqui: a beira dele é mata
-  const serve = (cp, lat, incl) => cp.v > .085 && cp.v < .25 && incl < .035 && lat < .63 && cp.cid < .1 && cp.lago < -.035 && !(cp.pista > 0);
+  const serve = (cp, lat, incl) => cp.v > .085 && cp.v < .25 && incl < .035 && lat < .63 && cp.cid < .1 && cp.lago < -.035 && !(cp.pista > 0) && !(cp.bt > .4);
   const f = v => v.toFixed(6);
   // talhao(g, aw): cor em rgb e, em a, quanto cobre (0: não há cultivo na quadra). aw: tamanho do pixel no chão · rio: distância ao rio no campo do relevo · seco: 0 a 1
   const GLSL = `uint fH(ivec2 c,int s){uint n=uint(c.x)*374761393u+uint(c.y)*668265263u+uint(s)*362437u;n=(n^(n>>13u))*1274126177u;return n^(n>>16u);}
@@ -122,10 +122,10 @@ vec4 talhao(vec2 g,float aw,float rio,float seco,float dv){
 `;
   // no chão (planetas.js, só na Terra). De muito longe os talhões cabem num pixel e a cor volta à da região
   // CONTA vem antes das flores e do outono, que assim nem são calculados debaixo da lavoura; PINTA vem depois
-  const CONTA = `vec4 tq=vec4(0.),rdv=vec4(0.);if(uK<.5&&h>.035&&h<.37&&lat<.64&&slope<.16&&vQ.z<-.01){float awF=max(px/max(abs(dot(N,V)),.1),.03),fz=smoothstep(.083,.087,h+dv*.004)*(1.-smoothstep(.245,.26,h+dv*.01))*(1.-smoothstep(.03,.045,slope))*(1.-smoothstep(.625,.635,lat+dv*.004))*smoothstep(-.033,-.037,vQ.z)*(1.-smoothstep(.09,.12,abs(vCid)))*(1.-smoothstep(90.,330.,awF));
+  const CONTA = `vec4 tq=vec4(0.),rdv=vec4(0.);if(uK<.5&&h>.035&&h<.37&&lat<.64&&slope<.16&&vQ.z<-.01){float awF=max(px/max(abs(dot(N,V)),.1),.03),fz=smoothstep(.083,.087,h+dv*.004)*(1.-smoothstep(.245,.26,h+dv*.01))*(1.-smoothstep(.03,.045,slope))*(1.-smoothstep(.625,.635,lat+dv*.004))*smoothstep(-.033,-.037,vQ.z)*(1.-smoothstep(.09,.12,abs(vCid)))*(1.-smoothstep(90.,330.,awF)),bioK=1.-smoothstep(.36,.44,max(max(vBio.x,vBio.y),max(vBio.z,vBio.w)));fz*=bioK;
     vec3 an=abs(N),Pg=vD-uOm+uOc-N*vA;vec2 gF=an.x>=an.y&&an.x>=an.z?Pg.yz:(an.y>=an.z?Pg.zx:Pg.xy);if(awF<330.){rdv=rodovia(gF,awF);rdv.a*=clamp((vQ.z+2.1)/max(fwidth(vQ.z),1e-4)+.5,0.,1.)*smoothstep(.035,.04,h)*(1.-smoothstep(.245,.26,h))*(1.-smoothstep(.09,.115,slope))*(1.-smoothstep(.625,.635,lat))*(1.-smoothstep(90.,330.,awF));}
     if(fz>.004){tq=talhao(gF,awF,abs(vQ.y),seco,dv);cmpK=fz*tq.a;fMa*=cmpK;spec=fSp*fz;fres=pow(1.-max(dot(N,V),0.),5.)*min(spec*1.4,1.);}
-    float fm=(1.-cmpK)*smoothstep(.058,.066,h+dv*.006)*(1.-smoothstep(.31,.36,h+dv*.02))*(1.-smoothstep(.11,.15,slope+dv*.02))*(1.-smoothstep(.625,.635,lat))*(1.-smoothstep(.09,.12,abs(vCid)))*(1.-smoothstep(.3,.5,seco))*smoothstep(-.028,-.034,vQ.z)*smoothstep(.046,.052,abs(vQ.y))*(1.-smoothstep(200.,700.,awF));
+    float fm=(1.-cmpK)*smoothstep(.058,.066,h+dv*.006)*(1.-smoothstep(.31,.36,h+dv*.02))*(1.-smoothstep(.11,.15,slope+dv*.02))*(1.-smoothstep(.625,.635,lat))*(1.-smoothstep(.09,.12,abs(vCid)))*(1.-smoothstep(.3,.5,seco))*smoothstep(-.028,-.034,vQ.z)*smoothstep(.046,.052,abs(vQ.y))*(1.-smoothstep(200.,700.,awF))*bioK;
     if(fm>.004){fm*=smoothstep(-.012,.012,floresta(gF)+(dv-.5)*.05);if(fm>.004){vec3 mt=mix(mix(vec3(.08,.25,.1),vec3(.15,.34,.12),dv),vec3(.07,.22,.15),smoothstep(.45,.56,lat));float k=cmpK+fm;tq.rgb=mix(tq.rgb,mt,fm/k);cmpK=k;fMa+=fm;}}
     if(fMa>.01){float n=vf(Pr*.12+2.,.12),n2=vf(Pr*.29+9.,.29),r=mix(1.,CRU==1?.66+.3*step(.42,n*.6+n2*.4)+.26*step(.58,n*.6+n2*.4):.45+1.1*(n*.6+n2*.4),clamp(fMa,0.,1.));tq.rgb*=r;}}`, // copas: claro em cima, escuro entre elas
     PINTA = `if(cmpK>0.)col=mix(col,tq.rgb*(.94+.12*g1),cmpK);`,
