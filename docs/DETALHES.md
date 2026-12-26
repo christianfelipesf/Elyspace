@@ -1353,3 +1353,10 @@ De longe a profundidade guardada pela placa não separa o anel do planeta: cada 
 
 - **Hora da partida** (`sortearHora` em `js/game.js`): cada partida nova começa numa hora diferente, cerca de 80% de dia e 20% de noite. `?hora=21` escolhe a hora; com `?diretor` a luz fica a de sempre.
 - **Relógio** (`Espaco.relogio`): hora solar do lugar embaixo da nave (12h = Sol no ponto mais alto) e a data do navegador, no painel da direita e na tela VOO da cabine. O dia do jogo dura 25 minutos. No espaço, o relógio guarda a última hora.
+
+## v330: hora, clima e mapa do tempo no menu Testes
+
+- **Onde**: Configurações → Testes (`js/tempoteste.js`). Controle deslizante da hora do dia, atalhos de horário, clima e mapa do tempo.
+- **Clima**: "natural" deixa cada lugar com o seu tempo; os outros valem no planeta inteiro até voltar ao natural. `Espaco.forcarClima` ganhou o nublado separado da chuva, e `Meteo.forcar` faz as nuvens obedecerem.
+- **Mapa do tempo**: as tempestades locais que já existem (`meteo.js`, `tormenta.js`) em volta da nave, com norte em cima, em 40, 160 ou 800 km. `Tormenta.em(x, y, z)` diz o que há num ponto qualquer.
+- **Trazer furacão**: `Meteo.trazer` procura mar a até 40 km da nave.

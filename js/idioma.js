@@ -256,6 +256,28 @@ Indicadores visuais|Visual indicators|Indicadores visuales
 (sempre ligados)|(always on)|(siempre activos)
 Vibração|Vibration|Vibración
 Depuração|Debug|Depuración
+céu limpo|clear sky|cielo despejado
+granizo|hail|granizo
+temporal|thunderstorm|temporal
+nuvens|clouds|nubes
+tempestade|storm|tormenta
+areia|sand|arena
+noite|night|noche
+neve|snow|nieve
+chuva|rain|lluvia
+Hora do dia|Time of day|Hora del día
+Amanhecer|Sunrise|Amanecer
+Meio-dia|Noon|Mediodía
+Pôr do sol|Sunset|Atardecer
+Noite|Night|Noche
+Clima|Weather|Clima
+Mapa do tempo|Weather map|Mapa del tiempo
+Natural: cada lugar tem o seu tempo. Os outros valem no planeta inteiro até você voltar ao natural.|Natural: each place has its own weather. The others apply to the whole planet until you go back to natural.|Natural: cada lugar tiene su clima. Los otros valen en todo el planeta hasta que vuelvas a natural.
+nuvem carregada|storm clouds|nube cargada
+trazer furacão|bring hurricane|traer huracán
+furacão perto ✓|hurricane nearby ✓|huracán cerca ✓
+sem mar perto|no sea nearby|sin mar cerca
+neve soprada|blowing snow|nieve soplada
 (painel de diagnóstico: faça um print e envie)|(diagnostic panel: take a screenshot and send it)|(panel de diagnóstico: haz una captura y envíala)
 Testar aparelho|Test this device|Probar el dispositivo
 (~1 min e meio, baixa um JSON)|(~1.5 min, downloads a JSON)|(~1 min y medio, descarga un JSON)

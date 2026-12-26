@@ -99,7 +99,7 @@ gl_FragColor=vec4(c,al*(1.-smoothstep(-.03,-.3,x)));}` }));
   scene.add(domo, solGlow, solMesh, estrelas, terra, brilho, nuvens);
 
   const solCor0 = solGlow.material.color.clone(), solVerde = new THREE.Color(.25, 1, .45);
-  const olhaV = new THREE.Vector3(), vT = new THREE.Vector3(); let climaF = null, friaF = null; const forcarClima = (v, neva = null, tormenta = null) => { climaF = v; friaF = neva; Tormenta.forcar(v === null ? null : tormenta || ''); };
+  const olhaV = new THREE.Vector3(), vT = new THREE.Vector3(); let climaF = null, friaF = null, nubF = null; const forcarClima = (v, neva = null, tormenta = null, nublado = null) => { climaF = v; friaF = neva; nubF = v === null ? null : nublado; Tormenta.forcar(v === null ? null : tormenta || ''); };
   const sdT2 = new THREE.Vector3(), cExp = new THREE.Color(1, .82, .6), sdT = new THREE.Vector3(), sdcT = new THREE.Vector3();
   // luz do Sol depois das armas: k = quanto ainda chega à câmera, vis/esc = o Sol ainda existe e o tamanho dele, cla = clarão de explosão no céu, terra = false quando ela já não existe
   const luz = { k: 1, vis: true, esc: 1, cla: 0, terra: true };
@@ -111,8 +111,8 @@ gl_FragColor=vec4(c,al*(1.-smoothstep(-.03,-.3,x)));}` }));
     if (climaF !== null) climaA = climaF; // clima forçado pelo teste do aparelho
     // o tempo é de cada LUGAR (meteo.js): dá para entrar na chuva e sair dela
     vT.copy(cam.position).sub(CEN); const mt = luz.terra && fDia > .01 ? Meteo.passo(dt, vT) : null, to = Tormenta.passo(dt, vT, corpo && corpo.terra ? mt : null);
-    const alvoT = climaF !== null ? climaF : mt ? Math.max(mt.chu, .9 * Furacao.estado.k) * (1 - Furacao.estado.olho) : 0; nubA += ((climaF !== null ? climaF : mt ? mt.nub * .5 * (1 - Furacao.estado.olho) : 0) - nubA) * Math.min(1, .4 * dt);
-    climaA += (alvoT - climaA) * Math.min(1, .4 * dt);
+    const alvoT = climaF !== null ? climaF : mt ? Math.max(mt.chu, .9 * Furacao.estado.k) * (1 - Furacao.estado.olho) : 0; nubA += ((climaF !== null ? nubF === null ? climaF : nubF : mt ? mt.nub * .5 * (1 - Furacao.estado.olho) : 0) - nubA) * Math.min(1, (nubF === null ? .4 : 1.6) * dt);
+    climaA += (alvoT - climaA) * Math.min(1, (nubF === null ? .4 : 1.6) * dt);
     if (fDia > 0) marcarHora(horaEm(vT)); // a hora é a do lugar embaixo da nave; no espaço fica a última
     const sa = Math.sin(hora), cp = cam.position, sd = sdT.copy(S0).applyQuaternion(qDia);
     solPrev.copy(solPos); solPos.copy(CEN).addScaledVector(sd, DSOL); if (dt > 0) solV.copy(solPos).sub(solPrev).multiplyScalar(1 / dt); solMesh.position.copy(solPos); if (solCoroa) { solCoroa.position.copy(solPos); if (!Cena.ultra) solCoroa.visible = cam.position.distanceTo(solPos) < RSOL * 45; } // fora do ultra: de longe o Sol é um pontinho, a coroa nem é desenhada
@@ -133,7 +133,7 @@ gl_FragColor=vec4(c,al*(1.-smoothstep(-.03,-.3,x)));}` }));
       const quente = !noTerra && corpo.cor.r > corpo.cor.b; /* céu amarelado puxa para o âmbar; misturado com o azul da Terra ficava esverdeado */ cTop.copy(corpo.cor).multiplyScalar(.75); if (quente) { cTop.g *= .82; cTop.b *= .62; } const tdia = noTerra ? TOPD : cTop, hdia = noTerra ? HORD : corpo.hor ? cHor.setRGB(...corpo.hor) : cHor.copy(corpo.cor).lerp(quente ? HORQ : HORD, .4);
       domo.material.uniforms.uTop.value.copy(noTerra ? TOPN : cNo.copy(corpo.cor).multiplyScalar(.045)).lerp(tdia, diaC); domo.material.uniforms.uHor.value.copy(noTerra ? HORN : cNh2.copy(corpo.cor).multiplyScalar(.13)).lerp(hdia, diaC);
       domo.material.uniforms.uTop.value.lerp(noTerra ? ZEN_ALTO : cZa.copy(cTop).multiplyScalar(.06), Utils.clamp((1 - atm) * 1.4, 0, 1) * .85); // subindo: o zênite vira azul-escuro antes do preto (o horizonte ainda brilha)
-      if (noTerra) { domo.material.uniforms.uTop.value.lerp(cGr, Math.max(climaA, nubA * .8) * .6 * dia); domo.material.uniforms.uHor.value.lerp(cGr, Math.max(climaA, nubA * .8) * .6 * dia); const nt = climaA * .7 * (1 - dia); domo.material.uniforms.uTop.value.lerp(cNt, nt); domo.material.uniforms.uHor.value.lerp(cNh, nt); domo.material.uniforms.uRc.value.copy(Temporal.u.uRc.value); }
+      if (noTerra) { domo.material.uniforms.uTop.value.lerp(cGr, Math.max(climaA, nubA * .8) * (nubF > 0 ? .95 : .6) * dia); domo.material.uniforms.uHor.value.lerp(cGr, Math.max(climaA, nubA * .8) * (nubF > 0 ? .95 : .6) * dia); const nt = climaA * .7 * (1 - dia); domo.material.uniforms.uTop.value.lerp(cNt, nt); domo.material.uniforms.uHor.value.lerp(cNh, nt); domo.material.uniforms.uRc.value.copy(Temporal.u.uRc.value); }
       domo.material.uniforms.uUp.value.copy(corpo.up); domo.material.uniforms.uSun.value.copy(sdL);
       Nuances.ceu(domo.material.uniforms, corpo, sdL, climaA * noTerra, scene.background);
       const dipF = 1 - Utils.suave(.1, .3, corpo.dip || 0); // acima da atmosfera real (~300 km) o domo some: do espaço só se vê o planeta e o fino halo dele

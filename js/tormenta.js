@@ -30,6 +30,8 @@ const Tormenta = (() => {
     else if (chu > .35) { if (lat > .5) { n = 'gelo'; k = S(.35, .6, chu); } else if (lat > .2) { n = 'granizo'; k = S(.6, .85, chu) * S(.48, .56, f); } }
     return [n, k];
   }
+  // que tempestade há num ponto qualquer do planeta (para o mapa do tempo): [tipo ou null, força]
+  const dG = V(), mtG = { chu: 0, nub: 0 }; function em(x, y, z) { const v = Meteo.em(x, y, z), f = r.frio, p = perto; mtG.chu = Meteo.chu(v); mtG.nub = Meteo.nub(v); dG.copy(d); d.set(x, y, z); const s = escolher(mtG); d.copy(dG); r.frio = f; perto = p; return [s[1] > .05 ? s[0] : null, s[1], mtG.nub, mtG.chu]; }
   // c: câmera relativa ao centro da Terra · mt: o tempo daqui (null fora do ar)
   function passo(dt, c, mt) {
     alt = c.length() - R;
@@ -77,5 +79,5 @@ vec3 c=uCor*(.55+.75*b)*(.72+.45*y);gl_FragColor=vec4(mix(c,uHaze,clamp(1.-exp(-
     const f = T.alto ? S(.02, .4, r.prox) * (1 - S(.25, .7, r.k)) * (1 - S(2500, 5000, alt)) * .94 : 0; parede.visible = f > .01; if (!parede.visible) return;
     U.uC.value.copy(d); U.uD.value.copy(rumo).addScaledVector(d, -rumo.dot(d)).normalize(); U.uL.value.crossVectors(d, U.uD.value); U.uQ.value.set(Utils.lerp(4200, 420, r.prox), T.alto, alt, f); U.uT.value = (performance.now() * .001) % 4000; const l = .03 + .8 * dia; U.uCor.value.setRGB(T.ar[0] * l, T.ar[1] * l, T.ar[2] * l, THREE.LinearSRGBColorSpace);
   }
-  return { passo, ceu, estado: r, TIPOS, uAr: Uv.uCor, forcar(t) { forcado = t; espera = 0; } }; // null: natural · '': nenhuma · 'areia', 'nevasca'...
+  return { passo, em, ceu, estado: r, TIPOS, uAr: Uv.uCor, forcar(t) { forcado = t; espera = 0; } }; // null: natural · '': nenhuma · 'areia', 'nevasca'...
 })();
