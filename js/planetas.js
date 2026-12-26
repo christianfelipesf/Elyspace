@@ -9,6 +9,7 @@ const Planetas = (() => {
   const FURACOES = { 'Júpiter': { dir: [-.98, -.17, -.3], r: .22, olho: 950, vento: 58, cor: [.78, .34, .2], tom: [1, .72, .56] }, Saturno: { dir: [.5, -.87, -.35], r: .075, olho: 420, vento: 40, cor: [.93, .8, .56], tom: [1.02, .92, .74] }, Netuno: { dir: [-.26, -.97, .4], r: .15, olho: 420, vento: 46, cor: [.13, .24, .62], tom: [.62, .76, 1.05] } };
   const uFuT = { value: new THREE.Vector4() }, uFgT = { value: new THREE.Vector4() }; // furacões da Terra pintados nas nuvens: o de perto e o gigante, que se vê do espaço (meteo.js) · xyz direção, w raio em raios do planeta
   const uFo = { value: new THREE.Vector4() }; // forma dos mundos pela gravidade do universo (ver FORMA)
+  const uLua = { value: new THREE.Vector3() }; // direção da Lua vista daqui; o tamanho é a fase (0 nova · 1 cheia)
   const uMt = { value: new THREE.Matrix3() }; // mistura de cores de TODOS os mundos: noutra realidade o chão, o mar e o ar têm outras cores (universos.js)
   // CHÃO MOLHADO (ultra): 0 seco · 1 encharcado. O alfa gravado marca a água, e traco.js põe o reflexo nas poças
   const uTem = { value: 0 }, uMol = { value: 0 }, uPi = { value: new THREE.Vector2() }, RUM = 'float hM(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}float nM(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hM(i),hM(i+vec2(1,0)),f.x),mix(hM(i+vec2(0,1)),hM(i+vec2(1,1)),f.x),f.y);}';
@@ -62,7 +63,7 @@ vec4 buraco(vec3 N,float S){vec3 q=N*(uR/S)+S*.0137,i=floor(q),d=q-i-.5;float ra
 float racha(vec3 q){vec3 w=CRU==1?q+(vn(q*.6)-.5)*vec3(1.4,-1.4,1.):q+(vec3(vn(q*.6),vn(q*.6+9.),vn(q*.6+21.))-.5)*1.4;float a=1.-abs(2.*vn(w*.5)-1.),b=1.-abs(2.*vn(w*1.3+5.)-1.);return max(smoothstep(.9,.97,a),smoothstep(.93,.985,b)*.6);}
 vec2 banco(vec3 q,vec3 o){q+=(vn(q*.31+4.)-.5)*1.6;float a=vn(q*.37+9.)*.4+vn(q)*.38+vn(q*2.9+5.)*.22,b=vn((q+o)*.37+9.)*.4+vn(q+o)*.38+vn((q+o)*2.9+5.)*.22;return vec2(a,a-b);}
 #if ALI==0
-${Campos.GLSL}uniform sampler2D uSbT;uniform vec4 uSbE,uSbF;uniform float uSbK;
+${Campos.GLSL}uniform sampler2D uSbT;uniform vec4 uSbE,uSbF;uniform float uSbK;uniform vec3 uLua;
 float avn(vec2 g,float e,float l,float aw){vec2 d=abs(fract(g/e+.5)-.5)*e;float m=min(d.x,d.y);return clamp((l*.5-m)/aw+.5,0.,1.)*min(1.,l/aw);} // avenida a cada e, com largura l
 // cúmulos de lado S: x cobertura · y luz (borda cinza, miolo claro) · z sombra no chão
 vec4 cumul(vec3 N,vec3 Nc,vec3 Ls,float S,float px){vec3 q=Nc*(uR/S),o=Ls*max(.17,420./S);float m=vn(q*.075+2.),f1=vn(q*3.1),b0=vn(q+7.),d=clamp(S/px*.03-.5,0.,1.),b=b0*.6+f1*.28+mix(.5,vn(q*9.3),d)*.12;
@@ -446,14 +447,16 @@ else{if(ULT==0){float m=max(c.r,max(c.g,c.b));if(m>.7)c*=(.7+.3*(1.-exp((.7-m)/.
 if(ULT==0){float m=max(c.r,max(c.g,c.b));if(m>.7)c*=(.7+.3*(1.-exp((.7-m)/.3)))/m;} // cor clara não estoura em branco
  if(uAtmI>0.){float g=1.-exp(-.05/max(dot(N,V),.012)),e=smoothstep(-.12,.3,dot(N,L));c=mix(c,mix(uAtm,vec3(1.),.25)*.95*e,g*.8*min(uAtmI,1.)*smoothstep(2500.,30000.,dist)*(1.-smoothstep(.5*uR,2.*uR,dist))*(1.-hz)*uLz);}
 #endif
-vec3 hzC=uHaze;if(ULT==1)hzC+=vec3(1.,.7,.38)*pow(max(dot(-V,L),0.),7.)*.32*smoothstep(-.15,.15,dot(N,L)); // ultra: a bruma acende na direção do Sol
+vec3 hzC=uHaze;hzC+=vec3(1.,.7,.38)*pow(max(dot(-V,L),0.),7.)*.32*smoothstep(-.15,.15,dot(N,L)); // a bruma acende na direção do Sol
 c=mix(c,hzC,hz);
 // DESEMPENHO: o rastro do Sol na água, até o horizonte. Conta a inclinação que a onda precisaria ter para espelhar o Sol em quem olha; os riscos usam o desenho de onda já calculado
-if(CRU==1&&mar>.5&&spec>0.){float hn=dot(normalize(L+V),N);if(hn>.3){float t2=1./(hn*hn)-1.,g=exp(-t2*26.),fi=smoothstep(3.,14.,px),ri=mix(smoothstep(.62-.2*g,.66-.2*g,ond),.7,fi);
- g*=(.16+.84*ri)*min(spec*2.,1.)*(1.-gel)*(1.-cobre)*smoothstep(-.02,.1,dot(N,L))*(1.-.45*hz)*uLz;
+if(CRU==1&&mar>.5&&spec>0.){float gz=min(spec*2.,1.)*(1.-gel)*(1.-cobre)*(1.-.45*hz);
 #if ALI==0
- if(uK<.5)g*=1.-.9*uTem;
+ if(uK<.5)gz*=1.-.9*uTem;
+ float fL=length(uLua);if(uK<.5&&night>.02&&fL>.04){vec3 Lu=uLua/fL;float hm=dot(normalize(Lu+V),N);if(hm>.3){float g=exp(-(1./(hm*hm)-1.)*30.);g*=(.12+.88*mix(smoothstep(.62-.2*g,.66-.2*g,ond),.7,smoothstep(3.,14.,px)))*smoothstep(-.02,.12,dot(N,Lu));c=mix(c,vec3(.72,.82,1.),min(g*gz*night*sqrt(fL),1.)*.7);}} // de noite, o rastro prateado da Lua
 #endif
+ float hn=dot(normalize(L+V),N);if(hn>.3){float t2=1./(hn*hn)-1.,g=exp(-t2*26.),fi=smoothstep(3.,14.,px),ri=mix(smoothstep(.62-.2*g,.66-.2*g,ond),.7,fi);
+ g*=(.16+.84*ri)*gz*smoothstep(-.02,.1,dot(N,L))*uLz;
  c=mix(c,mix(vec3(1.,.72,.4),vec3(1.,.96,.82),smoothstep(.05,.4,dot(N,L))),min(g,1.)*.9);}}
 if(uFo.x+uFo.y>.004){vec3 nF2=vNd;if(dot(nF2,nF2)<.2){nF2=cross(dFdx(vDf.xyz),dFdy(vDf.xyz));float ln=length(nF2);nF2=ln>1e-9?nF2/ln:N;if(dot(nF2,V)<0.)nF2=-nF2;}else nF2=normalize(nF2);
  float mF=smoothstep(.12,.8,dist/uR);c*=mix(1.,clamp((.12+max(dot(nF2,L),0.))/(.12+max(dot(N,L),0.)),.12,2.2),mF*min(uFo.x+uFo.y,1.)); // a luz bate na forma nova
@@ -648,7 +651,7 @@ gl_FragColor=vec4(max(uMt*c,0.),a*uVis${Cena.cru ? '*mix(.45,1.,smoothstep(.5,1.
   // ---- fábrica de blocos
   const IND = (() => { const n1 = NB + 1, ix = []; for (let j = 0; j < NB; j++) for (let i = 0; i < NB; i++) { const a = j * n1 + i; ix.push(a, a + 1, a + n1 + 1, a, a + n1 + 1, a + n1); } const nv = n1 * n1, ns = 4 * NB, bor = k => { k %= ns; const l = k / NB | 0, t = k % NB; return l === 0 ? t : l === 1 ? t * n1 + NB : l === 2 ? NB * n1 + NB - t : (NB - t) * n1; }; for (let k = 0; k < ns; k++) { const a = bor(k), b = bor(k + 1), c = nv + k, d = nv + (k + 1) % ns; ix.push(a, c, b, b, c, d); } return new THREE.BufferAttribute(new Uint16Array(ix), 1); })();
   let nRel = 0, nPed = 0, usina = null; const NW = Cena.coarse ? 2 : 3, pedidos = new Map(), fila = [];
-  function abrir() { usina = []; try { for (let i = 0; i < NW; i++) { const w = new Worker('js/mundos.js?v=305'); w.sabe = new Set(); w.n = 0; w.onmessage = ({ data: m }) => { w.n--; const q = pedidos.get(m.id); pedidos.delete(m.id); if (q) { q.pede = 0; if (q.solo.vivo) erguer(q, m); } }; w.onerror = () => { usina = []; for (const q of pedidos.values()) q.pede = 0; pedidos.clear(); }; usina.push(w); } } catch (e) { usina = []; } }
+  function abrir() { usina = []; try { for (let i = 0; i < NW; i++) { const w = new Worker('js/mundos.js?v=306'); w.sabe = new Set(); w.n = 0; w.onmessage = ({ data: m }) => { w.n--; const q = pedidos.get(m.id); pedidos.delete(m.id); if (q) { q.pede = 0; if (q.solo.vivo) erguer(q, m); } }; w.onerror = () => { usina = []; for (const q of pedidos.values()) q.pede = 0; pedidos.clear(); }; usina.push(w); } } catch (e) { usina = []; } }
   const encomenda = no => ({ R: no.solo.rel.R, f: no.f, l: no.l, x: no.x, y: no.y, N: NB, L: no.solo.rel.L }), semente = rel => rel.liso ? null : rel.S || 't';
   // MENOS ENVIOS: os blocos do chão usam o mesmo material, e o three reenviava os ~70 ajustes dele a cada bloco. Do segundo bloco em diante, no mesmo desenho, vão só os que mudam.
   // Só vale com o chão sólido: ali os blocos saem em sequência, sem outro material no meio
@@ -734,7 +737,7 @@ gl_FragColor=vec4(max(uMt*c,0.),a*uVis${Cena.cru ? '*mix(.45,1.,smoothstep(.5,1.
   // crepúsculo alaranjado e noite escura. Puffs somem suavemente perto da câmera (dá para atravessar a nuvem).
   // SOMBRA DAS NUVENS NO CHÃO: um mapa de 256×256 em volta da nave (±14 mil u), refeito só quando as nuvens mudam; o chão lê um ponto dele
   const SB = 256, SL = 28000, sbD = new Uint8Array(SB * SB), sbT = new THREE.DataTexture(sbD, SB, SB, THREE.RedFormat); sbT.magFilter = sbT.minFilter = THREE.LinearFilter; sbT.unpackAlignment = 1; sbT.needsUpdate = true;
-  const uSb = { uSbT: { value: sbT }, uSbE: { value: new THREE.Vector4() }, uSbF: { value: new THREE.Vector4() }, uSbK: { value: 0 } };
+  const uSb = { uLua, uSbT: { value: sbT }, uSbE: { value: new THREE.Vector4() }, uSbF: { value: new THREE.Vector4() }, uSbK: { value: 0 } };
   function nuvens3D(R, lite) {
     const MAXI = Cena.cru ? 260 : 520, NC = Cena.cru ? 100 : 150, VZ = Cena.cru ? 2 : 3; // cada cartão é uma nuvem inteira, já pronta (nuvsprite.js)
     const uLm = { value: 0 }, uMaxD = { value: 1e9 }, vestirN = (uEsc, uFx) => { const uni = THREE.UniformsUtils.merge([THREE.UniformsLib.fog]); uni.uSol = uSol; uni.uFo = uFo; uni.uMaxD = uMaxD; uni.uEsc = uEsc; uni.uFx = uFx; uni.uUpN = uUpN; uni.uLm = uLm; uni.uNvT = { value: NuvSprite.tex }; return uni; }, uUpN = { value: new THREE.Vector3(0, 1, 0) }; // uSol compartilhado: não clonar
@@ -824,5 +827,5 @@ float nz=dot(uUpN,uSol),dy=smoothstep(-.1,.28,nz);t.rgb*=mix(vec3(1.),vec3(.42,.
     const nuvens = nome === 'Terra' ? nuvens3D(R, Cena.lite) : null;
     return { mesh, casca, fis, nuvens, solU, S };
   }
-  return { relCam, uTem, uMol, uPi, molhar, uMt, uFo, uFuT, uFgT, FURACOES, uSol, uT, uHaze, uHazeK, params, fisica, criar, alturaTerra, alturaMalha, campoTerra, recortar, cuidar, garantir, simples, alturaDe, campoDe, aguaDe, fundoDe, solos, portoPerto, praias, portosPerto: Mundos.portosPerto, AMP, PISTAS, pavimento, agua, fundoMar, cidade, altoPredios };
+  return { relCam, uLua, uTem, uMol, uPi, molhar, uMt, uFo, uFuT, uFgT, FURACOES, uSol, uT, uHaze, uHazeK, params, fisica, criar, alturaTerra, alturaMalha, campoTerra, recortar, cuidar, garantir, simples, alturaDe, campoDe, aguaDe, fundoDe, solos, portoPerto, praias, portosPerto: Mundos.portosPerto, AMP, PISTAS, pavimento, agua, fundoMar, cidade, altoPredios };
 })();
