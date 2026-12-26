@@ -2,7 +2,7 @@
 /* ============================================================
    MÓDULO: Reflexo — o que o metal reflete (nave, bots, estação, satélites, cabine)
    · normal: 4 ambientes prontos (céu da Terra, espaço, mundo quente, mundo gelado), trocados pelo lugar. Custo zero por quadro.
-   · ULTRA: uma câmera cúbica de 256 px fotografa em volta da nave, UMA face por quadro (o cubo inteiro a cada 6 quadros, sem engasgo):
+   · ULTRA: uma câmera cúbica de 256 px fotografa em volta da nave, UMA face a cada dois quadros (o cubo inteiro em 12, sem engasgo):
      o metal reflete o planeta de verdade, o Sol, as nuvens e o preto do espaço.
    · TIPOS: a tabela única de materiais. Nave, bots, alienígenas, estação e satélites pedem material(tipo, cor), para o mesmo metal parecer o mesmo em todo lugar.
    ============================================================ */
@@ -30,7 +30,7 @@ const Reflexo = (() => {
   if (!Cena.cru) PRONTOS.oficina = pintar('#8d96a8', '#515868', '#1b1e26', '#0a0b0f', .6, false, true); // só para a tela de pintura
   pm.dispose();
   // ULTRA: cubo dinâmico
-  let rtC = null, camC = null, face = 0, cheio = false, voltas = 0;
+  let rtC = null, camC = null, face = 0, cheio = false, voltas = 0, par = false;
   if (Cena.ultra && Cena.op.reflexo) {
     rtC = new THREE.WebGLCubeRenderTarget(Cena.op.reflexo === 1 ? 128 : 256, { format: THREE.RGBAFormat, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter });
     camC = new THREE.CubeCamera(1, Config.camLonge, rtC); scene.add(camC);
@@ -61,6 +61,7 @@ const Reflexo = (() => {
     if (!rtC) { if (ctx !== ctxAtual) { ctxAtual = ctx; aplicar(PRONTOS[ctx] || PRONTOS.terra); } return; }
     if (!cheio) aplicar(PRONTOS[ctx] || PRONTOS.terra); // até o cubo ter as 6 faces, usa o pronto
     if (congelar) return; // na dobra o céu se deforma: mantém o último cubo
+    if (cheio && (par = !par)) return; // cubo já completo: uma face a cada dois quadros. Redesenhar o mundo custa processador e placa, e num metal curvo não se nota
     camC.position.copy(p); camC.updateMatrixWorld(true);
     const vis = esconder ? esconder.map(o => { const v = o.visible; o.visible = false; return v; }) : null;
     const rt0 = ren.getRenderTarget();
