@@ -1180,3 +1180,11 @@ Cada nuvem do Desempenho e do Médio era uma foto só num cartão virado para a 
 - **Chão sólido** (`cuidar`/`andar` em planetas.js): abaixo de 4 000 u, fora do Ultra, o material do chão vira opaco (`mat.transparent = false`). Ele é desenhado do perto para o longe e antes do céu, e o que fica atrás dele não é calculado. A imagem é a mesma, ponto por ponto.
 - **Ruído em textura** (`uNo`): no Desempenho e no celular, `vn()` lê uma textura de 256 × 256 em vez de sortear oito cantos. O relevo não muda; as manchas de flores e capim ficaram em outros lugares.
 - **Teste do aparelho**: "sem o chão" agora tira os blocos do relevo (antes tirava só a bola, que nem é desenhada de perto), "sem nuvens" inclui as nuvens de perto e "sem nada transparente" não leva mais o chão junto.
+
+## Processador mais leve (v300)
+
+Com o chão leve (v299), o A17 passou a ser segurado pelo processador (~14 de 20 ms por quadro). Nada aqui muda a imagem (comparado ponto por ponto).
+
+- **`js/juntar.js`**: objeto escondido não recalcula a posição (o galho é refeito quando reaparece); as peças da nave paradas em relação ao casco ou à asa, com o mesmo material, viram uma malha só (fora do Ultra). Se uma peça muda de posição, material ou visibilidade, sai do grupo no mesmo quadro (`Heroi.junta._()` mostra a contagem).
+- **`enxuto`** (planetas.js): do segundo bloco de chão em diante, só os ajustes daquele bloco vão para a placa.
+- **Nome do alvo** (`#target-marker`): na borda direita o texto vai para dentro da tela.

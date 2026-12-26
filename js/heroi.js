@@ -390,6 +390,7 @@ roughnessFactor=mix(roughnessFactor,.96,sj);metalnessFactor*=1.-sj;
   const COR_MAR = [[C(0xf2ffff), C(0x9fefff)], [C(0xc9f7ff), C(0x35b4e6)], [C(0x7fdcff), C(0x0c4f86)]], COR_LAVA = [[C(0xfffbe0), C(0xffd27a)], [C(0xffe0a0), C(0xff8a2a)], [C(0xffa040), C(0x8a2404)]], BR_MAR = C(0x8fe6ff); let mar = 0; // debaixo d'água: jato de água, sem fogo
   const corL = C(0); let faseL = 0; const CI = ciano.color.clone(), BR_AR = C(0xffc890), BR_VAC = C(0xa9c2ff);
   if (Cena.ultra) g.traverse(o => o.layers.enable(4)); // faz sombra (sombra.js)
+  const junta = Cena.ultra ? null : Juntar.nova(g, asas.map(x => x.asa)); // peças paradas num desenho só (juntar.js)
   return {
     g, fogo: { geo: gChama, mat: fogoMat },
     // eu: a nave leve do jogo (posição/rotação a copiar) · emp: empuxo 0..2 · t: segundos
@@ -471,8 +472,9 @@ roughnessFactor=mix(roughnessFactor,.96,sj);metalnessFactor*=1.-sj;
       rim.position.set(8, 3, 14).applyQuaternion(q).add(eu.position); rim.target.position.copy(eu.position);
       { const r = jogo ? Temporal.raio : 0; if (r > 0) { rim.color.copy(CLARAO); rim.intensity = r * (Cena.ultra ? 1.6 : 2.8); rim.position.copy(Temporal.dir).multiplyScalar(14).addScaledVector(st && st.upP || Temporal.dir, 5).add(eu.position); } else if (raioAnt) { rim.color.copy(CONTRA); rim.intensity = .9; } raioAnt = r > 0; } // o raio ilumina a nave e a pista do lado em que caiu
       if (st && st.corP) { refl.color.copy(st.corP); refl.intensity += ((jogo ? st.kP : 0) - refl.intensity) * .1; refl.position.copy(eu.position).addScaledVector(st.upP, -10); refl.target.position.copy(eu.position); } else refl.intensity = 0;
+      if (junta) junta.passo();
     },
-    grupo: g, gas: soltaGas, pintadas, sujar(k, c) { uSuj.value = k; uSujC.value.copy(c); }, CORES, ACABAMENTOS, pintar, acabar, get cor() { return corAtual; }, get acab() { return acabAtual; }, armar(on) { armaOn = on; },
+    junta, grupo: g, gas: soltaGas, pintadas, sujar(k, c) { uSuj.value = k; uSujC.value.copy(c); }, CORES, ACABAMENTOS, pintar, acabar, get cor() { return corAtual; }, get acab() { return acabAtual; }, armar(on) { armaOn = on; },
     estudio(on) { if (!Cena.cru) for (const m of pintadas) m.envMap = on ? Reflexo.PRONTOS.oficina : Reflexo.atual; // no espaço quase não há o que refletir: a oficina empresta as lâmpadas dela para o metal aparecer
       chave.intensity = on ? Cena.cru ? .45 : .3 : 0; }, // luz de apoio para escolher a cor mesmo sem Sol
     boca(k, out) { const b = canhoes[k].boca; b.updateWorldMatrix(true, false); return out.setFromMatrixPosition(b.matrixWorld); }, // de onde sai o laser
