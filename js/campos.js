@@ -35,7 +35,7 @@ const Campos = (() => {
   // galpões e fábricas junto ao cruzamento de duas rodovias: [b, c, largura, comprimento, altura, sorteio]
   function galpoes(ci, cj) { const i = mod(ci, N), j = mod(cj, N); if (i % 10 > 0 || j % 10 !== 5 || by(H(i, j, 33), 0) > .75) return []; const l = []; for (let k = 0; k < 12; k++) { const m = H(i, j, 40 + k); if (by(m, 0) < .25) continue; l.push([...lugar(ci, cj, 75 + (k % 4) * 92, 62 + (k >> 2) * 104), 34 + by(m, 8) * 34, 44 + by(m, 16) * 40, 10 + by(m, 24) * 9, by(m, 12)]); } return l; }
   // a rodovia passa por este chão seco? (a mesma condição do shader, em CONTA)
-  const passa = (cp, lat, incl) => cp.v > .038 && cp.v < .25 && incl < .1 && lat < .63 && cp.cid < .1 && cp.lago < -.012 && cp.rio > .041;
+  const passa = (cp, lat, incl) => cp.v > .038 && cp.v < .25 && incl < .1 && lat < .63 && cp.lago < -.012 && cp.rio > .041;
   // PONTES: segue as rodovias a menos de r de (b, c) e devolve os trechos de água. ver(b, c): 0 água · 1 passa · 2 não passa
   function pontes(b, c, r, ver) {
     const l = [], P = 14, MAX = 34, LIN = [[0, 0, 0], [1, 5, 0], [0, 5, 1], [1, 2, 2]] /* eixo, quadra (de 10 em 10), tipo: 0 rodovia · 1 ferrovia · 2 barragem */, ci = Math.floor(b / Q), cj = Math.floor(c / Q), n = Math.ceil(r / Q) + 1;
@@ -55,7 +55,7 @@ const Campos = (() => {
   const GLSL = `uint fH(ivec2 c,int s){uint n=uint(c.x)*374761393u+uint(c.y)*668265263u+uint(s)*362437u;n=(n^(n>>13u))*1274126177u;return n^(n>>16u);}
 float fB(uint n,uint k){return float((n>>k)&255u)/255.;}
 ivec2 fM(ivec2 a,int n){return ivec2(a.x-n*int(floor(float(a.x)/float(n))),a.y-n*int(floor(float(a.y)/float(n))));}
-float fSp=0.,fMa=0.,cmpK=0.;
+float fSp=0.,fMa=0.,cmpK=0.;vec3 rdL=vec3(0.);
 #define FA(x) clamp((x)/aw*.35-.35,0.,1.)
 #define FL(x) (abs(fract(x)-.5)*2.)
 // o que não é lavoura comum. z: posição no talhão · l: tamanho · s: através das fileiras · d: distância à divisa
@@ -73,7 +73,7 @@ vec3 especial(float k,vec2 z,vec2 l,float s,float d,float dv,float va,float aw){
 vec4 rodovia(vec2 g,float aw){vec2 w=g+70.*sin(g.yx*${f(W1)}+vec2(0.,2.))+20.*sin(g.yx*${f(W2)}+vec2(1.,0.)),cf=floor(w/${f(Q)});
  vec2 rr=mod(w+vec2(${f(ROD / 2)},0.),${f(ROD)})-${f(ROD / 2)};bool rv=abs(rr.x)<abs(rr.y);float rx=rv?rr.x:rr.y,ro=clamp((11.-abs(rx))/aw+.5,0.,1.)*min(1.,22./aw);vec3 rc=vec3(0.);
  if(ro>0.){float al=rv?w.y:w.x,ax=abs(rx);rc=mix(vec3(.3,.3,.32),vec3(.52,.46,.36),clamp((ax-8.)/aw+.5,0.,1.));rc=mix(rc,vec3(.9,.9,.86),clamp((.2-abs(ax-7.2))/aw+.5,0.,1.)*min(1.,.8/aw));rc=mix(rc,vec3(.95,.74,.15),clamp((.25-ax)/aw+.5,0.,1.)*min(1.,.8/aw)*step(fract(al/18.),.6));
-  float md=rx>0.?1.:-1.,ca=al-md*mod(uT*.036,15180.),cc=floor(ca/66.);uint ch=fH(ivec2(int(cc),rx>0.?3:4),int(rv?cf.x:cf.y)&3);if(fB(ch,0u)<.42){vec2 cp=abs(vec2(rx-md*3.6,ca-(cc+.3+.4*fB(ch,8u))*66.));float gd=fB(ch,16u)>.78?2.4:1.;cp-=vec2(1.5+.25*gd,3.2*gd);float cr=clamp(-max(cp.x,cp.y)/aw+.5,0.,1.)*smoothstep(.2,.4,aw)*(1.-smoothstep(3.,7.,aw));float cz=fB(ch,24u);rc=mix(rc,cz<.35?vec3(.95):cz<.55?vec3(.75,.12,.1):cz<.75?vec3(.12,.14,.18):cz<.9?vec3(.15,.32,.62):vec3(.93,.72,.12),cr);}}
+  float md=rx>0.?1.:-1.,ca=al-md*mod(uT*.036,15180.),cc=floor(ca/66.);uint ch=fH(ivec2(int(cc),rx>0.?3:4),int(rv?cf.x:cf.y)&3);if(fB(ch,0u)<.42){vec2 cp=vec2(rx-md*3.6,ca-(cc+.3+.4*fB(ch,8u))*66.);{float q=cp.y*md,la=abs(abs(cp.x)-.8),sg=.3+aw*.55,am=.09/(sg*sg)*(1.+aw*1.6),z=fB(ch,16u)>.78?7.6:3.2;rdL=(vec3(1.,.95,.85)*exp(-(la*la+(q-z)*(q-z))/(2.*sg*sg))*5.+vec3(1.,.06,.03)*exp(-(la*la+(q+z)*(q+z))/(2.*sg*sg))*4.)*am*smoothstep(12.,5.,aw)+vec3(1.,.9,.72)*exp(-(q-z-9.)*(q-z-9.)/50.-cp.x*cp.x/4.)*step(z,q)*.4;}cp=abs(cp);float gd=fB(ch,16u)>.78?2.4:1.;cp-=vec2(1.5+.25*gd,3.2*gd);float cr=clamp(-max(cp.x,cp.y)/aw+.5,0.,1.)*smoothstep(.2,.4,aw)*(1.-smoothstep(3.,7.,aw));float cz=fB(ch,24u);rc=mix(rc,cz<.35?vec3(.95):cz<.55?vec3(.75,.12,.1):cz<.75?vec3(.12,.14,.18):cz<.9?vec3(.15,.32,.62):vec3(.93,.72,.12),cr);}}
  float rl=mod(w.x,${f(ROD)})-${f(ROD / 2)},rt=clamp((5.2-abs(rl))/aw+.5,0.,1.)*min(1.,10./aw)*(1.-ro);if(rt>0.){float al=abs(rl);vec3 t=mix(vec3(.46,.42,.38),vec3(.3,.23,.18),step(fract(w.y/1.5),.42)*step(al,2.)*FA(1.5));t=mix(t,vec3(.62,.62,.66),clamp((.16-abs(al-1.1))/aw+.5,0.,1.)*min(1.,.5/aw));rc=ro>0.?mix(t,rc,ro):t;ro=max(ro,rt);} // ferrovia: brita, dormentes e trilhos
  return vec4(rc,ro);}
 float fV(vec2 p,int n){vec2 i=floor(p),u=p-i;u*=u*(3.-2.*u);ivec2 a=fM(ivec2(i),n),b=fM(a+1,n);return mix(mix(fB(fH(a,55),0u),fB(fH(ivec2(b.x,a.y),55),0u),u.x),mix(fB(fH(ivec2(a.x,b.y),55),0u),fB(fH(b,55),0u),u.x),u.y);}
@@ -115,13 +115,13 @@ vec4 talhao(vec2 g,float aw,float rio,float seco,float dv){
 `;
   // no chão (planetas.js, só na Terra). De muito longe os talhões cabem num pixel e a cor volta à da região
   // CONTA vem antes das flores e do outono, que assim nem são calculados debaixo da lavoura; PINTA vem depois
-  const CONTA = `vec4 tq=vec4(0.),rdv=vec4(0.);if(uK<.5&&h>.035&&h<.37&&lat<.64&&slope<.16&&vQ.z<-.01&&abs(vCid)<.13){float awF=max(px/max(abs(dot(N,V)),.1),.03),fz=smoothstep(.083,.087,h+dv*.004)*(1.-smoothstep(.245,.26,h+dv*.01))*(1.-smoothstep(.03,.045,slope))*(1.-smoothstep(.625,.635,lat+dv*.004))*smoothstep(-.033,-.037,vQ.z)*(1.-smoothstep(.09,.12,abs(vCid)))*(1.-smoothstep(90.,330.,awF));
-    vec3 an=abs(N),Pg=vD-uOm+uOc-N*vA;vec2 gF=an.x>=an.y&&an.x>=an.z?Pg.yz:(an.y>=an.z?Pg.zx:Pg.xy);if(awF<330.){rdv=rodovia(gF,awF);rdv.a*=smoothstep(.035,.04,h)*(1.-smoothstep(.245,.26,h))*(1.-smoothstep(.09,.115,slope))*(1.-smoothstep(.625,.635,lat))*(1.-smoothstep(.09,.12,abs(vCid)))*(1.-smoothstep(90.,330.,awF));}
+  const CONTA = `vec4 tq=vec4(0.),rdv=vec4(0.);if(uK<.5&&h>.035&&h<.37&&lat<.64&&slope<.16&&vQ.z<-.01){float awF=max(px/max(abs(dot(N,V)),.1),.03),fz=smoothstep(.083,.087,h+dv*.004)*(1.-smoothstep(.245,.26,h+dv*.01))*(1.-smoothstep(.03,.045,slope))*(1.-smoothstep(.625,.635,lat+dv*.004))*smoothstep(-.033,-.037,vQ.z)*(1.-smoothstep(.09,.12,abs(vCid)))*(1.-smoothstep(90.,330.,awF));
+    vec3 an=abs(N),Pg=vD-uOm+uOc-N*vA;vec2 gF=an.x>=an.y&&an.x>=an.z?Pg.yz:(an.y>=an.z?Pg.zx:Pg.xy);if(awF<330.){rdv=rodovia(gF,awF);rdv.a*=smoothstep(.035,.04,h)*(1.-smoothstep(.245,.26,h))*(1.-smoothstep(.09,.115,slope))*(1.-smoothstep(.625,.635,lat))*(1.-smoothstep(90.,330.,awF));}
     if(fz>.004){tq=talhao(gF,awF,abs(vQ.y),seco,dv);cmpK=fz*tq.a;fMa*=cmpK;spec=fSp*fz;fres=pow(1.-max(dot(N,V),0.),5.)*min(spec*1.4,1.);}
     float fm=(1.-cmpK)*smoothstep(.058,.066,h+dv*.006)*(1.-smoothstep(.31,.36,h+dv*.02))*(1.-smoothstep(.11,.15,slope+dv*.02))*(1.-smoothstep(.625,.635,lat))*(1.-smoothstep(.09,.12,abs(vCid)))*(1.-smoothstep(.3,.5,seco))*smoothstep(-.028,-.034,vQ.z)*smoothstep(.046,.052,abs(vQ.y))*(1.-smoothstep(200.,700.,awF));
     if(fm>.004){fm*=smoothstep(-.012,.012,floresta(gF)+(dv-.5)*.05);if(fm>.004){vec3 mt=mix(mix(vec3(.08,.25,.1),vec3(.15,.34,.12),dv),vec3(.07,.22,.15),smoothstep(.45,.56,lat));float k=cmpK+fm;tq.rgb=mix(tq.rgb,mt,fm/k);cmpK=k;fMa+=fm;}}
     if(fMa>.01){float n=vf(Pr*.12+2.,.12),n2=vf(Pr*.29+9.,.29),r=mix(1.,CRU==1?.66+.3*step(.42,n*.6+n2*.4)+.26*step(.58,n*.6+n2*.4):.45+1.1*(n*.6+n2*.4),clamp(fMa,0.,1.));tq.rgb*=r;}}`, // copas: claro em cima, escuro entre elas
     PINTA = `if(cmpK>0.)col=mix(col,tq.rgb*(.94+.12*g1),cmpK);`,
-    ASFALTO = `if(rdv.a>0.){col=mix(col,rdv.rgb,rdv.a);cmpK=max(cmpK,rdv.a);spec*=1.-rdv.a;fres*=1.-rdv.a;}`; // por cima da areia e da pedra da margem
-  return { Q, ROD, o, em, floresta, arboriza, trem, energia, sitio, turbinas, galpoes, serve, POMAR, ARROZ, FLORES, SOLAR, ESTUFA, ACUDE, PEDREIRA, GLSL, CONTA, PINTA, ASFALTO, passa, pontes, PASTO, LAVOURA, CANOLA, ARADA, PALHA, MATA, PIVO };
+    ASFALTO = `if(rdv.a>0.){col=mix(col,rdv.rgb,rdv.a);cmpK=max(cmpK,rdv.a);spec*=1.-rdv.a;fres*=1.-rdv.a;carro=rdL*rdv.a;}`; // por cima da areia e da pedra da margem
+  return { Q, ROD, H, by, mod, lugar, o, em, floresta, arboriza, trem, energia, sitio, turbinas, galpoes, serve, POMAR, ARROZ, FLORES, SOLAR, ESTUFA, ACUDE, PEDREIRA, GLSL, CONTA, PINTA, ASFALTO, passa, pontes, PASTO, LAVOURA, CANOLA, ARADA, PALHA, MATA, PIVO };
 })();

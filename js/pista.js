@@ -58,12 +58,14 @@ const Pista = (() => {
     jan.push([new THREE.CylinderGeometry(4.22, 3.56, 2.6, q, 1, true), 0xffffff, X, 23.78, Z]); for (let i = 0; i < 5; i++) jan.push([B(.12, 1.3, .55), 0xffffff, X - 2.36 - (i > 3 ? .1 : 0), 6 + i * 2.5, Z]); volta(8, w => jan.push([B(.5, .1, .22), 0xffffff, X + Math.sin(w) * 5.52, 21.47, Z + Math.cos(w) * 5.52, 0])); // vidro, janelas da escada e luzes da galeria
     l.push([Ci(.5, .7, .7, 12), ES, X, 26.4, Z], [Ci(.09, .13, 6, 6), 0xd8d8d4, X + 1.7, 29, Z + .8], [Ci(.1, .1, 1.1, 6), 0xc23a2c, X + 1.7, 31.4, Z + .8], [Ci(.1, .1, 1.1, 6), 0xc23a2c, X + 1.7, 28.4, Z + .8], [Ci(.05, .05, 3.4, 5), ES, X - 1.9, 27.7, Z - 1], [Ci(.05, .05, 2.6, 5), ES, X - 1.2, 27.3, Z + 1.9], [new THREE.SphereGeometry(.75, 14, 10), 0xe6e8e8, X - 1.5, 26.7, Z + .3, 0, 1]);
   }
-  let feito = false, radar = null, biruta = null, luzes = null, janelas = null, atual = null;
+  const ilum = []; let feito = false, radar = null, biruta = null, luzes = null, janelas = null, atual = null;
   function montar() {
-    feito = true; const M = o => { const t = new THREE.MeshLambertMaterial(o); if (ultra) Planetas.molhar(t); return noite(t); }, add = (g, m) => { const o = new THREE.Mesh(g, m); o.frustumCulled = false; grupo.add(o); return o; };
+    feito = true; const M = o => { const t = new THREE.MeshLambertMaterial(o); if (ultra) Planetas.molhar(t); t.emissive.set(o.vertexColors ? 0x2c261d : 0x544835); t.emissiveIntensity = 0; ilum.push(t); return noite(t); }, add = (g, m) => { const o = new THREE.Mesh(g, m); o.frustumCulled = false; grupo.add(o); return o; };
     add(chao(PATIO.x0, 34, -190, -172, .07, 2, 2), M({ color: 0x2e3033, ...frente(2) })); add(chao(PATIO.x0, 34, 172, 190, .07, 2, 2), M({ color: 0x2e3033, ...frente(2) })); // ligações com a pista de táxi
     add(chao(34, 46, -190, 190, .07, 2, 26), M({ color: 0x2b2d30, ...frente(2) }));
     add(chao(46, PATIO.x1, PATIO.z0, PATIO.z1, .07, 4, 10), M({ color: 0x55585a, ...frente(2) }));
+    add(chao(46, 176, -186, PATIO.z0, .07, 8, 8), M({ color: 0x5b5e60, ...frente(2) })); add(chao(46, 176, PATIO.z1, 178, .07, 8, 8), M({ color: 0x5b5e60, ...frente(2) })); add(chao(186, 252, -176, -76, .07, 5, 6), M({ color: 0x37393c, ...frente(2) })); // pátio dos grandes, pátio dos hangares e estacionamento
+    { const l = [], r = (x, z, w, h, c) => { const g = new THREE.PlaneGeometry(w, h, 1, Math.ceil(h / 10)); g.rotateX(-Math.PI / 2); l.push([g, c, x, .1, z]); }; for (const z of [-158, -112, -73]) { r(112, z, 80, .35, 0xe0b43a); r(167, z, .4, 9, 0xd8d8d2); } r(72, -128, .35, 92, 0xe0b43a); for (let z = -170; z < -80; z += 5.2) for (const x of [198, 221, 240]) r(x, z, 9.5, .2, 0xcfd2d4); r(262, -126, 20, 8, 0x37393c); r(330, -126, 118, 9, 0x37393c); for (let x = 192; x < 386; x += 8) r(x, -126, 3.6, .22, 0xe0b43a); add(pecas(l), M({ vertexColors: true, ...frente(3) })); } // faixas de estacionar, vagas e a avenida que sai para a cidade
     if (coarse || Cena.lite) { pintada(add, M); } else add(chao(-W / 2, W / 2, -L / 2, L / 2, .1, 3, 60), M({ map: asfalto(), ...frente(4) }));
     const B = (w, h, d) => new THREE.BoxGeometry(w, h, d), Ci = (a, b, h, n) => new THREE.CylinderGeometry(a, b, h, n), l = [];
     for (const z of [-46, -14]) { // hangares: abóbada de metal, frente aberta e escura
@@ -73,8 +75,15 @@ const Pista = (() => {
     l.push([B(13, 7, 34), 0xa9acaa, 82, 3.5, 24], [B(15, .6, 36), 0x6d7680, 82, 7.2, 24], [B(3, 4, 6), 0xb9bdbf, 76, 9, 14]); // terminal
     const jan = [[B(.2, 2.4, 31), 0xffffff, 75.4, 3.6, 24], [B(.2, 1.1, 31), 0xffffff, 75.4, 6, 24]]; torre(l, jan, B, Ci);
     l.push([Ci(.1, .14, 6, 6), 0xe9e9e4, -22, 3, 60]); // mastro da biruta
-    for (const [x, z] of [[52, 58], [52, -62]]) l.push([Ci(.15, .25, 14, 6), 0x7b8288, x, 7, z], [B(3, .8, .8), 0xe6e8ea, x, 14, z]);
+    for (const [x, z] of [[62, 66], [62, -67], [108, -72], [108, 74]]) l.push([Ci(.15, .25, 14, 6), 0x7b8288, x, 7, z], [B(3, .8, .8), 0xe6e8ea, x, 14, z]);
     for (const [z, c] of [[8, 0xd9b22c], [36, 0xb5b5b5]]) l.push([B(5, 1.9, 2.3), c, 66, 1.3, z], [B(1.6, 1.4, 2.2), 0x2a3340, 62.9, 1.2, z]); // carros de apoio
+    // terminal de passageiros: corpo comprido, cobertura em balanço, três portões com ponte de embarque
+    l.push([B(15, 11, 104), 0xd4d8da, 181, 5.5, -126], [B(24, .8, 110), 0x5e6a75, 178, 11.6, -126], [B(8, 3, 60), 0xc4cacd, 183, 13.4, -126], [B(5, .4, 60), 0x5e6a75, 191, 4.2, -126]); jan.push([B(.2, 4.2, 100), 0xffffff, 173.4, 7.4, -126], [B(.2, 2.6, 98), 0xffffff, 188.6, 7.6, -126], [B(.2, 2.2, 54), 0xffffff, 178.9, 13.4, -126]);
+    for (const [z, y] of [[-158, 3.6], [-112, 5.4], [-73.5, 3.6]]) l.push([B(16, 2.6, 2.6), 0xb4bcc2, 166, y, z + 6], [B(3.4, 3.2, 3.4), 0x59656f, 158, y, z + 6], [Ci(.5, .5, y, 8), 0x59656f, 160, y / 2, z + 6]);
+    for (const [x, z, a, h, d, c] of [[156, 100, 40, 15, 34, 0x8a97a3], [156, 146, 40, 15, 42, 0x6f7f8d], [112, 162, 30, 11, 26, 0x9aa3a8]]) { const ab = new THREE.CylinderGeometry(d / 2, d / 2, a, 18, 1, false, 0, Math.PI); ab.rotateZ(Math.PI / 2); ab.scale(1, h * .5 / (d / 2), 1); l.push([ab, c, x, h * .5, z], [B(a, h * .5, d), c, x, h * .25, z], [B(.4, h * .74, d * .8), 0x15191f, x - a / 2 - .05, h * .37, z], [B(.6, .7, d * .84), 0xd9a02c, x - a / 2 - .1, h * .76, z]); } // hangares grandes
+    for (const [x, z] of [[80, 128], [80, 138], [80, 148]]) l.push([Ci(3.4, 3.4, 6, 14), 0xe4e6e6, x + 8, 3, z + 24], [Ci(.4, 3.4, 1, 14), 0xb9bfc3, x + 8, 6.5, z + 24]); // tanques de combustível
+    { let s = 7; const rd = () => (s = s * 16807 % 2147483647) / 2147483647, CC = [0xe9eaea, 0x24282c, 0x9b1f1a, 0x2a4f8f, 0x8e969c, 0xd8b13a]; for (let z = -167.4; z < -80; z += 5.2) for (const x of [198, 221, 240]) if (rd() < (coarse ? .35 : .6)) { const c = CC[rd() * 6 | 0]; l.push([B(4.4, .9, 1.9), c, x, .75, z], [B(2.3, .7, 1.7), 0x20262c, x - .2, 1.5, z]); } } // carros no estacionamento
+    for (const [x, z, c] of [[128, -140, 0xd9b22c], [131, -97, 0xe8e8e4], [122, -86, 0x2f6fb0], [136, -170, 0xd9b22c]]) l.push([B(5.5, 2, 2.4), c, x, 1.4, z], [B(1.7, 1.5, 2.3), 0x2a3340, x - 3.4, 1.2, z], [B(9, .5, 1.6), 0x6a7178, x + 9, .7, z]);
     add(pecas(l), M({ vertexColors: true, side: THREE.DoubleSide }));
     janelas = add(pecas(jan), noite(new THREE.MeshLambertMaterial({ color: 0x35566e, emissive: 0xffd58a, emissiveIntensity: 0 })));
     { const g = pecas([[B(3.6, .75, .22), 0xe6e8e8, 0, .55, .3], [B(.24, .5, .3), 0x2f363d, 0, .1, 0]]); radar = new THREE.Mesh(g, M({ vertexColors: true })); radar.position.copy(V(82, R, 52).setLength(R + 26.75)); radar.position.y -= R; grupo.add(radar); } // o radar do telhado gira
@@ -103,7 +112,7 @@ const Pista = (() => {
       cL.copy(camPos).sub(cen); const d = cL.length(); if (d > R + 2600) { grupo.visible = false; return; }
       cL.multiplyScalar(1 / d); let b = null, c = 1 - .5 * (9000 / R) ** 2; for (const p of Planetas.PISTAS) { const k = p.d[0] * cL.x + p.d[1] * cL.y + p.d[2] * cL.z; if (k > c) { c = k; b = p; } }
       grupo.visible = !!b; if (!b) return; if (!feito) montar(); if (b !== atual) por(b); grupo.position.copy(cen).add(noChao);
-      const n = 1 - Utils.clamp((dir.dot(sol) + .05) / .25, 0, 1); luzes.material.opacity = .35 + .65 * n; luzes.material.size = 1.2 + 1.6 * n; janelas.material.emissiveIntensity = .9 * n; uDia.value = Utils.suave(-.05, .07, dir.dot(sol)); radar.rotation.y = t * 1.4 % 6.2832;
+      const n = 1 - Utils.clamp((dir.dot(sol) + .05) / .25, 0, 1); luzes.material.opacity = .35 + .65 * n; luzes.material.size = 1.2 + 1.6 * n; janelas.material.emissiveIntensity = .9 * n; for (const q of ilum) q.emissiveIntensity = .62 * n; /* refletores do pátio */ uDia.value = Utils.suave(-.05, .07, dir.dot(sol)); radar.rotation.y = t * 1.4 % 6.2832;
       biruta.rotation.set(0, .6 + Math.sin(t * .37) * .5, -.12 + Math.sin(t * 5) * .05);
     },
   };

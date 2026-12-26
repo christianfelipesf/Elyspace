@@ -1237,3 +1237,19 @@ Só mudam cor ou posição do que já é desenhado (nenhum objeto a mais, nenhum
 - **Todos os níveis**: bruma que acende na direção do Sol (antes só no Ultra); lâmpada vermelha que pisca no alto das torres de energia à noite (parte `4.25` da malha; cresce com a distância para não sumir).
 - **Desempenho e Médio**: árvores balançando com o vento (`VS` em `paisagem.js`, onda sem ruído); faixas de vento em pasto e plantação (`talhao` em `campos.js`, frequências inteiras em 253000 u); folhas acesas contra o Sol; Sol piscando nas janelas (conta só o rumo, não a altura).
 - **Desempenho**: rastro da Lua na água, à noite. `Planetas.uLua` = direção da Lua com tamanho igual à fase: lua nova não deixa rastro.
+
+## Cidades com planta (v306)
+
+`js/cidades.js` guarda a planta em JS (prédios, `cidade` em `paisagem.js`) e em GLSL (`CHAO`, ruas pintadas em `planetas.js`): a mesma conta dos dois lados. Mudou um, mude o outro.
+
+- **Ruas**: grade reta, toda rua vai de avenida a avenida. O Christian recusou ruas em curva ("formato de onda") e ruas que não levam a lugar nenhum: não voltar a isso. As avenidas seguem as linhas dos campos, então rodovia, ferrovia e estrada de terra entram na cidade como avenidas. Na beira o asfalto vira terra e some.
+- **Zonas** (`bairro`): indústria junto da rodovia e da ferrovia; ricos e pobres em regiões; o resto é centro e classe média. A altura dos prédios vem de `cid` (centralidade) e `por` (porte). Cidade pequena não tem arranha-céu; vilarejo só tem casas na beira da estrada de terra, roças atrás e capela.
+- **Relevo** (`mundos.js`): `T.pl` alisa o terreno de cidade (as cristas somem, as margens ficam suaves), a cidade para no pé da serra e longe de cachoeira. Encosta acima de ~28% fica sem quadra. Ladeira nos piores 10%: de 22% para 11%.
+- **Trânsito**: pintado (carros de dia, farol e lanterna à noite; de longe, faixas de luz branca e vermelha). Também na rodovia (`rdL`, em `campos.js`).
+- **Longe**: telhados pintados onde não há mais casas de verdade.
+
+## Tráfego aéreo (v306)
+
+`js/ares.js`: jumbo, jato, turboélice, jatinho, monomotor, balões e dirigíveis, uma malha instanciada por tipo, 1 u = 1 m. As rotas são retas e próprias (não seguem a nave). No aeroporto mais perto há aviões parados e dois que pousam, taxiam, esperam e decolam (`opera`); com a nave na pista, eles esperam. Balões só de dia; balões e dirigíveis ficam em lugares fixos. Metade dos aeroportos tenta ter cidade ao lado (`cidadeDoPorto`), se o terreno deixar. Os aeroportos não mudaram de lugar.
+
+O trem (`trem`, em `paisagem.js`) dava erro a cada quadro onde o número da linha era negativo: corrigido com `mod`.

@@ -1941,6 +1941,7 @@ const Jogo = (() => {
     Faiscas.atualizar(dt);
     let mV = null; for (const c of corpos) if (c !== terra && c.ativo !== false && !c.morre && c.mesh.userData && c.mesh.userData.rel && cam.position.distanceTo(c.mesh.position) - c.R < 3000) mV = c; // outro mundo por perto: as plantas são dele
     { const cT = cenTerra(); if (Ancora.mundo.em(tmpP.copy(cam.position).sub(mV ? mV.mesh.position : cT))) { const d = Ancora.mundo.d; Grama.mover(d); Vida.mover(d); } Vento.atualizar(pausadoMenu ? 0 : dt, Clima.nivel().chuva, tmpP.copy(pos).sub(cT), .35 + Math.min(1, speed / 120) * .8); const lu = corpos.find(c => c.nome === 'Lua'), uL = Planetas.uLua.value; if (!lu || lu.morre) uL.set(0, 0, 0); else { uL.copy(lu.mesh.position).sub(cam.position).normalize(); uL.multiplyScalar(Math.max(0, (1 - uL.dot(Planetas.uSol.value)) / 2)); } } // o mesmo vento move grama, árvores, nuvens e poeira
+    Ares.atualizar(pausadoMenu ? 0 : dt, cam.position, cenTerra(), terra.R, pos, Planetas.uSol.value);
     if (Cena.ultra) { const cT = cenTerra(); Grama.atualizar(cam.position, mV ? mV.mesh.position : cT, mV ? mV.R : terra.R, mV); Vida.atualizar(pausadoMenu ? 0 : dt, cam.position, cT, terra.R, pos, Planetas.uSol.value); }
     Mar.atualizar(pausadoMenu ? 0 : dt, t * .001, cam.position, cenTerra(), Planetas.uSol.value);
     if (!pausadoMenu) Mergulho.balanco(cam, t * .001, cfg.fp);
