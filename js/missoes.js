@@ -52,7 +52,7 @@ const Missoes = (() => {
   const a = V(), b = V(), c0 = V(), d0 = V(), e0 = V();
 
   // ---------- A BASE: plataforma, coluna de luz e o contorno da área. Uma só, que muda de lugar
-  const base = { c: null, d: V(), p: V(), topo: 0, pista: false }, RP = 40, grupo = new THREE.Group(), marcas = new THREE.Group(); grupo.visible = marcas.visible = false; scene.add(grupo, marcas); let area = null, facho = null;
+  const base = { c: null, d: V(), p: V(), topo: 0, pista: false }, RP = 40, grupo = new THREE.Group(), marcas = new THREE.Group(); grupo.visible = marcas.visible = false; grupo.name = marcas.name = 'guia'; scene.add(grupo, marcas); let area = null, facho = null;
   { const l = [], P = (g, cor, x, y, z) => l.push([g.index ? g.toNonIndexed() : g, new THREE.Color(cor), x, y, z]), Ci = (r1, r2, h, n) => new THREE.CylinderGeometry(r1, r2, h, n), B = (w, h, d) => new THREE.BoxGeometry(w, h, d);
     P(Ci(RP, RP - 6, 5, 40), 0x8b9299, 0, -2.5, 0); P(Ci(RP - 6, 14, 34, 20), 0x4d555d, 0, -22, 0); // piso e pilar (tapa o desnível do terreno)
     for (const [r0, r1, c] of [[RP - 3, RP - 1.4, 0xffc53d], [15, 16.4, 0xf1f3f4]]) { const g = new THREE.RingGeometry(r0, r1, 48); g.rotateX(-Math.PI / 2); P(g, c, 0, .12, 0); }
@@ -104,7 +104,7 @@ const Missoes = (() => {
   const h1 = V(), h2 = V(), pG = V(); let alvoG = null, soFora = true, pertoB = false;
   // primeira decolagem, com o jogo parado: uma seta grande embaixo do anel amarelo (em cima dele, se não couber: lá fica o painel)
   let guiaOn = false; const setaG = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'); x.beginPath(); for (const [i, j] of [[48, 10], [80, 10], [80, 62], [108, 62], [64, 116], [20, 62], [48, 62]]) x.lineTo(i, j); x.closePath(); x.lineJoin = 'round'; x.lineWidth = 9; x.strokeStyle = '#1a1305'; x.stroke(); x.fillStyle = '#ffd740'; x.fill();
-    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthTest: false, depthWrite: false, fog: false })); s.renderOrder = 31; s.visible = false; s.frustumCulled = false; if (Cena.ultra) s.layers.set(1); scene.add(s); return s; })();
+    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthTest: false, depthWrite: false, fog: false })); s.name = 'guia'; s.renderOrder = 31; s.visible = false; s.frustumCulled = false; if (Cena.ultra) s.layers.set(1); scene.add(s); return s; })();
   // MOSTRAR O DESTINO: só na ida da Terra para a Lua, onde ficam as explicações. A câmera vira para a Lua e aproxima, o jogo para, e uma seta mostra aonde ir
   // de dia o azul do céu apaga a Lua de verdade: nesta cena ela é desenhada por cima, no lugar e no tamanho certos
   const luaV = (() => { const c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d'); let g = x.createRadialGradient(128, 128, 96, 128, 128, 128); g.addColorStop(0, 'rgba(235,240,255,.55)'); g.addColorStop(1, 'rgba(235,240,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 256, 256); x.beginPath(); x.arc(128, 128, 100, 0, 7); x.clip(); g = x.createRadialGradient(100, 96, 10, 128, 128, 112); g.addColorStop(0, '#f4f3ee'); g.addColorStop(.75, '#cfcdc8'); g.addColorStop(1, '#9d9ca0'); x.fillStyle = g; x.fillRect(0, 0, 256, 256);

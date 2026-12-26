@@ -1,0 +1,17 @@
+<!DOCTYPE html><meta charset="utf-8"><title>Montagem</title>
+<!-- usada por ferramentas/gravar.js: mostra o instante t do vídeo (quadro da cena, letreiros e transições) para ser fotografado -->
+<style>
+*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;background:#000;color:#fff;font-family:Exo,Rajdhani,"Segoe UI",system-ui,"DejaVu Sans",sans-serif}
+#q,#g{position:fixed;inset:0;width:100%;height:100%;object-fit:cover}#g{pointer-events:none}.l{position:fixed;inset:0;opacity:0}
+</style><img id="q"><div id="L"></div><div id="g"></div>
+<script>
+let R,cs=[],ls=[],imgs=new Map();const q=document.getElementById('q'),g=document.getElementById('g'),fx=x=>Math.min(1,Math.max(0,x));
+function preparar(r){R=r;let t=0;for(const c of r.cenas){const a=c.em??t;cs.push({...c,a,b:a+c.dur});t=a+c.dur}if(r.estilo){const s=document.createElement('style');s.textContent=r.estilo;document.head.append(s)}
+for(const l of r.letreiros||[]){const d=document.createElement('div');d.className='l';d.innerHTML=l.html;document.getElementById('L').append(d);ls.push({...l,d})}return Promise.all([...document.images].filter(i=>i.src).map(i=>i.decode().catch(()=>{throw Error('imagem não abriu: '+i.src)})))}
+async function mostrar(t){const c=cs.find(c=>t>=c.a-1e-6&&t<c.b-1e-6);if(c&&c.percurso){const n=Math.min(Math.round(c.dur*(R.fps||30))-1,Math.round((t-c.a)*(R.fps||30)));q.style.visibility='';q.src='/@q/'+encodeURIComponent(c.nome)+'/'+String(n).padStart(4,'0')+'.jpg';await q.decode()}else{q.style.visibility='hidden'}
+document.body.style.background=c&&c.fundo||'#000';
+// transições entre cenas: { em, tipo: 'clarao' | 'preto', dur }
+let o=0,cor='#fff';for(const x of R.transicoes||[]){const d=x.dur||.3,k=1-Math.abs(t-x.em)/d;if(k>o){o=k;cor=x.tipo==='preto'?'#000':x.cor||'#fff'}}g.style.background=cor;g.style.opacity=o*o;
+// letreiros: --t segundos desde que entrou, --k de 0 a 1 na duração toda
+for(const l of ls){const e=l.entra??.35,s=l.sai??.3,on=t>=l.de&&t<l.ate;l.d.style.opacity=on?Math.min(e?fx((t-l.de)/e):1,s?fx((l.ate-t)/s):1):0;l.d.style.setProperty('--t',(t-l.de).toFixed(4));l.d.style.setProperty('--k',fx((t-l.de)/(l.ate-l.de)).toFixed(4))}}
+</script>

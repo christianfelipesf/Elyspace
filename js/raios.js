@@ -65,7 +65,7 @@ vec3 p=aK.x>1.5?b:a,n=normalize(cross(b-a,p)+1e-6);float w=max(aK.z*5.,-p.z*uPx*
       if (t > dur) t = -1; return brilho;
     },
     cair, // testes
-    naNave(a) { naNave = a; },
+    naNave(a) { naNave = a; }, ja() { espera = -1; }, // ja: o próximo raio cai agora (gravação)
     emissores(por) { if (brilho < .05) return; ini.add(cen); fim.add(cen); por(ini, fim, COR, (toca ? 260000 : 120000) * brilho, true); ini.sub(cen); fim.sub(cen); },
   };
 })();

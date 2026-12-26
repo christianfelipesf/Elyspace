@@ -1256,3 +1256,7 @@ Só mudam cor ou posição do que já é desenhado (nenhum objeto a mais, nenhum
 O trem (`trem`, em `paisagem.js`) dava erro a cada quadro onde o número da linha era negativo: corrigido com `mod`.
 
 **Grupos de copas (v307)**: `gMataG` tem base fina, barriga, ombro e topo; metade da normal vem do meio da copa (redonda com poucos triângulos); a fração de `aParte` dá o tom de cada árvore.
+
+## Gravação de cenas (v308)
+
+`js/diretor.js` (só com `?diretor`) + `ferramentas/gravar.js`: trailers e cenas quadro a quadro, com roteiro, câmera por chaves, 1ª pessoa, clima, eventos e a música dos anéis. Guia: `docs/GRAVAR.md`. O que é guia de missão na cena 3D (base, seta) tem `name = 'guia'` para o diretor poder esconder.

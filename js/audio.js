@@ -499,6 +499,7 @@ const AudioFX = (() => {
         if (an.n >= 28) pip(busFx, x + .07, f * 4, f * 4, .18, .025, 'sine', .002);
         if (!(i & 3)) { const A = ACO[(i >> 2) % ACO.length]; if (an.n >= 4) { pip(busFx, x, HZ(A[0]), HZ(A[0]), .9, .2, 'triangle', .006); pip(busFx, x, HZ(A[0] - 12), HZ(A[0] - 12), .8, .22, 'sine', .006); }
           if (an.n >= 8) for (const a of A.slice(1)) pip(busFx, x, HZ(a), HZ(a), 1.1, .045, 'triangle', .02); } } },
+    melodia(m) { an.m = m % MEL.length; an.i = 0; an.t = pronta() ? Math.max(an.t, ctx.currentTime - .5) : an.t; }, // escolhe a melodia dos anéis (trailer)
     boost() { if (!pronta()) return; const t = ctx.currentTime; [392, 523, 659, 784].forEach((f, i) => pip(busFx, t + i * .07, f, f, .16, .09, 'triangle', .005)); pip(busFx, t + .3, 784, 1568, .3, .06, 'triangle', .01); sopro(busFx, t, B.rosa, .5, 600, 3000, 1, .05, 'bandpass', .05); },
     nivel() { if (!pronta()) return; const t = ctx.currentTime; [523, 659, 784, 1046].forEach((f, i) => { pip(busFx, t + i * .09, f, f, .5, .12, 'sine', .004); pip(busFx, t + i * .09, f * 2.76, f * 2.76, .25, .035, 'sine', .004); }); },
     warpIn() { if (!pronta()) return; const t = ctx.currentTime; sopro(busExt, t, B.rosa, 1, 300, 5200, 1.2, .35, 'bandpass', .5); pip(busExt, t, 60, 220, .9, .22, 'sawtooth', .3); pip(busExt, t + .75, 70, 28, 1.2, .5, 'sine', .01); sopro(busExt, t + .75, B.marrom, 1, 600, 80, .5, .5, 'lowpass', .01); pip(busCab, t + .75, 60, 26, 1.3, .3, 'sine', .01); },
