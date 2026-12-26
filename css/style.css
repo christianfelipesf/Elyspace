@@ -432,9 +432,9 @@ body.sim #feed{margin-left:74px}
 .cq.presa{color:#7b8796;background:#ffffff08;filter:grayscale(1)}.cq.presa b::before{content:attr(data-x);font-family:ui-monospace,monospace;letter-spacing:.04em;white-space:pre}.cq.presa small{color:#66707d}
 #estudio .info .saldo{color:#ffd27a}
 
-/* minimapa: maquete quadrada no canto de baixo, à esquerda. Os avisos (#feed) ficam por cima dele */
-#mini{position:fixed;left:calc(env(safe-area-inset-left,0px) + 16px);bottom:calc(env(safe-area-inset-bottom,0px) + 16px);width:250px;height:212px;z-index:4;cursor:pointer;touch-action:manipulation;transition:opacity .35s}#mini[hidden]{display:none}
-#mini.g{width:min(620px,84vw,96vh);height:min(526px,71vw,81vh);z-index:7}
+/* minimapa: painel no canto, irmão do HUD de baixo, à esquerda. Os avisos (#feed) ficam por cima dele */
+#mini{position:fixed;left:calc(env(safe-area-inset-left,0px) + 12px);bottom:calc(env(safe-area-inset-bottom,0px) + 12px);box-sizing:border-box;width:min(52vw,260px);height:200px;background:rgba(6,12,28,.58);border:1px solid rgba(255,255,255,.13);border-radius:10px;z-index:4;cursor:pointer;touch-action:manipulation;transition:opacity .35s}#mini[hidden]{display:none}
+#mini.g{width:min(680px,84vw,110vh);height:min(520px,64vw,84vh);background:rgba(6,12,28,.82);z-index:7}
 body.comMini:not(.fp) #feed{bottom:calc(env(safe-area-inset-bottom,0px) + 246px)!important}body.sim #mini{left:calc(env(safe-area-inset-left,0px) + 92px)}
 body:is(.calmo,.altura,.filme,.estudio) #mini{opacity:0!important;pointer-events:none;transition:opacity 1.2s}body.clean #mini{display:none}
-@media (pointer:coarse),(max-width:640px),(max-height:480px){#mini{left:calc(env(safe-area-inset-left,0px) + 12px);bottom:calc(env(safe-area-inset-bottom,0px) + 74px);width:150px;height:127px}body.comMini:not(.fp) #feed{bottom:calc(env(safe-area-inset-bottom,0px) + 206px)!important}#mini.g{width:min(86vw,96vh);height:min(73vw,81vh);bottom:calc(env(safe-area-inset-bottom,0px) + 10px)}}
+@media (pointer:coarse),(max-width:640px),(max-height:480px){#mini{left:calc(env(safe-area-inset-left,0px) + 12px);bottom:calc(env(safe-area-inset-bottom,0px) + 74px);width:150px;height:124px}body.comMini:not(.fp) #feed{bottom:calc(env(safe-area-inset-bottom,0px) + 206px)!important}#mini.g{width:min(86vw,96vh);height:min(73vw,81vh);bottom:calc(env(safe-area-inset-bottom,0px) + 10px)}}

@@ -1391,3 +1391,9 @@ De longe a profundidade guardada pela placa não separa o anel do planeta: cada 
 - **Custo**: o relevo é medido aos poucos (`ORC` ms por quadro) e só de novo quando a nave anda; o desenho é refeito cerca de 20 vezes por segundo (11 no Desempenho e no celular). As facetas da borda são aparadas no quadrado (`apara`).
 - **Anéis da missão presos**: não renascem mais na frente da nave. Longe do próximo anel (`LONGE`), corre um prazo de 10 s (`PRAZO`, no lugar dos 15 s da v331).
 - **Ao se afastar**, a tela `perdida` pergunta: reiniciar ou abandonar a missão. Abandonada, ela continua fixada, a coluna de luz volta ao lugar e o voo fica livre.
+
+## v335: minimapa no estilo do HUD
+
+- **Painel** (`js/minimapa.js`): a maquete 2.5D da v334 deu lugar a um painel irmão do HUD: mesma largura, fundo, borda e letras. O lugar vem em ciano, com a largura do mapa à direita; embaixo, a missão e a distância.
+- **Mapa plano**: zonas de cor chapada e borda nítida (6 tons tirados do próprio lugar), puxadas para o azul do painel, curvas de nível, estradas e pistas claras. Missão = argola amarela, ou seta na borda quando está fora; nave = seta branca.
+- **Custo**: o chão é pintado uma vez por medição (`pinta`, aos poucos, no mesmo tempo por quadro da medição) numa imagem, que só gira e desliza depois.
