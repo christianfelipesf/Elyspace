@@ -27,9 +27,9 @@ vec4 nv=texture(tNv,vUv);float fim=min(z*l,${ALC}.);fim=mix(fim,min(fim,texture(
 float j=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))+uQ*.618034),alto=uCs.z-uCs.y,base=uCs.y-uCs.x,s=0.,ant=0.,cu=1./alto;
 for(int i=0;i<20;i++){float f=(float(i)+j)/20.,t=fim*f*sqrt(f),dt=t-ant;ant=t;vec3 p=d*t;float h=altN(p);if(h>alto)continue;vec2 q=vec2(dot(p,uX),dot(p,uY))/${ALC}.;
  // só o CONTRASTE conta: luz a mais ou a menos que a média em volta. A luz média já está na bruma do jogo; somada de novo, lavava tudo de branco
- float T=texture(tM,q*.5+.5).r-textureLod(tM,q*.5+.5,5.).r;
- s+=T*(1.-smoothstep(.75,1.,max(abs(q.x),abs(q.y))))*(1.-smoothstep(.1,1.,h*cu))*exp(-max(h+base,0.)*.0007-t*.00025)*dt;} // dentro da camada o feixe nasce aos poucos; o que está longe a bruma já cobre
-s*=.0016;float g=min(z,3e4);
+ float T=texture(tM,q*.5+.5).r-textureLod(tM,q*.5+.5,4.3).r;
+ s+=T*(1.-smoothstep(.75,1.,max(abs(q.x),abs(q.y))))*(1.-smoothstep(.1,1.,h*cu))*exp(-max(h+base,0.)*.0007-t*.00018)*dt;} // dentro da camada o feixe nasce aos poucos; o que está longe a bruma já cobre
+s*=.0045;float g=min(z,3e4);
 vec3 q=(uAnt*vec4(d*min(fim*.5,2500.),1.)).xyz;vec2 v=q.xy/(-q.z*uPA.xy)*.5+.5;float a=uMis;
 if(a<1.&&q.z<0.&&v.x>0.&&v.y>0.&&v.x<1.&&v.y<1.){vec4 h=texture(tH,v);if(abs(h.g-g)<g*.15+2.)s=mix(h.r,s,a);else s=mix(texture(tH,vUv).r,s,.4);}
 oC=vec4(s,g,0.,1.);}`);
