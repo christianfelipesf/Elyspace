@@ -484,13 +484,13 @@ const Cosmos = (() => {
       if (m.vida > 0) {
         m.vida -= dt; m.p.addScaledVector(m.v, dt);
         const f = Math.sin(Math.PI * Utils.clamp(1 - m.vida / m.dur, 0, 1)) * vis; // acende, brilha e some
-        metPos[j] = m.p.x; metPos[j + 1] = m.p.y; metPos[j + 2] = m.p.z;
-        metPos[j + 3] = m.p.x - m.v.x * m.L; metPos[j + 4] = m.p.y - m.v.y * m.L; metPos[j + 5] = m.p.z - m.v.z * m.L;
+        metPos[j] = m.p.x - cp.x; metPos[j + 1] = m.p.y - cp.y; metPos[j + 2] = m.p.z - cp.z;
+        metPos[j + 3] = metPos[j] - m.v.x * m.L; metPos[j + 4] = metPos[j + 1] - m.v.y * m.L; metPos[j + 5] = metPos[j + 2] - m.v.z * m.L;
         metCor[j] = m.r * f; metCor[j + 1] = m.g * f; metCor[j + 2] = m.b * f; metCor[j + 3] = metCor[j + 4] = metCor[j + 5] = 0;
         algum = true;
-      } else { metCor[j] = metCor[j + 1] = metCor[j + 2] = 0; metPos[j] = metPos[j + 3] = cp.x; metPos[j + 1] = metPos[j + 4] = cp.y; metPos[j + 2] = metPos[j + 5] = cp.z; }
+      } else { metCor[j] = metCor[j + 1] = metCor[j + 2] = 0; metPos.fill(0, j, j + 6); }
     }
-    meteoros.visible = algum;
+    meteoros.visible = algum; meteoros.position.copy(cp);
     if (algum) gMet.attributes.position.needsUpdate = gMet.attributes.color.needsUpdate = true;
   }
   const contagem = () => sistemas.filter(s => s.descoberto).length;
@@ -528,12 +528,12 @@ const Cosmos = (() => {
     for (let i = 0; i < NST; i++) {
       sD[i] -= 48000 * dt * (.6 + .8 * frac); // riscos na velocidade visual (a dobra real é muito mais rápida)
       if (sD[i] < 60) { sD[i] = 1500; const a = Math.random() * 6.283, r = 120 + Math.random() * 260; sOx[i] = Math.cos(a) * r; sOy[i] = Math.sin(a) * r; }
-      _p.copy(cp).addScaledVector(dir, sD[i]).addScaledVector(_u, sOx[i]).addScaledVector(_v, sOy[i]);
+      _p.set(0, 0, 0).addScaledVector(dir, sD[i]).addScaledVector(_u, sOx[i]).addScaledVector(_v, sOy[i]);
       const j = i * 6;
       sPos[j] = _p.x; sPos[j + 1] = _p.y; sPos[j + 2] = _p.z;
       sPos[j + 3] = _p.x - dir.x * len; sPos[j + 4] = _p.y - dir.y * len; sPos[j + 5] = _p.z - dir.z * len;
     }
-    gStreak.attributes.position.needsUpdate = true;
+    streaks.position.copy(cp); gStreak.attributes.position.needsUpdate = true; // pontos medidos da câmera: longe da origem o float32 da placa erra dezenas de u
   }
 
   // Estado da dobra
