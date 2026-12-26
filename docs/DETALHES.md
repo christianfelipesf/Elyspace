@@ -1408,3 +1408,8 @@ De longe a profundidade guardada pela placa não separa o anel do planeta: cada 
 - **Ícones de linha** (`<symbol id="ic-…">` no topo do `index.html`, classe `.ic`) no lugar dos emojis e símbolos soltos: canto, toque, pausa, rádio e roda de ações (`DES` em `js/roda.js`).
 - **Canto** (`#quick`): uma barra só, em caixa alta, com o realce do menu; o que está ligado fica azul com traço ciano. Botões de toque e alavanca com cantos de 4 px.
 - **Celular**: o topo é dividido entre a faixa (anéis, velocidade, altitude), a ordem da missão e a pausa; embaixo, minimapa sem texto e o tempo da missão (v338). Saldo, recorde, lugar, hora, boosts e placar foram para a pausa (`resumo` em `js/telas.js`).
+
+## v339: torre de energia fora da pista
+
+- A paisagem usava a lista de aeroportos que segue a nave (`PISTAS`); ao nascer numa pista, a lista ainda era a do lugar anterior e uma torre podia ficar no meio dela até a decolagem. Agora cada lote busca os aeroportos dele (`PIS`, em `gerar`).
+- Torres e fios também não entram no corredor de pouso e decolagem (`corredor`: 2400 para cada lado, 260 de meia largura), nem as da hidrelétrica.
