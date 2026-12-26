@@ -159,7 +159,7 @@ ${Pbr.GLSL ? "" : "bool torre=fract(vS*7.31)>.62;"}if(torre&&vH>24.){float fx=sm
 if(n1<.3&&vH>17.&&nF.x+nF.z>.5){vec2 o=vec2(meia/3.2,(alt-vH*.62)/(vH*.2));float in1=smoothstep(1.,.96,abs(o.x))*smoothstep(1.,.96,abs(o.y));if(in1>0.){float cena=floor(tt*.25+n1*40.);vec3 a1=.5+.5*cos(6.2832*(hs(vec2(cena,sd))+vec3(0.,.35,.62))),a2=.5+.5*cos(6.2832*(hs(vec2(cena+9.,sd))+vec3(.1,.4,.7)));
 float ds=smoothstep(.1,.0,abs(length(o*vec2(1.,.8)-vec2(sin(tt*.7+sd)*.3,0.))-.42))+step(.72,fract(o.y*2.5+tt*.2))*.5;vec3 pn=mix(a1*(.35+.4*(o.y*.5+.5)),a2,clamp(ds,0.,1.));c=mix(c,pn*mix(.55,1.9,nz),in1);}}} // painel luminoso que troca de anúncio` : ''}
 if(lamp)c=mix(vec3(.55,.08,.06)*(.3+dia),vec3(1.,.1,.06)*(.3+1.5*smoothstep(0.,.1,fract(uT*.00055+vS*7.))*smoothstep(.55,.35,fract(uT*.00055+vS*7.))),smoothstep(.2,.7,night));
-${BRUMA}gl_FragColor=vec4(c,1.);}` });
+${BRUMA}gl_FragColor=vec4(c,1.${U ? '-.3*clamp(jan,0.,1.)' : ''});}` }); // Ultra: o alfa marca o vidro para traco.js
   const vC = V(), relC = (r, sc, cam, g, m) => { if (!m.uniforms) return; /* teste do ?debug com material simples */ m.uniforms.uCen.value.copy(CEN).sub(vC.setFromMatrixPosition(cam.matrixWorld)); m.uniforms.uBas.value.copy(m.uniforms.uCen.value).add(AN); m.uniformsNeedUpdate = true; };
   function malha(geo, n, m0) {
     const m = new THREE.InstancedMesh(geo, m0 || mat, n);

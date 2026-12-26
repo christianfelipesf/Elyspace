@@ -86,6 +86,7 @@ const Pista = (() => {
     for (const [x, z, c] of [[128, -140, 0xd9b22c], [131, -97, 0xe8e8e4], [122, -86, 0x2f6fb0], [136, -170, 0xd9b22c]]) l.push([B(5.5, 2, 2.4), c, x, 1.4, z], [B(1.7, 1.5, 2.3), 0x2a3340, x - 3.4, 1.2, z], [B(9, .5, 1.6), 0x6a7178, x + 9, .7, z]);
     add(pecas(l), M({ vertexColors: true, side: THREE.DoubleSide }));
     janelas = add(pecas(jan), noite(new THREE.MeshLambertMaterial({ color: 0x35566e, emissive: 0xffd58a, emissiveIntensity: 0 })));
+    if (ultra) { const m = janelas.material, a = m.onBeforeCompile; m.onBeforeCompile = (s, r) => { a.call(m, s, r); s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', '#include <opaque_fragment>\ngl_FragColor.a=.7;'); }; m.customProgramCacheKey = () => 'pistaVidro'; } // marca o vidro para traco.js
     { const g = pecas([[B(3.6, .75, .22), 0xe6e8e8, 0, .55, .3], [B(.24, .5, .3), 0x2f363d, 0, .1, 0]]); radar = new THREE.Mesh(g, M({ vertexColors: true })); radar.position.copy(V(82, R, 52).setLength(R + 26.75)); radar.position.y -= R; grupo.add(radar); } // o radar do telhado gira
     { const g = new THREE.ConeGeometry(.75, 4.2, 10, 1, true); g.rotateZ(Math.PI / 2); g.translate(2.1, 0, 0); biruta = new THREE.Mesh(g, M({ color: 0xff6a1a, side: THREE.DoubleSide })); biruta.position.copy(V(-22, R, 60).setLength(R + 5.7)); biruta.position.y -= R; grupo.add(biruta); }
     // luzes de balizamento: bordas brancas, cabeceira verde, fim vermelho, táxi azul, aproximação

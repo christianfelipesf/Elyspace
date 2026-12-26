@@ -1290,3 +1290,7 @@ Regra: **montanha tem vento forte, e o vento cresce com a altura**. `js/alturas.
 ## Sombras sem path tracing (v319)
 
 O mapa de sombra (`sombra.js`) agora é lido direto pelo chão, pela pista e pela grama (`sombrau.js`, `sombraSol`); com path tracing ligado, quem o usa continua sendo `traco.js` (nunca os dois). Padrão: Desempenho e celular sem sombra, Médio 1024, Ultra 2048; a opção **Sombras** vale em todos os níveis, e no cartoon a borda é dura. **Cor** (Ultra): o mapa guarda a cor de folhas e cristais (`userData.furo.cor`), e a luz que os atravessa pinta o chão; com Sol baixo a sombra puxa para o violeta. Se o Ultra pesar, o mapa cai para 1024 em vez de sumir. Custo medido na RTX 3050 a 720p: Médio +0,7 ms, Ultra +1 a 1,8 ms por quadro. Para um objeto fazer sombra: `if (SombraU.on) o.layers.enable(4)`.
+
+## Path tracing: ambiente e vidro (v320)
+
+O cubo de ambiente do reflexo da nave (`Reflexo.cubo`) entra em `traco.js` (`tCb`, `uVM` = câmera → mundo). O raio que não bate em nada, ou sai da tela, traz dali a cor do céu, da serra ou do chão (nível de mipmap 4), e o reflexo da água continua fora da tela em vez de sumir. O cubo não tem árvores, prédios nem pista (camada 1) e precisa de "Reflexo na nave" ligado; sem ele, tudo funciona como antes. **Vidro**: janelas de prédios e do aeroporto gravam alfa .7 e recebem um raio de reflexo; alfa no Ultra: menos de .6 = anel (sinal), .6 a .97 = vidro, .98 a 1 = água e poça.
