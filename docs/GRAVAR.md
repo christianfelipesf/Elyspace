@@ -70,3 +70,5 @@ No roteiro: `letreiros` (`{ de, ate, entra, sai, html }`; no CSS, `--t` são os 
 - O Sol é fixo: para noite ou entardecer, escolha outro lugar (`--procurar noite`, ou `sol` no percurso `mundo`).
 
 **Tamanho:** `tamanho` é o do quadro do jogo, `saida` o do MP4 (sem ele, igual a `tamanho`) e `tela` a medida em que os letreiros foram desenhados: com `tela: [1080, 1920]`, os mesmos letreiros servem para 720p, 1080p ou 4K.
+
+**Com placa de vídeo:** use `GPU=1` antes do comando. Numa RTX 3050 (CachyOS, 720×1280, Ultra) o trailer de 30 s saiu em cerca de 8 minutos e meio, com mais de uma cena ao mesmo tempo. Se o Playwright foi instalado dentro do projeto: `PLAYWRIGHT_BROWSERS_PATH=0 GPU=1 node ferramentas/gravar.js ferramentas/roteiros/trailer.js`.
