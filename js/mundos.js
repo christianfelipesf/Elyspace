@@ -319,7 +319,7 @@ const Mundos = (() => {
   // nó: altura natural · tipo (0 não passa · 1 chão · 2 água) · cidade?
   function noRua(f, e, n, i) {
     const k = cR(f, e, n, i); let r = rNo.get(k); if (r) return r; const d = pontoRua(f, e, n, i * RN); r = { h: 0, q: 0, c: false };
-    if (d && Math.abs(d[1]) < .625) { Object.assign(T3, T); const g = LX, s = semRua; LX = 0; semRua = true; terraCrua(d[0], d[1], d[2]); LX = g; semRua = s; const ag = T.v <= .02 || T.lago > -.02 || T.rio < .045; r.h = T.h; r.q = ag ? (T.v > -.06 ? 2 : 0) : 1; r.c = T.cid > .15; Object.assign(T, T3); }
+    if (d && Math.abs(d[1]) < .625) { Object.assign(T3, T); const g = LX, s = semRua; LX = 0; semRua = true; terraCrua(d[0], d[1], d[2]); const ag = T.v <= .02 || T.lago > -.02 || T.rio < .045; r.h = T.h; r.q = ag ? (T.v > -.06 ? 2 : 0) : 1; r.c = T.cid > .15; if (r.c) r.c = inteira(d[0], d[1], d[2]) > .5; /* retalho de cidade que foi apagado não é destino */ LX = g; semRua = s; Object.assign(T, T3); }
     rNo.set(k, r); return r;
   }
   // morro alto demais para cortar não puxa a estrada para cima: conta como serra (3) e a estrada passa por baixo dela, em túnel
@@ -327,12 +327,31 @@ const Mundos = (() => {
   // meio entre a envoltória de cima e a de baixo: acompanha o chão manso e nunca passa da rampa
   function meioRua(f, e, n, i) { const k = cR(f, e, n, i); let r = rMe.get(k); if (r !== undefined) return r; let a = -1e9, b = 1e9; const g = RG[e] * RN; for (let j = -52; j <= 52; j++) { if (serraRua(f, e, n, i + j) !== 1) continue; const q = noRua(f, e, n, i + j), d = Math.abs(j) * g; a = Math.max(a, q.h - d); b = Math.min(b, q.h + d); } r = a < -1e8 ? 0 : Math.min(a + b, 2 * b + 95) / 2; rMe.set(k, r); return r; }
   // trecho m: de um cruzamento ao seguinte. Lista dos pedaços [de, até] que ligam dois lugares
-  function trechoRua(f, e, n, m) {
+  function trechoCru(f, e, n, m) {
     const k = cR(f, e, n, m); let r = rTr.get(k); if (r) return r; r = []; const t0 = m * RQ + (e === 1 ? 0 : 5750), i0 = Math.ceil(t0 / RN), i1 = Math.floor((t0 + RQ) / RN); let p = t0, u = null, ag = 0, se = 0;
     const fecha = () => { if (p !== null && u !== null && u - p > 500) r.push([p, u]); p = u = null; };
-    for (let i = i0; i <= i1; i++) { const q = noRua(f, e, n, i), z = serraRua(f, e, n, i); ag = z === 2 ? ag + 1 : 0; se = z === 3 ? se + 1 : 0; if (z === 0 || ag > 6 || se > 16) { fecha(); continue; } if (q.c && z === 1) { if (p === null) p = i * RN; else u = i * RN; } }
+    for (let i = i0; i <= i1; i++) { const q = noRua(f, e, n, i), z = serraRua(f, e, n, i); ag = z === 2 ? ag + 1 : 0; se = z === 3 ? se + 1 : 0; if (z === 0 || ag > 15 || se > 40) { fecha(); continue; } if (q.c && z === 1) { if (p === null) p = i * RN; else u = i * RN; } }
     if (p !== null) { u = t0 + RQ; fecha(); } rTr.set(k, r); return r;
   }
+  // PONTAS SOLTAS: cruzamento só é destino se outra via sai dele. A ponta que morre ali recua até a última cidade do caminho; sem cidade, o pedaço some.
+  // Tirar uma ponta pode soltar a seguinte: a conta se repete PODA vezes (z), cada uma olhando para o resultado da anterior
+  const PODA = 4, rPo = Array.from({ length: PODA + 1 }, () => new Map());
+  function trechoPoda(f, e, n, m, z) {
+    if (!z) return trechoCru(f, e, n, m); const k = cR(f, e, n, m), M = rPo[z]; let r = M.get(k); if (r) return r; r = []; const o = e === 1 ? 0 : 5750, t0 = m * RQ + o, t1 = t0 + RQ;
+    for (const [a, b] of trechoPoda(f, e, n, m, z - 1)) {
+      let p = a, u = b; if (a === t0 && !segue(f, e, n, m, 0, z - 1)) { p = null; for (let i = Math.ceil(a / RN); i * RN <= b; i++) if (noRua(f, e, n, i).c && serraRua(f, e, n, i) === 1) { p = i * RN; break; } }
+      if (p !== null && b === t1 && !segue(f, e, n, m, 1, z - 1)) { u = null; for (let i = Math.floor(b / RN); i * RN > p; i--) if (noRua(f, e, n, i).c && serraRua(f, e, n, i) === 1) { u = i * RN; break; } }
+      if (p !== null && u !== null && u - p > 500) r.push(p === a && u === b ? [a, b] : [p, u]);
+    }
+    M.set(k, r); return r;
+  }
+  // a via continua depois do cruzamento do começo (fim 0) ou do fim (1) do trecho m? Vale a mesma linha ou a que cruza (a ferrovia só continua nela mesma)
+  function segue(f, e, n, m, fim, z) {
+    const o = e === 1 ? 0 : 5750, x = m + fim, t = x * RQ + o, i = Math.round(t / RN), q = noRua(f, e, n, i); if (q.c) return true;
+    const chega = (l, v) => l.some(s => s[0] === v || s[1] === v); if (chega(trechoPoda(f, e, n, fim ? m + 1 : m - 1, z), t)) return true; if (e === 2) return false;
+    const c = n * RQ + offR[e], y = e === 1 ? n : n - 1; return chega(trechoPoda(f, 1 - e, x, y, z), c) || chega(trechoPoda(f, 1 - e, x, y + 1, z), c);
+  }
+  const trechoRua = (f, e, n, m) => trechoPoda(f, e, n, m, PODA);
   const temRua = (f, e, n, t) => { for (const s of trechoRua(f, e, n, Math.floor((t - (e === 1 ? 0 : 5750)) / RQ))) if (t >= s[0] && t <= s[1]) return true; return false; };
   function perfilRua(f, e, n, t) { const x = t / RN, i = Math.floor(x), u = x - i, a = meioRua(f, e, n, i - 1), b = meioRua(f, e, n, i), c = meioRua(f, e, n, i + 1), d = meioRua(f, e, n, i + 2), w = 1 - u; return (w * w * w * a + (3 * u * u * u - 6 * u * u + 4) * b + (3 * w * w * w - 6 * w * w + 4) * c + u * u * u * d) / 6; } // curva suave por cima dos nós (não aumenta a rampa)
   // leito de verdade: perto de cada cruzamento a estrada de linha c se acerta com a altura da rodovia (rotatória) ou do trilho (passagem de nível) que cruza
@@ -369,7 +388,7 @@ const Mundos = (() => {
     terraCrua(x, y, z); if (T.cid > .04 && LX * RT < 700) { Object.assign(T2, T); const g = LX; LX = 0; const k = inteira(x, y, z); LX = g; Object.assign(T, T2); T.cid *= k; } return T;
   }
   function terraCrua(x, y, z) {
-    if (LX * RT < 900) portosDe(x, y, z); /* antes: sortear um aeroporto novo usa o mesmo T e estragava este ponto */ terraNat(x, y, z); if (LX * RT < 900) { if (T.cb > 0) cidadeDoPorto(x, y, z); if (T.pl > 0) T.h += (T.hp - T.h) * T.pl; const h0 = T.h; formas(x, y, z); if (T.cid > 0) T.cid *= 1 - sst(4, 20, Math.abs(T.h - h0)); /* a cidade para no pé da serra */ if (!semRua && LX * RT <= 150) { if (rNo.size > 150000) { rNo.clear(); rMe.clear(); rTr.clear(); } rua(x, y, z); } } const longe = LX * RT > 150; if (LX * RT > 700) return T;
+    if (LX * RT < 900) portosDe(x, y, z); /* antes: sortear um aeroporto novo usa o mesmo T e estragava este ponto */ terraNat(x, y, z); if (LX * RT < 900) { if (T.cb > 0) cidadeDoPorto(x, y, z); if (T.pl > 0) T.h += (T.hp - T.h) * T.pl; const h0 = T.h; formas(x, y, z); if (T.cid > 0) T.cid *= 1 - sst(4, 20, Math.abs(T.h - h0)); /* a cidade para no pé da serra */ if (!semRua && LX * RT <= 150) { if (rNo.size > 150000) { rNo.clear(); rMe.clear(); rTr.clear(); for (const M of rPo) M.clear(); } rua(x, y, z); } } const longe = LX * RT > 150; if (LX * RT > 700) return T;
     for (const p of portosDe(x, y, z)) { const ex = (x - p.d[0]) * RT, ey = (y - p.d[1]) * RT, ez = (z - p.d[2]) * RT; const l2 = ex * ex + ey * ey + ez * ez; if (l2 < 9e6 && T.cid > 0) { const a = Math.abs(ex * p.h[0] + ey * p.h[1] + ez * p.h[2]), b = Math.abs(ex * p.s[0] + ey * p.s[1] + ez * p.s[2]); T.cid *= Math.max(sst(255, 330, b), sst(2000, 2700, a)); } /* nem prédio perto da pista, nem no caminho de quem pousa e decola */ if (longe || l2 > 3e5) continue;
       const a = ex * p.h[0] + ey * p.h[1] + ez * p.h[2], b = ex * p.s[0] + ey * p.s[1] + ez * p.s[2], k = 1 - sst(0, P_B, Math.hypot(Math.max(0, Math.abs(a) - P_L), Math.max(0, Math.abs(b) - P_W))); if (k <= 0) continue;
       T.h += (p.alt - T.h) * k; T.v += (p.v - T.v) * k; T.s += (p.v - T.s) * k; T.u += (p.u - T.u) * k; T.rio += .2 * k; T.rs += (T.rs < 0 ? -.2 : .2) * k; T.lago += (Math.min(T.lago, -.2) - T.lago) * k; T.cid *= 1 - k; T.pista = k; if (k > .3 && !semRua) T.lago = -4; /* rodovia não atravessa o aeroporto */ }

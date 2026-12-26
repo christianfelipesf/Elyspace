@@ -565,7 +565,7 @@ const Jogo = (() => {
   Passagem.ligar(x => vibra(x)); Missoes.ligar({ terra, corpos, superf, anel: () => Aneis.lista[0] && Aneis.lista[0].p, vibra: x => vibra(x), pousar: () => pedirPouso(true), guardar: () => guardarPartida(), coletar(p, longe) { // anel de viagem: conta, brilha e soa como os outros
     count++; if (!autoPilot) Carteira.ganhar(1); $('n').textContent = count; anelT = ultimoT; if (started && !hiper) timer = Math.min(40, timer + 4); AudioFX.anel(1 + count % 8); vibra(18); Feedback.acerto(Aneis.ALVO, 1, false, 1);
     if (!longe) for (let k = 0; k < 2; k++) { tmp.set(Math.random() - .5, Math.random() - .5, Math.random() - .5).multiplyScalar(60).add(p); Faiscas.estouro(tmp, 16, Math.random(), 22); }
-  }, soltar() { Roda.fechar(); freio = null; keys = {}; down = false; mouseR = 0; tb = 0; desligarPiloto(); if (document.pointerLockElement) { sairLock = true; try { document.exitPointerLock(); } catch (_) {} } }, aceita() { timer = Math.max(timer, 40); if (!pausadoMenu) travarMouse(); }, volta: () => travarMouse(), manual() { desligarPiloto(); }, abrir(tela = 'missao') { if (pausadoMenu || !started) return; pausadoMenu = true; tPausa = performance.now(); keys = {}; down = false; mouseR = 0; sairLock = !!document.pointerLockElement; try { document.exitPointerLock(); } catch (_) {} AudioFX.pausar(true); Musica.pausar(true); guardarPartida(); Telas.abrir(tela); } });
+  }, soltar() { Roda.fechar(); freio = null; keys = {}; down = false; mouseR = 0; tb = 0; desligarPiloto(); if (document.pointerLockElement) { sairLock = true; try { document.exitPointerLock(); } catch (_) {} } }, aceita() { timer = Math.max(timer, 40); if (!pausadoMenu) travarMouse(); }, volta: () => travarMouse(), renova() { if (Pouso.noChao) return; atrasT = 0; Aneis.limpar(); if (zonaOn && !hiper) Aneis.recuperar(pos, nose, vel, speed); }, manual() { desligarPiloto(); }, abrir(tela = 'missao') { if (pausadoMenu || !started) return; pausadoMenu = true; tPausa = performance.now(); keys = {}; down = false; mouseR = 0; sairLock = !!document.pointerLockElement; try { document.exitPointerLock(); } catch (_) {} AudioFX.pausar(true); Musica.pausar(true); guardarPartida(); Telas.abrir(tela); } });
   function finalAbismo() {
     let n = 0; try { n = +localStorage.getItem('elyFim') || 0; localStorage.setItem('elyFim', n + 1); } catch (_) {} Missoes.fim(); try { localStorage.setItem('elyArsenal', '1'); } catch (_) {} respawn(); guardarPartida();
     pausadoMenu = true; keys = {}; down = false; tb = 0; sairLock = true; try { document.exitPointerLock(); } catch (_) {} AudioFX.pausar(true);
@@ -764,7 +764,7 @@ const Jogo = (() => {
   }
 
   // Errou (passou batido, anel fechado, anel apagado ou ficou para trás): perde o combo, e TODOS os anéis são apagados em sequência.
-  // Um anel novo nasce à frente na sua linha de voo; ao passar por ele a cadeia é gerada de novo. Nunca é preciso voltar.
+  // Uma fila nova nasce à frente, na sua linha de voo. Nunca é preciso voltar.
   function errou(txt, custo, r) {
     if (custo) timer -= custo;
     const segue = Aneis.pular(pos, nose); combo = Manhas.errou(combo, !custo); comboT = combo ? 6 : 0; atrasT = 0; Boosts.mostrar(segue && !custo ? 'passou do anel · siga o próximo' : txt); AudioFX.bate(); vibra(custo ? [40, 30, 40] : 25);

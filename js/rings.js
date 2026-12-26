@@ -207,7 +207,7 @@ const Aneis = (() => {
     for (let i = 0; i < lista.length; i++) { const r = lista[i]; saindo.push({ m: r.m, esc: Math.max(r.escAtual, r.esc * .3), ini: agora + i * 90, dur: 320 }); }
     lista.length = 0; recuperando = false;
   }
-  // errou/perdeu a cadeia: apaga tudo e põe UM anel novo bem à frente, na linha de voo. Ao passar nele, a cadeia é gerada em sequência.
+  // errou/perdeu a cadeia: apaga tudo e põe a fila inteira de novo: o primeiro bem à frente, na linha de voo, e os outros dele em diante, em sequência
   function recuperar(pos, nose, vel, speed) {
     apagarTudo(); if (api.rumo && api.rumo.quieto) return; // já na base: nada de anel novo depois do destino
     const dir = vel && vel.lengthSq() > 4 ? tv.copy(vel).normalize() : tv.copy(nose).normalize();
@@ -219,7 +219,7 @@ const Aneis = (() => {
     } else u0.set(0, 1, 0);
     side.crossVectors(nd, u0); if (side.lengthSq() < 1e-6) side.set(1, 0, 0); side.normalize(); up2.crossVectors(side, nd).normalize();
     pf.copy(np); dirN.copy(nd); emitir(c, pf0, 0, true);
-    ultimoP.copy(np); ultimoD.copy(nd); prender(c); manobra = 'reto'; restante = 3; passo = 0; recuperando = true;
+    ultimoP.copy(np); ultimoD.copy(nd); prender(c); manobra = 'reto'; restante = 3; passo = 0; for (let i = 1; lista.length < 6 && gerar(i * 110); i++); recuperando = lista.length < 2;
   }
   // perdeu um anel, mas o seguinte ainda está à frente: só o perdido some, o resto da fila fica onde está
   function pular(pos, nose) {
@@ -231,7 +231,7 @@ const Aneis = (() => {
   function perder() { const r = lista.shift(); if (!r) return; saindo.push({ m: r.m, esc: Math.max(r.escAtual, r.esc * .3), ini: agora, dur: 320 }); recuperando = false; for (let i = 0; lista.length < 6 && gerar(i * 110); i++); }
   // o primeiro ficou para trás fora da zona: some sozinho, sem erro
   function soltar() { const r = lista.shift(); if (r) saindo.push({ m: r.m, esc: Math.max(r.escAtual, r.esc * .3), ini: agora, dur: 320 }); }
-  // anel acertado: sai da lista; se era o anel de recuperação, nasce a cadeia inteira à frente (em sequência), senão só repõe um
+  // anel acertado: sai da lista; a fila volta a ter seis (se estava curta, em sequência)
   function consumir(r) {
     lista.shift(); passados.push({ r, t: agora }); // continua à vista até a câmera, que vem atrás da nave, atravessar também: sumir na hora era um clarão amarelo de um quadro
     const seq = recuperando || lista.length < 4; recuperando = false; for (let i = 0; lista.length < 6 && gerar(seq ? i * 140 : 0); i++);

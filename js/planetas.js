@@ -366,9 +366,9 @@ if(gel>0.)c+=col*vec3(.3,.37,.46)*gel*(1.-night)*(1.-.45*dif)+col*vec3(.03,.05,.
 // tamanhos que se revezam conforme o pixel cresce (há sempre o que ver, de 500 u até o espaço). É só luz: não custa nada de dia
 vec3 cidL=vec3(0.);if(noiteC>.01&&uK<.5&&mar<.6){
  vec3 an=abs(N);vec3 Pg=vD-uOm+uOc-N*vA;vec2 g=an.x>=an.y&&an.x>=an.z?Pg.yz:(an.y>=an.z?Pg.zx:Pg.xy);float ra=px/max(abs(dot(N,V)),.12),pm=sqrt(px*ra),fa=an.x>=an.y&&an.x>=an.z?1.:an.y>=an.z?2.:3.;
- float cb2=smoothstep(.2,.3,vCid),perto=1.-smoothstep(14.,70.,pm);
+ float cb2=smoothstep(.2,.3,vCid),perto=1.-smoothstep(120.,400.,pm);
  if(cb2*perto>0.){float a1=avn(g,276.,13.,ra)*smoothstep(1.5,5.,ra),a2=avn(g,1656.,26.,ra)*smoothstep(1.5,5.,ra),bai=.35+.65*vn(Pg*.0021+3.);cidL+=cb2*perto*bai*(vec3(1.,.66,.3)*a1*.9+vec3(1.,.84,.6)*a2*1.1+vec3(1.,.6,.27)*.1*smoothstep(4.,20.,ra));}
- float lg=smoothstep(10.,45.,pm);if(lg>0.){float po=vn(N*9.+4.)*.6+vn(N*37.+6.)*.4;po=smoothstep(.36,.68,po+.1*(1.-smoothstep(.0,.16,h)))*(1.-smoothstep(.6,.76,lat))*(1.-.8*smoothstep(.6,.8,vQ.x))*(1.-smoothstep(.2,.45,h));
+ float lg=smoothstep(120.,400.,pm);/* pontos sorteados, sem cidade embaixo: só de muito alto. Mais perto, só as cidades de verdade */if(lg>0.){float po=vn(N*9.+4.)*.6+vn(N*37.+6.)*.4;po=smoothstep(.36,.68,po+.1*(1.-smoothstep(.0,.16,h)))*(1.-smoothstep(.6,.76,lat))*(1.-.8*smoothstep(.6,.8,vQ.x))*(1.-smoothstep(.2,.45,h));
   if(po>.01){float n=log2(pm*11.)*.5,n0=floor(n),t=n-n0,S=exp2(n0*2.);cidL+=lg*(povo(g,fa,S,po,pm)*(1.-t)+povo(g,fa,S*4.,po,pm)+povo(g,fa,S*16.,po,pm)*t)*(2.1+.9*smoothstep(2e3,2e4,pm));}}
  lights*=1.-.75*smoothstep(12.,60.,pm);cidL*=(1.-mar)*(1.-smoothstep(uCap-.03,uCap+.03,lat))*smoothstep(.1,.9,noiteC)*uLz;}
 #endif
@@ -619,7 +619,7 @@ gl_FragColor=vec4(max(uMt*c,0.),a*uVis${Cena.cru ? '*mix(.45,1.,smoothstep(.5,1.
   // ---- fábrica de blocos
   const IND = (() => { const n1 = NB + 1, ix = []; for (let j = 0; j < NB; j++) for (let i = 0; i < NB; i++) { const a = j * n1 + i; ix.push(a, a + 1, a + n1 + 1, a, a + n1 + 1, a + n1); } const nv = n1 * n1, ns = 4 * NB, bor = k => { k %= ns; const l = k / NB | 0, t = k % NB; return l === 0 ? t : l === 1 ? t * n1 + NB : l === 2 ? NB * n1 + NB - t : (NB - t) * n1; }; for (let k = 0; k < ns; k++) { const a = bor(k), b = bor(k + 1), c = nv + k, d = nv + (k + 1) % ns; ix.push(a, c, b, b, c, d); } return new THREE.BufferAttribute(new Uint16Array(ix), 1); })();
   let nRel = 0, nPed = 0, usina = null; const NW = Cena.coarse ? 2 : 3, pedidos = new Map(), fila = [];
-  function abrir() { usina = []; try { for (let i = 0; i < NW; i++) { const w = new Worker('js/mundos.js?v=339'); w.sabe = new Set(); w.n = 0; w.onmessage = ({ data: m }) => { w.n--; const q = pedidos.get(m.id); pedidos.delete(m.id); if (q) { q.pede = 0; if (q.solo.vivo) erguer(q, m); } }; w.onerror = () => { usina = []; for (const q of pedidos.values()) q.pede = 0; pedidos.clear(); }; usina.push(w); } } catch (e) { usina = []; } }
+  function abrir() { usina = []; try { for (let i = 0; i < NW; i++) { const w = new Worker('js/mundos.js?v=340'); w.sabe = new Set(); w.n = 0; w.onmessage = ({ data: m }) => { w.n--; const q = pedidos.get(m.id); pedidos.delete(m.id); if (q) { q.pede = 0; if (q.solo.vivo) erguer(q, m); } }; w.onerror = () => { usina = []; for (const q of pedidos.values()) q.pede = 0; pedidos.clear(); }; usina.push(w); } } catch (e) { usina = []; } }
   const encomenda = no => ({ R: no.solo.rel.R, f: no.f, l: no.l, x: no.x, y: no.y, N: NB, L: no.solo.rel.L }), semente = rel => rel.liso ? null : rel.S || 't';
   // MENOS ENVIOS: os blocos do chão usam o mesmo material, e o three reenviava os ~70 ajustes dele a cada bloco. Do segundo bloco em diante, no mesmo desenho, vão só os que mudam.
   // Só vale com o chão sólido: ali os blocos saem em sequência, sem outro material no meio

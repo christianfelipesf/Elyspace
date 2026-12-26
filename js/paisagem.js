@@ -470,6 +470,8 @@ gl_FragColor=vec4(vC*d*pow(1.-min(vA,1.),1.7)*nz*.34*smoothstep(2.,30.,length(vW
         for (const t of Campos.galpoes(i, j)) { if ((t[0] - c[ib]) ** 2 + (t[1] - c[ic]) ** 2 > RAIO * RAIO || !noPlano(ia, ib, ic, sg, t[0], t[1])) continue; const x = tmp.x, y = tmp.y, z = tmp.z, cp = M.campo(x, y, z); if (cp.rio < .1 || !Campos.serve(cp, Math.abs(y), inclinacao(x, y, z)) || !longePista(x, y, z)) continue;
           b1x.set(0, 0, 0).setComponent(ib, 1).addScaledVector(tmp, -tmp.getComponent(ib)).normalize(); b1z.crossVectors(b1x, tmp); const q = [[.74, .76, .78], [.5, .58, .66], [.68, .62, .54], [.58, .3, .24]][t[5] * 4 | 0]; poe(galpoes, x, y, z, t[2], t[4], t[3], null, q[0], q[1], q[2], 2); }
         for (const t of Campos.turbinas(i, j)) { if ((t[0] - c[ib]) ** 2 + (t[1] - c[ic]) ** 2 > RAIO * RAIO || !noPlano(ia, ib, ic, sg, t[0], t[1])) continue; const x = tmp.x, y = tmp.y, z = tmp.z, cp = M.campo(x, y, z); if (cp.rio > .09 && Campos.serve(cp, Math.abs(y), inclinacao(x, y, z)) && !PIS.some(q => (q.d[0] - x) ** 2 + (q.d[1] - y) ** 2 + (q.d[2] - z) ** 2 < (3500 / R) ** 2)) poe(eolicas, x, y, z, 10, 10, 10, .6, .9, .9, .9, 4); } } }
+      if (M.terra) { const q = Cabanas.CQ; for (let i = Math.floor((c[ib] - RAIO) / q); i <= (c[ib] + RAIO) / q; i++) for (let j = Math.floor((c[ic] - RAIO) / q); j <= (c[ic] + RAIO) / q; j++) { if (performance.now() > prazo) { yield; prazo = performance.now() + BUD; } // casas na montanha (cabanas.js), com o mato aberto em volta
+        LI = RAIO; for (const p of Cabanas.da(ia, sg, i, j)) { const [x, y, z] = p.d, e = p.e; if ((x * R - cx) ** 2 + (y * R - cy) ** 2 + (z * R - cz) ** 2 > RAIO * RAIO) continue; poe(casas, x, y, z, 6.8 * e, 6.6 * e, 8.4 * e, p.yaw, p.cor[0] * 1.1, p.cor[1] * 1.1, p.cor[2] * 1.1, 1.1); LIMPO.push([x, y, z, 13]); } } }
       const b0 = Math.floor((c[ib] - RAIO) / CEL), b1 = Math.ceil((c[ib] + RAIO) / CEL), c0 = Math.floor((c[ic] - RAIO) / CEL), c1 = Math.ceil((c[ic] + RAIO) / CEL);
       for (let i = b0; i <= b1; i++) for (let j = c0; j <= c1; j++) {
         if (performance.now() > prazo) { yield; prazo = performance.now() + BUD; } // devolve o quadro: a geração é feita em fatias de ~1,5 ms
@@ -542,7 +544,7 @@ gl_FragColor=vec4(vC*d*pow(1.-min(vA,1.),1.7)*nz*.34*smoothstep(2.,30.,length(vW
   function atualizar(camPos, cen, raio, c) {
     const novo = chao(c) || TERRA; if (novo !== M) { M = novo; centro.set(1e9, 0, 0); tarefa = null; cMos.set(1e9, 0, 0); for (const g of todas) { g.m.count = 0; g.k = 0; } for (const m of [mat, matP, matL, matF]) if (m) m.uniforms.uSol = M.sol; const p = M.S && M.S.pal; mat.uniforms.uTr.value.setRGB(...(p ? M.S.flora === 'cogumelo' ? mixC(p[10], p[7], .4) : mixC(p[6], p[2], .3) : [.24, .17, .11])); }
     R = raio; KQ = Math.max(1, R / 14400); CEN.copy(cen);
-    cLocal.copy(camPos).sub(cen); const d = cLocal.length(), alt = d - R;
+    cLocal.copy(camPos).sub(cen); const d = cLocal.length(), alt = d - R; Cabanas.atualizar(cen, cLocal, M.terra);
     const on = alt < 2600 && (M.terra || M.S.dens > 0);
     if (on !== ativo) { ativo = on; for (const g of todas) g.m.visible = on; if (!on) { centro.set(1e9, 0, 0); tarefa = null; } }
     if (!on) { vagoes.m.visible = false; Veiculos.atualizar(cen, cLocal, false, R); return; }

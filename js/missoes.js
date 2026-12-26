@@ -1,7 +1,7 @@
 'use strict';
 /* ============================================================
    MÓDULO: Missoes — a campanha: quinze mundos em linha (o Sistema Solar inteiro, outra estrela e o Abismo), da pista da Terra ao Abismo.
-   A nave voa livre até a missão ser aceita (st.ac): na área dela, na conversa ou no painel de missões. Fora da área por PRAZO segundos, a missão é cancelada.
+   A nave voa livre até a missão ser aceita (st.ac): na área dela, na conversa ou no painel de missões. Fora da área por PRAZO segundos (longe dos anéis, PRAZO_A), o jogo pergunta se quer reiniciar ou abandonar.
    Cada missão: viajar → pegar N anéis (eles formam o caminho até a base) → pousar na base → a próxima missão.
    Cada mundo muda UMA coisa no voo (tipo). Nada de anel se mexendo e nada de voltar ao começo: falhar custa metade dos anéis.
    O jogo só pergunta: fx (o que muda na nave agora), piso() (a base é chão de verdade), destino() (para onde a dobra aponta).
@@ -78,7 +78,7 @@ const Missoes = (() => {
     grupo.quaternion.setFromUnitVectors(eixoY, base.d); facho.quaternion.copy(grupo.quaternion); base.c = c; base.p.copy(c.mesh.position).addScaledVector(base.d, base.topo); if (S) dBase = Math.acos(clamp(S.radial.dot(base.d), -1, 1)) * c.R;
   }
   // MARCO: onde a primeira missão espera por quem voa livre: coluna de luz e contorno à frente da pista, sem plataforma
-  const PRAZO = 10, LONGE = 1300 /* u até o próximo anel */, RM = 480; const marcoP = V();
+  const PRAZO = 10, PRAZO_A = 4 /* s: fora da área · longe dos anéis */, FOLGA = 380 /* u além do mais perto que chegou do anel */, RM = 480; let anP = null, anMin = 1e9, anD = 0; const marcoP = V();
   function marcar(c) {
     const f = d0.copy(S.nose).addScaledVector(S.radial, -S.nose.dot(S.radial)).normalize(), d = V().copy(S.radial).multiplyScalar(c.R).addScaledVector(f, 2600).normalize(), h = ac.superf(c, d); contorno(c, d, h, RM); marco = { c, d, h };
   }
@@ -219,9 +219,9 @@ const Missoes = (() => {
 
   // ---------- ACEITAR, CANCELAR, FIXAR (conversa ou painel de missões)
   function aceitar() { if (!on() || st.ac || Cargas.ativa) return false; if (Conversa.fase) Conversa.parar(); st.ac = true; st.fix = true; st.lida = st.i; st.f = 'viajar'; rec = false; foraT = 0; painelT = 0; ac.aceita(); ac.guardar(); return true; }
-  function cancelar(txt) { if (!st.ac) return; st.ac = false; Object.assign(st, { f: 'viajar', n: 0, t: 0, vida: 3, pane: false, base: null }); rec = true; vl.on = false; foraT = 0; painelT = 0; Cenas.limpar(); Aneis.rumo = null; if (marcoA && !st.i) { marco = marcoA; contorno(marco.c, marco.d, marco.h, RM); marcoP.copy(marco.c.mesh.position).addScaledVector(marco.d, marco.h); } /* a coluna de luz volta para onde estava: à frente da nave, a chamada abria de novo em seguida */ diz(txt || 'missão cancelada'); AudioFX.falha(); ac.guardar(); }
+  function cancelar(txt) { if (!st.ac) return; st.ac = false; Object.assign(st, { f: 'viajar', n: 0, t: 0, vida: 3, pane: false, base: null }); rec = true; vl.on = false; foraT = 0; painelT = 0; Cenas.limpar(); Aneis.rumo = null; Aneis.baixo = false; ac.renova(); /* os anéis da missão somem na hora e nasce uma fila livre à frente */ if (marcoA && !st.i) { marco = marcoA; contorno(marco.c, marco.d, marco.h, RM); marcoP.copy(marco.c.mesh.position).addScaledVector(marco.d, marco.h); } /* a coluna de luz volta para onde estava: à frente da nave, a chamada abria de novo em seguida */ diz(txt || 'missão cancelada'); AudioFX.falha(); ac.guardar(); }
   // depois da pergunta (tela 'perdida') ou pelo painel: do primeiro anel, a partir de onde a nave está
-  function reiniciar() { if (!st.ac) return; Object.assign(st, { f: 'viajar', n: 0, t: 0, vida: 3, pane: false, base: null }); foraT = 0; dMin = 1e9; painelT = 0; Cenas.limpar(); Aneis.limpar(); ac.aceita(); ac.guardar(); }
+  function reiniciar() { if (!st.ac) return; Object.assign(st, { f: 'viajar', n: 0, t: 0, vida: 3, pane: false, base: null }); foraT = 0; dMin = 1e9; anP = null; painelT = 0; Cenas.limpar(); Aneis.limpar(); ac.aceita(); ac.guardar(); }
   function recusar() { rec = true; painelT = 0; ac.volta(); ac.guardar(); diz('voo livre · as missões ficam no menu de pausa'); }
   // voo livre: a missão fixada só aponta o caminho; quem chega na área recebe a chamada
   const naArea = m => m.m === 'Terra' ? !!marco && S.P === marco.c && marcoP.distanceTo(S.pos) < RM * 1.6 : m.tipo === 'abismo' ? !S.hiper && S.pos.distanceTo(abismo().pos) < abismo().chegada * 1.15 : !!corpo && perto();
@@ -255,10 +255,15 @@ const Missoes = (() => {
   }
   const preso = () => vivo && st.f === 'aneis' && !!base.c && base.c === corpo && S.P === corpo && !S.hiper; // anéis da missão: parados no lugar, não nascem de novo à frente da nave
   // longe da área com a missão valendo: a contagem corre e, se ninguém voltar, a missão é cancelada
+  const prazo = () => preso() ? PRAZO_A : PRAZO;
+  // afastando-se do próximo anel: conta do ponto mais perto a que a nave já chegou dele, então vale para qualquer distância inicial
+  function largou(s) { if (!preso() || s.noChao) return false; const n = ac.anel(); if (!n) return false; const d = n.distanceTo(s.pos); if (n !== anP) { anP = n; anMin = anD = d; } anMin = Math.min(anMin, d); vindo = d < anD - .01; anD = d; return d > Math.max(450, anMin + (foraT ? FOLGA * .6 : FOLGA)); }
+  let vindo = false;
   function vigiar(s, dt, m, noAb) {
+    const la = largou(s);
     if (dBase > dAnt + 2500 || dBase < dAnt - 2500) dMin = dBase; dAnt = dBase; const temB = base.c === corpo && !m.sol && m.tipo !== 'abismo' && m.tipo !== 'sol'; if (temB && s.P === corpo) dMin = Math.min(dMin, dBase);
-    const fora = m.tipo === 'abismo' ? !noAb : s.P !== corpo || s.hiper || s.alt > zonaDe(corpo) * 1.7 || temB && dBase > dMin + 4000 || preso() && !s.noChao && ((n = ac.anel()) => n && n.distanceTo(s.pos) > (foraT ? LONGE * .75 : LONGE))(); if (!fora) { if (foraT) painelT = 0; foraT = 0; return; }
-    if (s.cena || !(dt > 0)) return; const a0 = Math.ceil(PRAZO - foraT); foraT += dt; const r = Math.ceil(PRAZO - foraT); if (r !== a0 || foraT === dt) { painelT = 0; AudioFX.tick(); } if (foraT >= PRAZO) { foraT = 0; painelT = 0; ac.soltar(); ac.abrir('perdida'); }
+    const fora = m.tipo === 'abismo' ? !noAb : s.P !== corpo || s.hiper || s.alt > zonaDe(corpo) * 1.7 || temB && dBase > dMin + 4000 || la; if (!fora) { if (foraT) painelT = 0; foraT = 0; return; }
+    if (s.cena || !(dt > 0) || la && vindo && foraT) return; /* já está voltando: a contagem espera */ const pz = prazo(), a0 = Math.ceil(pz - foraT); foraT += dt; const r = Math.ceil(pz - foraT); if (r !== a0 || foraT === dt) { painelT = 0; AudioFX.tick(); } if (foraT >= pz) { foraT = 0; painelT = 0; ac.soltar(); ac.abrir('perdida'); }
   }
 
   const perto = () => S.P === corpo && !S.hiper && S.alt < zonaDe(corpo);
@@ -352,7 +357,7 @@ const Missoes = (() => {
     else if (st.f === 'pousar' && dBase < 2400) return 'Continue até a base'; return null; }
   const comandos = () => { const T = Controle.meio === 'toque', G = typeof Controle !== 'undefined' && Controle.ativo; return G ? ['Use o analógico esquerdo para virar', 'Segure A para acelerar'] : T ? ['Arraste o dedo na tela para virar', 'Suba o manche até o topo para acelerar'] : ['Mova o mouse ou use WASD para virar', 'Segure ESPAÇO para acelerar']; };
   function texto() {
-    if (foraT > 0) return [preso() ? 'Volte para os anéis' : 'Volte para a área da missão', 'perde a missão em ' + Math.max(0, Math.ceil(PRAZO - foraT)) + ' s'];
+    if (foraT > 0) return [preso() ? 'Volte para os anéis' : 'Volte para a área da missão', 'perde a missão em ' + Math.max(0, Math.ceil(prazo() - foraT)) + ' s'];
     const li = licao(); if (li) return [li, st.f === 'aneis' ? 'anéis ' + st.n + '/' + M().n : 'a nave pousa sozinha', 1];
     const m = M(), nm = nomeDe(m.m), T = Controle.meio === 'toque', G = typeof Controle !== 'undefined' && Controle.ativo, guiar = st.i < 3; let q = '', d = '';
     if (st.f === 'aneis') { q = nm + ' · ' + st.n + '/' + m.n + (m.t ? ' · ' + Math.max(0, Math.ceil((m.t - st.t) / 5) * 5) + ' s' : m.tipo === 'carga' ? ' · ' + '◆'.repeat(st.vida) : '');

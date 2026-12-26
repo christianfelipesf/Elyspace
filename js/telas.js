@@ -36,7 +36,7 @@ const Telas = (() => {
       if (q.aceita) { const c = bt('Abandonar missão'); confirmar(c, 'Abandonar mesmo?', () => { Missoes.cancelar('voo livre · a missão continua fixada'); de(); }); b.append(bt('Reiniciar missão', () => { Missoes.reiniciar(); ac.fechar(); }), c); }
       else if (cg) b.append(novo('small', '', 'entregue ou cancele a carga primeiro'));
       else { b.append(bt('Aceitar missão', () => { Missoes.aceitar(); ac.fechar(); })); const f = bt(q.fixada ? 'Fixada' : 'Fixar', () => { Missoes.fixar(!q.fixada); de(); }); f.classList.toggle('on', q.fixada); f.setAttribute('aria-pressed', q.fixada); b.append(f); }
-      d.append(t, b); L.append(d); L.append(novo('small', 'pinfo', q.aceita ? 'Longe dos anéis ou da área por 10 segundos, o jogo pergunta se você quer reiniciar ou abandonar.' : 'A seta aponta para a missão fixada. Ao chegar na área, a chamada abre sozinha.')); }
+      d.append(t, b); L.append(d); L.append(novo('small', 'pinfo', q.aceita ? 'Longe dos anéis ou da área por alguns segundos, o jogo pergunta se você quer reiniciar ou abandonar.' : 'A seta aponta para a missão fixada. Ao chegar na área, a chamada abre sozinha.')); }
     else L.append(novo('p', '', 'Campanha completa. As armas são suas.'));
     // cargas
     const tit = novo('h3', '', 'Cargas'), sal = novo('small', 'pinfo'); sal.append(novo('span', '', 'Saldo:'), ' ' + Carteira.saldo + ' ', novo('span', '', 'anéis')); L.append(tit, sal);

@@ -1413,3 +1413,12 @@ De longe a profundidade guardada pela placa não separa o anel do planeta: cada 
 
 - A paisagem usava a lista de aeroportos que segue a nave (`PISTAS`); ao nascer numa pista, a lista ainda era a do lugar anterior e uma torre podia ficar no meio dela até a decolagem. Agora cada lote busca os aeroportos dele (`PIS`, em `gerar`).
 - Torres e fios também não entram no corredor de pouso e decolagem (`corredor`: 2400 para cada lado, 260 de meia largura), nem as da hidrelétrica.
+
+## v340: afastar-se da missão e fila de anéis
+
+- **Aviso mais cedo**: conta a partir do ponto mais perto a que a nave chegou do próximo anel (`largou` em `js/missoes.js`): 380 u além dele aparece "Volte para os anéis" e, em 4 s, a pergunta (antes, 1300 u e 10 s). Enquanto a nave volta, a contagem espera. Fora da área continua em 10 s.
+- **Abandonar**: os anéis da missão somem na hora e nasce uma fila livre à frente (`ac.renova`).
+- **Fila inteira**: `Aneis.recuperar` punha um anel só e os outros dependiam de passar nele; quem errava ganhava outro solitário. Agora nascem os seis.
+- **Estradas sem ponta solta** (`trechoPoda`, `segue` em `js/mundos.js`): um cruzamento só conta como destino se outra via sai dele. A ponta que morre ali recua até a última cidade; sem cidade, o pedaço some. A conta se repete `PODA` (4) vezes, porque tirar uma ponta pode soltar a seguinte. Cidade apagada (`inteira`) deixou de valer como destino. Para não faltar estrada, ponte vai até 3000 u e túnel até 8000 u. Medido por amostra: de 33% para cerca de 2% de pontas soltas por trecho.
+- **Luzes da noite**: os pontos sorteados de `povo` (planetas.js), sem nada embaixo, só aparecem de muito alto. Mais perto, só cidades e vilas de verdade.
+- **Casas na montanha** (`js/cabanas.js`): lugarejos de 2 a 8 casas nas encostas mansas, também na neve, com janela acesa. De longe cada casa é um ponto de luz no mesmo lugar dela.
