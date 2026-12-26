@@ -1245,6 +1245,7 @@ Só mudam cor ou posição do que já é desenhado (nenhum objeto a mais, nenhum
 - **Ruas**: grade reta, toda rua vai de avenida a avenida. O Christian recusou ruas em curva ("formato de onda") e ruas que não levam a lugar nenhum: não voltar a isso. As avenidas seguem as linhas dos campos, então rodovia, ferrovia e estrada de terra entram na cidade como avenidas. Na beira o asfalto vira terra e some.
 - **Zonas** (`bairro`): indústria junto da rodovia e da ferrovia; ricos e pobres em regiões; o resto é centro e classe média. A altura dos prédios vem de `cid` (centralidade) e `por` (porte). Cidade pequena não tem arranha-céu; vilarejo só tem casas na beira da estrada de terra, roças atrás e capela.
 - **Relevo** (`mundos.js`): `T.pl` alisa o terreno de cidade (as cristas somem, as margens ficam suaves), a cidade para no pé da serra e longe de cachoeira. Encosta acima de ~28% fica sem quadra. Ladeira nos piores 10%: de 22% para 11%.
+- **Retalhos** (`inteira`, em `mundos.js`, v307): serra, rio e aeroporto cortam a cidade e sobrava rua com trânsito no meio do nada. Uma grade de 180 u confere o que sobrou: pedaço estreito, pequeno ou solto some inteiro. Só vale para malha com menos de 700 u entre pontos.
 - **Trânsito**: pintado (carros de dia, farol e lanterna à noite; de longe, faixas de luz branca e vermelha). Também na rodovia (`rdL`, em `campos.js`).
 - **Longe**: telhados pintados onde não há mais casas de verdade.
 
@@ -1253,3 +1254,5 @@ Só mudam cor ou posição do que já é desenhado (nenhum objeto a mais, nenhum
 `js/ares.js`: jumbo, jato, turboélice, jatinho, monomotor, balões e dirigíveis, uma malha instanciada por tipo, 1 u = 1 m. As rotas são retas e próprias (não seguem a nave). No aeroporto mais perto há aviões parados e dois que pousam, taxiam, esperam e decolam (`opera`); com a nave na pista, eles esperam. Balões só de dia; balões e dirigíveis ficam em lugares fixos. Metade dos aeroportos tenta ter cidade ao lado (`cidadeDoPorto`), se o terreno deixar. Os aeroportos não mudaram de lugar.
 
 O trem (`trem`, em `paisagem.js`) dava erro a cada quadro onde o número da linha era negativo: corrigido com `mod`.
+
+**Grupos de copas (v307)**: `gMataG` tem base fina, barriga, ombro e topo; metade da normal vem do meio da copa (redonda com poucos triângulos); a fração de `aParte` dá o tom de cada árvore.

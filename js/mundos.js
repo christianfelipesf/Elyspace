@@ -276,7 +276,31 @@ const Mundos = (() => {
     for (const p of portosDe(x, y, z)) { const n = p.nc === undefined ? p.nc = h3(p.d[0] * 9e4 | 0, p.d[1] * 9e4 | 0, p.d[2] * 9e4 | 0) : p.nc; if (n > .55) continue; const ex = (x - p.d[0]) * RT, ey = (y - p.d[1]) * RT, ez = (z - p.d[2]) * RT, a = ex * p.h[0] + ey * p.h[1] + ez * p.h[2], b = ex * p.s[0] + ey * p.s[1] + ez * p.s[2] - 900, l = Math.hypot(a * .85, b); if (l > 1500) continue;
       const k = 1 - sst(420, 760, l + (vl(x, y, z, 40 * KR, 2, 6, 4) - .5) * 420), c = T.cb * k * .95; if (c > T.cid || T.vila && k > 0) { T.cid = Math.max(T.cid, c); T.por = Math.max(T.por, n < .2 ? .9 : .66); T.vila = false; } T.pl = Math.max(T.pl, 1 - sst(700, 1300, l)); }
   }
+  // RETALHOS: serra, rio, lago e aeroporto cortam a cidade e às vezes sobrava só um cruzamento com carros no meio do nada. Uma grade de pontos (GC u) confere o que sobrou:
+  // só fica o pedaço largo (quase todos os vizinhos também são cidade) e grande (NC pontos ligados; vilarejo, NV). O resto some inteiro: ruas, trânsito e casas
+  const GC = 180, NC = 7, NV = 4; const nos = new Map(), nucleos = new Map(), grupos = new Map(), chaveN = (f, i, j) => (f * 131072 + i + 65536) * 131072 + j + 65536;
+  function noCid(f, i, j) { // 0 campo · 1 vilarejo · 2 cidade
+    const k = chaveN(f, i, j); let r = nos.get(k); if (r !== undefined) return r; const b = i * GC / RT, c = j * GC / RT, a2 = 1 - b * b - c * c; r = 0;
+    if (a2 > .05) { const a = Math.sqrt(a2) * (f & 1 ? 1 : -1), e = f >> 1; if (e === 0) terraCrua(a, b, c); else if (e === 1) terraCrua(c, a, b); else terraCrua(b, c, a); if (T.cid > .24) r = T.vila ? 1 : 2; }
+    nos.set(k, r); return r;
+  }
+  function nucleo(f, i, j) { const k = chaveN(f, i, j); let r = nucleos.get(k); if (r !== undefined) return r; r = noCid(f, i, j); if (r) { let n = 0; for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) if (noCid(f, i + a, j + b)) n++; if (n < (r === 1 ? 6 : 8)) r = 0; } nucleos.set(k, r); return r; }
+  function grande(f, i, j) { // o pedaço ligado a este ponto é uma cidade de verdade?
+    const k = chaveN(f, i, j); let r = grupos.get(k); if (r !== undefined) return r; const n0 = nucleo(f, i, j); if (!n0) { grupos.set(k, 0); return 0; }
+    const F = [[i, j]], vis = new Set([k]); let cid = 0, tem = 0; r = 0;
+    for (let q = 0; q < F.length && !r; q++) { const [a, b] = F[q]; if (nucleo(f, a, b) === 2) cid++; for (const [x, y] of [[a + 1, b], [a - 1, b], [a, b + 1], [a, b - 1]]) { const kk = chaveN(f, x, y); if (vis.has(kk)) continue; vis.add(kk); if (nucleo(f, x, y)) { if (grupos.get(kk) === 1) tem = 1; F.push([x, y]); } } if (tem || q + 1 >= NC) r = 1; }
+    if (!r && cid * 2 < F.length && F.length >= NV) r = 1; for (const [a, b] of F) grupos.set(chaveN(f, a, b), r); return r;
+  }
+  const beiras = new Map(), perto1 = (f, i, j) => { const k = chaveN(f, i, j); let r = beiras.get(k); if (r !== undefined) return r; r = 0; for (let a = -1; a < 2 && !r; a++) for (let b = -1; b < 2 && !r; b++) r = grande(f, i + a, j + b); beiras.set(k, r); return r; }, T2 = {};
+  function inteira(x, y, z) { // 0 a 1: quanto da cidade fica neste ponto
+    const X = Math.abs(x), Y = Math.abs(y), Z = Math.abs(z), e = X >= Y && X >= Z ? 0 : Y >= Z ? 1 : 2, f = e * 2 + ((e === 0 ? x : e === 1 ? y : z) > 0 ? 1 : 0), b = (e === 0 ? y : e === 1 ? z : x) * RT / GC, c = (e === 0 ? z : e === 1 ? x : y) * RT / GC, i = Math.floor(b), j = Math.floor(c), u = b - i, v = c - j;
+    if (nos.size > 60000) { nos.clear(); nucleos.clear(); grupos.clear(); beiras.clear(); }
+    return sst(.5, 1, (perto1(f, i, j) * (1 - u) + perto1(f, i + 1, j) * u) * (1 - v) + (perto1(f, i, j + 1) * (1 - u) + perto1(f, i + 1, j + 1) * u) * v);
+  }
   function terra(x, y, z) {
+    terraCrua(x, y, z); if (T.cid > .04 && LX * RT < 700) { Object.assign(T2, T); const g = LX; LX = 0; const k = inteira(x, y, z); LX = g; Object.assign(T, T2); T.cid *= k; } return T;
+  }
+  function terraCrua(x, y, z) {
     if (LX * RT < 900) portosDe(x, y, z); /* antes: sortear um aeroporto novo usa o mesmo T e estragava este ponto */ terraNat(x, y, z); if (LX * RT < 900) { if (T.cb > 0) cidadeDoPorto(x, y, z); if (T.pl > 0) T.h += (T.hp - T.h) * T.pl; const h0 = T.h; formas(x, y, z); if (T.cid > 0) T.cid *= 1 - sst(4, 20, Math.abs(T.h - h0)); /* a cidade para no pé da serra */ } const longe = LX * RT > 150; if (LX * RT > 700) return T;
     for (const p of portosDe(x, y, z)) { const ex = (x - p.d[0]) * RT, ey = (y - p.d[1]) * RT, ez = (z - p.d[2]) * RT; const l2 = ex * ex + ey * ey + ez * ez; if (l2 < 9e6 && T.cid > 0) { const a = Math.abs(ex * p.h[0] + ey * p.h[1] + ez * p.h[2]), b = Math.abs(ex * p.s[0] + ey * p.s[1] + ez * p.s[2]); T.cid *= Math.max(sst(255, 330, b), sst(2000, 2700, a)); } /* nem prédio perto da pista, nem no caminho de quem pousa e decola */ if (longe || l2 > 3e5) continue;
       const a = ex * p.h[0] + ey * p.h[1] + ez * p.h[2], b = ex * p.s[0] + ey * p.s[1] + ez * p.s[2], k = 1 - sst(0, P_B, Math.hypot(Math.max(0, Math.abs(a) - P_L), Math.max(0, Math.abs(b) - P_W))); if (k <= 0) continue;
