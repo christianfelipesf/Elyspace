@@ -419,3 +419,6 @@ body.sim #feed{margin-left:74px}
 .gvT em{margin-left:9px;font:600 12px system-ui,sans-serif;font-variant-numeric:tabular-nums;color:#7fd8ff}
 .gvMedir{margin-top:10px;min-height:38px;padding:6px 12px;border:1px solid #ffffff2e;border-radius:4px;background:#ffffff10;font:500 13px/1.2 system-ui,sans-serif;cursor:pointer}.gvRes:empty{display:none!important}
 @media (max-height:480px){.gvTopo{position:static}}
+/* desenho do anel (o amarelo é o do próximo anel) ao lado da contagem: mostra o que é para coletar */
+.anelI,#missao.temAnel:not(.aula) b::before,#missao.temAnel.aula span::before{content:'';display:inline-block;box-sizing:border-box;width:1.15em;height:1.15em;border:.2em solid #ffd740;border-radius:50%;box-shadow:0 0 .4em #ffd74099,inset 0 0 .3em #ffd74066;vertical-align:-.2em;margin-right:.4em}
+.anelI{font-size:14px}

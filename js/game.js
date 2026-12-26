@@ -70,7 +70,7 @@ const Jogo = (() => {
     lookQ.multiply(qLv.setFromAxisAngle(Ya, ay)).multiply(qLv.setFromAxisAngle(Xa, ap)).normalize();
     if (curvaOn) { curvaDir.set(0, 0, -1).applyQuaternion(lookQ); curvaUp.set(0, 1, 0).applyQuaternion(lookQ); }
   }
-  const ventS = { pos, nose, cam, superf }, sujSt = {}, basS = { pos, nose, cima: radial, pronta() { Missoes.consertada(); Boosts.mostrar('nave limpa e reparada'); } }, orbS = { pos, prev, q, lookQ, camQ, nose, qIni: new THREE.Quaternion(), vibra: x => vibra(x), corte() { bank = 0; fpInit = false; trilhaReset(); } };
+  const ventS = { pos, nose, cam, superf }, sujSt = {}, basS = { pos, nose, cima: radial, superf, pronta() { Missoes.consertada(); Boosts.mostrar('nave limpa e reparada'); } }, orbS = { pos, prev, q, lookQ, camQ, nose, qIni: new THREE.Quaternion(), vibra: x => vibra(x), corte() { bank = 0; fpInit = false; trilhaReset(); } };
   const giro = (ax, a) => { qd.setFromAxisAngle(ax, a); q.multiply(qd).normalize(); };
   // NIVELAR: rente a um corpo (planeta, lua, Miller, Mann) a nave guarda a inclinação que o piloto escolheu em relação ao CHÃO dele; perto de zero, voa reta.
   // Só levanta o bico o que o relevo à frente pede, e volta sozinha. (Antes o bico subia sem parar abaixo de 90 u, até ficar na vertical.)
@@ -238,7 +238,7 @@ const Jogo = (() => {
   const mchQuadro = () => {
     if (manNovo) { manNovo = false; mch.chao = null; } const f = Missoes.fx, chao = Pouso.noChao, dc = !!Orbita.atracando && !Orbita.saindo;
     if (chao !== mch.chao || Pouso.descendo && !mch.desce) { if (mch.chao === null || !started || Pouso.descendo || chao && Pouso.solo) mchForca(chao ? 0 : 1, !started || mch.chao === null); else if (!chao && mch.p === 0) mchForca(1); mch.chao = chao; } mch.desce = Pouso.descendo; // pousou: parada. Saiu do chão: pelo menos voo normal
-    if (!tb && mch.p === 2) mchBaixar(); else if (tb && (f.presa || f.auto || f.semTurbo && Missoes.fase === 'pousar' || dc && !mch.doca || Cosmos.soltar)) mchBaixar(); mch.doca = dc; if (chao && f.auto) mchForca(0); if (!mchVale() && mch.p === 2) mchBaixar(); // no chão, enquanto a missão pousa, fecha ou fala, o manche não solta os freios
+    if (!tb && mch.p === 2) mchBaixar(); else if (tb && (f.presa || f.auto || f.solta || dc && !mch.doca || Cosmos.soltar)) mchBaixar(); mch.doca = dc; if (chao && f.auto) mchForca(0); if (!mchVale() && mch.p === 2) mchBaixar(); // no chão, enquanto a missão pousa, fecha ou fala, o manche não solta os freios
     if (mchVale() && Pouso.solo && !autoPilot && !f.auto) { if (mch.p) Pouso.e.auto = true; else if (Pouso.e.auto) { Pouso.e.auto = false; Pouso.e.frear = true; } } // no chão, o manche solta ou aciona os freios
     if (mch.p && started) mch.usou = true; mchVer();
     if (mch.hip !== hiper) { mch.hip = hiper; bt.classList.toggle('dobra', hiper); } // na dobra ele fica roxo, como a bolha
