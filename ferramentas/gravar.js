@@ -60,7 +60,7 @@ async function tentaCena(b, porta, R, c, dir, previa) {
 async function monta(b, porta, R, dir) {
   const fps = R.fps || 30, dur = R.dur, [W, H] = R.saida || R.tamanho, m = R.musica, wav = path.join(dir, 'musica.wav');
   if (m) { const p = await pagina(b, porta, [300, 300], 'desempenho', 'musica'), r = await p.evaluate(([d, e]) => Diretor.musica(d, e), [dur, m.eventos]); fs.writeFileSync(wav, Buffer.from(r.wav, 'base64')); console.log('música', dur + 's', 'pico', r.pico.toFixed(2), 'erros', p.erros); await p.context().close(); if (!r.pico) throw Error('música saiu muda'); }
-  const p = await (await b.newContext({ viewport: { width: W, height: H } })).newPage(); await p.goto(`http://127.0.0.1:${porta}/ferramentas/montagem.html`);
+  const p = await (await b.newContext({ viewport: { width: (R.tela || [W, H])[0], height: (R.tela || [W, H])[1] }, deviceScaleFactor: W / (R.tela || [W])[0] })).newPage(); await p.goto(`http://127.0.0.1:${porta}/ferramentas/montagem.html`);
   await p.evaluate(R => preparar(R), { ...R, musica: undefined }); const tmp = path.join(dir, '_final'); fs.rmSync(tmp, { recursive: true, force: true }); fs.mkdirSync(tmp); const N = Math.round(dur * fps), t0 = Date.now();
   for (let i = 0; i < N; i++) { await p.evaluate(t => mostrar(t), i / fps); await p.screenshot({ path: path.join(tmp, String(i).padStart(5, '0') + '.jpg'), type: 'jpeg', quality: 95 }); }
   await p.context().close(); const mp4 = path.join(dir, R.nome + '.mp4');

@@ -5,7 +5,7 @@ for (let t = 0; t < 2; t += .5) aneis.push({ t, som: 'anel', args: [1] });
 aneis.push({ t: 1.05, som: 'warpIn' }, { t: 17.5, som: 'warpOut' });
 
 module.exports = {
-  nome: 'trailer', dur: 30, fps: 30, tamanho: [720, 1280], saida: [1080, 1920], nivel: 'ultra', musica: { eventos: aneis, some: 1.2 },
+  nome: 'trailer', dur: 30, fps: 30, tamanho: [720, 1280], saida: [720, 1280], tela: [1080, 1920], nivel: 'ultra', musica: { eventos: aneis, some: 1.2 },
   cenas: [
     { nome: 'splash', dur: 2, fundo: '#fefefe' }, // sem percurso: só letreiro
     { nome: 'abertura', dur: 4, percurso: 'mundo', onde: { mundo: 'Terra', dist: 1.9, sol: .75, volta: .4, mira: 2.2 }, rola: [[0, -.25], [4, .3]], cam: [[0, [-7, 4, 6]], [1.6, [-3, 7, 26]], [4, [5, 9, 46]]], olha: [[0, [0, 0, -40]], [4, [0, 6, -60]]] },
