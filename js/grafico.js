@@ -46,7 +46,7 @@ const Grafico = (() => {
     ['Cenário', [
       ['paisagem', 'Árvores e prédios', 'Quantidade e distância em que aparecem.', [[0, 'Poucos'], [1, 'Médio'], [2, 'Muitos']], n => n === 2 ? 2 : n && !coarse ? 1 : 0, v => [2, 6, 13][v]],
       ['grama', 'Grama e pedras soltas', 'Até onde a grama aparece em volta da nave.', [[0, 'Desligado'], [1, 'Perto'], [2, 'Longe']], n => n === 2 ? 2 : 0, v => v * 3, { so: 'ultra' }],
-      ['vida', 'Pássaros e folhas', '', LIGA, n => +(n === 2 && !coarse), v => v * 1, { so: 'pc' }],
+      ['vida', 'Pássaros e folhas', '', LIGA, () => 1, v => v * 1],
       ['vento', 'Poeira no vento', 'Areia e terra levantadas pelo vento. O vento continua empurrando a nave.', [[0, 'Desligado'], [.4, 'Pouca'], [1, 'Normal']], () => 1, v => v * 2, { vivo: 1 }],
     ]],
   ];

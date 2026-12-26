@@ -1278,3 +1278,7 @@ O trem (`trem`, em `paisagem.js`) dava erro a cada quadro onde o número da linh
 ## Vento nas alturas e nas montanhas (v316)
 
 Regra: **montanha tem vento forte, e o vento cresce com a altura**. `js/alturas.js` calcula `Alturas.estado.k` (0 a 1: altura da nave + relevo alto embaixo, sumindo onde o ar acaba) e `monte` (só o relevo). Som, empurrão de lado, tremor da nave, árvores da montanha e os fiapos de ar na tela saem todos daí. Vale em todo mundo com ar; o relevo conta só na Terra.
+
+## Montanha, nuvem de vale e pássaros (v317)
+
+**Alta montanha** (`planetas.js`, `alp`): a neve não segura em parede íngreme; sobra rocha escura, a sombra recebe menos luz do céu e o relevo miúdo ganha volume. **Nuvem de vale** (`nuvens.js`, `uVal`, só no Ultra): bancos macios a meia encosta (`Alturas.estado.vale`), levados pelo vento; perto da serra há menos nuvem comum, para o vale não virar branco total. **Pássaros** (`vida.js`, todos os níveis): bandos em V baixos e altos, revoadas de centenas que ondulam e águias girando na serra; a maioria nasce à frente da nave. Sentem o vento: derivam, voam contra ele, baixam e sacodem; em vendaval e furacão a maioria desce e se abriga (`F`, `abrigo`).

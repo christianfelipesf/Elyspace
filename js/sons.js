@@ -30,8 +30,8 @@ const Sons = (() => {
   }
   const lado = s => clamp(a.dot(b.set(1, 0, 0).applyQuaternion(Cena.cam.quaternion)), -1, 1) * .8;
   function bandos(dt, s, perto) { // quem voa de verdade perto da nave: chama, e bate asas quando se assusta
-    bandoT -= dt; if (bandoT > 0 || !Vida.bandos || s.noite || !(perto > 0)) return; bandoT = .5; let m = null, dm = 150; dir.copy(s.pos).sub(s.cen); for (const q of Vida.bandos) if (q.vivo) { const d = q.p.distanceTo(dir); if (d < dm) { dm = d; m = q; } }
-    if (!m) return; a.copy(m.p).sub(dir).normalize(); const k = 1 - dm / 150; if (m.medo > .4) { AudioFX.voz('revoada', k, lado(s)); bandoT = 1.6; } else if (R() < .3) { AudioFX.voz(m.tam > 1 ? 'grasnado' : 'bando', k, lado(s)); bandoT = rndT(); }
+    bandoT -= dt; if (bandoT > 0 || !Vida.bandos || s.noite || !(perto > 0)) return; bandoT = .5; let m = null, dm = 150; dir.copy(s.pos).sub(s.cen); for (const q of Vida.bandos) if (q.vivo && !(q.pouso > .5)) { const d = q.p.distanceTo(dir); if (d < dm) { dm = d; m = q; } }
+    if (!m) return; a.copy(m.p).sub(dir).normalize(); const k = 1 - dm / 150; if (m.medo > .4) { AudioFX.voz('revoada', k, lado(s)); bandoT = 1.6; } else if (R() < .3) { AudioFX.voz(!m.rev && m.tam > 1.8 ? 'grasnado' : 'bando', k, lado(s)); bandoT = rndT(); }
   }
   const rndT = () => 1.5 + R() * 4;
   function atualizar(s) {
