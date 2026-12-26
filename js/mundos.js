@@ -195,7 +195,9 @@ const Mundos = (() => {
     const pr = pesoA(12 * K), rn = vn3(x * 12 * K + 40, y * 12 * K + 7, z * 12 * K + 1) - .5 /* sem o filtro de vl: ele levaria a .5, que é o meio do rio */, rio = mix(.3, Math.abs(rn), pr), l0 = mix(-.35, vn3(x * 15 * K + 20, y * 15 * K + 3, z * 15 * K + 9) - .74, pesoA(15 * K)); /* o peso segue o tamanho do lago (~900 u): ele só se desfaz quando já é um ponto na tela */
     T.u = vl(x, y, z, 6 * K, 1, 8, 4) * .34 + sst(.4, .8, vl(x, y, z, 3.4, 8, 1, 6) * .75 + vl(x, y, z, 17, 2, 5, 3) * .25) * .46 + (vl(x, y, z, 95, 4, 1, 9) - .5) * .3 + (vl(x, y, z, 640, 7, 3, 2) - .5) * .22 + .1; // seco: desertos do tamanho de países
     T.rio = rio + sst(.4, .6, v) * .6; T.rs = rn < 0 ? -Math.abs(rn) - sst(.4, .6, v) * .6 : rn + sst(.4, .6, v) * .6; /* com o lado da margem: na malha grossa o rio continua inteiro */ T.lago = l0 - .35 * sst(.3, .45, v); T.cid = 0; T.pista = 0; // na montanha o rio se afasta do limiar devagar (sem degrau)
-    if (v <= 0) { T.h = 0; T.s = T.v = Math.max(-1, v * .75); return T; }
+    if (v <= 0) { // água parada DENTRO do continente: funda desde a beira. Rasa por igual, vista do alto virava um borrão ciano ao lado da água escura
+      const fu = sst(0, .04, M); T.h = 0; T.s = T.v = Math.max(-1, v * .75 - fu * .13); T.lago = mix(Math.min(T.lago, -.01), Math.max(T.lago, .2), fu); return T; }
+    if (M > 0 && v < .1) T.lago = mix(T.lago, Math.max(T.lago, -.005 - v * 4), sst(0, .04, M)); // a margem dela desce aos poucos, sem franja; lago > 0 no mar diz à cor (planetas.js) que é água de dentro
     const g = 1 - Math.abs(2 * vl(x, y, z, 2.7, 9, 4, 7) - 1), g2 = 1 - Math.abs(2 * vl(x, y, z, 11, 1, 6, 2) - 1), serra = sst(.62, .95, g * .75 + g2 * .25), vv = Math.min(1, v + serra * .3 * sst(.05, .25, v)); // cordilheiras de milhares de km
     const r = vl(x, y, z, 21 * K, 11, 5, 2), ridge = 1 - Math.pow(Math.abs(2 * r - 1), 1.6), r2 = vl(x, y, z, 45 * K, 2, 9, 6), ridge2 = 1 - Math.pow(Math.abs(2 * r2 - 1), 1.4); // crista arredondada
     let mt = ridge * ridge * (.78 + .22 * ridge2 * ridge2); if (LX > 0) mt = mix(.42, mt, pesoL(21 * K)); const mont = mt * sst(.2, .6, vv);
@@ -261,7 +263,8 @@ const Mundos = (() => {
     if (seco < .42 && ay < .55 && v < .4) { const w = sst(.42, .36, seco) * sst(.55, .45, ay) * (1 - sst(.16, .42, vs)) * sst(-.32, -.12, vs) * sst(.5, .6, vl(x, y, z, .55 * K, 4, 4, 2)) * q * mix(1, agua, sst(0, .06, v));
       if (w > 0) { // picos de mata: paredão rasgado de alto a baixo e topo quebrado, em grupos (um por casa e todos lisos pareciam bolinhas)
         const f = RT / 300, n1 = vl(x, y, z, f, 3, 5, 8) - .5, n2 = vl(x, y, z, f * 2.6, 7, 1, 2) - .5, o = (n1 * .62 + n2 * .24) * 250 / RT, gr = sst(.4, .52, vl(x, y, z, 2.6 * K, 8, 5, 3));
-        const t = gr * Math.max(torre(x + o, y - o, z + o, RT / 900, [3.7, 6.1, 9.9], false), .6 * torre(x - o, y + o, z + o, RT / 470, [8.8, 1.2, 4.4], false)) * w; if (t > 0) { const h = t * (1 + n1 * .5 + n2 * .35); T.h += h * 300; m = Math.max(m, t); if (v < .1) T.s = T.v = mix(v, .1, sst(.0, .12, t)); } } }
+        const t = gr * Math.max(torre(x + o, y - o, z + o, RT / 900, [3.7, 6.1, 9.9], false), .6 * torre(x - o, y + o, z + o, RT / 470, [8.8, 1.2, 4.4], false)) * w; if (t > 0) { const h = t * (1 + n1 * .5 + n2 * .35); T.h += h * 300; m = Math.max(m, t); if (v < .1) T.s = T.v = mix(v, .1, sst(.0, .12, t));
+          const s = sst(0, .05, t); T.rio = mix(T.rio, .5, s); T.rs = mix(T.rs, T.rs < 0 ? -.5 : .5, s) + (T.rs < 0 ? -40 : 40) * sst(.3, .9, s); T.lago = mix(T.lago, Math.min(T.lago, -.3), s); /* o pico é de pedra: sem isto o rio e o lago de baixo subiam pintados pela encosta */ } } }
     // CACHOEIRAS: nos rios de serra o vale desce em degraus de 62 u, e a água cai de um para o outro
     if (v > .1 && T.h > 30 && T.rio < .2 && T.lago < -.05) { const w = (1 - sst(.09, .19, T.rio)) * sst(.1, .16, v) * sst(30, 60, T.h) * q * pesoA(12 * K) * pesoL(3 * K); if (w > 0) { const n = T.h / 62, i = Math.floor(n); T.h += (62 * (i + sst(.76, 1, n - i)) - T.h) * w; } }
     if (m > 0) T.cid *= 1 - sst(0, .06, m); T.v = Math.min(1.2, T.v);
