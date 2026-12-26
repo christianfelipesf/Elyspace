@@ -28,15 +28,27 @@ const Telas = (() => {
     const L = $('tConq'); L.textContent = ''; $('tConqN').textContent = Conquistas.feitas + '/' + Conquistas.total;
     for (const [id, [nome, como, , seg]] of Object.entries(Conquistas.LISTA)) { const ok = Conquistas.tem(id), d = novo('div', 'cq' + (ok ? ' ok' : '')); d.append(novo('i', '', ok ? '★' : '☆'), novo('b', '', ok || !seg ? nome : 'Segredo'), novo('small', '', ok || !seg ? como : 'continue voando')); L.append(d); }
   }
+  let misT = 0;
   // painel de missões: a de agora (aceitar, cancelar, fixar) e a linha da campanha
   function missoes() {
-    const L = $('tMissoes'), q = Missoes.resumo(); L.textContent = ''; const bt = (txt, fn) => { const b = novo('button', 'tbtn', txt); if (fn) b.onclick = fn; return b; }, de = () => { missoes(); focar(L); };
-    if (q.atual) { const m = q.atual, d = novo('div', 'vaga'), t = novo('div'), b = novo('div', 'acoes'); t.append(novo('b', '', m.nome), novo('small', '', 'Missão ' + m.num + '/' + Missoes.N + ' · ' + (q.aceita ? 'em andamento' : 'disponível')), novo('p', '', m.ordem), novo('small', '', m.nota));
+    const L = $('tMissoes'), q = Missoes.resumo(), cg = Cargas.ativa; L.textContent = ''; clearInterval(misT); const bt = (txt, fn) => { const b = novo('button', 'tbtn', txt); if (fn) b.onclick = fn; return b; }, de = () => { missoes(); focar(L); };
+    if (q.atual) { const m = q.atual, d = novo('div', 'vaga'), t = novo('div'), b = novo('div', 'acoes'); t.append(novo('b', '', m.nome), novo('small', '', 'Missão ' + m.num + '/' + Missoes.N + ' · ' + (q.aceita ? 'em andamento' : 'disponível') + ' · paga ' + q.paga + ' anéis'), novo('p', '', m.ordem), novo('small', '', m.nota));
       if (q.aceita) { const c = bt('Cancelar missão'); confirmar(c, 'Cancelar mesmo?', () => { Missoes.cancelar(); de(); }); b.append(c); }
+      else if (cg) b.append(novo('small', '', 'entregue ou cancele a carga primeiro'));
       else { b.append(bt('Aceitar missão', () => { Missoes.aceitar(); ac.fechar(); })); const f = bt(q.fixada ? 'Fixada' : 'Fixar', () => { Missoes.fixar(!q.fixada); de(); }); f.classList.toggle('on', q.fixada); f.setAttribute('aria-pressed', q.fixada); b.append(f); }
       d.append(t, b); L.append(d); L.append(novo('small', 'pinfo', q.aceita ? 'Longe da área por 15 segundos, a missão é cancelada. Você pode aceitar de novo.' : 'A seta aponta para a missão fixada. Ao chegar na área, a chamada abre sozinha.')); }
     else L.append(novo('p', '', 'Campanha completa. As armas são suas.'));
-    const g = novo('div'); g.id = 'tMisL'; q.lista.forEach((m, i) => { const e = m.feita ? 'cumprida' : m.agora ? 'agora' : 'trancada', d = novo('div', 'cq' + (m.feita ? ' ok' : '')); d.append(novo('i', '', m.feita ? '★' : m.agora ? '➤' : '☆'), novo('b', '', m.nome), novo('small', '', e)); g.append(d); }); L.append(g);
+    // cargas
+    const tit = novo('h3', '', 'Cargas'), sal = novo('small', 'pinfo'); sal.append(novo('span', '', 'Saldo:'), ' ' + Carteira.saldo + ' ', novo('span', '', 'anéis')); L.append(tit, sal);
+    const linhaC = (o, acoes, extra) => { const d = novo('div', 'vaga'), t = novo('div'), b = novo('div', 'acoes'), n = novo('b'), r = novo('small'); n.append(novo('span', '', o.c), ' · ', novo('span', '', extra + ' anéis')); r.append(novo('span', '', o.A.n), ' → ', novo('span', '', o.B.n), ' · ' + Cargas.dist(o.dist)); t.append(n, r); b.append(...acoes); d.append(t, b); L.append(d); };
+    if (cg) { const c = bt('Cancelar carga'); confirmar(c, 'Cancelar mesmo?', () => { Cargas.cancelar(); de(); }); linhaC(cg, [c], Cargas.paga); L.append(novo('small', 'pinfo', cg.tem ? 'Carga a bordo. Batidas baixam o pagamento.' : 'Pouse no lugar de partida para pegar a carga.')); }
+    else if (q.aceita) L.append(novo('small', 'pinfo', 'Termine ou cancele a missão para pegar cargas.'));
+    else { const l = Cargas.ofertas(); for (const o of l) linhaC(o, [bt('Aceitar', () => { Cargas.aceitar(o); ac.fechar(); })], o.paga); const ou = bt('Sortear outras', () => { Cargas.outras(); de(); }); ou.classList.add('pbtn'); L.append(l.length ? ou : novo('small', 'pinfo', 'Nenhuma carga por aqui agora.')); }
+    L.append(novo('h3', '', 'Campanha')); const trancas = [];
+    const g = novo('div'); g.id = 'tMisL'; q.lista.forEach((m, i) => { const e = m.feita ? 'cumprida' : m.agora ? 'agora' : 'trancada', d = novo('div', 'cq' + (m.feita ? ' ok' : m.agora ? '' : ' presa')); if (e === 'trancada') { const x = novo('b'); x.setAttribute('aria-hidden', 'true'); trancas.push([x, 5 + i * 7 % 5]); d.append(novo('i', '', '☆'), x, novo('small', '', e)); g.append(d); return; } d.append(novo('i', '', m.feita ? '★' : m.agora ? '➤' : '☆'), novo('b', '', m.nome), novo('small', '', e)); g.append(d); }); L.append(g);
+    // as trancadas não contam para onde vão: letras embaralhadas que mudam enquanto o painel está aberto (no CSS, fora do tradutor)
+    const LET = 'ABCDEFGHJKLMNPRSTUVXZ0123456789#%&?', mexe = todas => { for (const [x, n] of trancas) { const v = (x.dataset.x || ' '.repeat(n)).split(''); for (let i = 0; i < n; i++) if (todas || Math.random() < .35) v[i] = LET[Math.random() * LET.length | 0]; x.dataset.x = v.join(''); } }; mexe(true);
+    if (trancas.length && !matchMedia('(prefers-reduced-motion:reduce)').matches) misT = setInterval(() => { if (tela !== 'missoes') { clearInterval(misT); return; } mexe(false); }, 130);
   }
   function aba(n) { for (const b of el.querySelectorAll('#abas button')) { const v = b.dataset.aba === n; b.classList.toggle('on', v); b.setAttribute('aria-selected', v); } for (const p of el.querySelectorAll('[data-painel]')) p.hidden = p.dataset.painel !== n; $('tCorpo').scrollTop = 0; }
   for (const b of el.querySelectorAll('#abas button')) b.onclick = () => aba(b.dataset.aba);

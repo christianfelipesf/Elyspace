@@ -427,4 +427,6 @@ body.sim #feed{margin-left:74px}
 
 /* painel de missões e o "Agora não" da conversa */
 #tMisNao{flex:none;width:100%;min-height:42px;margin-top:6px;border:1px solid #ffffff2e;border-radius:4px;background:#ffffff10;color:#fff;font:500 15px/1.2 system-ui,sans-serif;cursor:pointer}.f-chama #tMisNao{display:none!important}
-#tMissoes .vaga{border-left-color:#ffc64a}#tMissoes .vaga p{margin:6px 0 4px;font-size:15px;line-height:1.4}#tMissoes .acoes .on{border-color:#ffc64a;color:#ffc64a}#tMisL{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px;margin-top:10px}
+#tMissoes>.vaga:first-child{border-left-color:#ffc64a}#tMissoes .vaga p{margin:6px 0 4px;font-size:15px;line-height:1.4}#tMissoes .acoes .on{border-color:#ffc64a;color:#ffc64a}#tMisL{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px;margin-top:10px}
+#tMissoes h3{margin:18px 0 6px}#saldo{color:#ffd27a}
+.cq.presa{color:#7b8796;background:#ffffff08;filter:grayscale(1)}.cq.presa b::before{content:attr(data-x);font-family:ui-monospace,monospace;letter-spacing:.04em;white-space:pre}.cq.presa small{color:#66707d}

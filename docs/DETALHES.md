@@ -1370,3 +1370,10 @@ De longe a profundidade guardada pela placa não separa o anel do planeta: cada 
 - **Relógio**: só corre com missão valendo, durante os anéis. Em voo livre ele some e a batida não acaba com a partida.
 - **Partidas antigas**: quem estava no meio da campanha continua na mesma missão, já aceita.
 - **Liberar tudo** (menu Testes) entrou no lugar do "Voo livre com tudo liberado": pede um segundo toque, continua de onde a nave está e a partida para de ser salva, inclusive nos espaços.
+
+## v332: cargas e saldo de anéis
+
+- **Cargas** (`js/cargas.js`): entregas sorteadas no painel de missões, a partir de onde a nave está: aeroporto perto, médio e longe, plataforma de petróleo (quando há mar por perto) e outro mundo. Pegar e entregar em aeroporto ou em outro mundo pede pouso; na plataforma a carga é solta no ar, passando rente.
+- **Pagamento**: cresce com a distância (`nova`). Cada batida com a carga a bordo tira 10%, até a metade. Uma carga por vez, nunca junto com missão da campanha. Fica salva na partida (`cargas`).
+- **Saldo** (`js/carteira.js`): anéis para gastar, em `elyCarteira`, fora da partida. Começa com o recorde do jogador. Entra a cada anel atravessado, carga entregue e missão cumprida (`pagaDe`); o piloto automático não ganha. Perder o tempo ou recomeçar não tira nada.
+- **Missões trancadas**: em cinza, com o nome embaralhado mudando enquanto o painel está aberto (parado para quem pede menos movimento no sistema).

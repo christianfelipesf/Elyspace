@@ -717,6 +717,43 @@ Missões|Missions|Misiones
 MISSÃO|MISSION|MISIÓN
 Aceitar missão|Accept mission|Aceptar misión
 Agora não|Not now|Ahora no
+saldo|balance|saldo
+Saldo:|Balance:|Saldo:
+Cargas|Cargo|Cargas
+Campanha|Campaign|Campaña
+Aceitar|Accept|Aceptar
+Sortear outras|Show others|Ver otras
+Cancelar carga|Cancel cargo|Cancelar carga
+Carga a bordo. Batidas baixam o pagamento.|Cargo on board. Crashes lower the payment.|Carga a bordo. Los choques bajan el pago.
+Pouse no lugar de partida para pegar a carga.|Land at the pickup place to get the cargo.|Aterriza en el lugar de salida para recoger la carga.
+Termine ou cancele a missão para pegar cargas.|Finish or cancel the mission to take cargo.|Termina o cancela la misión para tomar cargas.
+entregue ou cancele a carga primeiro|deliver or cancel the cargo first|entrega o cancela la carga primero
+Nenhuma carga por aqui agora.|No cargo around here right now.|No hay cargas por aquí ahora.
+peças de motor|engine parts|piezas de motor
+remédios|medicine|medicinas
+sementes|seeds|semillas
+água potável|drinking water|agua potable
+baterias|batteries|baterías
+ferramentas|tools|herramientas
+correio|mail|correo
+combustível|fuel|combustible
+instrumentos|instruments|instrumentos
+comida fresca|fresh food|comida fresca
+carga cancelada · o destino não existe mais|cargo cancelled · the destination no longer exists|carga cancelada · el destino ya no existe
+carga cancelada|cargo cancelled|carga cancelada
+carga a bordo · leve até|cargo on board · take it to|carga a bordo · llévala a
+carga entregue|cargo delivered|carga entregada
+carga danificada|cargo damaged|carga dañada
+Entregar:|Deliver:|Entregar:
+Buscar:|Pick up:|Recoger:
+passe rente para soltar|fly close to drop it|pasa cerca para soltarla
+pare a nave|stop the ship|detén la nave
+pouse em qualquer lugar|land anywhere|aterriza en cualquier lugar
+pouse aqui|land here|aterriza aquí
+Plataforma|Platform|Plataforma
+milhões de km|million km|millones de km
+paga|pays|paga
+vale|worth|vale
 em andamento|in progress|en curso
 disponível|available|disponible
 Cancelar missão|Cancel mission|Cancelar misión
