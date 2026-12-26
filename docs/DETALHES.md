@@ -1188,3 +1188,9 @@ Com o chão leve (v299), o A17 passou a ser segurado pelo processador (~14 de 20
 - **`js/juntar.js`**: objeto escondido não recalcula a posição (o galho é refeito quando reaparece); as peças da nave paradas em relação ao casco ou à asa, com o mesmo material, viram uma malha só (fora do Ultra). Se uma peça muda de posição, material ou visibilidade, sai do grupo no mesmo quadro (`Heroi.junta._()` mostra a contagem).
 - **`enxuto`** (planetas.js): do segundo bloco de chão em diante, só os ajustes daquele bloco vão para a placa.
 - **Nome do alvo** (`#target-marker`): na borda direita o texto vai para dentro da tela.
+
+## Água fora do lugar (v301)
+
+- **Picos de pedra** (mundos.js, `formas`): o pico afasta o rio e o lago que estavam embaixo dele; antes a correnteza subia pintada pela encosta.
+- **Mar raso dentro do continente** (`terraNat`, M > 0): já nasce fundo e marcado como água de dentro (`lago > 0`), e `doce` (planetas.js) dá a ele a cor do lago vizinho. Era o borrão ciano ao lado da água escura. O mar aberto e a costa não mudam.
+- Lagos escurecem com a distância aos poucos (era uma troca brusca a ~3400 u).

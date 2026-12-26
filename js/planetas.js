@@ -106,21 +106,22 @@ if(uK<.5){
    vec3 gH=(dFdx(vH)*c1+dFdy(vH)*c2)/dt_,gL=(dFdx(vQ.z)*c1+dFdy(vQ.z)*c2)/dt_,gR=(dFdx(vQ.y)*c1+dFdy(vQ.y)*c2)/dt_;float lH=max(length(gH),1e-6),lL=max(length(gL),1e-6),lR=max(length(gR),1e-6);
    if(wP>0.){float a=-vH/lH,b=vQ.z/lL,c=(.04-abs(vQ.y))/lR;sd=clamp(max(a,max(b,c)),0.,400.);sl=clamp(min(-a,min(-b,-c)),0.,400.);
     if(h>0.&&vQ.z<0.){rioA=1.;fluxo=cross(N,gR)/lR;if(ALI==1)fluxo*=sign(dot(fluxo,vec3(.57,.21,.79)));}}}
+  float doce=h<=0.&&ALI==0?smoothstep(0.,.03,vQ.z)*(1.-smoothstep(.2,.5,-h)):0.; // mar raso de dentro do continente: a mesma cor do lago vizinho (mundos.js marca)
   if(agua>0.){ // COR DA ÁGUA conforme o lugar: trópico turquesa, temperado azul-esverdeado, polo cor de aço; por dentro, rio de mata, de deserto, barrento ou de degelo
    float rg=vn(N*47.+3.),rg2=vn(N*310.+8.);
 #if ALI==0
    float tro=1.-smoothstep(.28,.5,lat),fri=smoothstep(.55,.78,lat),alg=smoothstep(.52,.72,rg)*(1.-tro)*.6;
    if(h<=0.){wR=mix(mix(vec3(.2,.7,.7),vec3(.28,.84,.79),tro),vec3(.46,.72,.8),fri);wM=mix(mix(vec3(.07,.46,.64),vec3(.05,.58,.76),tro),vec3(.2,.44,.58),fri);wF=mix(mix(vec3(.03,.2,.46),vec3(.02,.27,.68),tro),vec3(.08,.2,.36),fri);
     wR=mix(wR,vec3(.3,.7,.5),alg);wM=mix(wM,vec3(.1,.48,.44),alg);}
-   else{float sc=smoothstep(.42,.62,vQ.x),mt=1.-smoothstep(.22,.36,vQ.x),fr=max(fri,smoothstep(.3,.5,h)),bar=smoothstep(.56,.68,rg2*.6+rg*.4)*(1.-sc*.6);
-    wR=mix(vec3(.2,.64,.78),vec3(.3,.56,.4),mt);wR=mix(wR,vec3(.16,.78,.72),sc);wR=mix(wR,vec3(.62,.5,.3),bar*.85);wR=mix(wR,vec3(.5,.86,.88),fr);wM=wR*vec3(.62,.76,.84);wF=wR*vec3(.36,.52,.66);}
+   if(h>0.||doce>0.){vec3 mR=wR,mM=wM,mF=wF;float sc=smoothstep(.42,.62,vQ.x),mt=1.-smoothstep(.22,.36,vQ.x),fr=max(fri,smoothstep(.3,.5,h)),bar=smoothstep(.56,.68,rg2*.6+rg*.4)*(1.-sc*.6);
+    wR=mix(vec3(.2,.64,.78),vec3(.3,.56,.4),mt);wR=mix(wR,vec3(.16,.78,.72),sc);wR=mix(wR,vec3(.62,.5,.3),bar*.85);wR=mix(wR,vec3(.5,.86,.88),fr);wM=wR*vec3(.62,.76,.84);wF=wR*vec3(.36,.52,.66);if(h<=0.){wR=mix(mR,wR,doce);wM=mix(mM,wM,doce);wF=mix(mF,wF,doce);}}
 #else
    wR=mix(AGB,AGR,.25)*(CRU==1?1.15:1.);wM=AGR*(CRU==1?1.25:1.);wF=AGF*(CRU==1?1.6:1.);{vec3 tn=mix(vec3(1.18,.96,.82),vec3(.82,1.02,1.2),smoothstep(.3,.7,rg*.6+rg2*.4));wR*=tn;wM*=tn;if(h>0.){wR=mix(wR,AGI,.6);wM=wR*.8;wF=wR*.6;}}
 #endif
    if(CRU==0){wR=wR*wR*.9+.04*wR;wM=wM*wM*.9;wF=wF*wF*.8;}wI=wR;}
   if(agua>.999){ // mar, lagos e rios
    float dep=clamp(-h*1.6,0.,1.),raso=1.-smoothstep(0.,.11,-h);
-   float fd=h<=0.?-h*1000.:max(sd*1.1,clamp(vQ.z*900.,0.,260.));col=mix(mix(wR,wM,smoothstep(8.,75.,fd)),wF,smoothstep(70.,430.,fd));
+   float fd=h<=0.?mix(-h*1000.,440.,doce*(1.-wP)):mix(440.,max(sd*1.1,clamp(vQ.z*900.,0.,260.)),wP); /* de longe o lago é escuro: chega lá aos poucos */col=mix(mix(wR,wM,smoothstep(8.,75.,fd)),wF,smoothstep(70.,430.,fd));
    spec=1.;fres=pow(1.-max(dot(N,V),0.),5.);
 #if ALI==1
    if(uMarT>.5){float k1=clamp(18./px*.25-.5,0.,1.),k2=clamp(60./px*.25-.5,0.,1.),g=vf(Pw*.002+5.,.002),a=mix(.5,vn(Pw*.014+vec3(uT*.00004,0.,uT*.00003)),k2),b=mix(.5,vn(Pw*.05-vec3(0.,uT*.00006,0.)),k1),cr=smoothstep(.36,.52,g*.25+a*.35+b*.4); // crosta escura com brasa por baixo
@@ -633,7 +634,7 @@ gl_FragColor=vec4(max(uMt*c,0.),a*uVis${Cena.cru ? '*mix(.45,1.,smoothstep(.5,1.
   // ---- fábrica de blocos
   const IND = (() => { const n1 = NB + 1, ix = []; for (let j = 0; j < NB; j++) for (let i = 0; i < NB; i++) { const a = j * n1 + i; ix.push(a, a + 1, a + n1 + 1, a, a + n1 + 1, a + n1); } const nv = n1 * n1, ns = 4 * NB, bor = k => { k %= ns; const l = k / NB | 0, t = k % NB; return l === 0 ? t : l === 1 ? t * n1 + NB : l === 2 ? NB * n1 + NB - t : (NB - t) * n1; }; for (let k = 0; k < ns; k++) { const a = bor(k), b = bor(k + 1), c = nv + k, d = nv + (k + 1) % ns; ix.push(a, c, b, b, c, d); } return new THREE.BufferAttribute(new Uint16Array(ix), 1); })();
   let nRel = 0, nPed = 0, usina = null; const NW = Cena.coarse ? 2 : 3, pedidos = new Map(), fila = [];
-  function abrir() { usina = []; try { for (let i = 0; i < NW; i++) { const w = new Worker('js/mundos.js?v=300'); w.sabe = new Set(); w.n = 0; w.onmessage = ({ data: m }) => { w.n--; const q = pedidos.get(m.id); pedidos.delete(m.id); if (q) { q.pede = 0; if (q.solo.vivo) erguer(q, m); } }; w.onerror = () => { usina = []; for (const q of pedidos.values()) q.pede = 0; pedidos.clear(); }; usina.push(w); } } catch (e) { usina = []; } }
+  function abrir() { usina = []; try { for (let i = 0; i < NW; i++) { const w = new Worker('js/mundos.js?v=301'); w.sabe = new Set(); w.n = 0; w.onmessage = ({ data: m }) => { w.n--; const q = pedidos.get(m.id); pedidos.delete(m.id); if (q) { q.pede = 0; if (q.solo.vivo) erguer(q, m); } }; w.onerror = () => { usina = []; for (const q of pedidos.values()) q.pede = 0; pedidos.clear(); }; usina.push(w); } } catch (e) { usina = []; } }
   const encomenda = no => ({ R: no.solo.rel.R, f: no.f, l: no.l, x: no.x, y: no.y, N: NB, L: no.solo.rel.L }), semente = rel => rel.liso ? null : rel.S || 't';
   // MENOS ENVIOS: os blocos do chão usam o mesmo material, e o three reenviava os ~70 ajustes dele a cada bloco. Do segundo bloco em diante, no mesmo desenho, vão só os que mudam.
   // Só vale com o chão sólido: ali os blocos saem em sequência, sem outro material no meio
