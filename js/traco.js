@@ -25,7 +25,7 @@ const Traco = (() => {
   const BASE = `precision highp float;precision highp sampler2D;varying vec2 vUv;
 uniform float uLg,uPs,uMet,uSl; // opções avançadas: alcance, passos por raio, metal, sombra das luzes
 uniform samplerCube tCb;uniform float uCb;uniform mat3 uVM; // o ambiente em volta da nave (reflexo.js): cor do céu e do que está fora da tela
-uniform sampler2D tSM,tSC;uniform mat4 uSM;uniform float uSmK,uSmT;
+uniform sampler2D tSM,tSC;uniform mat4 uSM;uniform float uSmK,uSmT;uniform sampler2D tSL;uniform mat4 uSL;uniform float uSlK;
 uniform sampler2D tC,tD;uniform vec4 uP;uniform vec3 uSol,uCen;uniform vec2 uPx;uniform float uRaio,uAr,uT,uQ,uSo;uniform mat3 uInv;uniform vec3 uCl;
 float zD(vec2 u){float d=texture2D(tD,u).r;return uP.z/max(1.-d*(1.-uP.z/uP.w),uP.z*1e-6);} // o céu (d = 1) vira 1 milhão, sem dividir por zero
 vec3 pos(vec2 u,float z){return vec3((u*2.-1.)*uP.xy*z,-z);}
@@ -34,8 +34,9 @@ vec3 P(vec2 u){u=cx(u);return pos(u,zD(u));}
 vec2 tela(vec3 p){return p.xy/(-p.z*uP.xy)*.5+.5;}
 bool fora(vec2 u){return u.x<0.||u.y<0.||u.x>1.||u.y>1.;}
 float ru(vec2 p){return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))));}
-vec3 normal(vec2 u,vec3 p){vec2 e=uPx;vec3 a=P(u+vec2(e.x,0.))-p,b=p-P(u-vec2(e.x,0.)),c=P(u+vec2(0.,e.y))-p,d=p-P(u-vec2(0.,e.y));
+vec3 normalE(vec2 u,vec3 p,float l){vec2 e=uPx*l;vec3 a=P(u+vec2(e.x,0.))-p,b=p-P(u-vec2(e.x,0.)),c=P(u+vec2(0.,e.y))-p,d=p-P(u-vec2(0.,e.y));
  vec3 h=abs(a.z)<abs(b.z)?a:b,v=abs(c.z)<abs(d.z)?c:d;return normalize(cross(h,v));}
+vec3 normal(vec2 u,vec3 p){return normalE(u,p,1.);} // l: a quantos pontos medir. De longe a profundidade é grosseira, e com vizinhos colados a inclinação vira ruído
 bool acima(vec2 u,vec3 p,vec3 n){vec3 h=P(u)-p;return dot(h,n)>.03-p.z*mix(.009,.004,uAr)+length(h)*mix(.07,.045,uAr);} // o que foi atingido fica acima do plano deste ponto? (chão plano não faz sombra em si mesmo)
 bool marcador(vec2 u){return texture2D(tC,u).a<.6;} // anel (alfa negativo): é um sinal do jogo, não um objeto do mundo; a borda suavizada também conta
 float dia(vec3 p){return uRaio>0.?mix(1.,smoothstep(-.02,.14,dot(normalize(p-uCen),uSol)),uAr):1.;}
@@ -43,17 +44,20 @@ float dia(vec3 p){return uRaio>0.?mix(1.,smoothstep(-.02,.14,dot(normalize(p-uCe
   const mk = fs => new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader: BASE + fs, uniforms: U, depthTest: false, depthWrite: false });
   const LONGE = 'uLg'; // 1400, ou 4000 com a opção "Alcance"
   const mSombra = mk(`void main(){float z=zD(vUv);if(z>${LONGE}){gl_FragColor=vec4(1.);return;}
-vec3 p=P(vUv),n=normal(vUv,p);z=-p.z;float nl=dot(n,uSol),k=smoothstep(.02,.22,nl)*dia(p)*(1.-smoothstep(uLg*.5,${LONGE},z));
+vec3 p=P(vUv),n=normalE(vUv,p,1.+floor(clamp(-p.z/220.,0.,4.)));z=-p.z;float nl=dot(n,uSol),k=smoothstep(.02,.22,nl)*dia(p)*(1.-smoothstep(uLg*.5,${LONGE},z));
 if(k<=0.){gl_FragColor=vec4(1.);return;}
 vec3 o=p+n*(.012+z*.0022);float alc=clamp(z*1.3,5.,uLg*.186),np=uPs*4.,j=fract(ru(gl_FragCoord.xy)+uQ*.618034),j2=fract(ru(gl_FragCoord.yx+71.)+uQ*.7548777)*6.28318,luz=1.,ant=0.;
 vec3 sx=normalize(cross(uSol,vec3(.31,.9,.3))),S=normalize(uSol+(sx*cos(j2)+cross(uSol,sx)*sin(j2))*sqrt(fract(j*7.3))*.022); // o Sol tem tamanho: borda da sombra macia ao longe
 for(int i=0;i<60;i++){if(float(i)>=np)break;float f=(float(i)+j)/np,t=alc*f*f+z*.0015;vec3 q=o+S*t;if(q.z>-.6)break;vec2 u=tela(q);if(fora(u))break;
  float dz=-q.z-zD(u),passo=t-ant;ant=t;
  if(dz>z*.0012&&dz<passo*1.6+z*.012+.25&&acima(u,p,n)&&!marcador(u)){luz=smoothstep(.3,1.,f);break;}} // sombra mais fraca quanto mais longe está quem a faz
-vec2 b=smoothstep(vec2(0.),vec2(.04),min(vUv,1.-vUv));
+vec2 b=smoothstep(vec2(0.),vec2(.04),min(vUv,1.-vUv));float per=0.;
 if(uSmK>0.){vec3 s=(uSM*vec4(p+n*(.07+z*.0012),1.)).xyz;float e=max(abs(s.x),abs(s.y)); // mapa de sombra (sombra.js): vale também para o que está fora da tela
- if(e<1.&&abs(s.z)<1.){s=s*.5+.5;float q=0.;for(int i=0;i<6;i++){float r=sqrt((float(i)+j)/6.)*2.1*uSmT,w=float(i)*2.39996+j2;float dz=s.z-.00016-textureLod(tSM,s.xy+vec2(cos(w),sin(w))*r,0.).r;q+=dz<0.?1.:.5*(1.-smoothstep(.0004,.0042,dz));} // a menos de ~4 u de quem faz a sombra ela é fraca: a luz entra pela folhagem
-  luz=min(luz,mix(1.,q/6.,1.-smoothstep(.8,.98,e)));}}
+ if(e<1.&&abs(s.z)<1.){per=1.-smoothstep(.8,.98,e);s=s*.5+.5;float q=0.;for(int i=0;i<6;i++){float r=sqrt((float(i)+j)/6.)*2.1*uSmT,w=float(i)*2.39996+j2;float dz=s.z-.00016-textureLod(tSM,s.xy+vec2(cos(w),sin(w))*r,0.).r;q+=dz<0.?1.:.5*(1.-smoothstep(.0004,.0042,dz));} // a menos de ~4 u de quem faz a sombra ela é fraca: a luz entra pela folhagem
+  luz=min(luz,mix(1.,q/6.,per));}}
+if(uSlK>0.&&per<1.){vec3 s=(uSL*vec4(p+n*(.7+z*.0003),1.)).xyz;float e=max(abs(s.x),abs(s.y)); // mais longe: o mapa grande (cidade vista do alto)
+ if(e<1.&&abs(s.z)<1.){s=s*.5+.5;float q=0.;for(int i=0;i<5;i++){float r=sqrt((float(i)+j)/5.)*1./2048.,w=float(i)*2.39996+j2;q+=step(s.z-.00014,textureLod(tSL,s.xy+vec2(cos(w),sin(w))*r,0.).r);}
+  luz=min(luz,mix(1.,q/5.,(1.-per)*(1.-smoothstep(.85,.98,e))));}}
 gl_FragColor=vec4(mix(1.,luz,k));}`);
   // PATH TRACING: 2 caminhos por ponto, cada um com até 3 rebates em direções sorteadas (lei do cosseno). A cor do que o raio
   // acerta é a luz que aquilo devolve; a cada rebate a luz perde o que a superfície absorve. a = quanto do céu o ponto enxerga.
@@ -74,8 +78,8 @@ vec3 q=(uAnt*vec4(pos(vUv,z),1.)).xyz;vec2 u=q.xy/(-q.z*uPA.xy)*.5+.5;float ok=(
 if(ok<.5){u=vUv;ok=abs(texture2D(tZ,u).g-z)<z*.02?1.:0.;} // a nave acompanha a câmera: mesmo lugar da tela
 vec4 an=texture2D(tH,u);gl_FragColor=ok>.5&&!ruim(an)?mix(an,n,uA):n;if(uSo>.5)gl_FragColor.g=min(z,3e4);}`);
   // desfoque que não atravessa bordas (compara a profundidade)
-  const mBorra = mk(`uniform sampler2D t;uniform vec2 uD;void main(){float z=zD(vUv);vec4 s=texture2D(t,vUv);float w=1.;
-for(int i=1;i<4;i++){for(int k=-1;k<2;k+=2){vec2 u=vUv+uD*float(i*k);float q=exp(-float(i*i)*.12)*max(0.,1.-abs(zD(u)-z)/(z*.02+.05));s+=texture2D(t,u)*q;w+=q;}}gl_FragColor=s/w;}`);
+  const mBorra = mk(`uniform sampler2D t;uniform vec2 uD;void main(){float z=zD(vUv),l=uSo>.5?mix(1.,.2,smoothstep(80.,350.,z)):1.;vec4 s=texture2D(t,vUv);float w=1.; // sombra ao longe: desfoque curto, senão a de um prédio inteiro se dissolvia
+for(int i=1;i<4;i++){for(int k=-1;k<2;k+=2){vec2 u=vUv+uD*l*float(i*k);float q=exp(-float(i*i)*.12)*max(0.,1.-abs(zD(u)-z)/(z*.02+.05));s+=texture2D(t,u)*q;w+=q;}}gl_FragColor=s/w;}`);
   const mFimFS = `uniform sampler2D tL,tS,tNv,tNz;uniform float uNuv,uPot;__DENS__
 __VIS__
 __EMITE__
@@ -95,6 +99,7 @@ if(agua<.98){ // meia resolução -> cheia: 4 vizinhos, pesando só os da mesma 
  vec3 alb=c/max(.25,max(c.r,max(c.g,c.b)));
  vec3 esc=mix(vec3(.16,.17,.2),vec3(.31,.36,.48),uAr); // com ar, a sombra ainda recebe a luz azul do céu; no vácuo é quase preta
  vec3 tn=vec3(0.);if(uSmK>0.&&S<.99){vec3 s=(uSM*vec4(p,1.)).xyz;tn=texture2D(tSC,s.xy*.5+.5).rgb*(1.-smoothstep(.8,.98,max(abs(s.x),abs(s.y))))*(1.-S)*k*smoothstep(.02,.25,dot(normalize(p-uCen),uSol)+1.-uAr);} // luz que atravessou folha ou cristal pinta a sombra
+ esc*=mix(1.,.62,uAr*smoothstep(120.,500.,z)); // a bruma do dia já clareia o que está longe: sem isto a sombra da cidade sumia nela
  if(uRaio>0.)esc=mix(esc,esc*vec3(1.25,.92,1.15),uAr*(1.-smoothstep(.05,.4,dot(normalize(p-uCen),uSol)))); // Sol baixo: sombra violeta
  tn*=mix(c,vec3(dot(c,vec3(.333))),.65);c*=mix(vec3(1.),esc,(1.-S)*k);c+=tn*1.5;c*=mix(1.,L.a,.75*k)*mix(1.,uPot,S*k)*(1.-.13*uCb*k);c+=max(mix(vec3(dot(L.rgb,vec3(.333))),L.rgb,1.4),0.)*alb*.62*k; /* a cor do que está em volta tinge o vizinho */c=mix(c,base,smoothstep(4500.,8800.,z));} // some aos poucos: cortado de uma vez a 9000 u, deixava um risco reto no chão
 if(agua>.02){vec3 V=normalize(p),up=normalize(p-uCen),M=uInv*p+uCl;float pe=1.-smoothstep(150.,1600.,z),tw=uT*.9;
@@ -151,7 +156,7 @@ float wn=a/(1.+max(n.r,max(n.g,n.b))),wh=(1.-a)/(1.+max(h.r,max(h.g,h.b)));gl_Fr
     const w = rt.width, h = rt.height, hw = Math.max(1, w >> 1), hh = Math.max(1, h >> 1), e = cam.projectionMatrix.elements;
     if (w !== w0.x || h !== w0.y) { w0.x = w; w0.y = h; valido = false; for (const r of [rtL, rtL2, rtS, rtS2, ...hL, ...hS]) r.setSize(hw, hh); rtF.setSize(w, h); if (amostras === 1) for (const r of hT) r.setSize(w, h); tVale = false; }
     U.tC.value = rt.texture; U.tD.value = rt.depthTexture; U.uP.value.set(1 / e[0], 1 / e[5], cam.near, cam.far); U.uPx.value.set(1 / w, 1 / h); U.uT.value = (performance.now() * .001) % 3600;
-    Relat.aberrar(U.uSol.value.copy(Astros.atual.pos), cam.position).sub(cam.position).normalize(); Sombra.passar(cam, U.uSol.value, corpo && mundo.mesh.position, corpo && cam.position.distanceTo(mundo.mesh.position) - mundo.R < 420); U.uSol.value.transformDirection(cam.matrixWorldInverse);
+    Relat.aberrar(U.uSol.value.copy(Astros.atual.pos), cam.position).sub(cam.position).normalize(); Sombra.passar(cam, U.uSol.value, corpo && mundo.mesh.position, corpo && cam.position.distanceTo(mundo.mesh.position) - mundo.R < 420); if (corpo) Sombra.longe(cam, U.uSol.value, mundo.mesh.position, cam.position.distanceTo(mundo.mesh.position) - mundo.R); else Sombra.u.uSlK.value = 0; U.uSol.value.transformDirection(cam.matrixWorldInverse);
     if (corpo) { U.uCen.value.copy(mundo.mesh.position).applyMatrix4(cam.matrixWorldInverse); U.uInv.value.setFromMatrix4(m4.multiplyMatrices(cam.matrixWorldInverse, mundo.mesh.matrixWorld)).transpose(); U.uCl.value.copy(cam.position).sub(mundo.mesh.position).applyQuaternion(qCl.copy(mundo.mesh.quaternion).invert()); const l = U.uCl.value; for (const e of ['x', 'y', 'z']) l[e] %= 2000; }
     { const o = Cena.op; U.uLg.value = o.alcance ? 4000 : 1400; U.uPs.value = o.alcance ? 15 : 9; U.uMet.value = o.metal ? 1 : 0; U.uSl.value = o.sombraLuz ? 1 : 0; }
     { const cb = Reflexo.cubo; U.tCb.value = cb; U.uCb.value = cb && corpo ? 1 : 0; U.uVM.value.setFromMatrix4(cam.matrixWorld); }
@@ -163,7 +168,7 @@ float wn=a/(1.+max(n.r,max(n.g,n.b))),wh=(1.-a)/(1.+max(h.r,max(h.g,h.b)));gl_Fr
     for (let k = 0; k < amostras; k++) { if (k) U.uAnt.value.identity();
       U.uQ.value = (U.uQ.value + 1) % 1024; passo(mSombra, rtS); passo(mLuz, rtL);
       acum(rtL, hL, valido ? (k ? 1 / (k + 1) : .09) : 1, 0); acum(rtS, hS, valido ? (k ? 1 / (k + 1) : .16) : 1, 1); vez = 1 - vez; valido = true; U.uPA.value.copy(U.uP.value); }
-    borrar(hS[vez], rtS, rtS2, hw, hh); borrar(hL[vez], rtL, rtL2, hw, hh);
+    borrar(hS[vez], rtS, rtS2, hw, hh); U.uSo.value = 0; borrar(hL[vez], rtL, rtL2, hw, hh); U.uSo.value = 1;
     if (!mFim) montar(); U.uPot.value = Utils.clamp(Astros.atual.pot, .72, 1.6); Emissao.juntar(cam, corpo, mundo.ar); U.uNuv.value = Nuvens.ativa && corpo ? 1 : 0; U.tL.value = rtL.texture; U.tS.value = rtS.texture; passo(mFim, rtF);
     if (amostras > 1 || !corpo && mundo.parado) { tVale = false; return rtF.texture; } // foto: já tem muitas amostras · dobra: a imagem é deformada, não há o que procurar
     U.uAnt.value.copy(mReproj); U.uPA.value.copy(pReproj); U.t.value = rtF.texture; U.tV.value = hT[vT].texture; U.uA.value = tVale && segue ? .14 : 1; vT = 1 - vT; passo(mTempo, hT[vT]); tVale = true; U.uPA.value.copy(U.uP.value); return hT[vT].texture;

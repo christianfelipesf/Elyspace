@@ -1312,3 +1312,7 @@ Três opções do grupo Luz, **ligadas de fábrica no Ultra** e com chave nos gr
 ## Anéis sem gomos piscando (v324)
 
 De longe a profundidade guardada pela placa não separa o anel do planeta: cada triângulo do anel ganhava ou perdia por arredondamento, e gomos inteiros piscavam na borda de Saturno. Em `discos.js`, o anel vem um fio para a frente (1.5e-6) e o trecho atrás do planeta é cortado por conta exata (raio da câmera × esfera). Vale para todos os anéis. No Diretor, `passaros: false` numa cena deixa o céu sem bandos.
+
+## Sombra da cidade vista do alto e prédios novos (v325)
+
+**Sombra ao longe** (Ultra, path tracing): três coisas a apagavam. (1) O mapa do Sol só ia até ~285 da câmera: `Sombra.longe` desenha um segundo, de 2800 de lado, só com o que não anda (camada 5), a cada 40 quadros ou 260 de caminho; `Sombra.aliviar` o tira primeiro se pesar. (2) O desfoque tinha tamanho fixo na tela e dissolvia a sombra de um prédio distante: agora encurta com a distância (`mBorra`, só na sombra). (3) De longe a profundidade é grosseira e a inclinação calculada com pontos vizinhos virava ruído: `normalE` mede com pontos mais afastados. A sombra distante também é mais escura, porque a bruma a clareia. **Prédios** (`paisagem.js`): as janelas acendem por andar, poucas no fim da tarde e com brilho variado (de longe, a média, sem chuvisco); o vidro reflete o laranja do pôr do sol e tem três tons; cada prédio tem a sua pintura e os telhados têm máquinas.

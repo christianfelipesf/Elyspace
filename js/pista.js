@@ -99,7 +99,7 @@ const Pista = (() => {
     luz(83.7, 52.8, 0xff3a2a, 32.1); luz(80.1, 51, 0xff3a2a, 29.5); // luzes de obstáculo no alto da torre
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3));
     luzes = new THREE.Points(g, new THREE.PointsMaterial({ size: 1.6, map: new THREE.CanvasTexture(c), vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })); luzes.frustumCulled = false; grupo.add(luzes);
-    grupo.traverse(o => { if (ultra) o.layers.set(1); if (SombraU.on) o.layers.enable(4); }); // fora do cubo de reflexo da nave, como a floresta
+    grupo.traverse(o => { if (ultra) o.layers.set(1); if (SombraU.on) { o.layers.enable(4); o.layers.enable(5); } }); // fora do cubo de reflexo da nave, como a floresta
   }
   const m = new THREE.Matrix4(), cL = V(), dir = V(), rumo = V(), lado = V();
   const noChao = V(); function por(p) { atual = p; dir.fromArray(p.d); rumo.fromArray(p.h); lado.crossVectors(rumo, dir); m.makeBasis(lado, dir, rumo.clone().negate()); grupo.quaternion.setFromRotationMatrix(m); noChao.copy(dir).multiplyScalar(R + p.alt); }
