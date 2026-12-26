@@ -1302,3 +1302,9 @@ O cubo de ambiente do reflexo da nave (`Reflexo.cubo`) entra em `traco.js` (`tCb
 ## Path tracing: metal, alcance e sombra das luzes (v322)
 
 Três opções do grupo Luz, **ligadas de fábrica no Ultra** e com chave nos gráficos avançados (mudam na hora; precisam do path tracing). **Reflexo no metal** (`metal`): a nave (alfa .9, `MARCA_METAL` em `reflexo.js`, metal ≥ .4) e as chapas cinza-azuladas do aeroporto (alfa .82, `pista.js`) recebem o mesmo raio de reflexo do vidro, tingido pela cor da peça. **Alcance** (`alcance`): luz rebatida e sombra do relevo vão até 4000 em vez de 1400, com 15 e 60 passos em vez de 9 e 36. **Sombra das luzes** (`sombraLuz`): `chega`, em `emissao.js`, anda pela tela até o poste ou motor; só o que está na tela faz sombra, e o círculo pintado no chão não muda. Custo medido no Ultra a 720p (RTX 3050), aeroporto de dia e vila à noite: até +0,2 ms com as três.
+
+## Faróis só na costa e menos pássaros (v323)
+
+**Faróis** (`beiraMar`, em `paisagem.js`, Ultra): antes bastava o chão ser baixo, e planícies longe do mar ganhavam dezenas deles. Agora só onde há mar a uns 130 do ponto, em metade dos trechos de 1600 e com um quarto da chance. As listras (parte 6) caíam na regra do clarão da torre de TV (parte 5) e piscavam em branco; agora são vermelhas e fixas. **Pássaros** (`vida.js`): de 16 para 9 bandos no máximo (Ultra e Médio) e de 8 para 6 no Desempenho e no celular; o que fica para trás espera de 8 a 30 s antes de voltar, nasce a 430–600 de distância, fora do caminho da nave, e cresce em 1,4 s em vez de surgir pronto.
+
+**Mapa da missão** (pausa e tela de aceitar, `mapa` em `missoes.js`, v323): no mundo da missão, o planeta virou um horizonte grande e a área da missão tem o dobro do tamanho. O ângulo entre a nave e a base é só ilustrativo (.9 a 1.5), para os dois textos nunca se encostarem; a distância certa é a escrita.
