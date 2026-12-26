@@ -89,7 +89,7 @@ gVp=V;gPx=.05*uPbr*(1.-smoothstep(28.,95.,length(vW))); // perto: as saliências
 #endif
 float dist=length(vW),px=max(.03,dist*.0025);gPx2=px;
 vec3 q=N*2.2,Lt=normalize(L-N*dot(L,N)+1e-4),col=vec3(.5);
-float gel=0.,mar=0.,lat=abs(N.y),sh=1.,spec=0.,em=0.,h=0.,roG=0.,lights=0.,fres=0.,acende=.5;vec3 carro=vec3(0.),bioV=vec3(0.);float noiteC=1.-smoothstep(-.12,.0,dot(N,normalize(vSl)));
+float ond=.55,cobre=0.,gel=0.,mar=0.,lat=abs(N.y),sh=1.,spec=0.,em=0.,h=0.,roG=0.,lights=0.,fres=0.,acende=.5;vec3 carro=vec3(0.),bioV=vec3(0.);float noiteC=1.-smoothstep(-.12,.0,dot(N,normalize(vSl)));
 if(uK<.5){
  {Nm=normalize(vNm);h=mix(vH,vHs,smoothstep(${(48 * NB * FAT).toFixed(1)},${(123 * NB * FAT).toFixed(1)},dist));
   if(uDes>0.){vec3 q=vP*1.09e-4;h+=uDes*(h>0.?1.:.6)*((vf(q+3.7,2.2e-4)-.5)*.27+(vf(q*2.03+2.6,4.4e-4)-.5)*.16+(vf(q*4.1+4.8,9e-4)-.5)*.1)+.012*uDes*step(0.,h);} // bloco largo: o relevo miúdo que não coube na malha volta como mancha de cor (sem degrau entre um bloco e outro)
@@ -133,7 +133,7 @@ if(uK<.5){
 #endif
    if(CRU==1){float o=vn(Pw*.09+vec3(uT*.0006,uT*.00035,-uT*.0004))*.68+vn(Pw*.15-vec3(uT*.0007,uT*.0004,-uT*.0005))*.32,pe=1.-smoothstep(500.,1600.,dist),fz=fd; // cartoon: degraus de fundura e riscos de onda
     col=mix(wR,wM,smoothstep(30.,38.,fz+o*24.));col=mix(col,mix(wM,wF,.55),smoothstep(110.,130.,fz+o*60.));col=mix(col,wF,smoothstep(270.,300.,fz+o*110.));col=mix(col,wF*.78,smoothstep(520.,560.,fz+o*160.));
-    col=mix(col,ALI==1?mix(CAB,vec3(1.),.45):mix(wR,vec3(1.),.5),smoothstep(.665,.69,o)*pe*(1.-rioA));spec=.5;}
+    col=mix(col,ALI==1?mix(CAB,vec3(1.),.45):mix(wR,vec3(1.),.5),smoothstep(.665,.69,o)*pe*(1.-rioA));spec=.5;ond=o;}
    if(wP>0.){ // ONDAS, ESPUMA, CORRENTEZA E CACHOEIRA
     float nn=vn(Pw*.035),af=1.-smoothstep(2.,9.,px),es=0.,bz=CRU==1?.04:.1;
     if(rioA<.5){float t=uT*.0011,ar=h<=0.?1.:.35; // ondas que chegam e quebram na praia; no lago, só a marola
@@ -433,7 +433,7 @@ if(wNu>.002){ // visto do alto, as nuvens do mundo inteiro: frentes, espirais e 
   float o=clamp(9000./(uR*F.w),.03,.07),cx=smoothstep(.62,.25,d),f=max(cx,smoothstep(.35,.7,b1*.75+tx*.45)*smoothstep(1.2,.55,d+(tx-.5)*.35))*smoothstep(o*.55,o,d);
   float sm=.8+.34*tx+.14*b1*(1.-cx)-.25*smoothstep(o*2.2,o,d);if(CRU==1)sm=.86+.12*step(.5,tx)+.1*step(.5,b1);nu=mix(nu*smoothstep(.0,1.,max(d,.0)/1.25*step(o,d)),1.,f);cl=mix(cl,sm,f);}
 #endif
- float lu=clamp((dot(N,L)+.08)/1.08,0.,1.);vec3 nc=uNuC*(pow(lu,.6)*1.12*mix(vec3(1.),vec3(1.2,.8,.6),1.-smoothstep(0.,.3,lu))+.02+vec3(.075,.095,.15)*night)*cl; /* de noite, o luar: sem ele as nuvens viravam buracos pretos */c=mix(c,nc,nu*.94*wNu);}
+ float lu=clamp((dot(N,L)+.08)/1.08,0.,1.);vec3 nc=uNuC*(pow(lu,.6)*1.12*mix(vec3(1.),vec3(1.2,.8,.6),1.-smoothstep(0.,.3,lu))+.02+vec3(.075,.095,.15)*night)*cl; /* de noite, o luar: sem ele as nuvens viravam buracos pretos */cobre=nu*.94*wNu;c=mix(c,nc,cobre);}
 float hz=clamp(1.-exp(-dist*uHazeK*(CRU==1?.6:1.)),0.,1.);hz=max(hz,pow(1.-max(dot(N,V),0.),4.)*clamp(uHazeK*16000.,0.,1.)*.85*smoothstep(90.,ULT==1?1000.:1200.,dist)); // névoa do ar; rente ao horizonte o chão se dissolve na bruma
 hz*=1.-.58*smoothstep(140.,1000.,vA); // a bruma mora no vale: o pico sai limpo por cima dela, e é isso que mostra o tamanho da serra
 hz*=1.-.5*smoothstep(1.3,2.2,length(uRel)/uR); // outro mundo visto no céu: entre os dois só há o ar daqui, não bruma por milhões de u; virava um disco de uma cor só
@@ -448,6 +448,13 @@ if(ULT==0){float m=max(c.r,max(c.g,c.b));if(m>.7)c*=(.7+.3*(1.-exp((.7-m)/.3)))/
 #endif
 vec3 hzC=uHaze;if(ULT==1)hzC+=vec3(1.,.7,.38)*pow(max(dot(-V,L),0.),7.)*.32*smoothstep(-.15,.15,dot(N,L)); // ultra: a bruma acende na direção do Sol
 c=mix(c,hzC,hz);
+// DESEMPENHO: o rastro do Sol na água, até o horizonte. Conta a inclinação que a onda precisaria ter para espelhar o Sol em quem olha; os riscos usam o desenho de onda já calculado
+if(CRU==1&&mar>.5&&spec>0.){float hn=dot(normalize(L+V),N);if(hn>.3){float t2=1./(hn*hn)-1.,g=exp(-t2*26.),fi=smoothstep(3.,14.,px),ri=mix(smoothstep(.62-.2*g,.66-.2*g,ond),.7,fi);
+ g*=(.16+.84*ri)*min(spec*2.,1.)*(1.-gel)*(1.-cobre)*smoothstep(-.02,.1,dot(N,L))*(1.-.45*hz)*uLz;
+#if ALI==0
+ if(uK<.5)g*=1.-.9*uTem;
+#endif
+ c=mix(c,mix(vec3(1.,.72,.4),vec3(1.,.96,.82),smoothstep(.05,.4,dot(N,L))),min(g,1.)*.9);}}
 if(uFo.x+uFo.y>.004){vec3 nF2=vNd;if(dot(nF2,nF2)<.2){nF2=cross(dFdx(vDf.xyz),dFdy(vDf.xyz));float ln=length(nF2);nF2=ln>1e-9?nF2/ln:N;if(dot(nF2,V)<0.)nF2=-nF2;}else nF2=normalize(nF2);
  float mF=smoothstep(.12,.8,dist/uR);c*=mix(1.,clamp((.12+max(dot(nF2,L),0.))/(.12+max(dot(N,L),0.)),.12,2.2),mF*min(uFo.x+uFo.y,1.)); // a luz bate na forma nova
  float fd=1.-vDf.w;if(fd>.01){float b=vn(vDf.xyz/uR*9.+uT*.05);c=mix(c,c*.35,smoothstep(0.,.35,fd))+vec3(1.,.34,.07)*smoothstep(.45,1.,fd)*(.5+1.1*b);}} // nas fendas aparece o miolo quente
