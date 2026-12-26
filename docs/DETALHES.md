@@ -1228,3 +1228,4 @@ As rodovias agora vão até a margem dos rios (`rodovia` e `ASFALTO`, em campos.
 - O lote é refeito a cada 12–13% do alcance e mira onde a nave estará quando ele ficar pronto.
 - No Ultra, árvore detalhada e simples existem juntas na faixa de troca, e os grupos de copas encolhem onde as árvores inteiras crescem.
 - Quem puser peça nova: ajuste `LI` (alcance) antes de `poe`/`vao` se ela só existir perto.
+- **Rastro do Sol na água (Desempenho)**: faixa de luz do Sol até o horizonte, dourada quando ele está baixo. É uma conta só para a água, no shader do chão (`planetas.js`), que reaproveita o desenho de onda já calculado; some com tempestade, gelo e nuvem na frente.
