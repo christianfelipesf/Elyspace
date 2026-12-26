@@ -7,7 +7,7 @@
 const Brilho = (() => {
   const { ren } = Cena;
   const op = Cena.op; let ligado = (Cena.ultra || !!op.bloom || !!op.camera) && ren.capabilities.isWebGL2, forca = .5, lentoT = 0, pesou = 0, solK = 0, pronto = false;
-  if (!ligado) return { pode: false, desligar() {}, religar() {}, render: (s, c) => ren.render(s, c), set forca(v) {}, set onda(v) {}, get ligado() { return false; }, quadro() {}, lente() {}, sol() {} };
+  if (!ligado) return { pode: false, desligar() {}, religar() {}, render(s, c) { Sombra.direto(s, c); ren.render(s, c); }, set forca(v) {}, set onda(v) {}, get ligado() { return false; }, quadro() {}, lente() {}, sol() {} };
   const sz = new THREE.Vector2(), w0 = { x: 0, y: 0 };
   const opt = { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, format: THREE.RGBAFormat };
   const hdr = ren.extensions.has('EXT_color_buffer_float') || ren.extensions.has('EXT_color_buffer_half_float'); if (hdr) opt.type = THREE.HalfFloatType;
@@ -68,7 +68,7 @@ vec3 d=normalize(vec3((uv*2.-1.)*uP.xy,-1.));float m=dot(d,uFs),fa=.45+.35*m*m+1
   const cq = new THREE.Scene(); cq.add(quad); const camQ = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
   const passo = (m, alvo) => { quad.material = m; ren.setRenderTarget(alvo); ren.render(cq, camQ); };
   function render(scene, cam) {
-    Nuvens.preparar(cam);
+    Nuvens.preparar(cam); Sombra.direto(scene, cam);
     if (!ligado) { ren.render(scene, cam); return; }
     ren.getDrawingBufferSize(sz);
     if (sz.x !== w0.x || sz.y !== w0.y) { w0.x = sz.x; w0.y = sz.y; rtA.setSize(sz.x, sz.y); const bw = Math.max(1, sz.x >> 2), bh = Math.max(1, sz.y >> 2); rtB.setSize(bw, bh); rtC.setSize(bw, bh); rtR.setSize(bw, bh); const ew = Math.max(1, sz.x >> 4), eh = Math.max(1, sz.y >> 4); rtE.setSize(ew, eh); rtF.setSize(ew, eh); }

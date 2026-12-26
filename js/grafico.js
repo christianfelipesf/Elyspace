@@ -33,7 +33,7 @@ const Grafico = (() => {
       ['camera', 'Câmera realista', 'Cores de filme, exposição que se adapta e bordas mais escuras.', LIGA, n => +(n === 2 && lsv('elyCam') !== '0'), v => v * 4, { vivo: 'pos' }],
       ['raios', 'Raios do Sol', 'Feixes de luz e reflexos de lente.', [[0, 'Desligado'], [.5, 'Fraco'], [1, 'Normal'], [1.7, 'Forte']], n => +(n === 2), v => v && 2, { vivo: 1, so: 'ultra' }],
       ['tracado', 'Path tracing', 'Luz que rebate no chão, reflexos e sombras suaves. É o que mais pesa.', LIGA, n => +(n === 2 && lsv('elyRaios') !== '0'), v => v * 26, { vivo: 1, so: 'pc' }],
-      ['sombra', 'Sombras nítidas', 'Sombra da nave, das árvores e dos prédios. Precisa do path tracing.', [[0, 'Desligado'], [1, 'Médio'], [2, 'Alto']], n => n === 2 ? 2 : 0, v => v * 3.5, { so: 'pc' }],
+      ['sombra', 'Sombras', 'Sombra da nave, das árvores e dos prédios no chão. No alto, mais nítida.', [[0, 'Desligado'], [1, 'Médio'], [2, 'Alto']], n => coarse ? 0 : n, v => v * 3.5],
       ['reflexo', 'Reflexo na nave', 'O casco espelha o lugar onde você está.', [[0, 'Desligado'], [1, 'Médio'], [2, 'Alto']], n => n === 2 ? 2 : 0, v => v * 2.5, { so: 'ultra' }],
     ]],
     ['Céu', [
@@ -88,7 +88,7 @@ const Grafico = (() => {
     pintar();
   }
   // o que depende de outra opção desligada não pesa
-  const vale = (id, q) => !(id === 'nuvQual' && q.nuvens !== 'volume' || /^nuv(Qtd|Perto)$/.test(id) && q.nuvens !== 'leves' || id === 'sombra' && !q.tracado), pesa = (o, q) => vale(o[0], q) ? o[5](q[o[0]]) || 0 : 0;
+  const vale = (id, q) => !(id === 'nuvQual' && q.nuvens !== 'volume' || /^nuv(Qtd|Perto)$/.test(id) && q.nuvens !== 'leves'), pesa = (o, q) => vale(o[0], q) ? o[5](q[o[0]]) || 0 : 0;
   const peso = q => { let s = 0; for (const o of TODAS) s += pesa(o, q); return Math.max(4, Math.min(100, Math.round(s / 1.36))); };
   const demais = () => peso(alvo()) > { desempenho: 24, medio: 52, ultra: 101 }[Cena.capaz], AVISO = 'Isto é pesado demais para este aparelho e pode travar o navegador. Se travar, abra o jogo de novo: o gráfico anterior volta sozinho.';
   const novo = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt !== undefined) e.textContent = txt; return e; };

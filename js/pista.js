@@ -45,7 +45,7 @@ const Pista = (() => {
     add(pecas(l), M({ vertexColors: true, ...frente(6) }));
   }
   // de noite o Sol está embaixo do chão, mas a luz dele ainda batia de lado nas paredes: agora ela some quando ele se põe ali
-  const uDia = { value: 1 }, noite = m => { const antes = m.onBeforeCompile; m.onBeforeCompile = (s, r) => { antes.call(m, s, r); s.uniforms.uDia = uDia; s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uDia;').replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\nreflectedLight.directDiffuse*=uDia;'); }; m.customProgramCacheKey = () => 'pista' + ultra; return m; };
+  const uDia = { value: 1 }, noite = m => { const antes = m.onBeforeCompile; m.onBeforeCompile = (s, r) => { antes.call(m, s, r); s.uniforms.uDia = uDia; Object.assign(s.uniforms, SombraU.u); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uDia;' + SombraU.GLSL).replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\nreflectedLight.directDiffuse*=uDia;{vec4 so=sombraSol((vec4(-vViewPosition,0.)*viewMatrix).xyz,normalize((vec4(normal,0.)*viewMatrix).xyz));reflectedLight.directDiffuse*=vec3(mix(.08,1.,so.a))+so.rgb*.5;}'); }; m.customProgramCacheKey = () => 'pista' + ultra; return m; };
   // torre de controle: fuste que abre em cima, nervuras, galeria com guarda-corpo, cabine de vidro inclinado, telhado e antenas
   function torre(l, jan, B, Ci) {
     const X = 82, Z = 52, n = coarse ? 20 : 40, lat = (p, cor, som) => { const g = new THREE.LatheGeometry(p.map(q => new THREE.Vector2(q[0], q[1])), n); l.push([g, cor, X, 0, Z, 0, 1, som]); }, BR = 0xdcdedb, CZ = 0x6b757d, ES = 0x2f363d, sv = Utils.suave, volta = (q, fn) => { for (let i = 0; i < q; i++) fn(i / q * Math.PI * 2); };
@@ -98,7 +98,7 @@ const Pista = (() => {
     luz(83.7, 52.8, 0xff3a2a, 32.1); luz(80.1, 51, 0xff3a2a, 29.5); // luzes de obstáculo no alto da torre
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3));
     luzes = new THREE.Points(g, new THREE.PointsMaterial({ size: 1.6, map: new THREE.CanvasTexture(c), vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })); luzes.frustumCulled = false; grupo.add(luzes);
-    if (ultra) grupo.traverse(o => { o.layers.set(1); o.layers.enable(4); }); // fora do cubo de reflexo da nave, como a floresta
+    grupo.traverse(o => { if (ultra) o.layers.set(1); if (SombraU.on) o.layers.enable(4); }); // fora do cubo de reflexo da nave, como a floresta
   }
   const m = new THREE.Matrix4(), cL = V(), dir = V(), rumo = V(), lado = V();
   const noChao = V(); function por(p) { atual = p; dir.fromArray(p.d); rumo.fromArray(p.h); lado.crossVectors(rumo, dir); m.makeBasis(lado, dir, rumo.clone().negate()); grupo.quaternion.setFromRotationMatrix(m); noChao.copy(dir).multiplyScalar(R + p.alt); }

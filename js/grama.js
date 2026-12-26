@@ -18,7 +18,7 @@ const Grama = (() => {
   const aP = new THREE.InstancedBufferAttribute(new Float32Array(N * 4), 4), aC = new THREE.InstancedBufferAttribute(new Float32Array(N * 4), 4);
   for (const a of [aP, aC]) a.setUsage(THREE.DynamicDrawUsage); geo.setAttribute('aP', aP); geo.setAttribute('aC', aC); geo.instanceCount = N;
   const uRel = { value: new THREE.Vector3() };
-  const mat = new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: { ...Vento.u, ...Ancora.u, uRel, uSol: Planetas.uSol, uHaze: Planetas.uHaze, uHazeK: Planetas.uHazeK, uMol: Planetas.uMol, uPi: Planetas.uPi },
+  const mat = new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: { ...Vento.u, ...Ancora.u, uRel, uSol: Planetas.uSol, uHaze: Planetas.uHaze, uHazeK: Planetas.uHazeK, uMol: Planetas.uMol, uPi: Planetas.uPi, ...SombraU.u },
     vertexShader: Vento.GLSL + `attribute vec4 aP,aC;uniform vec3 uRel,uAnc;uniform vec4 uVN;uniform float uMol;uniform vec2 uPi;varying vec3 vW,vC,vU;varying float vY,vB;
 void main(){vec3 up=normalize(aP.xyz+uAnc),W0=aP.xyz+uRel;float d=length(W0),k=aP.w*(1.-smoothstep(${(RAIO * .55).toFixed(1)},${(RAIO * .97).toFixed(1)},d));
 if(k<.02){gl_Position=vec4(2.,2.,2.,1.);return;}
@@ -30,8 +30,8 @@ v*=1.-.18*uMol;float m=length(v),t=position.y*position.y*k;v*=min(1.,1.15/max(m,
 if(uPi.x>.05){float hq=uPi.y*1.7+aC.w*7.,hk=floor(hq),hp=hq-hk;v+=(a*sin(aC.w*9.)+b*cos(aC.w*7.))*step(1.-.55*uPi.x,fract(sin(aC.w*91.7+hk*7.31)*4375.8))*exp(-hp*7.)*sin(hp*38.)*.3;y-=uMol*.05*t;} // cada gota que acerta a folha dá um tranco nela
 
 vW=W0+(a*q.x+b*q.y)*mix(1.,larg,.5)*k+up*(y-.08-dot(v,v)*t*.38)+v*t;vU=up;vY=position.y;vB=min(m,1.2);vC=aC.rgb;gl_Position=projectionMatrix*vec4(mat3(viewMatrix)*vW,1.);}`,
-    fragmentShader: `precision highp float;uniform vec3 uSol,uHaze;uniform float uHazeK,uMol;varying vec3 vW,vC,vU;varying float vY,vB;
-void main(){vec3 L=normalize(uSol),up=normalize(vU),V=normalize(-vW),N=up;float nlc=dot(up,L),night=1.-smoothstep(-.12,.2,nlc),dif=clamp((nlc+.08)/1.08,0.,1.);dif=mix(dif,smoothstep(0.,1.,dif),.35);
+    fragmentShader: `precision highp float;${SombraU.GLSL}uniform vec3 uSol,uHaze;uniform float uHazeK,uMol;varying vec3 vW,vC,vU;varying float vY,vB;
+void main(){vec3 L=normalize(uSol),up=normalize(vU),V=normalize(-vW),N=up;float nlc=dot(up,L),night=1.-smoothstep(-.12,.2,nlc),dif=clamp((nlc+.08)/1.08,0.,1.);dif=mix(dif,smoothstep(0.,1.,dif),.35);dif*=mix(.36,1.,sombraSol(vW,up).a);
 vec3 col=vC*mix(.66,1.34,vY);col=mix(col,col*1.25+vec3(.05,.05,.01),vB*vY*.55);col*=1.-.3*uMol; // pé escuro, ponta clara; a rajada deixa um brilho que corre
 vec3 ouro=mix(vec3(1.),vec3(1.24,.95,.66),(1.-smoothstep(.05,.45,nlc))*smoothstep(-.12,.05,nlc));
 vec3 c=col*(dif*1.12*ouro+.035)+col*vec3(.1,.19,.29)*night+vec3(.5,.16,.05)*exp(-pow((nlc-.03)/.075,2.))*(.25+.75*min(dot(col,vec3(.4)),1.))*.55*mix(.75,1.1,vY);c+=vC*vec3(1.1,1.,.35)*pow(max(dot(-V,L),0.),4.)*.55*vY*smoothstep(-.05,.15,nlc); // luz atravessando a folha

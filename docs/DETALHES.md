@@ -1286,3 +1286,7 @@ Regra: **montanha tem vento forte, e o vento cresce com a altura**. `js/alturas.
 ## Morros perto dos aeroportos (v318)
 
 **Forma** (`mundos.js`, `morro`): três tamanhos de crista dão cumes desiguais e ravinas aos morros baixos, sem mexer em pista, rio, lago ou cidade. O eixo da pista vira um vale aberto, para não haver paredão na cabeceira. **Cor** (`planetas.js`, `hA`): rocha e neve dependem também da altura real; morro baixo fica verde, com rocha só onde é íngreme. `alturas.js` usa a mesma conta para o vento de montanha.
+
+## Sombras sem path tracing (v319)
+
+O mapa de sombra (`sombra.js`) agora é lido direto pelo chão, pela pista e pela grama (`sombrau.js`, `sombraSol`); com path tracing ligado, quem o usa continua sendo `traco.js` (nunca os dois). Padrão: Desempenho e celular sem sombra, Médio 1024, Ultra 2048; a opção **Sombras** vale em todos os níveis, e no cartoon a borda é dura. **Cor** (Ultra): o mapa guarda a cor de folhas e cristais (`userData.furo.cor`), e a luz que os atravessa pinta o chão; com Sol baixo a sombra puxa para o violeta. Se o Ultra pesar, o mapa cai para 1024 em vez de sumir. Custo medido na RTX 3050 a 720p: Médio +0,7 ms, Ultra +1 a 1,8 ms por quadro. Para um objeto fazer sombra: `if (SombraU.on) o.layers.enable(4)`.

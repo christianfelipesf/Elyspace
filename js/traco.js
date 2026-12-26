@@ -23,7 +23,7 @@ const Traco = (() => {
   const VS = 'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}';
   // uP: (1/P00, 1/P11, near, far). Tudo no espaço da câmera (olhando para -z)
   const BASE = `precision highp float;precision highp sampler2D;varying vec2 vUv;
-uniform sampler2D tSM;uniform mat4 uSM;uniform float uSmK,uSmT;
+uniform sampler2D tSM,tSC;uniform mat4 uSM;uniform float uSmK,uSmT;
 uniform sampler2D tC,tD;uniform vec4 uP;uniform vec3 uSol,uCen;uniform vec2 uPx;uniform float uRaio,uAr,uT,uQ,uSo;uniform mat3 uInv;uniform vec3 uCl;
 float zD(vec2 u){float d=texture2D(tD,u).r;return uP.z/max(1.-d*(1.-uP.z/uP.w),uP.z*1e-6);} // o céu (d = 1) vira 1 milhão, sem dividir por zero
 vec3 pos(vec2 u,float z){return vec3((u*2.-1.)*uP.xy*z,-z);}
@@ -92,7 +92,9 @@ if(agua<.98){ // meia resolução -> cheia: 4 vizinhos, pesando só os da mesma 
  if(uNuv>.5){float r=altN(p),m=dot(normalize(p-uCen),uSol);if(m>.05&&r<60.){float t=(100.-r)/max(m,.25);float s=dens(p+uSol*t,false)*.8+dens(p+uSol*(t+190./max(m,.25)),false)*.6;c*=mix(vec3(1.),vec3(.34,.4,.54),smoothstep(.04,.75,s)*smoothstep(.05,.2,m)*max(k,br*.6)*exp(-z*.00022)*(1.-cob));}} // sombra das nuvens no chão
  vec3 alb=c/max(.25,max(c.r,max(c.g,c.b)));
  vec3 esc=mix(vec3(.16,.17,.2),vec3(.31,.36,.48),uAr); // com ar, a sombra ainda recebe a luz azul do céu; no vácuo é quase preta
- c*=mix(vec3(1.),esc,(1.-S)*k);c*=mix(1.,L.a,.75*k)*mix(1.,uPot,S*k);c+=L.rgb*alb*.55*k;c=mix(c,base,smoothstep(4500.,8800.,z));} // some aos poucos: cortado de uma vez a 9000 u, deixava um risco reto no chão
+ vec3 tn=vec3(0.);if(uSmK>0.&&S<.99){vec3 s=(uSM*vec4(p,1.)).xyz;tn=texture2D(tSC,s.xy*.5+.5).rgb*(1.-smoothstep(.8,.98,max(abs(s.x),abs(s.y))))*(1.-S)*k*smoothstep(.02,.25,dot(normalize(p-uCen),uSol)+1.-uAr);} // luz que atravessou folha ou cristal pinta a sombra
+ if(uRaio>0.)esc=mix(esc,esc*vec3(1.25,.92,1.15),uAr*(1.-smoothstep(.05,.4,dot(normalize(p-uCen),uSol)))); // Sol baixo: sombra violeta
+ tn*=mix(c,vec3(dot(c,vec3(.333))),.65);c*=mix(vec3(1.),esc,(1.-S)*k);c+=tn*1.5;c*=mix(1.,L.a,.75*k)*mix(1.,uPot,S*k);c+=max(mix(vec3(dot(L.rgb,vec3(.333))),L.rgb,1.4),0.)*alb*.62*k; /* a cor do que está em volta tinge o vizinho */c=mix(c,base,smoothstep(4500.,8800.,z));} // some aos poucos: cortado de uma vez a 9000 u, deixava um risco reto no chão
 if(agua>.02){vec3 V=normalize(p),up=normalize(p-uCen),M=uInv*p+uCl;float pe=1.-smoothstep(150.,1600.,z),tw=uT*.9;
  vec3 on=(vec3(vn(M*.13+tw*.5),vn(M*.13+17.-tw*.4),vn(M*.13+31.+tw*.3))-.5)*.05+(vec3(vn(M*.6+tw),vn(M*.6+13.-tw),vn(M*.6+29.+tw))-.5)*.035*(1.-smoothstep(40.,500.,z));
  vec3 n=normalize(up+on*pe*uInv);on0=n;float nv=max(dot(-V,n),0.);vec3 d=reflect(V,n);if(dot(d,up)<.015)d=normalize(d+up*(.015-dot(d,up)));

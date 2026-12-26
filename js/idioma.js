@@ -1144,8 +1144,8 @@ Cores de filme, exposição que se adapta e bordas mais escuras.|Film colors, ad
 Raios do Sol|Sun rays|Rayos del Sol
 Feixes de luz e reflexos de lente.|Light shafts and lens flares.|Haces de luz y reflejos de lente.
 Luz que rebate no chão, reflexos e sombras suaves. É o que mais pesa.|Light bouncing off the ground, reflections and soft shadows. The heaviest one.|Luz que rebota en el suelo, reflejos y sombras suaves. Es lo que más pesa.
-Sombras nítidas|Sharp shadows|Sombras nítidas
-Sombra da nave, das árvores e dos prédios. Precisa do path tracing.|Shadows of the ship, trees and buildings. Needs path tracing.|Sombra de la nave, los árboles y los edificios. Necesita path tracing.
+Sombras|Shadows|Sombras
+Sombra da nave, das árvores e dos prédios no chão. No alto, mais nítida.|Shadows of the ship, trees and buildings on the ground. Sharper on High.|Sombra de la nave, los árboles y los edificios en el suelo. En Alto, más nítida.
 Reflexo na nave|Ship reflections|Reflejos en la nave
 O casco espelha o lugar onde você está.|The hull mirrors the place you are in.|El casco refleja el lugar donde estás.
 Céu|Sky|Cielo
