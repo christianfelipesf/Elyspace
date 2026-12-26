@@ -9,7 +9,7 @@
    Precisa de: Node, Playwright com Chromium e ffmpeg. */
 const fs = require('fs'), path = require('path'), http = require('http'), { spawnSync } = require('child_process');
 const RAIZ = path.resolve(__dirname, '..'), args = process.argv.slice(2), op = (n, p) => { const i = args.indexOf('--' + n); return i < 0 ? p : args[i + 1]; }, tem = n => args.includes('--' + n);
-const dorme = ms => new Promise(r => setTimeout(r, ms));
+for (const s of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(s, () => process.exit(130)); // interrompido, para de vez (o Playwright fecha o navegador na saída); sem isto a cena recomeçava sozinha
 
 // ---------- procurar lugares (só a conta do relevo, sem navegador) ----------
 function procurar(tipo, quantos = 5) {
@@ -31,7 +31,7 @@ function procurar(tipo, quantos = 5) {
 // ---------- servidor e página ----------
 const TIPOS = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.webp': 'image/webp', '.jpg': 'image/jpeg', '.png': 'image/png', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json' };
 const servir = pasta => new Promise(ok => { const s = http.createServer((q, r) => { const u = decodeURIComponent(q.url.split('?')[0]), f = u.startsWith('/@q/') ? path.join(pasta, path.normalize('/' + u.slice(4))) : path.join(RAIZ, path.normalize(u === '/' ? '/index.html' : u)); fs.readFile(f, (e, d) => { r.writeHead(e ? 404 : 200, { 'content-type': TIPOS[path.extname(f)] || 'application/octet-stream' }); r.end(d); }); }); s.listen(0, '127.0.0.1', () => ok(s)); });
-const abrir = async () => require('playwright').chromium.launch({ args: ['--use-gl=angle', '--use-angle=' + (process.env.GPU ? 'default' : 'swiftshader'), '--enable-unsafe-swiftshader', '--no-sandbox', '--autoplay-policy=no-user-gesture-required'] }); // GPU=1: usa a placa de vídeo
+const abrir = async () => require('playwright').chromium.launch({ args: ['--use-gl=angle', '--use-angle=' + (process.env.GPU ? 'default' : 'swiftshader'), '--enable-unsafe-swiftshader', '--no-sandbox', '--autoplay-policy=no-user-gesture-required'], handleSIGINT: false, handleSIGTERM: false, handleSIGHUP: false }); // GPU=1: usa a placa de vídeo
 async function pagina(b, porta, tam, nivel, nome) {
   const p = await (await b.newContext({ viewport: { width: tam[0], height: tam[1] }, locale: op('idioma', 'pt-BR') })).newPage(); let n = 0; p.erros = 0;
   p.on('pageerror', e => { p.erros++; if (n++ < 4) console.log(nome, 'ERRO', String(e.stack || e).slice(0, 300)); }); p.on('console', m => { if (/ERROR|INVALID|Shader/.test(m.text()) && n++ < 4) { p.erros++; console.log(nome, 'GL', m.text().slice(0, 500)); } });
@@ -50,9 +50,9 @@ async function tentaCena(b, porta, R, c, dir, previa) {
   await p.evaluate(c => { Diretor.iniciar(); Diretor.cena(c); }, c);
   // o chão, as árvores e as nuvens são feitos em segundo plano: espera parado no começo da cena
   const espera = (previa ? (c.preparo || 12) / 2 : c.preparo || 12) * 1000, t1 = Date.now(); for (let k = 0; k < 30 || Date.now() - t1 < espera; k++) { await p.evaluate(() => Diretor.quadro(0)); await p.waitForTimeout(150); }
-  for (let i = -fps; i < 0; i++) { await p.evaluate(([t, d]) => Diretor.quadro(t, false, d), [i / fps, 1000 / fps]); await p.waitForTimeout(20); } // um segundo de voo antes de valer: rastros e câmera já em movimento
+  for (let i = -fps; i < -4; i++) { await p.evaluate(([t, d]) => Diretor.quadro(t, false, d), [i / fps, 1000 / fps]); await p.waitForTimeout(20); } // um segundo de voo antes de valer: rastros e câmera já em movimento
   const set = new Set(quer), fim = quer[quer.length - 1]; let q = 0;
-  for (let i = 0; i <= fim; i++) { const u = await p.evaluate(([t, f, d]) => Diretor.quadro(t, f, d), [i / fps, set.has(i), 1000 / fps]); if (u) { jpg(previa ? path.join(dir, `previa_${c.nome}_${q++}.jpg`) : arq(i), u); if (!previa && q++ % 15 === 0) console.log(c.nome, i + '/' + N, ((Date.now() - t0) / 1000 | 0) + 's'); } await p.waitForTimeout(previa ? 10 : 40); }
+  for (let i = -4; i <= fim; i++) { const vale = set.has(i), antes = !vale && !previa && [1, 2, 3, 4].some(k => set.has(i + k)); /* desenha 4 quadros sem guardar antes de cada trecho: borrão de movimento e exposição dependem dos anteriores */ const u = await p.evaluate(([t, f, d]) => Diretor.quadro(t, f, d), [i / fps, vale || antes, 1000 / fps]); if (u && vale) { jpg(previa ? path.join(dir, `previa_${c.nome}_${q++}.jpg`) : arq(i), u); if (!previa && q++ % 15 === 0) console.log(c.nome, i + '/' + N, ((Date.now() - t0) / 1000 | 0) + 's'); } await p.waitForTimeout(previa ? 10 : 40); }
   console.log(c.nome, 'pronta em', ((Date.now() - t0) / 1000 | 0) + 's', 'erros', p.erros); await p.context().close();
 }
 

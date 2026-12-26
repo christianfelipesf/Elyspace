@@ -63,6 +63,7 @@ window.Diretor = (() => {
       const hud = HudGL.desenhar; HudGL.desenhar = t => { if (C && C.hud) hud(t); }; // setas e avisos só com hud: true
       Brilho.render = (s, c) => { if (!des) return; if (B) camera(c); r(s, c); }; Cena.ren.render = (...a) => { if (des || Cena.ren.getRenderTarget()) rr(...a); };
       document.getElementById('mComecar').click(); const sp = document.getElementById('splash'); if (sp) sp.remove(); passo(180); Debug.controle.comecar();
+      { const e = document.createElement('style'); e.textContent = 'body *{visibility:hidden!important;animation:none!important;transition:none!important}canvas{display:none!important}'; document.head.append(e); } // a página não precisa aparecer: só o navegador mostrar a tela, com os painéis por cima, custava 5 vezes o desenho do quadro
     },
     // cena: { dur, percurso: 'chao' | 'mundo', onde: {…}, cam, olha, fov, rola, giroCam, aneis, semNave, perto, hud, pessoa, cabeca, clima, eventos }
     cena(o) { if (!percursos[o.percurso]) throw Error('percurso: ' + Object.keys(percursos).join(' | ')); for (const v of ehChave(o.eventos) ? [] : o.eventos || []) if (!v.js && !EVENTOS[v.faz]) throw Error('evento: ' + Object.keys(EVENTOS).join(' | ') + ' ou js'); C = { ...o, f: percursos[o.percurso](o.onde, o.dur) }; B = null; tAnt = -1e9; D.quadro(0); },
