@@ -24,8 +24,11 @@ const Jogo = (() => {
   const superf = (c, d) => Missoes.piso(c, d, chaoDe(c, d)), chaoDe = (c, d) => Fundo.em === c ? Fundo.leito(c, d) : c === terra ? c.R + Planetas.alturaMalha(d.x, d.y, d.z) * (c.K || 1) : c.mesh.userData && c.mesh.userData.rel ? c.R + Planetas.alturaDe(c.mesh.userData.rel, d.x, d.y, d.z) * (c.K || 1) : c.R; // d = direção unitária
   // PONTO DE PARTIDA: a cabeceira do aeroporto com a melhor luz agora (Sol alto e de lado), com o rumo da pista
   const spawnDir = V(1, 0, 0), spawnRumo = V(0, 0, -1);
-  function escolherSpawn() { const p = Pista.escolher(tmp.copy(Espaco.solPos).sub(CE).normalize()); Pista.ponto(p, -186, spawnDir); spawnRumo.fromArray(p.h); Cosmos.pertoDe(spawnDir); Absocorp.sobre(spawnDir, spawnRumo); }
-  escolherSpawn();
+  const solBase = V().copy(Espaco.solPos).sub(CE).normalize(); // o aeroporto sai da luz de antes do sorteio da hora: senão cada partida cairia num canto do mundo
+  function escolherSpawn() { const p = Pista.escolher(tmp.copy(solBase).applyAxisAngle(Espaco.EIXO, performance.now() * 4.189e-6)); Pista.ponto(p, -186, spawnDir); spawnRumo.fromArray(p.h); Cosmos.pertoDe(spawnDir); Absocorp.sobre(spawnDir, spawnRumo); }
+  // cada partida começa numa hora sorteada: quase sempre de dia, às vezes de noite. ?hora=21 escolhe; o Diretor fica com a luz de sempre
+  const URLP = new URLSearchParams(location.search); function sortearHora() { if (URLP.has('diretor')) return; const u = parseFloat(URLP.get('hora')), h = u >= 0 ? u : Math.random() < .8 ? 5.6 + Math.random() * 12.6 : 18.2 + Math.random() * 11.4; Espaco.acertarHora(spawnDir, h % 24); }
+  escolherSpawn(); sortearHora();
   Bots.iniciar({ corpos: corpos.filter(c => c === terra || c.sol || Cosmos.sistemas[0].planetas.includes(c)), terra, superf, spawnDir }); // bots só no Sistema Solar
 
   const kmS = v => { const k = v / Config.cLuz * 299792.458; return k >= 1000 ? (k / 1000).toFixed(1).replace('.', ',') + ' mil' : String(Math.round(k)); }; // abaixo de 1% da luz o mostrador fala em km/s: "0,00c" parecia travado
@@ -132,7 +135,7 @@ const Jogo = (() => {
     if (cena) { Portal.A.fechar(); Portal.B.fechar(); fimCena(); } // recomeço no meio da cena do portal: encerra a cena
     Fenomenos.reiniciar(); Alienigenas.reiniciar(); Detalhes.novaCorrida();
     if (!Espaco.luz.terra || terra.morre) { nascerNoEspaco(); return; }
-    escolherSpawn(); dirC.copy(spawnDir); pos.copy(CE).addScaledVector(dirC, superf(terra, dirC) + 1.68); Pouso.alinhar();
+    escolherSpawn(); sortearHora(); dirC.copy(spawnDir); pos.copy(CE).addScaledVector(dirC, superf(terra, dirC) + 1.68); Pouso.alinhar();
     radial.copy(dirC); olhar(tmp.copy(spawnRumo).addScaledVector(dirC, -spawnRumo.dot(dirC)).normalize(), dirC, q); camQ.copy(q); fpInit = false; olharLivre = false; curvaOn = false; speed = 0; Pprev = null; calor = 0; Reentrada.zerar(); trilhaReset(); hiper = false;
     nose.set(0, 0, -1).applyQuaternion(q); vel.copy(nose).multiplyScalar(speed);
     Aneis.reiniciar(tmp.copy(pos).addScaledVector(nose, 500), nose); // ficam escondidos até a nave sair do chão
@@ -1791,7 +1794,7 @@ const Jogo = (() => {
       else { setT($('sp'), (b >= 10 ? Math.round(b) : b.toFixed(1).replace('.', ',')) + '×'); setT($('un'), 'luz · dobra'); }
     }
     else { setT($('sp'), Math.round(speed * 3.6 / 1.5)); setT($('un'), 'km/h'); }
-    setT($('al'), Math.round(alt)); }
+    setT($('al'), Math.round(alt)); setT($('rel'), Espaco.relogio.hora + ' · ' + Espaco.relogio.data); }
     const eT = $('tempo'); setT(eT, '⏱ ' + Math.max(0, timer).toFixed(0) + 's' + (combo > 1 && !Missoes.campanha ? '  ×' + combo : '')); eT.style.color = timer < 8 ? '#ff6a5a' : '#fff';
     let dtx = hiper ? (boost ? Cena.cmd('dobra · solte o foguete para frear') : 'freando…') : (livreD ? (boost ? 'formando a bolha de dobra…' : Cena.cmd('segure o foguete 1 s: hipervelocidade · ' + Controle.diz('T', '⌖', 'LB') + ' trava um alvo')) : '');
     setT($('dest'), dtx || '');

@@ -1348,3 +1348,8 @@ De longe a profundidade guardada pela placa não separa o anel do planeta: cada 
 - **Sons** (`Sons.passantes`): carro, caminhão, moto, trator, avião, helicóptero e trem soam quando passam perto, do lado em que estão; o trem apita; fila buzina.
 - **Distância direta**: na matriz da peça, canto [15] acima de 9e6 quer dizer `1e7 + distância`, sem o desconto do lote (`cresce` em `js/paisagem.js`).
 - **Correção**: o capim nascia na rodovia fora da terra de cultivo (`Paisagem.naRua`).
+
+## v329: hora sorteada e relógio
+
+- **Hora da partida** (`sortearHora` em `js/game.js`): cada partida nova começa numa hora diferente, cerca de 80% de dia e 20% de noite. `?hora=21` escolhe a hora; com `?diretor` a luz fica a de sempre.
+- **Relógio** (`Espaco.relogio`): hora solar do lugar embaixo da nave (12h = Sol no ponto mais alto) e a data do navegador, no painel da direita e na tela VOO da cabine. O dia do jogo dura 25 minutos. No espaço, o relógio guarda a última hora.

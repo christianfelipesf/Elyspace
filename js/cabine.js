@@ -509,7 +509,7 @@ float ris=sin(az*2.6+el*5.2+.6),fx=smoothstep(.93,1.,ris)*.05+smoothstep(.975,1.
     const T = telaVoo, c = T.ctx, w = 384, h = 288, cor = st.hiper ? AMBAR : st.calor > .45 ? VERM : CIANO;
     c.setTransform(1, 0, 0, 1, 0, 0); fundoTela(c, cor, T); c.setTransform(T.w / w, 0, 0, T.h / h, 0, 0);
     if (Monitor.pagina('dir', c, st, t, SEM)) { efeitosTela(c, w, h, st, t); T.tex.needsUpdate = true; return; }
-    c.textBaseline = 'alphabetic'; c.textAlign = 'left'; c.font = fnt(20, 700); c.fillStyle = '#7fb4d6'; c.fillText('VOO', 16, 30);
+    c.textBaseline = 'alphabetic'; c.textAlign = 'left'; c.font = fnt(20, 700); c.fillStyle = '#7fb4d6'; c.fillText('VOO', 16, 30); c.font = fnt(17, 700, true); c.fillStyle = '#eaf9ff'; c.fillText(Espaco.relogio.hora + '  ' + Espaco.relogio.dia, 74, 30); c.font = fnt(20, 700);
     c.textAlign = 'right'; c.fillStyle = st.autoPilot ? '#51ff9a' : '#47607d'; c.fillText(st.autoPilot ? 'PILOTO AUTO' : 'MANUAL', w - 16, 30);
     const gx2 = 104, gy2 = 170, R = 76, a0 = Math.PI * .75, a1 = Math.PI * 2.25, f = U.clamp(st.hiper ? st.speed / Config.warpVel : st.speed / Config.velMaxEspaco, 0, 1);
     c.lineWidth = 9; c.strokeStyle = 'rgba(255,255,255,.12)'; c.beginPath(); c.arc(gx2, gy2, R, a0, a1); c.stroke();
