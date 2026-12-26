@@ -10,7 +10,7 @@
 <link rel="icon" type="image/svg+xml" href="icons/icon.svg"><link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><link rel="manifest" href="manifest.webmanifest">
 <title>Elytra Infinito</title>
-<link rel="stylesheet" href="css/style.css?v=313">
+<link rel="stylesheet" href="css/style.css?v=314">
 </head><body>
 <div id="hud"><div id="hudL"><i class="anelI"></i><span class="n" id="n">0</span><span class="dim"> anéis</span><br><span class="placar"><span class="dim">rec </span><span id="rec">0</span><br><span class="dim" id="prog"></span><br></span><span class="dim" id="zone">terra</span><span class="dim" id="sys"></span><br><span class="dim" id="mec"></span><div id="fx"></div></div><div id="hudR"><span class="n" id="sp">0</span> <span class="dim" id="un">m/s</span><br><span id="al">0</span><span class="dim"> m</span><br><span class="dim" id="dest"></span></div></div>
 <div id="tempo"></div>
@@ -44,7 +44,7 @@
 <section data-tela="testes" hidden><button id="cLivre" class="tbtn pbtn">Voo livre com tudo liberado</button><small class="pinfo">Sem missões, sem relógio e com as armas. Nada é gravado: sua partida fica como está.</small><button id="cTeste" class="tbtn pbtn">Testar desempenho</button><small class="pinfo">Voa sozinho por um lugar pesado durante um minuto e meio e baixa um arquivo.</small><label class="op"><span>Painel de diagnóstico</span><input type="checkbox" id="cDbg"></label></section>
 <section data-tela="creditos" hidden><h2>ELYTRA INFINITO</h2><p>Criado por<br><b>Christian Felipe</b><br><a href="https://sobrechr.web.app/" target="_blank" rel="noopener">sobrechr.web.app</a></p><p>Motor 3D: Three.js (MIT)<br>Texturas do Ultra: Poly Haven (CC0)<br>Mundos, sons e música gerados por código</p><p><small>© Christian Felipe. Todos os direitos reservados.</small></p></section>
 </div></div></div>
-<div id="carga" hidden><img id="gFoto" alt=""><div class="gCx"><h1>ELYTRA<small>INFINITO</small></h1><p class="lema">Quinze mundos, um caminho de anéis e um lugar de onde ninguém volta.</p><div class="gLin"><img class="gMini" src="img/menu.webp" alt=""><div role="status"><h2 id="gT">Baixando as texturas do Ultra</h2><progress id="gB" max="100" value="0" aria-labelledby="gT"></progress><p id="gP">0%</p><div id="gO" hidden><button id="gDeNovo" class="tbtn">Tentar de novo</button><button id="gSem" class="tbtn">Jogar sem elas</button></div></div></div></div><p class="gAut">Criado por <b>Christian Felipe</b></p></div>
+<div id="carga" hidden><img id="gFoto" alt=""><div class="gCx"><h1>ELYTRA<small>INFINITO</small></h1><p class="lema">Quinze mundos, um caminho de anéis e um lugar de onde ninguém volta.</p><div class="gLin"><img class="gMini" src="img/menu-saturno.webp" alt=""><div role="status"><h2 id="gT">Baixando as texturas do Ultra</h2><progress id="gB" max="100" value="0" aria-labelledby="gT"></progress><p id="gP">0%</p><div id="gO" hidden><button id="gDeNovo" class="tbtn">Tentar de novo</button><button id="gSem" class="tbtn">Jogar sem elas</button></div></div></div></div><p class="gAut">Criado por <b>Christian Felipe</b></p></div>
 <div id="final" hidden><p id="fTexto" aria-live="polite"></p><div id="fCred" hidden><h2>ELYTRA INFINITO</h2><p>Criado por<br><b>Christian Felipe</b><br><a href="https://sobrechr.web.app/" target="_blank" rel="noopener">sobrechr.web.app</a></p><p>Obrigado por voar.</p></div><div id="fOpcoes" hidden><button id="fSegue" class="tbtn">Continuar voando</button><button id="fNovo" class="tbtn">Começar um novo mapa</button></div></div>
 <div id="splash"><img src="img/splash.webp" alt="Absocorp"></div>
 <div id="menu"><div id="mFotos" aria-hidden="true"></div><div class="mEsq"><h1>ELYTRA<small>INFINITO</small></h1>
@@ -52,113 +52,113 @@
 <div id="mIdioma" role="group" aria-label="Idioma"><button data-l="pt" lang="pt">Português</button><button data-l="en" lang="en">English</button><button data-l="es" lang="es">Español</button></div></div>
 <p id="mPe"><span id="mRecorde"></span><span id="mVersao"></span></p></div>
 <div id="sem3d" role="alert" hidden><b>Este navegador não conseguiu abrir o 3D</b><p>O jogo precisa de WebGL. Ligue a aceleração de hardware nas configurações do navegador, atualize-o ou tente outro (Chrome, Firefox, Edge ou Safari).</p></div>
-<script>if(/[?&]diretor\b/.test(location.search))document.write('<script src="js/diretor.js?v=313"><\/script>')</script><!-- gravação de cenas: docs/GRAVAR.md -->
-<script src="js/idioma.js?v=313"></script>
-<script src="vendor/three.global.min.js?v=313"></script>
-<script src="js/config.js?v=313"></script>
-<script src="js/utils.js?v=313"></script>
-<script src="js/juntar.js?v=313"></script>
-<script src="js/ancora.js?v=313"></script>
-<script src="js/audio.js?v=313"></script>
-<script src="js/som.js?v=313"></script>
-<script src="js/grafico.js?v=313"></script>
-<script src="js/protege.js?v=313"></script>
-<script src="js/scene.js?v=313"></script>
-<script src="js/hudgl.js?v=313"></script>
-<script src="js/reflexo.js?v=313"></script>
-<script src="js/terrain.js?v=313"></script>
-<script src="js/particles.js?v=313"></script>
-<script src="js/weather.js?v=313"></script>
-<script src="js/pbr.js?v=313"></script>
-<script src="js/mundos.js?v=313"></script>
-<script src="js/nuvsprite.js?v=313"></script>
-<script src="js/nuvperto.js?v=313"></script>
-<script src="js/campos.js?v=313"></script>
-<script src="js/cidades.js?v=313"></script>
-<script src="js/planetas.js?v=313"></script>
-<script src="js/discos.js?v=313"></script>
-<script src="js/sol.js?v=313"></script>
-<script src="js/raios.js?v=313"></script>
-<script src="js/meteo.js?v=313"></script>
-<script src="js/tormenta.js?v=313"></script>
-<script src="js/aurora.js?v=313"></script>
-<script src="js/space.js?v=313"></script>
-<script src="js/vento.js?v=313"></script>
-<script src="js/paisagem.js?v=313"></script>
-<script src="js/grama.js?v=313"></script>
-<script src="js/pedras.js?v=313"></script>
-<script src="js/vida.js?v=313"></script>
-<script src="js/monitor.js?v=313"></script>
-<script src="js/cabine.js?v=313"></script>
-<script src="js/rings.js?v=313"></script>
-<script src="js/boosts.js?v=313"></script>
-<script src="js/cosmos.js?v=313"></script>
-<script src="js/absocorp.js?v=313"></script>
-<script src="js/bots.js?v=313"></script>
-<script src="js/alienigenas.js?v=313"></script>
-<script src="js/feedback.js?v=313"></script>
-<script src="js/universos.js?v=313"></script>
-<script src="js/fenomenos.js?v=313"></script>
-<script src="js/pista.js?v=313"></script>
-<script src="js/mar.js?v=313"></script>
-<script src="js/pouso.js?v=313"></script>
-<script src="js/heroi.js?v=313"></script>
-<script src="js/intro.js?v=313"></script>
-<script src="js/poeira.js?v=313"></script>
-<script src="js/emissao.js?v=313"></script>
-<script src="js/sombra.js?v=313"></script>
-<script src="js/traco.js?v=313"></script>
-<script src="js/nuvens.js?v=313"></script>
-<script src="js/feixes.js?v=313"></script>
-<script src="js/brilho.js?v=313"></script>
-<script src="js/bolha.js?v=313"></script>
-<script src="js/portal.js?v=313"></script>
-<script src="js/roda.js?v=313"></script>
-<script src="js/controle.js?v=313"></script>
-<script src="js/sensacoes.js?v=313"></script>
-<script src="js/ventania.js?v=313"></script>
-<script src="js/nuvleve.js?v=313"></script>
-<script src="js/furacao.js?v=313"></script>
-<script src="js/reentrada.js?v=313"></script>
-<script src="js/contempla.js?v=313"></script>
-<script src="js/altura.js?v=313"></script>
-<script src="js/ares.js?v=313"></script>
-<script src="js/miudezas.js?v=313"></script>
-<script src="js/ambiente.js?v=313"></script>
-<script src="js/colossos.js?v=313"></script>
-<script src="js/gestos.js?v=313"></script>
-<script src="js/nuances.js?v=313"></script>
-<script src="js/matizes.js?v=313"></script>
-<script src="js/temporal.js?v=313"></script>
-<script src="js/adapta.js?v=313"></script>
-<script src="js/observador.js?v=313"></script>
-<script src="js/manhas.js?v=313"></script>
-<script src="js/detalhes.js?v=313"></script>
-<script src="js/profundo.js?v=313"></script>
-<script src="js/maravilhas.js?v=313"></script>
-<script src="js/astros.js?v=313"></script>
-<script src="js/cristais.js?v=313"></script>
-<script src="js/armas.js?v=313"></script>
-<script src="js/fundo.js?v=313"></script><script src="js/mergulho.js?v=313"></script>
-<script src="js/debug.js?v=313"></script>
-<script src="js/teste.js?v=313"></script>
-<script src="js/vigia.js?v=313"></script>
-<script src="js/oficina.js?v=313"></script>
-<script src="js/musica.js?v=313"></script>
-<script src="js/conquistas.js?v=313"></script>
-<script src="js/menu.js?v=313"></script>
-<script src="js/telas.js?v=313"></script>
-<script src="js/casco.js?v=313"></script>
-<script src="js/cenas.js?v=313"></script>
-<script src="js/passagem.js?v=313"></script>
-<script src="js/visita.js?v=313"></script>
-<script src="js/conversa.js?v=313"></script>
-<script src="js/frota.js?v=313"></script>
-<script src="js/povo.js?v=313"></script>
-<script src="js/missoes.js?v=313"></script>
-<script src="js/estudio.js?v=313"></script>
-<script src="js/orbita.js?v=313"></script><script src="js/simula.js?v=313"></script>
-<script src="js/game.js?v=313"></script>
+<script>if(/[?&]diretor\b/.test(location.search))document.write('<script src="js/diretor.js?v=314"><\/script>')</script><!-- gravação de cenas: docs/GRAVAR.md -->
+<script src="js/idioma.js?v=314"></script>
+<script src="vendor/three.global.min.js?v=314"></script>
+<script src="js/config.js?v=314"></script>
+<script src="js/utils.js?v=314"></script>
+<script src="js/juntar.js?v=314"></script>
+<script src="js/ancora.js?v=314"></script>
+<script src="js/audio.js?v=314"></script>
+<script src="js/som.js?v=314"></script>
+<script src="js/grafico.js?v=314"></script>
+<script src="js/protege.js?v=314"></script>
+<script src="js/scene.js?v=314"></script>
+<script src="js/hudgl.js?v=314"></script>
+<script src="js/reflexo.js?v=314"></script>
+<script src="js/terrain.js?v=314"></script>
+<script src="js/particles.js?v=314"></script>
+<script src="js/weather.js?v=314"></script>
+<script src="js/pbr.js?v=314"></script>
+<script src="js/mundos.js?v=314"></script>
+<script src="js/nuvsprite.js?v=314"></script>
+<script src="js/nuvperto.js?v=314"></script>
+<script src="js/campos.js?v=314"></script>
+<script src="js/cidades.js?v=314"></script>
+<script src="js/planetas.js?v=314"></script>
+<script src="js/discos.js?v=314"></script>
+<script src="js/sol.js?v=314"></script>
+<script src="js/raios.js?v=314"></script>
+<script src="js/meteo.js?v=314"></script>
+<script src="js/tormenta.js?v=314"></script>
+<script src="js/aurora.js?v=314"></script>
+<script src="js/space.js?v=314"></script>
+<script src="js/vento.js?v=314"></script>
+<script src="js/paisagem.js?v=314"></script>
+<script src="js/grama.js?v=314"></script>
+<script src="js/pedras.js?v=314"></script>
+<script src="js/vida.js?v=314"></script>
+<script src="js/monitor.js?v=314"></script>
+<script src="js/cabine.js?v=314"></script>
+<script src="js/rings.js?v=314"></script>
+<script src="js/boosts.js?v=314"></script>
+<script src="js/cosmos.js?v=314"></script>
+<script src="js/absocorp.js?v=314"></script>
+<script src="js/bots.js?v=314"></script>
+<script src="js/alienigenas.js?v=314"></script>
+<script src="js/feedback.js?v=314"></script>
+<script src="js/universos.js?v=314"></script>
+<script src="js/fenomenos.js?v=314"></script>
+<script src="js/pista.js?v=314"></script>
+<script src="js/mar.js?v=314"></script>
+<script src="js/pouso.js?v=314"></script>
+<script src="js/heroi.js?v=314"></script>
+<script src="js/intro.js?v=314"></script>
+<script src="js/poeira.js?v=314"></script>
+<script src="js/emissao.js?v=314"></script>
+<script src="js/sombra.js?v=314"></script>
+<script src="js/traco.js?v=314"></script>
+<script src="js/nuvens.js?v=314"></script>
+<script src="js/feixes.js?v=314"></script>
+<script src="js/brilho.js?v=314"></script>
+<script src="js/bolha.js?v=314"></script>
+<script src="js/portal.js?v=314"></script>
+<script src="js/roda.js?v=314"></script>
+<script src="js/controle.js?v=314"></script>
+<script src="js/sensacoes.js?v=314"></script>
+<script src="js/ventania.js?v=314"></script>
+<script src="js/nuvleve.js?v=314"></script>
+<script src="js/furacao.js?v=314"></script>
+<script src="js/reentrada.js?v=314"></script>
+<script src="js/contempla.js?v=314"></script>
+<script src="js/altura.js?v=314"></script>
+<script src="js/ares.js?v=314"></script>
+<script src="js/miudezas.js?v=314"></script>
+<script src="js/ambiente.js?v=314"></script>
+<script src="js/colossos.js?v=314"></script>
+<script src="js/gestos.js?v=314"></script>
+<script src="js/nuances.js?v=314"></script>
+<script src="js/matizes.js?v=314"></script>
+<script src="js/temporal.js?v=314"></script>
+<script src="js/adapta.js?v=314"></script>
+<script src="js/observador.js?v=314"></script>
+<script src="js/manhas.js?v=314"></script>
+<script src="js/detalhes.js?v=314"></script>
+<script src="js/profundo.js?v=314"></script>
+<script src="js/maravilhas.js?v=314"></script>
+<script src="js/astros.js?v=314"></script>
+<script src="js/cristais.js?v=314"></script>
+<script src="js/armas.js?v=314"></script>
+<script src="js/fundo.js?v=314"></script><script src="js/mergulho.js?v=314"></script>
+<script src="js/debug.js?v=314"></script>
+<script src="js/teste.js?v=314"></script>
+<script src="js/vigia.js?v=314"></script>
+<script src="js/oficina.js?v=314"></script>
+<script src="js/musica.js?v=314"></script>
+<script src="js/conquistas.js?v=314"></script>
+<script src="js/menu.js?v=314"></script>
+<script src="js/telas.js?v=314"></script>
+<script src="js/casco.js?v=314"></script>
+<script src="js/cenas.js?v=314"></script>
+<script src="js/passagem.js?v=314"></script>
+<script src="js/visita.js?v=314"></script>
+<script src="js/conversa.js?v=314"></script>
+<script src="js/frota.js?v=314"></script>
+<script src="js/povo.js?v=314"></script>
+<script src="js/missoes.js?v=314"></script>
+<script src="js/estudio.js?v=314"></script>
+<script src="js/orbita.js?v=314"></script><script src="js/simula.js?v=314"></script>
+<script src="js/game.js?v=314"></script>
 <script>(function(){var s=document.getElementById("splash");if(!s)return;var f=function(){if(s.parentNode)s.remove()};requestAnimationFrame(function(){requestAnimationFrame(function(){s.classList.add("go");setTimeout(function(){s.classList.add("sai");setTimeout(f,500)},1850)})});setTimeout(f,7000)})()</script>
 <script>try{if(!Cena.ren)throw 0}catch(e){document.getElementById("sem3d").hidden=false}</script>
 </body></html>
