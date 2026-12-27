@@ -253,13 +253,13 @@ const Jogo = (() => {
   // MANCHE EMBAIXO É POUSAR: o mesmo pouso do Ctrl no PC, que procura um lugar livre. Vale uma vez por puxada; levantar o manche desiste
   const ALTO = 1500, alturaSolo = () => { const P = Pprev || terra; return pos.distanceTo(P.mesh.position) - superf(P, tmp3.copy(pos).sub(P.mesh.position).normalize()); };
   function manchePousa(dt) {
-    const para = mchVale() && started && !cena && !autoPilot && !Pouso.noChao && (!hiper || freio) && !Missoes.fx.presa && !Missoes.fx.auto && !Orbita.on && !Orbita.atracando && (simOn() ? Simula.e.gas <= 0 : mch.p === 0);
+    const para = mchVale() && started && !cena && !autoPilot && !Pouso.noChao && (!hiper || freio) && !Missoes.fx.presa && !Missoes.fx.auto && !Orbita.on && !Orbita.atracando && (simOn() ? Simula.e.gas <= .1 && speed < 58 : mch.p === 0); // no simulador: potência baixa e nave devagar, como no PC
     if (!para) { mch.para = 0; mch.alto = false; return; } if (mch.para < 0) return; mch.para += dt; if (mch.para < .15) return; mch.para = -1; if (freio) { pedirPouso(); mchForca(1); return; } const P = Pprev || terra; if (Fundo.em || !P.sol && alturaSolo() <= ALTO) pedirPouso(); else { if (simOn()) mch.para = 0; if (!P.sol && alturaSolo() < 40000 && !mch.alto) Boosts.mostrar(simOn() ? 'alto demais para pousar' : 'alto demais para pousar · parada no ar'); mch.alto = true; } // até 1 km do chão desce; mais alto, ou no espaço, só paira. No simulador ela plana, e pousa quando chegar lá
   }
   const mchQuadro = dt => { manchePousa(dt); const sm = simOn(); if (sm !== mch.sim) { mch.sim = sm; mch.g = -1; if (sm) { if (!Pouso.noChao) Simula.por(Math.max(Simula.e.gas, mch.p ? .6 : 0)); } else { mch.ver = -1; mch.chao = null; } }
     if (sm) { // simulador: o manche é a potência, sem degraus. A página só muda quando ela muda
-      manNovo = false; const f = Missoes.fx, g = Math.round(Simula.e.gas * 50) / 50; if (f.presa && Simula.e.gas > .6) Simula.por(.6); if (Pouso.noChao && Pouso.solo && g <= 0 && Pouso.e.auto) { Pouso.e.auto = false; Pouso.e.frear = true; }
-      tb = 0; if (g !== mch.g) { mch.g = g; mch.p = g >= 1 ? 2 : g > 0 ? 1 : 0; mch.ver = -1; mchVer(); mchPor(g); } if (g > 0) mch.usou = true; if (mch.hip !== hiper) { mch.hip = hiper; bt.classList.toggle('dobra', hiper); } if (mch.dica) { mch.dica = false; bt.classList.remove('dica'); } return;
+      manNovo = false; const f = Missoes.fx, g = Math.round(Simula.e.gas * 50) / 50, es = Simula.e.estol; if (f.presa && Simula.e.gas > .6) Simula.por(.6); if (Pouso.noChao && Pouso.solo && g <= 0 && Pouso.e.auto) { Pouso.e.auto = false; Pouso.e.frear = true; }
+      tb = 0; if (g !== mch.g || es !== mch.es) { mch.g = g; mch.es = es; mch.p = g >= 1 ? 2 : g > 0 ? 1 : 0; mch.ver = -1; mchVer(); mchPor(g); mchK.textContent = es ? 'ESTOL' : g >= 1 ? 'TURBO' : Math.round(g * 100) + '%'; bt.style.setProperty('--g', g); } if (g > 0) mch.usou = true; if (mch.hip !== hiper) { mch.hip = hiper; bt.classList.toggle('dobra', hiper); } if (mch.dica) { mch.dica = false; bt.classList.remove('dica'); } return;
     }
     if (manNovo) { manNovo = false; mch.chao = null; } const f = Missoes.fx, chao = Pouso.noChao, dc = !!Orbita.atracando && !Orbita.saindo;
     if (chao !== mch.chao || Pouso.descendo && !mch.desce) { if (mch.chao === null || !started || Pouso.descendo || chao && Pouso.solo) mchForca(chao ? 0 : 1, !started || mch.chao === null); else if (!chao && mch.p === 0) mchForca(1); mch.chao = chao; } mch.desce = Pouso.descendo; // pousou: parada. Saiu do chão: pelo menos voo normal
@@ -1594,7 +1594,7 @@ const Jogo = (() => {
       // física arcade leve: subir cansa, mergulhar acelera; o ar puxa para o cruzeiro; o propulsor é forte
       const d = pd, grav = Fundo.em ? 0 : (6 + P.g * .6) * (P.R / d) * (P.R / d) * (1 - Utils.suave(RJ(P.R) * .67, RJ(P.R) * 1.67, alt));
       speed += -radial.dot(nose) * grav * Fenomenos.fx.grav * Adapta.ganho('peso', -.35) * (Boosts.tem('leve') ? .5 : 1) * dt;
-      if (sim && !Fundo.em && !Orbita.on) { if (!boost) speed = Simula.motor(speed, dt, rho, livre, Simula.e.gas <= 0 && (keys.ControlLeft || keys.ControlRight || keys.KeyX || Controle.freio)); }
+      if (sim && !Fundo.em && !Orbita.on) { if (!boost) speed = Simula.motor(speed, dt, rho, livre, Simula.e.gas <= 0 && (keys.ControlLeft || keys.ControlRight || keys.KeyX || Controle.freio) || mchVale() && Simula.e.gas <= .1 && alturaSolo() <= ALTO); /* no celular não há Ctrl: potência baixa perto do chão já freia para pousar */ }
       else speed += (Missoes.fx.base - speed) * (.12 + 1.1 * Math.min(1, rho)) * Fenomenos.fx.arrasto * (boost ? .25 * (1 - .85 * sc) : 1) * dt;
       if (boost) speed += Missoes.fx.motor * (45 + 60 * (1 - Math.min(1, rho))) * (Boosts.tem('nitro') ? 1.5 : 1) * dt;
       else if (!sim && livre && speed > 60) speed += (60 - speed) * Math.min(1, 1.6 * dt); // no espaço, sem o propulsor a nave volta logo à velocidade normal
