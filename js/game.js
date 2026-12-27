@@ -258,8 +258,8 @@ const Jogo = (() => {
   }
   const mchQuadro = dt => { manchePousa(dt); const sm = simOn(); if (sm !== mch.sim) { mch.sim = sm; mch.g = -1; if (sm) { if (!Pouso.noChao) Simula.por(Math.max(Simula.e.gas, mch.p ? .6 : 0)); } else { mch.ver = -1; mch.chao = null; } }
     if (sm) { // simulador: o manche é a potência, sem degraus. A página só muda quando ela muda
-      manNovo = false; const f = Missoes.fx, g = Math.round(Simula.e.gas * 50) / 50, es = Simula.e.estol; if (f.presa && Simula.e.gas > .6) Simula.por(.6); if (Pouso.noChao && Pouso.solo && g <= 0 && Pouso.e.auto) { Pouso.e.auto = false; Pouso.e.frear = true; }
-      tb = 0; if (g !== mch.g || es !== mch.es) { mch.g = g; mch.es = es; mch.p = g >= 1 ? 2 : g > 0 ? 1 : 0; mch.ver = -1; mchVer(); mchPor(g); mchK.textContent = es ? 'ESTOL' : g >= 1 ? 'TURBO' : Math.round(g * 100) + '%'; bt.style.setProperty('--g', g); } if (g > 0) mch.usou = true; if (mch.hip !== hiper) { mch.hip = hiper; bt.classList.toggle('dobra', hiper); } if (mch.dica) { mch.dica = false; bt.classList.remove('dica'); } return;
+      manNovo = false; const f = Missoes.fx, g = Math.round(Simula.e.gas * 50) / 50; if (f.presa && Simula.e.gas > .6) Simula.por(.6); if (Pouso.noChao && Pouso.solo && g <= 0 && Pouso.e.auto) { Pouso.e.auto = false; Pouso.e.frear = true; }
+      tb = 0; if (g !== mch.g) { mch.g = g; mch.p = g >= 1 ? 2 : g > 0 ? 1 : 0; mch.ver = -1; mchVer(); mchPor(g); } if (g > 0) mch.usou = true; if (mch.hip !== hiper) { mch.hip = hiper; bt.classList.toggle('dobra', hiper); } if (mch.dica) { mch.dica = false; bt.classList.remove('dica'); } return;
     }
     if (manNovo) { manNovo = false; mch.chao = null; } const f = Missoes.fx, chao = Pouso.noChao, dc = !!Orbita.atracando && !Orbita.saindo;
     if (chao !== mch.chao || Pouso.descendo && !mch.desce) { if (mch.chao === null || !started || Pouso.descendo || chao && Pouso.solo) mchForca(chao ? 0 : 1, !started || mch.chao === null); else if (!chao && mch.p === 0) mchForca(1); mch.chao = chao; } mch.desce = Pouso.descendo; // pousou: parada. Saiu do chão: pelo menos voo normal

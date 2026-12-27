@@ -404,8 +404,6 @@ body.sim:not(.pausado):not(.clean) #gas{display:block}
 @media (pointer:coarse){body.sim #stk{display:block}body.sim:is(.pausado,.estudio,.filme) #stk{display:none}body.calmo #stk{opacity:.5}}
 @media (pointer:coarse) and (orientation:portrait){body.sim #boost{bottom:auto!important;top:calc(env(safe-area-inset-top,0px) + 146px)!important}} /* o aviso não cobre o analógico */
 @media (pointer:coarse) and (max-height:480px){#stk{width:118px;height:118px;bottom:calc(env(safe-area-inset-bottom,0px) + 68px)}}
-/* no simulador o manche é a potência: enche de baixo para cima e mostra quanto */
-body.sim #b{background-size:100% 100%;background-image:linear-gradient(to top,#44ddff66 calc(var(--g,0)*100%),transparent calc(var(--g,0)*100%))}body.sim #b.on{background-image:linear-gradient(to top,#ff9a3c88,#ff9a3c88)}body.sim #b i{font-size:13px;letter-spacing:0}body.sim #b::after{display:none}
 @media (pointer:coarse){body.sim #gas{display:none!important}body.sim #feed{margin-left:0!important}body.sim #mini{left:calc(env(safe-area-inset-left,0px) + 12px)!important}} /* celular: a potência já se vê no manche */
 #gas.turbo u{background:#ff9a3c}#gas.estol u{background:#ff4a3a}#gas.estol b{color:#ff8a7a}
 body.sim #feed{margin-left:74px}
