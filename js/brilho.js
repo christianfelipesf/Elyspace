@@ -107,7 +107,7 @@ vec3 d=normalize(vec3((uv*2.-1.)*uP.xy,-1.));float m=dot(d,uFs),fa=.45+.35*m*m+1
       passo(medir, rtX[1 - vx]); vx = 1 - vx; S.tX.value = rtX[vx].texture;
       if (Traco.pode) { // rastro: onde cada ponto estava no quadro anterior (preso ao planeta mais próximo); obturador de 1/120 s
         const m = Traco.corpo(), e = cam.projectionMatrix.elements; mVN.copy(cam.matrixWorldInverse); if (m) mVN.multiply(m.matrixWorld);
-        S.uAnt.value.copy(mVN).invert().premultiply(mVA); mVA.copy(mVN); if (m !== undefined && m === corpoAnt && dq < 120) S.uMv.value = Math.min(.8, 8.3 / Math.max(dq, 1)) * (uLuz.value ? .4 : 1) /* menos rastro: no voo baixo o chão ficava embaçado */; corpoAnt = m;
+        S.uAnt.value.copy(mVN).invert().premultiply(mVA); mVA.copy(mVN); const eA = S.uAnt.value.elements, anda = Math.hypot(eA[12], eA[13], eA[14]); // quanto a câmera andou neste quadro if (m !== undefined && m === corpoAnt && dq < 120) S.uMv.value = Math.min(.8, 8.3 / Math.max(dq, 1)) * (uLuz.value ? .4 : 1) * (1 - Utils.suave(60, 240, anda)) /* em dobra não há rastro: a conta para em 3e4 u e o planeta inteiro virava um borrão até a bolha estourar */ /* menos rastro: no voo baixo o chão ficava embaçado */; corpoAnt = m;
         S.tD.value = rtA.depthTexture; S.uP.value.set(1 / e[0], 1 / e[5], cam.near, cam.far); }
     }
     const F = Feixes.passar(rtA.depthTexture, cam, sz.x, sz.y); S.uFx.value = F ? F.k : 0; if (F) { S.tFx.value = F.tex; S.uFc.value.copy(F.cor); S.uFs.value.copy(F.sol); const e = cam.projectionMatrix.elements; S.tD.value = rtA.depthTexture; S.uP.value.set(1 / e[0], 1 / e[5], cam.near, cam.far); }

@@ -706,7 +706,7 @@ gl_FragColor=vec4(max(uMt*c,0.),a*uVis${Cena.cru ? '*mix(.45,1.,smoothstep(.5,1.
     const desce = n => { if (n.l >= s.rel.L) return; if (eF.copy(n.c).sub(dir).length() * s.rel.R - n.r > n.tam * .15) return; if (!n.filhos) n.filhos = [0, 1, 2, 3].map(k => no_(s, n.f, n.l + 1, n.x * 2 + (k & 1), n.y * 2 + (k >> 1))); for (const c of n.filhos) c.uso = quadro; n.filhos.forEach(faz); n.filhos.forEach(desce); }; s.raiz.forEach(desce);
   }
   const mundosV = [], pc = new THREE.Vector3(), ordem = [], CHEIAS = Cena.coarse ? 2 : 4;
-  const cVelha = new THREE.Vector3(); let corteT = -1e9;
+  const cVelha = new THREE.Vector3(); let corteT = -1e9, passoV = 0;
   function cuidar(cam) { // uma vez por quadro, com a câmera do jogo já no lugar
     quadro++; ordem.length = 0; for (const o of jaVistos) o.visible = false; jaVistos.clear(); mostrar.length = 0;
     for (const m of mundosV) { const s = m.userData.solo; s.mat.transparent = true; if (!m.visible || (m.parent && !m.parent.visible)) { s.d = 1e30; if (s.vivo && quadro - s.ult > 600) dormir(s); continue; } m.getWorldPosition(pc); s.d = pc.distanceTo(cam.position) / (s.rel.R * m.scale.x); if (s.d < 260 && s.rel.R > 40) ordem.push(s); else if (s.vivo && s.d > 400) dormir(s); }
@@ -714,7 +714,7 @@ gl_FragColor=vec4(max(uMt*c,0.),a*uVis${Cena.cru ? '*mix(.45,1.,smoothstep(.5,1.
     for (let i = 0; i < Math.min(CHEIAS, ordem.length); i++) { const s = ordem[i]; acordar(s); s.ult = quadro; andar(s, cam); if (i === 0 && s.rel === relT && s.alt < 60000) verPistas(cM.x, cM.y, cM.z); }
     // BLOCO NOVO: entra com a forma do nível de cima e se ajusta em meio segundo. Os que chegavam atrasados (nave rápida, aparelho ocupado) trocavam o chão num quadro só.
     // Num corte de cena (renascer, portal) já nasce pronto
-    const agr = performance.now(), salto = cam.position.distanceTo(cVelha) > 400; cVelha.copy(cam.position);
+    const agr = performance.now(), passo = cam.position.distanceTo(cVelha), salto = passo > Math.max(400, passoV * 4); passoV = passo; /* em dobra anda-se muito por quadro, mas parecido com o anterior: não é corte, e o chão novo entra aos poucos */ cVelha.copy(cam.position);
     for (const o of mostrar) { const w = o.userData; if (!w.t0) w.t0 = salto || agr - corteT < 1500 ? 1 : agr; if (salto) corteT = agr; if (w.t0 > 1) { const q = Math.min(1, (agr - w.t0) / 550); w.nasce = 1 - q * q * (3 - 2 * q); if (q === 1) w.t0 = 1; } else w.nasce = 0; o.visible = true; jaVistos.add(o); } entregar();
   }
   const recortar = () => {}, simples = () => {}; // o recorte agora é por bloco (o three descarta os que estão fora do quadro)
