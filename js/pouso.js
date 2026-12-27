@@ -92,13 +92,13 @@ const Pouso = (() => {
     const { dt, P } = S, cen = centro(S); f.copy(S.nose).addScaledVector(u, -S.nose.dot(u)).normalize(); lado.crossVectors(f, u);
     if (e.vert) { // sobe reto até passar das construções; daí inclina e acelera
       if (temRumo && S.altS > 8) { rumo.addScaledVector(u, -rumo.dot(u)).normalize(); f.lerp(rumo, f.dot(rumo) < -.9 ? .5 : 1 - Math.exp(-6 * dt)).addScaledVector(u, -f.dot(u)).normalize(); if (f.dot(rumo) < -.9) f.addScaledVector(lado, .4).normalize(); lado.crossVectors(f, u); }
-      const k = Utils.suave(24, 60, S.altS) * (temRumo ? Utils.suave(.75, .97, f.dot(rumo)) : 1), alvo = 80 * k; e.vv += Utils.clamp(20 * (1 - .75 * k) - e.vv, -12 * dt, 9 * dt); S.speed += Utils.clamp(alvo - S.speed, -10 * dt, 26 * dt);
+      const k = Utils.suave(24, 60, S.altS) * (temRumo ? Utils.suave(.75, .97, f.dot(rumo)) : 1), alvo = 95 * k; e.vv += Utils.clamp(20 * (1 - .75 * k) - e.vv, -12 * dt, 9 * dt); S.speed += Utils.clamp(alvo - S.speed, -10 * dt, 26 * dt);
       nivela(S, u, .02 + .24 * k, Math.min(1, 4 * dt)); S.pos.addScaledVector(u, e.vv * dt).addScaledVector(S.nose, S.speed * dt);
       d.copy(S.pos).sub(cen); const r = d.length(); d.multiplyScalar(1 / r); e.agua = false; const mi = S.superf(P, d) + H_RODA; if (r < mi) S.pos.copy(cen).addScaledVector(d, mi);
       if (S.altS < 16 && Math.random() < dt * 45) for (let i = 0; i < 2; i++) { const w = Math.random() * 6.283; b.copy(S.pos).addScaledVector(u, -S.altS - 1.2); c.copy(f).multiplyScalar(Math.cos(w)).addScaledVector(lado, Math.sin(w)); b.addScaledVector(c, 1.5); c.multiplyScalar(13 - S.altS * .5).addScaledVector(u, 1.5); solta(b, c, FUMO, 2, .6 + Math.random() * .5); } // o sopro bate no piso e se abre
       if (S.altS > 45 && S.speed > 55 || e.tM > 12) { mudar('voo'); e.auto = false; e.rampa = 0; S.saiu(); } return;
     }
-    S.speed += Utils.clamp(80 - S.speed, -10 * dt, 14 * dt); const inc = .06 + .2 * Utils.suave(0, 1.6, e.tM);
+    S.speed += Utils.clamp(95 - S.speed, -10 * dt, 20 * dt); const inc = .06 + .2 * Utils.suave(0, 1.6, e.tM);
     nivela(S, u, inc, Math.min(1, 5 * dt)); S.pos.addScaledVector(S.nose, S.speed * dt);
     d.copy(S.pos).sub(cen); const r = d.length(); d.multiplyScalar(1 / r); e.agua = ehAgua(P, d); const mi = S.superf(P, d) + 1.2; if (r < mi) S.pos.copy(cen).addScaledVector(d, mi);
     if (S.altS > 45 || e.tM > 7) { mudar('voo'); e.auto = false; e.rampa = 0; S.saiu(); }

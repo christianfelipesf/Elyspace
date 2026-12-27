@@ -4,7 +4,9 @@
    ============================================================ */
 const Config = {
   bloco: 2, chunk: 16, raio: 8, mar: 16, anelRaio: 30,
-  velBase: 30, velMin: 9, velMax: 180, velMaxEspaco: 220,
+  // VELOCIDADES em u/s (1 m = 1,5 u; km/h = u/s × 2,4). A Terra tem o tamanho real, então a nave voa como um jato: decola a 150 km/h, cruzeiro 240, foguete 860, espaço 1050.
+  // Entre anéis próximos o foguete vai até velAneis (os anéis ficam no mesmo lugar; mais rápido que isso não dá para fazer a curva)
+  velBase: 80, velMin: 66, velCruz: 100, velAneis: 230, velSubida: 185, velMax: 360, velMaxEspaco: 440,
   // clima (partículas finas e discretas)
   chuvaQtd: 900, chuvaOp: 0.26, chuvaTam: 0.9,
   neveQtd: 450, neveTam: 0.32, neveOp: 0.6,

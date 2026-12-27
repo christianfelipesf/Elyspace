@@ -272,7 +272,7 @@ float ris=sin(az*2.6+el*5.2+.6),fx=smoothstep(.93,1.,ris)*.05+smoothstep(.975,1.
 
 
   function desenharVidro(dt, t, st) {
-    const sp = st.hiper ? 1 : U.clamp(st.speed / 130, 0, 1), k = GH / 360, c = gv;
+    const sp = st.hiper ? 1 : U.clamp(st.speed / 280, 0, 1), k = GH / 360, c = gv;
     const chuva = st.chuva, neve = st.neve, calor = Math.max(st.calor, st.sunHeat * .85), warp = st.hiper ? 1 : 0;
     // gelo: cresce com neve, derrete com calor
     gelo = U.clamp(gelo + (neve > .05 ? neve * .1 * dt : -.03 * dt) - calor * .5 * dt, 0, 1);
@@ -593,7 +593,7 @@ float ris=sin(az*2.6+el*5.2+.6),fx=smoothstep(.93,1.,ris)*.05+smoothstep(.975,1.
     stickX += (U.clamp(st.ctlYaw / 1.2, -1, 1) - stickX) * Math.min(1, 9 * dt); stickY += (U.clamp(st.ctlPitch / 1.0, -1, 1) - stickY) * Math.min(1, 9 * dt);
     const jf = tb * .012 + kick2 * .03, jx = Math.sin(tempo * 9.1) * jf + Math.sin(tempo * 14.3 + 1) * jf * .5, jy = Math.sin(tempo * 7.7 + 2) * jf + Math.sin(tempo * 12.9) * jf * .5; // a mão do piloto corrige as rajadas
     pivMan.rotation.z = stickX * .32 + jx; pivMan.rotation.x = stickY * .34 + jy;
-    const thrA = st.hiper ? 1 : st.boost ? .8 : .22 + .3 * U.clamp(st.speed / 180, 0, 1); thr += (thrA - thr) * Math.min(1, 5 * dt);
+    const thrA = st.hiper ? 1 : st.boost ? .8 : .22 + .3 * U.clamp(st.speed / 360, 0, 1); thr += (thrA - thr) * Math.min(1, 5 * dt);
     pivMan2.rotation.x = .55 - thr * 1.15;
     for (let i = 0; i < 4; i++) { const P = ponteiros[i], v = [thr, 1 - U.clamp(st.carga > 0 ? st.carga : st.hiper ? .7 : .15, 0, 1) * .6, U.clamp(1 - st.alt / 3000, .04, 1), st.hiper ? 1 : U.clamp(st.carga, 0, 1)][i]; P.v += (v - P.v) * Math.min(1, 4 * dt); P.pv.rotation.z = Math.PI * (.75 - 1.5 * P.v) + Math.sin(tempo * 43 + i) * (.006 + tb * .05); }
     { const r = st.radio, a = r && r.lfMax > r.lfMin ? (r.lf - r.lfMin) / (r.lfMax - r.lfMin) : 0; giros[0].rotation.z = 2.4 - a * 4.8; giros[1].rotation.z += ((r && r.on ? -.9 : 2.4) - giros[1].rotation.z) * Math.min(1, 6 * dt); }

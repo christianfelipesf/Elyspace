@@ -7,7 +7,7 @@
    Aqui ficam potência, estol e câmera; quem aplica é game.js. A barra só muda na página quando o número muda.
    ============================================================ */
 const Simula = (() => {
-  const VEST = 38, VCRU = 135, e = { gas: 0, queda: 0, estol: false }, qo = new THREE.Quaternion(), eo = new THREE.Euler(0, 0, 0, 'YXZ');
+  const VEST = 56, VCRU = 220, e = { gas: 0, queda: 0, estol: false }, qo = new THREE.Quaternion(), eo = new THREE.Euler(0, 0, 0, 'YXZ');
   let yaw = 0, pit = 0, ys = 0, ps = 0, ocio = 0, el = null, barra, txt, antes = '', visto = null, chao = null;
   const por = v => { e.gas = Utils.clamp(v, 0, 1); };
   function painel(on) {
@@ -30,7 +30,7 @@ const Simula = (() => {
       return q.multiply(qo.setFromEuler(eo.set(ps, ys, 0)));
     },
     // velocidade que o motor sustenta: no ar há arrasto (menos com o motor fraco: ela plana); no vácuo ela só acompanha a potência
-    motor(v, dt, rho, livre, freia) { const ar = Math.min(1, rho * 1.5), k = livre ? .5 : (.1 + .25 * e.gas) * (.35 + .65 * ar) + (freia ? .25 : 0); return v + (e.gas * (livre ? 170 : VCRU) - v) * Math.min(1, k * dt); },
+    motor(v, dt, rho, livre, freia) { const ar = Math.min(1, rho * 1.5), k = livre ? .5 : (.1 + .25 * e.gas) * (.35 + .65 * ar) + (freia ? .25 : 0); return v + (e.gas * (livre ? 320 : VCRU) - v) * Math.min(1, k * dt); },
     // devolve quanto o nariz cai (rad/s); e.queda é a velocidade com que ela afunda
     estolar(v, dt, vale, grav) {
       const f = vale ? Utils.clamp((VEST - v) / VEST, 0, 1) : 0; if (f > .08) e.queda = Math.min(75, e.queda + grav * 1.7 * f * dt); else e.queda *= Math.exp(-1.8 * dt); if (e.queda < .05) e.queda = 0;

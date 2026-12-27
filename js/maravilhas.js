@@ -217,7 +217,7 @@ vec3 c=(mix(vec3(.05,.5,.75),vec3(.9,.25,.8),n)*pow(n,1.6)*1.6+s)*de+vec3(.7,.95
   let cd = 0, raioT = 4, raioV = 0;
   function reagir(s, f = 1) { // encostou: a proa escorrega pela chapa, perde velocidade e solta faíscas
     const k = -s.nose.dot(nOut); if (k > 0) { a1.copy(s.nose).addScaledVector(nOut, k * 1.12).normalize(); qa.setFromUnitVectors(s.nose, a1); qb.identity().slerp(qa, Math.min(1, s.dt * 9 + (k > .5 ? .25 : 0))); s.q.premultiply(qb).normalize(); s.nose.set(0, 0, -1).applyQuaternion(s.q); }
-    if (cd <= 0 && k > .06) { cd = .35; const v = clamp(s.speed / 160, .15, 1) * (.35 + k); S.mul = 1 - .35 * Math.min(1, k * 1.6); s.tremer(v * .7 * f); s.vibra(20 + 40 * v); Faiscas.estouro(a2.copy(s.pos).addScaledVector(nOut, -5), Math.round(8 + 22 * v), .08, 16); AudioFX.pancada && AudioFX.pancada(v); }
+    if (cd <= 0 && k > .06) { cd = .35; const v = clamp(s.speed / 320, .15, 1) * (.35 + k); S.mul = 1 - .35 * Math.min(1, k * 1.6); s.tremer(v * .7 * f); s.vibra(20 + 40 * v); Faiscas.estouro(a2.copy(s.pos).addScaledVector(nOut, -5), Math.round(8 + 22 * v), .08, 16); AudioFX.pancada && AudioFX.pancada(v); }
   }
   function atualizar(s) {
     uT.value = s.ts % 5000; S.mul = 1; cd -= s.dt; const vis = s.vis > .03;
