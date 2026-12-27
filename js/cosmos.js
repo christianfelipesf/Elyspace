@@ -736,7 +736,7 @@ const Cosmos = (() => {
     return frac * Utils.clamp((vel - 55) / 90, 0, 1);
   }
   // céu de fundo preso à câmera NO QUADRO em que se desenha: em dobra a nave anda mais que o raio do céu por quadro
-  const ceuNaCamara = p => ceuProfundo.position.copy(p);
+  const ceuNaCamara = p => ceuProfundo.position.copy(p), estrelas = v => { const a = camadasEstrelas[0] ? camadasEstrelas[0].material.opacity : 0; for (const c of camadasEstrelas) c.material.opacity = v; return a; }; // o céu visto por um portal tem o seu próprio dia (fenda.js)
   // MUNDO NOVO (armas.js): um planeta de verdade num ponto qualquer. off: distância até o planeta que ele segue (ou a posição, se não segue ninguém);
   // solar: off está no referencial do Sistema Solar, que gira com o céu
   function nascer({ nome, tipo, tam, seed, segue, off, solar, hospede }) {
@@ -749,5 +749,5 @@ const Cosmos = (() => {
   }
   const espacoK = () => { let m = 0; for (const s of sistemas) m = Math.max(m, s.k || 0); return 1 - m; }; // 1 entre sistemas, 0 dentro de um
   const noSolar = () => !(sysLocal.k <= .02); // dentro do Sistema Solar nada de naves estranhas surgindo
-  return { pertoDe, embaralhar, arrumar, posicionar, nascer, raioEstacao: () => estacao.position.distanceTo(CENTRO), semTerra, get soltar() { return precisaSoltar; }, get estacaoViva() { return !(soltos && soltos.modo === 2); }, espacoK, ceuNaCamara, estacao, campos, sol, ciclar, destinos, fixar: d => (fixo = d), alvoAtual: escolherAlvo, fixoAtual: () => fixo, atualizar, contagem, sistemas, visAlvo, pontuar, velAproximacao, noSolar, pequenos, CENTRO, corpoProximo, aquecimento };
+  return { estrelas, pertoDe, embaralhar, arrumar, posicionar, nascer, raioEstacao: () => estacao.position.distanceTo(CENTRO), semTerra, get soltar() { return precisaSoltar; }, get estacaoViva() { return !(soltos && soltos.modo === 2); }, espacoK, ceuNaCamara, estacao, campos, sol, ciclar, destinos, fixar: d => (fixo = d), alvoAtual: escolherAlvo, fixoAtual: () => fixo, atualizar, contagem, sistemas, visAlvo, pontuar, velAproximacao, noSolar, pequenos, CENTRO, corpoProximo, aquecimento };
 })();

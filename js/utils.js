@@ -155,5 +155,5 @@ const Cintila = (() => {
     };
     mat.customProgramCacheKey = () => (chave ? chave.call(mat) : '') + (fundo ? 'cinF' : 'cin'); mat.needsUpdate = true; return mat;
   }
-  return { em, definir(k, t) { uK.value = k; uT.value = t; } };
+  return { em, u: uK, definir(k, t) { uK.value = k; uT.value = t; } };
 })();

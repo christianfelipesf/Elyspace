@@ -103,6 +103,15 @@ gl_FragColor=vec4(c,al*(1.-smoothstep(-.03,-.3,x)));}` }));
   const sdT2 = new THREE.Vector3(), cExp = new THREE.Color(1, .82, .6), sdT = new THREE.Vector3(), sdcT = new THREE.Vector3();
   // luz do Sol depois das armas: k = quanto ainda chega à câmera, vis/esc = o Sol ainda existe e o tamanho dele, cla = clarão de explosão no céu, terra = false quando ela já não existe
   const luz = { k: 1, vis: true, esc: 1, cla: 0, terra: true };
+  // O céu visto de outro lugar (fenda.js): pinta tudo como se a câmera estivesse em p, chama f e devolve cada valor ao que era
+  const cJ = new THREE.Vector3(); let soCeu = false;
+  function janela(corpo, p, f) {
+    const us = [...Object.values(domo.material.uniforms), Planetas.uHaze, Planetas.uHazeK, Planetas.uTem, Planetas.uSol].map(u => [u, u.value && u.value.clone && !u.value.isTexture ? u.value.clone() : u.value]), cores = [scene.background, scene.fog && scene.fog.color, solGlow.material.color].filter(Boolean).map(c => [c, c.clone()]);
+    const ob = [domo, estrelas, solGlow, solMesh, solCoroa, Cena.solReal, Cena.solReal.target].filter(Boolean).map(o => [o, o.position.clone(), o.scale.clone(), o.visible, o.material && o.material.opacity]), fg = scene.fog && [scene.fog.near, scene.fog.far];
+    cJ.copy(cam.position); cam.position.copy(p); soCeu = true; let r; try { r = atualizar(0, 0, 0, 1e5, 0, uTJ, corpo); } finally { soCeu = false; cam.position.copy(cJ); }
+    try { f(r); } finally { for (const [u, x] of us) if (x && x.clone && !x.isTexture) u.value.copy(x); else u.value = x; for (const [c, x] of cores) c.copy(x); for (const [o, a, b, c, d] of ob) { o.position.copy(a); o.scale.copy(b); o.visible = c; if (d !== undefined) o.material.opacity = d; } if (fg) [scene.fog.near, scene.fog.far] = fg; }
+  }
+  let uTJ = 0;
   function atualizar(dt, px, pz, pyM, yaw, t, corpo) {
     // a Terra só "gira" (dia/noite) para quem está DENTRO do ar; saindo da atmosfera o céu para (antes ia até ~12 000 m de
     // altitude e todos os planetas escorregavam juntos no HUD, mesmo estando a milhões de km)
@@ -110,7 +119,7 @@ gl_FragColor=vec4(c,al*(1.-smoothstep(-.03,-.3,x)));}` }));
     hora += dt * 6.283 / 1500 * fDia; qDia.setFromAxisAngle(EIXO, hora);
     if (climaF !== null) climaA = climaF; // clima forçado pelo teste do aparelho
     // o tempo é de cada LUGAR (meteo.js): dá para entrar na chuva e sair dela
-    vT.copy(cam.position).sub(CEN); const mt = luz.terra && fDia > .01 ? Meteo.passo(dt, vT) : null, to = Tormenta.passo(dt, vT, corpo && corpo.terra ? mt : null);
+    vT.copy(cam.position).sub(CEN); const mt = !soCeu && luz.terra && fDia > .01 ? Meteo.passo(dt, vT) : null, to = soCeu ? null : Tormenta.passo(dt, vT, corpo && corpo.terra ? mt : null);
     const alvoT = climaF !== null ? climaF : mt ? Math.max(mt.chu, .9 * Furacao.estado.k) * (1 - Furacao.estado.olho) : 0; nubA += ((climaF !== null ? nubF === null ? climaF : nubF : mt ? mt.nub * .5 * (1 - Furacao.estado.olho) : 0) - nubA) * Math.min(1, (nubF === null ? .4 : 1.6) * dt);
     climaA += (alvoT - climaA) * Math.min(1, (nubF === null ? .4 : 1.6) * dt);
     const sa = Math.sin(hora), cp = cam.position, sd = sdT.copy(S0).applyQuaternion(qDia);
@@ -124,7 +133,7 @@ gl_FragColor=vec4(c,al*(1.-smoothstep(-.03,-.3,x)));}` }));
       .lerp(CREP, Math.max(0, 1 - Math.abs(udn) / .25) * .5 * atm * luz.k)
       .lerp(TEMPESTADE, Math.max(climaA * .75, nubA * .5) * atm * noTerra)
       .lerp(VAZIO, espacial);
-    clarão = Raios.atualizar(dt, atm > .5 && noTerra ? climaA : 0, cp, olhaV.set(0, 0, -1).applyQuaternion(cam.quaternion), AudioFX.trovão);
+    if (!soCeu) clarão = Raios.atualizar(dt, atm > .5 && noTerra ? climaA : 0, cp, olhaV.set(0, 0, -1).applyQuaternion(cam.quaternion), AudioFX.trovão);
     ceu.multiplyScalar(1 + clarão * 1.2); if (luz.cla > .01 && atm > .02) ceu.lerp(cExp, Math.min(.75, luz.cla * .5) * atm);
     scene.background.copy(ceu); if (!noTerra && atm < .999) scene.background.lerp(VAZIO, 1 - atm * atm); // no ar rarefeito quem pinta o céu é a cúpula: o fundo chapado aparecia marrom ou roxo atrás dela
     if (corpo) { // céu do corpo atual: azul na Terra, tingido nos outros mundos
@@ -149,7 +158,7 @@ gl_FragColor=vec4(c,al*(1.-smoothstep(-.03,-.3,x)));}` }));
     Cena.solReal.position.copy(cp).addScaledVector(sdc, 10000);
     Cena.solReal.target.position.copy(cp);
     Planetas.uSol.value.copy(sd); if (luz.k < 1) { sdT2.copy(cp).sub(CEN).normalize(); Planetas.uSol.value.multiplyScalar(luz.k).addScaledVector(sdT2, luz.k - 1).normalize(); } // sem Sol é noite onde quer que se esteja: a "luz" passa para baixo do chão
-    Planetas.uT.value = t;
+    if (soCeu) return { espacial, dia, clarão: 0 }; Planetas.uT.value = uTJ = t;
     terra.visible = brilho.visible = luz.terra; terra.position.set(0, Mundo_Gen.SEA * Mundo_Gen.B - R, 0);
     brilho.position.copy(terra.position); nuvens.position.copy(terra.position); nuvens.rotation.y += dt * 14 / R;
     verNuvens(cp);
@@ -165,6 +174,6 @@ gl_FragColor=vec4(c,al*(1.-smoothstep(-.03,-.3,x)));}` }));
   function horaEm(d, sol) { hA.copy(d).addScaledVector(EIXO, -d.dot(EIXO)); if (sol) hB.copy(sol); else hB.copy(S0).applyAxisAngle(EIXO, hora); hB.addScaledVector(EIXO, -hB.dot(EIXO)); return ((12 + Math.atan2(hC.crossVectors(hA, hB).dot(EIXO), hA.dot(hB)) * 3.8197186) % 24 + 24) % 24; }
   let minA = -1; function marcarHora(h) { if (h === null) { if (minA === -1) marcarHora(12); if (minA !== -2) { minA = -2; relogio.hora = ''; } return; } const m = Math.floor(h * 60) % 1440; if (m === minA) return; if (minA < 0 || m % 60 === 0) { const d = new Date(), l = Idioma.lang === 'pt' ? 'pt-BR' : Idioma.lang; relogio.data = d.toLocaleDateString(l, { day: '2-digit', month: '2-digit', year: 'numeric' }); relogio.dia = d.toLocaleDateString(l, { day: '2-digit', month: '2-digit' }); } minA = m; relogio.h = h; relogio.hora = String(m / 60 | 0).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'); }
   function acertarHora(d, h) { hora += (h - horaEm(d)) / 3.8197186; qDia.setFromAxisAngle(EIXO, hora); solPos.copy(CEN).addScaledVector(hB.copy(S0).applyQuaternion(qDia), DSOL); solMesh.position.copy(solPos); marcarHora(horaEm(d)); }
-  return { relogio, horaEm, marcarHora, acertarHora, get chuva() { return climaA; }, get forcado() { return climaF; }, luz, brilhoTerra: brilho, nuvensTerra: nuvens, terra, forcarClima, ceuNaCamara, atualizar, nuvensQ, verNuvens, solPos, solV, solMesh, RSOL, DSOL,
+  return { relogio, horaEm, marcarHora, acertarHora, get chuva() { return climaA; }, get forcado() { return climaF; }, luz, brilhoTerra: brilho, nuvensTerra: nuvens, terra, forcarClima, ceuNaCamara, janela, atualizar, nuvensQ, verNuvens, solPos, solV, solMesh, RSOL, DSOL,
     qDia, S0, EIXO, CEN };
 })();

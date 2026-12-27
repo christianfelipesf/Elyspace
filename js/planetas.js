@@ -640,7 +640,7 @@ gl_FragColor=vec4(max(uMt*c,0.),a*uVis${Cena.cru ? '*mix(.45,1.,smoothstep(.5,1.
   // ---- fábrica de blocos
   const IND = (() => { const n1 = NB + 1, ix = []; for (let j = 0; j < NB; j++) for (let i = 0; i < NB; i++) { const a = j * n1 + i; ix.push(a, a + 1, a + n1 + 1, a, a + n1 + 1, a + n1); } const nv = n1 * n1, ns = 4 * NB, bor = k => { k %= ns; const l = k / NB | 0, t = k % NB; return l === 0 ? t : l === 1 ? t * n1 + NB : l === 2 ? NB * n1 + NB - t : (NB - t) * n1; }; for (let k = 0; k < ns; k++) { const a = bor(k), b = bor(k + 1), c = nv + k, d = nv + (k + 1) % ns; ix.push(a, c, b, b, c, d); } return new THREE.BufferAttribute(new Uint16Array(ix), 1); })();
   let nRel = 0, nPed = 0, usina = null; const NW = Cena.coarse ? 2 : 3, pedidos = new Map(), fila = [];
-  function abrir() { usina = []; try { for (let i = 0; i < NW; i++) { const w = new Worker('js/mundos.js?v=359'); w.sabe = new Set(); w.n = 0; w.onmessage = ({ data: m }) => { w.n--; const q = pedidos.get(m.id); pedidos.delete(m.id); if (q) { q.pede = 0; if (q.solo.vivo) erguer(q, m); } }; w.onerror = () => { usina = []; for (const q of pedidos.values()) q.pede = 0; pedidos.clear(); }; usina.push(w); } } catch (e) { usina = []; } }
+  function abrir() { usina = []; try { for (let i = 0; i < NW; i++) { const w = new Worker('js/mundos.js?v=360'); w.sabe = new Set(); w.n = 0; w.onmessage = ({ data: m }) => { w.n--; const q = pedidos.get(m.id); pedidos.delete(m.id); if (q) { q.pede = 0; if (q.solo.vivo) erguer(q, m); } }; w.onerror = () => { usina = []; for (const q of pedidos.values()) q.pede = 0; pedidos.clear(); }; usina.push(w); } } catch (e) { usina = []; } }
   const encomenda = no => ({ R: no.solo.rel.R, f: no.f, l: no.l, x: no.x, y: no.y, N: NB, L: no.solo.rel.L }), semente = rel => rel.liso ? null : rel.S || 't';
   // MENOS ENVIOS: os blocos do chão usam o mesmo material, e o three reenviava os ~70 ajustes dele a cada bloco. Do segundo bloco em diante, no mesmo desenho, vão só os que mudam.
   // Só vale com o chão sólido: ali os blocos saem em sequência, sem outro material no meio
@@ -675,14 +675,25 @@ gl_FragColor=vec4(max(uMt*c,0.),a*uVis${Cena.cru ? '*mix(.45,1.,smoothstep(.5,1.
   const distNo = no => Math.max(0, eF.copy(no.c).multiplyScalar(Rs).distanceTo(cL) - no.r);
   function visita(no) { // desenha este nó ou os filhos; devolve nada
     no.uso = quadro; const s = no.solo, some = Math.acos(Math.max(-1, Math.min(1, cM.dot(no.c)))) - no.ang > hor + Math.acos(Math.min(1, Rs / (Rs + no.hx + 1))) + .02 / (1 + no.l); if (some && no.l) return; // atrás do horizonte
-    const d = distNo(no); if (!some && no.l < s.rel.L && d < no.tam * fat(no.l)) {
+    const d = distNo(no); if (!some && no.l < s.rel.L && d * FK < no.tam * fat(no.l)) {
       if (!no.filhos) no.filhos = [0, 1, 2, 3].map(k => no_(s, no.f, no.l + 1, no.x * 2 + (k & 1), no.y * 2 + (k >> 1)));
-      let ok = true; for (const c of no.filhos) { c.uso = quadro; if (!c.malha) { ok = false; if (!c.pede) { c.nota = d / no.tam + no.l * .02; fila.push(c); } } }
+      let ok = true; for (const c of no.filhos) { c.uso = quadro; if (!c.malha) { ok = false; if (!c.pede) { c.nota = d * FK / no.tam + no.l * .02 + (FK > 1 ? 1 : 0); fila.push(c); } } }
       if (ok) { for (const c of no.filhos) visita(c); return; }
     } else if (no.filhos && quadro - no.filhos[0].uso > 240) { no.filhos.forEach(apagar); no.filhos = null; }
     if (no.malha) mostrar.push(no.malha);
   }
   const jaVistos = new Set();
+  // SEGUNDO FOCO: o chão em volta da outra boca de um portal (fenda.js). As duas vistas dividem a mesma árvore de blocos; trocar() mostra uma ou outra
+  let F2 = null, FK = 1; const vista2 = [], est2 = { alt: 0, tr: true, nv: 0 }; let est1 = null;
+  function foco(mesh, olho, longe) { const s = mesh && mesh.userData && mesh.userData.solo; F2 = s ? { s, olho, longe } : null; if (!s) vista2.length = 0; }
+  function andar2() {
+    vista2.length = 0; if (!F2) return; const s = F2.s, u = s.mat.uniforms.uNuv.value, a = [s.alt, s.mat.transparent, u.w, u.x], n = mostrar.length; acordar(s); s.ult = quadro; FK = F2.longe; andar(s, F2.olho); FK = 1;
+    for (const o of mostrar.splice(n)) { vista2.push(o); if (!jaVistos.has(o)) { o.userData.t0 = 1; o.userData.nasce = 0; } } est2.alt = s.alt; est2.tr = s.mat.transparent; est2.nv = u.w; s.alt = a[0]; s.mat.transparent = a[1]; u.w = a[2]; u.x = a[3];
+  }
+  function trocar(on) {
+    if (!F2) return; const s = F2.s, u = s.mat.uniforms.uNuv.value; if (on) { est1 = [s.alt, s.mat.transparent, u.w]; for (const o of jaVistos) if (o.parent === s.mesh) o.visible = false; for (const o of vista2) o.visible = true; s.alt = est2.alt; s.mat.transparent = est2.tr; u.w = est2.nv; }
+    else if (est1) { for (const o of vista2) o.visible = false; for (const o of jaVistos) o.visible = true; [s.alt, s.mat.transparent, u.w] = est1; est1 = null; }
+  }
   function andar(s, cam) { // uma vez por quadro, por mundo
     const { mesh, rel } = s; mesh.getWorldPosition(cM); cL.setFromMatrixPosition(cam.matrixWorld).sub(cM).applyQuaternion(qI.copy(mesh.quaternion).invert()).multiplyScalar(1 / (mesh.scale.x || 1)); Rs = rel.R; dC = cL.length(); cM.copy(cL).multiplyScalar(1 / dC); hor = Math.acos(Math.min(1, Rs / Math.max(dC, Rs))); s.alt = dC - Rs; if (s.nuvem) { const n = s.mat.uniforms.uNuv.value; n.w = s.nuvem * Utils.suave(3500, 16000, s.alt); n.x = s.mat.uniforms.uT.value * 6e-8 + s.rel.id; }
     if (uFo.value.x + uFo.value.y > .01) hor = 4; // mundo partido pela gravidade: vê-se o outro lado pelas frestas
@@ -709,13 +720,13 @@ gl_FragColor=vec4(max(uMt*c,0.),a*uVis${Cena.cru ? '*mix(.45,1.,smoothstep(.5,1.
   const cVelha = new THREE.Vector3(); let corteT = -1e9, passoV = 0;
   function cuidar(cam) { // uma vez por quadro, com a câmera do jogo já no lugar
     quadro++; ordem.length = 0; for (const o of jaVistos) o.visible = false; jaVistos.clear(); mostrar.length = 0;
-    for (const m of mundosV) { const s = m.userData.solo; s.mat.transparent = true; if (!m.visible || (m.parent && !m.parent.visible)) { s.d = 1e30; if (s.vivo && quadro - s.ult > 600) dormir(s); continue; } m.getWorldPosition(pc); s.d = pc.distanceTo(cam.position) / (s.rel.R * m.scale.x); if (s.d < 260 && s.rel.R > 40) ordem.push(s); else if (s.vivo && s.d > 400) dormir(s); }
-    ordem.sort((a, b) => a.d - b.d); for (let i = CHEIAS; i < ordem.length; i++) if (ordem[i].vivo && i > CHEIAS + 1) dormir(ordem[i]);
+    for (const m of mundosV) { const s = m.userData.solo; s.mat.transparent = true; if (!m.visible || (m.parent && !m.parent.visible)) { s.d = 1e30; if (s.vivo && quadro - s.ult > 600) dormir(s); continue; } m.getWorldPosition(pc); s.d = pc.distanceTo(cam.position) / (s.rel.R * m.scale.x); if (s.d < 260 && s.rel.R > 40) ordem.push(s); else if (s.vivo && s.d > 400 && !(F2 && F2.s === s)) dormir(s); }
+    ordem.sort((a, b) => a.d - b.d); for (let i = CHEIAS; i < ordem.length; i++) if (ordem[i].vivo && i > CHEIAS + 1 && !(F2 && F2.s === ordem[i])) dormir(ordem[i]);
     for (let i = 0; i < Math.min(CHEIAS, ordem.length); i++) { const s = ordem[i]; acordar(s); s.ult = quadro; andar(s, cam); if (i === 0 && s.rel === relT && s.alt < 60000) verPistas(cM.x, cM.y, cM.z); }
     // BLOCO NOVO: entra com a forma do nível de cima e se ajusta em meio segundo. Os que chegavam atrasados (nave rápida, aparelho ocupado) trocavam o chão num quadro só.
     // Num corte de cena (renascer, portal) já nasce pronto
     const agr = performance.now(), passo = cam.position.distanceTo(cVelha), salto = passo > Math.max(400, passoV * 4); passoV = passo; /* em dobra anda-se muito por quadro, mas parecido com o anterior: não é corte, e o chão novo entra aos poucos */ cVelha.copy(cam.position);
-    for (const o of mostrar) { const w = o.userData; if (!w.t0) w.t0 = salto || agr - corteT < 1500 ? 1 : agr; if (salto) corteT = agr; if (w.t0 > 1) { const q = Math.min(1, (agr - w.t0) / 550); w.nasce = 1 - q * q * (3 - 2 * q); if (q === 1) w.t0 = 1; } else w.nasce = 0; o.visible = true; jaVistos.add(o); } entregar();
+    for (const o of mostrar) { const w = o.userData; if (!w.t0) w.t0 = salto || agr - corteT < 1500 ? 1 : agr; if (salto) corteT = agr; if (w.t0 > 1) { const q = Math.min(1, (agr - w.t0) / 550); w.nasce = 1 - q * q * (3 - 2 * q); if (q === 1) w.t0 = 1; } else w.nasce = 0; o.visible = true; jaVistos.add(o); } andar2(); entregar();
   }
   const recortar = () => {}, simples = () => {}; // o recorte agora é por bloco (o three descarta os que estão fora do quadro)
   const campoDe = (rel, x, y, z) => Mundos.campo(rel.S, x, y, z), liquido = rel => rel.S.molhado && !rel.S.marT;
@@ -818,5 +829,5 @@ float nz=dot(uUpN,uSol),dy=smoothstep(-.1,.28,nz);t.rgb*=mix(vec3(1.),vec3(.42,.
     const nuvens = nome === 'Terra' ? nuvens3D(R, Cena.lite) : null;
     return { mesh, casca, fis, nuvens, solU, S };
   }
-  return { relCam, uLua, uTem, uMol, uPi, molhar, uMt, uFo, uFuT, uFgT, FURACOES, uSol, uT, uHaze, uHazeK, uNit, falta: () => deve, params, fisica, criar, alturaTerra, alturaMalha, campoTerra, recortar, cuidar, garantir, simples, alturaDe, campoDe, aguaDe, fundoDe, solos, portoPerto, praias, portosPerto: Mundos.portosPerto, AMP, PISTAS, pavimento, agua, fundoMar, cidade, altoPredios };
+  return { relCam, uLua, uTem, uMol, uPi, molhar, uMt, uFo, uFuT, uFgT, FURACOES, uSol, uT, uHaze, uHazeK, uNit, falta: () => deve, params, fisica, criar, alturaTerra, alturaMalha, campoTerra, recortar, cuidar, foco, trocar, uSbK: uSb.uSbK, garantir, simples, alturaDe, campoDe, aguaDe, fundoDe, solos, portoPerto, praias, portosPerto: Mundos.portosPerto, AMP, PISTAS, pavimento, agua, fundoMar, cidade, altoPredios };
 })();

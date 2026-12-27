@@ -1440,3 +1440,9 @@ De longe a profundidade guardada pela placa não separa o anel do planeta: cada 
 ## v359: buracos negros
 - **Rio de fogo** (`devora` em `js/maravilhas.js`): antes passava reto por cima da sombra e parecia um segundo anel. Agora acaba na beira do disco e continua dentro do shader do disco (`uBr` em `js/discos.js`), curvado pela gravidade; some quando está atrás do buraco negro.
 - **Abismo** também engole um sol. O rio desvia do ângulo de Mann (200°). O vão da órbita de Miller ficou mais fino.
+
+## v360: portais em esfera, com o outro lado ao vivo
+- **`js/fenda.js`**: buraco de minhoca de casca fina. O raio que toca a esfera em n continua do outro lado em Q·n, com direção R_n·w; a mesma conta gira a nave quando a câmera cruza a casca, por isso não há corte nem tela de carregamento.
+- **Uso**: tecla 1 (ou a roda) com um mundo do sistema na mira abre a esfera até ele. Tecla 2, ou DOIS PORTAIS na roda, põe um par onde o jogador quiser; a terceira vez muda o mais antigo. Sol, estrelas, estação e outros sistemas seguem no túnel antigo.
+- **Ao vivo**: cada boca tem um cubo de 6 faces (640 Ultra, 448 Médio, 256 Desempenho e celular), refeito uma face a cada 1, 2 ou 4 quadros. O chão do outro lado é um segundo foco do terreno (`Planetas.foco`/`trocar`) e o céu de lá vem de `Espaco.janela`.
+- **Limites**: prédios e árvores do destino, e as nuvens de volume do Ultra, só aparecem depois de atravessar. Os portais não são salvos.

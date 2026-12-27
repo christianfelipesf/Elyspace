@@ -118,11 +118,16 @@ const Sensacoes = (() => {
     if (sombraA > .02) { cr *= 1 - sombraA; cg *= 1 - sombraA; cb *= 1 - sombraA; a = Math.max(a, sombraA * .7); }
     const sig = a < .01 ? '0' : Math.round(cr * 255) + ',' + Math.round(cg * 255) + ',' + Math.round(cb * 255) + ',' + a.toFixed(2);
     if (sig !== telaSig) { telaSig = sig; if (sig === '0') tela.style.opacity = 0; else { tela.style.background = 'rgb(' + sig.split(',').slice(0, 3).join(',') + ')'; tela.style.opacity = a.toFixed(2); } }
-    if (pf.hazeK && ar > 0) { Planetas.uHazeK.value = Math.max(Planetas.uHazeK.value, pf.hazeK * ar); Planetas.uHaze.value.lerp(corNv.setRGB(pf.nevoa[0] * .9 * claro + .01 * (1 - claro), pf.nevoa[1] * .9 * claro + .022 * (1 - claro), pf.nevoa[2] * .9 * claro + .07 * (1 - claro)), .25); /* a bruma fica quase da cor do céu no horizonte: só com a da névoa o chão acabava numa linha dura */ }
+    bruma(pf, ar, claro);
     // Sol: HUD falhando e (ultra) ar tremendo
     const op = s.sunHeat > .4 ? (Math.random() < .12 * s.sunHeat ? (.35 + Math.random() * .4).toFixed(2) : '1') : '1'; if (op !== hudOp) { hudOp = op; hud.style.opacity = op; }
     Brilho.onda = Math.max(s.sunHeat, 0);
     return fx;
   }
-  return { atualizar, fx, perfil };
+  function bruma(pf, ar, claro) {
+    if (pf.hazeK && ar > 0) { Planetas.uHazeK.value = Math.max(Planetas.uHazeK.value, pf.hazeK * ar); Planetas.uHaze.value.lerp(corNv.setRGB(pf.nevoa[0] * .9 * claro + .01 * (1 - claro), pf.nevoa[1] * .9 * claro + .022 * (1 - claro), pf.nevoa[2] * .9 * claro + .07 * (1 - claro)), .25); /* a bruma fica quase da cor do céu no horizonte: só com a da névoa o chão acabava numa linha dura */ }
+  }
+  // a bruma de um mundo visto por um portal (fenda.js); luz: o cosseno do Sol lá
+  function brumaDe(P, alt, luz) { const pf = perfil(P); if (pf) bruma(pf, P.rho0 > 0 ? Utils.clamp(Math.exp(-alt / ((P.H || 300) * 4)) * 1.3, 0, 1) : 0, pf.nevoa ? .1 + .9 * Utils.suave(-.12, .22, luz) : 1); }
+  return { atualizar, fx, perfil, brumaDe };
 })();

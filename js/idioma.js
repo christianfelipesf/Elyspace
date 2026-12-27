@@ -1197,6 +1197,20 @@ voltar para casa|return home|volver a casa
 CASA|HOME|CASA
 Buraco de minhoca|Wormhole|Agujero de gusano
 só há portal para casa|the only portal leads home|solo hay portal a casa
+atravesse a esfera|fly through the sphere|atraviesa la esfera
+saia da dobra para pôr um portal|leave warp to place a portal|sal del warp para poner un portal
+perto demais do outro portal|too close to the other portal|demasiado cerca del otro portal
+portais ligados|portals linked|portales conectados
+entre em um e saia no outro|enter one, exit the other|entra en uno y sal por el otro
+primeiro portal|first portal|primer portal
+ponha o segundo onde quiser|place the second anywhere|pon el segundo donde quieras
+DOIS PORTAIS|TWO PORTALS|DOS PORTALES
+dois portais|two portals|dos portales
+tecla 2|key 2|tecla 2
+pôr aqui|place here|poner aquí
+A põe aqui|A places here|A pone aquí
+pôr o segundo|place the second|poner el segundo
+entre e saia|go in, come out|entra y sal
 NEGATIVO|NEGATIVE|NEGATIVO
 gravidade invertida|inverted gravity|gravedad invertida
 quase sem gravidade|almost no gravity|casi sin gravedad
