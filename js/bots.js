@@ -232,7 +232,7 @@ const Bots = (() => {
       m4.lookAt(Z0, b.nose, up); b.mesh.quaternion.setFromRotationMatrix(m4);
       { // deita na curva e a chama acompanha a força do motor
         const w = tmp.crossVectors(b.na, b.nose).dot(up) / dt, ac = (b.vel - b.va) / dt; b.na.copy(b.nose); b.va = b.vel; b.rolo += (Utils.clamp(w * Math.min(b.vel, 200) / 11, -1, 1) - b.rolo) * Math.min(1, 2 * dt); if (Math.abs(b.rolo) > .002) b.mesh.quaternion.multiply(qR.setFromAxisAngle(eZ, b.rolo));
-        b.emp += (Utils.clamp(.45 + ac / 60 + (b.estado === 'viajar' ? .8 : 0), .25, 1.5) - b.emp) * Math.min(1, 3 * dt); const pt = b.pos.distanceToSquared(cam.position) < 4e6; b.fogo.uniforms.uT.value = t * .001 % 1000; b.fogo.uniforms.uI.value = .7 + .6 * b.emp; for (const f of b.fogos) if (f.visible = pt) f.scale.set(f.R, f.R, f.R * (1 + 4 * b.emp) * (.94 + .06 * Math.sin(t * .043 + f.position.x))); } b.mesh.position.copy(b.pos);
+        b.emp += (Utils.clamp(.45 + ac / 60 + (b.estado === 'viajar' ? .8 : 0), .25, 1.5) - b.emp) * Math.min(1, 3 * dt); const pt = b.pos.distanceToSquared(cam.position) < 4e6; b.fogo.uniforms.uT.value = t * .001 % 1000; b.fogo.uniforms.uI.value = .7 + .6 * b.emp; for (const f of b.fogos) if (f.visible = pt) f.scale.set(f.R, f.R, f.R * (1 + 4 * b.emp) * (.94 + .06 * Math.sin(t * .043 + f.position.x))); } b.mesh.position.copy(b.pos); if (b.mesh.visible) Barreira.outra(b, b.pos, b.mesh.quaternion, b.vel, b.rolo, 1.2, dt);
       const d = b.pos.distanceTo(cam.position), viaja = b.estado === 'viajar';
       cenaDobra(b, d, dt, t);
       b.glow.position.copy(b.pos); b.glow.scale.setScalar(Utils.clamp(d * .012, 8, 500) * (viaja ? 1.6 : 1));

@@ -1,7 +1,7 @@
 'use strict';
 /* ============================================================
    MÓDULO: Miudezas — o mundo guarda o que você fez e esconde coisas para quem procura
-   NAVE: marcas de pneu e de pouso (onde não há ar elas ficam), água que pinga, estrondo sônico com cone de vapor, farol do trem, estalos do motor
+   NAVE: marcas de pneu e de pouso (onde não há ar elas ficam), água que pinga, farol do trem, estalos do motor
    CÉU: halo em volta do Sol, raios vistos de órbita, pedras que batem na Lua, amanhecer com som
    ESCONDIDOS: cinco relíquias que só se acham pelo ouvido: um bipe que apressa quando você chega perto
    CARAMELO: o cachorro do aeroporto. Vem ver quem parou, corre ao lado na decolagem, dorme de noite e sente falta de quem some
@@ -37,13 +37,10 @@ const Miudezas = (() => {
       for (const l of [-1.08, 1.08]) { noChao(s, b.copy(s.pos).addScaledVector(lado, l).addScaledVector(f, -1.08), a, .04).sub(lug.anc); lug.m.setMatrixAt(lug.n % NM, m4.compose(a, q1, um)); lug.n++; } lug.m.count = Math.min(NM, lug.n); lug.m.instanceMatrix.needsUpdate = true; } } }
     for (const L of lugares) { if (L !== lug) L.t += dt; const ar = L.P.rho0 > 0, k = ar ? 1 - Utils.suave(60, 240, L.t) : 1, m = L.P.mesh.position; a.copy(m).add(L.anc); const v = k > .01 && !L.P.morre && a.distanceToSquared(cam.position) < 640000; L.m.visible = v && L.n > 0; L.z.visible = v && L.temZ; if (!v) continue; L.m.position.copy(a); L.z.position.copy(a).add(L.zo); L.m.material.opacity = .3 * k; L.z.material.opacity = .34 * k; }
   }
-  // ---------- NAVE: pingos, cone sônico, farol do trem, estalos
-  let molhada = 0, pingo = 0, vAnt = 0, somico = 0, coneT = 9, cone = null, farol = null, bAnt = false, bT = 0, pousT = 0;
+  // ---------- NAVE: pingos, farol do trem, estalos
+  let molhada = 0, pingo = 0, farol = null, bAnt = false, bT = 0, pousT = 0;
   function nave(dt, s) {
     if (s.agua && s.solo || s.mar || s.chuva > .25) molhada = 7; else if (molhada > 0 && !s.hiper && s.rho > .02) { molhada -= dt; pingo -= dt; if (pingo <= 0) { pingo = .05 + (7 - molhada) * .05; const l = R() < .5 ? 1 : -1; Heroi.gas(a.set(l * rnd(.4, 3), -.1, rnd(.3, 1.5)), b.set(0, -1, s.speed > 15 ? 1.4 : .05).normalize(), 2.2, .4, .5); } }
-    somico -= dt; if (vAnt < 168 && s.speed >= 168 && s.rho > .3 && s.alt < 900 && somico <= 0 && !s.fp0) { somico = 25; coneT = 0; AudioFX.miudo('estrondo'); Gestos.silencio = 25; s.vibra([20, 30, 40]); } vAnt = s.speed;
-    coneT += dt; if (coneT < .7 && !s.dentro) { if (!cone) { cone = new THREE.Mesh(new THREE.CylinderGeometry(.35, 2.3, 1.7, 40, 1, true).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: false, uniforms: { k: { value: 0 } }, vertexShader: 'varying vec2 u;void main(){u=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'uniform float k;varying vec2 u;void main(){gl_FragColor=vec4(vec3(.96,.98,1.),k*smoothstep(0.,.25,u.y)*smoothstep(1.,.55,u.y)*(.75+.25*sin(u.x*90.)*sin(u.x*37.)));}' })); Heroi.grupo.add(cone); }
-      const k = coneT / .7; cone.visible = true; cone.scale.set(1 + k * .9, .75 + k * .8, 1 + k * .4); cone.position.set(0, 0, .3 + k * 1.5); cone.material.uniforms.k.value = .6 * Math.sin(Math.min(1, k * 1.25) * Math.PI); } else if (cone) cone.visible = false;
     bT = s.boost ? bT + dt : bT; if (bAnt && !s.boost) { if (bT > 2.2 && s.rho > .1) { AudioFX.miudo('pipoco'); for (const x of [.42, -.42]) Heroi.gas(a.set(x, -.04, 2.05), b.set(0, .05, 1).normalize(), 3.5, .5, .5); } bT = 0; } bAnt = s.boost;
     // farol da perna da frente: de noite, com o trem baixado
     const on = s.trem > .5 && s.noite && !s.agua; if (on && !farol) { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: macio, color: 0xfff2d8, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, fog: false })), po = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: macio, color: 0xffe9c0, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, fog: false, polygonOffset: true, polygonOffsetFactor: -5, polygonOffsetUnits: -5 })); sp.scale.setScalar(.42); sp.position.set(0, -.5, -1.22); Heroi.grupo.add(sp); po.renderOrder = 2; scene.add(po); farol = { sp, po, k: 0 }; }

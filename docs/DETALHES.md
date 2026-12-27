@@ -174,7 +174,7 @@ Fica em `js/miudezas.js`; os itens da cabine, em `js/cabine.js`.
 12. Os pneus deixam marcas; o pouso vertical deixa o chão queimado.
 13. Onde há ar as marcas somem. Na Lua, elas ficam até você sair do jogo.
 14. Depois da chuva ou da água, ela pinga.
-15. Ao passar de 168 na baixa atmosfera, estrondo e cone de vapor.
+15. Ao passar da velocidade do som (1.224 km/h), estrondo, cone de vapor e anéis de ar (`js/barreira.js`).
 16. O escape estala ao soltar o foguete.
 17. De noite, um farol acende com o trem baixado e ilumina a pista.
 18. A ponta das asas verga nas curvas fortes.
@@ -1430,3 +1430,9 @@ De longe a profundidade guardada pela placa não separa o anel do planeta: cada 
 - **Icebergs** (`gelos`) e **palmeiras** (`palmas`) em `js/paisagem.js`.
 - **Nevasca**: morro de ilha não conta mais como serra nevada (`js/tormenta.js`).
 - **Testes**: "Ir para um bioma" (`js/tempoteste.js`, `Mundos.achar`) leva ao lugar mais próximo de cada tipo. O minimapa mostra o nome do bioma.
+
+## v357: barreira do som e vento na nave
+- **`js/barreira.js`**: efeitos pela velocidade em relação ao som (510 u/s = 1.224 km/h, menos no alto). Névoa no dorso das asas em curva apertada e perto de M 1, cone de vapor que treme a partir de M 0,9, estouro com dois anéis de ar e estrondo ao passar, cones de Mach depois, ar no nariz e riscos de vento. A câmera treme e abre. Só onde há ar.
+- **Outras naves** (`Barreira.outra`, chamado por `js/bots.js` e `js/frota.js`): os mesmos efeitos nas 3 mais próximas; o estrondo chega depois da imagem, conforme a distância.
+- **Rastro das asas**: só fica laranja com calor de reentrada de verdade (`calor > .4`); em voo reto é branco.
+- **Gravador**: `Diretor.iniciar()` agora é assíncrono e espera o terreno carregar; o percurso `chao` é uma curva sem quinas; cenas aceitam `veloc` (velocidade mostrada, em chaves) e buracos negros em `mundo`.
