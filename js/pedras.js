@@ -71,7 +71,7 @@ c=mix(c,uHaze+vec3(1.,.7,.38)*pow(max(dot(-V,L),0.),7.)*.32*smoothstep(-.15,.15,
       for (const [k, v] of vagas) if (!quer.has(k)) { vagas.delete(k); livres.push(v); }
       fila = [...quer].filter(([k]) => !vagas.has(k)).sort((a, b) => b[1][0] - a[1][0]);
     }
-    const t0 = performance.now(); while (fila.length && livres.length && performance.now() - t0 < 1) { const [k, [, f, i, j]] = fila.pop(), v = livres.pop(); vagas.set(k, v); encher(v, f, i, j); }
+    const t0 = performance.now(); while (fila.length && livres.length && performance.now() - t0 < (Telas.preparando ? 10 : 1)) { const [k, [, f, i, j]] = fila.pop(), v = livres.pop(); vagas.set(k, v); encher(v, f, i, j); }
   }
-  return { atualizar, info: () => vagas.size + '/' + fila.length };
+  return { atualizar, falta: () => livres.length ? fila.length : 0, info: () => vagas.size + '/' + fila.length };
 })();
