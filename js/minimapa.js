@@ -9,7 +9,7 @@
    ============================================================ */
 const Minimapa = (() => {
   const lite = Cena.lite || Cena.coarse, cru = !!Cena.cru, N = lite ? 22 : cru ? 26 : 32, MG = Math.ceil(N * .28) /* sobra: os cantos do mapa ficam mais longe que os lados */, M = N + MG * 2 + 1, ORC = lite ? .7 : 1.2, PASSO = lite || cru ? 90 : 50, ESC = [4000, 14000, 50000, 200000, 900000];
-  const el = document.createElement('canvas'); el.id = 'mini'; el.hidden = true; el.setAttribute('role', 'button'); el.setAttribute('aria-label', 'minimapa: aumentar ou diminuir'); document.body.appendChild(el); const x = el.getContext('2d');
+  const el = document.createElement('canvas'); el.id = 'mini'; el.hidden = true; el.setAttribute('role', 'button'); el.setAttribute('aria-label', 'minimapa: abrir o mapa'); document.body.appendChild(el); const x = el.getContext('2d');
   const V = () => new THREE.Vector3(), AM = '#ffc64a', { clamp } = Utils, sst = (a, b, v) => { v = clamp((v - a) / (b - a), 0, 1); return v * v * (3 - 2 * v); };
   const TOM = { Terra: [95, 220, 255], Lua: [205, 214, 224], 'Vênus': [240, 200, 120], 'Mercúrio': [200, 176, 156], Marte: [240, 130, 84], Ceres: [180, 176, 166], 'Júpiter': [236, 190, 140], Saturno: [238, 218, 160], Urano: [150, 232, 236], Netuno: [96, 146, 255], 'Plutão': [226, 204, 180], 'Éris': [232, 230, 240], Sol: [255, 180, 60] };
   let S = null, tD = 0, grande = false, W = 0, H = 0, K = 0, cy = 0, ligado = true, nivel = 0, visivel = false, HM = 0;
@@ -149,6 +149,6 @@ const Minimapa = (() => {
   }
   let pv = null, pH = 0;
   function mudar(g = !grande) { grande = g; el.classList.toggle('g', g); tD = 0; }
-  el.addEventListener('click', e => { e.stopPropagation(); mudar(); }); for (const n of ['mousedown', 'touchstart', 'pointerdown']) el.addEventListener(n, e => e.stopPropagation(), { passive: true });
-  return { quadro, mudar, ligar(v) { ligado = v; document.body.classList.toggle('comMini', v); }, get grande() { return grande; }, info: () => ({ c: T.c && T.c.nome, H: T.H, lo: T.lo, hi: T.hi, vias: vias.size, fila: filaV.length, pend }) };
+  el.addEventListener('click', e => { e.stopPropagation(); if (!grande && api.tocar) api.tocar(); else mudar(); }); for (const n of ['mousedown', 'touchstart', 'pointerdown']) el.addEventListener(n, e => e.stopPropagation(), { passive: true });
+  const api = { tocar: null, quadro, mudar, ligar(v) { ligado = v; document.body.classList.toggle('comMini', v); }, get grande() { return grande; }, info: () => ({ c: T.c && T.c.nome, H: T.H, lo: T.lo, hi: T.hi, vias: vias.size, fila: filaV.length, pend }) }; return api;
 })();
