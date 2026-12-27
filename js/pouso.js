@@ -9,7 +9,7 @@
    ============================================================ */
 const Pouso = (() => {
   const { scene } = Cena, V = () => new THREE.Vector3(), VDEC = 62, H_RODA = 1.68, H_BOIA = 1.22;
-  const e = { modo: 'voo', auto: false, frear: false, trem: 0, boia: 0, agua: false, giro: 0, dir: 0, comp: 0, vs: 0, tM: 0, rampa: 1, parada: false, procura: 0, vert: false, vv: 0 };
+  const e = { modo: 'voo', auto: false, frear: false, trem: 0, boia: 0, agua: false, giro: 0, dir: 0, comp: 0, vs: 0, tM: 0, rampa: 1, parada: false, procura: 0, desiste: false, vert: false, vv: 0 };
   const d = V(), f = V(), n = V(), nA = V(), a = V(), b = V(), c = V(), u = V(), lado = V(), m = new THREE.Matrix4(), qd = new THREE.Quaternion(), Z0 = V();
   let compV = 0, nOk = false, obst = 0, obstT = 0, tempo = 0, aviso = 0;
   const ehAgua = (P, p) => Missoes.naBase(P, p) ? false : P.nome === 'Terra' ? Planetas.agua(p.x, p.y, p.z) : P.mesh.userData && P.mesh.userData.rel ? Planetas.aguaDe(P.mesh.userData.rel, p.x, p.y, p.z) : P.tipo === 'gas' && P.nome !== 'Vênus' || Fundo.gelado(P); // nos gigantes gasosos ela boia nas nuvens
@@ -27,7 +27,17 @@ const Pouso = (() => {
   const mostrar = t => Boosts.mostrar(t), centro = S => S.P.mesh.position;
   const nivela = (S, cima, inc, k) => { a.copy(f).multiplyScalar(Math.cos(inc)).addScaledVector(cima, Math.sin(inc)); m.lookAt(Z0, a, cima); qd.setFromRotationMatrix(m); S.q.slerp(qd, k); S.nose.set(0, 0, -1).applyQuaternion(S.q); };
   const deslocado = (S, fr, la, out) => out.copy(S.pos).addScaledVector(f, fr).addScaledVector(lado, la).sub(centro(S)).normalize();
-  function mudar(mo) { e.modo = mo; e.tM = 0; e.parada = false; e.vert = false; e.vv = 0; }
+  // CHÃO INCLINADO: morro ou barranco à frente não serve de pista. Compara a altura do chão em três distâncias com a daqui
+  const chaoEm = (S, dir, dist) => S.superf(S.P, c.copy(S.pos).addScaledVector(dir, dist).sub(centro(S)).normalize());
+  function ingreme(S, dir) { const h0 = S.superf(S.P, u); if (nOk && n.dot(u) < .985) return true; for (const x of [40, 110, 240]) if (Math.abs(chaoEm(S, dir, x) - h0) > x * .14) return true; return false; }
+  // para que lado sair depois de subir: segue em frente se der; com a montanha na frente, vira para o lado mais aberto
+  const rumo = V(), rT = V(); let temRumo = false;
+  function escolherRumo(S) {
+    const h0 = S.superf(S.P, u), alto = dir => Math.max(chaoEm(S, dir, 120), chaoEm(S, dir, 300), chaoEm(S, dir, 600)) - h0; temRumo = false; f.copy(S.nose).addScaledVector(u, -S.nose.dot(u)).normalize(); let m0 = alto(f); if (m0 < 45) return; lado.crossVectors(f, u);
+    for (let k = 1; k < 12; k++) { const an = (k & 1 ? 1 : -1) * Math.ceil(k / 2) * Math.PI / 6, v = alto(rT.copy(f).multiplyScalar(Math.cos(an)).addScaledVector(lado, Math.sin(an))) + Math.abs(an) * 12; if (v < m0 - 10) { m0 = v; rumo.copy(rT); temRumo = true; } }
+  }
+  function subirReto(S) { escolherRumo(S); mudar('subindo'); e.vert = true; e.vs = 0; AudioFX.sobePouso && AudioFX.sobePouso(); S.vibra(30); mostrar('decolagem vertical'); }
+  function mudar(mo) { e.modo = mo; e.tM = 0; e.parada = false; e.vert = false; e.vv = 0; e.desiste = false; }
   function trens(S, dt) { // o que deve estar baixado agora
     const agora = e.agua, ali = ehAgua(S.P, deslocado(S, 6 + S.speed * .7, 0, c)), chao = e.modo === 'solo' || (e.modo === 'descendo' && S.altS < 130) || (e.modo === 'subindo' && S.altS < 6);
     const r = chao && !(agora && ali) ? 1 : 0, w = chao && (agora || ali) ? 1 : 0, antes = e.boia + e.trem;
@@ -39,7 +49,7 @@ const Pouso = (() => {
     const { dt, P } = S, cen = centro(S); if (!nOk) { n.copy(u); nOk = true; }
     if (e.espera && S.boost && !Missoes.fx.auto) { e.espera = false; e.auto = true; } // na cabeceira, um toque no foguete basta: ela completa a decolagem
     const preso = Missoes.fx.auto; if (preso) e.auto = false; const gas = !preso && (S.boost || e.auto); // esperando o piloto aceitar a missão
-    if (gas && (Missoes.naBase(P, u) || S.speed < 12 && !e.agua && P.nome === 'Terra' && !Planetas.pavimento(u.x, u.y, u.z) && (a.copy(S.nose).addScaledVector(u, -S.nose.dot(u)).normalize(), Paisagem.noCaminho(b.copy(S.pos).sub(cen), a, 330, 6)))) { mudar('subindo'); e.vert = true; e.vs = 0; AudioFX.sobePouso && AudioFX.sobePouso(); S.vibra(30); mostrar('decolagem vertical'); return; } // sem pista para correr
+    if (gas && (Missoes.naBase(P, u) || S.speed < 12 && !e.agua && !(P.nome === 'Terra' && Planetas.pavimento(u.x, u.y, u.z)) && (a.copy(S.nose).addScaledVector(u, -S.nose.dot(u)).normalize(), ingreme(S, a) || P.nome === 'Terra' && Paisagem.noCaminho(b.copy(S.pos).sub(cen), a, 330, 6)))) { subirReto(S); return; } // sem pista para correr, ou chão inclinado: na montanha ela andava para a frente e caía da encosta
     if (gas) { e.frear = false; if (S.speed < 78) S.speed += (e.agua ? 9.5 : P.nome === 'Terra' && Planetas.pavimento(u.x, u.y, u.z) ? 11.5 : 9.8) * dt; } else S.speed = Math.max(0, S.speed - (preso || S.freio || e.frear ? (e.agua ? 13 : P.tipo === 'gelo' ? 9 * Adapta.ganho('frio', .8) : 20) : /* no asfalto corre mais; no gelo escorrega */ e.agua ? 2.5 + S.speed * .12 : 3.5) * dt);
     if (S.speed < .12 && !gas) { S.speed = 0; e.frear = false; }
     // rumo: para onde o nariz aponta, no plano do chão
@@ -68,8 +78,8 @@ const Pouso = (() => {
     // base da missão por perto: vira para ela, segura a altura no caminho e desce em cima da plataforma
     const bA = Missoes.alvoPouso(S.pos); let dB = 0, piB = 0; if (bA) { a.copy(bA).sub(S.pos); a.addScaledVector(u, -a.dot(u)); dB = a.length(); if (dB > 14) { a.multiplyScalar(1 / dB); if (a.dot(f) < -.8) a.addScaledVector(lado, .8).normalize(); f.lerp(a, .4).normalize(); lado.crossVectors(f, u); } piB = Math.max(0, (dB - 26) * .5); }
     // lugar ocupado (árvore, prédio, cidade): segura a altura e segue até achar um livre
-    if (!bA && (obstT -= dt) < 0) { obstT = .12; const p = S.altS < 140 && !ehAgua(P, d) ? Math.max(P.nome === 'Terra' && (p => p > 19 ? p + 12 : 0)(Planetas.altoPredios(d.x, d.y, d.z)) /* em vilarejo dá para descer entre as casas */, Paisagem.obstaculo(deslocado(S, 5 + S.altS * .5, 0, c), 9 + S.altS * .06, P.R) ? 24 : 0) : 0; obst = p; }
-    if (bA) obst = 0; const segura = obst && S.altS < obst + 15 && e.procura < 25; e.procura = segura ? e.procura + dt : Math.max(0, e.procura - dt * .2); if (segura && tempo - aviso > 6 && obst > 30) { aviso = tempo; mostrar('procurando um lugar livre'); }
+    if (!bA && (obstT -= dt) < 0) { obstT = .12; const p = S.altS < 140 && !ehAgua(P, d) ? Math.max(P.nome === 'Terra' && (p => p > 19 ? p + 12 : 0)(Planetas.altoPredios(d.x, d.y, d.z)) /* em vilarejo dá para descer entre as casas */, Paisagem.obstaculo(deslocado(S, 5 + S.altS * .5, 0, c), 9 + S.altS * .06, P.R) ? 24 : 0) : 0; obst = e.desiste && p && !(p > 24 && Paisagem.obstaculo(deslocado(S, 2 + S.altS * .3, 0, c), 8, P.R)) ? 0 : p; } // cansou de procurar: serve o vão entre as copas ou a rua entre os prédios. Antes rodava 25 s por cima da mata e hesitava
+    if (bA) obst = 0; if (e.procura > (obst > 30 ? 14 : 5)) e.desiste = true; const segura = obst && S.altS < obst + 15 && e.procura < 40; if (segura) e.procura += dt; if (segura && tempo - aviso > 6 && obst > 30) { aviso = tempo; mostrar('procurando um lugar livre'); }
     const vA = segura ? 36 : bA ? Utils.clamp(6 + dB * .3, 7, 110) : Utils.clamp(7 + S.altS * .5, 7, 95); S.speed += Utils.clamp(vA - S.speed, (bA ? -75 : -42) * dt, 20 * dt);
     const vs = bA && piB ? Utils.clamp((S.altS - piB) * .7, -26, 130) : segura ? Utils.clamp((S.altS - obst) * .8, -22, 12) : Utils.clamp(S.altS * .5, 1.1, 130); e.vs += (vs - e.vs) * Math.min(1, 2.6 * dt);
     S.pos.addScaledVector(f, S.speed * dt).addScaledVector(u, -e.vs * dt);
@@ -81,7 +91,8 @@ const Pouso = (() => {
   function subir(S) {
     const { dt, P } = S, cen = centro(S); f.copy(S.nose).addScaledVector(u, -S.nose.dot(u)).normalize(); lado.crossVectors(f, u);
     if (e.vert) { // sobe reto até passar das construções; daí inclina e acelera
-      const k = Utils.suave(24, 60, S.altS), alvo = 80 * k; e.vv += Utils.clamp(20 * (1 - .75 * k) - e.vv, -12 * dt, 9 * dt); S.speed += Utils.clamp(alvo - S.speed, -10 * dt, 26 * dt);
+      if (temRumo && S.altS > 8) { rumo.addScaledVector(u, -rumo.dot(u)).normalize(); f.lerp(rumo, f.dot(rumo) < -.9 ? .5 : 1 - Math.exp(-6 * dt)).addScaledVector(u, -f.dot(u)).normalize(); if (f.dot(rumo) < -.9) f.addScaledVector(lado, .4).normalize(); lado.crossVectors(f, u); }
+      const k = Utils.suave(24, 60, S.altS) * (temRumo ? Utils.suave(.75, .97, f.dot(rumo)) : 1), alvo = 80 * k; e.vv += Utils.clamp(20 * (1 - .75 * k) - e.vv, -12 * dt, 9 * dt); S.speed += Utils.clamp(alvo - S.speed, -10 * dt, 26 * dt);
       nivela(S, u, .02 + .24 * k, Math.min(1, 4 * dt)); S.pos.addScaledVector(u, e.vv * dt).addScaledVector(S.nose, S.speed * dt);
       d.copy(S.pos).sub(cen); const r = d.length(); d.multiplyScalar(1 / r); e.agua = false; const mi = S.superf(P, d) + H_RODA; if (r < mi) S.pos.copy(cen).addScaledVector(d, mi);
       if (S.altS < 16 && Math.random() < dt * 45) for (let i = 0; i < 2; i++) { const w = Math.random() * 6.283; b.copy(S.pos).addScaledVector(u, -S.altS - 1.2); c.copy(f).multiplyScalar(Math.cos(w)).addScaledVector(lado, Math.sin(w)); b.addScaledVector(c, 1.5); c.multiplyScalar(13 - S.altS * .5).addScaledVector(u, 1.5); solta(b, c, FUMO, 2, .6 + Math.random() * .5); } // o sopro bate no piso e se abre

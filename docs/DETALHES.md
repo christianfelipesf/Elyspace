@@ -34,7 +34,7 @@ Abrir o `index.html` direto (`file://`) também funciona, mas ícones e manifest
 |---|---|---|
 | Apontar a nave | Mouse (trava o cursor) ou WASD | Arrastar um dedo na tela |
 | Foguete / hipervelocidade | `Espaço` (segure 1 s no espaço) | Segurar **▲** |
-| Pousar em qualquer lugar; no chão, frear | `Ctrl` ou `G` | **⤓** |
+| Pousar em qualquer lugar; no chão, frear | `Ctrl` ou `G` | manche para baixo |
 | Decolar | `Espaço` | **▲** |
 | Com a nave parada: ver em volta (360°) | mouse | arrastar |
 | Mirar alvo da dobra | `T` | **⌖** |
@@ -1133,7 +1133,7 @@ O campo da Terra (`terra` em `js/mundos.js`) devolve `por`, o porte do lugar, e 
 - **Trava da missão** (`Missoes.fx.presa` / `fx.auto`): vale do toque na base até a missão ser aceita, por qualquer controle. `fechando()` cobre a freada depois do pouso, quando o manche soltava os freios (`Pouso.e.auto`) e a nave decolava antes da comunicação. No ar, com a próxima missão por contar, o foguete espera. Durante a trava também não abrem portal, piloto automático, casa nem pintura, e a roda aberta fecha.
 - **Quem mexeu por último manda** (`Controle.ativo`, `Controle.meio`, `Controle.diz(pc, toque, pad)`): encostar na tela ou no teclado devolve o comando depois de usar o gamepad, e as dicas acompanham.
 - **Parar no ar**: manche embaixo, X segurado ou LT segurado (`pairar`). X também freia no chão.
-- **Desistir do portal**: o botão de pousar de cada aparelho (⤓, Ctrl/G, B), além do X.
+- **Desistir do portal**: o botão de pousar de cada aparelho (manche para baixo, Ctrl/G, B), além do X.
 - **Janela sem foco**: as teclas são soltas; o foguete ficava preso ligado.
 
 ## Compatibilidade entre aparelhos (v293)

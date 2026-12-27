@@ -20,7 +20,7 @@ Jogo de voo 3D no navegador. Decole da pista, voe rente às montanhas, atravesse
 |---|---|---|---|
 | Guiar | mouse ou WASD | arrastar | analógico esquerdo |
 | Foguete, decolar, dobra (segurar) | Espaço | ▲ | A ou RT |
-| Pousar | Ctrl ou G | ⤓ | B |
+| Pousar | Ctrl ou G | manche para baixo | B |
 | Portal e viagens | 1 | ◎ | X |
 | Armas e Semente (perto de um corpo) | 3 | ✺ | — |
 | 1ª ou 3ª pessoa | V | ⚙ | Y |
