@@ -198,7 +198,7 @@ const Fenomenos = (() => {
   // ============ ESTILINGUE (assistência gravitacional) ============
   function estilingue(dt, s) {
     let melhor = null, mw = 0;
-    if (!s.hiper && s.speed > 110) for (const c of s.corpos) {
+    if (!s.hiper && s.speed > 240) for (const c of s.corpos) {
       if (c.sol || c.nome === 'Terra' || !c.g) continue;
       const d = s.pos.distanceTo(c.mesh.position), x = (d - c.R) / c.R; // x: altura em raios do corpo
       if (x < .12 || x > 1.6) continue;

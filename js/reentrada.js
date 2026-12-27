@@ -55,7 +55,7 @@ void main(){float r=length(vQ),a=atan(vQ.y,vQ.x)/6.28318;float n=texture2D(uN,ve
     const H = Math.max(P.H || 0, 110), topo = H * 4.5, fora = s.hiper || !ar || s.alt > topo * 1.05; let alvo = 0;
     if (fora) carga = Math.min(1, carga + dt / 4); // esfriou no espaço: pronta para outra
     else if (s.desce > 0 && carga > 0) {
-      alvo = suave(topo, topo - Math.min(topo * .22, 240), s.alt) * suave(Math.min(H * .7, 220), Math.min(H * 1.25, 420), s.alt) * suave(24, 56, s.speed) * suave(.03, .16, s.desce) * suave(0, .22, carga) * (s.boost ? 1 : .86) * U01(.74 + P.rho0 * .5);
+      alvo = suave(topo, topo - Math.min(topo * .22, 240), s.alt) * suave(Math.min(H * .7, 220), Math.min(H * 1.25, 420), s.alt) * suave(60, 130, s.speed) * suave(.03, .16, s.desce) * suave(0, .22, carga) * (s.boost ? 1 : .86) * U01(.74 + P.rho0 * .5);
       carga = Math.max(0, carga - dt * alvo / 11);
     }
     if (s.alt < 60) carga = 0;

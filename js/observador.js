@@ -33,14 +33,14 @@ const Observador = (() => {
   function sumir() { S.fase = 1; S.t = 0; if (S.espera <= 0) S.espera = rnd(600, 1080); S.fora = rnd(50, 110); S.op = 0; S.olhado = 0; S.vista = 0; nave.visible = false; }
 
   function passarSombra(m, dt) { // às vezes algo passa por cima, contra o Sol
-    if (S.sT > 0) { S.sT -= dt; sP.addScaledVector(sD, 95 * dt); const C = m.P.mesh.position; n.copy(sP).sub(C).normalize(); const h = m.superf(m.P, n);
+    if (S.sT > 0) { S.sT -= dt; sP.addScaledVector(sD, 170 * dt); const C = m.P.mesh.position; n.copy(sP).sub(C).normalize(); const h = m.superf(m.P, n);
       a.copy(n).addScaledVector(sD, 14 / h).normalize(); const ha = m.superf(m.P, a); b.crossVectors(n, sD).normalize(); c.copy(n).addScaledVector(b, 14 / h).normalize(); const hc = m.superf(m.P, c);
       sombra.position.copy(C).addScaledVector(n, h + 1.2); n.addScaledVector(sD, -(ha - h) / 14).addScaledVector(b, -(hc - h) / 14).normalize(); sombra.quaternion.setFromUnitVectors(Z, n);
       sombra.material.opacity = .42 * lim(S.sT, 0, 1) * lim(5 - S.sT, 0, 1); if (S.sT <= 0) sombra.visible = false; return; }
     if (!(m.dia > .5) || m.hs > 160 || m.mar || m.chuva > .2 || m.P.sol || S.fase !== 1) return;
     S.sProx -= dt; if (S.sProx > 0) return; S.sProx = rnd(420, 800); S.sT = 5;
     a.copy(f).addScaledVector(up, -f.dot(up)).normalize(); sD.crossVectors(up, a).normalize().multiplyScalar(Math.random() < .5 ? 1 : -1).addScaledVector(a, .25).normalize(); // cruza na frente, de um lado para o outro
-    sP.copy(m.pos).addScaledVector(a, 130 + m.speed * 2.2).addScaledVector(sD, -230); sombra.visible = true; sombra.material.opacity = 0;
+    sP.copy(m.pos).addScaledVector(a, 130 + m.speed * 2.2).addScaledVector(sD, -410); sombra.visible = true; sombra.material.opacity = 0;
   }
   function frente(chao, F = f, up1 = u) { b.copy(F); if (chao) { b.addScaledVector(up, -F.dot(up)); if (b.lengthSq() < 1e-3) b.copy(up1); U.copy(up); } else U.copy(up1); return b.normalize(); }
   function atualizar(m) {
@@ -63,7 +63,7 @@ const Observador = (() => {
     const D = S.D, k = S.t / S.dur; S.oA.copy(S.o);
     if (S.fase === 1) { // atrás, no alto, em idas e vindas largas; parado, elas ficam mais largas ainda (ela não para no ar)
       if (S.fora > 0) { S.fora -= dt; nave.visible = false; S.novo = true; S.fw.copy(frente(chao, nz, uz)); return; }
-      S.fw.lerp(frente(chao, nz, uz), 1 - Math.exp(-.4 * dt)).normalize(); a.crossVectors(S.fw, U).normalize(); const w = S.t * .13, L = m.speed < 40 ? 1.5 : .8;
+      S.fw.lerp(frente(chao, nz, uz), 1 - Math.exp(-.4 * dt)).normalize(); a.crossVectors(S.fw, U).normalize(); const w = S.t * .13, L = m.speed < 80 ? 1.5 : .8;
       S.lg = (S.lg || L) + (L - (S.lg || L)) * Math.min(1, dt * .2); S.o.copy(S.fw).multiplyScalar(-1250 - 260 * Math.sin(w * .61)).addScaledVector(U, 430 + 90 * Math.sin(w * .8)).addScaledVector(a, 1000 * S.lg * Math.sin(w)); S.inc = -.3 * Math.sin(w); S.op = Math.min(1, S.op + dt / 5);
     } else if (S.fase === 2) {
       S.fw.lerp(frente(chao, nz, uz), 1 - Math.exp(-.35 * dt)).normalize(); const s = sua(0, .32, k) * sua(1, .68, k), g = meio() + .25 + (meioH() * .68 - meio() - .25) * s;
