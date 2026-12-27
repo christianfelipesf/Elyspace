@@ -725,8 +725,6 @@ Alguém passou aqui|Someone was here|Alguien pasó por aquí
 encontre uma relíquia|find a relic|encuentra una reliquia
 Colecionador|Collector|Coleccionista
 encontre 3 relíquias|find 3 relics|encuentra 3 reliquias
-Eu também te vejo|I see you too|Yo también te veo
-encare quem te segue|face the one who follows you|mira de frente a quien te sigue
 Mapeador nº 4418|Mapper no. 4418|Cartógrafo n.º 4418
 termine o mapa|finish the map|termina el mapa
 Missão|Mission|Misión
