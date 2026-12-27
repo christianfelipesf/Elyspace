@@ -549,7 +549,7 @@ núcleo instável|unstable core|núcleo inestable
 virou buraco negro|became a black hole|se volvió agujero negro
 destruído|destroyed|destruido
 supernova · a onda de choque chega à Terra em|supernova · the shock wave reaches Earth in|supernova · la onda de choque llega a la Tierra en
-a última luz do Sol ainda viaja · a Terra a vê por|the Sun's last light is still travelling · Earth sees it for|la última luz del Sol aún viaja · la Tierra la ve por
+a última luz do Sol ainda viaja até a Terra|the Sun's last light is still travelling to Earth|la última luz del Sol aún viaja hacia la Tierra
 a proteção segurou a onda de choque|the shield held the shock wave|la protección detuvo la onda de choque
 PERIGO · onda de choque chegando · proteção ativada|DANGER · shock wave incoming · shield activated|PELIGRO · llega una onda de choque · protección activada
 tempestade de areia|sandstorm|tormenta de arena
