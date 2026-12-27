@@ -912,7 +912,7 @@ const Jogo = (() => {
   // a caminho da missão só o mundo dela conta: chegando à Lua, a mira pegava Ceres, quase atrás dela, e virava a nave para lá. Quem larga a rota volta a mirar o que quiser
   const mundoFoco = () => { const c = Missoes.on && Missoes.corpo; return c && c.mesh && naRota && (rotaA < .35 || pos.distanceTo(c.mesh.position) < c.R * 60) ? c : null; };
   // o globo de um mundo próximo tampa este ponto?
-  const mAt = V(), mAc = V(); const tampa = (p, c, P) => { if (!P || !P.mesh || P === c) return false; mAt.copy(p).sub(pos); const d = mAt.length(); mAc.copy(P.mesh.position).sub(pos); const k = mAc.dot(mAt) / (d || 1); return k > 0 && k < d && mAc.lengthSq() - k * k < P.R * P.R * .98; };
+  const mAt = V(), mAc = V(); const tampa = (p, c, P) => { if (!P || !P.mesh || P === c) return false; mAt.copy(p).sub(pos); const d = mAt.length(); mAc.copy(P.mesh.position).sub(pos); if (mAc.lengthSq() > P.R * P.R * 25) return false; /* de longe o globo é só um ponto: quem está atrás dele continua marcado */ const k = mAc.dot(mAt) / (d || 1); return k > 0 && k < d && mAc.lengthSq() - k * k < P.R * P.R * .98; };
   const atrasDe = (p, c, P) => tampa(p, c, P) || tampa(p, c, Missoes.on && Missoes.corpo);
   let miraveis = null; // corpos + lugares pequenos do espaço (maravilhas.js)
   const mDir = V(), qM = new THREE.Quaternion();
@@ -981,7 +981,7 @@ const Jogo = (() => {
   novoItem({ missao: 1, fixo: Missoes.base.p, nome: 'Área da missão', icone: '⌂', cor: '#ffc64a', cls: 'mundo' });
   let uniR = null, rkF = false; const rL = V(), rA = V();
   const rF = V(), tmpFw = V();
-  let radarQ = 0;
+  let radarQ = 0; const VAGAS = [0, 1, -1, 2, -2, 3, -3, 4, -4, 5];
   function atualizarRadar(P, alt, livre, alvoFixo) {
     const agora = performance.now() / 1000;
     const noEspaco = started && !Intro.ativa() && (livre || hiper || alt > RJ(P.R) * .2);
@@ -1026,9 +1026,11 @@ const Jogo = (() => {
       let sx = (mx * .5 + .5) * W, sy = (-my * .5 + .5) * H;
       if (!vis) { sx = Utils.clamp(sx, 16, W - 16); sy = Utils.clamp(sy, peq ? H > W ? 236 : 128 : 176, H - (peq ? H > W ? 216 : 110 : 72)); } // fora dos painéis do HUD
       const esq = sx > W * .62; // na direita o nome vai para o lado de dentro da tela
-      // rótulo só se não colar em outro (o mais perto fica com o nome; o resto vira só o ícone)
-      let livreTxt = true; for (const o of ocupados) if (Math.abs(o[0] - sx) < 70 && Math.abs(o[1] - sy) < 16) { livreTxt = false; break; }
-      if (livreTxt || mirado || alvo) ocupados.push([sx, sy]);
+      // CORPOS NA MESMA LINHA: cada nome desce ou sobe até achar lugar livre, formando uma lista ao lado; o ícone fica no ponto certo. Começa pelo lugar do quadro anterior, para não pular
+      let livreTxt = false; const lw = 24 + it.nome.length * 7 + (vis && (!peq || mirado || alvo) || alvo && !peq ? 8 + (it.txt || '').length * 5.6 : 0), lx = esq ? sx - 12 - lw : sx + 12, v0 = (it.volta = (it.volta | 0) + 1) % 60 ? it.vaga || 0 : 0; // de tempos em tempos tenta voltar para junto do ícone
+      if (daMissao) livreTxt = true; else for (let k = -1; k < VAGAS.length; k++) { const g = k < 0 ? v0 : VAGAS[k], ly = sy + g * 20; if (ly < 12 || ly > H - 12) continue; let bate = false; for (const o of ocupados) if (lx < o[0] + o[2] && o[0] < lx + lw && Math.abs(o[1] - ly) < 19) { bate = true; break; } if (!bate) { livreTxt = true; it.vaga = g; break; } }
+      if (!livreTxt) it.vaga = 0; const vaga = daMissao ? 0 : it.vaga || 0; if (vaga !== it.vagaA) { it.vagaA = vaga; it.el.style.setProperty('--dy', vaga * 20 + 'px'); }
+      if (livreTxt || mirado || alvo) ocupados.push([lx, sy + vaga * 20, lw]); ocupados.push([sx - 10, sy, 20]);
       const cls = 'rmk ' + (it.cls || '') + (vis ? '' : ' borda') + (mirado ? ' mirado' : '') + (alvo ? ' alvo' : '') + (daMissao ? ' missao' : '') + (livreTxt || mirado || alvo ? '' : ' mudo') + (esq ? ' esq' : '');
       if (cls !== it.clsA) { it.el.className = cls; it.clsA = cls; }
       if (it.oculto !== false && (!it.nmT || agora > it.nmT)) { it.nmT = agora + .5; const oc = !it.missao && !Mapa.conhecido(it.nome); if (oc !== it.oculto) { it.oculto = oc; it.el.style.setProperty('--c', oc ? CINZA : it.cor); } const nm = it.nome; if (nm !== it.nmA) it.nm.textContent = it.nmA = nm; it.txt = ''; } // não mapeado: cinza
