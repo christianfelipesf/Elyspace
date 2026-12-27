@@ -129,7 +129,7 @@ vec3 c=mix(uC1,uC2,f);float al=fil*fil*gap*(.08+.3*rim)*uA;gl_FragColor=vec4(c*a
   // ---------- buraco negro ----------
   function buracoNegro(nome, pos, Rh, desc) {
     const g = new THREE.Group(), esfera = new THREE.Mesh(new THREE.SphereGeometry(Rh, 40, 28), new THREE.MeshBasicMaterial({ color: 0x000000, fog: false, transparent: true, depthWrite: false })); // transparente só para ser pintado DEPOIS do halo: de longe a profundidade não separa os dois e o preto ficava pontilhado
-    const disco = Discos.buraco(Rh, Math.PI / 2 - .3); disco.material.uniforms.uGW.value = 6200 * Config.K * 3.3 / Rh; // sombra, disco e luz curvada de uma vez; vão aberto pela órbita de Miller
+    const disco = Discos.buraco(Rh, Math.PI / 2 - .3); disco.material.uniforms.uGW.value = 6200 * Config.K * 1.5 / Rh; // sombra, disco e luz curvada de uma vez; vão aberto pela órbita de Miller
     const halo = sprite(texBrilho([255, 150, 70]), 0xffffff, Rh * 26, .55);
     g.add(halo, esfera, disco);
     const o = novo({ nome, pos, R: Rh, Rh, chegada: Rh * 22, cor: '#ffb070', icone: '◍', desc, g, disco, halo, tipo: 'buraco' });

@@ -1436,3 +1436,7 @@ De longe a profundidade guardada pela placa não separa o anel do planeta: cada 
 - **Outras naves** (`Barreira.outra`, chamado por `js/bots.js` e `js/frota.js`): os mesmos efeitos nas 3 mais próximas; o estrondo chega depois da imagem, conforme a distância.
 - **Rastro das asas**: só fica laranja com calor de reentrada de verdade (`calor > .4`); em voo reto é branco.
 - **Gravador**: sem bolha de dobra nem anéis nas cenas; `Diretor.iniciar()` agora é assíncrono e espera o terreno carregar; o percurso `chao` é uma curva sem quinas; cenas aceitam `veloc` (velocidade mostrada, em chaves) e buracos negros em `mundo`.
+
+## v359: buracos negros
+- **Rio de fogo** (`devora` em `js/maravilhas.js`): antes passava reto por cima da sombra e parecia um segundo anel. Agora acaba na beira do disco e continua dentro do shader do disco (`uBr` em `js/discos.js`), curvado pela gravidade; some quando está atrás do buraco negro.
+- **Abismo** também engole um sol. O rio desvia do ângulo de Mann (200°). O vão da órbita de Miller ficou mais fino.

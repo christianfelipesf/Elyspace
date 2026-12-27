@@ -134,24 +134,30 @@ gl_FragColor=vec4(mix(fora,den,de)*${ultra ? '1.35' : '1.1'},1.);}` }));
     for (const t of o.tri) if (t[0].dot(a1) > .9 && t[1].dot(a1) > 0 && t[2].dot(a1) > 0 && t[3].dot(a1) > 0) { const s = d0 < o.R ? -1 : 1; nOut.copy(lp).multiplyScalar(s); pos.copy(o.pos).addScaledVector(lp, o.R + s * (B + 1)); return 1; } return 0;
   }
 
-  // ---------- 3) VORAZ: a estrela devorada ----------
-  const vor = (() => {
-    const Rh = 60000 * Config.K, o = reg(buracoNegro('Voraz', polar(40, 1350, -70), Rh, 'buraco negro devorando uma estrela · o rio de fogo dá para atravessar com a proteção')), g = o.g, TH = Math.PI / 2 - .3, RS = 230000 * Config.K, DS = Rh * 17; Profundo.abrir(o);
-    o.disco.material.uniforms.uGR.value = Rh * .1; o.disco.material.uniforms.uGW.value = .1; // sem a órbita aberta de Miller
-    const fora = V().copy(o.pos).normalize(), pl = (a, r) => V(Math.cos(a) * r, Math.sin(a) * Math.cos(TH), 0).setY(Math.sin(a) * r * Math.cos(TH)).setZ(Math.sin(a) * r * Math.sin(TH)); let A0 = 0, mel = 9; for (let a = 0; a < 6.28; a += .05) { const k = Math.abs(pl(a, 1).dot(fora)); if (k < mel) { mel = k; A0 = a; } } // de quem chega, a estrela fica ao lado
-    const cE = pl(A0, DS), sol = new THREE.Mesh(new THREE.SphereGeometry(RS, cru ? 40 : 64, cru ? 28 : 44), new THREE.ShaderMaterial({ fog: false, uniforms: { uT, uRo: u(0), uA: u(new THREE.Color(.95, .26, .05)), uB: u(new THREE.Color(1, .72, .32)) },
-      vertexShader: `varying vec3 vO,vN,vE;void main(){vec3 p=position;float k=max(p.x/${RS.toFixed(1)},0.);p.x+=pow(k,4.)*${(RS * .75).toFixed(1)};p.yz*=1.-.25*k*k;vO=position;vN=normalMatrix*normalize(normal-vec3(.3*k*k,0.,0.));vec4 m=modelViewMatrix*vec4(p,1.);vE=-m.xyz;gl_Position=projectionMatrix*m;}`, fragmentShader: FS_SOL })); // gota esticada para o buraco negro
-    sol.position.copy(cE); sol.quaternion.setFromUnitVectors(V(1, 0, 0), a1.copy(cE).negate().normalize()); const gl = sprite(texBrilho([255, 140, 60]), 0xffffff, RS * 5.2, .6); gl.position.copy(cE); g.add(gl, sol);
+  // ---------- 3) ESTRELA DEVORADA por um buraco negro (Voraz e Abismo) ----------
+  // RS: raio da estrela · DS: distância · livre: ângulo de um mundo em órbita, por onde o rio não passa · frio, quente: cores
+  function devora(o, RS, DS, frio, quente, livre) {
+    const Rh = o.Rh, g = o.g, TH = Math.PI / 2 - .3;
+    const fora = V().copy(o.pos).normalize(), pl = (a, r) => V(Math.cos(a) * r, Math.sin(a) * Math.cos(TH), 0).setY(Math.sin(a) * r * Math.cos(TH)).setZ(Math.sin(a) * r * Math.sin(TH)); let A0 = 0, mel = 9; for (let a = 0; a < 6.28; a += .05) { const k = Math.abs(pl(a, 1).dot(fora)); if (k < mel) { mel = k; A0 = a; } } if (livre !== undefined) { const dl = Math.atan2(Math.sin(livre - A0 - .5), Math.cos(livre - A0 - .5)); if (Math.abs(dl) < 1.3) A0 += Math.PI; } // de quem chega, a estrela fica ao lado
+    o.disco.material.uniforms.uBr.value = A0 + 1.5; const cE = pl(A0, DS), sol = new THREE.Mesh(new THREE.SphereGeometry(RS, cru ? 40 : 64, cru ? 28 : 44), new THREE.ShaderMaterial({ fog: false, uniforms: { uT, uRo: u(0), uA: u(frio), uB: u(quente) },
+      vertexShader: `varying vec3 vO,vN,vE;void main(){vec3 p=position;float k=max(p.x/${RS.toFixed(1)},0.);p.x+=k*k*k*${(RS * .9).toFixed(1)};p.yz*=1.-.5*k*k*k;vO=position;vN=normalMatrix*normalize(normal-vec3(.3*k*k,0.,0.));vec4 m=modelViewMatrix*vec4(p,1.);vE=-m.xyz;gl_Position=projectionMatrix*m;}`, fragmentShader: FS_SOL })); // gota esticada para o buraco negro
+    sol.position.copy(cE); sol.quaternion.setFromUnitVectors(V(1, 0, 0), a1.copy(cE).negate().normalize()); const gl = sprite(texBrilho([255, 160, 70]), 0xffffff, RS * 7, .8); gl.position.copy(cE); g.add(gl, sol);
     // o rio: sai da ponta da gota, atrasa na órbita e enrola até a beira do disco
-    const N = cru ? 44 : 90, S = 10, curva = [], raios = []; for (let i = 0; i <= N; i++) { const k = i / N, r = (DS - RS * 1.55) * Math.pow(1 - k, 1.15) + Rh * 4.6 * (1 - Math.pow(1 - k, 1.15)); curva.push(pl(A0 + 3.9 * Math.pow(k, 1.45), r)); raios.push(Rh * (.62 * (1 - k) + .34 + .25 * Math.sin(k * 3.14))); }
+    const N = cru ? 44 : 90, S = 10, curva = [], raios = []; for (let i = 0; i <= N; i++) { const k = i / N, r = (DS - RS * 1.6) * (1 - k) + Rh * 7 * k; curva.push(pl(A0 + 1.5 * Math.pow(k, 1.4), r)); raios.push(Rh * (.4 * (1 - k) + .62)); }
     const ps = [], cs2 = [], ix = [], nP = pl(0, 1).cross(pl(1.57, 1)).normalize(); for (let i = 0; i <= N; i++) { const tg = V().copy(curva[Math.min(N, i + 1)]).sub(curva[Math.max(0, i - 1)]).normalize(), la = V().crossVectors(tg, nP).normalize(); for (let j = 0; j <= S; j++) { const a = j / S * 6.28318, x = Math.cos(a) * raios[i], y = Math.sin(a) * raios[i] * .5, n = V().addScaledVector(la, Math.cos(a)).addScaledVector(nP, Math.sin(a)); ps.push(curva[i].x + la.x * x + nP.x * y, curva[i].y + la.y * x + nP.y * y, curva[i].z + la.z * x + nP.z * y); cs2.push(n.x, n.y, n.z); if (i < N && j < S) { const p = i * (S + 1) + j; ix.push(p, p + 1, p + S + 1, p + 1, p + S + 2, p + S + 1); } } }
     const geo = new THREE.BufferGeometry(), uv = []; for (let i = 0; i <= N; i++) for (let j = 0; j <= S; j++) uv.push(i / N, j / S); geo.setAttribute('position', new THREE.Float32BufferAttribute(ps, 3)); geo.setAttribute('normal', new THREE.Float32BufferAttribute(cs2, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.setIndex(ix);
-    const rio = new THREE.Mesh(geo, new THREE.ShaderMaterial({ ...soma, side: THREE.DoubleSide, uniforms: { uT, uA: u(1) }, vertexShader: 'varying vec2 vU;varying vec3 vN,vE;void main(){vU=uv;vN=normalMatrix*normal;vec4 m=modelViewMatrix*vec4(position,1.);vE=-m.xyz;gl_Position=projectionMatrix*m;}',
-      fragmentShader: P + 'uniform float uT,uA;varying vec2 vU;varying vec3 vN,vE;' + RUIDO + `void main(){float k=vU.x,a=vU.y*6.28318,f=abs(dot(normalize(vN),normalize(vE)));vec3 q=vec3(cos(a)*1.6,sin(a)*1.6,k*22.-uT*.55);float n=vn(q),b=1.-abs(2.*vn(q*vec3(2.2,2.2,.8)+n*1.5)-1.),d=1.-abs(2.*vn(q*vec3(5.,5.,1.6)-uT*.2)-1.);
-float x=(pow(b,3.)*.8+pow(d,5.)*.6+.22)*pow(f,1.3)*smoothstep(0.,.03,k)*smoothstep(1.,.86,k);vec3 c=mix(vec3(1.,.28,.05),vec3(1.,.82,.5),clamp(x*.9+k*.35,0.,1.));gl_FragColor=vec4(c*x*uA*${ultra ? '1.7' : '1.05'},1.);}` })); rio.renderOrder = 3; g.add(rio);
-    o.chegada = Rh * 27; o.sis.rEst = o.chegada / 3; o.quente = p => { a1.copy(p).sub(o.pos); const d = a1.length(); if (d > DS * 1.6) return 0; let k = 1 - (a2.copy(a1).sub(cE).length() - RS * 1.15) / (RS * .5); for (let i = 0; i <= N; i += 2) k = Math.max(k, 1.5 - a2.copy(a1).sub(curva[i]).length() / raios[i]); return clamp(k, 0, 1); };
+    const rio = new THREE.Mesh(geo, new THREE.ShaderMaterial({ ...soma, side: THREE.DoubleSide, uniforms: { uT, uA: u(1) }, vertexShader: 'varying vec2 vU;varying vec3 vN,vE,vH;void main(){vU=uv;vN=normalMatrix*normal;vec4 m=modelViewMatrix*vec4(position,1.);vE=-m.xyz;vH=(modelViewMatrix*vec4(0.,0.,0.,1.)).xyz;gl_Position=projectionMatrix*m;}',
+      fragmentShader: P + 'uniform float uT,uA;varying vec2 vU;varying vec3 vN,vE,vH;' + RUIDO + `void main(){float k=vU.x,a=vU.y*6.28318,f=abs(dot(normalize(vN),normalize(vE)));vec3 q=vec3(cos(a)*1.6,sin(a)*1.6,k*22.-uT*.55);float n=vn(q),b=1.-abs(2.*vn(q*vec3(2.2,2.2,.8)+n*1.5)-1.),d=1.-abs(2.*vn(q*vec3(5.,5.,1.6)-uT*.2)-1.);
+float x=(pow(b,3.)*.8+pow(d,5.)*.6+.22)*pow(f,1.3)*smoothstep(0.,.03,k)*smoothstep(1.,.72,k);vec3 D=normalize(-vE);float t=dot(vH,D);if(length(vE)>t)x*=smoothstep(3.2,6.,length(vH-D*t)/${Rh.toFixed(1)}); /* atrás do buraco negro: quem mostra é a luz curvada do disco */ vec3 c=mix(vec3(1.,.28,.05),vec3(1.,.82,.5),clamp(x*.9+k*.35,0.,1.));gl_FragColor=vec4(c*x*uA*${ultra ? '1.7' : '1.05'},1.);}` })); rio.renderOrder = 3; g.add(rio);
+    o.quente = p => { a1.copy(p).sub(o.pos); const d = a1.length(); if (d > DS * 1.6) return 0; let k = 1 - (a2.copy(a1).sub(cE).length() - RS * 1.15) / (RS * .5); for (let i = 0; i <= N; i += 2) k = Math.max(k, 1.5 - a2.copy(a1).sub(curva[i]).length() / raios[i]); return clamp(k, 0, 1); };
     return Object.assign(o, { cE, RSol: RS, rio });
+  }
+  const vor = (() => {
+    const Rh = 60000 * Config.K, o = reg(buracoNegro('Voraz', polar(40, 1350, -70), Rh, 'buraco negro devorando uma estrela · o rio de fogo dá para atravessar com a proteção')); Profundo.abrir(o);
+    o.disco.material.uniforms.uGR.value = Rh * .1; o.disco.material.uniforms.uGW.value = .1; // sem a órbita aberta de Miller
+    o.chegada = Rh * 27; o.sis.rEst = o.chegada / 3; return devora(o, 230000 * Config.K, Rh * 17, new THREE.Color(1, .38, .06), new THREE.Color(1, .8, .4));
   })();
+  const abi = Profundo.porNome.Abismo; devora(abi, abi.Rh * 3.5, abi.Rh * 18, new THREE.Color(.95, .4, .06), new THREE.Color(1, .74, .3), 200 * Math.PI / 180); // um sol amarelo; Mann orbita a 200°
   reg(cem); reg(cas);
 
   // ---------- 4) BALEIAS DO VAZIO ----------
@@ -222,7 +228,7 @@ vec3 c=(mix(vec3(.05,.5,.75),vec3(.9,.25,.8),n)*pow(n,1.6)*1.6+s)*de+vec3(.7,.95
   function atualizar(s) {
     uT.value = s.ts % 5000; S.mul = 1; cd -= s.dt; const vis = s.vis > .03;
     for (const o of [cem, cas]) if (o.d > o.R * o.longe) o.g.visible = false;
-    if (cas.g.visible) cas.casca.rotation.y += s.dt * .0004; vor.rio.material.uniforms.uA.value = s.vis;
+    if (cas.g.visible) cas.casca.rotation.y += s.dt * .0004; vor.rio.material.uniforms.uA.value = abi.rio.material.uniforms.uA.value = s.vis;
     if (cem.g.visible && vis && cem.d < cem.R * 6) {
       for (const c of cem.cs) c.m.rotateOnWorldAxis(c.eixo, c.w * s.dt); cem.caixa.rotation.y += s.dt; { const px = Cena.ren.domElement.height / (2 * Math.tan(cam.fov * Math.PI / 360)); for (const c of cem.cs) c.luz.material.uniforms.uPx.value = px; }
       if ((raioT -= s.dt) <= 0) { raioT = rnd(1.5, 6); raioV = .5; const c = cem.cs[0], a = rnd(0, 6.28); uFa.value.set(Math.cos(a) * c.R * .8, Math.sin(a) * c.R * .8, rnd(-.4, .4) * c.L); if (s.pos.distanceTo(a1.copy(cem.pos).add(c.m.position)) < 700) AudioFX.cosmico && AudioFX.cosmico('meteoro'); } // curto-circuito num casco
@@ -233,7 +239,7 @@ vec3 c=(mix(vec3(.05,.5,.75),vec3(.9,.25,.8),n)*pow(n,1.6)*1.6+s)*de+vec3(.7,.95
     }
     if (!s.hiper && !s.cena) {
       if (cas.d < cas.R * 1.2 && baterCasulo(cas, s.pos, s.prev)) reagir(s);
-      if (vor.d < vor.R * 30) { a1.copy(vor.pos).add(vor.cE); const d = a1.distanceTo(s.pos), m = vor.RSol * 1.06; if (d < m) { nOut.copy(s.pos).sub(a1).divideScalar(d); s.pos.copy(a1).addScaledVector(nOut, m); reagir(s); } }
+      for (const vor of [Maravilhas.vor, abi]) if (vor.d < vor.R * 30) { a1.copy(vor.pos).add(vor.cE); const d = a1.distanceTo(s.pos), m = vor.RSol * 1.06; if (d < m) { nOut.copy(s.pos).sub(a1).divideScalar(d); s.pos.copy(a1).addScaledVector(nOut, m); reagir(s); } }
       if (vivas.c) { const c = vivas.c; c.m.rotateOnWorldAxis(c.eixo, c.w * s.dt); if (baterCasco(c, a3.set(0, 0, 0), s.pos)) reagir(s); }
     }
     if (s.started) { baleias(s.dt, s); encontros(s.dt, s); }
