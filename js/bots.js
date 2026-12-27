@@ -239,7 +239,7 @@ const Bots = (() => {
       b.rastro.visible = viaja && d < 60000;
       if (b.rastro.visible) {
         const p = b.rastro.geometry.attributes.position, L = Math.min(b.vel * .25, d * .2 + 40);
-        p.setXYZ(0, b.pos.x, b.pos.y, b.pos.z); p.setXYZ(1, b.pos.x - b.nose.x * L, b.pos.y - b.nose.y * L, b.pos.z - b.nose.z * L); p.needsUpdate = true;
+        b.rastro.position.copy(b.pos); p.setXYZ(0, 0, 0, 0); p.setXYZ(1, -b.nose.x * L, -b.nose.y * L, -b.nose.z * L); p.needsUpdate = true;
       }
       // atrás de um planeta (do outro lado do mundo): some do HUD e o brilho não atravessa o chão
       if (((b.ocQ = (b.ocQ + 1) & 3) === 0) || b.oc === undefined) b.oc = oculto(cam.position, b.pos);

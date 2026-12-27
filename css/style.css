@@ -422,3 +422,99 @@ body.sim #feed{margin-left:74px}
 /* desenho do anel (o amarelo é o do próximo anel) ao lado da contagem: mostra o que é para coletar */
 .anelI,#missao.temAnel:not(.aula) b::before,#missao.temAnel.aula span::before{content:'';display:inline-block;box-sizing:border-box;width:1.15em;height:1.15em;border:.2em solid #ffd740;border-radius:50%;box-shadow:0 0 .4em #ffd74099,inset 0 0 .3em #ffd74066;vertical-align:-.2em;margin-right:.4em}
 .anelI{font-size:14px}
+/* menu Testes: hora do dia, clima e mapa do tempo (tempoteste.js) */
+.tempoL{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.tempoL .tbtn{width:auto;flex:0 1 auto;padding:8px 13px;border-radius:999px;border:1px solid #ffffff3a;background:#ffffff14;font-size:13px;cursor:pointer}.tempoL .tbtn:hover{background:#ffffff26}.tempoL .tbtn.on{background:#0b6a88;border-color:#44ddff}.tempoH{font-size:18px;font-weight:600;font-variant-numeric:tabular-nums}#tTempo input[type=range]{width:100%;margin:6px 0}.tempoM{display:block;width:min(100%,320px);aspect-ratio:1;border-radius:8px;background:#001}.tempoG{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;opacity:.85}.tempoG i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px}
+
+/* painel de missões e o "Agora não" da conversa */
+#tMisNao{flex:none;width:100%;min-height:42px;margin-top:6px;border:1px solid #ffffff2e;border-radius:4px;background:#ffffff10;color:#fff;font:500 15px/1.2 system-ui,sans-serif;cursor:pointer}.f-chama #tMisNao{display:none!important}
+#tMissoes>.vaga:first-child{border-left-color:#ffc64a}#tMissoes .vaga p{margin:6px 0 4px;font-size:15px;line-height:1.4}#tMissoes .acoes .on{border-color:#ffc64a;color:#ffc64a}#tMisL{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px;margin-top:10px}
+#tMissoes h3{margin:18px 0 6px}#saldo{color:#ffd27a}
+.cq.presa{color:#7b8796;background:#ffffff08;filter:grayscale(1)}.cq.presa b::before{content:attr(data-x);font-family:ui-monospace,monospace;letter-spacing:.04em;white-space:pre}.cq.presa small{color:#66707d}
+#estudio .info .saldo{color:#ffd27a}
+
+/* minimapa: painel no canto, irmão do HUD de baixo, à esquerda. Os avisos (#feed) ficam por cima dele */
+#mini{position:fixed;left:calc(env(safe-area-inset-left,0px) + 12px);bottom:calc(env(safe-area-inset-bottom,0px) + 12px);box-sizing:border-box;width:min(52vw,260px);height:200px;background:rgba(6,12,28,.58);border:1px solid rgba(255,255,255,.13);border-radius:10px;z-index:4;cursor:pointer;touch-action:manipulation;transition:opacity .35s}#mini[hidden]{display:none}
+#mini.g{width:min(680px,84vw,110vh);height:min(520px,64vw,84vh);background:rgba(6,12,28,.82);z-index:7}
+body.comMini:not(.fp) #feed{bottom:calc(env(safe-area-inset-bottom,0px) + 246px)!important}body.sim #mini{left:calc(env(safe-area-inset-left,0px) + 92px)}
+body:is(.calmo,.altura,.filme,.estudio) #mini{opacity:0!important;pointer-events:none;transition:opacity 1.2s}body.clean #mini{display:none}
+@media (pointer:coarse),(max-width:640px),(max-height:480px){#mini{left:calc(env(safe-area-inset-left,0px) + 12px);bottom:calc(env(safe-area-inset-bottom,0px) + 74px);width:150px;height:124px}body.comMini:not(.fp) #feed{bottom:calc(env(safe-area-inset-bottom,0px) + 206px)!important}#mini.g{width:min(86vw,96vh);height:min(73vw,81vh);bottom:calc(env(safe-area-inset-bottom,0px) + 10px)}}
+
+/* ---------- UM VISUAL SÓ: o jogo segue a tela inicial e as Configurações. Azul-marinho, cantos de 4 px, borda fina e o traço de cor na lateral:
+   ciano = navegação e lugar, amarelo = missão. Fica no fim do arquivo para valer sobre os estilos antigos de cada peça ---------- */
+:root{--pn:#050919b8;--bd:#ffffff2e;--ci:#44ddff;--cit:#7fd8ff;--am:#ffc64a}
+#hud>div,#rank,#mini,#missao,#tempo,#boost,#alerta,#conversa.f-chama,#teste,#vigia .vcx,#chipSede,#pbrChip,.fchip,.rmk b{border-radius:4px}
+#hud>div,#rank,#mini,#missao,#tempo,#boost{background-color:var(--pn);border:1px solid var(--bd)}
+#hudL,#mini{border-left:3px solid var(--ci)!important}#hudR,#rank{border-right:3px solid var(--ci)!important}
+#missao{border-left:3px solid var(--am);text-align:left;padding-left:12px}
+#boost{letter-spacing:.14em;font-weight:600;font-size:12px}
+#mini.g{background-color:#050919e0}
+#hud #zone{opacity:1;color:var(--cit)}
+/* botões: os mesmos das Configurações */
+#estudio .tbtn,#vigia .tbtn,#teste button,.tempoL .tbtn,#chipSede,#conversa .tbtn{border-radius:4px;border:1px solid var(--bd);font:500 14px/1.2 system-ui,sans-serif}
+#estudio .sim,#vigia .sim,.tempoL .tbtn.on{background:#1b6c8c;border-color:var(--ci);box-shadow:none}
+#tGuiaVai{background:#1b6c8c;color:#fff;border:1px solid var(--ci)}#pausa.t-guia #tTit{color:#fff}
+/* cartões das telas: fundo firme, para o cenário não atrapalhar a leitura */
+.vaga,.cq{background:#0c1530d9;border-radius:0 4px 4px 0}.cq{border-radius:4px}.cq.ok{background:#1b4a66e6}
+/* loja de pinturas: a mesma coluna da esquerda das outras telas */
+#estudio .pt{width:100%;font-size:clamp(22px,3.4vw,34px);font-weight:800;letter-spacing:.08em;line-height:1.1;text-transform:uppercase}
+#estudio .cor{border-radius:4px}#estudio .cor.on{box-shadow:0 0 0 2px var(--ci)}
+#estudio .info p{color:#a9bccf}#estudio .info .saldo{color:var(--am)}
+@media (min-width:760px) and (min-height:481px){
+  #estudio.pintura{right:auto;top:0;bottom:0;box-sizing:border-box;width:min(560px,60vw);padding:clamp(14px,6vh,64px) 120px 20px clamp(18px,5vw,80px);align-content:flex-start;justify-content:flex-start;gap:16px 8px;background:linear-gradient(90deg,#050919f5 0,#050919e0 62%,#05091900)}
+  #estudio.pintura .cores{justify-content:flex-start;gap:8px}#estudio.pintura .info{text-align:left;text-shadow:none}#estudio.pintura .tbtn{min-height:42px;flex:1 1 40%;touch-action:manipulation}
+}
+@media (max-width:759px),(max-height:480px){#estudio .pt{font-size:16px;text-align:center;text-shadow:0 1px 4px #000}}
+@media (max-height:480px){body:has(#pausa.t-guia:not([style*="none"])) #mini{visibility:hidden}}
+/* BOTÕES DO VOO: ícones de linha (desenhos no topo do index.html) e o mesmo jeito do menu: caixa alta, realce azul e traço ciano no que está ligado */
+.ic{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+#quick{right:12px;bottom:12px;gap:0;background:var(--pn);border:1px solid var(--bd);border-right:3px solid var(--ci);border-radius:4px;overflow:hidden}
+#quick .tbtn{display:flex;align-items:center;gap:8px;min-height:40px;padding:8px 14px;border:0;border-radius:0;background:none;box-shadow:none;color:#d5e2f0;font:600 12px/1.2 system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;cursor:pointer}
+#quick .tbtn+.tbtn{border-left:1px solid #ffffff1c}#quick span{margin:0;font-size:inherit;letter-spacing:inherit}#quick .ic{width:17px;height:17px;color:var(--cit)}
+#quick .tbtn:is(:hover,:focus-visible){outline:none;color:#fff;background:linear-gradient(0deg,#44ddff40,#44ddff00)}
+#quick .tbtn.on{color:#fff;background:#1b6c8c;box-shadow:inset 0 -3px var(--ci)}#quick .on .ic{color:#fff}
+#tc .tbtn,#bo,#radioBtns .tbtn{border-radius:4px;border:1px solid var(--bd);background:var(--pn);color:#d5e2f0}
+#radioBtns .tbtn{display:grid;place-items:center;font:600 14px system-ui,sans-serif}
+#tc .tbtn .ic{width:23px;height:23px}#tc .tbtn:active,#bo:active,#radioBtns .tbtn:active{background:#1b6c8c}
+#tc .tbtn.on,#tc #bportal.on{color:#fff;background:#1b6c8cd9;border-color:var(--ci);box-shadow:none}#tc #barmas.on{color:#ffb48a;background:var(--pn);border-color:#ff8a4a}
+#b{border-radius:4px;border-color:var(--bd);background-color:#0509198c}#b i{border-radius:3px}
+@media (pointer:coarse){#bo{display:grid;place-items:center}}
+#roda .rF path{fill:#070d22f2;stroke:var(--bd)}#roda .rF.vazia path{fill:#070d22b3;stroke:#ffffff14}#roda .rF.sel.ok path{fill:#1b6c8c;stroke:var(--ci)}
+#roda .ic{color:var(--cit);stroke:var(--cit)}#roda .sel.ok .ic{stroke:#fff}#roda .rF.off .ic{stroke:#8aa0b4}#roda .rNome{font-weight:600;letter-spacing:.06em}#roda text{fill:#fff}#roda .rSub{fill:#a9bccf}#roda .rMeio{background:#050919f0;border-color:var(--bd)}
+#roda .rF.sel.off path{fill:#1a2440;stroke:#8aa0b4}
+
+/* ---------- CELULAR: só o necessário. Uma faixa no topo (anéis, tempo, velocidade e altitude) e a pausa ao lado; embaixo da faixa, o minimapa e a ordem da missão.
+   Saldo, recorde, lugar, hora, boosts e placar ficam na pausa (resumo, em telas.js). Vale sobre todas as regras de celular acima ---------- */
+#pInfo{display:none}
+@media (pointer:coarse){
+  body:not(.fp) #hud{top:calc(env(safe-area-inset-top,0px) + 6px);left:calc(env(safe-area-inset-left,0px) + 8px);right:calc(env(safe-area-inset-right,0px) + 54px);height:38px;padding:0 10px;align-items:center;background:var(--pn);border:1px solid var(--bd);border-left:3px solid var(--ci);border-radius:4px;font-size:12px}
+  #hud>div{background:none;border:0!important;padding:0;width:auto!important;max-width:none!important;white-space:nowrap;display:flex;align-items:center;gap:4px}#hud .n{font-size:15px}
+  #hud :is(br,#saldoL,.placar,#zone,#sys,#fx,#rel,#dest),#hudL>.dim:not(#mec){display:none!important}#hud #mec{opacity:1;margin-left:8px}#hudL .anelI{margin:0 2px 0 0}#hudR #al{margin-left:8px;font-size:15px;font-weight:600}
+  body.fp #hud,#rank,#feed,#pips,#tempo:empty{display:none!important}
+  #bo{top:calc(env(safe-area-inset-top,0px) + 6px);right:calc(env(safe-area-inset-right,0px) + 8px);width:40px;height:40px}
+  body:not(.fp) #tempo{top:calc(env(safe-area-inset-top,0px) + 6px)!important;left:calc(50% - 23px);height:40px;display:grid;place-items:center;padding:0;background:none;border:0;font-size:15px}
+  body:not(.fp) #mini:not(.g){top:calc(env(safe-area-inset-top,0px) + 52px);left:calc(env(safe-area-inset-left,0px) + 8px);bottom:auto;width:112px;height:84px}
+  body:not(.fp) #missao:is(.aula,:not(.aula)){top:calc(env(safe-area-inset-top,0px) + 52px);left:calc(env(safe-area-inset-left,0px) + 128px);transform:none;width:auto;max-width:min(240px,calc(100vw - 140px - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px)));padding:6px 10px 9px;background:var(--pn)}
+  body:not(.comMini):not(.fp) #missao:is(.aula,:not(.aula)){left:calc(env(safe-area-inset-left,0px) + 8px)}
+  #missao.aula b{font-size:14px}#missao.aula span{font-size:11px}
+  body #boost,body:not(.fp) #boost{top:auto;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 16px);max-width:44vw;font-size:10px;letter-spacing:.08em;padding:6px 10px}
+  body:has(#chipSede.on) #boost{bottom:calc(env(safe-area-inset-bottom,0px) + 64px)}
+  #pInfo{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:8px 14px;margin:0 0 14px;padding:10px 12px;border-left:3px solid var(--ci);border-radius:0 4px 4px 0;background:#0c1530d9;font-size:13px}#pInfo small{display:block;font-size:11px;color:#a9bccf}#pInfo b{font-weight:600}#pInfo .pRank{grid-column:1/-1}#pInfo p{margin:2px 0 0;font-size:12px;line-height:1.5}
+}
+@media (pointer:coarse) and (orientation:portrait){
+  body #boost,body:not(.fp) #boost{bottom:calc(env(safe-area-inset-bottom,0px) + 212px);max-width:86vw}body:has(#chipSede.on) #boost{bottom:calc(env(safe-area-inset-bottom,0px) + 256px)}
+  #dobraMostr{top:calc(env(safe-area-inset-top,0px) + 146px)!important}
+}
+@media (pointer:coarse) and (orientation:landscape){#dobraMostr{top:calc(env(safe-area-inset-top,0px) + 48px)!important}body:not(.fp) #missao:is(.aula,:not(.aula)){max-width:26vw}}
+@media (pointer:coarse){#pInfo{grid-template-columns:repeat(auto-fit,minmax(84px,1fr));gap:6px 12px;padding:8px 12px}#pInfo b{white-space:nowrap}#pInfo p{columns:2;column-gap:16px;font-size:11px}#pInfo p :is(small,b,span){display:inline;font-size:inherit}}
+@media (pointer:coarse) and (orientation:portrait){#pausa.t-pausa .mapaM{max-width:300px;margin:0 0 6px}#pausa.t-pausa .lista button{min-height:42px}}
+@media (pointer:coarse) and (orientation:landscape){#pausa.t-pausa .pcx{width:62vw}#pInfo{position:fixed;top:calc(env(safe-area-inset-top,0px) + 14px);right:calc(env(safe-area-inset-right,0px) + 14px);width:31vw;box-sizing:border-box;margin:0;grid-template-columns:1fr 1fr}#pInfo p{columns:1}}
+/* o topo é dividido: anéis, velocidade e altitude na metade esquerda; a ordem da missão na direita, até a pausa. O tempo da missão fica ao lado do minimapa */
+@media (pointer:coarse){
+  body:not(.fp) #hud{right:auto;box-sizing:border-box;width:calc(50vw - 8px - env(safe-area-inset-left,0px));height:40px;overflow:hidden;gap:6px}
+  body:not(.fp) #missao:is(.aula,:not(.aula)),body:not(.comMini):not(.fp) #missao:is(.aula,:not(.aula)){top:calc(env(safe-area-inset-top,0px) + 6px);left:calc(50vw + 6px);right:calc(env(safe-area-inset-right,0px) + 54px);width:auto;max-width:none;min-height:40px;padding:4px 8px 6px}
+  body:not(.fp) #missao.aula b,#missao b{font-size:12px;line-height:1.2}
+  body:not(.fp) #tempo{top:calc(env(safe-area-inset-top,0px) + 52px)!important;left:calc(env(safe-area-inset-left,0px) + 126px);transform:none;height:32px;padding:0 10px;background:var(--pn);border:1px solid var(--bd);border-radius:4px;box-sizing:border-box}
+  body:not(.comMini):not(.fp) #tempo{left:calc(env(safe-area-inset-left,0px) + 8px)}
+}
+@media (pointer:coarse) and (orientation:portrait){body:not(.fp) #hud{padding:0 7px}#hud .n,#hudR #al{font-size:13px;letter-spacing:-.02em}#hud .dim{font-size:10px}#hudR #al{margin-left:4px}#hud>div{gap:2px}#hudL .anelI{font-size:12px}}
+@media (pointer:coarse){#hudL{flex:none}#hudL .anelI{flex:none}}

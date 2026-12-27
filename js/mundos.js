@@ -187,24 +187,60 @@ const Mundos = (() => {
   // ---------- TERRA: a MESMA função gera a malha, a cor, a floresta e a colisão. Cordilheiras largas, lagos e rios.
   // Todos os campos são CONTÍNUOS (sem saltos de valor): a placa de vídeo interpola entre vértices, e um salto virava linhas retas e quadrados de água.
   const AMP = 260, RT = 14400 * KR, T = { h: 0, v: 0, u: 0, rio: 1, lago: -1, cid: 0, pista: 0 };
+  // neve do inverno no chão, nos telhados e nas árvores: o norte e o sul frios, antes da calota. A mesma conta está nos shaders (planetas.js e paisagem.js)
+  const inverno = (x, y, z) => sst(.66, .72, Math.abs(y) + .02 * Math.sin(x * 23) + .02 * Math.sin(z * 31 + y * 17));
+  // ILHAS do mar aberto: uma por casa de 9 mil u, em arquipélagos. il: 1 atol · 2 bancos de areia · 3 mata com praia · 4 vulcânica · 5 vila branca · 6 falésias (mares frios). Devolve a altura do fundo (raso turquesa em volta)
+  function ilha(x, y, z, v, ay, lg) {
+    const F = RT / 9000, pz = pesoL(F * 5) * lg; if (pz <= 0) return v; const X = x * F + 517.3, Y = y * F + 291.7, Z = z * F + 843.1, i = Math.floor(X), j = Math.floor(Y), k = Math.floor(Z);
+    if (h3(i, j, k + 71) > (vl(x, y, z, 330, 6, 2, 9) > .54 ? .9 : .3)) return v; let cx = i + .35 + .3 * h3(i + 3, j, k) - 517.3, cy = j + .35 + .3 * h3(i, j + 3, k) - 291.7, cz = k + .35 + .3 * h3(i, j, k + 3) - 843.1; const L = Math.hypot(cx, cy, cz); cx /= L; cy /= L; cz /= L;
+    const fora = (q, n) => q - n < .28 || q - n > .72; if (fora(cx * F + 517.3, i) || fora(cy * F + 291.7, j) || fora(cz * F + 843.1, k)) return v;
+    const n = h3(i, j, k + 19), t = ay > .5 ? 6 : n < .24 ? 1 : n < .4 ? 2 : n < .68 ? 3 : n < .84 ? 4 : 5, rad = t === 5 ? 1500 : 700 + 950 * h3(i, j, k + 37), l = Math.hypot(x - cx, y - cy, z - cz) * RT / rad; if (l > 1.55) return v;
+    const e = l + ((vl(x, y, z, RT / 1100, 3, 8, 1) - .5) * .5 + (vl(x, y, z, RT / 330, 6, 2, 7) - .5) * .16) * (t === 1 ? .35 : t === 5 ? .5 : 1), s = 1 - e - (1 - sst(1.55, 1.25, l)), beira = sst(-.55, -.12, s) * pz; let q = s, h = 0, u = .3;
+    if (t === 1) q = (.17 - Math.abs(e - .78)) * 3 - .9 * sst(.55, .72, vl(x, y, z, RT / 800, 2, 4, 6)); else if (t === 2) q = (vl(x, y, z, RT / 420, 8, 3, 5) - .56) * 3 * sst(0, .3, s) - .02;
+    if (q <= 0) return mix(v, Math.max(v, -.045 + .04 * sst(-.3, 0, q)), beira); if (pz < .5) return mix(v, -.01, beira);
+    if (t < 3) h = 5 * sst(0, .3, q); else if (t === 3) h = 5 * sst(0, .1, s) + sst(.2, .85, s) * (60 + 190 * crista(x, y, z, RT / 700, 2, 5, 3)); else if (t === 4) h = 7 * sst(0, .08, s) + rad * .5 * Math.pow(sst(.08, 1, s), 1.4) * (.8 + .4 * crista(x, y, z, RT / 420, 1, 6, 3)) - 150 * sst(.12, .04, l); else if (t === 5) h = 4 * sst(0, .05, s) + 12 * sst(.06, .3, s); else { h = 95 * sst(0, .06, s) * (.5 + vl(x, y, z, RT / 1300, 5, 5, 1)) + 170 * sst(.25, 1, s) * crista(x, y, z, RT / 800, 4, 1, 7); }
+    if (t === 5) u = .5; T.il = t; T.ba = t === 5 ? 0 : t === 6 ? .45 : 1; T.bt = t === 5 ? 0 : 1; /* falésia: capim sem lavoura nem mata */ T.h = h; T.v = T.s = Math.min(1, .03 + .085 * sst(0, t < 3 ? .5 : .16, q) + h / 900); T.u = u; T.rio = T.rs = .5; T.lago = -.35; T.vs = -1; T.pista = T.pl = T.vil = T.cb = 0; T.hp = h; T.por = .1; T.vila = true; T.cid = t === 5 ? .75 * sst(.2, .34, s) : 0; return v;
+  }
+  // onda de areia: sobe devagar contra o vento e cai de uma vez do outro lado. per: distância entre cristas
+  function onda(x, y, z, per) { const f = RT / per, p0 = pesoL(f); if (p0 <= 0) return .4; let p = (x * .78 + z * .52 + y * .35) * f + (vl(x, y, z, f / 4.2, 3, 1, 7) - .5) * 5 + (vl(x, y, z, f / 1.5, 6, 6, 2) - .5) * .7; p -= Math.floor(p); return mix(.4, p < .72 ? Math.pow(p / .72, 1.5) : Math.pow((1 - p) / .28, 1.2), p0); }
+  function biomas(x, y, z, q) { // o relevo de cada bioma, depois de escolhidos rio, cidade e aeroporto (q: longe dele)
+    if (T.bd > 0) { const w = T.bd * (1 - T.oa) * q, g = vl(x, y, z, RT / 2600, 4, 9, 2), h = onda(x, y, z, 560) * (26 + 60 * g) + 120 * sst(.45, .95, g); T.h += w * h; T.v += w * h * .0006; }
+    if (T.bl > 0) { const w = T.bl * q, p = onda(x, y, z, 260), g = sst(.36, .5, vl(x, y, z, RT / 1700, 1, 3, 8)); T.h += w * sst(.18, 1, p) * 26; T.lago = mix(T.lago, (.42 - p) * .5 * g - .2 * (1 - g), w); }
+    if (T.fi > 0 && T.v > 0) { const w = T.fi * q * sst(.066, .15, T.fn) * sst(0, .025, T.v); if (w > 0) { const h = w * (190 + 420 * crista(x, y, z, 9 * KR, 3, 6, 1) + 90 * crista(x, y, z, 31 * KR, 1, 2, 8)), s = sst(0, .2, w); T.h += h; T.v += h * .0011; T.rio = mix(T.rio, .5, s); T.rs = mix(T.rs, T.rs < 0 ? -.5 : .5, s) + (T.rs < 0 ? -40 : 40) * sst(.3, .9, s); T.lago = mix(T.lago, Math.min(T.lago, -.3), s); } }
+  }
   function terraNat(x, y, z) {
     let a = .5, M = -.5, f = 1.55; for (let i = 0; i < 9; i++) { M += a * vl(x, y, z, f, 3.7, 2.6, 4.8); f *= 2.07; a *= .52; } M -= .015; // continentes
     let l = -.5, lS = 0, F = 1.6 * KR; a = .5; for (let i = 0; i < 6; i++) { l += a * vl(x, y, z, F, 3.7, 2.6, 4.8); F *= 2.03; a *= .5; if (i === 1) lS = l + .117; } // o relevo que se vê voando
     let W = -.471; for (let i = 0, f = 52, a = .42; i < 4; i++) { W += a * vl(x, y, z, f, 6.1, 1.7, 8.3); f *= 3.6; a *= .62; } // médio porte (4 a 180 mil u): planaltos, baixadas e mares interiores
-    const Mo = M > 0 ? .3 * Math.tanh(M * 7) + (W * .5 + .02) * Math.min(1, M * 9) : .85 * Math.tanh(M * 4.5), km = 1.15 * (M > 0 ? 1 : 1 - .45 * Math.min(1, -M * 6)), v = Mo + l * km, K = KR; T.vs = Mo + lS * km; // vs: o mesmo sem o recorte miúdo, para as formas grandes subirem devagar
-    const pr = pesoA(12 * K), rn = vn3(x * 12 * K + 40, y * 12 * K + 7, z * 12 * K + 1) - .5 /* sem o filtro de vl: ele levaria a .5, que é o meio do rio */, rio = mix(.3, Math.abs(rn), pr), l0 = mix(-.35, vn3(x * 15 * K + 20, y * 15 * K + 3, z * 15 * K + 9) - .74, pesoA(15 * K)); /* o peso segue o tamanho do lago (~900 u): ele só se desfaz quando já é um ponto na tela */
-    T.u = vl(x, y, z, 6 * K, 1, 8, 4) * .34 + sst(.4, .8, vl(x, y, z, 3.4, 8, 1, 6) * .75 + vl(x, y, z, 17, 2, 5, 3) * .25) * .46 + (vl(x, y, z, 95, 4, 1, 9) - .5) * .3 + (vl(x, y, z, 640, 7, 3, 2) - .5) * .22 + .1; // seco: desertos do tamanho de países
+    const Mo = M > 0 ? .3 * Math.tanh(M * 7) + (W * .5 + .02) * Math.min(1, M * 9) : .85 * Math.tanh(M * 4.5), km = 1.15 * (M > 0 ? 1 : 1 - .45 * Math.min(1, -M * 6)), K = KR; let v = Mo + l * km, Mi = M; T.vs = Mo + lS * km; // vs: o mesmo sem o recorte miúdo, para as formas grandes subirem devagar
+    // BIOMAS especiais, cada um de 0 a 1, só onde o clima deixa: ba Amazônia · bp pantanal · bd mar de dunas (oa: oásis) · bl lençóis (dunas brancas com lagoas) · fi fiordes · il ilha do mar aberto. bt: o maior deles
+    const ay = Math.abs(y), u0 = vl(x, y, z, 6 * K, 1, 8, 4) * .34 + sst(.4, .8, vl(x, y, z, 3.4, 8, 1, 6) * .75 + vl(x, y, z, 17, 2, 5, 3) * .25) * .46 + (vl(x, y, z, 95, 4, 1, 9) - .5) * .3 + (vl(x, y, z, 640, 7, 3, 2) - .5) * .22 + .1; // seco: desertos do tamanho de países
+    T.ba = T.bp = T.bd = T.bl = T.oa = T.fi = T.il = T.bt = 0; T.fn = 1;
+    if (v < 0 && M < -.012) { v = ilha(x, y, z, v, ay, sst(-.012, -.035, M)); /* longe do continente */ if (T.il) return T; }
+    let on = 0; if (v > 0) {
+      T.bp = sst(.6, .68, vl(x, y, z, 230, 2, 9, 4)) * sst(.55, .48, ay) * sst(.58, .5, u0) * sst(.4, .28, v); T.ba = sst(.34, .27, ay) * sst(.5, .4, u0) * sst(.5, .32, v) * (1 - T.bp);
+      T.bd = sst(.56, .64, u0) * sst(.4, .5, vl(x, y, z, 170, 8, 3, 1)) * sst(.64, .58, ay) * sst(.55, .4, v); if (T.bd > 0) { on = vl(x, y, z, 5 * K, 7, 4, 9); T.oa = T.bd * sst(.78, .84, on); }
+      T.bl = sst(.62, .7, vl(x, y, z, 260, 5, 6, 2)) * sst(.36, .44, u0) * sst(.5, .42, ay) * sst(.36, .24, v) * (1 - T.bd) * (1 - T.bp);
+      T.fi = sst(.58, .64, ay) * sst(.85, .81, ay) * sst(.47, .55, vl(x, y, z, 190, 3, 3, 8));
+      if (T.fi > 0) { const wx = (vl(x, y, z, 9 * K, 2, 7, 7) - .5) * .09 / K, F = 3.4 * K, p = pesoA(F); T.fn = mix(.5, Math.abs(vn3((x + wx) * F + 2, (y - wx) * F + 6, (z + wx) * F + 1) - .5), p); v = mix(v, -.25, T.fi * (1 - sst(.04, .075, T.fn))); Mi = M * (1 - Math.min(1, T.fi * 2)); } // braço de mar comprido e fundo
+      T.bt = Math.max(T.ba, T.bp, T.bd, T.bl);
+    }
+    const seca = Math.max(T.bd, T.bl);
+    let pr = pesoA(12 * K), rn = vn3(x * 12 * K + 40, y * 12 * K + 7, z * 12 * K + 1) - .5 /* sem o filtro de vl: ele levaria a .5, que é o meio do rio */; if (T.ba > 0) { const F = 1.7 * K, w = (vl(x, y, z, 7 * K, 5, 5, 2) - .5) * .13 / K; rn = mix(rn, vn3((x + w) * F + 3, (y - w) * F + 8, (z + w) * F + 5) - .5, T.ba); pr = mix(pr, pesoA(F), T.ba); } // Amazônia: em vez de muitos rios finos, poucos e largos, cheios de voltas
+    const rio = mix(.3, Math.abs(rn), pr); let l0 = mix(-.35, vn3(x * 15 * K + 20, y * 15 * K + 3, z * 15 * K + 9) - .74, pesoA(15 * K)); if (T.bp > 0) l0 = mix(l0, (vl(x, y, z, 31 * K, 4, 1, 3) * .6 + vl(x, y, z, 74 * K, 8, 2, 5) * .4 - .57) * .8, T.bp); if (T.bd > 0) l0 = mix(l0, (on - .88) * 3, T.bd); if (T.bl > 0) l0 = mix(l0, -.35, T.bl); if (T.fi > 0) l0 = mix(l0, -.35, T.fi); /* o peso segue o tamanho do lago (~900 u): ele só se desfaz quando já é um ponto na tela */
+    T.u = mix(mix(mix(mix(u0, Math.min(u0, .28), T.ba), .32, T.bp), mix(Math.max(u0, .85), .28, T.oa), T.bd), .6, T.bl);
     T.rio = rio + sst(.4, .6, v) * .6; T.rs = rn < 0 ? -Math.abs(rn) - sst(.4, .6, v) * .6 : rn + sst(.4, .6, v) * .6; /* com o lado da margem: na malha grossa o rio continua inteiro */ T.lago = l0 - .35 * sst(.3, .45, v); T.cid = 0; T.cb = 0; T.pista = 0; T.pl = 0; // na montanha o rio se afasta do limiar devagar (sem degrau)
     if (v <= 0) { // água parada DENTRO do continente: funda desde a beira. Rasa por igual, vista do alto virava um borrão ciano ao lado da água escura
-      const fu = sst(0, .04, M); T.h = 0; T.s = T.v = Math.max(-1, v * .75 - fu * .13); T.lago = mix(Math.min(T.lago, -.01), Math.max(T.lago, .2), fu); return T; }
-    if (M > 0 && v < .1) T.lago = mix(T.lago, Math.max(T.lago, -.005 - v * 4), sst(0, .04, M)); // a margem dela desce aos poucos, sem franja; lago > 0 no mar diz à cor (planetas.js) que é água de dentro
+      const fu = sst(0, .04, Mi); T.h = 0; T.s = T.v = Math.max(-1, v * .75 - fu * .13); T.lago = mix(Math.min(T.lago, -.01), Math.max(T.lago, .2), fu); return T; }
+    if (seca > 0) { T.rio = mix(T.rio, .5, seca); T.rs = mix(T.rs, T.rs < 0 ? -.5 : .5, seca) + (T.rs < 0 ? -40 : 40) * sst(.3, .9, seca); } /* nas dunas não corre rio */ if (Mi > 0 && v < .1) T.lago = mix(T.lago, Math.max(T.lago, -.005 - v * 4), sst(0, .04, Mi) * (1 - seca)); // a margem dela desce aos poucos, sem franja; lago > 0 no mar diz à cor (planetas.js) que é água de dentro
     const g = 1 - Math.abs(2 * vl(x, y, z, 2.7, 9, 4, 7) - 1), g2 = 1 - Math.abs(2 * vl(x, y, z, 11, 1, 6, 2) - 1), serra = sst(.62, .95, g * .75 + g2 * .25), vv = Math.min(1, v + serra * .3 * sst(.05, .25, v)); // cordilheiras de milhares de km
     const r = vl(x, y, z, 21 * K, 11, 5, 2), ridge = 1 - Math.pow(Math.abs(2 * r - 1), 1.6), r2 = vl(x, y, z, 45 * K, 2, 9, 6), ridge2 = 1 - Math.pow(Math.abs(2 * r2 - 1), 1.4); // crista arredondada
     let mt = ridge * ridge * (.78 + .22 * ridge2 * ridge2); if (LX > 0) mt = mix(.42, mt, pesoL(21 * K)); const mont = mt * sst(.2, .6, vv);
     let k = Math.min(1, Math.pow(vv, 1.5) * .5 + mont * .7), ks = Math.min(1, Math.pow(vv, 1.5) * .5 + .42 * sst(.2, .6, vv) * .7); // ks: a altura sem as cristas, igual em bloco fino e grosso (a cor vista do alto sai dela)
     if (v < .6) k *= 1 - (1 - sst(.02, .2, rio)) * .55 * (1 - sst(.4, .6, v)); // rio: vale estreito
     if (v < .45) { const t = Math.min(1, Math.max(0, -l0 / .1)); k *= 1 - (1 - sst(.35, .45, v)) * (1 - t); } // lago: bacia plana
-    T.h = k * AMP; T.v = Math.max(.02, k); T.s = Math.max(.02, ks);
+    if (T.bt > 0) { const f = q => mix(mix(mix(q * (1 - .5 * T.ba), .035, T.bp * .94), q * .5 + .02, T.bd), .04, T.bl * .9); k = f(k); ks = f(ks); } // planícies: pantanal e lençóis são quase lisos
+    T.h = k * AMP; T.v = Math.max(.02, k); T.s = Math.max(.02, ks); if (T.bt > 0) { const w = Math.max(T.bp, T.bl); T.v = mix(mix(T.v, .12, w), Math.max(.13, T.v), T.bd); T.s = mix(mix(T.s, .12, w), Math.max(.13, T.s), T.bd); }
     // cidades: manchas em terra baixa, longe do gelo, do deserto fundo, dos lagos e da beira dos rios. De longe, só as regiões povoadas
     const pc = pesoL(34 * K), povo = sst(.42, .62, vl(x, y, z, 9, 4, 2, 7) * .6 + vl(x, y, z, 37, 6, 1, 3) * .4);
     let cz = 0, nv = 0; if (pc > 0) { nv = vl(x, y, z, 27 * K, 3, 3, 3) * .7 + vl(x, y, z, 69 * K, 7, 1, 5) * .3; cz = sst(.6, .74, nv); } cz *= pc; // de longe os povoados somem e ficam as cidades grandes, no mesmo lugar e com a mesma forma (as luzes da noite vistas do alto são de planetas.js)
@@ -213,7 +249,7 @@ const Mundos = (() => {
     T.pl = Math.max(pc > 0 ? pc * sst(.5, .61, nv) : 0, sst(.49, .585, nb)) * (1 - sst(.24, .4, ks)); { let c = ks; if (v < .6) c *= 1 - (1 - sst(.02, .3, rio)) * .3 * (1 - sst(.4, .6, v)); if (v < .45) c *= 1 - (1 - sst(.35, .45, v)) * (1 - Math.min(1, Math.max(0, -l0 / .24))); T.hp = c * AMP; }
     // PORTE do lugar: até .18 vilarejo · até .5 cidade pequena · até .8 cidade · acima, metrópole. As manchas pequenas são vilarejos ou cidades pequenas (uma região inteira de cada); a beira das grandes desce de porte e vira subúrbio
     T.por = cz > 0 ? Math.max(.36 * sst(.49, .53, vl(x, y, z, 1.3 * K, 9, 2, 4)), bg * (.64 + .36 * sst(.45, .6, vl(x, y, z, .7 * K, 2, 7, 5)))) : 0; T.vila = T.por < .18;
-    T.cid = (.35 + .65 * povo) * sst(.02, .06, k) * (1 - sst(.18, .32, k)) * (1 - sst(.68, .8, Math.abs(y))) * (1 - sst(.62, .8, T.u) * .8) * sst(-.05, -.15, T.lago) * sst(.03, .07, T.rio); T.vil = T.cid * vil; T.cb = T.cid; T.cid *= cz; return T;
+    T.cid = (.35 + .65 * povo) * sst(.02, .06, k) * (1 - sst(.18, .32, k)) * (1 - sst(.79, .85, ay)) * (1 - T.bp) * (1 - seca) * (1 - sst(.62, .8, T.u) * .8) * sst(-.05, -.15, T.lago) * sst(.03, .07, T.rio); T.vil = T.cid * vil; T.cb = T.cid; T.cid *= cz; return T;
   }
   // FACES DO CUBO: o globo é um cubo inflado; cada face vira uma árvore de blocos (o chão perto da nave é dividido, o de longe não)
   const FACES = [[[1, 0, 0], [0, 0, -1], [0, 1, 0]], [[-1, 0, 0], [0, 0, 1], [0, 1, 0]], [[0, 1, 0], [1, 0, 0], [0, 0, -1]], [[0, -1, 0], [1, 0, 0], [0, 0, 1]], [[0, 0, 1], [1, 0, 0], [0, 1, 0]], [[0, 0, -1], [-1, 0, 0], [0, 1, 0]]], QP = Math.PI / 4;
@@ -225,7 +261,7 @@ const Mundos = (() => {
   function porto(f, i, j) {
     const ch = f + ',' + i + ',' + j; let p = portos.get(ch); if (p !== undefined) return p; p = null; let mel = 0;
     if (portos.size > 3000) portos.clear();
-    for (let k = 0; k < 12; k++) { const a = ((i + .15 + .7 * h3(i * 7 + k, j, f + 91)) / GP) * 2 - 1, b = ((j + .15 + .7 * h3(i, j * 7 + k, f + 137)) / GP) * 2 - 1, d = dirFace(f, a, b, []); if (Math.abs(d[1]) > .72) break; nat(...d); if (T.v < .03 || T.v > .28 || T.lago > -.1 || T.rio < .1 || T.vil > .25) continue; const nota = 1 - Math.abs(T.v - .1) * 3 - T.vil; if (nota > mel) { mel = nota; p = { d, alt: Math.max(3, T.h), v: Math.max(.05, Math.min(.2, T.v)), u: Math.min(.42, T.u) }; } }
+    for (let k = 0; k < 12; k++) { const a = ((i + .15 + .7 * h3(i * 7 + k, j, f + 91)) / GP) * 2 - 1, b = ((j + .15 + .7 * h3(i, j * 7 + k, f + 137)) / GP) * 2 - 1, d = dirFace(f, a, b, []); if (Math.abs(d[1]) > .8) break; nat(...d); if (T.il || T.bp > .2 || T.bd > .2 || T.bl > .2 || T.fi > .2 || T.v < .03 || T.v > .28 || T.lago > -.1 || T.rio < .1 || T.vil > .25) continue; const nota = 1 - Math.abs(T.v - .1) * 3 - T.vil; if (nota > mel) { mel = nota; p = { d, alt: Math.max(3, T.h), v: Math.max(.05, Math.min(.2, T.v)), u: Math.min(.42, T.u) }; } }
     if (p) { const d = p.d, g = h3(i, j, f + 7) * 6.283, e = Math.abs(d[1]) < .9 ? [0, 1, 0] : [1, 0, 0]; let u = [e[1] * d[2] - e[2] * d[1], e[2] * d[0] - e[0] * d[2], e[0] * d[1] - e[1] * d[0]]; const m = Math.hypot(...u); u = u.map(v => v / m); const w = [d[1] * u[2] - d[2] * u[1], d[2] * u[0] - d[0] * u[2], d[0] * u[1] - d[1] * u[0]], c = Math.cos(g), s = Math.sin(g);
       p.h = u.map((v, q) => v * c + w[q] * s); const h = p.h; p.s = [h[1] * d[2] - h[2] * d[1], h[2] * d[0] - h[0] * d[2], h[0] * d[1] - h[1] * d[0]]; }
     portos.set(ch, p); return p;
@@ -241,10 +277,20 @@ const Mundos = (() => {
   // FORMAS GRANDES da Terra: serras altas, vulcões, cânions com rio, mesas do deserto e picos de mata que saem do mar. Somam na altura depois de tudo
   // escolhido (aeroporto, cidade, rio e lago não mudam de lugar) e se afastam deles. O que é menor que a malha some aos poucos, como o resto
   const LP = RT * Math.PI / 2 / GP; // lado do quadrado de cada aeroporto
+  // MORROS (também em volta dos aeroportos, onde a serra não entra): a onda redonda e comprida ganha cumes desiguais, esporões e ravinas. Rio, lago, cidade e cabeceira da pista não mudam
+  function morro(x, y, z, q) {
+    if (T.v < .05 || T.h < 24) return; let perto = 1;
+    for (const p of portosDe(x, y, z)) { const ex = (x - p.d[0]) * RT, ey = (y - p.d[1]) * RT, ez = (z - p.d[2]) * RT, a = Math.abs(ex * p.h[0] + ey * p.h[1] + ez * p.h[2]), b = Math.abs(ex * p.s[0] + ey * p.s[1] + ez * p.s[2]), bd = Math.min(1 - Math.abs((pf[1] + 1) / 2 * GP % 1 * 2 - 1), 1 - Math.abs((pf[2] + 1) / 2 * GP % 1 * 2 - 1)) * LP / 2;
+      perto *= sst(0, 170, Math.hypot(Math.max(0, a - 420), Math.max(0, b - 330))); const vale = (1 - sst(150, 620, b)) * (1 - sst(1300, 2900, a)) * sst(0, 700, bd) * .8; // o eixo da pista é um vale aberto: morro na cabeceira virava um paredão
+      if (vale > 0 && T.h > p.alt) { T.h = p.alt + (T.h - p.alt) * (1 - vale); if (T.v > p.v) T.v = p.v + (T.v - p.v) * (1 - vale); } }
+    let w = perto * sst(24, 95, T.h) * sst(-.04, -.16, T.lago) * sst(.05, .14, T.rio) * (1 - sst(0, .06, T.cid)) * (1 - .65 * q) * (1 - Math.max(T.bp, T.bd, T.bl)); if (w <= 0) return;
+    const K = KR, ow = .03 / K, wx = x + (vl(x, y, z, 9 * K, 4, 4, 1) - .5) * ow, wy = y + (vl(x, y, z, 9 * K, 9, 2, 6) - .5) * ow, wz = z + (vl(x, y, z, 9 * K, 1, 7, 7) - .5) * ow;
+    const g = vl(wx, wy, wz, 15 * K, 6, 2, 9) - .5, c1 = crista(wx, wy, wz, 27 * K, 5, 3, 8), c2 = crista(wx, wy, wz, 62 * K, 1, 9, 4), c3 = crista(wx, wy, wz, 145 * K, 7, 4, 2), e = .5 * c1 + .32 * c2 + .18 * c3;
+    T.h *= 1 + w * (g * .9 + (e - .47) * .95); T.v = Math.max(.05, T.v + w * ((e - .42) * .16 + g * .1)); }
   function formas(x, y, z) {
     const v = T.v, vs = T.vs; if (v < -.3) return; const K = KR, seco = T.u, ay = Math.abs(y);
     let q = 1; for (const p of portosDe(x, y, z)) { const l = Math.hypot(x - p.d[0], y - p.d[1], z - p.d[2]) * RT; if (l < 3600) { const b = Math.min(1 - Math.abs((pf[1] + 1) / 2 * GP % 1 * 2 - 1), 1 - Math.abs((pf[2] + 1) / 2 * GP % 1 * 2 - 1)) * LP / 2; q = 1 - (1 - sst(1300, 3500, l)) * sst(0, 700, b) - (1 - sst(1000, 1400, l)) * (1 - sst(0, 700, b)); } }
-    if (q <= 0) return; let m = 0; const terra_ = sst(.02, .07, v), agua = sst(-.04, -.16, T.lago) * sst(.06, .15, T.rio);
+    if (T.il) return; morro(x, y, z, q); if (T.bt > 0 || T.fi > 0) { biomas(x, y, z, q); q *= 1 - Math.max(T.bp, T.bd, T.bl, T.fi, T.ba * .92); } if (q <= 0) return; let m = 0; const terra_ = sst(.02, .07, v), agua = sst(-.04, -.16, T.lago) * sst(.06, .15, T.rio);
     // VULCÃO: 3 km de encosta, neve só no alto e caldeira. A encosta inteira é dele: sem rio, lago nem braço de mar; no mar raso, vira ilha
     const c = q > 0 ? cone(x * 171, y * 171, z * 171, [11.3, 4.7, 23.1], 171, 530.1) * sst(-.28, -.14, v) : 0;
     if (c > 0) { const k = c * q, s = sst(.0, .16, c) * q; T.h = mix(T.h, 20 + .12 * T.h, s); T.rio = mix(T.rio, .5, s); T.rs = mix(T.rs, T.rs < 0 ? -.5 : .5, s) + (T.rs < 0 ? -40 : 40) * sst(.3, .9, s); T.lago = mix(T.lago, Math.min(T.lago, -.3), s); T.h += k * 950; m = Math.max(m, k); T.v = mix(v, Math.max(.6 * v, .1), s) + k * .74; T.s = T.v; }
@@ -297,14 +343,91 @@ const Mundos = (() => {
     if (nos.size > 60000) { nos.clear(); nucleos.clear(); grupos.clear(); beiras.clear(); }
     return sst(.5, 1, (perto1(f, i, j) * (1 - u) + perto1(f, i + 1, j) * u) * (1 - v) + (perto1(f, i, j + 1) * (1 - u) + perto1(f, i + 1, j + 1) * u) * v);
   }
+  // RODOVIAS E FERROVIA: seguem as linhas dos campos (campos.js). Aqui sai o PERFIL delas: a altura do leito, com rampa limitada (RG), tirada do chão natural a cada RN u.
+  // O chão embaixo é cortado ou aterrado até o leito; onde o aterro seria alto demais, ou há água, fica como é e passa uma ponte (paisagem.js).
+  // Só existe o pedaço que liga dois lugares (cruzamento ou cidade): estrada que morre na serra ou no mar some inteira
+  const RQ = 11500, RN = 200, RG = [.055, .055, .03], RV = 14, RW1 = 6.283185307 / 11500, RW2 = 6.283185307 / 2300, NOF = 26, rNo = new Map(), rMe = new Map(), rTr = new Map(), T3 = {}; let semRua = false;
+  const cR = (f, e, n, i) => ((f * 3 + e) * 2048 + n + 1024) * 262144 + i + 131072, offR = [0, 5 * 1150, 5 * 1150];
+  function pontoRua(f, e, n, t) { // eixo e (0 e 2: linha em b · 1: linha em c), linha n, posição t ao longo dela -> direção no globo (null: fora da face)
+    const X = e === 1 ? t : n * RQ + offR[e], Y = e === 1 ? n * RQ + offR[1] : t; let b = X, c = Y; for (let k = 0; k < 4; k++) { const B = b, C = c; b = X - 70 * Math.sin(C * RW1) - 20 * Math.sin(C * RW2 + 1); c = Y - 70 * Math.sin(B * RW1 + 2) - 20 * Math.sin(B * RW2); }
+    const u = b / RT, v = c / RT, a2 = 1 - u * u - v * v; if (a2 < u * u || a2 < v * v) return null; const a = Math.sqrt(a2) * (f & 1 ? -1 : 1), q = f >> 1; return q === 0 ? [a, u, v] : q === 1 ? [v, a, u] : [u, v, a];
+  }
+  // nó: altura natural · tipo (0 não passa · 1 chão · 2 água) · cidade?
+  function noRua(f, e, n, i) {
+    const k = cR(f, e, n, i); let r = rNo.get(k); if (r) return r; const d = pontoRua(f, e, n, i * RN); r = { h: 0, q: 0, c: false };
+    if (d && Math.abs(d[1]) < .625) { Object.assign(T3, T); const g = LX, s = semRua; LX = 0; semRua = true; terraCrua(d[0], d[1], d[2]); const nao = T.oa > .1 || T.bl > .3 || T.il; /* oásis, lençóis e ilhas: sem rodovia */ const ag = T.v <= .02 || T.lago > -.02 || T.rio < .045; r.h = T.h; r.q = nao ? 0 : ag ? (T.v > -.06 ? 2 : 0) : 1; r.c = T.cid > .15; if (r.c) r.c = inteira(d[0], d[1], d[2]) > .5; /* retalho de cidade que foi apagado não é destino */ LX = g; semRua = s; Object.assign(T, T3); }
+    rNo.set(k, r); return r;
+  }
+  // morro alto demais para cortar não puxa a estrada para cima: conta como serra (3) e a estrada passa por baixo dela, em túnel
+  const serraRua = (f, e, n, i) => { const q = noRua(f, e, n, i); if (q.q !== 1) return q.q; if (q.s === undefined) { let b = 1e9; const g = RG[e] * RN; for (let j = -NOF; j <= NOF; j++) { const o = noRua(f, e, n, i + j); if (o.q === 1) b = Math.min(b, o.h + Math.abs(j) * g); } q.s = q.h - b > 95 ? 3 : 1; } return q.s; };
+  // meio entre a envoltória de cima e a de baixo: acompanha o chão manso e nunca passa da rampa
+  function meioRua(f, e, n, i) { const k = cR(f, e, n, i); let r = rMe.get(k); if (r !== undefined) return r; let a = -1e9, b = 1e9; const g = RG[e] * RN; for (let j = -52; j <= 52; j++) { if (serraRua(f, e, n, i + j) !== 1) continue; const q = noRua(f, e, n, i + j), d = Math.abs(j) * g; a = Math.max(a, q.h - d); b = Math.min(b, q.h + d); } r = a < -1e8 ? 0 : Math.min(a + b, 2 * b + 95) / 2; rMe.set(k, r); return r; }
+  // trecho m: de um cruzamento ao seguinte. Lista dos pedaços [de, até] que ligam dois lugares
+  function trechoCru(f, e, n, m) {
+    const k = cR(f, e, n, m); let r = rTr.get(k); if (r) return r; r = []; const t0 = m * RQ + (e === 1 ? 0 : 5750), i0 = Math.ceil(t0 / RN), i1 = Math.floor((t0 + RQ) / RN); let p = t0, u = null, ag = 0, se = 0;
+    const fecha = () => { if (p !== null && u !== null && u - p > 500) r.push([p, u]); p = u = null; };
+    for (let i = i0; i <= i1; i++) { const q = noRua(f, e, n, i), z = serraRua(f, e, n, i); ag = z === 2 ? ag + 1 : 0; se = z === 3 ? se + 1 : 0; if (z === 0 || ag > 15 || se > 40) { fecha(); continue; } if (q.c && z === 1) { if (p === null) p = i * RN; else u = i * RN; } }
+    if (p !== null) { u = t0 + RQ; fecha(); } rTr.set(k, r); return r;
+  }
+  // PONTAS SOLTAS: cruzamento só é destino se outra via sai dele. A ponta que morre ali recua até a última cidade do caminho; sem cidade, o pedaço some.
+  // Tirar uma ponta pode soltar a seguinte: a conta se repete PODA vezes (z), cada uma olhando para o resultado da anterior
+  const PODA = 4, rPo = Array.from({ length: PODA + 1 }, () => new Map());
+  function trechoPoda(f, e, n, m, z) {
+    if (!z) return trechoCru(f, e, n, m); const k = cR(f, e, n, m), M = rPo[z]; let r = M.get(k); if (r) return r; r = []; const o = e === 1 ? 0 : 5750, t0 = m * RQ + o, t1 = t0 + RQ;
+    for (const [a, b] of trechoPoda(f, e, n, m, z - 1)) {
+      let p = a, u = b; if (a === t0 && !segue(f, e, n, m, 0, z - 1)) { p = null; for (let i = Math.ceil(a / RN); i * RN <= b; i++) if (noRua(f, e, n, i).c && serraRua(f, e, n, i) === 1) { p = i * RN; break; } }
+      if (p !== null && b === t1 && !segue(f, e, n, m, 1, z - 1)) { u = null; for (let i = Math.floor(b / RN); i * RN > p; i--) if (noRua(f, e, n, i).c && serraRua(f, e, n, i) === 1) { u = i * RN; break; } }
+      if (p !== null && u !== null && u - p > 500) r.push(p === a && u === b ? [a, b] : [p, u]);
+    }
+    M.set(k, r); return r;
+  }
+  // a via continua depois do cruzamento do começo (fim 0) ou do fim (1) do trecho m? Vale a mesma linha ou a que cruza (a ferrovia só continua nela mesma)
+  function segue(f, e, n, m, fim, z) {
+    const o = e === 1 ? 0 : 5750, x = m + fim, t = x * RQ + o, i = Math.round(t / RN), q = noRua(f, e, n, i); if (q.c) return true;
+    const chega = (l, v) => l.some(s => s[0] === v || s[1] === v); if (chega(trechoPoda(f, e, n, fim ? m + 1 : m - 1, z), t)) return true; if (e === 2) return false;
+    const c = n * RQ + offR[e], y = e === 1 ? n : n - 1; return chega(trechoPoda(f, 1 - e, x, y, z), c) || chega(trechoPoda(f, 1 - e, x, y + 1, z), c);
+  }
+  const trechoRua = (f, e, n, m) => trechoPoda(f, e, n, m, PODA);
+  const temRua = (f, e, n, t) => { for (const s of trechoRua(f, e, n, Math.floor((t - (e === 1 ? 0 : 5750)) / RQ))) if (t >= s[0] && t <= s[1]) return true; return false; };
+  function perfilRua(f, e, n, t) { const x = t / RN, i = Math.floor(x), u = x - i, a = meioRua(f, e, n, i - 1), b = meioRua(f, e, n, i), c = meioRua(f, e, n, i + 1), d = meioRua(f, e, n, i + 2), w = 1 - u; return (w * w * w * a + (3 * u * u * u - 6 * u * u + 4) * b + (3 * w * w * w - 6 * w * w + 4) * c + u * u * u * d) / 6; } // curva suave por cima dos nós (não aumenta a rampa)
+  // leito de verdade: perto de cada cruzamento a estrada de linha c se acerta com a altura da rodovia (rotatória) ou do trilho (passagem de nível) que cruza
+  function leitoRua(f, e, n, t) {
+    let h = perfilRua(f, e, n, t); if (e !== 1) return h; const X = Math.round(t / 5750), d = Math.abs(t - X * 5750); if (d >= 2600) return h; const o = X & 1 ? 2 : 0, m = X >> 1, tc = n * RQ + offR[1];
+    if (temRua(f, o, m, tc)) h += (perfilRua(f, o, m, tc) - perfilRua(f, 1, n, X * 5750)) * (1 - d / 2600); return h;
+  }
+  const rH = (a, b, s) => { let n = Math.imul(a, 374761393) + Math.imul(b, 668265263) + Math.imul(s, 362437) | 0; n = Math.imul(n ^ (n >>> 13), 1274126177); return ((n ^ (n >>> 16)) >>> 0) & 255; };
+  // tipo da via: 0 estadual · 1 duplicada · 2 estrada de terra · 3 ferrovia (a mesma conta em campos.js, no shader)
+  const tipoRua = (e, n) => { if (e === 2) return 3; const v = rH((n % 22 + 22) % 22, e, 77) / 255; return v < .5 ? 0 : v < .8 ? 1 : 2; }, LARG = [11, 20, 8, 5];
+  // aplaina o chão deste ponto, se alguma via passa por perto. Lago -4 é um aviso ao shader (e a Campos.passa): aqui não se pinta estrada
+  function rua(x, y, z) {
+    const X = Math.abs(x), Y = Math.abs(y), Z = Math.abs(z), a = X >= Y && X >= Z ? 0 : Y >= Z ? 1 : 2, sg = a === 0 ? x : a === 1 ? y : z, f = a * 2 + (sg > 0 ? 0 : 1), b = (a === 0 ? y : a === 1 ? z : x) * RT, c = (a === 0 ? z : a === 1 ? x : y) * RT, w = b + 70 * Math.sin(c * RW1) + 20 * Math.sin(c * RW2 + 1), u = c + 70 * Math.sin(b * RW1 + 2) + 20 * Math.sin(b * RW2), cel = Math.max(37, LX * RT); /* 37: o lado do quadrado da malha mais fina */
+    let tem = false, apaga = false, ponta = 0; const riv = sst(.03, .041, T.rio) * (1 - sst(-.03, -.012, T.lago)) * sst(.015, .03, T.v), h0 = T.h;
+    for (let e = 0; e < 3; e++) { const p = e === 1 ? u : w, t = e === 1 ? w : u, n = Math.round((p - offR[e]) / RQ), d = Math.abs(p - n * RQ - offR[e]); if (d > 140 + cel) continue; const tp = tipoRua(e, n), L = LARG[tp] + 4 + cel * .9;
+      const o0 = e === 1 ? 0 : 5750, m = Math.round((t - o0) / RQ), tc = m * RQ + o0, s0 = Math.abs(t - tc), existe = temRua(f, e, n, t);
+      if (!existe) { let ru = false; if (e < 2 && s0 < 130 + cel) { const c1 = n * RQ + offR[e]; ru = temRua(f, e, n, tc - 1) || temRua(f, e, n, tc + 1) || temRua(f, 1 - e, m, c1 - 1) || temRua(f, 1 - e, m, c1 + 1); }
+        if (ru) { if (d < 30 + cel) ponta = Math.min(ponta, Math.max(-4, -2.1 - (s0 - 52) * .05)); if (s0 > 62 + cel) continue; } /* braço que falta na rotatória: o aviso cresce em linha reta, e o corte sai reto mesmo na malha grossa */
+        else { if (d < 30 + cel) apaga = true; continue; } }
+      // ponte, viaduto e túnel são decididos no EIXO da via (o mesmo que via() diz a quem monta as peças), não ponto a ponto
+      const hr = leitoRua(f, e, n, t), q = t / 26, i = Math.floor(q), A = via(f, e, n, i * 26), B = via(f, e, n, i * 26 + 26), dA = A.d ? A.h - A.hn : 0, dB = B.d ? B.h - B.hn : dA, dc = dA + (dB - dA) * (q - i), kc = existe ? (1 - sst(21, 28, dc)) * (1 - sst(48, 56, -dc)) : 1, s = riv * kc * (1 - sst(L, L + 25 + 1.6 * Math.min(54, Math.abs(hr - h0)), d));
+      if (d < LARG[tp] + 12 + cel) { if (kc >= .95) tem = true; else apaga = true; }
+      if (s > 0) { T.h += (hr - T.h) * s; T.v += (Math.max(.05, Math.min(.235, T.v)) - T.v) * s; } }
+    if (T.v > .02 && T.lago < -.012 && T.rio > .041) { if (apaga && !tem) T.lago = -4; else if (ponta < -.3) T.lago = Math.min(T.lago, ponta); }
+  }
+  // um ponto do eixo da via, para quem monta pontes, túneis e placas: m 0 nada · 1 no chão · 2 sobre a água · 3 viaduto · 4 túnel. h: leito · hn: chão natural
+  const rPt = new Map();
+  function via(f, e, n, t) {
+    const ch = cR(f, e, n, 0) + ':' + t; let r = rPt.get(ch); if (r) return r; if (rPt.size > 20000) rPt.clear(); r = { m: 0, h: 0, hn: 0, cid: 0, d: null };
+    if (temRua(f, e, n, t)) { const d = pontoRua(f, e, n, t); if (d) { const T0 = { ...T }, g = LX, s = semRua; LX = 0; semRua = true; terraCrua(d[0], d[1], d[2]); semRua = s; const Tn = { ...T }, h = leitoRua(f, e, n, t); Object.assign(T, Tn); const riv = sst(.03, .041, T.rio) * (1 - sst(-.03, -.012, T.lago)) * sst(.015, .03, T.v), dh = h - T.h; r = { m: T.pista > .3 ? 0 : riv < .95 ? 2 : dh > 21 ? 3 : -dh > 48 ? 4 : 1, h, hn: T.h, cid: T.cid, d }; Object.assign(T, T0); LX = g; } }
+    rPt.set(ch, r); return r;
+  }
   function terra(x, y, z) {
     terraCrua(x, y, z); if (T.cid > .04 && LX * RT < 700) { Object.assign(T2, T); const g = LX; LX = 0; const k = inteira(x, y, z); LX = g; Object.assign(T, T2); T.cid *= k; } return T;
   }
   function terraCrua(x, y, z) {
-    if (LX * RT < 900) portosDe(x, y, z); /* antes: sortear um aeroporto novo usa o mesmo T e estragava este ponto */ terraNat(x, y, z); if (LX * RT < 900) { if (T.cb > 0) cidadeDoPorto(x, y, z); if (T.pl > 0) T.h += (T.hp - T.h) * T.pl; const h0 = T.h; formas(x, y, z); if (T.cid > 0) T.cid *= 1 - sst(4, 20, Math.abs(T.h - h0)); /* a cidade para no pé da serra */ } const longe = LX * RT > 150; if (LX * RT > 700) return T;
+    if (LX * RT < 900) portosDe(x, y, z); /* antes: sortear um aeroporto novo usa o mesmo T e estragava este ponto */ terraNat(x, y, z); if (LX * RT < 900) { if (T.cb > 0) cidadeDoPorto(x, y, z); if (T.pl > 0) T.h += (T.hp - T.h) * T.pl; const h0 = T.h; formas(x, y, z); if (T.cid > 0) T.cid *= 1 - sst(4, 20, Math.abs(T.h - h0)); /* a cidade para no pé da serra */ if (!semRua && LX * RT <= 150) { if (rNo.size > 150000) { rNo.clear(); rMe.clear(); rTr.clear(); for (const M of rPo) M.clear(); } rua(x, y, z); } } const longe = LX * RT > 150; if (LX * RT > 700) return T;
     for (const p of portosDe(x, y, z)) { const ex = (x - p.d[0]) * RT, ey = (y - p.d[1]) * RT, ez = (z - p.d[2]) * RT; const l2 = ex * ex + ey * ey + ez * ez; if (l2 < 9e6 && T.cid > 0) { const a = Math.abs(ex * p.h[0] + ey * p.h[1] + ez * p.h[2]), b = Math.abs(ex * p.s[0] + ey * p.s[1] + ez * p.s[2]); T.cid *= Math.max(sst(255, 330, b), sst(2000, 2700, a)); } /* nem prédio perto da pista, nem no caminho de quem pousa e decola */ if (longe || l2 > 3e5) continue;
       const a = ex * p.h[0] + ey * p.h[1] + ez * p.h[2], b = ex * p.s[0] + ey * p.s[1] + ez * p.s[2], k = 1 - sst(0, P_B, Math.hypot(Math.max(0, Math.abs(a) - P_L), Math.max(0, Math.abs(b) - P_W))); if (k <= 0) continue;
-      T.h += (p.alt - T.h) * k; T.v += (p.v - T.v) * k; T.s += (p.v - T.s) * k; T.u += (p.u - T.u) * k; T.rio += .2 * k; T.rs += (T.rs < 0 ? -.2 : .2) * k; T.lago += (Math.min(T.lago, -.2) - T.lago) * k; T.cid *= 1 - k; T.pista = k; }
+      T.h += (p.alt - T.h) * k; T.v += (p.v - T.v) * k; T.s += (p.v - T.s) * k; T.u += (p.u - T.u) * k; T.rio += .2 * k; T.rs += (T.rs < 0 ? -.2 : .2) * k; T.lago += (Math.min(T.lago, -.2) - T.lago) * k; T.cid *= 1 - k; T.pista = k; if (k > .3 && !semRua) T.lago = -4; /* rodovia não atravessa o aeroporto */ }
     return T;
   }
   // chão pavimentado (pista, táxi e pátio): sem grama
@@ -312,10 +435,10 @@ const Mundos = (() => {
   // BLOCO do chão: N×N quadrados do nó (face f, nível l, lugar x,y), com posições relativas ao centro do bloco (float32 não dá conta do raio inteiro)
   // e uma saia em volta que tapa a fresta com o vizinho de outro nível; ela abre um pouco para fora: vista de cima, reta, deixava passar pontinhos pretos. S: mundo · 't': Terra · null: bola lisa (gigantes de gás)
   function bloco(o) {
-    const { S, R, f, l, x, y, N } = o, n1 = N + 1, g = N + 3, tam = 2 / (1 << l), e = R * tam * QP / N, nv = n1 * n1, ns = 4 * N, n = nv + ns, H = new Float64Array(g * g), D = new Float64Array(g * g * 3), P = new Float32Array(n * 3), No = new Float32Array(n * 3), aH = new Float32Array(n), aQ = new Float32Array(n * 3), aC = new Float32Array(n * 2), aA = new Float32Array(n);
+    const { S, R, f, l, x, y, N } = o, n1 = N + 1, g = N + 3, tam = 2 / (1 << l), e = R * tam * QP / N, nv = n1 * n1, ns = 4 * N, n = nv + ns, H = new Float64Array(g * g), D = new Float64Array(g * g * 3), P = new Float32Array(n * 3), No = new Float32Array(n * 3), aH = new Float32Array(n), aQ = new Float32Array(n * 3), aC = new Float32Array(n * 2), aA = new Float32Array(n), aBio = new Uint8Array(n * 4);
     const c = dirFace(f, -1 + (x + .5) * tam, -1 + (y + .5) * tam, []), O = c.map(v => v * R), d = []; LX = l >= o.L ? 0 : e / R; let hx = 0;
     for (let j = -1, k = 0; j <= N + 1; j++) for (let i = -1; i <= N + 1; i++, k++) { dirFace(f, -1 + (x + i / N) * tam, -1 + (y + j / N) * tam, d); D[k * 3] = d[0]; D[k * 3 + 1] = d[1]; D[k * 3 + 2] = d[2]; if (!S) continue;
-      const q = S === 't' ? terra(d[0], d[1], d[2]) : campo(S, d[0], d[1], d[2]); H[k] = q.h; if (i < 0 || j < 0 || i > N || j > N) continue; const m = j * n1 + i; aH[m] = q.v; aQ[m * 3] = q.u; aQ[m * 3 + 1] = S === 't' ? q.rs : q.rio; aQ[m * 3 + 2] = q.lago; aC[m * 2] = q.vila ? -q.cid : q.cid; /* negativo: vilarejo (chão de terra, sem ruas) */ aC[m * 2 + 1] = S === 't' ? q.s : q.v; if (q.h > hx) hx = q.h; }
+      const q = S === 't' ? terra(d[0], d[1], d[2]) : campo(S, d[0], d[1], d[2]); H[k] = q.h; if (i < 0 || j < 0 || i > N || j > N) continue; const m = j * n1 + i; aH[m] = q.v; aQ[m * 3] = q.u; aQ[m * 3 + 1] = S === 't' ? q.rs : q.rio; aQ[m * 3 + 2] = q.lago; aC[m * 2] = q.vila ? -q.cid : q.cid; /* negativo: vilarejo (chão de terra, sem ruas) */ aC[m * 2 + 1] = S === 't' ? q.s : q.v; if (q.h > hx) hx = q.h; if (S === 't' && q.bt > 0) { const o = m * 4; aBio[o] = q.bp * 255; aBio[o + 1] = q.bd * (1 - q.oa) * 255; aBio[o + 2] = q.bl * 255; aBio[o + 3] = q.ba * 255; } }
     LX = 0; let raio = 0; const xg = Math.pow(Math.max(1, e / 40), .8), G = new Float32Array(nv); // de longe o relevo sombreado é exagerado: na escala real, montanha vista do espaço é lisa
     for (let j = 0, m = 0; j <= N; j++) for (let i = 0; i <= N; i++, m++) { const k = (j + 1) * g + i + 1, h = H[k], px = D[k * 3], py = D[k * 3 + 1], pz = D[k * 3 + 2]; G[m] = h; aA[m] = h;
       const X = px * R - O[0] + px * h, Y = py * R - O[1] + py * h, Z = pz * R - O[2] + pz * h; P[m * 3] = X; P[m * 3 + 1] = Y; P[m * 3 + 2] = Z; raio = Math.max(raio, X * X + Y * Y + Z * Z);
@@ -331,9 +454,9 @@ const Mundos = (() => {
       for (let j = 0, m = 0; j <= N; j++) for (let i = 0; i <= N; i++, m++) { const p = ((j >> 1) + 1) * w + (i >> 1) + 1, q = p + (j & 1) * w + (i & 1), g = c => (Q[p * 7 + c] + Q[q * 7 + c]) / 2; // o meio de cada aresta (e da diagonal) da malha do pai
         B[m * 4] = g(0); B[m * 4 + 1] = g(1); B[m * 4 + 2] = g(2); B[m * 4 + 3] = g(3); Bq[m * 3] = g(4); Bq[m * 3 + 1] = g(5); Bq[m * 3 + 2] = g(6); for (let c = 0; c < 3; c++) Bn[m * 4 + c] = Math.round((Np[p * 3 + c] + Np[q * 3 + c]) * 16383); }
     }
-    const cai = Math.min(e * .6, 320) + e * e / R; let m = nv; const saia = (i, j) => { const q = j * n1 + i, k = ((j + 1) * g + i + 1) * 3; for (let t = 0; t < 3; t++) { P[m * 3 + t] = P[q * 3 + t] * (1 + .04 / N) - D[k + t] * cai; No[m * 3 + t] = No[q * 3 + t]; aQ[m * 3 + t] = aQ[q * 3 + t]; } aH[m] = aH[q]; aC[m * 2] = aC[q * 2]; aC[m * 2 + 1] = aC[q * 2 + 1]; aA[m] = aA[q]; if (B) { B.copyWithin(m * 4, q * 4, q * 4 + 4); Bq.copyWithin(m * 3, q * 3, q * 3 + 3); Bn.copyWithin(m * 4, q * 4, q * 4 + 4); } m++; };
+    const cai = Math.min(e * .6, 320) + e * e / R; let m = nv; const saia = (i, j) => { const q = j * n1 + i, k = ((j + 1) * g + i + 1) * 3; for (let t = 0; t < 3; t++) { P[m * 3 + t] = P[q * 3 + t] * (1 + .04 / N) - D[k + t] * cai; No[m * 3 + t] = No[q * 3 + t]; aQ[m * 3 + t] = aQ[q * 3 + t]; } aH[m] = aH[q]; aC[m * 2] = aC[q * 2]; aC[m * 2 + 1] = aC[q * 2 + 1]; aA[m] = aA[q]; aBio.copyWithin(m * 4, q * 4, q * 4 + 4); if (B) { B.copyWithin(m * 4, q * 4, q * 4 + 4); Bq.copyWithin(m * 3, q * 3, q * 3 + 3); Bn.copyWithin(m * 4, q * 4, q * 4 + 4); } m++; };
     for (let i = 0; i < N; i++) saia(i, 0); for (let j = 0; j < N; j++) saia(N, j); for (let i = N; i > 0; i--) saia(i, N); for (let j = N; j > 0; j--) saia(0, j);
-    return { P, N: No, aH, aQ, aC, aA, B, Bq, Bn, G, O, raio: Math.sqrt(raio) + cai, hx };
+    return { P, N: No, aH, aQ, aC, aA, aBio, B, Bq, Bn, G, O, raio: Math.sqrt(raio) + cai, hx };
   }
   // superfície inteira: posição, normal suave, altura/forma e os campos que o shader pinta. W×H quadrados em volta do globo
   function malha(S, W, H) {
@@ -347,6 +470,11 @@ const Mundos = (() => {
       N[i * 3] = a; N[i * 3 + 1] = b; N[i * 3 + 2] = d; }
     return { P, N, aH, aQ, G, W, H };
   }
-  return { vulcoes, sortear, campo, malha, FIXOS, KR, AMP, terra, pavimento, portosPerto, bloco, dirFace, faceDe, h3, vn3 };
+  // um lugar deste bioma, o mais perto possível de (x, y, z): procura em volta, cada vez mais longe. Usado no menu Testes
+  const ONDE = { 'Amazônia': () => T.ba > .95 && !T.il && T.v > .08 && T.rio < .12 && T.rio > .07, Pantanal: () => T.bp > .95, 'mar de dunas': () => T.bd > .95 && !T.oa, 'oásis': () => T.oa > .95 && T.lago < .1, 'lençóis': () => T.bl > .95, fiordes: () => T.fi > .95 && T.fn < .1 && T.fn > .06, atol: () => T.il === 1, 'bancos de areia': () => T.il === 2, 'ilha de mata': () => T.il === 3, 'ilha vulcânica': () => T.il === 4, 'vila branca': () => T.il === 5 && T.cid > .7, 'falésias': () => T.il === 6, 'cidade na neve': () => T.v > 0 && T.cid > .55 && T.por > .45 && inverno(...dB) > .8, icebergs: () => T.v < -.1 && Math.abs(yB) > .74 && Math.abs(yB) < .8 && !T.il && !T.fi };
+  let yB = 0, dB = [0, 1, 0]; function achar(nome, x, y, z, ms = 900) {
+    const ok = ONDE[nome]; if (!ok) return null; const t0 = Date.now(), e = Math.abs(y) < .9 ? [0, 1, 0] : [1, 0, 0]; let a = [e[1] * z - e[2] * y, e[2] * x - e[0] * z, e[0] * y - e[1] * x]; const l = Math.hypot(...a); a = a.map(v => v / l); const b = [y * a[2] - z * a[1], z * a[0] - x * a[2], x * a[1] - y * a[0]];
+    for (let i = 1; ; i++) { if (!(i & 63) && Date.now() - t0 > ms) return null; const r = 2500 * Math.sqrt(i) / RT * (1 + i / 1500); if (r > 3.1) return null; const w = i * 2.39996, c = Math.cos(r), s = Math.sin(r), d = [0, 1, 2].map(k => [x, y, z][k] * c + (a[k] * Math.cos(w) + b[k] * Math.sin(w)) * s); yB = d[1]; dB = d; nat(...d); if (ok() && (nome !== 'cidade na neve' || terra(...d).cid > .45)) return d; } }
+  return { inverno, achar, BIOMAS: Object.keys(ONDE), vulcoes, sortear, campo, malha, FIXOS, KR, AMP, terra, pavimento, portosPerto, bloco, dirFace, faceDe, h3, vn3, trechoRua, temRua, leitoRua, perfilRua, pontoRua, tipoRua, via, LARG };
 })();
-if (typeof document === 'undefined') { const mundos = new Map(); self.onmessage = ({ data: d }) => { if (d.S) mundos.set(d.w, d.S); const t = Date.now(), S = mundos.get(d.w), m = Mundos.bloco({ ...d, S: S === 'liso' ? null : S }); m.id = d.id; m.ms = Date.now() - t; self.postMessage(m, [m.P.buffer, m.N.buffer, m.aH.buffer, m.aQ.buffer, m.aC.buffer, m.aA.buffer, m.G.buffer, ...(m.B ? [m.B.buffer, m.Bq.buffer, m.Bn.buffer] : [])]); }; }
+if (typeof document === 'undefined') { const mundos = new Map(); self.onmessage = ({ data: d }) => { if (d.S) mundos.set(d.w, d.S); const t = Date.now(), S = mundos.get(d.w), m = Mundos.bloco({ ...d, S: S === 'liso' ? null : S }); m.id = d.id; m.ms = Date.now() - t; self.postMessage(m, [m.P.buffer, m.N.buffer, m.aH.buffer, m.aQ.buffer, m.aC.buffer, m.aA.buffer, m.aBio.buffer, m.G.buffer, ...(m.B ? [m.B.buffer, m.Bq.buffer, m.Bn.buffer] : [])]); }; }

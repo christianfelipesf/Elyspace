@@ -18,7 +18,7 @@ const Grama = (() => {
   const aP = new THREE.InstancedBufferAttribute(new Float32Array(N * 4), 4), aC = new THREE.InstancedBufferAttribute(new Float32Array(N * 4), 4);
   for (const a of [aP, aC]) a.setUsage(THREE.DynamicDrawUsage); geo.setAttribute('aP', aP); geo.setAttribute('aC', aC); geo.instanceCount = N;
   const uRel = { value: new THREE.Vector3() };
-  const mat = new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: { ...Vento.u, ...Ancora.u, uRel, uSol: Planetas.uSol, uHaze: Planetas.uHaze, uHazeK: Planetas.uHazeK, uMol: Planetas.uMol, uPi: Planetas.uPi },
+  const mat = new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: { ...Vento.u, ...Ancora.u, uRel, uSol: Planetas.uSol, uHaze: Planetas.uHaze, uHazeK: Planetas.uHazeK, uMol: Planetas.uMol, uPi: Planetas.uPi, ...SombraU.u },
     vertexShader: Vento.GLSL + `attribute vec4 aP,aC;uniform vec3 uRel,uAnc;uniform vec4 uVN;uniform float uMol;uniform vec2 uPi;varying vec3 vW,vC,vU;varying float vY,vB;
 void main(){vec3 up=normalize(aP.xyz+uAnc),W0=aP.xyz+uRel;float d=length(W0),k=aP.w*(1.-smoothstep(${(RAIO * .55).toFixed(1)},${(RAIO * .97).toFixed(1)},d));
 if(k<.02){gl_Position=vec4(2.,2.,2.,1.);return;}
@@ -30,8 +30,8 @@ v*=1.-.18*uMol;float m=length(v),t=position.y*position.y*k;v*=min(1.,1.15/max(m,
 if(uPi.x>.05){float hq=uPi.y*1.7+aC.w*7.,hk=floor(hq),hp=hq-hk;v+=(a*sin(aC.w*9.)+b*cos(aC.w*7.))*step(1.-.55*uPi.x,fract(sin(aC.w*91.7+hk*7.31)*4375.8))*exp(-hp*7.)*sin(hp*38.)*.3;y-=uMol*.05*t;} // cada gota que acerta a folha dá um tranco nela
 
 vW=W0+(a*q.x+b*q.y)*mix(1.,larg,.5)*k+up*(y-.08-dot(v,v)*t*.38)+v*t;vU=up;vY=position.y;vB=min(m,1.2);vC=aC.rgb;gl_Position=projectionMatrix*vec4(mat3(viewMatrix)*vW,1.);}`,
-    fragmentShader: `precision highp float;uniform vec3 uSol,uHaze;uniform float uHazeK,uMol;varying vec3 vW,vC,vU;varying float vY,vB;
-void main(){vec3 L=normalize(uSol),up=normalize(vU),V=normalize(-vW),N=up;float nlc=dot(up,L),night=1.-smoothstep(-.12,.2,nlc),dif=clamp((nlc+.08)/1.08,0.,1.);dif=mix(dif,smoothstep(0.,1.,dif),.35);
+    fragmentShader: `precision highp float;${SombraU.GLSL}uniform vec3 uSol,uHaze;uniform float uHazeK,uMol;varying vec3 vW,vC,vU;varying float vY,vB;
+void main(){vec3 L=normalize(uSol),up=normalize(vU),V=normalize(-vW),N=up;float nlc=dot(up,L),night=1.-smoothstep(-.12,.2,nlc),dif=clamp((nlc+.08)/1.08,0.,1.);dif=mix(dif,smoothstep(0.,1.,dif),.35);dif*=mix(.36,1.,sombraSol(vW,up).a);
 vec3 col=vC*mix(.66,1.34,vY);col=mix(col,col*1.25+vec3(.05,.05,.01),vB*vY*.55);col*=1.-.3*uMol; // pé escuro, ponta clara; a rajada deixa um brilho que corre
 vec3 ouro=mix(vec3(1.),vec3(1.24,.95,.66),(1.-smoothstep(.05,.45,nlc))*smoothstep(-.12,.05,nlc));
 vec3 c=col*(dif*1.12*ouro+.035)+col*vec3(.1,.19,.29)*night+vec3(.5,.16,.05)*exp(-pow((nlc-.03)/.075,2.))*(.25+.75*min(dot(col,vec3(.4)),1.))*.55*mix(.75,1.1,vY);c+=vC*vec3(1.1,1.,.35)*pow(max(dot(-V,L),0.),4.)*.55*vY*smoothstep(-.05,.15,nlc); // luz atravessando a folha
@@ -54,7 +54,7 @@ float hz=clamp(1.-exp(-length(vW)*uHazeK),0.,1.);hz=max(hz,pow(1.-max(dot(up,V),
       const ga = fa * 3, gb = fb * 3, ia = Math.min(2, ga | 0), ib = Math.min(2, gb | 0), ta = ga - ia, tb = gb - ib, A = G[ia * 4 + ib], B = G[ia * 4 + 4 + ib], D = G[ia * 4 + 1 + ib], E = G[ia * 4 + 5 + ib];
       const g = q => (A[q] * (1 - ta) + B[q] * ta) * (1 - tb) + (D[q] * (1 - ta) + E[q] * ta) * tb, x = p[0] / R, y = p[1] / R, z = p[2] / R;
       const seco = g(1), mancha = Utils.vn((x * 260 + 11) * KQ, (z * 260 + y * 190) * KQ), dens = g(0) * (1 - Paisagem.sst(.55, .8, seco) * .8) * (.5 + mancha); if (h3 > dens || M.terra && Planetas.pavimento(x, y, z)) continue;
-      let ca = g(5) > .5 ? Campos.em((i + fa) * Q, (j + fb) * Q) : null, alt = 1, tal = null; if (ca && ca.rod < 12) continue; if (ca && ca.on) { // talhão: o capim é o que foi plantado ali
+      let ca = g(5) > .5 ? Campos.em((i + fa) * Q, (j + fb) * Q) : null, alt = 1, tal = null; if (ca ? ca.rod < 12 : M.terra && Paisagem.naRua(x, y, z)) continue; if (ca && ca.on) { // talhão: o capim é o que foi plantado ali
         if (ca.t === Campos.ARADA || ca.t >= Campos.ARROZ || ca.estrada && ca.d < 6 || ca.sitio < 40) continue; if (ca.t === Campos.CANOLA) { tal = [.93, .79, .12]; alt = 1.25; } else if (ca.t === Campos.PALHA) { tal = [.8, .7, .46]; alt = .5; } else if (ca.t === Campos.LAVOURA || ca.t === Campos.PIVO) { tal = [.19, .46, .17]; alt = 1.15; } else if (ca.t === Campos.PASTO) { tal = [.48, .6, .24]; alt = .8; } } else ca = null;
       const h = R + M.alt(x, y, z), e = (.75 + h1 * .7) * (.7 + mancha * .8) * alt, ch = tal || M.cor(g(2), seco), t = .86 + h2 * .3, campoF = Paisagem.sst(.56, .7, Utils.vn((x * 420 + 5) * KQ, (z * 420 + y * 310) * KQ)) * (M.S && !M.S.flo ? 0 : 1), flor = !tal && h3 < .02 + .26 * campoF && seco < .5, fc = !flor ? null : M.S && M.S.flo ? M.S.pal[h2 < .75 ? 16 : 17] : TF[Math.min(3, Utils.vn(x * 130 * KQ, (z * 130 + y * 90) * KQ) * 6 - 1 | 0) & 3];
       vivos++; P[n] = x * h - AN.x; P[n + 1] = y * h - AN.y; P[n + 2] = z * h - AN.z; P[n + 3] = e; C[n] = flor ? fc[0] : ch[0] * t; C[n + 1] = flor ? fc[1] : ch[1] * t; C[n + 2] = flor ? fc[2] : ch[2] * t * .9; C[n + 3] = h2 * 6.283;

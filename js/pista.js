@@ -45,7 +45,7 @@ const Pista = (() => {
     add(pecas(l), M({ vertexColors: true, ...frente(6) }));
   }
   // de noite o Sol está embaixo do chão, mas a luz dele ainda batia de lado nas paredes: agora ela some quando ele se põe ali
-  const uDia = { value: 1 }, noite = m => { const antes = m.onBeforeCompile; m.onBeforeCompile = (s, r) => { antes.call(m, s, r); s.uniforms.uDia = uDia; s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uDia;').replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\nreflectedLight.directDiffuse*=uDia;'); }; m.customProgramCacheKey = () => 'pista' + ultra; return m; };
+  const uDia = { value: 1 }, noite = m => { const antes = m.onBeforeCompile; m.onBeforeCompile = (s, r) => { antes.call(m, s, r); s.uniforms.uDia = uDia; Object.assign(s.uniforms, SombraU.u); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uDia;' + SombraU.GLSL).replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\nreflectedLight.directDiffuse*=uDia;{vec4 so=sombraSol((vec4(-vViewPosition,0.)*viewMatrix).xyz,normalize((vec4(normal,0.)*viewMatrix).xyz));reflectedLight.directDiffuse*=vec3(mix(.08,1.,so.a))+so.rgb*.5;}'); if (ultra) s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', '#include <opaque_fragment>\n#ifdef USE_COLOR\nif(vColor.r>.08&&vColor.b>vColor.r*1.12&&vColor.b<vColor.r*1.8)gl_FragColor.a=.82;\n#endif'); /* cinza-azulado = chapa de metal (traco.js) */ }; m.customProgramCacheKey = () => 'pista' + ultra; return m; };
   // torre de controle: fuste que abre em cima, nervuras, galeria com guarda-corpo, cabine de vidro inclinado, telhado e antenas
   function torre(l, jan, B, Ci) {
     const X = 82, Z = 52, n = coarse ? 20 : 40, lat = (p, cor, som) => { const g = new THREE.LatheGeometry(p.map(q => new THREE.Vector2(q[0], q[1])), n); l.push([g, cor, X, 0, Z, 0, 1, som]); }, BR = 0xdcdedb, CZ = 0x6b757d, ES = 0x2f363d, sv = Utils.suave, volta = (q, fn) => { for (let i = 0; i < q; i++) fn(i / q * Math.PI * 2); };
@@ -86,6 +86,7 @@ const Pista = (() => {
     for (const [x, z, c] of [[128, -140, 0xd9b22c], [131, -97, 0xe8e8e4], [122, -86, 0x2f6fb0], [136, -170, 0xd9b22c]]) l.push([B(5.5, 2, 2.4), c, x, 1.4, z], [B(1.7, 1.5, 2.3), 0x2a3340, x - 3.4, 1.2, z], [B(9, .5, 1.6), 0x6a7178, x + 9, .7, z]);
     add(pecas(l), M({ vertexColors: true, side: THREE.DoubleSide }));
     janelas = add(pecas(jan), noite(new THREE.MeshLambertMaterial({ color: 0x35566e, emissive: 0xffd58a, emissiveIntensity: 0 })));
+    if (ultra) { const m = janelas.material, a = m.onBeforeCompile; m.onBeforeCompile = (s, r) => { a.call(m, s, r); s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', '#include <opaque_fragment>\ngl_FragColor.a=.7;'); }; m.customProgramCacheKey = () => 'pistaVidro'; } // marca o vidro para traco.js
     { const g = pecas([[B(3.6, .75, .22), 0xe6e8e8, 0, .55, .3], [B(.24, .5, .3), 0x2f363d, 0, .1, 0]]); radar = new THREE.Mesh(g, M({ vertexColors: true })); radar.position.copy(V(82, R, 52).setLength(R + 26.75)); radar.position.y -= R; grupo.add(radar); } // o radar do telhado gira
     { const g = new THREE.ConeGeometry(.75, 4.2, 10, 1, true); g.rotateZ(Math.PI / 2); g.translate(2.1, 0, 0); biruta = new THREE.Mesh(g, M({ color: 0xff6a1a, side: THREE.DoubleSide })); biruta.position.copy(V(-22, R, 60).setLength(R + 5.7)); biruta.position.y -= R; grupo.add(biruta); }
     // luzes de balizamento: bordas brancas, cabeceira verde, fim vermelho, táxi azul, aproximação
@@ -98,7 +99,7 @@ const Pista = (() => {
     luz(83.7, 52.8, 0xff3a2a, 32.1); luz(80.1, 51, 0xff3a2a, 29.5); // luzes de obstáculo no alto da torre
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3));
     luzes = new THREE.Points(g, new THREE.PointsMaterial({ size: 1.6, map: new THREE.CanvasTexture(c), vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })); luzes.frustumCulled = false; grupo.add(luzes);
-    if (ultra) grupo.traverse(o => { o.layers.set(1); o.layers.enable(4); }); // fora do cubo de reflexo da nave, como a floresta
+    grupo.traverse(o => { if (ultra) o.layers.set(1); if (SombraU.on) { o.layers.enable(4); o.layers.enable(5); } }); // fora do cubo de reflexo da nave, como a floresta
   }
   const m = new THREE.Matrix4(), cL = V(), dir = V(), rumo = V(), lado = V();
   const noChao = V(); function por(p) { atual = p; dir.fromArray(p.d); rumo.fromArray(p.h); lado.crossVectors(rumo, dir); m.makeBasis(lado, dir, rumo.clone().negate()); grupo.quaternion.setFromRotationMatrix(m); noChao.copy(dir).multiplyScalar(R + p.alt); }

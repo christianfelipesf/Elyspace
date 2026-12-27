@@ -2,7 +2,7 @@
 
 **[▶ Jogar agora](https://christianfelipesf.github.io/Elyspace/)** · português, inglês e espanhol · computador e celular
 
-![A nave sobre a costa](img/capa.jpg)
+![A nave diante de Saturno](img/capa.jpg)
 
 Jogo de voo 3D no navegador. Decole da pista, voe rente às montanhas, atravesse anéis para ganhar tempo e siga até o Sol, outros planetas e outras estrelas. É para relaxar: sem instalar nada e sem cadastro.
 

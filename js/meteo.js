@@ -30,5 +30,9 @@ const Meteo = (() => {
     const v = aqui.v = bruto(x, y, z), h = 1500 / R; aqui.nub = nub(v); aqui.chu = chu(v); aqui.ven = ven(x, y, z);
     e1.set(0, 1, 0).cross(d).normalize(); e2.crossVectors(d, e1); a.copy(d).addScaledVector(e1, h); b.copy(d).addScaledVector(e2, h); g.copy(e1).multiplyScalar((bruto(a.x, a.y, a.z) - v) / 1500).addScaledVector(e2, (bruto(b.x, b.y, b.z) - v) / 1500); return aqui;
   }
-  return { passo, aqui, em: bruto, nub, chu, ven, furacao: fur, PERTO, GIG };
+  // traz o furacão para perto da nave (menu de depuração). false: não há mar em volta
+  function trazer(c) { const antes = PERTO.dir; a.copy(c).normalize(); furacao(PERTO, g.copy(a).clone(), 9000, 60000, Planetas.uFuT); if (PERTO.dir) return true; PERTO.dir = antes; if (antes) { Planetas.uFuT.value.set(...antes, PERTO.r); fur.set(...antes); } return false; }
+  // umidade que as nuvens veem: a do lugar, ou uma só quando a depuração manda (forcar). vez: muda a cada troca, para o céu se refazer
+  let fixa = null; const M = { vez: 0 }, nuv = (x, y, z) => fixa === null ? bruto(x, y, z) : fixa;
+  return { nuv, forcar(v) { fixa = v; M.vez++; }, get fixa() { return fixa; }, get vez() { return M.vez; }, passo, trazer, aqui, em: bruto, nub, chu, ven, furacao: fur, PERTO, GIG };
 })();

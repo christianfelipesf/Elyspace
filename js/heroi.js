@@ -354,7 +354,7 @@ roughnessFactor=mix(roughnessFactor,.96,sj);metalnessFactor*=1.-sj;
   }
   scene.add(g);
   // ---- PINTURA (escolhida na sede da ABSOCORP): o desenho das chapas é o mesmo; só a tinta azul é trocada. Faixas ciano e âmbar ficam
-  const CORES = [['azul', 'Azul original', '#2c4a86'], ['branco', 'Branco', '#dfe4ea'], ['preto', 'Preto', '#1b1d22'], ['vermelho', 'Vermelho', '#a81e22'], ['laranja', 'Laranja', '#d2691a'], ['verde', 'Verde', '#2c6b45'], ['ferrugem', 'Ferrugem de Marte', '#8f4326'], ['turquesa', 'Turquesa', '#159a94'], ['netuno', 'Azul Netuno', '#2f6be0'], ['rosa', 'Rosa', '#d8437f'], ['ouro', 'Dourado', '#b98a2c'], ['roxo', 'Roxo ABSOCORP', '#5a1fa8']];
+  const CORES = [['azul', 'Azul original', '#2c4a86'], ['branco', 'Branco', '#dfe4ea'], ['preto', 'Preto', '#1b1d22'], ['vermelho', 'Vermelho', '#a81e22'], ['laranja', 'Laranja', '#d2691a'], ['verde', 'Verde', '#2c6b45'], ['ferrugem', 'Ferrugem de Marte', '#8f4326'], ['turquesa', 'Turquesa', '#159a94'], ['netuno', 'Azul Netuno', '#2f6be0'], ['rosa', 'Rosa', '#d8437f'], ['ouro', 'Dourado', '#b98a2c'], ['roxo', 'Roxo ABSOCORP', '#5a1fa8'], ['bordo', 'Bordô', '#5c1024'], ['duna', 'Duna', '#b59a6a'], ['ciano', 'Ciano', '#19b8dc'], ['neon', 'Verde neon', '#5bd92c']];
   const ACABAMENTOS = [['original', 'Original'], ['plastico', 'Plástico'], ['fosca', 'Fosco'], ['metalica', 'Metálico'], ['perolada', 'Perolado'], ['escovada', 'Metal escovado'], ['carbono', 'Fibra de carbono'], ['camuflada', 'Camuflado'], ['magma', 'Magma'], ['cromada', 'Cromado']];
   const telas = [texCasco, texAsa.cor, texDer.cor, texNac.cor].map(t => ({ t, o: null })); let corAtual = 'azul';
   function pintar(id) {
@@ -389,7 +389,7 @@ roughnessFactor=mix(roughnessFactor,.96,sj);metalnessFactor*=1.-sj;
   const LUZ_AR = C(0xff8a3c), LUZ_VAC = C(0x8fa8ff), corE = C(0);
   const COR_MAR = [[C(0xf2ffff), C(0x9fefff)], [C(0xc9f7ff), C(0x35b4e6)], [C(0x7fdcff), C(0x0c4f86)]], COR_LAVA = [[C(0xfffbe0), C(0xffd27a)], [C(0xffe0a0), C(0xff8a2a)], [C(0xffa040), C(0x8a2404)]], BR_MAR = C(0x8fe6ff); let mar = 0; // debaixo d'água: jato de água, sem fogo
   const corL = C(0); let faseL = 0; const CI = ciano.color.clone(), BR_AR = C(0xffc890), BR_VAC = C(0xa9c2ff);
-  if (Cena.ultra) g.traverse(o => o.layers.enable(4)); // faz sombra (sombra.js)
+  if (SombraU.on) g.traverse(o => o.layers.enable(4)); // faz sombra (sombra.js)
   const junta = Cena.ultra ? null : Juntar.nova(g, asas.map(x => x.asa)); // peças paradas num desenho só (juntar.js)
   return {
     g, fogo: { geo: gChama, mat: fogoMat },

@@ -1260,3 +1260,173 @@ O trem (`trem`, em `paisagem.js`) dava erro a cada quadro onde o número da linh
 ## Gravação de cenas (v308)
 
 `js/diretor.js` (só com `?diretor`) + `ferramentas/gravar.js`: trailers e cenas quadro a quadro, com roteiro, câmera por chaves, 1ª pessoa, clima, eventos e a música dos anéis. Guia: `docs/GRAVAR.md`. O que é guia de missão na cena 3D (base, seta) tem `name = 'guia'` para o diretor poder esconder.
+
+## Tempestades e aurora (v310)
+
+**Tempestades** (`js/tormenta.js`): cada bioma tem as suas. Deserto: areia · savana e semiárido: terra vermelha · gelo, tundra e alta montanha: nevasca · perto dos polos com céu aberto: neve soprada · temporal temperado: granizo · beira do frio: chuva congelada. Têm lugar no mapa, andam com o vento e chegam com uma parede visível de longe (areia, terra e nevasca). O que cai vai para `weather.js` (`vt` = empurrão do vento), a força para `vento.js`, a cor e a névoa para `space.js`. A chuva comum só vira neve onde é frio. `Espaco.forcarClima(1, null, 'areia')` força uma.
+
+**Aurora** (`js/aurora.js`): cortinas de 95 a 320 km de altura num oval em volta de cada polo frio (eixo y, o mesmo dos biomas). A mesma malha serve do chão, à noite, e do espaço; só acende no lado escuro. De longe o planeta a recorta por conta no shader, porque a profundidade não tem precisão para isso.
+
+## Proteção contra manchas pretas (v313)
+
+`js/protege.js`: todo shader de cor passa por ele antes de compilar. `pow`, `sqrt`, `log`, `asin`, `acos`, `normalize` e parecidas viram versões que sempre dão um número. `ruim(c)` diz se a cor está estragada e `limpa(textura, uv)` usa o vizinho bom mais próximo; estão onde a imagem é guardada para o quadro seguinte ou vai para a tela. Etapa nova que leia ou guarde quadros deve usar as duas. No Médio e no Desempenho o chão estragado recebe a cor do ar.
+
+## Sons dos lugares (v316)
+
+`js/sons.js` olha onde a nave está e a hora, e pede a `audio.js` duas coisas: **camadas** contínuas (`AudioFX.lugar`: cidade, mar, rio, insetos, vento fraco e vento forte, árvores balançando, furacão/tornado, areia, neve, granizo) e **vozes** soltas (`AudioFX.voz`: pássaros, gaivota, galo, cachorro, sino, buzina, obra, metrô, águia, cascavel, duna, coruja, lobo, geleira, trovoada, destroços...). As taxas em `sortes` são vezes por minuto; os volumes das camadas ficam em `VOLL`. Tudo sintetizado. Na nave: vidro da cabine (`vidroAbre`/`vidroFecha`, no tempo da animação de `contempla.js`), trem de pouso e motor parando e partindo. Na cabine, com o vidro fechado, o som de fora chega abafado.
+
+## Vento nas alturas e nas montanhas (v316)
+
+Regra: **montanha tem vento forte, e o vento cresce com a altura**. `js/alturas.js` calcula `Alturas.estado.k` (0 a 1: altura da nave + relevo alto embaixo, sumindo onde o ar acaba) e `monte` (só o relevo). Som, empurrão de lado, tremor da nave, árvores da montanha e os fiapos de ar na tela saem todos daí. Vale em todo mundo com ar; o relevo conta só na Terra.
+
+## Montanha, nuvem de vale e pássaros (v317)
+
+**Alta montanha** (`planetas.js`, `alp`): a neve não segura em parede íngreme; sobra rocha escura, a sombra recebe menos luz do céu e o relevo miúdo ganha volume. **Nuvem de vale** (`nuvens.js`, `uVal`, só no Ultra): bancos macios a meia encosta (`Alturas.estado.vale`), levados pelo vento; perto da serra há menos nuvem comum, para o vale não virar branco total. **Pássaros** (`vida.js`, todos os níveis): bandos em V baixos e altos, revoadas de centenas que ondulam e águias girando na serra; a maioria nasce à frente da nave. Sentem o vento: derivam, voam contra ele, baixam e sacodem; em vendaval e furacão a maioria desce e se abriga (`F`, `abrigo`).
+
+## Morros perto dos aeroportos (v318)
+
+**Forma** (`mundos.js`, `morro`): três tamanhos de crista dão cumes desiguais e ravinas aos morros baixos, sem mexer em pista, rio, lago ou cidade. O eixo da pista vira um vale aberto, para não haver paredão na cabeceira. **Cor** (`planetas.js`, `hA`): rocha e neve dependem também da altura real; morro baixo fica verde, com rocha só onde é íngreme. `alturas.js` usa a mesma conta para o vento de montanha.
+
+## Sombras sem path tracing (v319)
+
+O mapa de sombra (`sombra.js`) agora é lido direto pelo chão, pela pista e pela grama (`sombrau.js`, `sombraSol`); com path tracing ligado, quem o usa continua sendo `traco.js` (nunca os dois). Padrão: Desempenho e celular sem sombra, Médio 1024, Ultra 2048; a opção **Sombras** vale em todos os níveis, e no cartoon a borda é dura. **Cor** (Ultra): o mapa guarda a cor de folhas e cristais (`userData.furo.cor`), e a luz que os atravessa pinta o chão; com Sol baixo a sombra puxa para o violeta. Se o Ultra pesar, o mapa cai para 1024 em vez de sumir. Custo medido na RTX 3050 a 720p: Médio +0,7 ms, Ultra +1 a 1,8 ms por quadro. Para um objeto fazer sombra: `if (SombraU.on) o.layers.enable(4)`.
+
+## Path tracing: ambiente e vidro (v320)
+
+O cubo de ambiente do reflexo da nave (`Reflexo.cubo`) entra em `traco.js` (`tCb`, `uVM` = câmera → mundo). O raio que não bate em nada, ou sai da tela, traz dali a cor do céu, da serra ou do chão (nível de mipmap 4), e o reflexo da água continua fora da tela em vez de sumir. O cubo não tem árvores, prédios nem pista (camada 1) e precisa de "Reflexo na nave" ligado; sem ele, tudo funciona como antes. **Vidro**: janelas de prédios e do aeroporto gravam alfa .7 e recebem um raio de reflexo; alfa no Ultra: menos de .6 = anel (sinal), .6 a .97 = vidro, .98 a 1 = água e poça.
+
+## Postes que iluminam (v321)
+
+**Luz** (`emissao.js`, `uPo`; Ultra com path tracing): à noite, os 12 postes mais próximos (`Paisagem.postesPerto`) iluminam parede, telhado, árvore e nave, só para baixo; o chão já tem o círculo pintado. O último da fila entra apagado, para nenhum acender de estalo. **Vilas**: cada círculo de luz tem o seu poste (`postear`, em `paisagem.js`, com o mesmo sorteio do chão em `cidades.js`). **Emenda**: o círculo some antes da esquina, onde a divisa entre duas ruas o cortava em linha reta (todos os níveis). **Vidro**: o alfa da janela é só .7 ou 1; valores do meio viravam água no contorno. Em foto de teste com o tempo parado, os postes demoram a aparecer: o lote cresce com o relógio do jogo.
+
+## Path tracing: metal, alcance e sombra das luzes (v322)
+
+Três opções do grupo Luz, **ligadas de fábrica no Ultra** e com chave nos gráficos avançados (mudam na hora; precisam do path tracing). **Reflexo no metal** (`metal`): a nave (alfa .9, `MARCA_METAL` em `reflexo.js`, metal ≥ .4) e as chapas cinza-azuladas do aeroporto (alfa .82, `pista.js`) recebem o mesmo raio de reflexo do vidro, tingido pela cor da peça. **Alcance** (`alcance`): luz rebatida e sombra do relevo vão até 4000 em vez de 1400, com 15 e 60 passos em vez de 9 e 36. **Sombra das luzes** (`sombraLuz`): `chega`, em `emissao.js`, anda pela tela até o poste ou motor; só o que está na tela faz sombra, e o círculo pintado no chão não muda. Custo medido no Ultra a 720p (RTX 3050), aeroporto de dia e vila à noite: até +0,2 ms com as três.
+
+## Faróis só na costa e menos pássaros (v323)
+
+**Faróis** (`beiraMar`, em `paisagem.js`, Ultra): antes bastava o chão ser baixo, e planícies longe do mar ganhavam dezenas deles. Agora só onde há mar a uns 130 do ponto, em metade dos trechos de 1600 e com um quarto da chance. As listras (parte 6) caíam na regra do clarão da torre de TV (parte 5) e piscavam em branco; agora são vermelhas e fixas. **Pássaros** (`vida.js`): de 16 para 9 bandos no máximo (Ultra e Médio) e de 8 para 6 no Desempenho e no celular; o que fica para trás espera de 8 a 30 s antes de voltar, nasce a 850–1100 de distância (v324; ali é um pontinho), fora do caminho da nave, e cresce em 3 s em vez de surgir pronto.
+
+**Mapa da missão** (pausa e tela de aceitar, `mapa` em `missoes.js`, v323): no mundo da missão, o planeta virou um horizonte grande e a área da missão tem o dobro do tamanho. O ângulo entre a nave e a base é só ilustrativo (.9 a 1.5), para os dois textos nunca se encostarem; a distância certa é a escrita.
+
+## Anéis sem gomos piscando (v324)
+
+De longe a profundidade guardada pela placa não separa o anel do planeta: cada triângulo do anel ganhava ou perdia por arredondamento, e gomos inteiros piscavam na borda de Saturno. Em `discos.js`, o anel vem um fio para a frente (1.5e-6) e o trecho atrás do planeta é cortado por conta exata (raio da câmera × esfera). Vale para todos os anéis. No Diretor, `passaros: false` numa cena deixa o céu sem bandos.
+
+## Sombra da cidade vista do alto e prédios novos (v325)
+
+**Sombra ao longe** (Ultra, path tracing): três coisas a apagavam. (1) O mapa do Sol só ia até ~285 da câmera: `Sombra.longe` desenha um segundo, de 2800 de lado, só com o que não anda (camada 5), a cada 40 quadros ou 260 de caminho; `Sombra.aliviar` o tira primeiro se pesar. (2) O desfoque tinha tamanho fixo na tela e dissolvia a sombra de um prédio distante: agora encurta com a distância (`mBorra`, só na sombra). (3) De longe a profundidade é grosseira e a inclinação calculada com pontos vizinhos virava ruído: `normalE` mede com pontos mais afastados. A sombra distante também é mais escura, porque a bruma a clareia. **Prédios** (`paisagem.js`): as janelas acendem por andar, poucas no fim da tarde e com brilho variado (de longe, a média, sem chuvisco); o vidro reflete o laranja do pôr do sol e tem três tons; cada prédio tem a sua pintura e os telhados têm máquinas.
+
+## Rodovias que ligam as cidades (v326)
+
+**Leito** (`rua`, `perfilRua`, `leitoRua`, em `mundos.js`): as linhas de rodovia e ferrovia dos campos ganharam um perfil próprio, tirado do chão natural a cada 200 u, com rampa de projeto de 5,5% (ferrovia 3%). O chão embaixo é cortado ou aterrado até ele na mesma função que gera o relevo, como nos aeroportos. Perto dos cruzamentos a rampa pode subir um pouco (até uns 9%; o pior ponto medido foi 11%), porque a estrada se acerta com a altura da que cruza. Aterro acima de ~25 u vira viaduto, corte acima de ~52 u vira túnel, água vira ponte. Só existe o pedaço que liga dois lugares (`trechoRua`: cruzamento ou cidade); o resto some inteiro.
+
+**Aviso ao shader**: `T.lago = -4` quer dizer "aqui não se pinta estrada" (debaixo de viaduto, em cima de túnel, trecho que não existe, aeroporto). Quem lê `lago` só pode testar "menor que".
+
+**Tipos** (`tipoRua`, a mesma conta em `rodovia`, em `campos.js`): estadual simples, duplicada com canteiro e duas faixas por lado, e estrada de terra. Na cidade todas viram avenida. Rotatória onde duas se cruzam fora da cidade.
+
+**Na beira** (`estradas`, em `paisagem.js`, a partir de `Mundos.via`): placas, pórticos, radares, canteiros de obra com máquinas, postos, pedágio (só na duplicada), adutora com reservatórios na entrada da cidade e linha de alta tensão ao lado da rodovia, que termina em subestação. `LIMPO` guarda os lugares sem árvore. Prédios em obra com guindaste ficam em `cidade`. Rio largo ganha hidrelétrica (`gUsina`) nas linhas de barragem; o nível da água é o mesmo dos dois lados.
+
+**Correção antiga**: `Campos.em` media a distância às rodovias de linha c no lugar errado, e nasciam árvores e capim em cima delas.
+
+## Emendas das rodovias e pinheiros da neve (v327)
+
+**Largura do leito** (`rua`, em `mundos.js`): o nivelamento usava `LX`, que vale 0 no nível mais fino, mas a malha desenhada tem quadrados de 37 u. A faixa plana saía mais estreita que um quadrado: o chão cedia antes da ponte, o morro entrava na boca do túnel e a rotatória saía cortada. Agora conta no mínimo 37. Ponte, viaduto e túnel são decididos no eixo da via (`via`), igual para o chão e para as peças. A ponte avança 2 trechos sobre a estrada e o túnel tem uma galeria de 56 u antes do morro. Onde falta um braço na rotatória, `lago` cresce em linha reta a partir de -2.1 (o corte no shader), e a borda sai reta.
+
+**Adutora**: mede o chão da linha inteira antes de montar. O cano nunca encosta nele, passa reto por cima da água, com pilares, e entra na terra onde acaba.
+
+**Pinheiros da neve** (`gNevado`, `nevados`, em `paisagem.js`): antes nenhuma árvore nascia acima de .42 de altura nem na neve. Agora há pinheiros ralos e tortos a partir de .5, ou além de .66 de latitude, em manchas, até o limite da serra; de longe viram o pinheiro simples.
+
+## v328: veículos com volume, fazendas, helicópteros e mar
+
+- **Veículos** (`js/veiculos.js`): carros, picapes, motos, ônibus, carretas, caçambas e tanques em 3D até `Campos.PERTO` (900 u no Ultra, 680 no Médio, 480 no Desempenho, 380 no celular). Seguem o leito de `Mundos.via`, por isso passam por pontes e viadutos e contornam as rotatórias. Mais longe, e nas ruas residenciais, continuam pintados no chão. Não há memória: a posição é função do relógio.
+- **Trânsito**: cada via e sentido é livre, normal ou congestionado (`transito`). A posição passa por uma curva (`fila`) que aperta os carros no ponto de lentidão. Piora com o Sol baixo e alivia à noite.
+- **Luzes**: farol e lanterna com brilho visível de longe e facho no asfalto, só à noite.
+- **Fazendas**: parte dos sítios tem colheitadeira, trator com roçadeira ou com grade; poucos têm pista de terra, hangar e avião agrícola (`Campos.pistaAgro`). Todos saem, trabalham, voltam e ficam parados a maior parte do tempo; à noite não saem.
+- **Helicópteros**: helipontos em aeroportos, no alto de alguns prédios e nas plataformas. Sobem, dão uma volta e pousam no mesmo lugar.
+- **Mar**: porta-contêineres gigante, petroleiro, plataformas de petróleo e, raramente, um petroleiro adernado com mancha de óleo.
+- **Sons** (`Sons.passantes`): carro, caminhão, moto, trator, avião, helicóptero e trem soam quando passam perto, do lado em que estão; o trem apita; fila buzina.
+- **Distância direta**: na matriz da peça, canto [15] acima de 9e6 quer dizer `1e7 + distância`, sem o desconto do lote (`cresce` em `js/paisagem.js`).
+- **Correção**: o capim nascia na rodovia fora da terra de cultivo (`Paisagem.naRua`).
+
+## v329: hora sorteada e relógio
+
+- **Hora da partida** (`sortearHora` em `js/game.js`): cada partida nova começa numa hora diferente, cerca de 80% de dia e 20% de noite. `?hora=21` escolhe a hora; com `?diretor` a luz fica a de sempre.
+- **Relógio** (`Espaco.relogio`): hora solar do lugar embaixo da nave (12h = Sol no ponto mais alto) e a data do navegador, no painel da direita e na tela VOO da cabine. O dia do jogo dura 25 minutos. No espaço, o relógio guarda a última hora.
+
+## v330: hora, clima e mapa do tempo no menu Testes
+
+- **Onde**: Configurações → Testes (`js/tempoteste.js`). Controle deslizante da hora do dia, atalhos de horário, clima e mapa do tempo.
+- **Clima**: "natural" deixa cada lugar com o seu tempo; os outros valem no planeta inteiro até voltar ao natural. `Espaco.forcarClima` ganhou o nublado separado da chuva, e `Meteo.forcar` faz as nuvens obedecerem.
+- **Mapa do tempo**: as tempestades locais que já existem (`meteo.js`, `tormenta.js`) em volta da nave, com norte em cima, em 40, 160 ou 800 km. `Tormenta.em(x, y, z)` diz o que há num ponto qualquer.
+- **Trazer furacão**: `Meteo.trazer` procura mar a até 40 km da nave.
+
+## v331: voo livre, painel de missões e "Liberar tudo"
+
+- **Começo livre**: a partida nova começa sem missão e sem relógio (`st.ac` em `js/missoes.js`: missão aceita ou não). `Missoes.on` diz se a campanha existe; `Missoes.vivo`, se há missão valendo.
+- **Aceitar**: ao chegar na área da missão fixada a conversa abre sozinha, com "Aceitar missão" e "Agora não"; ou pela pausa → Missões. Na primeira, a área é uma coluna de luz à frente da pista (`marcar`); nas outras, o mundo de destino. Depois de cumprir uma missão, a próxima é oferecida na base, e dá para recusar.
+- **Fixar** (`st.fix`): a seta aponta para a missão fixada. Solta, nada aparece na tela e nenhuma chamada abre.
+- **Limite da área** (`vigiar`): só vale nos anéis e no pouso, nunca em viagem. Sair do mundo, subir demais ou se afastar 4 mil u além do ponto mais perto da base abre uma contagem de 15 s (`PRAZO`); no fim, a missão é cancelada e pode ser aceita de novo. Voltar para a pista não cancela.
+- **Relógio**: só corre com missão valendo, durante os anéis. Em voo livre ele some e a batida não acaba com a partida.
+- **Partidas antigas**: quem estava no meio da campanha continua na mesma missão, já aceita.
+- **Liberar tudo** (menu Testes) entrou no lugar do "Voo livre com tudo liberado": pede um segundo toque, continua de onde a nave está e a partida para de ser salva, inclusive nos espaços.
+
+## v332: cargas e saldo de anéis
+
+- **Cargas** (`js/cargas.js`): entregas sorteadas no painel de missões, a partir de onde a nave está: aeroporto perto, médio e longe, plataforma de petróleo (quando há mar por perto) e outro mundo. Pegar e entregar em aeroporto ou em outro mundo pede pouso; na plataforma a carga é solta no ar, passando rente.
+- **Pagamento**: cresce com a distância (`nova`). Cada batida com a carga a bordo tira 10%, até a metade. Uma carga por vez, nunca junto com missão da campanha. Fica salva na partida (`cargas`).
+- **Saldo** (`js/carteira.js`): anéis para gastar, em `elyCarteira`, fora da partida. Começa com o recorde do jogador. Entra a cada anel atravessado, carga entregue e missão cumprida (`pagaDe`); o piloto automático não ganha. Perder o tempo ou recomeçar não tira nada.
+- **Missões trancadas**: em cinza, com o nome embaralhado mudando enquanto o painel está aberto (parado para quem pede menos movimento no sistema).
+
+## v333: loja de pinturas
+
+- **Loja** (pausa → Loja de pinturas): a tela de pintura abre em qualquer lugar (`Estudio` no modo `loja`); a doca da ABSOCORP continua igual. Dá para ver a tinta na nave antes de comprar.
+- **Preço** (`PRECO` em `js/oficina.js`): cada cor e acabamento preso pode ser liberado pelo feito de sempre ou comprado com o saldo. O que já estava liberado continua. Quatro cores são só da loja: Bordô, Duna, Ciano e Verde neon.
+- **Comprado** fica em `elyCarteira` (lista `c`). Com "Liberar tudo", todas as tintas ficam abertas e nada é gravado.
+
+## v334: minimapa e anéis presos
+
+- **Minimapa** (`js/minimapa.js`, embaixo à esquerda): maquete quadrada em 2.5D, com borda, desenhada em canvas 2D. A frente da nave é sempre para cima; o N marca o norte. Clique ou tecla J aumenta; dá para desligar nas opções.
+- **O que mostra**: no chão, o relevo com as cores reais do mundo (`Paisagem.corChao` e a paleta de cada planeta), água, neve, casas, árvores, estradas e pistas; nos gigantes de gás, nuvens; em órbita, o globo; no espaço, os mundos em volta, com distância em escala logarítmica. Alfinete amarelo = missão; seta na borda = missão fora do mapa.
+- **Custo**: o relevo é medido aos poucos (`ORC` ms por quadro) e só de novo quando a nave anda; o desenho é refeito cerca de 20 vezes por segundo (11 no Desempenho e no celular). As facetas da borda são aparadas no quadrado (`apara`).
+- **Anéis da missão presos**: não renascem mais na frente da nave. Longe do próximo anel (`LONGE`), corre um prazo de 10 s (`PRAZO`, no lugar dos 15 s da v331).
+- **Ao se afastar**, a tela `perdida` pergunta: reiniciar ou abandonar a missão. Abandonada, ela continua fixada, a coluna de luz volta ao lugar e o voo fica livre.
+
+## v335: minimapa no estilo do HUD
+
+- **Painel** (`js/minimapa.js`): a maquete 2.5D da v334 deu lugar a um painel irmão do HUD: mesma largura, fundo, borda e letras. O lugar vem em ciano, com a largura do mapa à direita; embaixo, a missão e a distância.
+- **Mapa plano**: zonas de cor chapada e borda nítida (6 tons tirados do próprio lugar), puxadas para o azul do painel, curvas de nível, estradas e pistas claras. Missão = argola amarela, ou seta na borda quando está fora; nave = seta branca.
+- **Custo**: o chão é pintado uma vez por medição (`pinta`, aos poucos, no mesmo tempo por quadro da medição) numa imagem, que só gira e desliza depois.
+
+## v336: um visual só
+
+- **Padrão**: a tela inicial e as Configurações. Azul-marinho, cantos de 4 px, borda fina e um traço de cor na lateral: ciano para navegação e lugar, amarelo para missão. As regras ficam juntas no fim de `css/style.css` ("UM VISUAL SÓ"), com as cores em variáveis (`--pn`, `--bd`, `--ci`, `--cit`, `--am`).
+- **O que mudou**: painel do voo, placar, minimapa, avisos, botões do canto, cartões das telas (fundo firme), "Siga os anéis" e a loja de pinturas, que virou coluna à esquerda com título (no celular, continua embaixo). A pausa já seguia o padrão.
+
+## v337: botões do voo no visual do menu
+
+- **Ícones de linha** (`<symbol id="ic-…">` no topo do `index.html`, classe `.ic`) no lugar dos emojis e símbolos soltos: canto, toque, pausa, rádio e roda de ações (`DES` em `js/roda.js`).
+- **Canto** (`#quick`): uma barra só, em caixa alta, com o realce do menu; o que está ligado fica azul com traço ciano. Botões de toque e alavanca com cantos de 4 px.
+- **Celular**: o topo é dividido entre a faixa (anéis, velocidade, altitude), a ordem da missão e a pausa; embaixo, minimapa sem texto e o tempo da missão (v338). Saldo, recorde, lugar, hora, boosts e placar foram para a pausa (`resumo` em `js/telas.js`).
+
+## v339: torre de energia fora da pista
+
+- A paisagem usava a lista de aeroportos que segue a nave (`PISTAS`); ao nascer numa pista, a lista ainda era a do lugar anterior e uma torre podia ficar no meio dela até a decolagem. Agora cada lote busca os aeroportos dele (`PIS`, em `gerar`).
+- Torres e fios também não entram no corredor de pouso e decolagem (`corredor`: 2400 para cada lado, 260 de meia largura), nem as da hidrelétrica.
+
+## v340: afastar-se da missão e fila de anéis
+
+- **Aviso mais cedo**: conta a partir do ponto mais perto a que a nave chegou do próximo anel (`largou` em `js/missoes.js`): 380 u além dele aparece "Volte para os anéis" e, em 4 s, a pergunta (antes, 1300 u e 10 s). Enquanto a nave volta, a contagem espera. Fora da área continua em 10 s.
+- **Abandonar**: os anéis da missão somem na hora e nasce uma fila livre à frente (`ac.renova`).
+- **Fila inteira**: `Aneis.recuperar` punha um anel só e os outros dependiam de passar nele; quem errava ganhava outro solitário. Agora nascem os seis.
+- **Estradas sem ponta solta** (`trechoPoda`, `segue` em `js/mundos.js`): um cruzamento só conta como destino se outra via sai dele. A ponta que morre ali recua até a última cidade; sem cidade, o pedaço some. A conta se repete `PODA` (4) vezes, porque tirar uma ponta pode soltar a seguinte. Cidade apagada (`inteira`) deixou de valer como destino. Para não faltar estrada, ponte vai até 3000 u e túnel até 8000 u. Medido por amostra: de 33% para cerca de 2% de pontas soltas por trecho.
+- **Luzes da noite**: os pontos sorteados de `povo` (planetas.js), sem nada embaixo, só aparecem de muito alto. Mais perto, só cidades e vilas de verdade.
+- **Casas na montanha** (`js/cabanas.js`): lugarejos de 2 a 8 casas nas encostas mansas, também na neve, com janela acesa. De longe cada casa é um ponto de luz no mesmo lugar dela.
+
+## v341: biomas, ilhas e cidades na neve
+- **Biomas** (`js/mundos.js`, `biomas`): Amazônia (`T.ba`), pantanal (`T.bp`), mar de dunas (`T.bd`) com oásis (`T.oa`), lençóis (`T.bl`) e fiordes (`T.fi`), máscaras de 0 a 1; `T.bt` é a maior delas. O bloco leva `aBio` (pantanal, dunas, lençóis, mata) para o shader do chão.
+- **Ilhas** (`ilha`, `T.il`): 1 atol, 2 bancos de areia, 3 mata, 4 vulcânica, 5 vila branca, 6 falésias (mares frios, sem lavoura). Só em mar aberto.
+- **Inverno** (`inverno`): a mesma conta no relevo e nos shaders põe neve no chão, nos telhados e nas copas. Cidades vão até latitude mais alta, com casas coloridas e igrejas de cúpula (`cebolas`). As ruas ficam menos cobertas que os quarteirões.
+- **Icebergs** (`gelos`) e **palmeiras** (`palmas`) em `js/paisagem.js`.
+- **Nevasca**: morro de ilha não conta mais como serra nevada (`js/tormenta.js`).
+- **Testes**: "Ir para um bioma" (`js/tempoteste.js`, `Mundos.achar`) leva ao lugar mais próximo de cada tipo. O minimapa mostra o nome do bioma.

@@ -2,7 +2,7 @@
 /* ============================================================
    MÓDULO: Reflexo — o que o metal reflete (nave, bots, estação, satélites, cabine)
    · normal: 4 ambientes prontos (céu da Terra, espaço, mundo quente, mundo gelado), trocados pelo lugar. Custo zero por quadro.
-   · ULTRA: uma câmera cúbica de 256 px fotografa em volta da nave, UMA face por quadro (o cubo inteiro a cada 6 quadros, sem engasgo):
+   · ULTRA: uma câmera cúbica de 256 px fotografa em volta da nave, UMA face a cada dois quadros (o cubo inteiro em 12, sem engasgo):
      o metal reflete o planeta de verdade, o Sol, as nuvens e o preto do espaço.
    · TIPOS: a tabela única de materiais. Nave, bots, alienígenas, estação e satélites pedem material(tipo, cor), para o mesmo metal parecer o mesmo em todo lugar.
    ============================================================ */
@@ -30,16 +30,18 @@ const Reflexo = (() => {
   if (!Cena.cru) PRONTOS.oficina = pintar('#8d96a8', '#515868', '#1b1e26', '#0a0b0f', .6, false, true); // só para a tela de pintura
   pm.dispose();
   // ULTRA: cubo dinâmico
-  let rtC = null, camC = null, face = 0, cheio = false, voltas = 0;
+  let rtC = null, camC = null, face = 0, cheio = false, voltas = 0, par = false;
   if (Cena.ultra && Cena.op.reflexo) {
     rtC = new THREE.WebGLCubeRenderTarget(Cena.op.reflexo === 1 ? 128 : 256, { format: THREE.RGBAFormat, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter });
     camC = new THREE.CubeCamera(1, Config.camLonge, rtC); scene.add(camC);
   }
+  // Ultra: o alfa diz a traco.js que aquilo é metal (.9 = tem o próprio reflexo de ambiente). Só pinta o alfa: sem a opção "Reflexo no metal", nada muda
+  if (Cena.ultra) THREE.ShaderChunk.opaque_fragment += '\n#if defined(MARCA_METAL) && defined(OPAQUE)\ngl_FragColor.a=.9;\n#endif\n';
   const mats = []; let atual = null, ctxAtual = '';
   // DESEMPENHO: troca o PBR (MeshStandard + reflexo) por Lambert — luz simples por vértice, bem mais barato na placa
   const LAMB = ['color', 'map', 'emissive', 'emissiveIntensity', 'emissiveMap', 'transparent', 'opacity', 'side', 'fog', 'vertexColors', 'alphaTest', 'depthWrite'];
   function cru(mat) { const l = new THREE.MeshLambertMaterial(); for (const k of LAMB) if (mat[k] !== undefined) { if (mat[k] && mat[k].isColor) l[k].copy(mat[k]); else l[k] = mat[k]; } if (mat.userData.casco !== false) l.defines = { CASCO: 1 }; mat.dispose(); return l; }
-  function usar(mat, k) { if (Cena.cru && mat.isMeshStandardMaterial) return cru(mat); mat.envMap = atual || PRONTOS.terra; mat.envMapIntensity = k === undefined ? 1 : k; mat.needsUpdate = true; mats.push(mat); return mat; }
+  function usar(mat, k) { if (Cena.cru && mat.isMeshStandardMaterial) return cru(mat); if (Cena.ultra && mat.metalness >= .4) mat.defines = Object.assign(mat.defines || {}, { MARCA_METAL: 1 }); mat.envMap = atual || PRONTOS.terra; mat.envMapIntensity = k === undefined ? 1 : k; mat.needsUpdate = true; mats.push(mat); return mat; }
   // metalness: 0 = tinta, plástico, vidro · perto de 1 = metal nu (valores do meio só para tinta metálica) · roughness: 0 espelho, 1 fosco · env: força do reflexo
   const TIPOS = {
     metal: { metalness: .95, roughness: .34, env: 1.2 },      // alumínio, titânio
@@ -61,14 +63,15 @@ const Reflexo = (() => {
     if (!rtC) { if (ctx !== ctxAtual) { ctxAtual = ctx; aplicar(PRONTOS[ctx] || PRONTOS.terra); } return; }
     if (!cheio) aplicar(PRONTOS[ctx] || PRONTOS.terra); // até o cubo ter as 6 faces, usa o pronto
     if (congelar) return; // na dobra o céu se deforma: mantém o último cubo
+    if (cheio && (par = !par)) return; // cubo já completo: uma face a cada dois quadros. Redesenhar o mundo custa processador e placa, e num metal curvo não se nota
     camC.position.copy(p); camC.updateMatrixWorld(true);
     const vis = esconder ? esconder.map(o => { const v = o.visible; o.visible = false; return v; }) : null;
-    const rt0 = ren.getRenderTarget();
+    const rt0 = ren.getRenderTarget(); SombraU.u.uSmC.value = 0; // o mapa de sombra é relativo à câmera do jogo, não a esta
     Planetas.recortar(Espaco.terra, camC.children[face]);
     const au = scene.matrixWorldAutoUpdate; scene.matrixWorldAutoUpdate = false; // as posições do quadro anterior bastam para um reflexo borrado
     ren.setRenderTarget(rtC, face); ren.render(scene, camC.children[face]); ren.setRenderTarget(rt0); scene.matrixWorldAutoUpdate = au;
     if (esconder) esconder.forEach((o, i) => { o.visible = vis[i]; });
     face = (face + 1) % 6; if (face === 0) { if (!cheio || ++voltas % 2 === 0) rtC.texture.needsPMREMUpdate = true; /* sem isto o metal ficava refletindo para sempre o lugar da decolagem */ if (!cheio) { cheio = true; aplicar(rtC.texture); } }
   }
-  return { get atual() { return atual || PRONTOS.terra; }, usar, material, TIPOS, atualizar, PRONTOS, get dinamico() { return !!rtC; } };
+  return { get atual() { return atual || PRONTOS.terra; }, usar, material, TIPOS, atualizar, PRONTOS, get dinamico() { return !!rtC; }, get cubo() { return cheio ? rtC.texture : null; } };
 })();

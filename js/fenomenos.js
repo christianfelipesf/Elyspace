@@ -445,8 +445,8 @@ const Fenomenos = (() => {
           }
           m.life -= dt; m.p.addScaledVector(m.v, dt);
           tB.copy(m.v).normalize();
-          mpos[k] = m.p.x; mpos[k + 1] = m.p.y; mpos[k + 2] = m.p.z;
-          mpos[k + 3] = m.p.x - tB.x * m.len; mpos[k + 4] = m.p.y - tB.y * m.len; mpos[k + 5] = m.p.z - tB.z * m.len;
+          const O = Cena.cam.position; mLin.position.copy(O); mpos[k] = m.p.x - O.x; mpos[k + 1] = m.p.y - O.y; mpos[k + 2] = m.p.z - O.z; // medido da câmera: cabe no float32
+          mpos[k + 3] = mpos[k] - tB.x * m.len; mpos[k + 4] = mpos[k + 1] - tB.y * m.len; mpos[k + 5] = mpos[k + 2] - tB.z * m.len;
           const br = clamp(Math.min(m.life, m.max - m.life) * 4, 0, 1) * (1 - s.dia);
           mcor[k] = .9 * br; mcor[k + 1] = .95 * br; mcor[k + 2] = br; mcor[k + 3] = mcor[k + 4] = mcor[k + 5] = 0;
         }

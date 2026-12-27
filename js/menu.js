@@ -17,7 +17,7 @@ const Menu = (() => {
     { v: '1.3', titulo: 'Cabine 3D', itens: ['Primeira pessoa com cabine completa', 'Controles da cabine no celular'] },
   ];
   // fotos de fundo: a primeira carrega com o menu; as outras, logo depois
-  const FOTOS = ['menu', 'menu-pista', 'menu-navios', 'menu-lua', 'menu-cabine', 'menu-praia'];
+  const FOTOS = ['menu-saturno', 'menu-cidade', 'menu-terra', 'menu-serra', 'menu-noite', 'menu-jupiter', 'menu-cabine', 'menu-lua']; // as cenas do trailer
   const el = document.getElementById('menu'), $ = id => document.getElementById(id), CH = 'elyPartida';
   const ler = () => { try { const p = JSON.parse(localStorage.getItem(CH)); return p && p.v === 1 && (Array.isArray(p.r) && p.r.concat(p.q).every(Number.isFinite) || p.missoes && Number.isInteger(p.missoes.i)) ? p : null; /* lugar estragado, mas com campanha: ainda dá para continuar */ } catch (_) { return null; } };
   $('mVersao').textContent = 'Versão ' + NOTAS[0].v;
@@ -38,6 +38,6 @@ const Menu = (() => {
   $('mComecar').onclick = () => { const b = $('mComecar').querySelector('b'); if (ler() && !tNovo) { b.textContent = 'Confirmar: apaga a partida atual'; tNovo = setTimeout(() => { tNovo = 0; b.textContent = 'Novo jogo'; }, 6000); return; } clearTimeout(tNovo); tNovo = 0; ac.comecar(null); };
   for (const [b, t] of [['mCarregar', 'salvos'], ['mOpcoes', 'config'], ['mConq', 'conquistas'], ['mNovid', 'novidades'], ['mCred', 'creditos']]) $(b).onclick = () => ac.tela(t);
   addEventListener('keydown', e => { if (!aberto || !['ArrowDown', 'ArrowUp'].includes(e.code) || $('pausa').style.display !== 'none') return; const l = botoes(), i = l.indexOf(document.activeElement); l[(i + (e.code === 'ArrowDown' ? 1 : l.length - 1)) % l.length].focus(); e.preventDefault(); });
-  return { NOTAS, ler, ligar(a) { ac = a; mostrar(); }, fechar() { aberto = false; clearTimeout(tFoto); el.classList.add('sai'); setTimeout(() => { el.style.display = 'none'; }, 450); }, get aberto() { return aberto; }, get foto() { return slides[foto].src || 'img/menu.webp'; },
+  return { NOTAS, ler, ligar(a) { ac = a; mostrar(); }, fechar() { aberto = false; clearTimeout(tFoto); el.classList.add('sai'); setTimeout(() => { el.style.display = 'none'; }, 450); }, get aberto() { return aberto; }, get foto() { return slides[foto].src || 'img/menu-saturno.webp'; },
     salvar(p) { try { localStorage.setItem(CH, JSON.stringify(Object.assign({ v: 1, quando: Date.now() }, p))); } catch (_) {} } };
 })();

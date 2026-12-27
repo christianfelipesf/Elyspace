@@ -14,10 +14,10 @@ const Discos = (() => {
     const uSol = { value: V(0, 1, 0) }, uCam = { value: V() }, qi = new THREE.Quaternion(), mi = new THREE.Matrix4();
     const mat = Relat.shader(new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: false, extensions: { derivatives: true },
       uniforms: { uT, uSol, uCam, uFo: Planetas.uFo, uVis: o.vis || { value: 1 }, uCor: { value: new THREE.Color(o.cor) }, uD: { value: new THREE.Vector4(o.R, o.ri, o.ro, o.sem % 97) }, uOp: { value: o.op || 1 } },
-      vertexShader: 'varying vec3 vL;void main(){vL=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+      vertexShader: 'varying vec3 vL;void main(){vL=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);gl_Position.z-=gl_Position.w*1.5e-6;}', // de tão longe a profundidade não separa o anel do planeta (gomos piscavam): ele vem um fio para a frente e quem o esconde é a conta abaixo
       fragmentShader: `precision highp float;uniform vec3 uSol,uCam,uCor;uniform vec4 uD,uFo;uniform float uT,uVis,uOp;varying vec3 vL;${RUI}
 float oit(float x,float f,float w){float k=clamp(1.3-w*f*1.6,0.,1.);return k>0.?(n1(x*f+uD.w*f*.37)-.5)*k:0.;}
-void main(){float r=length(vL.xy),x=(r-uD.y)/(uD.z-uD.y);if(x<0.||x>1.)discard;float w=fwidth(x);vec3 E=vL-uCam;float dc=length(E);vec3 D=E/max(dc,1e-3),L=normalize(uSol);
+void main(){float r=length(vL.xy),x=(r-uD.y)/(uD.z-uD.y);if(x<0.||x>1.)discard;float w=fwidth(x);vec3 E=vL-uCam;float dc=length(E);vec3 D=E/max(dc,1e-3),L=normalize(uSol);{float t=-dot(uCam,D);if(t>0.&&t<dc&&length(uCam+D*t)<uD.x*.9985)discard;} // atrás do planeta
 float fi=oit(x,9.,w)*.5+oit(x,27.,w)*.55+oit(x,83.,w)*.6+oit(x,260.,w)*.55${cru ? '' : '+oit(x,900.,w)*.5+oit(x,3100.,w)*.4'},d,to=1.;
 ${o.tipo === 1 ? `float C=smoothstep(0.,.03,x),B=smoothstep(.25,.285,x),cs=smoothstep(.635,.642,x)*(1.-smoothstep(.71,.722,x)),en=smoothstep(.905,.908,x)*(1.-smoothstep(.915,.918,x)),A=smoothstep(.71,.722,x);
 d=mix(.2*C,1.05,B)*(1.+fi*mix(1.1,.75,B));d=mix(d,.62*(1.+fi*.5),A);d*=1.-.93*cs;d*=1.-.9*en;d*=1.-smoothstep(.972,.98,x);d+=.35*smoothstep(.986,.99,x)*(1.-smoothstep(.993,.997,x));to=mix(.72,1.,B)*mix(1.,.86,A)+fi*.22;` :

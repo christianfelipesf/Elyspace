@@ -245,12 +245,12 @@ gl_FragColor=vec4(c*a+vec3(.72,.88,1.)*(hot*uNosA*.55+frente*uNosA*.35),1.);}`;
             mid.copy(A).lerp(B, k / NS); const e = Math.hypot(mid.x / RX, mid.y / RY);
             if (e > .2 && !o.plano) { mid.x *= .97 / e; mid.y *= .97 / e; } // puxa para a curva da bolha
             if (k > 0 && k < NS) mid.add(d.set(rnd(-.12, .12), rnd(-.12, .12), rnd(-.12, .12)));
-            mid.multiplyScalar(esc).applyQuaternion(s.q).add(s.pos);
+            mid.multiplyScalar(esc).applyQuaternion(s.q); // medido DA NAVE: a posição no espaço (centenas de milhões de u perto da Lua) não cabe no float32 da placa, e o anel virava linhas soltas pulando pela tela
             if (k > 0) { P.setXYZ(n++, ultP.x, ultP.y, ultP.z); P.setXYZ(n++, mid.x, mid.y, mid.z); }
             ultP.copy(mid);
           }
         }
-        P.needsUpdate = true; arcMat.opacity = .45 * fa * (.7 + .3 * Math.random());
+        arcos.position.copy(s.pos); P.needsUpdate = true; arcMat.opacity = .45 * fa * (.7 + .3 * Math.random());
       }
       if (faiscaT > 0) { faiscaT = Math.max(0, faiscaT - dt / .25); faisca.visible = true; faisca.scale.setScalar((.4 + 1.2 * (1 - faiscaT)) * esc); faisca.material.opacity = faiscaT; } else faisca.visible = false;
       // lente (só tem efeito com o Brilho ligado): centro e raio da bolha na tela

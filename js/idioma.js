@@ -256,6 +256,46 @@ Indicadores visuais|Visual indicators|Indicadores visuales
 (sempre ligados)|(always on)|(siempre activos)
 Vibração|Vibration|Vibración
 Depuração|Debug|Depuración
+céu limpo|clear sky|cielo despejado
+granizo|hail|granizo
+temporal|thunderstorm|temporal
+nuvens|clouds|nubes
+tempestade|storm|tormenta
+areia|sand|arena
+noite|night|noche
+neve|snow|nieve
+chuva|rain|lluvia
+Hora do dia|Time of day|Hora del día
+Ir para um bioma|Go to a biome|Ir a un bioma
+Leva a nave ao lugar mais perto desse tipo. Só funciona na Terra.|Takes the ship to the nearest place of that kind. Works only on Earth.|Lleva la nave al lugar más cercano de ese tipo. Solo funciona en la Tierra.
+não encontrado|not found|no encontrado
+Amazônia|Amazon|Amazonia
+Pantanal|Wetlands|Pantanal
+Mar de dunas|Sea of dunes|Mar de dunas
+Oásis|Oasis|Oasis
+Lençóis|White dunes|Dunas blancas
+Fiordes|Fjords|Fiordos
+Atol|Atoll|Atolón
+Bancos de areia|Sandbanks|Bancos de arena
+Ilha|Island|Isla
+Ilha de mata|Jungle island|Isla de selva
+Ilha vulcânica|Volcanic island|Isla volcánica
+Vila branca|White village|Pueblo blanco
+Falésias|Sea cliffs|Acantilados
+Cidade na neve|Snow city|Ciudad en la nieve
+Icebergs|Icebergs|Icebergs
+Amanhecer|Sunrise|Amanecer
+Meio-dia|Noon|Mediodía
+Pôr do sol|Sunset|Atardecer
+Noite|Night|Noche
+Clima|Weather|Clima
+Mapa do tempo|Weather map|Mapa del tiempo
+Natural: cada lugar tem o seu tempo. Os outros valem no planeta inteiro até você voltar ao natural.|Natural: each place has its own weather. The others apply to the whole planet until you go back to natural.|Natural: cada lugar tiene su clima. Los otros valen en todo el planeta hasta que vuelvas a natural.
+nuvem carregada|storm clouds|nube cargada
+trazer furacão|bring hurricane|traer huracán
+furacão perto ✓|hurricane nearby ✓|huracán cerca ✓
+sem mar perto|no sea nearby|sin mar cerca
+neve soprada|blowing snow|nieve soplada
 (painel de diagnóstico: faça um print e envie)|(diagnostic panel: take a screenshot and send it)|(panel de diagnóstico: haz una captura y envíala)
 Testar aparelho|Test this device|Probar el dispositivo
 (~1 min e meio, baixa um JSON)|(~1.5 min, downloads a JSON)|(~1 min y medio, descarga un JSON)
@@ -513,6 +553,12 @@ supernova · a onda de choque chega à Terra em|supernova · the shock wave reac
 a última luz do Sol ainda viaja · a Terra a vê por|the Sun's last light is still travelling · Earth sees it for|la última luz del Sol aún viaja · la Tierra la ve por
 a proteção segurou a onda de choque|the shield held the shock wave|la protección detuvo la onda de choque
 PERIGO · onda de choque chegando · proteção ativada|DANGER · shock wave incoming · shield activated|PELIGRO · llega una onda de choque · protección activada
+tempestade de areia|sandstorm|tormenta de arena
+tempestade de terra|dust storm|tormenta de polvo
+nevasca|blizzard|ventisca
+neve soprada pelo vento|wind-blown snow|nieve arrastrada por el viento
+chuva de granizo|hailstorm|granizada
+chuva congelada|freezing rain|lluvia helada
 tempestade solar · proteção ativada|solar storm · shield activated|tormenta solar · protección activada
 onda de choque|shock wave|onda de choque
 fechando a dobra → portal para|closing warp → portal to|cerrando el warp → portal a
@@ -688,6 +734,103 @@ Missão|Mission|Misión
 Missões|Missions|Misiones
 MISSÃO|MISSION|MISIÓN
 Aceitar missão|Accept mission|Aceptar misión
+Agora não|Not now|Ahora no
+Você se afastou|You flew away|Te alejaste
+Os anéis da missão ficaram para trás.|You left the mission rings behind.|Dejaste atrás los anillos de la misión.
+Reiniciar missão|Restart mission|Reiniciar misión
+Abandonar missão|Abandon mission|Abandonar misión
+Abandonar mesmo?|Really abandon?|¿Abandonar de verdad?
+Reiniciar: os anéis recomeçam à sua frente. Abandonar: você voa livre e a missão continua fixada.|Restart: the rings begin again ahead of you. Abandon: you fly free and the mission stays pinned.|Reiniciar: los anillos empiezan de nuevo delante de ti. Abandonar: vuelas libre y la misión sigue fijada.
+voo livre · a missão continua fixada|free flight · the mission stays pinned|vuelo libre · la misión sigue fijada
+Longe dos anéis ou da área por alguns segundos, o jogo pergunta se você quer reiniciar ou abandonar.|Away from the rings or the area for a few seconds, the game asks if you want to restart or abandon.|Lejos de los anillos o del área durante unos segundos, el juego pregunta si quieres reiniciar o abandonar.
+Pintura|Paint|Pintura
+Placar|Scoreboard|Marcador
+Destino|Destination|Destino
+Ativo|Active|Activo
+Hora|Time|Hora
+Lugar|Place|Lugar
+Recorde|Record|Récord
+Saldo|Balance|Saldo
+Loja de pinturas|Paint shop|Tienda de pinturas
+Comprar por|Buy for|Comprar por
+Faltam|Missing|Faltan
+só na loja|shop only|solo en la tienda
+Bordô|Burgundy|Burdeos
+Duna|Dune|Duna
+Ciano|Cyan|Cian
+Verde neon|Neon green|Verde neón
+saldo|balance|saldo
+Saldo:|Balance:|Saldo:
+Cargas|Cargo|Cargas
+Campanha|Campaign|Campaña
+Aceitar|Accept|Aceptar
+Sortear outras|Show others|Ver otras
+Cancelar carga|Cancel cargo|Cancelar carga
+Carga a bordo. Batidas baixam o pagamento.|Cargo on board. Crashes lower the payment.|Carga a bordo. Los choques bajan el pago.
+Pouse no lugar de partida para pegar a carga.|Land at the pickup place to get the cargo.|Aterriza en el lugar de salida para recoger la carga.
+Termine ou cancele a missão para pegar cargas.|Finish or cancel the mission to take cargo.|Termina o cancela la misión para tomar cargas.
+entregue ou cancele a carga primeiro|deliver or cancel the cargo first|entrega o cancela la carga primero
+Nenhuma carga por aqui agora.|No cargo around here right now.|No hay cargas por aquí ahora.
+peças de motor|engine parts|piezas de motor
+remédios|medicine|medicinas
+sementes|seeds|semillas
+água potável|drinking water|agua potable
+baterias|batteries|baterías
+ferramentas|tools|herramientas
+correio|mail|correo
+combustível|fuel|combustible
+instrumentos|instruments|instrumentos
+comida fresca|fresh food|comida fresca
+carga cancelada · o destino não existe mais|cargo cancelled · the destination no longer exists|carga cancelada · el destino ya no existe
+carga cancelada|cargo cancelled|carga cancelada
+carga a bordo · leve até|cargo on board · take it to|carga a bordo · llévala a
+carga entregue|cargo delivered|carga entregada
+carga danificada|cargo damaged|carga dañada
+Entregar:|Deliver:|Entregar:
+Buscar:|Pick up:|Recoger:
+passe rente para soltar|fly close to drop it|pasa cerca para soltarla
+pare a nave|stop the ship|detén la nave
+pouse em qualquer lugar|land anywhere|aterriza en cualquier lugar
+pouse aqui|land here|aterriza aquí
+Plataforma|Platform|Plataforma
+milhões de km|million km|millones de km
+paga|pays|paga
+vale|worth|vale
+em andamento|in progress|en curso
+disponível|available|disponible
+Cancelar mesmo?|Really cancel?|¿Cancelar de verdad?
+Fixada|Pinned|Fijada
+Fixar|Pin|Fijar
+Volte para os anéis|Return to the rings|Vuelve a los anillos
+Minimapa|Minimap|Minimapa
+Tecla J ou um toque no mapa: aumenta e diminui.|J key or a tap on the map: bigger or smaller.|Tecla J o un toque en el mapa: agranda y reduce.
+minimapa: aumentar ou diminuir|minimap: bigger or smaller|minimapa: agrandar o reducir
+medindo o terreno|scanning terrain|midiendo el terreno
+sem sinal|no signal|sin señal
+Órbita|Orbit|Órbita
+Dobra|Warp|Curvatura
+Espaço|Space|Espacio
+Base|Base|Base
+A seta aponta para a missão fixada. Ao chegar na área, a chamada abre sozinha.|The arrow points to the pinned mission. When you reach the area, the call opens by itself.|La flecha apunta a la misión fijada. Al llegar al área, la llamada se abre sola.
+Campanha completa. As armas são suas.|Campaign complete. The weapons are yours.|Campaña completa. Las armas son tuyas.
+cumprida|done|cumplida
+trancada|locked|bloqueada
+missão cancelada|mission cancelled|misión cancelada
+voo livre · as missões ficam no menu de pausa|free flight · missions are in the pause menu|vuelo libre · las misiones están en el menú de pausa
+voo livre|free flight|vuelo libre
+aceite no menu de pausa|accept it in the pause menu|acéptala en el menú de pausa
+siga a coluna de luz|follow the column of light|sigue la columna de luz
+desça até a área da missão|descend to the mission area|baja hasta el área de la misión
+a seta aponta para lá|the arrow points there|la flecha apunta hacia allí
+Volte para a área da missão|Return to the mission area|Vuelve al área de la misión
+perde a missão em|mission lost in|pierdes la misión en
+Voo livre · próxima missão:|Free flight · next mission:|Vuelo libre · próxima misión:
+Liberar tudo, teste de desempenho e painel de diagnóstico.|Unlock everything, performance test and diagnostics panel.|Desbloquear todo, prueba de rendimiento y panel de diagnóstico.
+Liberar tudo|Unlock everything|Desbloquear todo
+Armas e campanha completa, sem relógio. A partida para de ser salva a partir daqui; o que já foi salvo fica como está.|Weapons and full campaign, no clock. The game stops saving from here on; what was already saved stays as it is.|Armas y campaña completa, sin reloj. La partida deja de guardarse desde aquí; lo ya guardado queda como está.
+A partida vai parar de salvar. Tocar de novo|The game will stop saving. Tap again|La partida dejará de guardarse. Toca de nuevo
+tudo liberado · nada mais é salvo|everything unlocked · nothing is saved anymore|todo desbloqueado · ya no se guarda nada
+Tudo liberado · nada é salvo|Everything unlocked · nothing is saved|Todo desbloqueado · no se guarda nada
 Área da missão|Mission area|Área de la misión
 você|you|tú
 faltam|left:|faltan
@@ -752,7 +895,6 @@ a base fica a|the base is|la base está a
 aperte B para pousar|press B to land|pulsa B para aterrizar
 toque em ⤓ para pousar|tap ⤓ to land|toca ⤓ para aterrizar
 aperte G para pousar|press G to land|pulsa G para aterrizar
-siga a coluna de luz|follow the column of light|sigue la columna de luz
 Suba!|Climb!|¡Sube!
 fuja da erupção|escape the eruption|huye de la erupción
 só falta entrar|all that's left is to go in|solo falta entrar
@@ -1138,8 +1280,14 @@ Cores de filme, exposição que se adapta e bordas mais escuras.|Film colors, ad
 Raios do Sol|Sun rays|Rayos del Sol
 Feixes de luz e reflexos de lente.|Light shafts and lens flares.|Haces de luz y reflejos de lente.
 Luz que rebate no chão, reflexos e sombras suaves. É o que mais pesa.|Light bouncing off the ground, reflections and soft shadows. The heaviest one.|Luz que rebota en el suelo, reflejos y sombras suaves. Es lo que más pesa.
-Sombras nítidas|Sharp shadows|Sombras nítidas
-Sombra da nave, das árvores e dos prédios. Precisa do path tracing.|Shadows of the ship, trees and buildings. Needs path tracing.|Sombra de la nave, los árboles y los edificios. Necesita path tracing.
+Sombras|Shadows|Sombras
+Reflexo no metal|Metal reflections|Reflejo en el metal
+Nave e hangares espelham o que está na tela. Precisa do path tracing.|The ship and hangars mirror what is on screen. Needs path tracing.|La nave y los hangares reflejan lo que está en pantalla. Necesita path tracing.
+Alcance do path tracing|Path tracing range|Alcance del path tracing
+Até onde vão a luz que rebate e as sombras do relevo.|How far bounced light and terrain shadows reach.|Hasta dónde llegan la luz rebotada y las sombras del relieve.
+Sombra das luzes|Shadows from lights|Sombra de las luces
+Postes e motores também fazem sombra. Precisa do path tracing.|Street lamps and engines cast shadows too. Needs path tracing.|Las farolas y los motores también hacen sombra. Necesita path tracing.
+Sombra da nave, das árvores e dos prédios no chão. No alto, mais nítida.|Shadows of the ship, trees and buildings on the ground. Sharper on High.|Sombra de la nave, los árboles y los edificios en el suelo. En Alto, más nítida.
 Reflexo na nave|Ship reflections|Reflejos en la nave
 O casco espelha o lugar onde você está.|The hull mirrors the place you are in.|El casco refleja el lugar donde estás.
 Céu|Sky|Cielo

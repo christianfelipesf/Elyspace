@@ -23,8 +23,8 @@ window.Diretor = (() => {
     return Array.isArray(a) ? a.map((_, j) => um(a[j], b[j], A && A[1][j], B && B[1][j])) : um(a, b, A && A[1], B && B[1]);
   }
   const degrau = (k, t) => { if (!ehChave(k)) return k; let v = k[0][1]; for (const [a, b] of k) if (t >= a - 1e-6) v = b; return v; }; // troca seca (pessoa, clima)
-  // tempo na Terra: 'limpo' | 'chuva' | 'garoa' | 'tempestade' | 'neve' | 'natural'
-  const CLIMAS = { natural: [null, null], limpo: [0, false], garoa: [.35, false], chuva: [.75, false], tempestade: [1, false], neve: [1, true] };
+  // tempo na Terra: 'limpo' | 'chuva' | 'garoa' | 'tempestade' | 'neve' | 'natural' | as tempestades de tormenta.js: 'areia', 'terra', 'nevasca', 'soprada', 'granizo', 'gelo'
+  const CLIMAS = { natural: [null, null], limpo: [0, false], garoa: [.35, false], chuva: [.75, false], tempestade: [1, false], neve: [1, true], ...Object.fromEntries(['areia', 'terra', 'nevasca', 'soprada', 'granizo', 'gelo'].map(t => [t, [{ nevasca: .5, granizo: .8, gelo: .7 }[t] || 0, null, t]])) };
   const EVENTOS = { raio: () => Raios.ja() };
   const corpo = n => { if (n === 'Terra') return { p: Espaco.terra.position, R: Config.terraR }; const c = D.jogo.corpos.find(c => c.nome === n); if (!c) throw Error('mundo desconhecido: ' + n + '. Existem: ' + D.jogo.corpos.map(c => c.nome).join(', ')); return { p: c.mesh.position, R: c.R }; };
   const perp = (d, a) => { const e = V(0, 1, 0).cross(d).normalize(), n = d.clone().cross(e); return e.multiplyScalar(Math.cos(a)).addScaledVector(n, Math.sin(a)); };
@@ -65,13 +65,13 @@ window.Diretor = (() => {
       document.getElementById('mComecar').click(); const sp = document.getElementById('splash'); if (sp) sp.remove(); passo(180); Debug.controle.comecar();
       { const e = document.createElement('style'); e.textContent = 'body *{visibility:hidden!important;animation:none!important;transition:none!important}canvas{display:none!important}'; document.head.append(e); } // a página não precisa aparecer: só o navegador mostrar a tela, com os painéis por cima, custava 5 vezes o desenho do quadro
     },
-    // cena: { dur, percurso: 'chao' | 'mundo', onde: {…}, cam, olha, fov, rola, giroCam, aneis, semNave, perto, hud, pessoa, cabeca, clima, eventos }
+    // cena: { dur, percurso: 'chao' | 'mundo', onde: {…}, cam, olha, fov, rola, giroCam, aneis, semNave, perto, hud, pessoa, cabeca, clima, passaros (false: céu sem bandos), eventos }
     cena(o) { if (!percursos[o.percurso]) throw Error('percurso: ' + Object.keys(percursos).join(' | ')); for (const v of ehChave(o.eventos) ? [] : o.eventos || []) if (!v.js && !EVENTOS[v.faz]) throw Error('evento: ' + Object.keys(EVENTOS).join(' | ') + ' ou js'); C = { ...o, f: percursos[o.percurso](o.onde, o.dur) }; B = null; tAnt = -1e9; D.quadro(0); },
     // põe a nave no instante t da cena; foto = true desenha e devolve o JPEG
     quadro(t, foto, dt = 1000 / 30) {
       const o = C.f(t), v = Math.min(o.v, 68), q = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().lookAt(V(), o.fw, o.up)); B = { t, ...o }; // acima de 68 u/s o jogo acende o fogo da reentrada
       D.jogo.q.copy(q.multiply(new THREE.Quaternion().setFromAxisAngle(V(0, 0, 1), valor(C.rola || 0, t)))); D.jogo.pos.copy(o.p).addScaledVector(o.fw, -v * dt / 1000); D.jogo.vel(v); Pouso.e.trem = Pouso.e.boia = 0;
-      D.jogo.pessoa(degrau(C.pessoa || 3, t)); if (C.cabeca) D.jogo.cabeca(...valor(C.cabeca, t)); { const k = CLIMAS[degrau(C.clima || 'natural', t)]; if (!k) throw Error('clima: ' + Object.keys(CLIMAS).join(' | ')); Espaco.forcarClima(...k); }
+      D.jogo.pessoa(degrau(C.pessoa || 3, t)); if (C.cabeca) D.jogo.cabeca(...valor(C.cabeca, t)); { const k = CLIMAS[degrau(C.clima || 'natural', t)]; if (!k) throw Error('clima: ' + Object.keys(CLIMAS).join(' | ')); Espaco.forcarClima(...k); } if (C.passaros === false) for (const b of Vida.bandos || []) if (!b.vivo) b.espera = 1e9;
       for (const v of C.eventos || []) if (v.t > tAnt && v.t <= t) { if (v.js) (0, eval)(v.js); else EVENTOS[v.faz](); } tAnt = t;
       des = !!foto; passo(1, dt); des = false; return foto ? Cena.ren.domElement.toDataURL('image/jpeg', .95) : null;
     },
