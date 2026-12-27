@@ -97,7 +97,7 @@ vec3 q=N*2.2,Lt=normalize(L-N*dot(L,N)+1e-4),col=vec3(.5);
 float ond=.55,cobre=0.,gel=0.,mar=0.,lat=abs(N.y),sh=1.,spec=0.,em=0.,h=0.,roG=0.,alp=0.,lights=0.,fres=0.,acende=.5;vec3 carro=vec3(0.),bioV=vec3(0.);float noiteC=1.-smoothstep(-.12,.0,dot(N,normalize(vSl)));
 if(uK<.5){
  {Nm=normalize(vNm);h=mix(vH,vHs,smoothstep(${(48 * NB * FAT).toFixed(1)},${(123 * NB * FAT).toFixed(1)},dist));
-  if(uDes>0.){vec3 q=vP*1.09e-4;h+=uDes*(h>0.?1.:.6)*((vf(q+3.7,2.2e-4)-.5)*.27+(vf(q*2.03+2.6,4.4e-4)-.5)*.16+(vf(q*4.1+4.8,9e-4)-.5)*.1)+.012*uDes*step(0.,h);} // bloco largo: o relevo miúdo que não coube na malha volta como mancha de cor (sem degrau entre um bloco e outro)
+  if(uDes>0.){${ALI ? 'float h0=h;' : ''}vec3 q=vP*1.09e-4;h+=uDes*(h>0.?1.:.6)*((vf(q+3.7,2.2e-4)-.5)*.27+(vf(q*2.03+2.6,4.4e-4)-.5)*.16+(vf(q*4.1+4.8,9e-4)-.5)*.1)+.012*uDes*step(0.,h);${ALI ? 'if(h0>0.)h=max(h,min(h0,.05));' : ''}} // bloco largo: o relevo miúdo que não coube na malha volta como mancha de cor (sem degrau entre um bloco e outro)
   vec3 Pw=vD-N*vA;float perto=CRU==1?0.:1.-smoothstep(500.,5000.,dist);
   float bw=CRU==1||!(abs(h)<.015||vQ.z>-.026||abs(vQ.y)<.065)?0.:(vf(Pw*.021,.021)-.5)*.03+(vf(Pw*.09,.09)-.5)*.012*perto; // margem irregular (não segue as arestas da malha)
   float agua=max(max(1.-smoothstep(-.004,.006,h+bw*.4),smoothstep(-.004,.004,vQ.z+bw)),vRi*(1.-smoothstep(.037,.043,abs(vQ.y)/max(vRi,.02)+bw))*(1.-smoothstep(.42,.5,h)));
@@ -203,7 +203,8 @@ if(uK<.5){
     float du=max(vBio.y,vBio.z);if(du>.01){float on=vf(vec3(dot(Pr,vec3(.78,.35,.52))*.62+vf(Pr*.02,.02)*7.,dot(Pr,vec3(-.52,.1,.78))*.05,1.),.62);vec3 sa=mix(mix(vec3(.9,.6,.32),vec3(.98,.76,.46),g1*.6+dv*.4),vec3(.96,.94,.88),vBio.z/du);col=mix(col,sa*(.9+.2*on),smoothstep(.25,.7,du+(dv-.5)*.3));}}
 #endif
 #if ALI==1
-   if(uCra>.05){float n=max(log2(px*42./200.)*.5,0.),n0=floor(n),t=n-n0,S=200.*exp2(n0*2.);vec4 k=buraco(N,S*4.);if(t<.97)k+=buraco(N,S)*(1.-t);if(t>.03)k+=buraco(N,S*16.)*t;k*=uCra*(1.-uFo.x)*step(S,uR*.12);cra=k.xyz;col*=1.+k.w*1.5+(CRU==1?clamp(dot(k.xyz,L),-.5,.5)*.75*smoothstep(-.05,.2,dot(N,L)):0.);} // crateras de todos os tamanhos: as que cabem na tela a esta distância
+   if(uCra>.05){vec4 k=vec4(0.);float S=200.;for(int i=0;i<8;i++,S*=4.){if(S>uR*.6)break;float w=smoothstep(12.,40.,S/px);if(w>.01)k+=buraco(N,S)*w;} // cada tamanho de cratera aparece quando cabe na tela e NÃO some mais: antes as grandes davam lugar às pequenas na aproximação
+    k*=uCra*(1.-uFo.x);cra=k.xyz;col*=1.+k.w*1.5+(CRU==1?clamp(dot(k.xyz,L),-.5,.5)*.75*smoothstep(-.05,.2,dot(N,L)):0.);} // crateras de todos os tamanhos: as que cabem na tela a esta distância
 #endif
    #if ALI==0
    if(uK<.5){float al=smoothstep(2.,12.,px);if(al>0.&&cmpK<.99){float re=vn(N*(uR/9000.))*.45+vn(N*(uR/52000.)+7.)*.55,m=CRU==1?smoothstep(.44,.47,re)*.5+smoothstep(.56,.59,re)*.5:smoothstep(.34,.66,re);col=mix(col,col*mix(vec3(.72,.8,.8),vec3(CRU==1?1.12:1.3,CRU==1?.96:1.1,.78),m),al*.75);}} // do alto: matas escuras e campos claros do tamanho de estados
@@ -220,7 +221,7 @@ if(uK<.5){
    col=CRU==1?mix(arP,col,smoothstep((.052-.03*uDes)*pa,(.058-.026*uDes)*pa,h+dv*.024*pa)):mix(arP,col,smoothstep((.028-.02*uDes)*pa,(.092-.045*uDes)*pa,h+dv*.024*pa)); // praia
    if(CRU==0){float mo=1.-smoothstep(.004,.018,h+dv*.008);col=mix(col,col*vec3(.66,.62,.56),mo*(1.-smoothstep(.02,.05,h)));} // areia molhada na beira
    }
-   float hA=${ALI ? 'h' : 'h*mix(.42,1.,smoothstep(170.,430.,hr))'},mata_=(1.-smoothstep(.32,.5,hA))*(1.-seco);float rocha=max(smoothstep(.07+.07*mata_,.17+.13*mata_,slope+dv*.03+(fine-.5)*.06+(g1-.5)*.04),smoothstep(.36,.56,hA+(g1-.5)*.08)*ROA)*(1.-max(vBio.y,vBio.z));
+   float hA=${ALI ? 'h' : 'h*mix(.42,1.,smoothstep(170.,430.,hr))'},mata_=(1.-smoothstep(.32,.5,hA))*(1.-seco);float rocha=max(smoothstep(.07+.07*mata_,.17+.13*mata_,slope+dv*.03+(fine-.5)*.06+(g1-.5)*.04),smoothstep(.36${ALI ? '-.1*uDes' : ''},.56${ALI ? '+.14*uDes' : ''},hA+(g1-.5)*.08)*ROA)*(1.-max(vBio.y,vBio.z));
    if(rocha>0.){ // ruído de rocha só onde há rocha
    float est=CRU==1?mix(.5,smoothstep(-.12,.12,sin(hr*.13+g1*4.)+.8*sin(hr*.047+g1*2.+2.)),clamp(10./px-.6,0.,1.)*(1.-uDes)*(.12+.36*smoothstep(.1,.34,slope))):mix(.5,sin(hr*.17+vf(Pr*.02,.02)*8.)*.3+sin(hr*.55+vf(Pr*.02,.02)*5.)*.13+.5,clamp(2.4/px-.6,0.,1.)*(1.-uDes)); // estratos: camadas que seguem a altura REAL (não as arestas da malha)
    float rid=CRU==1?.6:1.-abs(2.*vf(Pr*.09+5.,.09)-1.); // fendas
@@ -268,13 +269,11 @@ if(uK<.5){
     if(W.x>.04)mc+=W.x*textureGrad(uPa,vec3(qg.yz,lg),ag.yz,bg.yz);if(W.y>.04)mc+=W.y*textureGrad(uPa,vec3(qg.zx,lg),ag.zx,bg.zx);if(W.z>.04)mc+=W.z*textureGrad(uPa,vec3(qg.yx,lg),ag.yx,bg.yx);
     float cbM=${ALI ? 'smoothstep(.2,.27,vCid)' : 'cAs'};
     ${ALI ? '' : 'float ft0=fot;fot*=1.-.8*cmpK;'}col*=mix(vec3(1.),ra,fot*(1.-.15*re))*mix(1.,.55+.9*dot(mc.rgb,vec3(.3333)),fot*.75*(1.-cbM));${ALI ? '' : 'fot=ft0;'} // na lavoura a foto do solo quase some: manchava estufas e plantações
-    // NITIDEZ EM QUALQUER DISTÂNCIA: a foto do chão de perto virava média cinza a poucos metros. Esta camada escolhe o tamanho da foto pelo tamanho do ponto na tela
-    // (dobra a cada oitava, girada para não repetir, com passagem suave entre duas): sempre há grão, folha e pedrinha do tamanho certo. É neutra: não muda a cor do lugar
-    {float nd=log2(max(px*620./5.7,1.)),n0=floor(nd),fd=nd-n0,ld=kn>.5?6.:kr>.5?2.:kp>.5?4.:kc>.5?3.:ks>.5?LSE:LBA;if(ld<0.)ld=3.;float dl=0.;vec3 aw=abs(W);
-     for(int i=0;i<2;i++){float o=n0+float(i),w=i==0?1.-fd:fd;if(w<.02)continue;float e=1./(5.7*exp2(o)),cr=cos(o*2.4),sr=sin(o*2.4);mat2 R=mat2(cr,sr,-sr,cr)*e;
-      vec2 p2=aw.y>aw.x&&aw.y>aw.z?Pr.xz:aw.x>aw.z?Pr.zy:Pr.xy,x2=aw.y>aw.x&&aw.y>aw.z?dX.xz:aw.x>aw.z?dX.zy:dX.xy,y2=aw.y>aw.x&&aw.y>aw.z?dY.xz:aw.x>aw.z?dY.zy:dY.xy;
-      vec4 q=textureGrad(uPa,vec3(R*p2+o*.37,ld),R*x2,R*y2);dl+=w*(dot(q.rgb,vec3(.6667))*(.62+.76*q.a));}
-     col*=mix(1.,clamp(dl,.35,1.75),fot*uNit*smoothstep(0.,1.,nd)*(1.-.35*kn)${ALI ? '' : '*(1.-.35*cmpK)*(1.-cbM)'});}
+    // NITIDEZ EM QUALQUER DISTÂNCIA: a foto do chão de perto virava média cinza a poucos metros. São quatro tamanhos fixos da mesma foto,
+    // girados para não repetir: sempre há grão do tamanho certo. É neutra: não muda a cor do lugar
+    {float ld=kn>.5?6.:kr>.5?2.:kp>.5?4.:kc>.5?3.:ks>.5?LSE:LBA;if(ld<0.)ld=3.;float dl=1.,e=1./22.8;vec3 aw=abs(W);bool ty=aw.y>aw.x&&aw.y>aw.z,tx=aw.x>aw.z;vec2 p2=ty?Pr.xz:tx?Pr.zy:Pr.xy,x2=ty?dX.xz:tx?dX.zy:dX.xy,y2=ty?dY.xz:tx?dY.zy:dY.xy;
+     for(int i=0;i<4;i++){float o=float(i)*2.4+1.,cr=cos(o),sr=sin(o);mat2 R=mat2(cr,sr,-sr,cr)*e;vec4 q=textureGrad(uPa,vec3(R*p2+o*.37,ld),R*x2,R*y2);dl*=mix(1.,dot(q.rgb,vec3(.6667))*(.62+.76*q.a),.62);e*=.25;} // 23, 91, 365 e 1459 u, sempre os quatro: o que é pequeno demais vira média sozinho, e nada troca de lugar ao chegar perto
+     col*=mix(1.,clamp(dl,.35,1.75),fot*uNit*(1.-.35*kn)${ALI ? '' : '*(1.-.35*cmpK)*(1.-cbM)'});}
     // onde há capim, o chão entre as folhas é capim também: mesma cor, com a luz e sombra da foto (grama.js usa a mesma conta)
     {float gc=(1.-kn)*(1.-kr)*(1.-ks)*(1.-kp)*(1.-cbM)*(1.-smoothstep(90.,420.,dist))${ALI ? '' : '*(1.-.15*cmpK)'};if(gc>.01){float l0=dot(col,vec3(.3333))/max(dot(cap,vec3(.3333)),.03);col=mix(col,cap*vec3(.82,.92,.72)*clamp(l0,.45,1.1)*mix(.92,.7,smoothstep(130.,40.,dist)),gc*.92*fot*uNit);}}
     gn-=N*dot(gn,N);Nm=normalize(Nm+gn*(.8-.25*re)*fot);rgP=mix(.8,.6,cbM);brP=max(brP,cbM*.6)*fot;}
@@ -324,10 +323,12 @@ if(uK<.5){
 #endif
 #endif
 #if ALI==1
- float alt2=smoothstep(3.,16.,px)*(1.-smoothstep(.004*uR,.02*uR,px));if(alt2>0.&&(mar<.5||ice>.5)){ // do alto, manchas de solo em regiões: sem elas o mundo ficava de uma cor só
-  float n=max(log2(px*150./6000.)*.5,0.),n0=floor(n),t=n-n0,S=6000.*exp2(n0*2.);vec3 q=N*(uR/S);float b=CRU==1?(mix(vn(q),vn(q*.25),t)-.5)*.8+.5:mix(vn(q)*.6+vn(q*2.7+3.)*.4,vn(q*.25)*.6+vn(q*.675+3.)*.4,t);if(CRU==1)b=.32+.18*smoothstep(.42,.45,b)+.18*smoothstep(.55,.58,b);
+ float alt2=mix(.55,1.,smoothstep(.2,8.,px))*(1.-smoothstep(.004*uR,.02*uR,px));if(alt2>0.&&(mar<.5||ice>.5)){ // do alto, manchas de solo em regiões: sem elas o mundo ficava de uma cor só
+  // tamanhos FIXOS, do maior para o menor: chegar perto só acrescenta mancha menor dentro da grande (antes o desenho trocava de tamanho e a forma mudava)
+  float b=.5,am=.9,S=6000.*1024.,ra=0.;for(int i=0;i<7;i++,S*=.25){if(S>uR*.9)continue;float w=smoothstep(6.,24.,S/px);if(w<.01||am<${Cena.lite ? '.5' : '.2'})break;vec3 q=N.yzx*(uR/S)+float(i)*7.3+(b-.5)*1.6;b+=(vn(q)-.5)*am*w;if(uCap<0.)ra=max(ra,racha(N*(uR/S))*w*am);am*=.88;}
+  if(CRU==1)b=.32+.18*smoothstep(.42,.45,b)+.18*smoothstep(.55,.58,b);
   col=mix(col,mix(uPal[7],uPal[8],smoothstep(.35,.65,b))*mix(1.,dot(col,vec3(.333))/max(dot(mix(uPal[7],uPal[8],.5),vec3(.333)),.05),.6),alt2*.38*(1.-.5*ice));col*=mix(1.,.8+.4*b,alt2);
-  if(uCap<0.)col=mix(col,uPal[4]*.8,alt2*.75*(racha(q)*(1.-t)+racha(q*.25)*t)); // lua de gelo: rachaduras escuras cruzando tudo
+  if(uCap<0.)col=mix(col,uPal[4]*.8,alt2*.75*min(1.,ra*1.1)); // lua de gelo: rachaduras escuras cruzando tudo
  }
 #endif
 }else{ // gás: faixas com turbulência (domínio deformado), redemoinhos e tempestades
@@ -339,8 +340,10 @@ if(uK<.5){
   float g=2.4/(d+.2)-mod(uT*.00002,6.2831853),cs=cos(g),sn=sin(g);vec2 p=mat2(cs,sn,-sn,cs)*q;float a=vn(vec3(p*3.2,4.))*.55+vn(vec3(p*8.,9.))*.3+vn(vec3(p*21.,2.))*.15;a=smoothstep(.25,.75,a);
   vec3 f=mix(uFc*.62,uFc*1.3+.07,a)*mix(.55,1.,smoothstep(.02,.13,d));col=mix(col,f,smoothstep(1.08,.8,d+(a-.5)*.22)*.94);col=mix(col,uB*1.12,.5*smoothstep(.14,.0,abs(d-1.05)));}}
  float ov=smoothstep(.06,.0,length((N-normalize(vec3(-.5,.42,.76)))*vec3(1.,2.4,1.)));col=mix(col,uB*1.15,ov*.6*step(10.,uF)); // oval branco
- {float n=max(log2(px*120./2400.)*.5,0.),n0=floor(n),tn=smoothstep(.3,.7,n-n0),S=2400.*exp2(n0*2.),kb=1.-smoothstep(.01*uR,.05*uR,S);if(kb>0.){ // bancos de nuvem em tamanho real, que trocam de tamanho conforme o pixel cresce: de perto o gás não fica uma cor lisa
-  vec3 Lt=(L-N*dot(L,N))*.34;vec2 b=vec2(0.);if(tn<1.)b+=banco(N*vec3(1.,2.2,1.)*(uR/S),Lt)*(1.-tn);if(tn>0.)b+=banco(N*vec3(1.,2.2,1.)*(uR/S*.25),Lt)*tn;
+ {float kb=0.; // bancos de nuvem em tamanhos fixos, do maior para o menor: de longe se veem os grandes, e de perto os pequenos nascem dentro deles, sem o desenho mudar
+  vec3 Lt=(L-N*dot(L,N))*.34;vec2 b=vec2(.5,0.);float am=.62,S=2400.*1024.;for(int i=0;i<6;i++,S*=.25){if(S>uR*.12)continue;float w=smoothstep(14.,60.,S/px);if(w<.01||am<${Cena.lite ? '.3' : '.09'})break;vec3 q=N*vec3(1.,2.2,1.)*(uR/S)+float(i)*5.1;q+=(vn(q*.31+4.)-.5)*1.6+(b.x-.5);
+   float v=vn(q)*.6+vn(q*2.6+5.)*.4,v2=vn(q+Lt)*.6+vn((q+Lt)*2.6+5.)*.4;b+=vec2(v-.5,v-v2)*am*w;kb=max(kb,w);am*=.7;}
+  if(kb>0.){
   if(CRU==1)b.x=.3+.2*smoothstep(.4,.44,b.x)+.2*smoothstep(.55,.59,b.x);col*=mix(1.,(.62+.62*b.x)*(1.+clamp(b.y,-.16,.16)*1.7),kb);}}
  if(uMg>0.){float pe=1.-smoothstep(1200.,5000.,dist);if(pe>0.){ // gigantes de gelo: de perto é um mar com ondas
   vec3 Pw=vD-N*vA;float tw=uT*.001,s0=vn(Pw*.012+vec3(tw*.12,0.,-tw*.09)),o=vn(Pw*.09+vec3(tw*.6,tw*.35,-tw*.4))*.68+vn(Pw*.15-vec3(tw*.7,tw*.4,-tw*.5))*.32;vec3 ag=mix(uA*vec3(.3,.62,.78),uA*vec3(.62,.95,1.),s0);
@@ -521,7 +524,7 @@ uniform vec3 uPal[18];uniform float uFlo,uMin,uNeve,uMarT,uBio,uAgL,uCra,uSec;
 #define RC2 uPal[7]*1.15
 #define PRA uPal[9]
 #define PRC uPal[9]
-#define ROA (uSec>.9?smoothstep(.012,.06,slope):1.) /* mundo seco: planalto não é pico, a rocha nua fica nas encostas */
+#define ROA (uSec>.5?smoothstep(.012,.06,slope):1.) /* mundo seco: planalto não é pico, a rocha nua fica nas encostas */
 #define NEV uPal[10]
 #define NVT uPal[10]
 #define NVD uNeve
@@ -637,7 +640,7 @@ gl_FragColor=vec4(max(uMt*c,0.),a*uVis${Cena.cru ? '*mix(.45,1.,smoothstep(.5,1.
   // ---- fábrica de blocos
   const IND = (() => { const n1 = NB + 1, ix = []; for (let j = 0; j < NB; j++) for (let i = 0; i < NB; i++) { const a = j * n1 + i; ix.push(a, a + 1, a + n1 + 1, a, a + n1 + 1, a + n1); } const nv = n1 * n1, ns = 4 * NB, bor = k => { k %= ns; const l = k / NB | 0, t = k % NB; return l === 0 ? t : l === 1 ? t * n1 + NB : l === 2 ? NB * n1 + NB - t : (NB - t) * n1; }; for (let k = 0; k < ns; k++) { const a = bor(k), b = bor(k + 1), c = nv + k, d = nv + (k + 1) % ns; ix.push(a, c, b, b, c, d); } return new THREE.BufferAttribute(new Uint16Array(ix), 1); })();
   let nRel = 0, nPed = 0, usina = null; const NW = Cena.coarse ? 2 : 3, pedidos = new Map(), fila = [];
-  function abrir() { usina = []; try { for (let i = 0; i < NW; i++) { const w = new Worker('js/mundos.js?v=348'); w.sabe = new Set(); w.n = 0; w.onmessage = ({ data: m }) => { w.n--; const q = pedidos.get(m.id); pedidos.delete(m.id); if (q) { q.pede = 0; if (q.solo.vivo) erguer(q, m); } }; w.onerror = () => { usina = []; for (const q of pedidos.values()) q.pede = 0; pedidos.clear(); }; usina.push(w); } } catch (e) { usina = []; } }
+  function abrir() { usina = []; try { for (let i = 0; i < NW; i++) { const w = new Worker('js/mundos.js?v=349'); w.sabe = new Set(); w.n = 0; w.onmessage = ({ data: m }) => { w.n--; const q = pedidos.get(m.id); pedidos.delete(m.id); if (q) { q.pede = 0; if (q.solo.vivo) erguer(q, m); } }; w.onerror = () => { usina = []; for (const q of pedidos.values()) q.pede = 0; pedidos.clear(); }; usina.push(w); } } catch (e) { usina = []; } }
   const encomenda = no => ({ R: no.solo.rel.R, f: no.f, l: no.l, x: no.x, y: no.y, N: NB, L: no.solo.rel.L }), semente = rel => rel.liso ? null : rel.S || 't';
   // MENOS ENVIOS: os blocos do chão usam o mesmo material, e o three reenviava os ~70 ajustes dele a cada bloco. Do segundo bloco em diante, no mesmo desenho, vão só os que mudam.
   // Só vale com o chão sólido: ali os blocos saem em sequência, sem outro material no meio
