@@ -49,7 +49,7 @@ const Jogo = (() => {
   const setT = (el, t) => { if (el._t !== t) { el._t = t; el.textContent = t; } }; // evita reflow do DOM quando nada mudou
   const vtmp = V(), tmp2 = V(), tmp3 = V(), rV = V(), qB2 = new THREE.Quaternion(); let fitaE = null, fitaD = null, vacNave = 0; const heroiSt = { vac: 0, yaw: 0, pitch: 0, bank: 0, lento: false }; let avisoP = null, sunHeat = 0, perigoK = 0, perigoNome = '', protK = 0, protOn = false, ondaP = 0, ondaBip = 0, perigoPos = null, zonaOn = false, atrasT = 0;
   // ---- preferências (salvas no aparelho)
-  const cfg = Object.assign({ fp: false, mudo: false, visuais: false, vibra: true, vol: 1, volM: .55, volR: .8, sens: 1, inv: false, sim: false, anel: true, mini: true }, // anel: assistente de anéis · vol/volM/volR: geral, música, rádio · sens/inv: comandos
+  const cfg = Object.assign({ fp: false, mudo: false, visuais: false, vibra: true, vol: 1, volM: .55, volR: .8, sens: 1, inv: false, sim: false, anl: false, anel: true, mini: true }, // anel: assistente de anéis · anl: analógico do simulador nasce onde o dedo encosta · vol/volM/volR: geral, música, rádio · sens/inv: comandos
     (() => { try { return JSON.parse(localStorage.getItem('elytraCfg') || '{}'); } catch (_) { return {}; } })());
   const salvarCfg = () => { try { localStorage.setItem('elytraCfg', JSON.stringify(cfg)); } catch (_) {} };
   try { best = +localStorage.getItem('elytraBest') || 0; } catch (_) {}
@@ -207,7 +207,7 @@ const Jogo = (() => {
   // Toque: um dedo livre aponta a nave (rastreado pelo id, então segurar o foguete com o outro dedo não atrapalha)
   // Na cabine o lado esquerdo é um MANCHE: ele nasce onde o dedo encosta, e quanto mais longe do centro, mais rápido a nave vira (segurar = continuar virando)
   const man = { on: false, x: 0, y: 0, px: 0, py: 0, sx: 0, sy: 0, R: 58, toque: false };
-  const stk = { id: null, r: null };
+  const stk = { id: null, r: null, t: null }; // t: dedo do analógico adaptável
   function moverMan(X, Y) { let dx = X - man.px, dy = Y - man.py; const d = Math.hypot(dx, dy); if (d > man.R) { const k = 1 - man.R / d; man.px += dx * k; man.py += dy * k; dx = X - man.px; dy = Y - man.py; } man.x = dx / man.R; man.y = dy / man.R; if (d > man.R * .1) desligarPiloto(); }
   const soltarMan = () => { sid = null; if (stk.id !== null) return; /* o analógico continua na mão */ man.on = false; man.x = man.y = 0; };
   function suavizarMan(dt) {
@@ -221,16 +221,22 @@ const Jogo = (() => {
   let sid = null, slt = null, hid = null, hlt = null, hT = 0; // sid: dedo que pilota · hid: dedo que vira a cabeça (1ª pessoa, lado direito)
   const ehBotao = t => t.target && t.target.closest && t.target.closest('.tbtn');
   const menuNaFrente = () => pausadoMenu || Roda.aberta || Estudio.on || Telas.noFinal; // o dedo é do menu, não da nave
-  const perdidos = e => { const v = [...e.touches].map(t => t.identifier); if (sid !== null && !v.includes(sid)) soltarMan(); if (hid !== null && !v.includes(hid)) hid = null; }; // o navegador não avisa quando o botão tocado some da página: sem isto a nave deixava de obedecer
-  addEventListener('touchstart', e => { if (!started) return; perdidos(e); if (menuNaFrente()) return; for (const t of e.changedTouches) if (cfg.fp && !ehBotao(t) && (t.clientX > innerWidth * .5 || simOn())) { if (hid === null) { const a = performance.now(); if (a - hT < 300) cabecaFrente(); hT = a; cabToque = true; hid = t.identifier; hlt = [t.clientX, t.clientY]; } } else if (sid === null && !ehBotao(t)) { if (cfg.fp) { if (stk.id === null) man.on = man.toque = true; man.px = t.clientX; man.py = t.clientY; if (stk.id === null) man.x = man.y = 0; } else desligarPiloto(); sid = t.identifier; slt = [t.clientX, t.clientY]; } }, { passive: true });
-  addEventListener('touchmove', e => { if (sid === null && hid === null || menuNaFrente()) { slt = null; return; } e.preventDefault(); if (!slt || cena) { for (const t of e.touches) { if (t.identifier === sid) slt = [t.clientX, t.clientY]; if (t.identifier === hid) hlt = [t.clientX, t.clientY]; } if (!slt) slt = [0, 0]; return; } for (const t of e.changedTouches) if (t.identifier === hid) { virarCabeca(t.clientX - hlt[0], t.clientY - hlt[1], .006); hlt = [t.clientX, t.clientY]; } else if (t.identifier === sid) { if (cfg.sim && !cfg.fp && simOn()) { Simula.olhar((t.clientX - slt[0]) * .0048 * cfg.sens, (t.clientY - slt[1]) * .0048 * cfg.sens); } else if (cfg.fp && stk.id !== null) { /* o analógico manda */ } else if (cfg.fp && man.on) moverMan(t.clientX, t.clientY); else guiar(t.clientX - slt[0], t.clientY - slt[1], .0048); slt = [t.clientX, t.clientY]; } }, { passive: false });
-  const fimToque = e => { for (const t of e.changedTouches) { if (t.identifier === sid) soltarMan(); if (t.identifier === hid) hid = null; } };
+  const perdidos = e => { const v = [...e.touches].map(t => t.identifier); if (sid !== null && !v.includes(sid)) soltarMan(); if (hid !== null && !v.includes(hid)) hid = null; if (stk.t !== null && !v.includes(stk.t)) stkSolta(); }; // o navegador não avisa quando o botão tocado some da página: sem isto a nave deixava de obedecer
+  addEventListener('touchstart', e => { if (!started) return; perdidos(e); if (menuNaFrente()) return; for (const t of e.changedTouches) if (cfg.anl && stk.id === null && !ehBotao(t) && t.clientX < innerWidth * .5 && simOn()) stkNasce(t); else if (cfg.fp && !ehBotao(t) && (t.clientX > innerWidth * .5 || simOn())) { if (hid === null) { const a = performance.now(); if (a - hT < 300) cabecaFrente(); hT = a; cabToque = true; hid = t.identifier; hlt = [t.clientX, t.clientY]; } } else if (sid === null && !ehBotao(t)) { if (cfg.fp) { if (stk.id === null) man.on = man.toque = true; man.px = t.clientX; man.py = t.clientY; if (stk.id === null) man.x = man.y = 0; } else desligarPiloto(); sid = t.identifier; slt = [t.clientX, t.clientY]; } }, { passive: true });
+  addEventListener('touchmove', e => { if (stk.t !== null) { e.preventDefault(); for (const t of e.changedTouches) if (t.identifier === stk.t) stkMover(t); } if (sid === null && hid === null || menuNaFrente()) { slt = null; return; } e.preventDefault(); if (!slt || cena) { for (const t of e.touches) { if (t.identifier === sid) slt = [t.clientX, t.clientY]; if (t.identifier === hid) hlt = [t.clientX, t.clientY]; } if (!slt) slt = [0, 0]; return; } for (const t of e.changedTouches) if (t.identifier === hid) { virarCabeca(t.clientX - hlt[0], t.clientY - hlt[1], .006); hlt = [t.clientX, t.clientY]; } else if (t.identifier === sid) { if (cfg.sim && !cfg.fp && simOn()) { Simula.olhar((t.clientX - slt[0]) * .0048 * cfg.sens, (t.clientY - slt[1]) * .0048 * cfg.sens); } else if (cfg.fp && stk.id !== null) { /* o analógico manda */ } else if (cfg.fp && man.on) moverMan(t.clientX, t.clientY); else guiar(t.clientX - slt[0], t.clientY - slt[1], .0048); slt = [t.clientX, t.clientY]; } }, { passive: false });
+  const fimToque = e => { for (const t of e.changedTouches) { if (t.identifier === stk.t) stkSolta(); if (t.identifier === sid) soltarMan(); if (t.identifier === hid) hid = null; } };
   addEventListener('touchend', fimToque); addEventListener('touchcancel', fimToque);
   // ANALÓGICO do simulador (celular): para cima e para baixo o nariz, para os lados as asas. O resto da tela só olha em volta. A página muda apenas quando o dedo se mexe
   const elStk = $('stk'), stkK = elStk.querySelector('i');
   const stkVer = () => { const c = elStk.clientWidth * .33; stkK.style.transform = 'translate(' + (man.x * c).toFixed(1) + 'px,' + (man.y * c).toFixed(1) + 'px)'; };
   const stkMover = e => { const r = stk.r, c = r.width * .38; let x = (e.clientX - r.left - r.width / 2) / c, y = (e.clientY - r.top - r.height / 2) / c; const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; } man.x = x; man.y = y; stkVer(); };
-  const stkFim = e => { if (e.pointerId !== stk.id) return; stk.id = null; man.on = false; man.x = man.y = 0; stkVer(); elStk.classList.remove('pega'); };
+  const stkSolta = () => { stk.id = stk.t = null; man.on = false; man.x = man.y = 0; stkVer(); elStk.classList.remove('pega'); elStk.style.left = elStk.style.top = elStk.style.bottom = ''; };
+  const stkFim = e => { if (e.pointerId === stk.id) stkSolta(); };
+  function stkNasce(t) { // adaptável: o centro é o ponto do toque, na metade esquerda da tela; solto, ele volta para o canto
+    stk.id = 'toque'; stk.t = t.identifier; const w = elStk.offsetWidth, l = Utils.clamp(t.clientX - w / 2, 4, innerWidth - w), a = Utils.clamp(t.clientY - w / 2, 4, innerHeight - w - 4); stk.r = { left: t.clientX - w / 2, top: t.clientY - w / 2, width: w, height: w };
+    elStk.style.left = l + 'px'; elStk.style.top = a + 'px'; elStk.style.bottom = 'auto'; man.on = man.toque = true; elStk.classList.add('pega'); stkMover(t); }
+  // LEME do simulador (celular), dois botões abaixo do manche: segurado, o nariz vira para o lado sem inclinar as asas, como Q e E no PC
+  let leme = 0; for (const [id, v] of [['lemeE', 1], ['lemeD', -1]]) { const b = $(id), solta = () => { if (leme === v) leme = 0; b.classList.remove('on'); }; b.onpointerdown = e => { if (!started || cena || menuNaFrente()) return; e.preventDefault(); leme = v; b.classList.add('on'); try { b.setPointerCapture(e.pointerId); } catch (_) {} }; b.onpointerup = b.onpointercancel = b.onlostpointercapture = solta; }
   elStk.onpointerdown = e => { if (!started || cena || stk.id !== null || menuNaFrente()) return; e.preventDefault(); stk.id = e.pointerId; stk.r = elStk.getBoundingClientRect(); man.on = man.toque = true; elStk.classList.add('pega'); try { elStk.setPointerCapture(e.pointerId); } catch (_) {} stkMover(e); };
   elStk.onpointermove = e => { if (e.pointerId === stk.id) stkMover(e); }; elStk.onpointerup = elStk.onpointercancel = elStk.onlostpointercapture = stkFim;
   const bt = $('b');
@@ -353,7 +359,8 @@ const Jogo = (() => {
   Aneis.assiste = cfg.anel; $('cAnel').checked = cfg.anel; $('cAnel').onchange = e => { Aneis.assiste = cfg.anel = e.target.checked; salvarCfg(); };
   Minimapa.ligar(cfg.mini); $('cMini').checked = cfg.mini; $('cMini').onchange = e => { cfg.mini = e.target.checked; Minimapa.ligar(cfg.mini); salvarCfg(); };
   $('cAuto').onchange = e => { pilPede = e.target.checked; if (!pilPede) { desligarPiloto(); atualizarBotoesModo(); } }; // ligar espera a nave estar solta (ver o quadro)
-  $('cSim').checked = cfg.sim; $('cSim').onchange = e => { cfg.sim = e.target.checked; Simula.frente(); salvarCfg(); };
+  $('cSim').checked = cfg.sim; $('cSim').onchange = e => { cfg.sim = e.target.checked; Simula.frente(); $('lAnl').hidden = !cfg.sim; salvarCfg(); };
+  $('cAnl').checked = cfg.anl; $('lAnl').hidden = !cfg.sim; $('cAnl').onchange = e => { cfg.anl = e.target.checked; elStk.classList.toggle('livre', cfg.anl); salvarCfg(); }; elStk.classList.toggle('livre', cfg.anl);
   $('cInv').checked = cfg.inv; $('cInv').onchange = e => { cfg.inv = e.target.checked; salvarCfg(); };
   function aplicarCfg() {
     AudioFX.mutar(cfg.mudo); volumes(); Feedback.modo(true); // efeitos visuais sempre, com ou sem som
@@ -1389,11 +1396,12 @@ const Jogo = (() => {
     if (olharLivre || curvaOn) girarVista(((kL ? 1 : 0) - (kR ? 1 : 0)) * 1.6 * dt, ((kD ? 1 : 0) - (kU ? 1 : 0)) * 1.2 * dt);
     else {
       if (sim && !Pouso.noChao) { // simulador: W/S nariz, A/D asas, Q/E leme; inclinada, a nave curva sozinha
-        suavizarMan(dt); const g = kf * ctlK * dt, rl = (kL ? 1 : 0) - (kR ? 1 : 0) - pX - man.sx, lm = (keys.KeyQ ? 1 : 0) - (keys.KeyE ? 1 : 0), nz = ((kD ? 1 : 0) - (kU ? 1 : 0)) * inv() - (pY + man.sy) * inv(); simRl = rl;
+        suavizarMan(dt); const g = kf * ctlK * dt, rl = (kL ? 1 : 0) - (kR ? 1 : 0) - pX - man.sx, lm = (keys.KeyQ ? 1 : 0) - (keys.KeyE ? 1 : 0) + leme, nz = ((kD ? 1 : 0) - (kU ? 1 : 0)) * inv() - (pY + man.sy) * inv(); simRl = rl;
         if (rl) giro(Za, 2.1 * rl * g); if (lm) yaw(.55 * lm * kf * dt); if (nz) { const a = 1.25 * nz * g; giro(Xa, a); pitchAcc += a; pitT = .3; }
         tmp.set(1, 0, 0).applyQuaternion(q); const inc = tmp.dot(refN.k ? refN.n : radial); /* asa direita para cima: curva à esquerda */ if (infl > .05 && Math.abs(inc) > .02) { qd.setFromAxisAngle(refN.k ? refN.n : radial, inc * .62 * infl * dt); q.premultiply(qd).normalize(); yawAcc += inc * .1 * dt; } nose.set(0, 0, -1).applyQuaternion(q);
       } else {
       if ((cfg.fp || sim) && (man.on || Math.abs(man.sx) + Math.abs(man.sy) > .004)) guiarMan(kf * dt);
+      if (sim && leme) yaw(1.6 * leme * kf * dt); // no chão, o leme vira a nave
       if (kL) yaw(1.6 * kf * dt);
       if (kR) yaw(-1.6 * kf * dt);
       if (kU) pitch(-1.2 * inv() * kf * dt);
