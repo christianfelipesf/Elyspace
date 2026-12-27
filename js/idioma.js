@@ -825,6 +825,8 @@ Volte para a área da missão|Return to the mission area|Vuelve al área de la m
 perde a missão em|mission lost in|pierdes la misión en
 Voo livre · próxima missão:|Free flight · next mission:|Vuelo libre · próxima misión:
 Liberar tudo, teste de desempenho e painel de diagnóstico.|Unlock everything, performance test and diagnostics panel.|Desbloquear todo, prueba de rendimiento y panel de diagnóstico.
+Chamar algo estranho|Call something strange|Llamar algo extraño
+Coisas raras acontecem longe da Terra. Cada toque chama a próxima, onde a nave estiver.|Rare things happen far from Earth. Each tap calls the next one, wherever the ship is.|Cosas raras pasan lejos de la Tierra. Cada toque llama a la siguiente, donde esté la nave.
 Liberar tudo|Unlock everything|Desbloquear todo
 Armas e campanha completa, sem relógio. A partida para de ser salva a partir daqui; o que já foi salvo fica como está.|Weapons and full campaign, no clock. The game stops saving from here on; what was already saved stays as it is.|Armas y campaña completa, sin reloj. La partida deja de guardarse desde aquí; lo ya guardado queda como está.
 A partida vai parar de salvar. Tocar de novo|The game will stop saving. Tap again|La partida dejará de guardarse. Toca de nuevo
