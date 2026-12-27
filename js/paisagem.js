@@ -199,6 +199,27 @@ ${BRUMA}gl_FragColor=vec4(c,1.${U ? '-.3*step(.5,jan)' : ''});}` }); // Ultra: o
     const cor = new THREE.InstancedBufferAttribute(new Float32Array(n * 3), 3); cor.setUsage(THREE.DynamicDrawUsage);
     geo.setAttribute('aCor', cor); m.count = 0; m.frustumCulled = false; scene.add(m); m.onBeforeRender = relC; return { m, cor, n, k: 0, sm: new Float32Array(n * 16), sc: new Float32Array(n * 3) };
   }
+  // SOMBRA PERTO DA NAVE: o mapa cobre só ~380 u, mas desenhava a floresta e a cidade inteiras a cada quadro (milhões de triângulos fora do mapa).
+  // Cada tipo ganha uma gêmea (camada 4) só com as peças que podem cair no mapa, escolhidas de novo quando a câmera anda, o Sol gira ou o lote muda. A sombra é a mesma
+  const gemeas = [], sD = V(), sP = V(), FOLGA_S = 40;
+  function fazSombra(g) {
+    g.m.layers.enable(5); const G = g.m.geometry, geo = new THREE.BufferGeometry(); for (const k in G.attributes) if (k !== 'aCor') geo.setAttribute(k, G.attributes[k]); geo.setIndex(G.index);
+    const m = new THREE.InstancedMesh(geo, g.m.material, 0), t = { g, m, n: 0, v: -1, p: V(1e30, 0, 0), s: V(), r: 0, cor: null }; if (!G.boundingSphere) G.computeBoundingSphere(); t.r = G.boundingSphere.center.length() + G.boundingSphere.radius;
+    m.count = 0; m.visible = false; m.frustumCulled = false; m.layers.set(4); m.onBeforeRender = relC; scene.add(m); gemeas.push(t);
+  }
+  function sombrear(cam, sol, E, Z) { // E: meio lado do mapa · Z: alcance na direção do Sol
+    for (const t of gemeas) {
+      const { g, m } = t, o = g.m; m.visible = false; if (!o.visible || !o.count) continue; sP.copy(cam).sub(o.position); m.position.copy(o.position); const v = o.instanceMatrix.version;
+      if (v !== t.v || sP.distanceToSquared(t.p) > FOLGA_S * FOLGA_S || sol.dot(t.s) < .99999) {
+        t.v = v; t.p.copy(sP); t.s.copy(sol); const A = o.instanceMatrix.array, C = g.cor.array, L = E * 1.92 + FOLGA_S, l = []; // 1,92: a diagonal do quadro, que ainda vai meio lado à frente
+        for (let i = 0; i < o.count; i++) { const j = i * 16, x = A[j + 12] - sP.x, y = A[j + 13] - sP.y, z = A[j + 14] - sP.z, d2 = x * x + y * y + z * z;
+          const r = t.r * Math.sqrt(Math.max(A[j] ** 2 + A[j + 1] ** 2 + A[j + 2] ** 2, A[j + 4] ** 2 + A[j + 5] ** 2 + A[j + 6] ** 2, A[j + 8] ** 2 + A[j + 9] ** 2 + A[j + 10] ** 2)), k = x * sol.x + y * sol.y + z * sol.z; if (Math.abs(k) < Z + FOLGA_S + r + 10 && d2 - k * k < (L + r + 10) ** 2) l.push(i); }
+        if (l.length > t.n) { t.n = Math.min(g.n, Math.ceil(l.length * 1.5) + 8); m.dispose(); m.instanceMatrix = new THREE.InstancedBufferAttribute(new Float32Array(t.n * 16), 16); m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); t.cor = new THREE.InstancedBufferAttribute(new Float32Array(t.n * 3), 3); t.cor.setUsage(THREE.DynamicDrawUsage); m.geometry.setAttribute('aCor', t.cor); }
+        l.forEach((i, q) => { m.instanceMatrix.array.set(A.subarray(i * 16, i * 16 + 16), q * 16); t.cor.array.set(C.subarray(i * 3, i * 3 + 3), q * 3); }); m.count = l.length; if (l.length) m.instanceMatrix.needsUpdate = t.cor.needsUpdate = true;
+      }
+      if (m.count) { m.visible = true; m.updateMatrixWorld(); }
+    }
+  }
   const pinhos = malha(gPinho, MAXI), copas = malha(gCopa0, MAXI), pedras = malha(gPedra, MAXR), predios = malha(gPredio, MAXB, matP), casas = malha(gCasa, MAXC, matP);
   // cx: caixa de batida (largura, altura, fundo) para a escala 1
   const placas = malha(gPlaca(), 60, matP), porticos = malha(gPortico(), 24, matP), radares = malha(gRadar(), 24, matP), portais = malha(gPortal(), 24, matP), canteiros = malha(gCanteiro(), 8, matP), postosG = malha(gPosto(), 10, matP), pedagios = malha(gPedagio(), 4, matP), canos = malha(gCano(), 460, matP), pilares = malha(junta([[cx_(0, 0, 0, 1.6, .94, 1.2), 5], [cx_(0, .92, 0, 4, .08, 1.6), 5]]), 240, matP), pontesD = malha(gPonteD(), 320, matP), subest = malha(gSubest(), 8, matP), usinas = malha(gUsina(), 6, matP), obrasP = malha(gObraP(), 24, matP), VIAS = [placas, porticos, radares, portais, canteiros, postosG, pedagios, canos, pilares, pontesD, subest, usinas, obrasP]; obrasP.cx = [24, 42, 20];
@@ -239,7 +260,7 @@ vec4 w=instanceMatrix*vec4(p,1.);w.w=1.;vW=w.xyz+uBas;vN=mat3(instanceMatrix)*n;
 gl_FragColor=vec4(vC*d*pow(1.-min(vA,1.),1.7)*nz*.34*smoothstep(2.,30.,length(vW)),0.);}` });
   const feixes = U && malha(cone2(1, 420, 17), 160, matF), holofotes = U && malha(cone2(2, 380, 13), 60, matF); if (U) feixes.m.renderOrder = holofotes.m.renderOrder = 4;
   const todas = U ? [pinhos, copas, pedras, predios, casas, pinhosL, copasL, postes, torresTV, antenas, farois, feixes, holofotes, igrejas, moinhos, caixas, silos, eolicas, galpoes, pontesT, torresP, pontesF, barragens, postesE, fios, barcos, matas, escadas, filas, fabricas, estadios, piscinas] : [pinhos, copas, pedras, predios, casas, igrejas, moinhos, caixas, silos, eolicas, galpoes, pontesT, torresP, pontesF, barragens, postesE, fios, barcos, matas, escadas, filas, fabricas, estadios, piscinas];
-  todas.push(nevados, palmas, gelos, cebolas, ...VIAS); for (const g of todas) { if (U) g.m.layers.set(1); if (SombraU.on && g !== feixes && g !== holofotes) { g.m.layers.enable(4); g.m.layers.enable(5); } } // o reflexo da nave (câmera cúbica) não precisa redesenhar a floresta
+  todas.push(nevados, palmas, gelos, cebolas, ...VIAS); for (const g of todas) { if (U) g.m.layers.set(1); if (SombraU.on && g !== feixes && g !== holofotes) fazSombra(g); } // o reflexo da nave (câmera cúbica) não precisa redesenhar a floresta
 
   // sorteio determinístico por célula
   const hsh = (a, b, c, s) => { let n = Math.imul(a | 0, 374761393) + Math.imul(b | 0, 668265263) + Math.imul(c | 0, 1274126177) + Math.imul(s, 362437) | 0; n = Math.imul(n ^ (n >>> 13), 1274126177); return ((n ^ (n >>> 16)) >>> 0) / 4294967296; };
@@ -465,7 +486,7 @@ gl_FragColor=vec4(vC*d*pow(1.-min(vA,1.),1.7)*nz*.34*smoothstep(2.,30.,length(vW
     if (S.flora === 'pinho' || !flor && S.flora === 'misto' && (lat > .45 || hN > .24 || v < .3)) par(pinhos, pinhosL, perto, nx, ny, nz, e, a, e, yaw, ch[0] * k, ch[1] * k, ch[2] * k, d); else par(copas, copasL, perto, nx, ny, nz, e, a, e, yaw, ch[0] * k * 1.1, ch[1] * k * 1.1, ch[2] * k * 1.1, d);
   }
   // formas de fora da Terra: feitas só quando um mundo precisa delas
-  let gCo = null, gCr = null; const extra = g => { if (U) g.m.layers.set(1); if (SombraU.on) { g.m.layers.enable(4); g.m.layers.enable(5); } g.m.visible = ativo; g.m.position.copy(CEN).add(AN); todas.push(g); return g; };
+  let gCo = null, gCr = null; const extra = g => { if (U) g.m.layers.set(1); if (SombraU.on) fazSombra(g); g.m.visible = ativo; g.m.position.copy(CEN).add(AN); todas.push(g); return g; };
   const cogumelos = () => gCo || (gCo = extra(malha(junta([[(() => { const g = new THREE.CylinderGeometry(.42, .7, 7.2, 7); g.translate(0, 3, 0); return g; })(), 0], [(() => { const g = new THREE.SphereGeometry(3.1, 11, 6, 0, 6.2832, 0, 1.75); g.scale(1, .72, 1); g.translate(0, 6.1, 0); return g; })(), 2], [(() => { const g = new THREE.CircleGeometry(3, 11); g.rotateX(Math.PI / 2); g.translate(0, 6.2, 0); return g; })(), 0]]), Math.round(MAXI * .5))));
   const cristais = () => gCr || (gCr = extra(malha(junta([[0, 0, 0, 1], [.5, .3, .9, .62], [-.55, .4, 2.6, .5], [.35, -.55, 4.4, .72]].map(([x, z, r, k]) => { const g = new THREE.CylinderGeometry(.06, .75, 8.5, 5), p = g.attributes.position; for (let q = 0; q < p.count; q++) if (p.getY(q) > 4) p.setY(q, 4.25); g.scale(k, k, k); g.translate(0, 4.2 * k, 0); g.rotateZ(x * .55); g.rotateX(z * .5); g.rotateY(r); g.translate(x * 1.2, -.3, z * 1.2); return [g, 2]; })), Math.round(MAXI * .5))));
   // há mar de verdade a uns 130 do ponto? (planície baixa não conta)
@@ -600,5 +621,5 @@ gl_FragColor=vec4(vC*d*pow(1.-min(vA,1.),1.7)*nz*.34*smoothstep(2.,30.,length(vW
     if (pV !== m.instanceMatrix.version || --pQ <= 0) { pQ = 10; pV = m.instanceMatrix.version; pL.length = 0; for (let i = 0; i < m.count; i++) { const o = i * 16, d = (e[o + 12] - pP.x) ** 2 + (e[o + 13] - pP.y) ** 2 + (e[o + 14] - pP.z) ** 2; if (d < 4e4) pL.push([d, i]); } pL.sort((a, b) => a[0] - b[0]); pL.length = Math.min(pL.length, n + 1); }
     for (const [, i] of pL) { const o = i * 16; tmp.set(e[o + 12] + e[o + 4] * 4.8 + e[o + 8] * 1.45, e[o + 13] + e[o + 5] * 4.8 + e[o + 9] * 1.45, e[o + 14] + e[o + 6] * 4.8 + e[o + 10] * 1.45); const d = tmp.distanceTo(pP); tmp.applyMatrix4(w); l.push([d, tmp.x, tmp.y, tmp.z]); }
   }
-  return { kit: { junta, malha, matP, cx_, cil, AN, uOff, get TOPO() { return topo; } }, naPista, naRua, tremPerto, postesPerto, atualizar, falta: () => ativo && (tarefa || centro.x > 1e8) ? 1 : 0, chao, obstaculo, noCaminho, bater, copasPerto, sst, corChao, inclinacao, info: () => todas.map(g => g.k), conta: k => ({ palmas, gelos, cebolas, copas })[k].m.count };
+  return { sombrear, kit: { junta, malha, matP, cx_, cil, AN, uOff, get TOPO() { return topo; } }, naPista, naRua, tremPerto, postesPerto, atualizar, falta: () => ativo && (tarefa || centro.x > 1e8) ? 1 : 0, chao, obstaculo, noCaminho, bater, copasPerto, sst, corChao, inclinacao, info: () => todas.map(g => g.k), conta: k => ({ palmas, gelos, cebolas, copas })[k].m.count };
 })();
