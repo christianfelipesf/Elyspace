@@ -25,6 +25,7 @@ const Sombra = (() => {
     u.uSmK.value = 0; D.tSMc.value = D.tSCc.value = null; /* quem entra no mapa não pode ler o mapa ao mesmo tempo (a pista recém-criada fazia isso) */ if (!ligada || !vale || !Cena.op.sombra) return;
     if (!rt) { rt = new THREE.WebGLRenderTarget(T, T, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, generateMipmaps: false }); rt.texture.minFilter = rt.texture.magFilter = THREE.LinearFilter; u.uSmT.value = 1 / T; rt.depthTexture = new THREE.DepthTexture(T, T, THREE.UnsignedIntType); }
     if (luzT-- <= 0) { luzT = 240; juntar(); }
+    Paisagem.sombrear(jogo.position, sol, E, Z); // só o que pode cair no mapa
     pinta(cam, rt, E, T, jogo, sol, cen);
     u.uSM.value.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse).multiply(jogo.matrixWorld); u.tSM.value = rt.depthTexture; u.tSC.value = rt.texture; u.uSmK.value = 1;
   }
