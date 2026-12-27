@@ -364,7 +364,7 @@ body:has(#carga:not([hidden])) #pbrChip{display:none!important}
 #cvC i{display:flex;gap:2px;align-items:center;height:14px}#cvC u{width:3px;height:14px;background:#44ddff;transform:scaleY(.2);animation:cvV .42s ease-in-out infinite alternate}#cvC u:nth-child(2){animation-duration:.31s}#cvC u:nth-child(3){animation-duration:.53s}#cvC u:nth-child(4){animation-duration:.37s}@keyframes cvV{to{transform:scaleY(1)}}#conversa:is(.f-chama,.fim) u{animation:none}
 #tMisVai{flex:none;display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:58px;border:0;border-radius:4px;background:#ffc64a;color:#1a1305;font:600 19px/1.2 system-ui,sans-serif;cursor:pointer}#tMisVai kbd{padding:2px 7px;border-radius:3px;background:#1a130522;font:500 13px system-ui,sans-serif}@media (pointer:coarse){#tMisVai kbd{display:none}}
 #conversa .mapaM{flex:none;margin:4px 0 14px}
-body:has(#conversa:not([hidden])) :is(#missao,#boost){opacity:0}body:has(#conversa.f-fala:not([hidden])) :is(#b,#tc,#hud,#rank,#feed,#pips,#tempo,#radioBtns,#quick,#ar){visibility:hidden}
+body:has(#conversa:not([hidden])) :is(#missao,#boost){opacity:0}body:has(#conversa.f-fala:not([hidden])) :is(#b,#tc,#stk,#hud,#rank,#feed,#pips,#tempo,#radioBtns,#quick,#ar){visibility:hidden}
 @media (orientation:portrait) and (max-width:900px){#conversa.f-fala{top:auto;width:100vw;max-height:78vh;justify-content:flex-start;padding:44px 20px calc(env(safe-area-inset-bottom,0px) + 18px);background:linear-gradient(180deg,#05091900 0,#050919e6 44px,#050919f5)}#conversa.f-chama{bottom:calc(env(safe-area-inset-bottom,0px) + 158px)}#conversa .mapaM{max-width:none}#tMisVai{position:sticky;bottom:0}}
 @media (max-height:480px){#conversa.f-fala{width:min(560px,66vw);padding-top:10px;padding-bottom:10px;justify-content:flex-start}#tMisR{width:64px;height:64px}.f-chama :is(#tMisR){width:52px;height:52px}#tMisT{font-size:25px}#cvL{margin:8px 0 2px}#cvL p{margin-bottom:6px;font-size:14px;line-height:1.35}#cvL p.o{font-size:17px}#cvL p.j{padding:5px 10px}#conversa .mapaM{display:none}#tMisVai{min-height:50px;margin-top:auto;position:sticky;bottom:0;font-size:17px}}
 /* MEIO DA TELA LIVRE: "sistemas normais" não aparece (o aviso só vem quando há problema); no celular as mensagens sobem para uma faixa fina no alto e as falas dos rivais saem */
@@ -398,6 +398,12 @@ body.campanha :is(#rank,#feed,#pips,.placar){display:none!important}
 #gas{position:fixed;left:calc(22px + env(safe-area-inset-left,0px));bottom:26px;width:52px;text-align:center;color:#dff3ff;font:600 12px system-ui,sans-serif;pointer-events:none;z-index:6;display:none}
 body.sim:not(.pausado):not(.clean) #gas{display:block}
 #gas i{display:block;width:10px;height:110px;margin:0 auto 6px;border:1px solid #ffffff55;border-radius:3px;background:#0a142088;overflow:hidden}#gas u{display:block;height:100%;transform-origin:bottom;transform:scaleY(0);background:#44ddff}
+/* analógico do simulador: no polegar esquerdo, acima dos botões */
+#stk{display:none;position:fixed;box-sizing:border-box;left:calc(env(safe-area-inset-left,0px) + 16px);bottom:calc(env(safe-area-inset-bottom,0px) + 132px);width:132px;height:132px;border-radius:50%;border:1px solid #ffffff4d;background:#0a14204d;z-index:4;touch-action:none}
+#stk i{position:absolute;left:50%;top:50%;width:54px;height:54px;margin:-27px 0 0 -27px;border-radius:50%;background:#dff3ff40;border:1px solid #dff3ffb3;box-sizing:border-box;pointer-events:none}#stk.pega i{background:#44ddff80;border-color:#fff}
+@media (pointer:coarse){body.sim #stk{display:block}body.sim:is(.pausado,.estudio,.filme) #stk{display:none}body.calmo #stk{opacity:.5}}
+@media (pointer:coarse) and (orientation:portrait){body.sim #boost{top:auto!important;bottom:calc(env(safe-area-inset-bottom,0px) + 280px)!important}} /* o aviso não cobre o analógico */
+@media (pointer:coarse) and (max-height:480px){#stk{width:118px;height:118px;bottom:calc(env(safe-area-inset-bottom,0px) + 68px)}}
 @media (pointer:coarse){body.sim #gas{display:none!important}body.sim #feed{margin-left:0!important}body.sim #mini{left:calc(env(safe-area-inset-left,0px) + 12px)!important}} /* celular: a potência já se vê no manche */
 #gas.turbo u{background:#ff9a3c}#gas.estol u{background:#ff4a3a}#gas.estol b{color:#ff8a7a}
 body.sim #feed{margin-left:74px}
