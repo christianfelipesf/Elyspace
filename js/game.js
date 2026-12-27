@@ -49,7 +49,7 @@ const Jogo = (() => {
   const setT = (el, t) => { if (el._t !== t) { el._t = t; el.textContent = t; } }; // evita reflow do DOM quando nada mudou
   const vtmp = V(), tmp2 = V(), tmp3 = V(), rV = V(), qB2 = new THREE.Quaternion(); let fitaE = null, fitaD = null, vacNave = 0; const heroiSt = { vac: 0, yaw: 0, pitch: 0, bank: 0, lento: false }; let avisoP = null, sunHeat = 0, perigoK = 0, perigoNome = '', protK = 0, protOn = false, ondaP = 0, ondaBip = 0, perigoPos = null, zonaOn = false, atrasT = 0;
   // ---- preferências (salvas no aparelho)
-  const cfg = Object.assign({ fp: false, mudo: false, visuais: false, vibra: true, vol: 1, volM: .55, volR: .8, sens: 1, inv: false, sim: false, anl: false, anel: true, mini: true }, // anel: assistente de anéis · anl: analógico do simulador nasce onde o dedo encosta · vol/volM/volR: geral, música, rádio · sens/inv: comandos
+  const cfg = Object.assign({ fp: false, mudo: false, visuais: false, vibra: true, vol: 1, volM: .55, volR: .8, sens: 1, inv: false, sim: false, anl: false, niv: true, anel: true, mini: true }, // anel: assistente de anéis · anl: analógico do simulador nasce onde o dedo encosta · niv: no simulador do celular as asas nivelam ao soltar · vol/volM/volR: geral, música, rádio · sens/inv: comandos
     (() => { try { return JSON.parse(localStorage.getItem('elytraCfg') || '{}'); } catch (_) { return {}; } })());
   const salvarCfg = () => { try { localStorage.setItem('elytraCfg', JSON.stringify(cfg)); } catch (_) {} };
   try { best = +localStorage.getItem('elytraBest') || 0; } catch (_) {}
@@ -211,7 +211,7 @@ const Jogo = (() => {
   function moverMan(X, Y) { let dx = X - man.px, dy = Y - man.py; const d = Math.hypot(dx, dy); if (d > man.R) { const k = 1 - man.R / d; man.px += dx * k; man.py += dy * k; dx = X - man.px; dy = Y - man.py; } man.x = dx / man.R; man.y = dy / man.R; if (d > man.R * .1) desligarPiloto(); }
   const soltarMan = () => { sid = null; if (stk.id !== null) return; /* o analógico continua na mão */ man.on = false; man.x = man.y = 0; };
   function suavizarMan(dt) {
-    const k = Math.min(1, 12 * dt), l = Math.hypot(man.x, man.y), f = l < .1 ? 0 : (l - .1) / .9 / l * (.3 + .7 * l); // zona morta no centro e resposta fina no começo
+    const k = Math.min(1, 12 * dt), l = Math.hypot(man.x, man.y), f = l < .1 ? 0 : (l - .1) / .9 / l * (stk.id !== null ? .15 + .85 * l * l : .3 + .7 * l); // zona morta no centro e resposta fina no começo
     man.sx += (man.x * f - man.sx) * k; man.sy += (man.y * f - man.sy) * k; if (!man.on && Math.abs(man.sx) + Math.abs(man.sy) < .004) man.sx = man.sy = 0;
   }
   function guiarMan(dt) {
@@ -236,7 +236,11 @@ const Jogo = (() => {
     stk.id = 'toque'; stk.t = t.identifier; const w = elStk.offsetWidth, l = Utils.clamp(t.clientX - w / 2, 4, innerWidth - w), a = Utils.clamp(t.clientY - w / 2, 4, innerHeight - w - 4); stk.r = { left: t.clientX - w / 2, top: t.clientY - w / 2, width: w, height: w };
     elStk.style.left = l + 'px'; elStk.style.top = a + 'px'; elStk.style.bottom = 'auto'; man.on = man.toque = true; elStk.classList.add('pega'); stkMover(t); }
   // LEME do simulador (celular), dois botões abaixo do manche: segurado, o nariz vira para o lado sem inclinar as asas, como Q e E no PC
-  let leme = 0; for (const [id, v] of [['lemeE', 1], ['lemeD', -1]]) { const b = $(id), solta = () => { if (leme === v) leme = 0; b.classList.remove('on'); }; b.onpointerdown = e => { if (!started || cena || menuNaFrente()) return; e.preventDefault(); leme = v; b.classList.add('on'); try { b.setPointerCapture(e.pointerId); } catch (_) {} }; b.onpointerup = b.onpointercancel = b.onlostpointercapture = solta; }
+  // Dois toques seguidos no mesmo botão: giro completo de 360° para aquele lado. Só a nave (ou a cabine) gira; a trajetória segue, e ela termina na inclinação em que estava
+  let leme = 0, gir = 0, girT = 0, girA = 0, lemT = 0, lemL = 0; const GIRO = .9;
+  const girar = v => { if (girT > 0 || !simOn() || Pouso.noChao || Pouso.e.procura || cena || alturaSolo() < 25) return; gir = v; girT = GIRO; lemT = 0; vibra(25); };
+  const girQuadro = dt => { if (girT <= 0) return; girT = !simOn() || Pouso.noChao ? 0 : Math.max(0, girT - dt); girA = girT ? gir * 2 * Math.PI * Utils.suave(0, 1, 1 - girT / GIRO) : 0; };
+  for (const [id, v] of [['lemeE', 1], ['lemeD', -1]]) { const b = $(id), solta = () => { if (leme === v) leme = 0; b.classList.remove('on'); }; b.onpointerdown = e => { if (!started || cena || menuNaFrente()) return; e.preventDefault(); const a = performance.now(), dois = lemL === v && a - lemT < 320; lemL = v; lemT = a; if (dois) girar(v); leme = v; b.classList.add('on'); try { b.setPointerCapture(e.pointerId); } catch (_) {} }; b.onpointerup = b.onpointercancel = b.onlostpointercapture = solta; }
   elStk.onpointerdown = e => { if (!started || cena || stk.id !== null || menuNaFrente()) return; e.preventDefault(); stk.id = e.pointerId; stk.r = elStk.getBoundingClientRect(); man.on = man.toque = true; elStk.classList.add('pega'); try { elStk.setPointerCapture(e.pointerId); } catch (_) {} stkMover(e); };
   elStk.onpointermove = e => { if (e.pointerId === stk.id) stkMover(e); }; elStk.onpointerup = elStk.onpointercancel = elStk.onlostpointercapture = stkFim;
   const bt = $('b');
@@ -359,7 +363,8 @@ const Jogo = (() => {
   Aneis.assiste = cfg.anel; $('cAnel').checked = cfg.anel; $('cAnel').onchange = e => { Aneis.assiste = cfg.anel = e.target.checked; salvarCfg(); };
   Minimapa.ligar(cfg.mini); $('cMini').checked = cfg.mini; $('cMini').onchange = e => { cfg.mini = e.target.checked; Minimapa.ligar(cfg.mini); salvarCfg(); };
   $('cAuto').onchange = e => { pilPede = e.target.checked; if (!pilPede) { desligarPiloto(); atualizarBotoesModo(); } }; // ligar espera a nave estar solta (ver o quadro)
-  $('cSim').checked = cfg.sim; $('cSim').onchange = e => { cfg.sim = e.target.checked; Simula.frente(); $('lAnl').hidden = !cfg.sim; salvarCfg(); };
+  $('cSim').checked = cfg.sim; $('cSim').onchange = e => { cfg.sim = e.target.checked; Simula.frente(); $('lAnl').hidden = $('lNiv').hidden = !cfg.sim; salvarCfg(); };
+  $('cNiv').checked = cfg.niv; $('lNiv').hidden = !cfg.sim; $('cNiv').onchange = e => { cfg.niv = e.target.checked; salvarCfg(); };
   $('cAnl').checked = cfg.anl; $('lAnl').hidden = !cfg.sim; $('cAnl').onchange = e => { cfg.anl = e.target.checked; elStk.classList.toggle('livre', cfg.anl); salvarCfg(); }; elStk.classList.toggle('livre', cfg.anl);
   $('cInv').checked = cfg.inv; $('cInv').onchange = e => { cfg.inv = e.target.checked; salvarCfg(); };
   function aplicarCfg() {
@@ -707,10 +712,10 @@ const Jogo = (() => {
   document.body.appendChild(mira); const miraM = document.createElement('div'); miraM.id = 'marcaMissao'; miraM.className = 'rmk alvo missao'; miraM.style.display = 'none'; const mmI = miraM.appendChild(document.createElement('i')), mmB = miraM.appendChild(document.createElement('b')), mmS = miraM.appendChild(document.createElement('span')); document.body.appendChild(miraM); // destino da campanha: a mesma marca do espaço, também dentro do ar
   const arEl = $('ar'), elZone = $('zone'), elFlash = HudGL.camada('flash', $('flash')), elFogo = HudGL.camada('fogo', $('fogo')); if (!HudGL.on) { Utils.soVisivel(elFlash); Utils.soVisivel(elFogo); } else arEl.remove(); // celular: seta e efeitos de tela são desenhados no 3D
   let hudN = 0, alT = 0, miraV = false, miraE = false, miraX = -1, miraY = -1; // celular: os números do HUD mudam ~4 vezes por segundo (cada troca de texto refaz a página por cima do jogo)
-  let altC = 0, simRl = 0, hiperA = false, pousoT = 0, naRota = true, foraT = 0, rotaA = 9, fogoS = 0; const alS = {};
+  let altC = 0, simRl = 0, simMao = false, hiperA = false, pousoT = 0, naRota = true, foraT = 0, rotaA = 9, fogoS = 0; const alS = {};
   function atualizarCamera(dt) {
     Terreno.eu.position.copy(pos);
-    qB.setFromAxisAngle(Za, bank); Terreno.eu.quaternion.copy(q).multiply(qB);
+    girQuadro(dt); qB.setFromAxisAngle(Za, bank + girA); Terreno.eu.quaternion.copy(q).multiply(qB);
     Terreno.eu.visible = !cfg.fp; tTurb += dt;
     if (!cfg.fp && (turb > .02 || bumpV > .02)) { // 3ª pessoa: a nave também treme na turbulência
       const a = turb * .035 + bumpV * .12; eJ.set(Math.sin(tTurb * 9.3) * a, Math.sin(tTurb * 7.1 + 1) * a * .5, Math.sin(tTurb * 11.7 + 2) * a * 1.4); Terreno.eu.quaternion.multiply(qJ.setFromEuler(eJ));
@@ -736,7 +741,7 @@ const Jogo = (() => {
       if (curvaOn) { fpQ.copy(fpQS); fpW.set(0, 0, 0); }
       else if (th > .32) fpQ.slerp(q, 1 - .32 / th); // a vista nunca se afasta demais do nariz
       rollS += (bank * .85 + Utils.clamp(lagYaw, -.2, .2) * 1.2 - rollS) * Math.min(1, 6 * d);
-      qB2.setFromAxisAngle(Za, rollS); cabQ.copy(fpQ).multiply(qB2); camQ.copy(fpQ);
+      qB2.setFromAxisAngle(Za, rollS + girA); cabQ.copy(fpQ).multiply(qB2); camQ.copy(fpQ);
       if (hid !== null) cabParada = 0; if (cabToque && cabParada > .9) { const k = Math.exp(-4 * d); cabY *= k; cabP *= k; } // no toque, soltou o dedo: a cabeça volta sozinha para a frente
       cabParada += d; if (cabParada > 1.2 && Math.abs(cabY) < .12 && Math.abs(cabP) < .1) { cabY *= Math.exp(-2 * d); cabP *= Math.exp(-2 * d); } // quase de frente: a cabeça assenta sozinha
       { const k = 1 - Math.exp(-20 * d); cabYs += (cabY - cabYs) * k; cabPs += (cabP - cabPs) * k; }
@@ -1396,9 +1401,9 @@ const Jogo = (() => {
     if (olharLivre || curvaOn) girarVista(((kL ? 1 : 0) - (kR ? 1 : 0)) * 1.6 * dt, ((kD ? 1 : 0) - (kU ? 1 : 0)) * 1.2 * dt);
     else {
       if (sim && !Pouso.noChao) { // simulador: W/S nariz, A/D asas, Q/E leme; inclinada, a nave curva sozinha
-        suavizarMan(dt); const g = kf * ctlK * dt, rl = (kL ? 1 : 0) - (kR ? 1 : 0) - pX - man.sx, lm = (keys.KeyQ ? 1 : 0) - (keys.KeyE ? 1 : 0) + leme, nz = ((kD ? 1 : 0) - (kU ? 1 : 0)) * inv() - (pY + man.sy) * inv(); simRl = rl;
+        suavizarMan(dt); const g = kf * ctlK * dt, rl = (kL ? 1 : 0) - (kR ? 1 : 0) - pX - man.sx, lm = (keys.KeyQ ? 1 : 0) - (keys.KeyE ? 1 : 0) + (girT > 0 ? 0 : leme), nz = ((kD ? 1 : 0) - (kU ? 1 : 0)) * inv() - (pY + man.sy) * inv(); simRl = rl; simMao = stk.id !== null || Math.abs(rl) + Math.abs(nz) + Math.abs(lm) > .04;
         if (rl) giro(Za, 2.1 * rl * g); if (lm) yaw(.55 * lm * kf * dt); if (nz) { const a = 1.25 * nz * g; giro(Xa, a); pitchAcc += a; pitT = .3; }
-        tmp.set(1, 0, 0).applyQuaternion(q); const inc = tmp.dot(refN.k ? refN.n : radial); /* asa direita para cima: curva à esquerda */ if (infl > .05 && Math.abs(inc) > .02) { qd.setFromAxisAngle(refN.k ? refN.n : radial, inc * .62 * infl * dt); q.premultiply(qd).normalize(); yawAcc += inc * .1 * dt; } nose.set(0, 0, -1).applyQuaternion(q);
+        tmp.set(1, 0, 0).applyQuaternion(q); const inc = tmp.dot(refN.k ? refN.n : radial); /* asa direita para cima: curva à esquerda */ if (infl > .05 && Math.abs(inc) > .02) { const cw = Cena.coarse ? .62 + .5 * Utils.suave(.35, .6, tmp2.set(0, 1, 0).applyQuaternion(q).dot(refN.k ? refN.n : radial)) : .62; /* celular: curva coordenada, o leme entra sozinho; muito inclinada ou de cabeça para baixo, não */ qd.setFromAxisAngle(refN.k ? refN.n : radial, inc * cw * infl * dt); q.premultiply(qd).normalize(); yawAcc += inc * .1 * dt; } nose.set(0, 0, -1).applyQuaternion(q);
       } else {
       if ((cfg.fp || sim) && (man.on || Math.abs(man.sx) + Math.abs(man.sy) > .004)) guiarMan(kf * dt);
       if (sim && leme) yaw(1.6 * leme * kf * dt); // no chão, o leme vira a nave
@@ -1495,7 +1500,7 @@ const Jogo = (() => {
       // ...e endireita a asa: "para cima" aponta para longe do planeta
       nose.set(0, 0, -1).applyQuaternion(q); upV.set(0, 1, 0).applyQuaternion(q);
       tmp.copy(cimaL).addScaledVector(nose, -cimaL.dot(nose));
-      if (tmp.lengthSq() > .02) { tmp.normalize(); qt.setFromUnitVectors(upV, tmp); qs.copy(qI.identity()).slerp(qt, Math.min(1, (sim && !Pouso.noChao ? simRl ? 0 : .22 : 3) * dt) * infl); /* no simulador as asas ficam onde o piloto deixou */ q.premultiply(qs); }
+      if (tmp.lengthSq() > .02) { tmp.normalize(); qt.setFromUnitVectors(upV, tmp); qs.copy(qI.identity()).slerp(qt, Math.min(1, (sim && !Pouso.noChao ? Cena.coarse ? !simMao && cfg.niv && upV.dot(tmp) > .5 ? 1.3 : 0 : simRl ? 0 : .22 : 3) * dt) * infl); /* no simulador as asas ficam onde o piloto deixou; no celular, solto o analógico, nivelam se a inclinação for menor que 60° (manobra fica como está) */ q.premultiply(qs); }
     }
     if (refN.k) { if (refAnt === refK && dt > 0 && !cena) { tmp.copy(refN.c).sub(refC); if (tmp.lengthSq() < 1e4) { tmp.addScaledVector(P.v, -dt * (1 - Utils.suave(Math.max(P.R, 6000), Math.max(P.R * 2.5, 14000), alt))); pos.addScaledVector(tmp, infl); } } refC.copy(refN.c); } // a lua anda na órbita e leva a nave junto
     rolP.copy(cimaL); refAnt = refK;
