@@ -2,7 +2,7 @@
 /* Planetas — superfície procedural em shader (sem textura/sem costura, detalhe cresce ao chegar perto)
    + atmosfera por fresnel + dados físicos (gravidade, densidade do ar). */
 const Planetas = (() => {
-  const uSol = { value: new THREE.Vector3(0, 1, 0) }, uT = { value: 0 }, uHaze = { value: new THREE.Color(.6, .8, 1) }, uHazeK = { value: 0 };
+  const uSol = { value: new THREE.Vector3(0, 1, 0) }, uT = { value: 0 }, uHaze = { value: new THREE.Color(.6, .8, 1) }, uHazeK = { value: 0 }, uNit = { value: .8 }; // uNit: força da textura nítida do chão (Ultra)
   // Precisão: longe da origem (Marte fica a ~2e7 u) a posição de MUNDO em float32 tem erro de 1–2 u e o planeta "treme".
   // Tudo é calculado RELATIVO À CÂMERA: uRel (centro do mundo - câmera) vem do JS em double e a projeção usa modelViewMatrix.
   // tempestades permanentes · dir: lugar no globo (de manhã quando o jogo começa; o dia deles dura ~24 min) · r: raio (em raios do planeta) · olho e vento em u e u/s · cor no globo, tom das nuvens da parede (furacao.js)
@@ -50,7 +50,7 @@ float vn(vec3 x){vec3 i=floor(x),f=x-i;f=f*f*(3.-2.*f);ivec3 k=ivec3(i);vec4 m=m
 float gPx2=1.;float vf(vec3 p,float f){float w=clamp(.42/(f*gPx2)-.6,0.,1.);return w<=0.?.5:mix(.5,vn(p),w);}
 float fbm(vec3 p,float px){float a=.5,s=0.,f=1.;for(int i=0;i<OCT;i++){float w=clamp(6.2832*uR/(2.2*f)/px*.4-.5,0.,1.);if(w<=0.){s+=a;break;}s+=a*(w*vn(p*f+uSeed)+(1.-w)*.5);f*=2.03;a*=.5;}return s;}`;
   const fsDe = ALI => `#define ALI ${ALI}
-` + NZ + (ALI ? CORES_A : CORES_T) + (Pbr.GLSL ? '\n#define PBR 1' + Pbr.GLSL + 'uniform vec3 uPl;' : '') + SombraU.GLSL + `uniform mat3 uMt;uniform vec4 uFo;varying vec4 vBio;varying vec4 vDf;varying vec3 vNd;uniform vec4 uFu,uFg;uniform vec3 uFc,uAnN,uAnR;uniform vec3 uRel;uniform float uTem,uK,uCap,uF,uMg,uVis,uT,uAtmI;uniform vec3 uA,uB,uC,uAtm,uSol,uHaze;uniform float uHazeK,uLz,uBr,uMol;uniform vec2 uPi;uniform vec3 uXd,uXc;uniform vec4 uBa,uBb;varying vec3 vP,vD,vW,vNm,vQ,vSl;varying float vH,vCid,vA,vHs;uniform vec3 uOm,uOc,uNuC;uniform vec4 uNuv;varying float vDes,vRi;
+` + NZ + (ALI ? CORES_A : CORES_T) + (Pbr.GLSL ? '\n#define PBR 1' + Pbr.GLSL + 'uniform vec3 uPl;' : '') + SombraU.GLSL + `uniform mat3 uMt;uniform vec4 uFo;varying vec4 vBio;varying vec4 vDf;varying vec3 vNd;uniform vec4 uFu,uFg;uniform vec3 uFc,uAnN,uAnR;uniform vec3 uRel;uniform float uTem,uK,uCap,uF,uMg,uVis,uT,uAtmI;uniform vec3 uA,uB,uC,uAtm,uSol,uHaze;uniform float uNit,uHazeK,uLz,uBr,uMol;uniform vec2 uPi;uniform vec3 uXd,uXc;uniform vec4 uBa,uBb;varying vec3 vP,vD,vW,vNm,vQ,vSl;varying float vH,vCid,vA,vHs;uniform vec3 uOm,uOc,uNuC;uniform vec4 uNuv;varying float vDes,vRi;
 #define uDes vDes
 
 #ifdef PBR
@@ -251,6 +251,7 @@ if(uK<.5){
 
    ${ALI ? '' : 'float cb=0.;' + Cidades.CHAO + 'if(ivK>0.)col=mix(col,NEV*(.86+.1*dv),ivK*smoothstep(.15,.25,abs(vCid))*(1.-agua)*mix(.78,.22,cAs));'}
    // FOTOS (pbr.js): cada material entra com seu peso; as falhas da rocha e da terra saem da altura da própria foto
+   vec3 cap=col; // a cor do lugar, a mesma que a grama usa
    if(fot>0.){vec3 q1=Pr/8.,a1=dX/8.,b1=dY/8.;float am=vf(Pr*.031+21.,.031),av=vf(Pr*.09+5.,.09),k;
     float kn=neve,kr=smoothstep(.4,.75,rocha),kc=smoothstep(.12,.4,rocha)*.9+smoothstep(.66,.8,am)*smoothstep(.35,.6,av)*.8${ALI ? '' : '*(1.-cmpK)'},kp=1.-smoothstep(.02,.07,h+dv*.02),ks=seco,kb=smoothstep(.56,.72,av*.6+am*.4)*.85${ALI ? '' : '*(1.-cmpK)'};
     vec3 ch=CHA,br=BAR;
@@ -267,6 +268,15 @@ if(uK<.5){
     if(W.x>.04)mc+=W.x*textureGrad(uPa,vec3(qg.yz,lg),ag.yz,bg.yz);if(W.y>.04)mc+=W.y*textureGrad(uPa,vec3(qg.zx,lg),ag.zx,bg.zx);if(W.z>.04)mc+=W.z*textureGrad(uPa,vec3(qg.yx,lg),ag.yx,bg.yx);
     float cbM=${ALI ? 'smoothstep(.2,.27,vCid)' : 'cAs'};
     ${ALI ? '' : 'float ft0=fot;fot*=1.-.8*cmpK;'}col*=mix(vec3(1.),ra,fot*(1.-.15*re))*mix(1.,.55+.9*dot(mc.rgb,vec3(.3333)),fot*.75*(1.-cbM));${ALI ? '' : 'fot=ft0;'} // na lavoura a foto do solo quase some: manchava estufas e plantações
+    // NITIDEZ EM QUALQUER DISTÂNCIA: a foto do chão de perto virava média cinza a poucos metros. Esta camada escolhe o tamanho da foto pelo tamanho do ponto na tela
+    // (dobra a cada oitava, girada para não repetir, com passagem suave entre duas): sempre há grão, folha e pedrinha do tamanho certo. É neutra: não muda a cor do lugar
+    {float nd=log2(max(px*620./5.7,1.)),n0=floor(nd),fd=nd-n0,ld=kn>.5?6.:kr>.5?2.:kp>.5?4.:kc>.5?3.:ks>.5?LSE:LBA;if(ld<0.)ld=3.;float dl=0.;vec3 aw=abs(W);
+     for(int i=0;i<2;i++){float o=n0+float(i),w=i==0?1.-fd:fd;if(w<.02)continue;float e=1./(5.7*exp2(o)),cr=cos(o*2.4),sr=sin(o*2.4);mat2 R=mat2(cr,sr,-sr,cr)*e;
+      vec2 p2=aw.y>aw.x&&aw.y>aw.z?Pr.xz:aw.x>aw.z?Pr.zy:Pr.xy,x2=aw.y>aw.x&&aw.y>aw.z?dX.xz:aw.x>aw.z?dX.zy:dX.xy,y2=aw.y>aw.x&&aw.y>aw.z?dY.xz:aw.x>aw.z?dY.zy:dY.xy;
+      vec4 q=textureGrad(uPa,vec3(R*p2+o*.37,ld),R*x2,R*y2);dl+=w*(dot(q.rgb,vec3(.6667))*(.62+.76*q.a));}
+     col*=mix(1.,clamp(dl,.35,1.75),fot*uNit*smoothstep(0.,1.,nd)*(1.-.35*kn)${ALI ? '' : '*(1.-.35*cmpK)*(1.-cbM)'});}
+    // onde há capim, o chão entre as folhas é capim também: mesma cor, com a luz e sombra da foto (grama.js usa a mesma conta)
+    {float gc=(1.-kn)*(1.-kr)*(1.-ks)*(1.-kp)*(1.-cbM)*(1.-smoothstep(90.,420.,dist))${ALI ? '' : '*(1.-.15*cmpK)'};if(gc>.01){float l0=dot(col,vec3(.3333))/max(dot(cap,vec3(.3333)),.03);col=mix(col,cap*vec3(.82,.92,.72)*clamp(l0,.45,1.1)*mix(.92,.7,smoothstep(130.,40.,dist)),gc*.92*fot*uNit);}}
     gn-=N*dot(gn,N);Nm=normalize(Nm+gn*(.8-.25*re)*fot);rgP=mix(.8,.6,cbM);brP=max(brP,cbM*.6)*fot;}
 #else
    ${ALI ? '' : 'float cb=0.;' + Cidades.CHAO + 'if(ivK>0.)col=mix(col,NEV*(.86+.1*dv),ivK*smoothstep(.15,.25,abs(vCid))*(1.-agua)*mix(.78,.22,cAs));'}
@@ -627,7 +637,7 @@ gl_FragColor=vec4(max(uMt*c,0.),a*uVis${Cena.cru ? '*mix(.45,1.,smoothstep(.5,1.
   // ---- fábrica de blocos
   const IND = (() => { const n1 = NB + 1, ix = []; for (let j = 0; j < NB; j++) for (let i = 0; i < NB; i++) { const a = j * n1 + i; ix.push(a, a + 1, a + n1 + 1, a, a + n1 + 1, a + n1); } const nv = n1 * n1, ns = 4 * NB, bor = k => { k %= ns; const l = k / NB | 0, t = k % NB; return l === 0 ? t : l === 1 ? t * n1 + NB : l === 2 ? NB * n1 + NB - t : (NB - t) * n1; }; for (let k = 0; k < ns; k++) { const a = bor(k), b = bor(k + 1), c = nv + k, d = nv + (k + 1) % ns; ix.push(a, c, b, b, c, d); } return new THREE.BufferAttribute(new Uint16Array(ix), 1); })();
   let nRel = 0, nPed = 0, usina = null; const NW = Cena.coarse ? 2 : 3, pedidos = new Map(), fila = [];
-  function abrir() { usina = []; try { for (let i = 0; i < NW; i++) { const w = new Worker('js/mundos.js?v=346'); w.sabe = new Set(); w.n = 0; w.onmessage = ({ data: m }) => { w.n--; const q = pedidos.get(m.id); pedidos.delete(m.id); if (q) { q.pede = 0; if (q.solo.vivo) erguer(q, m); } }; w.onerror = () => { usina = []; for (const q of pedidos.values()) q.pede = 0; pedidos.clear(); }; usina.push(w); } } catch (e) { usina = []; } }
+  function abrir() { usina = []; try { for (let i = 0; i < NW; i++) { const w = new Worker('js/mundos.js?v=347'); w.sabe = new Set(); w.n = 0; w.onmessage = ({ data: m }) => { w.n--; const q = pedidos.get(m.id); pedidos.delete(m.id); if (q) { q.pede = 0; if (q.solo.vivo) erguer(q, m); } }; w.onerror = () => { usina = []; for (const q of pedidos.values()) q.pede = 0; pedidos.clear(); }; usina.push(w); } } catch (e) { usina = []; } }
   const encomenda = no => ({ R: no.solo.rel.R, f: no.f, l: no.l, x: no.x, y: no.y, N: NB, L: no.solo.rel.L }), semente = rel => rel.liso ? null : rel.S || 't';
   // MENOS ENVIOS: os blocos do chão usam o mesmo material, e o three reenviava os ~70 ajustes dele a cada bloco. Do segundo bloco em diante, no mesmo desenho, vão só os que mudam.
   // Só vale com o chão sólido: ali os blocos saem em sequência, sem outro material no meio
@@ -679,9 +689,11 @@ gl_FragColor=vec4(max(uMt*c,0.),a*uVis${Cena.cru ? '*mix(.45,1.,smoothstep(.5,1.
     s.mat.transparent = Cena.ultra || s.alt > 4000 || s.mat.uniforms.uVis.value < 1 || uFo.value.x + uFo.value.y > .004 || !!(Fundo.em || Fundo.sub) || Planetas.semSolido === true;
     for (const n of s.raiz) visita(n);
   }
+  let deve = 1; // blocos do chão que ainda faltam no lugar da câmera (a tela de carregamento espera zerar)
   function entregar() { // manda os pedidos mais urgentes
+    deve = fila.length + pedidos.size; for (const o of mostrar) if (o.userData.t0 > 1) deve++;
     if (!fila.length) return; if (usina === null) abrir(); fila.sort((a, b) => a.nota - b.nota);
-    if (usina.length) { for (const q of fila) { let w = usina[0]; for (const o of usina) if (o.n < w.n) w = o; if (w.n >= 2) break; const id = ++nPed, rel = q.solo.rel, m = { ...encomenda(q), id, w: rel.id }; if (!w.sabe.has(rel.id)) { w.sabe.add(rel.id); m.S = semente(rel) || 'liso'; } q.pede = id; pedidos.set(id, q); w.n++; w.postMessage(m); } }
+    if (usina.length) { for (const q of fila) { let w = usina[0]; for (const o of usina) if (o.n < w.n) w = o; if (w.n >= (Telas.preparando ? 4 : 2)) break; const id = ++nPed, rel = q.solo.rel, m = { ...encomenda(q), id, w: rel.id }; if (!w.sabe.has(rel.id)) { w.sabe.add(rel.id); m.S = semente(rel) || 'liso'; } q.pede = id; pedidos.set(id, q); w.n++; w.postMessage(m); } }
     else { const t0 = performance.now(); for (const q of fila) { erguer(q, Mundos.bloco({ ...encomenda(q), S: semente(q.solo.rel) })); if (performance.now() - t0 > 8) break; } } // sem Worker: um ou dois por quadro
     fila.length = 0;
   }
@@ -785,7 +797,7 @@ float nz=dot(uUpN,uSol),dy=smoothstep(-.1,.28,nz);t.rgb*=mix(vec3(1.),vec3(.42,.
     const mat = Relat.shader(new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader: fsDe(S ? 1 : 0), transparent: true, uniforms: {
       uNo, uTem, uMol, uPi, uR: { value: R }, uSeed: { value: seed * 1.37 }, uK: { value: P.k }, uCap: { value: P.cap }, uLz: { value: 1 }, uBr: { value: 0 }, uBa: { value: new THREE.Vector4(0, 0, 0, 0) }, uBb: { value: new THREE.Vector4(0, 0, 0, 0) }, uXd: { value: new THREE.Vector3(0, 1, 0) }, uXc: { value: new THREE.Vector3() }, 
       uF: { value: P.F || 10 }, uMt, uFo, uGz: { value: tipo === 'gas' ? 1 : 0 }, uFg: uFgT, uFu: nome === 'Terra' ? uFuT : { value: FURACOES[nome] ? new THREE.Vector4(...new THREE.Vector3(...FURACOES[nome].dir).normalize().toArray(), FURACOES[nome].r) : new THREE.Vector4() }, uFc: { value: new THREE.Vector3(...(FURACOES[nome] ? FURACOES[nome].cor : [0, 0, 0])) }, uAnN: { value: new THREE.Vector3(0, 0, 1) }, uAnR: { value: new THREE.Vector3() }, uMg: { value: nome === 'Urano' || nome === 'Netuno' ? 1 : 0 }, uVis: { value: 1 }, uT, uAtmI: { value: fis.rho0 > 0 ? (P.atmI || 1) : 0 },
-      uA: { value: col(P.A, 0) }, uB: { value: col(P.B, .5) }, uC: { value: col(P.C, .5) }, uAtm: { value: new THREE.Color(atmoCor || 0x4aa8ff) }, uSol: solU, ...uSb, ...SombraU.u, uHaze, uHazeK, uGeo: { value: nome === 'Terra' || S ? 1 : 0 }, ...Pbr.u, uPl: { value: camadas(nome, tipo, S) }, ...(S ? { uPal: { value: S.pal.map(v => new THREE.Vector3(...v)) }, uFlo: { value: S.flo }, uMin: { value: S.min }, uNeve: { value: S.neve - (S.tipo === 'deserto' && !S.molhado ? .32 : 0) }, uCra: { value: S.cr || 0 }, uSec: { value: S.molhado ? 0 : S.perfil ? 1 : .8 }, uMarT: { value: S.marT }, uBio: { value: S.bio }, uAgL: { value: S.aguaLuz || 0 } } : {}), uRel: { value: new THREE.Vector3() }, uOg: { value: new THREE.Vector3() }, uOm: { value: new THREE.Vector3() }, uOc: { value: new THREE.Vector3() }, uNuv: { value: new THREE.Vector4(seed % 7, seed % 11, seed % 5, 0) }, uNuC: { value: new THREE.Vector3(1, 1, 1) }, uMo: { value: new THREE.Vector4() }, uRi: { value: new THREE.Vector3(1, 1, 0) } } }), nome);
+      uA: { value: col(P.A, 0) }, uB: { value: col(P.B, .5) }, uC: { value: col(P.C, .5) }, uAtm: { value: new THREE.Color(atmoCor || 0x4aa8ff) }, uSol: solU, ...uSb, ...SombraU.u, uHaze, uHazeK, uNit, uGeo: { value: nome === 'Terra' || S ? 1 : 0 }, ...Pbr.u, uPl: { value: camadas(nome, tipo, S) }, ...(S ? { uPal: { value: S.pal.map(v => new THREE.Vector3(...v)) }, uFlo: { value: S.flo }, uMin: { value: S.min }, uNeve: { value: S.neve - (S.tipo === 'deserto' && !S.molhado ? .32 : 0) }, uCra: { value: S.cr || 0 }, uSec: { value: S.molhado ? 0 : S.perfil ? 1 : .8 }, uMarT: { value: S.marT }, uBio: { value: S.bio }, uAgL: { value: S.aguaLuz || 0 } } : {}), uRel: { value: new THREE.Vector3() }, uOg: { value: new THREE.Vector3() }, uOm: { value: new THREE.Vector3() }, uOc: { value: new THREE.Vector3() }, uNuv: { value: new THREE.Vector4(seed % 7, seed % 11, seed % 5, 0) }, uNuC: { value: new THREE.Vector3(1, 1, 1) }, uMo: { value: new THREE.Vector4() }, uRi: { value: new THREE.Vector3(1, 1, 0) } } }), nome);
     const ehTerra = nome === 'Terra', seg = Cena.lite ? 72 : 96; // esfera lisa: o contorno do planeta não pode mostrar facetas
     if (Cena.ultra) { mat.blending = THREE.CustomBlending; mat.blendSrcAlpha = THREE.OneFactor; mat.blendDstAlpha = THREE.ZeroFactor; } // o alfa gravado é o da superfície (marca da água para traco.js)
     const mesh = new THREE.Mesh(new THREE.SphereGeometry(R, seg, Math.round(seg * .67)), mat); // a bola simples vale enquanto o chão não chega e quando o mundo é um ponto
@@ -803,5 +815,5 @@ float nz=dot(uUpN,uSol),dy=smoothstep(-.1,.28,nz);t.rgb*=mix(vec3(1.),vec3(.42,.
     const nuvens = nome === 'Terra' ? nuvens3D(R, Cena.lite) : null;
     return { mesh, casca, fis, nuvens, solU, S };
   }
-  return { relCam, uLua, uTem, uMol, uPi, molhar, uMt, uFo, uFuT, uFgT, FURACOES, uSol, uT, uHaze, uHazeK, params, fisica, criar, alturaTerra, alturaMalha, campoTerra, recortar, cuidar, garantir, simples, alturaDe, campoDe, aguaDe, fundoDe, solos, portoPerto, praias, portosPerto: Mundos.portosPerto, AMP, PISTAS, pavimento, agua, fundoMar, cidade, altoPredios };
+  return { relCam, uLua, uTem, uMol, uPi, molhar, uMt, uFo, uFuT, uFgT, FURACOES, uSol, uT, uHaze, uHazeK, uNit, falta: () => deve, params, fisica, criar, alturaTerra, alturaMalha, campoTerra, recortar, cuidar, garantir, simples, alturaDe, campoDe, aguaDe, fundoDe, solos, portoPerto, praias, portosPerto: Mundos.portosPerto, AMP, PISTAS, pavimento, agua, fundoMar, cidade, altoPredios };
 })();

@@ -19,7 +19,7 @@ const Traco = (() => {
   const rtL = alvo(), rtL2 = alvo(), rtS = alvo(), rtS2 = alvo(), rtF = alvo(), hL = [alvo(), alvo()], hS = [alvo(), alvo()], w0 = { x: 0, y: 0 };
   const U = { tC: { value: null }, tD: { value: null }, tL: { value: null }, tS: { value: null }, t: { value: null }, uD: { value: new THREE.Vector2() },
     uP: { value: new THREE.Vector4() }, uSol: { value: new THREE.Vector3() }, uCen: { value: new THREE.Vector3() }, uCl: { value: new THREE.Vector3() }, uRaio: { value: 0 }, uAr: { value: 0 }, uPx: { value: new THREE.Vector2() }, uT: { value: 0 }, uInv: { value: new THREE.Matrix3() },
-    uQ: { value: 0 }, uSo: { value: 0 }, uA: { value: 1 }, tH: { value: null }, tZ: { value: null }, uAnt: { value: new THREE.Matrix4() }, uPA: { value: new THREE.Vector4() }, tV: { value: null }, tCb: { value: null }, uCb: { value: 0 }, uLg: { value: 1400 }, uPs: { value: 9 }, uMet: { value: 0 }, uSl: { value: 0 }, uVM: { value: new THREE.Matrix3() }, ...Sombra.u };
+    uQ: { value: 0 }, uSo: { value: 0 }, uA: { value: 1 }, tH: { value: null }, tZ: { value: null }, uAnt: { value: new THREE.Matrix4() }, uPA: { value: new THREE.Vector4() }, tV: { value: null }, tCb: { value: null }, uCb: { value: 0 }, uLg: { value: 1400 }, uPs: { value: 9 }, uMet: { value: 0 }, uSl: { value: 0 }, uVM: { value: new THREE.Matrix3() }, uLuz: { value: 1 }, uBr: { value: new THREE.Vector3(.2, .4, .75) }, uHaze: Planetas.uHaze, uHazeK: Planetas.uHazeK, ...Sombra.u };
   const VS = 'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}';
   // uP: (1/P00, 1/P11, near, far). Tudo no espaço da câmera (olhando para -z)
   const BASE = `precision highp float;precision highp sampler2D;varying vec2 vUv;
@@ -43,7 +43,7 @@ float dia(vec3 p){return uRaio>0.?mix(1.,smoothstep(-.02,.14,dot(normalize(p-uCe
 `;
   const mk = fs => new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader: BASE + fs, uniforms: U, depthTest: false, depthWrite: false });
   const LONGE = 'uLg'; // 1400, ou 4000 com a opção "Alcance"
-  const mSombra = mk(`void main(){float z=zD(vUv);if(z>${LONGE}){gl_FragColor=vec4(1.);return;}
+  const mSombra = mk(`uniform float uLuz;void main(){float z=zD(vUv);if(z>${LONGE}){gl_FragColor=vec4(1.);return;}
 vec3 p=P(vUv),n=normalE(vUv,p,1.+floor(clamp(-p.z/220.,0.,4.)));z=-p.z;float nl=dot(n,uSol),k=smoothstep(.02,.22,nl)*dia(p)*(1.-smoothstep(uLg*.5,${LONGE},z));
 if(k<=0.){gl_FragColor=vec4(1.);return;}
 vec3 o=p+n*(.012+z*.0022);float alc=clamp(z*1.3,5.,uLg*.186),np=uPs*4.,j=fract(ru(gl_FragCoord.xy)+uQ*.618034),j2=fract(ru(gl_FragCoord.yx+71.)+uQ*.7548777)*6.28318,luz=1.,ant=0.;
@@ -53,7 +53,7 @@ for(int i=0;i<60;i++){if(float(i)>=np)break;float f=(float(i)+j)/np,t=alc*f*f+z*
  if(dz>z*.0012&&dz<passo*1.6+z*.012+.25&&acima(u,p,n)&&!marcador(u)){luz=smoothstep(.3,1.,f);break;}} // sombra mais fraca quanto mais longe está quem a faz
 vec2 b=smoothstep(vec2(0.),vec2(.04),min(vUv,1.-vUv));float per=0.;
 if(uSmK>0.){vec3 s=(uSM*vec4(p+n*(.07+z*.0012),1.)).xyz;float e=max(abs(s.x),abs(s.y)); // mapa de sombra (sombra.js): vale também para o que está fora da tela
- if(e<1.&&abs(s.z)<1.){per=1.-smoothstep(.8,.98,e);s=s*.5+.5;float q=0.;for(int i=0;i<6;i++){float r=sqrt((float(i)+j)/6.)*2.1*uSmT,w=float(i)*2.39996+j2;float dz=s.z-.00016-textureLod(tSM,s.xy+vec2(cos(w),sin(w))*r,0.).r;q+=dz<0.?1.:.5*(1.-smoothstep(.0004,.0042,dz));} // a menos de ~4 u de quem faz a sombra ela é fraca: a luz entra pela folhagem
+ if(e<1.&&abs(s.z)<1.){per=1.-smoothstep(.8,.98,e);s=s*.5+.5;float q=0.;for(int i=0;i<6;i++){float r=sqrt((float(i)+j)/6.)*2.1*uSmT,w=float(i)*2.39996+j2;float dz=s.z-.00016-textureLod(tSM,s.xy+vec2(cos(w),sin(w))*r,0.).r;q+=dz<0.?1.:mix(.5,.3,uLuz)*(1.-smoothstep(.0002,mix(.0042,.0016,uLuz),dz));} // a menos de ~1,5 u de quem faz a sombra ela é mais fraca: a luz entra pela folhagem
   luz=min(luz,mix(1.,q/6.,per));}}
 if(uSlK>0.&&per<1.){vec3 s=(uSL*vec4(p+n*(.7+z*.0003),1.)).xyz;float e=max(abs(s.x),abs(s.y)); // mais longe: o mapa grande (cidade vista do alto)
  if(e<1.&&abs(s.z)<1.){s=s*.5+.5;float q=0.;for(int i=0;i<5;i++){float r=sqrt((float(i)+j)/5.)*1./2048.,w=float(i)*2.39996+j2;q+=step(s.z-.00014,textureLod(tSL,s.xy+vec2(cos(w),sin(w))*r,0.).r);}
@@ -80,13 +80,16 @@ vec4 an=texture2D(tH,u);gl_FragColor=ok>.5&&!ruim(an)?mix(an,n,uA):n;if(uSo>.5)g
   // desfoque que não atravessa bordas (compara a profundidade)
   const mBorra = mk(`uniform sampler2D t;uniform vec2 uD;void main(){float z=zD(vUv),l=uSo>.5?mix(1.,.2,smoothstep(80.,350.,z)):1.;vec4 s=texture2D(t,vUv);float w=1.; // sombra ao longe: desfoque curto, senão a de um prédio inteiro se dissolvia
 for(int i=1;i<4;i++){for(int k=-1;k<2;k+=2){vec2 u=vUv+uD*l*float(i*k);float q=exp(-float(i*i)*.12)*max(0.,1.-abs(zD(u)-z)/(z*.02+.05));s+=texture2D(t,u)*q;w+=q;}}gl_FragColor=s/w;}`);
-  const mFimFS = `uniform sampler2D tL,tS,tNv,tNz;uniform float uNuv,uPot;__DENS__
+  const mFimFS = `uniform sampler2D tL,tS,tNv,tNz;uniform float uNuv,uPot,uLuz,uHazeK;uniform vec3 uHaze,uBr;__DENS__
 __VIS__
 __EMITE__
 float hs(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
 float vn(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);
 return mix(mix(mix(hs(i),hs(i+vec3(1,0,0)),f.x),mix(hs(i+vec3(0,1,0)),hs(i+vec3(1,1,0)),f.x),f.y),mix(mix(hs(i+vec3(0,0,1)),hs(i+vec3(1,0,1)),f.x),mix(hs(i+vec3(0,1,1)),hs(i+vec3(1,1,1)),f.x),f.y),f.z);}
-void main(){vec4 c0=limpa(tC,vUv);vec3 c=max(c0.rgb,vec3(0.));float z=zD(vUv);if(z>9000.){gl_FragColor=vec4(c,1.);return;}
+// AR ENTRE A CÂMERA E O QUE ESTÁ LONGE: o azul se espalha antes do vermelho, então a serra distante azula e clareia aos poucos, e do lado do Sol a bruma esquenta
+vec3 ar(vec3 c,vec3 p,float z){if(uLuz<=0.||uHazeK<=0.||uRaio<=0.||z>2e5)return c;vec3 d=normalize(p),up=normalize(-uCen);float m=max(dot(d,uSol),0.),es=dot(up,uSol),dia=smoothstep(-.12,.2,es);
+ vec3 T=exp(-max(length(p)-60.,0.)*uHazeK*uBr*uLuz),cor=uHaze*mix(vec3(.88,.96,1.02),vec3(1.08,.98,.84),pow(m,3.)*(1.-.6*smoothstep(.3,.8,es)));return mix(c,c*T+cor*(1.-T),.35+.65*dia);}
+void main(){vec4 c0=limpa(tC,vUv);vec3 c=max(c0.rgb,vec3(0.));float z=zD(vUv);if(z>9000.){if(z<2e5){vec3 l=pos(vUv,z);c=mix(ar(c,l,z),c,uNuv>.5?naFrente(texture2D(tNz,vUv).rgb,texture2D(tNv,vUv).a,length(l)):0.);}gl_FragColor=vec4(c,1.);return;}
 float cob=uNuv>.5?naFrente(texture2D(tNz,vUv).rgb,texture2D(tNv,vUv).a,z*length(vec3((vUv*2.-1.)*uP.xy,1.))):0.; // nuvem na frente deste ponto: o sombreamento do que está atrás não a escurece
 vec3 p=pos(vUv,z),on0=vec3(0.,1.,0.);vec3 base=c;float agua=uRaio>0.&&c0.a>.97?clamp((1.-c0.a)*50.,0.,1.):0.,vid=(c0.a>.6&&c0.a<.78?1.:0.)*(1.-smoothstep(500.,900.,z)),met=uMet>.5&&c0.a>.79&&c0.a<.93?1.-smoothstep(400.,800.,z):0.; // alfa: 1 a .98 = água · .9 = metal com reflexo próprio (reflexo.js) · .82 = chapa (pista.js) · .7 = vidro (paisagem.js, pista.js)
 if(agua<.98){ // meia resolução -> cheia: 4 vizinhos, pesando só os da mesma superfície
@@ -101,7 +104,10 @@ if(agua<.98){ // meia resolução -> cheia: 4 vizinhos, pesando só os da mesma 
  vec3 tn=vec3(0.);if(uSmK>0.&&S<.99){vec3 s=(uSM*vec4(p,1.)).xyz;tn=texture2D(tSC,s.xy*.5+.5).rgb*(1.-smoothstep(.8,.98,max(abs(s.x),abs(s.y))))*(1.-S)*k*smoothstep(.02,.25,dot(normalize(p-uCen),uSol)+1.-uAr);} // luz que atravessou folha ou cristal pinta a sombra
  esc*=mix(1.,.62,uAr*smoothstep(120.,500.,z)); // a bruma do dia já clareia o que está longe: sem isto a sombra da cidade sumia nela
  if(uRaio>0.)esc=mix(esc,esc*vec3(1.25,.92,1.15),uAr*(1.-smoothstep(.05,.4,dot(normalize(p-uCen),uSol)))); // Sol baixo: sombra violeta
- tn*=mix(c,vec3(dot(c,vec3(.333))),.65);c*=mix(vec3(1.),esc,(1.-S)*k);c+=tn*1.5;c*=mix(1.,L.a,.75*k)*mix(1.,uPot,S*k)*(1.-.13*uCb*k);c+=max(mix(vec3(dot(L.rgb,vec3(.333))),L.rgb,1.4),0.)*alb*.62*k; /* a cor do que está em volta tinge o vizinho */c=mix(c,base,smoothstep(4500.,8800.,z));} // some aos poucos: cortado de uma vez a 9000 u, deixava um risco reto no chão
+ tn*=mix(c,vec3(dot(c,vec3(.333))),.65);c*=mix(vec3(1.),esc,(1.-S)*k);c+=tn*1.5;c*=mix(1.,L.a,.75*k)*mix(1.,uPot,S*k)*(1.-.13*uCb*k);if(uLuz>0.&&z<260.){vec3 m=normal(vUv,p);float oc=0.,r0=clamp(z*.05,.35,5.),j=ru(gl_FragCoord.xy)*6.283; // CANTOS E ENCONTROS: 10 pontos em volta, bem perto. Debaixo da nave, pé de pedra, árvore e parede
+  for(int i=0;i<10;i++){float f=(float(i)+.5)/10.,a=j+float(i)*2.39996;vec3 v=P(vUv+vec2(cos(a),sin(a))*r0*sqrt(f)/(z*uP.xy)*.5)-p;float d=length(v);oc+=max(dot(v,m)/max(d,1e-3)-.12,0.)*(1.-smoothstep(r0*.6,r0*1.5,d));}
+  c*=mix(vec3(1.),vec3(.4,.43,.5),clamp(oc*.2,0.,1.)*k*uLuz*(1.-smoothstep(150.,260.,z)));}
+ c+=max(mix(vec3(dot(L.rgb,vec3(.333))),L.rgb,1.4),0.)*alb*.62*k; /* a cor do que está em volta tinge o vizinho */c=mix(c,base,smoothstep(4500.,8800.,z));} // some aos poucos: cortado de uma vez a 9000 u, deixava um risco reto no chão
 if(agua>.02){vec3 V=normalize(p),up=normalize(p-uCen),M=uInv*p+uCl;float pe=1.-smoothstep(150.,1600.,z),tw=uT*.9;
  vec3 on=(vec3(vn(M*.13+tw*.5),vn(M*.13+17.-tw*.4),vn(M*.13+31.+tw*.3))-.5)*.05+(vec3(vn(M*.6+tw),vn(M*.6+13.-tw),vn(M*.6+29.+tw))-.5)*.035*(1.-smoothstep(40.,500.,z));
  vec3 n=normalize(up+on*pe*uInv);on0=n;float nv=max(dot(-V,n),0.);vec3 d=reflect(V,n);if(dot(d,up)<.015)d=normalize(d+up*(.015-dot(d,up)));
@@ -125,7 +131,7 @@ if(vid+met>.02){vec3 q0=P(vUv),V=normalize(q0),n=normal(vUv,q0);if(met>0.){vec3 
  else{float amb=uCb>0.?.75:0.;if(uCb>0.)cor=mix(textureLod(tCb,uVM*d,1.).rgb,cor,ok);c=mix(c,cor,max(ok,amb)*vid*(.24+.7*pow(1.-nv,3.5))*(1.-smoothstep(.9,1.8,max(base.r,max(base.g,base.b)))));}} // janela acesa continua acesa
 if(uEn+uEm+uPq>0.&&z<1400.&&c0.a>-.1){float m=max(base.r,max(base.g,base.b));vec3 e=emite(p,agua>.5?normalize(p-uCen):normal(vUv,P(vUv)),agua,on0);
  c+=e*mix(mix(vec3(.3),base/max(m,.02),.65)*clamp(m*2.5+.25,.25,.9),vec3(1.),agua)*(1.-smoothstep(.9,1.6,m));}
-gl_FragColor=vec4(mix(c,base,cob),1.);}`;
+gl_FragColor=vec4(mix(ar(c,p,z),base,cob),1.);}`;
   // ESTABILIZAÇÃO NO TEMPO: junta o quadro com os anteriores, cada ponto procurado onde estava. A cor antiga só vale dentro do que os vizinhos
   // mostram agora, então nada deixa rastro; folhas, fios e bordas distantes param de cintilar. Sem sacudir a câmera (a imagem nunca treme).
   const mTempo = mk(`uniform sampler2D t,tV;uniform mat4 uAnt;uniform vec4 uPA;uniform float uA;
@@ -175,7 +181,7 @@ float wn=a/(1.+max(n.r,max(n.g,n.b))),wh=(1.-a)/(1.+max(h.r,max(h.g,h.b)));gl_Fr
   }
   const soltar = () => { for (const r of [rtL, rtL2, rtS, rtS2, rtF, ...hL, ...hS, ...hT]) r.dispose(); w0.x = 0; Sombra.soltar(); };
   return {
-    pode: true, mundoNormal: () => !mundo.parado, passar, amostrar(n) { amostras = n; if (n > 1) valido = false; }, // foto: várias amostras de uma vez, sem depender dos quadros anteriores
+    pode: true, u: U, mundoNormal: () => !mundo.parado, passar, amostrar(n) { amostras = n; if (n > 1) valido = false; }, // foto: várias amostras de uma vez, sem depender dos quadros anteriores
     soltar, get ligado() { return ligado; }, corpo: () => mundo.parado ? undefined : mundo.mesh,
     // mundo mais próximo (centro da água e direção do dia), ar 0..1, parado: dobra ou velocidade relativística
     onde(mesh, R, ar, parado) { mundo.mesh = mesh; mundo.R = R; mundo.ar = ar; mundo.parado = parado; },
