@@ -460,7 +460,6 @@ ANEL PERDIDO · anéis renovados|RING LOST · rings renewed|ANILLO PERDIDO · an
 ✔ ABERTO|✔ OPEN|✔ ABIERTO
 ✖ FECHADO|✖ CLOSED|✖ CERRADO
 vento|wind|viento
-arraste para guiar · ▲ foguete · ⤓ pousa|drag to steer · ▲ rocket · ⤓ land|arrastra para guiar · ▲ cohete · ⤓ aterriza
 mouse guia · ESPAÇO foguete · CTRL pousa|mouse steers · SPACE rocket · CTRL lands|ratón guía · ESPACIO cohete · CTRL aterriza
 atravesse os anéis para ganhar tempo|fly through the rings to gain time|atraviesa los anillos para ganar tiempo
 foi dar uma olhada em|went to take a look at|fue a echar un vistazo a
@@ -563,7 +562,7 @@ tempestade solar · proteção ativada|solar storm · shield activated|tormenta 
 onda de choque|shock wave|onda de choque
 fechando a dobra → portal para|closing warp → portal to|cerrando el warp → portal a
 X cancela|X cancels|X cancela
-⤓ cancela|⤓ cancels|⤓ cancela
+manche para baixo cancela|lever down cancels|palanca abajo cancela
 B cancela|B cancels|B cancela
 A cancela|A cancels|A cancela
 não foi descoberto|is undiscovered|no fue descubierto
@@ -893,7 +892,9 @@ Pouse na base|Land at the base|Aterriza en la base
 freando|braking|frenando
 a base fica a|the base is|la base está a
 aperte B para pousar|press B to land|pulsa B para aterrizar
-toque em ⤓ para pousar|tap ⤓ to land|toca ⤓ para aterrizar
+alto demais para pousar|too high to land|demasiado alto para aterrizar
+alto demais para pousar · parada no ar|too high to land · hovering|demasiado alto para aterrizar · parada en el aire
+puxe o manche para baixo para pousar|pull the lever down to land|baja la palanca para aterrizar
 aperte G para pousar|press G to land|pulsa G para aterrizar
 Suba!|Climb!|¡Sube!
 fuja da erupção|escape the eruption|huye de la erupción
@@ -966,7 +967,7 @@ Segure ESPAÇO para acelerar|Hold SPACE to speed up|Mantén ESPACIO para acelera
 Passe por dentro dos anéis|Fly through the rings|Pasa por dentro de los anillos
 Siga a seta: ela aponta o próximo anel|Follow the arrow: it points to the next ring|Sigue la flecha: señala el próximo anillo
 Aperte B para pousar|Press B to land|Pulsa B para aterrizar
-Toque em ⤓ para pousar|Tap ⤓ to land|Toca ⤓ para aterrizar
+Puxe o manche para baixo para pousar|Pull the lever down to land|Baja la palanca para aterrizar
 Aperte G para pousar|Press G to land|Pulsa G para aterrizar
 a nave desce sozinha até a base|the ship lands itself at the base|la nave baja sola hasta la base
 Quem mora perto passa as missões: gente da Terra e outros povos|Locals hand out the missions: people from Earth and other worlds|Los del lugar dan las misiones: gente de la Tierra y otros pueblos
@@ -1033,7 +1034,7 @@ Próximo destino: a Lua|Next destination: the Moon|Próximo destino: la Luna
 A Lua está atrás do horizonte, nesta direção.|The Moon is beyond the horizon, in this direction.|La Luna está tras el horizonte, en esta dirección.
 Os anéis sobem até o espaço e seguem até ela.|The rings climb to space and lead to it.|Los anillos suben al espacio y siguen hasta ella.
 Manche|Lever|Palanca
-embaixo: parada; no meio: voo normal; em cima: foguete e dobra|down: stopped; middle: normal flight; up: rocket and warp|abajo: parada; en medio: vuelo normal; arriba: cohete y warp
+embaixo: pousar e, no chão, frear; no meio: voo normal; em cima: foguete e dobra|down: land and, on the ground, brake; middle: normal flight; up: rocket and warp|abajo: aterrizar y, en el suelo, frenar; en medio: vuelo normal; arriba: cohete y warp
 manche|lever|palanca
 Suba o manche para decolar|Push the lever up to take off|Sube la palanca para despegar
 Aperte A para decolar|Press A to take off|Pulsa A para despegar
@@ -1050,7 +1051,7 @@ suba o manche 1 s: hipervelocidade · T trava um alvo|push the lever up for 1 s:
 dobra · baixe o manche para frear|warp · pull the lever down to brake|warp · baja la palanca para frenar
 olhar livre · relógio parado · suba o manche para ir aonde olha|free look · clock stopped · push the lever up to go where you look|vista libre · reloj detenido · sube la palanca para ir adonde miras
 Os anéis sobem até o espaço e seguem até a Lua. Suba o manche.|The rings climb to space and lead to the Moon. Push the lever up.|Los anillos suben al espacio y siguen hasta la Luna. Sube la palanca.
-arraste para guiar · manche para cima: foguete · ⤓ pousa|drag to steer · lever up: rocket · ⤓ land|arrastra para guiar · palanca arriba: cohete · ⤓ aterriza
+arraste para guiar · manche para cima: foguete · para baixo: pousa|drag to steer · lever up: rocket · down: land|arrastra para guiar · palanca arriba: cohete · abajo: aterriza
 parada · arraste para ver em volta · manche para cima decola|stopped · drag to look around · lever up takes off|parada · arrastra para mirar alrededor · palanca arriba despega
 manche para cima cancela|lever up cancels|palanca arriba cancela
 Testes|Tests|Pruebas
@@ -1065,6 +1066,7 @@ voo livre de teste · nada é gravado|test free flight · nothing is saved|vuelo
 Assistente de anéis|Ring assist|Asistente de anillos
 Vira a nave de leve para o próximo anel.|Gently turns the ship toward the next ring.|Gira la nave suavemente hacia el próximo anillo.
 Modo simulador|Simulator mode|Modo simulador
+O manche vira potência, sem degraus: embaixo desliga, em cima é turbo. Arraste na tela para mover o nariz e inclinar as asas; inclinada, a nave curva. Motor desligado, ela pousa. Devagar demais, a nave cai.|The lever becomes thrust, with no steps: bottom is off, top is turbo. Drag on the screen to move the nose and roll the wings; banked, the ship turns. Engine off, it lands. Too slow and the ship falls.|La palanca pasa a ser potencia, sin escalones: abajo se apaga, arriba es turbo. Arrastra en la pantalla para mover el morro e inclinar las alas; inclinada, la nave gira. Con el motor apagado, aterriza. Demasiado lento y la nave cae.
 Shift e Ctrl sobem e descem a potência (ou a roda do mouse). No zero e devagar, Ctrl pousa. W S movem o nariz, A D inclinam, Q E leme. O mouse só olha. Devagar demais, a nave cai.|Shift and Ctrl raise and lower thrust (or the mouse wheel). At zero and slow, Ctrl lands. W S move the nose, A D roll, Q E rudder. The mouse only looks around. Too slow and the ship falls.|Shift y Ctrl suben y bajan la potencia (o la rueda del ratón). En cero y despacio, Ctrl aterriza. W S mueven el morro, A D inclinan, Q E timón. El ratón solo mira. Demasiado lento y la nave cae.
 ESTOL|STALL|PÉRDIDA
 TURBO|TURBO|TURBO
