@@ -828,6 +828,8 @@ Liberar tudo, teste de desempenho e painel de diagnóstico.|Unlock everything, p
 Liberar tudo|Unlock everything|Desbloquear todo
 Armas e campanha completa, sem relógio. A partida para de ser salva a partir daqui; o que já foi salvo fica como está.|Weapons and full campaign, no clock. The game stops saving from here on; what was already saved stays as it is.|Armas y campaña completa, sin reloj. La partida deja de guardarse desde aquí; lo ya guardado queda como está.
 A partida vai parar de salvar. Tocar de novo|The game will stop saving. Tap again|La partida dejará de guardarse. Toca de nuevo
+O jogo vai recarregar e voltar ao menu. Tocar de novo para confirmar.|The game will reload and return to the menu. Tap again to confirm.|El juego se recargará y volverá al menú. Toca de nuevo para confirmar.
+no espaço|in space|en el espacio
 tudo liberado · nada mais é salvo|everything unlocked · nothing is saved anymore|todo desbloqueado · ya no se guarda nada
 Tudo liberado · nada é salvo|Everything unlocked · nothing is saved|Todo desbloqueado · no se guarda nada
 Área da missão|Mission area|Área de la misión

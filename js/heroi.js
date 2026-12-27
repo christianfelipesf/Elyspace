@@ -170,9 +170,18 @@ float molhar(inout vec3 c){float ca=vLp.z*34.,id=floor(ca),r=aH(vec3(id,3.,1.)),
 float fi=smoothstep(.16,.03,abs(x))*.75*step(.55,aH(vec3(id,floor(y),5.)))*(1.-.8*fract(y))*l;
 vec3 g=vLp*vec3(21.,9.,19.)+vLp.zxy*1.7,gi=floor(g),gf=fract(g)-.5;float h1=fract(sin(dot(gi,vec3(12.99,78.23,37.72)))*4375.85),tq=uTp*2.3+h1*9.,h2=fract(sin(dot(gi+floor(tq),vec3(39.35,11.13,83.16)))*2375.4),h3=fract(h1*57.3),dg=length(gf.xz-.66*vec2(h3-.5,fract(h1*131.7)-.5)),rg=.05+.12*fract(h1*311.1);
 float go=(smoothstep(rg,rg*.55,dg)*step(.5,h1)*.4+step(.7,h2)*smoothstep(.06,.0,abs(dg-fract(tq)*.4))*(1.-fract(tq)))*max(vLn.y,0.),k=uCh*max(fi,go)*v;c*=1.-.24*uCh;c=mix(c,c*2.1+.035,k*.7);return k;}
-// sujeira: película de pó riscada no sentido do vento, depois crosta e, no pior caso, manchas de fuligem. Devolve quanto cobre
-float sujar(inout vec3 c){float n=.5*aN(vLp*vec3(6.,6.,1.6)+3.)+.32*aN(vLp*vec3(19.,19.,3.))+.18*aN(vLp*43.),f=clamp(uSuj*(.55+.65*smoothstep(.2,.8,n)),0.,1.);
-c=mix(c,uSujC*(.7+.5*n),f*.86);float g=smoothstep(.38,.85,.6*aN(vLp*vec3(2.6,2.6,.9)+17.)+.4*aN(vLp*vec3(15.,15.,2.5)+5.))*smoothstep(.35,1.,uSuj);c*=1.-.72*g;return max(f,g);}
+// sujeira: a tinta continua aparecendo. Um pó fino e quase uniforme tira o brilho; ele junta mais embaixo, nas quinas e em respingos miúdos; riscos finos correm com o vento
+// e a fuligem fica atrás, perto dos motores. (Antes eram manchas grandes e opacas: parecia camuflagem.) Devolve quanto cobre
+float sujH=0.; // altura da crosta, em u: dá o relevo
+float sujar(inout vec3 c){vec3 q=mat3(.36,.48,-.8,-.8,.6,0.,.48,.64,.6)*vLp;q+=.05*vec3(aN(q*7.),aN(q*7.+31.),aN(q*7.+57.)); // eixos tortos: o ruído não aparece em quadrados
+float lq=max(length(dFdx(vLp)),length(dFdy(vLp))),n1=aN(q*23.),n2=mix(aN(q*61.+5.),.5,smoothstep(.004,.014,lq)),n3=mix(aN(q*137.+9.),.5,smoothstep(.0018,.006,lq)), // o que é menor que um ponto da tela vira média: sem chuvisco
+n=.4*n1+.35*n2+.25*n3,ma=smoothstep(.35,.7,.65*aN(q*2.3+13.)+.35*aN(q*6.1)),b=.5-.5*vLn.y,tr=smoothstep(-.6,2.2,vLp.z),ds=uSuj*uSuj;
+float r=smoothstep(.55,.85,aN(vec3(vLp.xy*47.+aN(q*3.)*2.,vLp.z*1.1))),jun=clamp(.25+.55*ma+.35*b+.3*tr,0.,1.); // jun: onde a sujeira junta (embaixo, atrás e em manchas largas e suaves)
+float f=clamp(uSuj*(.2+.6*jun*(.5+1.*n))+ds*.16*r*jun,0.,.8);vec3 po=mix(uSujC,vec3(dot(uSujC,vec3(.3333))),.12)*(.7+.7*n);
+c=mix(mix(c,vec3(dot(c,vec3(.3,.59,.11))),uSuj*.2),po,f);
+float cr=smoothstep(.46,.74,.5*n1+.5*n2)*smoothstep(.45,.95,jun)*uSuj,p=smoothstep(.74,.84,n3)*jun*uSuj; // grumos de barro seco · respingos
+c=mix(c,po*(.55+.75*n3),cr*.55);c*=1.-p*.35;float g=smoothstep(.6,2.3,vLp.z)*smoothstep(.25,1.,uSuj)*(.3+.4*r+.35*n);c*=1.-.5*g; // fuligem dos motores
+sujH=.0065*cr+.0012*n3*f;return clamp(max(max(f,g*.8),cr*.9),0.,1.);}
 `;
   for (const mt of pintadas) { const calor = mt.onBeforeCompile; mt.onBeforeCompile = sh => { calor(sh); Object.assign(sh.uniforms, { uAc, uTp, uTom, uSuj, uSujC, uCh });
     sh.vertexShader = 'varying vec3 vLp,vLn;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvLp=position;vLn=normal;');
@@ -190,7 +199,10 @@ roughnessFactor=mix(mix(roughnessFactor,.2,uCh*.65),.04,ag);
 }
 if(uSuj>.004){float sj=sujar(diffuseColor.rgb);totalEmissiveRadiance*=1.-.8*sj;
 #ifdef STANDARD
-roughnessFactor=mix(roughnessFactor,.96,sj);metalnessFactor*=1.-sj;
+{vec3 px=dFdx(-vViewPosition),py=dFdy(-vViewPosition),r1=cross(py,normal),r2=cross(normal,px);float dt=dot(px,r1),lp=max(length(px),length(py));vec3 gr=sign(dt)*(dFdx(sujH)*r1+dFdy(sujH)*r2);
+gr*=(1.-smoothstep(.008,.035,lp))*min(1.,.38*abs(dt)/max(length(gr),1e-9));vec3 ns=normalize(abs(dt)*normal-gr);normal=ns; // relevo do barro; some quando fica menor que um ponto da tela
+}
+roughnessFactor=mix(roughnessFactor,.96,min(1.,sj*1.5));metalnessFactor*=1.-min(1.,sj*1.4);
 #endif
 }
 #include <emissivemap_fragment>`); };

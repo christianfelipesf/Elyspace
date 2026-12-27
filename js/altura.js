@@ -23,16 +23,26 @@ const Altura = (() => {
   }
   // supercruzeiro acima do ar: a velocidade é uma fração da altura, então a Terra encolhe num ritmo constante, sem tranco
   const ritmo = (alt, sc) => o.sobe ? sc * RITMO * alt * suave(3600, 9000, alt) : 0;
-  function eixoDe(q, radial) { eixo.crossVectors(f, radial); if (eixo.length() < .15) { eixo.set(1, 0, 0).applyQuaternion(q); eixo.addScaledVector(radial, -eixo.dot(radial)); if (eixo.lengthSq() < 1e-6) return false; } eixo.normalize(); return true; }
+  // passando da vertical, o lado do eixo se invertia de um quadro para o outro e a câmera virava de cabeça para baixo. Agora ele é contínuo:
+  // perto da vertical vale o lado direito da nave; subindo além dela, o ângulo passa de 90° em vez de voltar; se a nave ficou mesmo de costas, a vista volta a zero antes de trocar de lado
+  const eS = V(), eD = V(); let lado = 1, valeS = false;
+  function eixoLiso(q, radial, dt) {
+    eD.set(1, 0, 0).applyQuaternion(q).addScaledVector(radial, -eD.dot(radial)); eixo.crossVectors(f, radial); const n = eixo.length(); if (n > 1e-4) eixo.multiplyScalar(1 / n); const firme = suave(.12, .5, n);
+    if (!valeS || !o.off) { lado = 1; if (n < .5 && eixo.dot(eD) < 0) lado = -1; } else if (n > .12 && f.dot(radial) > .5) lado = eixo.dot(eS) < 0 ? -1 : 1;
+    if (eD.lengthSq() > .01) eD.normalize(); else if (valeS) eD.copy(eS); else eD.copy(eixo); if (valeS && o.off && eD.dot(eS) < 0) eD.negate();
+    eixo.multiplyScalar(lado * firme).addScaledVector(eD, 1 - firme); eixo.addScaledVector(f, -eixo.dot(f)); if (eixo.lengthSq() < 1e-6) return false; eixo.normalize();
+    if (valeS && o.off) eS.lerp(eixo, Math.min(1, dt * 5)); else eS.copy(eixo); if (eS.lengthSq() < 1e-6) eS.copy(eixo); eS.normalize(); valeS = true; return true;
+  }
   // vista de fora: gira q para baixo até o horizonte caber, sem inclinar de lado. Devolve q (sem mudar) quando não há o que fazer
   function vista(q, radial, alt, R, dt, olhar, mira) {
     let alvo = 0; f.set(0, 0, -1).applyQuaternion(q);
     const mexeu = olhar && dt > 0 && q.angleTo(qAnt) / dt > .12; qAnt.copy(q); if (!olhar) solta = false; // o passeio sozinho da câmera (contempla.js) é bem mais lento que isso
-    if (mexeu && !solta) { solta = true; if (o.off && eixoDe(q, radial)) { qr.setFromAxisAngle(eixo, -o.off); q.premultiply(qr); mira.premultiply(qr); qAnt.copy(q); o.off = 0; return q; } } // pegou a vista: ela continua de onde está
-    if (o.k > 0) { const h = Math.max(0, alt), g = Math.asin(clamp(f.dot(radial), -1, 1)) + Math.acos(clamp(R / (R + h), -1, 1)); alvo = clamp(Math.min(g - 17 * GR, Math.max(35 * GR, g - 33 * GR)), 0, 66 * GR); } // o nariz fica no alto da tela; só na subida quase reta ele sai dela
+    if (mexeu && !solta) { solta = true; if (o.off && valeS) { qr.setFromAxisAngle(eS, -o.off); q.premultiply(qr); mira.premultiply(qr); qAnt.copy(q); o.off = 0; return q; } } // pegou a vista: ela continua de onde está
+    if (!(o.k > 0 || o.off)) { valeS = false; return q; } if (!eixoLiso(q, radial, dt)) return q; const deCostas = lado < 0 && f.dot(radial) < .5; // girou por cima e já desceu do outro lado
+    if (o.k > 0 && !deCostas) { const h = Math.max(0, alt), e = Math.asin(clamp(f.dot(radial), -1, 1)), g = (lado < 0 ? Math.PI - e : e) + Math.acos(clamp(R / (R + h), -1, 1)); alvo = clamp(Math.min(g - 17 * GR, Math.max(35 * GR, g - 33 * GR)), 0, 66 * GR); } // o nariz fica no alto da tela; só na subida quase reta ele sai dela
     o.off += ((solta ? 0 : alvo * o.k) - o.off) * Math.min(1, dt * 1.8); if (o.off < 1e-3) o.off = 0; o.fov = 14 * clamp(o.off / (35 * GR), 0, 1);
-    if (!o.off || !eixoDe(q, radial)) return q;
-    return qv.copy(q).premultiply(qr.setFromAxisAngle(eixo, -o.off));
+    if (!o.off) return q;
+    return qv.copy(q).premultiply(qr.setFromAxisAngle(eS, -o.off));
   }
   return Object.assign(o, { quadro, vista, ritmo, TETO, _: () => ({ on, k: +o.k.toFixed(2), off: +(o.off / GR).toFixed(1), musica: o.musica, sil: +o.silencio.toFixed(2) }) });
 })();

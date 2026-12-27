@@ -30,9 +30,10 @@ const Grama = (() => {
   const aP = new THREE.InstancedBufferAttribute(new Float32Array(N * 4), 4), aC = new THREE.InstancedBufferAttribute(new Float32Array(N * 4), 4);
   for (const a of [aP, aC]) a.setUsage(THREE.DynamicDrawUsage); geo.setAttribute('aP', aP); geo.setAttribute('aC', aC); geo.instanceCount = N;
   const uRel = { value: new THREE.Vector3() };
-  const mat = new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: { tMaco: { value: tMaco }, ...Vento.u, ...Ancora.u, uRel, uSol: Planetas.uSol, uHaze: Planetas.uHaze, uHazeK: Planetas.uHazeK, uMol: Planetas.uMol, uPi: Planetas.uPi, ...SombraU.u },
+  const mat = new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: { tMaco: { value: tMaco }, uFl: { value: [0, 0, 0, 0].map(() => new THREE.Vector3()) }, ...Vento.u, ...Ancora.u, uRel, uSol: Planetas.uSol, uHaze: Planetas.uHaze, uHazeK: Planetas.uHazeK, uMol: Planetas.uMol, uPi: Planetas.uPi, ...SombraU.u },
     vertexShader: Vento.GLSL + `attribute vec4 aP,aC;uniform vec3 uRel,uAnc;uniform vec4 uVN;uniform float uMol;uniform vec2 uPi;varying vec3 vW,vC,vU;varying float vY,vB,vT,vF;varying vec2 vQ;
-void main(){vT=fract(sin(aC.w*78.233)*43758.5453);vF=step(50.,aC.w);vQ=vec2((uv.x+floor(fract(vT*7.3+float(gl_VertexID/6)*.37)*4.))*.25,uv.y);vec3 up=normalize(aP.xyz+uAnc),W0=aP.xyz+uRel;float d=length(W0),k=aP.w*(1.-smoothstep(${(RAIO * .55).toFixed(1)},${(RAIO * .97).toFixed(1)},d));
+uniform vec3 uFl[4];varying vec3 vFc;
+void main(){vT=fract(sin(aC.w*78.233)*43758.5453);{int fi=int(aC.w/10.);vF=fi>0?1.:0.;vFc=fi>0?uFl[min(fi-1,3)]:vec3(0.);}vQ=vec2((uv.x+floor(fract(vT*7.3+float(gl_VertexID/6)*.37)*4.))*.25,uv.y);vec3 up=normalize(aP.xyz+uAnc),W0=aP.xyz+uRel;float d=length(W0),k=aP.w*(1.-smoothstep(${(RAIO * .55).toFixed(1)},${(RAIO * .97).toFixed(1)},d));
 if(k<.02){gl_Position=vec4(2.,2.,2.,1.);return;}
 vec3 a=normalize(cross(up,abs(up.y)<.9?vec3(0.,1.,0.):vec3(1.,0.,0.))),b=cross(up,a);float c=cos(aC.w),s=sin(aC.w);vec2 q=mat2(c,s,-s,c)*position.xz;
 float y=position.y*k,larg=1.+smoothstep(30.,130.,d)*.5;
@@ -43,9 +44,10 @@ if(uPi.x>.05){float hq=uPi.y*1.7+aC.w*7.,hk=floor(hq),hp=hq-hk;v+=(a*sin(aC.w*9.
 
 vW=W0+(a*q.x+b*q.y)*mix(1.,larg,.5)*k+up*(y-.08-dot(v,v)*t*.38)+v*t;vU=up;vY=position.y;vB=min(m,1.2);vC=aC.rgb;gl_Position=projectionMatrix*vec4(mat3(viewMatrix)*vW,1.);}`,
     fragmentShader: `precision highp float;uniform sampler2D tMaco;${SombraU.GLSL}uniform vec3 uSol,uHaze;uniform float uHazeK,uMol;varying vec3 vW,vC,vU;varying float vY,vB,vT,vF;varying vec2 vQ;
+varying vec3 vFc;
 void main(){vec4 q=texture2D(tMaco,vQ);vec2 mp=fwidth(vQ)*vec2(1024.,256.);float al=q.a*(1.+max(0.,.5*log2(max(dot(mp,mp),1e-4)))*.42);if(al<.45)discard; // ao longe o recorte afrouxa: sem isto as folhas finas sumiam
 vec3 L=normalize(uSol),up=normalize(vU),V=normalize(-vW),N=up;float nlc=dot(up,L),night=1.-smoothstep(-.12,.2,nlc),dif=clamp((nlc+.08)/1.08,0.,1.);dif=mix(dif,smoothstep(0.,1.,dif),.35);dif*=mix(.36,1.,sombraSol(vW,up).a);
-vec3 vd=mix(vC*vec3(.9,1.,.78),vec3(.3,.42,.16),vF)*(.85+.3*vT),col=vd*(.3+1.15*q.r)*mix(.62,1.,smoothstep(0.,.35,vY));col=mix(col,vec3(.62,.54,.32)*(.3+.9*q.r),q.b*.8);col=mix(col,mix(vec3(.6,.52,.32),vC,vF)*(.4+.75*q.r),q.g); // pé na sombra, ponta clara, folhas secas no meio, espigas (ou flores)
+vec3 vd=vC*vec3(.98,1.12,1.12)*(.95+.25*vT),seca=mix(vec3(dot(vC,vec3(.45))),vC,.45)*vec3(1.35,1.24,.95),col=vd*(.3+1.15*q.r)*mix(.62,1.,smoothstep(0.,.35,vY));col=mix(col,seca*(.3+.9*q.r),q.b*.5);col=mix(col,mix(seca,vFc,vF)*(.4+.75*q.r),q.g); // pé na sombra, ponta clara, folhas secas no meio, espigas (ou flores)
 col=mix(col,col*1.25+vec3(.05,.05,.01),vB*vY*.55);col*=1.-.3*uMol; // pé escuro, ponta clara; a rajada deixa um brilho que corre
 vec3 ouro=mix(vec3(1.),vec3(1.24,.95,.66),(1.-smoothstep(.05,.45,nlc))*smoothstep(-.12,.05,nlc));
 vec3 c=col*(dif*1.12*ouro+.035)+col*vec3(.1,.19,.29)*night+vec3(.5,.16,.05)*exp(-pow((nlc-.03)/.075,2.))*(.25+.75*min(dot(col,vec3(.4)),1.))*.55*mix(.75,1.1,vY);c+=vC*vec3(1.1,1.,.35)*pow(max(dot(-V,L),0.),4.)*.55*vY*smoothstep(-.05,.15,nlc); // luz atravessando a folha
@@ -56,12 +58,15 @@ float hz=clamp(1.-exp(-length(vW)*uHazeK),0.,1.);hz=max(hz,pow(1.-max(dot(up,V),
   const hsh = (a, b, c, s) => { let n = Math.imul(a | 0, 374761393) + Math.imul(b | 0, 668265263) + Math.imul(c | 0, 1274126177) + Math.imul(s, 362437) | 0; n = Math.imul(n ^ (n >>> 13), 1274126177); return ((n ^ (n >>> 16)) >>> 0) / 4294967296; };
   const vagas = new Map(), livres = [...Array(VAGAS).keys()], EIX = [[0, 1, 2], [1, 2, 0], [2, 0, 1]], p = [0, 0, 0], loc = new THREE.Vector3(); let fila = [], R = 1, ux = 1e9, uy = 0, uz = 0;
   const ponto = (f, b, c) => { const [ia, ib, ic] = EIX[f >> 1], r2 = R * R - b * b - c * c; if (r2 <= 0) return false; const a = Math.sqrt(r2); if (a < Math.abs(b) || a < Math.abs(c)) return false; p[ia] = f & 1 ? -a : a; p[ib] = b; p[ic] = c; return true; };
+  // a cor do lugar, com os mesmos biomas que pintam o chão em planetas.js: mata fechada (Amazônia), campo alagado (Pantanal)
+  const mis = (a, b, t) => t > 0 ? a.map((v, i) => v + (b[i] - v) * t) : a, MATA = [.09, .275, .095], ALAG = [.43, .53, .22];
+  const corAqui = (c, lat) => { let k = M.cor(lat, c.u); if (M.terra) { k = mis(k, MATA, (c.ba || 0) * .82 * (1 - Paisagem.sst(.45, .72, c.u))); k = mis(k, ALAG, (c.bp || 0) * .75); } return k; };
   function encher(v, f, i, j) {
     const o = v * POR, KQ = Math.max(1, R / 14400); let k = 0, vivos = 0; const G = [], P = aP.array, C = aC.array;
     for (let a = 0; a < 4; a++) for (let b = 0; b < 4; b++) { // solo em 16 pontos; dentro, interpola
-      if (!ponto(f, (i + a / 3) * Q, (j + b / 3) * Q)) { G.push([0, 1, 1, 0, 0, 0]); continue; } const x = p[0] / R, y = p[1] / R, z = p[2] / R, c = M.campo(x, y, z);
+      if (!ponto(f, (i + a / 3) * Q, (j + b / 3) * Q)) { G.push([0, 1, 1, 0, 0, 0, 0, 0, 0]); continue; } const x = p[0] / R, y = p[1] / R, z = p[2] / R, c = M.campo(x, y, z);
       const inc = Paisagem.inclinacao(x, y, z, M), ro = M.terra && Campos.serve(c, Math.abs(y), inc) ? 1 : 0;
-      const ok = c.v <= .03 || c.lago > -.02 || c.rio < .065 || c.cid > (c.vila ? .27 : .16) || c.v > .4 ? 0 : 1; G.push([ok * (1 - Paisagem.sst(.07, .15, inc)) * (1 - Paisagem.sst(LC, LC + .08, Math.abs(y))), c.u, Math.abs(y), c.v, 0, ro]); }
+      const ok = c.v <= .03 || c.lago > -.02 || c.rio < .065 || c.cid > (c.vila ? .27 : .16) || c.v > .4 ? 0 : 1; const k = corAqui(c, Math.abs(y)); G.push([ok * (1 - Paisagem.sst(.07, .15, inc)) * (1 - Paisagem.sst(LC, LC + .08, Math.abs(y))) * (1 - Paisagem.sst(.1, .4, Math.max((c.bd || 0) * (1 - (c.oa || 0)), c.bl || 0))) /* duna é areia */, c.u, Math.abs(y), c.v, 0, ro, k[0], k[1], k[2]]); }
     for (let a = 0; a < L; a++) for (let b = 0; b < L; b++) {
       const h1 = hsh(i * L + a, j * L + b, f, 1), h2 = hsh(i * L + a, j * L + b, f, 2), h3 = hsh(i * L + a, j * L + b, f, 3), n = (o + k) * 4; k++; P[n + 3] = 0;
       const fa = (a + h1) / L, fb = (b + h2) / L; if (!ponto(f, (i + fa) * Q, (j + fb) * Q)) continue;
@@ -70,16 +75,17 @@ float hz=clamp(1.-exp(-length(vW)*uHazeK),0.,1.);hz=max(hz,pow(1.-max(dot(up,V),
       const seco = g(1), mancha = Utils.vn((x * 260 + 11) * KQ, (z * 260 + y * 190) * KQ), dens = g(0) * (1 - Paisagem.sst(.55, .8, seco) * .8) * (.85 + mancha); if (h3 > dens || M.terra && Planetas.pavimento(x, y, z)) continue;
       let ca = g(5) > .02 ? Campos.em((i + fa) * Q, (j + fb) * Q) : null; if (ca && g(5) <= .5) { if (ca.on && ca.t >= Campos.ARROZ) continue; ca = null; } /* na borda da lavoura o chão já mostra estufa e tanque */ let alt = 1, tal = null; if (ca ? ca.rod < 12 : M.terra && Paisagem.naRua(x, y, z)) continue; if (ca && ca.on) { // talhão: o capim é o que foi plantado ali
         if (ca.t === Campos.ARADA || ca.t >= Campos.ARROZ || ca.estrada && ca.d < 6 || ca.sitio < 40) continue; if (ca.t === Campos.CANOLA) { tal = [.93, .79, .12]; alt = 1.25; } else if (ca.t === Campos.PALHA) { tal = [.8, .7, .46]; alt = .5; } else if (ca.t === Campos.LAVOURA || ca.t === Campos.PIVO) { tal = [.19, .46, .17]; alt = 1.15; } else if (ca.t === Campos.PASTO) { tal = [.48, .6, .24]; alt = .8; } } else ca = null;
-      const h = R + M.alt(x, y, z), e = (.95 + h1 * .6) * (.8 + mancha * .8) * alt, ch = tal || M.cor(g(2), seco), t = .9 + h2 * .2, campoF = Paisagem.sst(.56, .7, Utils.vn((x * 420 + 5) * KQ, (z * 420 + y * 310) * KQ)) * (M.S && !M.S.flo ? 0 : 1), flor = !tal && h3 < .02 + .26 * campoF && seco < .5, fc = !flor ? null : M.S && M.S.flo ? M.S.pal[h2 < .75 ? 16 : 17] : TF[Math.min(3, Utils.vn(x * 130 * KQ, (z * 130 + y * 90) * KQ) * 6 - 1 | 0) & 3];
-      vivos++; P[n] = x * h - AN.x; P[n + 1] = y * h - AN.y; P[n + 2] = z * h - AN.z; P[n + 3] = e; C[n] = flor ? fc[0] : ch[0] * t; C[n + 1] = flor ? fc[1] : ch[1] * t; C[n + 2] = flor ? fc[2] : ch[2] * t * .9; C[n + 3] = h2 * 6.283 + (flor ? 100 : 0);
+      const h = R + M.alt(x, y, z), e = (.95 + h1 * .6) * (.8 + mancha * .8) * alt, ch = tal || [g(6), g(7), g(8)], t = .9 + h2 * .2, campoF = Paisagem.sst(.56, .7, Utils.vn((x * 420 + 5) * KQ, (z * 420 + y * 310) * KQ)) * (M.S && !M.S.flo ? 0 : 1), flor = !tal && h3 < .02 + .26 * campoF && seco < .5, fc = !flor ? 0 : M.S && M.S.flo ? (h2 < .75 ? 1 : 2) : 1 + (Math.min(3, Utils.vn(x * 130 * KQ, (z * 130 + y * 90) * KQ) * 6 - 1 | 0) & 3);
+      vivos++; P[n] = x * h - AN.x; P[n + 1] = y * h - AN.y; P[n + 2] = z * h - AN.z; P[n + 3] = e; C[n] = ch[0] * t; C[n + 1] = ch[1] * t; C[n + 2] = ch[2] * t; C[n + 3] = h2 * 6.283 + fc * 10; // a folha tem sempre a cor do lugar; a dezena diz qual é a flor
     }
     if (vivos) for (const a of [aP, aC]) { a.addUpdateRange(o * 4, POR * 4); a.needsUpdate = true; } return vivos;
   }
   aP.onUpload(() => aP.clearUpdateRanges()); aC.onUpload(() => aC.clearUpdateRanges());
   const TF = [[.95, .82, .25], [.62, .42, .9], [.95, .3, .2], [.95, .72, .85]]; // campos amarelos, lilases, vermelhos e rosados
   const AN = Ancora.mundo.A; let M = Paisagem.chao(null), LC = .7, muda = false; // mundo da vez (a grama toma a cor do chão dele)
+  const flores = () => mat.uniforms.uFl.value.forEach((v, i) => v.fromArray(M.S && M.S.flo ? M.S.pal[i ? 17 : 16] : TF[i])); flores();
   function atualizar(camPos, cen, raio, c) {
-    const novo = Paisagem.chao(c) || Paisagem.chao(null); if (novo !== M) { M = novo; LC = M.S ? Math.min(.9, M.S.cap - .1) : .7; mat.uniforms.uSol = M.sol; vagas.clear(); livres.length = 0; for (let i = 0; i < VAGAS; i++) livres.push(i); for (let i = 3; i < aP.array.length; i += 4) aP.array[i] = 0; aP.clearUpdateRanges(); aP.needsUpdate = true; fila = []; ux = 1e9; }
+    const novo = Paisagem.chao(c) || Paisagem.chao(null); if (novo !== M) { M = novo; LC = M.S ? Math.min(.9, M.S.cap - .1) : .7; mat.uniforms.uSol = M.sol; flores(); vagas.clear(); livres.length = 0; for (let i = 0; i < VAGAS; i++) livres.push(i); for (let i = 3; i < aP.array.length; i += 4) aP.array[i] = 0; aP.clearUpdateRanges(); aP.needsUpdate = true; fila = []; ux = 1e9; }
     if (M.S && !(M.S.dens > .3 && M.S.tipo !== 'deserto')) { malha.visible = false; return; }
     R = raio; malha.position.copy(cen).add(AN); loc.copy(camPos).sub(cen); const d = loc.length(), perto = d - R < 260; malha.visible = perto; if (!perto) return;
     loc.multiplyScalar(R / d);

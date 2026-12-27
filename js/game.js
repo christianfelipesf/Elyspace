@@ -384,6 +384,7 @@ const Jogo = (() => {
   const lsGet = k => { try { return localStorage.getItem(k); } catch (_) { return null; } };
   const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (_) {} };
   const nivelAuto = () => { const a = lsGet('elyAutoNivel'), N = Cena.NIVEIS; return N.includes(a) && N.indexOf(a) <= N.indexOf(Cena.capaz) ? a : Cena.capaz; };
+  let trocaG = '', trocaGT = 0; // gráfico escolhido à espera do segundo toque
   function grafInfo(msg) {
     document.querySelectorAll('#pGraf button').forEach(b => b.classList.toggle('on', b.dataset.g === Cena.modo));
     const fps = Math.round(1000 / Math.max(1, ema));
@@ -445,7 +446,9 @@ const Jogo = (() => {
   $('pMenu').onclick = () => { guardarPartida(); location.reload(); }; // volta ao menu principal; Continuar retoma daqui
   $('pausa').addEventListener('mousedown', e => e.stopPropagation());
   document.querySelectorAll('#pGraf button').forEach(b => b.onclick = () => {
-    const g = b.dataset.g; if (g === 'opcional' && (Cena.modo === g || !Grafico.salvo())) { Telas.abrirSub('avancado'); return; } const base = g === 'opcional' ? Grafico.base() : g, av = Vigia.confirmar(base); if (av) { grafInfo(av); return; } Grafico.provar(); lsSet('elyGrafico', g);
+    const g = b.dataset.g; if (g === 'opcional' && (Cena.modo === g || !Grafico.salvo())) { Telas.abrirSub('avancado'); return; } const base = g === 'opcional' ? Grafico.base() : g, av = Vigia.confirmar(base); if (av) { grafInfo(av); trocaG = g; return; } /* esse aviso já vale como confirmação */
+    if (trocaG !== g && !((g === 'auto' ? nivelAuto() : base) === Cena.nivel && !(g !== Cena.modo && (g === 'opcional' || Cena.modo === 'opcional')))) { trocaG = g; clearTimeout(trocaGT); trocaGT = setTimeout(() => { trocaG = ''; grafInfo(); }, 6000); grafInfo('O jogo vai recarregar e voltar ao menu. Tocar de novo para confirmar.'); return; }
+    trocaG = ''; clearTimeout(trocaGT); if (started && !cena) guardarPartida(); Grafico.provar(); lsSet('elyGrafico', g);
     const alvo = g === 'auto' ? nivelAuto() : base, troca = g !== Cena.modo && (g === 'opcional' || Cena.modo === 'opcional');
     if (alvo === Cena.nivel && !troca) { Cena.modo = g; grafInfo(); return; }
     Cena.modo = g; grafInfo('Aplicando ' + NOME_G[g === 'opcional' ? g : alvo] + '… o jogo vai recarregar.');
@@ -527,10 +530,16 @@ const Jogo = (() => {
     return nota > -1e9 ? m : s; }
   function soltarNoAr(d, h) { Pouso.sair(); Pouso.e.trem = Pouso.e.boia = 0; Fundo.sair(); hiper = false; freio = null; dirC.copy(d).normalize(); Planetas.garantir(Espaco.terra, tmp.copy(dirC).applyQuaternion(new THREE.Quaternion().copy(Espaco.terra.quaternion).invert())); radial.copy(dirC);
     pos.copy(CE).addScaledVector(dirC, superf(terra, dirC) + h); tmp.crossVectors(dirC, Ya).normalize(); olhar(tmp, dirC, q); nose.set(0, 0, -1).applyQuaternion(q); camQ.copy(q); fpInit = false; olharLivre = curvaOn = false; speed = 60; vel.copy(nose).multiplyScalar(speed); prev.copy(pos); Pprev = null; manNovo = true; timer = 40; trilhaReset(); Aneis.reiniciar(pos, nose); }
+  // HORA DO DIA: a do mundo onde a nave está, pela estrela que o ilumina. No espaço não há hora de lugar nenhum
+  const naHora = P => P && !P.sol && !hiper && !Fenomenos.estado.uni && pos.distanceTo(P.mesh.position) < P.R * 2, solDe = P => V().copy(P === terra ? Espaco.solPos : Astros.atual.pos).sub(P.mesh.position).normalize();
+  const marcarHora = P => Espaco.marcarHora(naHora(P) ? Espaco.horaEm(radial, P === terra ? null : solDe(P)) : null);
+  // em outro mundo o Sol não sai do lugar: quem gira é o mundo, com a nave junto, no mesmo ponto do chão
+  TempoTeste.acertar = h => { const P = Pprev; if (!started || cena || !naHora(P) || P === terra || Missoes.temBase(P) || Fundo.em) return false; const C = P.mesh.position, g = new THREE.Quaternion().setFromAxisAngle(Espaco.EIXO, -(h - Espaco.horaEm(radial, solDe(P))) / 3.8197186);
+    P.mesh.quaternion.premultiply(g).normalize(); P.mesh.updateMatrixWorld(true); pos.sub(C).applyQuaternion(g).add(C); for (const k of [q, camQ, lookQ, fpQ]) k.premultiply(g).normalize(); for (const v of [nose, vel, radial]) v.applyQuaternion(g); if (ancora && ancora.P === P) ancora.r.applyQuaternion(g); prev.copy(pos); fpInit = false; trilhaReset(); Aneis.reiniciar(pos, nose); marcarHora(P); return true; };
   TempoTeste.ir = d => { if (!started || cena || terra.morre) return; soltarNoAr(d, 260); fecharPausa(); };
   function soltarMissoes() { if (cena) { Portal.A.fechar(); Portal.B.fechar(); fimCena(); } Missoes.recomecar(); Missoes.carregar(LIVRE); dificuldade(); }
   function vooLivre(depois) {
-    guardarPartida(); travaSalvar = true; Carteira.liberar(); areia = depois || (() => {});
+    guardarPartida(); travaSalvar = true; Carteira.liberar(); Mapa.liberar(); areia = depois || (() => {});
     if (!started) { iniciar(null); return; }
     fecharPausa(); soltarMissoes(); Boosts.mostrar('tudo liberado · nada mais é salvo'); areia(); } // continua onde estava
   let travaSalvar = false, fimVisto = false; // travaSalvar: vai recarregar com outra partida, nada pode ser gravado por cima
@@ -1511,6 +1520,7 @@ const Jogo = (() => {
       info.rho = .66 * Math.exp(-Math.max(0, refN.d - refN.R) / 5200); info.cor = COR_TITA; info.hor = HOR_TITA; info.ar = 0; info.up.copy(refN.n); info.veu = 1; info.clima = null; info.dip = 0; info.terra = false; info.sol = null;
     }
     const esp = Espaco.atualizar(dt, pos.x, pos.z, P === terra ? alt / Config.bloco : 1e5, 0, t, info);
+    marcarHora(P);
     { // VÁCUO: sem ar não há luz difusa — sombras bem pretas e o Sol mais duro
       const vac = Utils.clamp(esp.espacial || 0, 0, 1); luzAmb = .36 * (1 - .72 * vac); luzBase = 1.15 * (1 + .3 * vac);
       // DOPPLER na dobra: estrelas à frente azuladas no centro, atrás avermelhadas nas bordas
@@ -1834,7 +1844,7 @@ const Jogo = (() => {
       else { setT($('sp'), (b >= 10 ? Math.round(b) : b.toFixed(1).replace('.', ',')) + '×'); setT($('un'), 'luz · dobra'); }
     }
     else { setT($('sp'), Math.round(speed * 3.6 / 1.5)); setT($('un'), 'km/h'); }
-    setT($('al'), Math.round(alt)); setT($('rel'), Espaco.relogio.hora + ' · ' + Espaco.relogio.data); }
+    setT($('al'), Math.round(alt)); setT($('rel'), (Espaco.relogio.hora ? Espaco.relogio.hora + ' · ' : '') + Espaco.relogio.data); }
     const eT = $('tempo'); setT(eT, (Missoes.fx.relogio ? '⏱ ' + Math.max(0, timer).toFixed(0) + 's' : '') + (combo > 1 && !Missoes.campanha ? '  ×' + combo : '')); eT.style.color = timer < 8 ? '#ff6a5a' : '#fff';
     let dtx = hiper ? (boost ? Cena.cmd('dobra · solte o foguete para frear') : 'freando…') : (livreD ? (boost ? 'formando a bolha de dobra…' : Cena.cmd('segure o foguete 1 s: hipervelocidade · ' + Controle.diz('T', '⌖', 'LB') + ' trava um alvo')) : '');
     setT($('dest'), dtx || '');

@@ -8,13 +8,13 @@
 const Mapa = (() => {
   const SEMPRE = ['Terra', 'Lua', 'Sol']; // já entregues por quem veio antes
   const POR_S_ESTRELA = 4; // % de dados por segundo perto de uma estrela
-  let feitos = new Set(SEMPRE), prog = {}, todos = [], aqui = null, coleta = false, fora = false; // fora: em outro universo nada foi mapeado, e nada do que se vê lá conta aqui
-  const conhecido = n => !n || !(fora && todos.includes(n)) && conhecidoCasa(n), conhecidoCasa = n => feitos.has(n) || !todos.includes(n);
+  let feitos = new Set(SEMPRE), prog = {}, todos = [], aqui = null, coleta = false, fora = false, livre = false; // livre: "Liberar tudo", todo lugar conta como descoberto e o portal chega lá · fora: em outro universo nada foi mapeado, e nada do que se vê lá conta aqui
+  const conhecido = n => !n || livre && !fora || !(fora && todos.includes(n)) && conhecidoCasa(n), conhecidoCasa = n => feitos.has(n) || !todos.includes(n);
   return { conhecido, get total() { return todos.length; }, faltam: () => todos.filter(n => !conhecidoCasa(n)),
     registrar(l) { todos = [...new Set(l.filter(Boolean))]; },
     // n: lugar não mapeado onde a nave está (ou null). dentro: já entrou na atmosfera — o mundo é descoberto na hora.
     // Estrela e objeto distante não têm onde entrar: coletam dados só por estar perto. Devolve o nome quando acaba de ser descoberto
-    outroUniverso(v) { fora = v; aqui = null; },
+    liberar() { livre = true; }, outroUniverso(v) { fora = v; aqui = null; },
     passo(dt, n, estrela, dentro) {
       if (fora) { aqui = null; return null; }
       aqui = n && !conhecido(n) ? n : null; if (!aqui) return null; coleta = !!estrela;
