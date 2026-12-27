@@ -30,7 +30,7 @@ const Barreira = (() => {
 a*=smoothstep(1.-k,1.25-k*.6,n+.35*(1.-u.y))*k;if(a<.01)discard;gl_FragColor=vec4(${COR},a*.9);}`)));
     // cone de vapor: saia de névoa que nasce no meio da nave; de lado a parede é mais densa
     const cone = ordem(new THREE.Mesh(new THREE.CylinderGeometry(.55, 3.7, 1.9, 56, 6, true).rotateX(-Math.PI / 2), mat(`void main(){float an=u.x*6.2832;vec2 c=vec2(cos(an),sin(an));float n=n2(c*4.+vec2(uT*6.,u.y*5.+uT*9.))*.6+n2(c*11.+vec2(u.y*9.+uT*17.,0.))*.4,f=1.-abs(dot(normalize(vN),normalize(vP)));
-float y=1.-u.y,a=smoothstep(0.,.3,1.-y)*smoothstep(0.,.12,y+.02)*(.42+.58*f)*(.45+.55*smoothstep(.1,.6,n+.2*k))*k*1.25;if(a<.01)discard;gl_FragColor=vec4(${COR},min(a,.92));}`)), 6);
+float y=1.-u.y,a=smoothstep(0.,.3,1.-y)*smoothstep(0.,.12,y+.02)*(.42+.58*f)*(.45+.55*smoothstep(.1,.6,n+.2*k))*k;if(a<.01)discard;gl_FragColor=vec4(${COR},min(a,.92));}`)), 6);
     // cones de Mach (nariz e cauda): só a borda aparece, como nas fotos de ar comprimido
     const FM = `void main(){float f=1.-abs(dot(normalize(vN),normalize(vP))),a=pow(f,5.)*smoothstep(0.,.05,1.-u.y)*pow(u.y,1.6)*k;if(a<.004)discard;gl_FragColor=vec4(${COR},a*.42);}`;
     const mach = [-2.75, 1.5].map(z => { const m = ordem(new THREE.Mesh(new THREE.CylinderGeometry(.001, 1, 1, 56, 5, true).translate(0, -.5, 0).rotateX(Math.PI / 2), mat(FM)), 6); m.position.z = z; return m; });

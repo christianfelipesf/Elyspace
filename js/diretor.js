@@ -61,6 +61,7 @@ window.Diretor = (() => {
     async iniciar() {
       if (ligado) return; ligado = true; Vigia.quadro = () => {}; const r = Brilho.render, rr = Cena.ren.render.bind(Cena.ren); Cena.ren.compile = () => {};
       const hud = HudGL.desenhar; HudGL.desenhar = t => { if (C && C.hud) hud(t); }; // setas e avisos só com hud: true
+      const bol = Bolha.atualizar; Bolha.atualizar = s => bol({ ...s, carga: -1, hiper: false }); // o piloto automático tentava entrar em dobra no meio da cena
       const cab = Cabine.atualizar; Cabine.atualizar = (dt, t, st) => { if (!(C && (C.hud || C.aneis))) st.anelOk = false; cab(dt, t, st); }; // sem a seta do próximo anel no visor da cabine
       Brilho.render = (s, c) => { if (!des) return; if (B) camera(c); r(s, c); }; Cena.ren.render = (...a) => { if (des || Cena.ren.getRenderTarget()) rr(...a); };
       document.getElementById('mComecar').click(); const sp = document.getElementById('splash'); if (sp) sp.remove(); for (let k = 0; k < 2500 && Intro.ativa(); k++) { passo(1); await new Promise(r => setTimeout(r, Telas.carregando ? 20 : 0)); } /* a tela de carregamento espera o terreno (telas.js) */ passo(180); if (Intro.ativa()) throw Error('o jogo não começou'); Debug.controle.comecar();
