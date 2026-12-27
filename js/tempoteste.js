@@ -1,7 +1,7 @@
 'use strict';
 /* ============================================================
    MÓDULO: Tempo de teste — hora do dia, clima e mapa do tempo no menu Testes (Configurações → Testes)
-   A hora vale para o lugar da nave (Espaco.acertarHora). O clima escolhido vale no planeta inteiro até voltar ao "natural"; no natural cada lugar tem o seu
+   A hora vale para o lugar da nave, em qualquer mundo (na Terra anda o Sol; nos outros, gira o mundo com a nave: game.js). No espaço não há hora. O clima escolhido vale no planeta inteiro até voltar ao "natural"; no natural cada lugar tem o seu
    (meteo.js, tormenta.js) e o mapa mostra essas tempestades em volta da nave. Nada roda com o menu fechado.
    ============================================================ */
 const TempoTeste = (() => {
@@ -12,9 +12,9 @@ const TempoTeste = (() => {
   const lugar = () => dP.copy(Cena.cam.position).sub(Espaco.CEN).normalize(), naTerra = () => Espaco.luz.terra && Cena.cam.position.distanceTo(Espaco.CEN) < Config.terraR * 2.5;
   const cria = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt) e.textContent = txt; caixa.appendChild(e); return e; };
   const linha = () => cria('div', 'tempoL'), bot = (p, t, f) => { const b = document.createElement('button'); b.className = 'tbtn'; b.textContent = t; b.onclick = () => f(b); p.appendChild(b); return b; };
-  const acertar = h => { if (naTerra()) { Espaco.acertarHora(lugar(), h); rotulo(); } }, marca = (g, k) => { for (const q in g) { g[q].classList.toggle('on', q === k); g[q].setAttribute('aria-pressed', q === k); } };
+  const acertar = h => { if (naTerra()) { Espaco.acertarHora(lugar(), h); rotulo(); } else if (API.acertar && API.acertar(h)) rotulo(); }, marca = (g, k) => { for (const q in g) { g[q].classList.toggle('on', q === k); g[q].setAttribute('aria-pressed', q === k); } };
   // BIOMAS: leva a nave até o lugar mais perto daquele tipo (Mundos.achar) e deixa o dia claro
-  cria('h3', '', 'Ir para um bioma'); const API = { FORCA, ir: null }; { const l = linha(); for (const n of Mundos.BIOMAS) bot(l, n[0].toUpperCase() + n.slice(1), b => { const t = b.textContent, d = naTerra() && API.ir && Mundos.achar(n, ...lugar().toArray()); if (!d) { b.textContent = 'não encontrado'; setTimeout(() => b.textContent = t, 2000); return; } API.ir(dP.fromArray(d), n); Espaco.acertarHora(dP, 9.5); }); }
+  cria('h3', '', 'Ir para um bioma'); const API = { FORCA, ir: null, acertar: null }; { const l = linha(); for (const n of Mundos.BIOMAS) bot(l, n[0].toUpperCase() + n.slice(1), b => { const t = b.textContent, d = naTerra() && API.ir && Mundos.achar(n, ...lugar().toArray()); if (!d) { b.textContent = 'não encontrado'; setTimeout(() => b.textContent = t, 2000); return; } API.ir(dP.fromArray(d), n); Espaco.acertarHora(dP, 9.5); }); }
   cria('small', 'pinfo', 'Leva a nave ao lugar mais perto desse tipo. Só funciona na Terra.');
   cria('h3', '', 'Hora do dia'); const rot = cria('div', 'tempoH'), slider = cria('input'); slider.type = 'range'; slider.min = 0; slider.max = 23.75; slider.step = .25; slider.setAttribute('aria-label', 'Hora do dia'); slider.oninput = () => acertar(+slider.value);
   { const l = linha(); for (const [t, h] of [['Amanhecer', 6.2], ['Meio-dia', 12], ['Pôr do sol', 17.7], ['Noite', 23]]) bot(l, t, () => { slider.value = h; acertar(h); }); }
@@ -23,7 +23,7 @@ const TempoTeste = (() => {
   cria('h3', '', 'Mapa do tempo'); const c = cria('canvas', 'tempoM'); c.width = c.height = MW; const mapa = { x: c.getContext('2d'), im: new ImageData(MW, MW), y: 0, i: 0, t: 0, base: new THREE.Vector3(), alc: 0 };
   { const l = linha(), e = {}; for (const [i, t] of ['40 km', '160 km', '800 km'].entries()) e[t] = bot(l, t, () => { escala = i; mapa.y = mapa.i = mapa.t = 0; marca(e, t); }); marca(e, '40 km'); }
   { const g = cria('div', 'tempoG'); for (const [t, k] of [['nuvens', [165, 175, 185]], ['chuva', [40, 110, 255]], ['temporal', [150, 60, 255]], ['nevasca', CORM.nevasca], ['neve soprada', CORM.soprada], ['granizo', CORM.granizo], ['chuva congelada', CORM.gelo], ['areia', CORM.areia], ['terra', CORM.terra], ['furacão', [255, 60, 70]]]) { const s = document.createElement('span'), i = document.createElement('i'); i.style.background = 'rgb(' + k + ')'; s.append(i, document.createTextNode(t)); g.appendChild(s); } }
-  function rotulo() { const h = Espaco.relogio, tx = h.hora + ' · ' + h.data; if (rot.textContent !== tx) rot.textContent = tx; }
+  function rotulo() { const h = Espaco.relogio, tx = h.hora ? h.hora + ' · ' + h.data : 'no espaço'; if (rot.textContent !== tx) rot.textContent = tx; }
   function eixos(d) { eL.set(0, 1, 0).cross(d); if (eL.lengthSq() < 1e-6) eL.set(1, 0, 0); eL.normalize(); eN.crossVectors(d, eL); }
   // norte em cima, a nave no meio. Alguns pontos por quadro; pronto, espera e refaz (as tempestades andam)
   function quadro() {

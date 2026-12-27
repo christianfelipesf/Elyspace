@@ -113,7 +113,6 @@ gl_FragColor=vec4(c,al*(1.-smoothstep(-.03,-.3,x)));}` }));
     vT.copy(cam.position).sub(CEN); const mt = luz.terra && fDia > .01 ? Meteo.passo(dt, vT) : null, to = Tormenta.passo(dt, vT, corpo && corpo.terra ? mt : null);
     const alvoT = climaF !== null ? climaF : mt ? Math.max(mt.chu, .9 * Furacao.estado.k) * (1 - Furacao.estado.olho) : 0; nubA += ((climaF !== null ? nubF === null ? climaF : nubF : mt ? mt.nub * .5 * (1 - Furacao.estado.olho) : 0) - nubA) * Math.min(1, (nubF === null ? .4 : 1.6) * dt);
     climaA += (alvoT - climaA) * Math.min(1, (nubF === null ? .4 : 1.6) * dt);
-    if (fDia > 0) marcarHora(horaEm(vT)); // a hora é a do lugar embaixo da nave; no espaço fica a última
     const sa = Math.sin(hora), cp = cam.position, sd = sdT.copy(S0).applyQuaternion(qDia);
     solPrev.copy(solPos); solPos.copy(CEN).addScaledVector(sd, DSOL); if (dt > 0) solV.copy(solPos).sub(solPrev).multiplyScalar(1 / dt); solMesh.position.copy(solPos); if (solCoroa) { solCoroa.position.copy(solPos); if (!Cena.ultra) solCoroa.visible = cam.position.distanceTo(solPos) < RSOL * 45; } // fora do ultra: de longe o Sol é um pontinho, a coroa nem é desenhada
     const sdc = sdcT.copy(solPos).sub(cp).normalize(), dSol = cp.distanceTo(solPos); // direção do Sol vista de onde você está
@@ -163,9 +162,9 @@ gl_FragColor=vec4(c,al*(1.-smoothstep(-.03,-.3,x)));}` }));
   const ceuNaCamara = p => estrelas.position.copy(p);
   // RELÓGIO: hora solar do lugar (12h = Sol no ponto mais alto). O dia dura 25 min; a data é a do navegador
   const hA = new THREE.Vector3(), hB = new THREE.Vector3(), hC = new THREE.Vector3(), relogio = { h: 12, hora: '12:00', data: '', dia: '' };
-  function horaEm(d) { hA.copy(d).addScaledVector(EIXO, -d.dot(EIXO)); hB.copy(S0).applyAxisAngle(EIXO, hora); hB.addScaledVector(EIXO, -hB.dot(EIXO)); return ((12 + Math.atan2(hC.crossVectors(hA, hB).dot(EIXO), hA.dot(hB)) * 3.8197186) % 24 + 24) % 24; }
-  let minA = -1; function marcarHora(h) { const m = Math.floor(h * 60) % 1440; if (m === minA) return; if (minA < 0 || m % 60 === 0) { const d = new Date(), l = Idioma.lang === 'pt' ? 'pt-BR' : Idioma.lang; relogio.data = d.toLocaleDateString(l, { day: '2-digit', month: '2-digit', year: 'numeric' }); relogio.dia = d.toLocaleDateString(l, { day: '2-digit', month: '2-digit' }); } minA = m; relogio.h = h; relogio.hora = String(m / 60 | 0).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'); }
+  function horaEm(d, sol) { hA.copy(d).addScaledVector(EIXO, -d.dot(EIXO)); if (sol) hB.copy(sol); else hB.copy(S0).applyAxisAngle(EIXO, hora); hB.addScaledVector(EIXO, -hB.dot(EIXO)); return ((12 + Math.atan2(hC.crossVectors(hA, hB).dot(EIXO), hA.dot(hB)) * 3.8197186) % 24 + 24) % 24; }
+  let minA = -1; function marcarHora(h) { if (h === null) { if (minA === -1) marcarHora(12); if (minA !== -2) { minA = -2; relogio.hora = ''; } return; } const m = Math.floor(h * 60) % 1440; if (m === minA) return; if (minA < 0 || m % 60 === 0) { const d = new Date(), l = Idioma.lang === 'pt' ? 'pt-BR' : Idioma.lang; relogio.data = d.toLocaleDateString(l, { day: '2-digit', month: '2-digit', year: 'numeric' }); relogio.dia = d.toLocaleDateString(l, { day: '2-digit', month: '2-digit' }); } minA = m; relogio.h = h; relogio.hora = String(m / 60 | 0).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'); }
   function acertarHora(d, h) { hora += (h - horaEm(d)) / 3.8197186; qDia.setFromAxisAngle(EIXO, hora); solPos.copy(CEN).addScaledVector(hB.copy(S0).applyQuaternion(qDia), DSOL); solMesh.position.copy(solPos); marcarHora(horaEm(d)); }
-  return { relogio, horaEm, acertarHora, get chuva() { return climaA; }, get forcado() { return climaF; }, luz, brilhoTerra: brilho, nuvensTerra: nuvens, terra, forcarClima, ceuNaCamara, atualizar, nuvensQ, verNuvens, solPos, solV, solMesh, RSOL, DSOL,
+  return { relogio, horaEm, marcarHora, acertarHora, get chuva() { return climaA; }, get forcado() { return climaF; }, luz, brilhoTerra: brilho, nuvensTerra: nuvens, terra, forcarClima, ceuNaCamara, atualizar, nuvensQ, verNuvens, solPos, solV, solMesh, RSOL, DSOL,
     qDia, S0, EIXO, CEN };
 })();
