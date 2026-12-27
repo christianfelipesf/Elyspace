@@ -54,10 +54,10 @@ const Profundo = (() => {
     o.ponto = sprite(texBrilho([255, 255, 255]), new THREE.Color(o.cor), 1, .9); o.ponto.renderOrder = 4; grupo.add(o.ponto);
     o.ver = VER[o.tipo] ? VER[o.tipo] * (o.Rh || o.R) : o.R * 4; // até onde se vê a forma dele
     const meus = [...(o.mats || []), ...[o.nucleo, o.halo, o.fx, o.fy].filter(Boolean).map(x => x.material)], ja = new Set(); o.soltos = []; // partes sem ajuste próprio por quadro: apagam junto
-    if (o.tipo !== 'mundoBN') o.g.traverse(x => { const m = x.material; if (!m || ja.has(m) || meus.includes(m)) return; ja.add(m); if (m.isShaderMaterial) { if (o.tipo === 'pulsar' && m.uniforms.uC1 && m.uniforms.uA && m !== o.mb && !(o.shell && o.shell.material === m)) o.soltos.push({ u: m.uniforms.uA, b: m.uniforms.uA.value }); } else if (m.transparent) o.soltos.push({ m, b: m.opacity }); });
+    o.g.traverse(x => { const m = x.material; if (!m || ja.has(m) || meus.includes(m)) return; ja.add(m); if (m.isShaderMaterial) { if (o.tipo === 'pulsar' && m.uniforms.uC1 && m.uniforms.uA && m !== o.mb && !(o.shell && o.shell.material === m)) o.soltos.push({ u: m.uniforms.uA, b: m.uniforms.uA.value }); } else if (m.transparent) o.soltos.push({ m, b: m.opacity }); });
     objs.push(o); return o;
   }
-  const VER = { mundoBN: 90, mega: 14, buraco: 170, quasar: 420, pulsar: 3.2, globular: 5 }; // em raios do objeto
+  const VER = { mega: 14, buraco: 170, quasar: 420, pulsar: 3.2, globular: 5 }; // em raios do objeto
   const polar = (grau, raioM, yM) => new THREE.Vector3(Math.cos(grau * Math.PI / 180) * raioM * 3e6 * Config.KD, yM * 3e6 * Config.KD, Math.sin(grau * Math.PI / 180) * raioM * 3e6 * Config.KD);
   const sprite = (mapa, cor, esc, op, aditivo) => { const s = new THREE.Sprite(pronto(new THREE.SpriteMaterial({ map: mapa, color: cor, transparent: true, depthWrite: false, fog: false, opacity: op, blending: aditivo === false ? THREE.NormalBlending : THREE.AdditiveBlending }))); s.scale.set(esc, esc, 1); return s; };
 
@@ -128,7 +128,7 @@ vec3 c=mix(uC1,uC2,f);float al=fil*fil*gap*(.08+.3*rim)*uA;gl_FragColor=vec4(c*a
 
   // ---------- buraco negro ----------
   function buracoNegro(nome, pos, Rh, desc) {
-    const g = new THREE.Group(), esfera = new THREE.Mesh(new THREE.SphereGeometry(Rh, 40, 28), new THREE.MeshBasicMaterial({ color: 0x000000, fog: false, transparent: true })); // transparente só para ser pintado DEPOIS do halo: de longe a profundidade não separa os dois e o preto ficava pontilhado
+    const g = new THREE.Group(), esfera = new THREE.Mesh(new THREE.SphereGeometry(Rh, 40, 28), new THREE.MeshBasicMaterial({ color: 0x000000, fog: false, transparent: true, depthWrite: false })); // transparente só para ser pintado DEPOIS do halo: de longe a profundidade não separa os dois e o preto ficava pontilhado
     const disco = Discos.buraco(Rh, Math.PI / 2 - .3); disco.material.uniforms.uGW.value = 6200 * Config.K * 3.3 / Rh; // sombra, disco e luz curvada de uma vez; vão aberto pela órbita de Miller
     const halo = sprite(texBrilho([255, 150, 70]), 0xffffff, Rh * 26, .55);
     g.add(halo, esfera, disco);
@@ -170,17 +170,15 @@ float jan=step(.72,h(i))*pn*step(.55,f.y)*(.6+.4*sin(uT*.7+h(i)*30.));vec3 c=m+v
   // ---------- o catálogo ----------
   const sCyg = Cosmos.sistemas.find(s => s.nome === 'Cygnus');
   // ---------- mundos em volta do buraco negro (como Miller e Mann, em "Interestelar") ----------
-  function mundoBN(bn, nome, rRh, R, c1, c2, grau, w, desc) {
-    const g = new THREE.Group(), { mesh: esf, solU } = Planetas.criar(nome, nome === 'Mann' ? 'gelo' : 'oceano', R, R, c2, true); g.add(esf); // relevo de verdade (mundos.js)
-    g.add(sprite(texBrilho([c2 >> 16 & 255, c2 >> 8 & 255, c2 & 255]), 0xffffff, R * 3.2, .3));
-    const o = novo({ nome, pos: bn.pos, R, chegada: R * 6, cor: '#' + c2.toString(16).padStart(6, '0'), icone: '●', desc, g, tipo: 'mundoBN', bn, rr: bn.R * rRh, a: grau * Math.PI / 180, w, solU, mesh: esf });
-    return o;
+  // São planetas completos (ar, gravidade, chão, pouso), do mesmo molde dos criados pela Semente. Ficam parados no lugar deles da órbita, no plano do disco:
+  // na escala real a órbita andava 9 mil u/s, e a nave não ia junto. Quem voa perto está em queda livre com eles: ali o buraco negro não puxa nem aciona o escudo.
+  const mundos = [], TH = Math.PI / 2 - .3;
+  function mundoBN(bn, nome, rRh, R, seed, grau, desc) {
+    const a = grau * Math.PI / 180, c = Math.cos(a) * bn.R * rRh, s = Math.sin(a) * bn.R * rRh, off = new THREE.Vector3(bn.pos.x + c, bn.pos.y + s * Math.cos(TH), bn.pos.z + s * Math.sin(TH));
+    const { sys, pl } = Cosmos.nascer({ nome, tipo: nome === 'Mann' ? 'gelo' : 'oceano', tam: R, seed, off, segue: null, solar: false, hospede: null }); sys.bn = bn; pl.especie = desc;
+    Cosmos.destinos.push({ nome, sys, pl, pos: pl.mesh.position, chegada: R * 1.5 + 800 }); mundos.push({ nome, R, pos: pl.mesh.position });
   }
-  const TH = Math.PI / 2 - .3, _pl = new THREE.Vector3();
-  function orbitaBN(o, dt) { // órbita no plano do disco de acreção
-    o.a += o.w * dt; const c = Math.cos(o.a) * o.rr, s = Math.sin(o.a) * o.rr;
-    o.pos.set(o.bn.pos.x + c, o.bn.pos.y + s * Math.cos(TH), o.bn.pos.z + s * Math.sin(TH));
-  }
+  const abrigo = p => { let k = 1; for (const m of mundos) k = Math.min(k, Utils.suave(m.R * 3.5, m.R * 6, p.distanceTo(m.pos))); return k; }; // 0: junto de um mundo · 1: longe de todos
   const nome2 = {}; // por nome
   const reg = o => (nome2[o.nome] = o);
   reg(nebulosa('Berçário Aurora', polar(20, 600, 20), 180e6 * Config.KD, [255, 90, 150], [90, 150, 255], false, 'nebulosa de emissão · berçário de estrelas'));
@@ -189,8 +187,8 @@ float jan=step(.72,h(i))*pn*step(.55,f.y)*(.6+.4*sin(uT*.7+h(i)*30.));vec3 c=m+v
   reg(planetaria('Anel Cinzento', polar(150, 650, -25), 42e6 * Config.KD, 'nebulosa planetária · anã branca no centro'));
   reg(globular('Aglomerado Velho', polar(215, 1100, 60), 54e6 * Config.KD, 'aglomerado globular · milhares de estrelas antigas'));
   reg(buracoNegro('Abismo', polar(100, 1800, 40), 120000 * Config.K, 'buraco negro · horizonte de eventos, disco de acreção'));
-  reg(mundoBN(nome2.Abismo, 'Miller', 3.1, 6200 * Config.K, 0x0d3a66, 0x9fd8ff, 20, .00003, 'mundo oceânico rente ao horizonte · o tempo passa devagar'));
-  reg(mundoBN(nome2.Abismo, 'Mann', 11, 5000 * Config.K, 0x6a8fb0, 0xf2f8ff, 200, .00001, 'mundo de gelo em órbita do buraco negro'));
+  mundoBN(nome2.Abismo, 'Miller', 3.1, 6200 * Config.K, 6203, 20, 'mundo oceânico rente ao horizonte · o tempo passa devagar');
+  mundoBN(nome2.Abismo, 'Mann', 11, 5000 * Config.K, 4417, 200, 'mundo de gelo em órbita do buraco negro');
   reg(quasar('Farol Distante', polar(300, 2600, -120), 2100000 * Config.KD, 'quasar · núcleo ativo com jatos'));
   if (sCyg) reg(megaestrutura('Anel de Cygnus', sCyg.pos, 16.5e6 * Config.KD, 'megaestrutura · anel artificial em volta da estrela'));
 
@@ -199,7 +197,7 @@ float jan=step(.72,h(i))*pn*step(.55,f.y)*(.6+.4*sin(uT*.7+h(i)*30.));vec3 c=m+v
 
   function colocar(o, cam) { // impostor para o que está além do alcance da câmera
     _a.copy(o.pos).sub(cam); const d = _a.length(); o.d = d;
-    const e = Math.min(1, LD / (d + o.R)); // encolhe tudo em direção à câmera: a imagem é a mesma, e a placa não precisa lidar com números de 1e12 (os triângulos perdiam a textura)
+    const e = Math.min(1, (o.Rh ? L * .1 : LD) / (d + o.R)); /* o buraco negro fica no lugar de verdade até bem longe: encolhido, ele era pintado na frente dos mundos que o cercam */ // encolhe tudo em direção à câmera: a imagem é a mesma, e a placa não precisa lidar com números de 1e12 (os triângulos perdiam a textura)
     if (e < 1) { o.g.position.copy(cam).addScaledVector(_a, e); o.g.scale.setScalar(e); } else { o.g.position.copy(o.pos); o.g.scale.setScalar(1); }
     return d;
   }
@@ -207,7 +205,6 @@ float jan=step(.72,h(i))*pn*step(.55,f.y)*(.6+.4*sin(uT*.7+h(i)*30.));vec3 c=m+v
     ceu.position.copy(cam); ceu.visible = vis > .05; for (const s of galaxias) s.material.opacity = .8 * vis;
     estado.feixe = false; estado.perto = null; const ts = t * .001; Discos.uT.value = ts % 7200;
     for (const o of objs) {
-      if (o.tipo === 'mundoBN') { orbitaBN(o, dt); o.solU.value.copy(o.bn.pos).sub(o.pos).normalize(); }
       const d = colocar(o, cam), pe = 1 - Utils.suave(o.ver * .6, o.ver, d), v = vis * pe; o.g.visible = v > .01; // de longe só um ponto de luz, como qualquer astro: a forma, os feixes e o giro aparecem na chegada
       o.ponto.visible = vis > .03; o.ponto.position.copy(o.g.position); o.ponto.scale.setScalar(o.ponto.position.distanceTo(cam) * .016); o.ponto.material.opacity = .9 * vis * (1 - .999 * Utils.suave(.2, 1, pe));
       if (!o.g.visible) continue;
@@ -239,7 +236,7 @@ float jan=step(.72,h(i))*pn*step(.55,f.y)*(.6+.4*sin(uT*.7+h(i)*30.));vec3 c=m+v
       _a.copy(o.pos).sub(p); const d = _a.length(); if (d > o.Rh * 40) continue;
       out.addScaledVector(_a, 900 * (o.Rh / d) * (o.Rh / d) / d);
     }
-    return out;
+    if (out.x || out.y || out.z) out.multiplyScalar(abrigo(p)); return out;
   }
   // buracos negros deixados pela esfera (armas.js): só puxam, engolem e acionam a proteção; quem desenha é armas.js
   const buracos = objs.filter(o => o.Rh);
@@ -263,6 +260,7 @@ float jan=step(.72,h(i))*pn*step(.55,f.y)*(.6+.4*sin(uT*.7+h(i)*30.));vec3 c=m+v
   function perigo(p) {
     _per.k = 0; _per.nome = ''; _per.bn = 0;
     for (const o of buracos) { const k = 1 - (o.pos.distanceTo(p) - o.Rh) / (o.Rh * 13); if (k > _per.k) { _per.k = _per.bn = Math.min(1, k); _per.nome = o.nome; _per.pos = o.pos; } }
+    if (_per.k > 0) _per.k = _per.bn = _per.k * abrigo(p);
     for (const o of objs) {
       const d = o.pos.distanceTo(p); let k = 0;
       if (o.tipo === 'pulsar') k = 1 - d / (o.LB * 1.2); else if (o.tipo === 'quasar') k = 1 - d / (o.R * 40); else if (o.quente) k = o.quente(p);
@@ -270,5 +268,5 @@ float jan=step(.72,h(i))*pn*step(.55,f.y)*(.6+.4*sin(uT*.7+h(i)*30.));vec3 c=m+v
     }
     return _per;
   }
-  return { fab: { novo, sprite, texBrilho, polar, reg, buracoNegro, rng }, abrir, fechar, buracos, perigo, limite, objetos: objs, porNome: nome2, atualizar, forca, poco, engolido, tempoK, estado, L };
+  return { fab: { novo, sprite, texBrilho, polar, reg, buracoNegro, rng }, mundos, abrir, fechar, buracos, perigo, limite, objetos: objs, porNome: nome2, atualizar, forca, poco, engolido, tempoK, estado, L };
 })();

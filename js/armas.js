@@ -3,7 +3,7 @@
    MÓDULO: Armas — destruir corpos celestes (tecla 3)
    NOVA: dois lasers saem das asas, racham a crosta e o corpo explode (bola de fogo, onda de choque, pedaços quentes que esfriam e ficam flutuando).
    COLAPSO: uma esfera pequena voa piscando e afunda no corpo, que cai para dentro de si mesmo (queda livre real), engolido por um ponto no próprio centro, até sumir.
-   Com massa de sobra (estrelas e gigantes) fica um BURACO NEGRO pequeno (1/10 do raio), com disco e luz curvada, que puxa e engole a nave.
+   Com massa de sobra (estrelas e gigantes) fica um BURACO NEGRO (sombra de ~1 raio do corpo de largura; o mesmo modelo do Abismo, discos.js), com disco e luz curvada, que puxa e engole a nave.
    Mundos rochosos e luas viram só um PONTO INSTÁVEL: treme, evapora cada vez mais rápido (radiação Hawking: quanto menor, mais quente) e se desintegra num estouro.
    SEMENTE: o contrário das outras duas. Junta os destroços que houver por perto (ou a poeira do espaço) e faz nascer um mundo novo.
    Consequências: sem a estrela, a luz acaba (à velocidade da luz: longe dela a notícia demora), os planetas saem em linha reta
@@ -11,10 +11,12 @@
    Quem muda os corpos do JOGO (listas, radar, gravidade) é game.js, pelos avisos de ligar(). Sem corpos atingidos, custo zero.
    ============================================================ */
 const Armas = (() => {
-  const { scene, ultra, cru, lite } = Cena, C = Config.cLuz, L = Config.camLonge * .8, V = (x, y, z) => new THREE.Vector3(x, y, z);
-  const VF = C * .7; // u/s: a frente da supernova varre o sistema (Terra em ~2,7 min, Netuno em ~8)
-  const GIGANTE = 8000 * Config.K; // raio a partir do qual o mundo aguenta a frente
-  const BOOM = 2.6, QUEDA = 15, RH = .1; // RH: raio do buraco negro que fica, em raios do corpo · s: rachar até explodir · queda para dentro
+  const { scene, ultra, cru, lite } = Cena, L = Config.camLonge * .8, V = (x, y, z) => new THREE.Vector3(x, y, z);
+  // Na escala real a luz leva 8 min do Sol à Terra e a frente levaria 12: quem estourava o Sol não via nada acontecer. Aqui, e só aqui, o tempo da catástrofe corre
+  // mais rápido: as proporções são as mesmas (a frente a 70% da luz), mas a notícia chega à Terra em 45 s e a frente em ~1 min.
+  const C = Espaco.DSOL / 45, VF = C * .7;
+  const GIGANTE = 48000 * Config.K; // raio (3,3 Terras) a partir do qual o mundo é gigante: aguenta a frente e tem massa para virar buraco negro. Era 8000 quando a Terra tinha 2400
+  const BOOM = 2.6, QUEDA = 15, RH = .3; // RH: raio do buraco negro que fica, em raios do corpo · s: rachar até explodir · queda para dentro
   const VIDA = 15, RI = .17; // ponto instável: s até se desintegrar e raio, em raios do corpo
   const instavel = r => !r.astro && r.R0 < GIGANTE && !(r.tipo === 'planeta' && r.pl.tipo === 'gas' && r.sis !== Cosmos.sistemas[0]); // sem massa para segurar o buraco negro aberto (Vênus só é 'gas' por causa das nuvens)
   const estouro = r => !r.modo ? BOOM : r.inst ? QUEDA + VIDA : Infinity; // quando (desde o impacto) sai a onda de choque
@@ -39,7 +41,6 @@ const Armas = (() => {
       pl.luas.forEach((lu, k) => novo({ id: pl.nome + '/' + k, nome: lu.nome || 'lua de ' + pl.nome, de: pl.nome, tipo: 'lua', sis: s, pl, lu, R: lu.r, pos: lu.mesh.position, mesh: lu.mesh, cor: 0x8c8880 }));
     }
   }
-  for (const o of Profundo.objetos) if (o.tipo === 'mundoBN') novo({ id: o.nome, nome: o.nome, tipo: 'mundoBN', obj: o, R: o.R, pos: o.pos, cor: 0x7a8a96 });
   const rSol = porNome.Sol, rTerra = porNome.Terra;
 
   // ---------- desenho ----------
@@ -55,7 +56,7 @@ vec3 fogo(float t){return vec3(1.,.2,.03)*smoothstep(.02,.45,t)+vec3(.55,.38,.09
   const VQ = 'uniform float uTam;varying vec2 vQ;void main(){vQ=position.xy*2.;vec4 mv=modelViewMatrix*vec4(0.,0.,0.,1.);mv.xy+=vQ*uTam*length(modelMatrix[0].xyz);gl_Position=projectionMatrix*mv;}';
   const u = v => ({ value: v });
   const M = {
-    rachas: () => base({ vertexShader: VS, uniforms: { uF: u(0), uDir: u(V(0, 1, 0)), uSe: u(0), uT: u(0) }, fragmentShader: P + 'uniform float uF,uSe,uT;uniform vec3 uDir;varying vec3 vO,vN,vE;' + RUIDO + `
+    rachas: () => base({ polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -24, /* na escala real a profundidade não separa a rachadura do chão */ vertexShader: VS, uniforms: { uF: u(0), uDir: u(V(0, 1, 0)), uSe: u(0), uT: u(0) }, fragmentShader: P + 'uniform float uF,uSe,uT;uniform vec3 uDir;varying vec3 vO,vN,vE;' + RUIDO + `
 void main(){vec3 N=normalize(vO);float q=vn(N*6.+uSe),a=acos(clamp(dot(N,uDir),-1.,1.))+(q-.5)*.9,al=uF*3.9;
 vec3 w=N+(vec3(vn(N*5.+uSe),vn(N*5.+9.+uSe),vn(N*5.+21.+uSe))-.5)*.35;
 float r1=1.-abs(2.*vn(w*4.+uSe)-1.),r2=1.-abs(2.*vn(w*11.+uSe)-1.),r3=${lite ? '0.' : '1.-abs(2.*vn(w*31.+uSe)-1.)'};
@@ -139,9 +140,10 @@ vec4 mv=modelViewMatrix*vec4(p,1.);gl_Position=projectionMatrix*mv;float z=s*len
     gB = new THREE.BufferGeometry(); gB.setAttribute('position', new THREE.BufferAttribute(new Float32Array(NG * 3), 3)); gB.setAttribute('aD', new THREE.BufferAttribute(D, 4)); gB.setAttribute('aS', new THREE.BufferAttribute(S, 4));
   }
   const fita = new THREE.PlaneGeometry(1, 1, 48, 1);
-  const ORDEM = { laser: 9, laser2: 9, boca: 9, boca2: 9, esfera: 1, rachas: 1, pedras: 1, bola: 4, casca: 5, onda: 5, brasas: 6, nucleo: 7, buraco: 7, clarao: 8 };
+  const ORDEM = { laser: 9, laser2: 9, boca: 9, boca2: 9, esfera: 1, rachas: 1, pedras: 1, bola: 4, casca: 5, onda: 5, brasas: 6, nucleo: 7, buraco: 7, bn: 7, clarao: 8 };
   function peca(r, k, geo) {
     const f = r.fx; if (f[k]) return f[k]; geometrias();
+    if (k === 'bn') { const b = Discos.buraco(1, Math.PI / 2 - .3 - (r.sem % 1) * .25), B = b.material.uniforms; B.uGR.value = B.uGW.value = .1; B.uA.value = 0; b.frustumCulled = false; b.renderOrder = ORDEM.bn; f.g.add(b); return f.bn = b; }
     const m = M[k === 'laser2' ? 'laser' : k.startsWith('boca') ? 'clarao' : k](), o = k === 'brasas' ? new THREE.Points(gB, m) : new THREE.Mesh(geo || esfera, m); if (m.uniforms.uSe) m.uniforms.uSe.value = r.sem;
     o.frustumCulled = false; o.renderOrder = ORDEM[k]; f.g.add(o); return f[k] = o;
   }
@@ -174,7 +176,7 @@ vec4 mv=modelViewMatrix*vec4(p,1.);gl_Position=projectionMatrix*mv;float z=s*len
   // ---------- supernova: a frente chega a cada mundo do sistema ----------
   // Conta real: a energia que bate num mundo rochoso é muito maior que a que o mantém inteiro (ele se desfaz); os gigantes aguentam, queimados e sem anéis.
   const casa = b => b.sis && (b.sis.hospede || b.sis); // mundo criado conta como do sistema onde nasceu
-  const doSistema = r => alvos.filter(b => !b.astro && (r.tipo === 'sol' ? b.tipo === 'terra' || casa(b) === Cosmos.sistemas[0] : casa(b) === r.sis) && b.tipo !== 'mundoBN');
+  const doSistema = r => alvos.filter(b => !b.astro && (r.tipo === 'sol' ? b.tipo === 'terra' || casa(b) === Cosmos.sistemas[0] : casa(b) === r.sis));
   const distF = b => b.tipo === 'terra' ? Espaco.DSOL : b.sis.criado ? b.sis.dEst : (b.pl.emTerra ? Espaco.DSOL + b.pl.orbR * .6 : b.pl.orbR) + (b.lu ? b.lu.dist : 0);
   function varrer(r, T, cam, nave) { // T: segundos desde o estouro
     const Rf = r.R + VF * T; let falta = false;
@@ -221,13 +223,11 @@ vec4 mv=modelViewMatrix*vec4(p,1.);gl_Position=projectionMatrix*mv;float z=s*len
   function esconder(r) {
     if (r.tipo === 'terra') { r.mesh.visible = Espaco.brilhoTerra.visible = Espaco.nuvensTerra.visible = false; return; }
     if (r.tipo === 'sol') return; // space.js, por luz.vis
-    if (r.tipo === 'mundoBN') { r.obj.g.visible = r.obj.ponto.visible = false; return; }
     r.mesh.visible = false; if (r.glow) r.glow.visible = false; if (r.tipo === 'planeta') { r.pl.farol.visible = false; if (r.pl.casca) r.pl.casca.visible = false; }
   }
   function encolher(r, K) {
     const k = Math.max(K, 1e-4), w = K < 1 ? .035 * Math.sin(rel * 5) * (1 - K) : 0;
     if (r.tipo === 'sol') luz.esc = k;
-    else if (r.tipo === 'mundoBN') r.obj.g.scale.multiplyScalar(k);
     else if (r.tipo === 'estrela') { r.mesh.scale.multiplyScalar(k); r.glow.scale.multiplyScalar(k); r.glow.material.opacity *= k; }
     else if (r.tipo === 'lua') r.mesh.scale.setScalar(k);
     else r.mesh.scale.set(k * (1 + w), k * (1 - w), k * (1 + w));
@@ -298,7 +298,7 @@ vec4 mv=modelViewMatrix*vec4(p,1.);gl_Position=projectionMatrix*mv;float z=s*len
     // crosta rachando
     if (x < 0) { o = peca(r, 'rachas'); U = o.material.uniforms; o.scale.setScalar(topo * K * (1 + .036 * (1 - K))); U.uDir.value.copy(r.dir); U.uT.value = e; U.uF.value = r.modo ? clamp(e / QUEDA * 1.1, 0, 1) : clamp(e / BOOM, 0, 1); } else tira(r, 'rachas');
     if (!r.modo) {
-      if (x < 0) { o = peca(r, 'clarao', quadro); o.position.copy(r.dir).multiplyScalar(topo); U = o.material.uniforms; U.uTam.value = (.35 + .5 * e / BOOM) * (1 + .12 * Math.sin(rel * 47)); U.uA.value = .8 + .7 * e / BOOM; U.uCor.value.set(0xff7a30); } // onde o laser entra
+      if (x < 0) { o = peca(r, 'clarao', quadro); o.position.copy(r.dir).multiplyScalar(topo); U = o.material.uniforms; U.uTam.value = Math.min(.35 + .5 * e / BOOM, (.25 + .3 * e / BOOM) * Math.max(60, _d.copy(r.dir).multiplyScalar(r.R * topo).add(r.pos).distanceTo(cam.position)) / r.R) * (1 + .12 * Math.sin(rel * 47)); /* visto de perto do chão ele não pode ser maior que a vista */ U.uA.value = .8 + .7 * e / BOOM; U.uCor.value.set(0xff7a30); } // onde o laser entra
       if (x >= 0 && x < 34) { o = peca(r, 'bola'); U = o.material.uniforms; const rb = 1.02 + 3.1 * (1 - Math.exp(-x * .17)) + .25 * (1 - Math.exp(-x * 3)); o.scale.setScalar(rb); U.uCam.value.copy(cam.position).sub(r.pos).multiplyScalar(1 / (r.R * rb)); U.uT.value = x; U.uH.value = .16 + 1.25 * Math.exp(-x * .13); U.uO.value = clamp(x / 26, 0, .8); U.uA.value = 1 - suave(16, 34, x); U.uAz.value = r.astro ? 1 : 0; } else tira(r, 'bola');
       if (x >= 0 && x < 11) { o = peca(r, 'casca'); o.scale.setScalar(1 + 1.15 * x); o.material.uniforms.uA.value = 1.3 * Math.pow(1 - x / 11, 1.6);
         o = peca(r, 'onda', quadro); o.quaternion.copy(qz.setFromUnitVectors(Z, _d.copy(r.dir).addScaledVector(_b.set(.3, .9, -.2), 1.3).normalize())); o.scale.setScalar(2 * (1 + 1.9 * x)); o.material.uniforms.uA.value = Math.pow(1 - x / 11, 1.3); } else { tira(r, 'casca'); tira(r, 'onda'); }
@@ -306,7 +306,8 @@ vec4 mv=modelViewMatrix*vec4(p,1.);gl_Position=projectionMatrix*mv;float z=s*len
     } else {
       const c = .6 * suave(.35, .92, e / QUEDA); // o vazio cresce no centro; aparece quando a crosta encolhe até ele
       const z = r.inst ? x - VIDA : -1;
-      if (x > -.8 && z < 0) { o = peca(r, 'buraco', quadro); U = o.material.uniforms; const q = clamp(x / VIDA, 0, 1), treme = r.inst ? 1 + (.03 + .13 * q * q) * (Math.sin(rel * (9 + 14 * q)) * .6 + Math.sin(rel * 23.7 + 1.3) * .4) : 1; U.uT.value = rel; U.uTam.value = (r.inst ? RI * vivo(x) : RH) / .16 * treme * (1 + .6 * Math.exp(-Math.max(x, 0) * 1.6)); U.uA.value = suave(-.8, .2, x); U.uI.value = r.inst ? .35 + .9 * q : 0; } else tira(r, 'buraco');
+      if (!r.inst && x > -.8) { o = peca(r, 'bn'); U = o.material.uniforms; o.scale.setScalar(RH * (.35 + .65 * suave(-.8, 5, x))); U.uT.value = rel; U.uA.value = suave(-.8, .4, x); U.uB.value = ultra ? 1.6 : 1.15; }
+      if (r.inst && x > -.8 && z < 0) { o = peca(r, 'buraco', quadro); U = o.material.uniforms; const q = clamp(x / VIDA, 0, 1), treme = r.inst ? 1 + (.03 + .13 * q * q) * (Math.sin(rel * (9 + 14 * q)) * .6 + Math.sin(rel * 23.7 + 1.3) * .4) : 1; U.uT.value = rel; U.uTam.value = (r.inst ? RI * vivo(x) : RH) / .16 * treme * (1 + .6 * Math.exp(-Math.max(x, 0) * 1.6)); U.uA.value = suave(-.8, .2, x); U.uI.value = r.inst ? .35 + .9 * q : 0; } else tira(r, 'buraco');
       if (e > QUEDA * .35 && x < .4) { o = peca(r, 'nucleo', quadro); U = o.material.uniforms; U.uT.value = e; U.uTam.value = c; U.uA.value = suave(.35, .6, e / QUEDA); } else tira(r, 'nucleo');
       if (r.inst && z >= 0 && z < 20) { // desintegrou: clarão, casca, uma bola de gás azulada e a onda
         if (z < 20) { o = peca(r, 'bola'); U = o.material.uniforms; const rb = .3 + 1.5 * (1 - Math.exp(-z * .3)); o.scale.setScalar(rb); U.uCam.value.copy(cam.position).sub(r.pos).multiplyScalar(1 / (r.R * rb)); U.uT.value = z; U.uH.value = .16 + 1.3 * Math.exp(-z * .28); U.uO.value = clamp(z / 14, 0, .8); U.uA.value = 1 - suave(8, 20, z); U.uAz.value = 1; }
@@ -334,7 +335,7 @@ vec4 mv=modelViewMatrix*vec4(p,1.);gl_Position=projectionMatrix*mv;float z=s*len
     for (const b of alvos) {
       const U = uniDe(b); if (!U && !b.morre) continue;
       const s0 = casa(b), s = s0 && s0.estrela ? s0 : null; let k = 1, fonte = Espaco.solPos;
-      if (b.tipo === 'mundoBN') fonte = b.obj.bn.pos;
+      if (b.sis && b.sis.bn) fonte = b.sis.bn.pos; // iluminados pelo disco do buraco negro
       else if (s) { k = luzDe(s.reg, b.pos); fonte = s.pos; if (s.bin && k < .7) { const kb = .7 * luzDe(s.regB, b.pos); if (kb > k) { k = kb; fonte = s.bin.pos; } } }
       else k = luzDe(rSol, b.pos);
       if (b.morre) { b.luzK = k; (b.luzS || (b.luzS = V())).copy(fonte).sub(b.pos).normalize(); }
@@ -364,7 +365,7 @@ vec4 mv=modelViewMatrix*vec4(p,1.);gl_Position=projectionMatrix*mv;float z=s*len
   }
   // Um mundo não pode nascer dentro de outro, nem colado, nem no caminho de ninguém: corpos (com folga para os anéis), rotas das luas, estação, sede e buracos negros
   const vizinho = p => { // o planeta que o mundo novo acompanha: o mais próximo no mesmo sistema (se for outro mundo criado, o mesmo que ele segue)
-    let v = null, m = 9e6; for (const b of [...alvos, ...brotos.filter(n => !n.nasceu).map(n => ({ pl: n.pl, sis: n.sys, pos: n.pos, tipo: 'planeta', R: n.R }))]) { if (b.tipo !== 'planeta' && b.tipo !== 'terra' || (b.sis && b.sis.estrela && b.sis.ativo === false)) continue; const d = b.pos.distanceTo(p); if (d < m) { m = d; v = b; } }
+    let v = null, m = 9e6 * Config.KD; for (const b of [...alvos, ...brotos.filter(n => !n.nasceu).map(n => ({ pl: n.pl, sis: n.sys, pos: n.pos, tipo: 'planeta', R: n.R }))]) { if (b.tipo !== 'planeta' && b.tipo !== 'terra' || (b.sis && b.sis.estrela && b.sis.ativo === false)) continue; const d = b.pos.distanceTo(p); if (d < m) { m = d; v = b; } }
     return v && v.sis && v.sis.criado ? v.sis.segue ? { pl: v.sis.segue, sis: v.sis.hospede } : v.sis.solar && p.distanceTo(Cosmos.CENTRO) < 9e6 * Config.KD ? { tipo: 'terra' } : null : v && (v.tipo === 'terra' || v.pl.emTerra) ? { tipo: 'terra' } : v;
   };
   function conflito(p, tam, de) {
@@ -445,5 +446,5 @@ vec4 mv=modelViewMatrix*vec4(p,1.);gl_Position=projectionMatrix*mv;float z=s*len
   // luz que chega à nave: normal enquanto nenhuma estrela morreu; depois, conforme quem sobrou no céu
   const fatorLuz = A => A.fx ? clamp(A.pot, .15, ultra ? 4.5 : 3) : regs.some(r => r.astro) ? A.d < 1e8 * Config.KD ? clamp(A.pot * 25, .04, 1) : clamp(A.pot, .04, .12) : 1; // sem estrela por perto resta a luz das outras
   for (const a of Astros.lista) { const r = a.nome === 'Sol' ? rSol : porNome[a.nome + '*']; if (r) a.f = () => r.morre ? brilhoAstro(r, eDe(r, a.d)) : 1; }
-  return { instavel, terreno, plantar, criados, brotos, CLIMA, guardarNovos, carregarNovos, alvos, regs, chegada, mirar, disparar, passo, aquecer, guardar, carregar, fatorLuz, luzDe, ligar: a => { av = a; }, de: id => porNome[id], get relogio() { return rel; }, BOOM, QUEDA };
+  return { instavel, terreno, plantar, criados, brotos, CLIMA, guardarNovos, carregarNovos, alvos, regs, chegada, mirar, disparar, passo, aquecer, guardar, carregar, fatorLuz, luzDe, ligar: a => { av = a; }, de: id => porNome[id], get relogio() { return rel; }, BOOM, QUEDA, C, VF };
 })();

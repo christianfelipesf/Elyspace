@@ -82,7 +82,6 @@ const Jogo = (() => {
   function referencia(P) { // o corpo que manda no "para cima": o planeta, ou a lua em volta da qual se voa
     refN.k = null; const usar = (k, c, R, h) => { const d = pos.distanceTo(c); if (d > R * 2.2 + 180) return false; refN.k = k; refN.c = c; refN.R = R; refN.h = h; refN.n.copy(pos).sub(c).multiplyScalar(1 / Math.max(d, 1e-3)); refN.d = d; return true; };
     if (P.luas) for (const lu of P.luas) if (lu.mesh.visible && lu.mesh.scale.x > .999 && lu.mesh.userData.rel && usar(lu, lu.mesh.position, lu.r, n => lu.r + Planetas.alturaDe(lu.mesh.userData.rel, n.x, n.y, n.z))) return;
-    for (const o of Profundo.objetos) if (o.tipo === 'mundoBN' && usar(o, o.pos, o.R, n => superf(o, n))) return;
   }
   function nivelar(dt, k, c, R, n, d, altura) {
     pitT = Math.max(0, pitT - dt); const h0 = altura(n), clear = d - h0, p = Math.asin(Utils.clamp(nose.dot(n), -1, 1));
@@ -775,7 +774,6 @@ const Jogo = (() => {
          dirC.copy(cam.position).sub(c.mesh.position).multiplyScalar(1 / d); const rs = superf(c, dirC) + (cfg.fp ? .5 : 4 - 3.2 * paradaK); /* na cabine a câmera não sai do lugar do piloto */ if (d < rs) { cam.position.copy(c.mesh.position).addScaledVector(dirC, rs);
         if (paradaK > .3) { m4.lookAt(cam.position, pos, tmp3.set(0, 1, 0).applyQuaternion(camQ)); cam.quaternion.slerp(qLv.setFromRotationMatrix(m4), paradaK); } } } // pousada, de baixo: a câmera corre rente ao chão sem perder a nave
     }
-    for (const o of Profundo.objetos) if (o.tipo === 'mundoBN') { const d = cam.position.distanceTo(o.pos); if (d < o.R + 260 && !cfg.fp) { dC.copy(cam.position).sub(o.pos).multiplyScalar(1 / (d || 1)); const m = superf(o, dC) + 20; if (d < m) cam.position.copy(o.pos).addScaledVector(dC, m); } }
     Feedback.aplicar(dt, cam, cfg.fp); // tremida de câmera + vinheta de alerta
   }
   let emergir = false, hidroDito = false; const merS = { pos, q, nose, cima: radial };
@@ -1054,7 +1052,7 @@ const Jogo = (() => {
     }
     return melhor;
   }
-  const dC = V(); let avisoSup = null, origemPortal = null; // origemPortal: de onde saiu no último portal (o portal de retorno volta para lá)
+  const dC = V(); let origemPortal = null; // origemPortal: de onde saiu no último portal (o portal de retorno volta para lá)
   const prot = Bolha.criar({ esc: 1.22, ambar: true, plano: true, giro: -1, ativas: true }); // campo de proteção: outra bolha (âmbar, anel horizontal, gira ao contrário)
   let btPortalT = 0; const elPortal = $('bportal');
   const EMERGE = .5; // s com o portal de saída abrindo, vazio, antes da nave irromper
@@ -1127,11 +1125,10 @@ const Jogo = (() => {
         tirar(radarItens, i => { if (i.tunel !== c) return false; i.el.remove(); return true; }); tirar(Cosmos.destinos, d => d.pl === c || (d.nome === r.nome)); tirar(radarItens, i => { if (i.corpo !== c && i.nome !== r.nome) return false; i.el.remove(); return true; });
         if (Pprev === c) { Pprev = null; Aneis.apagarTudo(); } if (miraC === c) miraC = null; if (autoTarget && autoTarget.pl === c) autoTarget = null;
       }
-      if (r.tipo === 'mundoBN') { tirar(alvosPortal, o => o.nome === r.nome); tirar(Cosmos.destinos, d => d.nome === r.nome); tirar(radarItens, i => { if (i.nome !== r.nome) return false; i.el.remove(); return true; }); }
       if (r.tipo === 'terra') { Espaco.luz.terra = false; if (!Cosmos.estacaoViva) tirar(radarItens, i => { if (i.nome !== 'Estação espacial') return false; i.el.remove(); return true; }); }
       if (r.tipo === 'estrela' && r.sis.reg.fim && (!r.sis.bin || r.sis.regB.fim)) for (const i of radarItens) if (i.sis === r.sis) { i.cor = CINZA; i.desc = 'sistema sem estrela'; i.icone = '◌'; i.txt = ''; i.oculto = undefined; } // o lugar continua no mapa: os planetas dela seguem lá, no escuro
       const f = Cosmos.fixoAtual(); if (f && !Cosmos.destinos.includes(f)) Cosmos.fixar(null);
-      if (!quieto) { Boosts.mostrar(r.nome + (r.inst ? ' · núcleo instável' : r.modo ? ' · virou buraco negro' : ' · destruído')); if (r.tipo === 'sol') setTimeout(() => Boosts.mostrar(r.frente && Espaco.luz.terra ? 'supernova · a onda de choque chega à Terra em ~3 min' : 'a última luz do Sol ainda viaja · a Terra a vê por ' + Math.round((Espaco.DSOL - r.d0) / Config.cLuz / 60) + ' min'), 5000); guardarPartida(); }
+      if (!quieto) { Boosts.mostrar(r.nome + (r.inst ? ' · núcleo instável' : r.modo ? ' · virou buraco negro' : ' · destruído')); if (r.tipo === 'sol') setTimeout(() => Boosts.mostrar(r.frente && Espaco.luz.terra ? 'supernova · a onda de choque chega à Terra em ~1 min' : 'a última luz do Sol ainda viaja até a Terra'), 5000); guardarPartida(); }
     },
     buraco(r) { Oficina.marcar('buraco'); novoItem({ fixo: r.pos, nome: 'Buraco negro', icone: '◍', cor: '#ffb070', cls: 'area', perto: Math.max(r.R0 * 60, 9e4) }); },
     nasceu(n, quieto) { // mundo criado pela semente: entra em tudo que os outros mundos já têm (gravidade, radar, portal, dobra, pouso)
@@ -1535,14 +1532,6 @@ const Jogo = (() => {
     const cancelarDobra = autoCancelWarp || !!freio;
     Profundo.atualizar(dt, t, pos, 1 - esp.dia);
     { const s = mvS; s.dt = dt; s.ts = t * .001; s.vis = 1 - esp.dia; s.speed = speed; s.hiper = hiper; s.livre = livre; s.cena = !!cena; s.started = started && !Intro.ativa(); mvR = Maravilhas.atualizar(s); speed *= mvR.mul; if (mvR.seg && !hiper) boostSeg = 0; }
-    for (const o of Profundo.objetos) if (o.tipo === 'mundoBN' && !cena) { // Miller e Mann têm superfície: dá para voar rente a eles, mas não atravessar
-      dC.copy(pos).sub(o.pos); const d = dC.length(), lim = superf(o, dC.multiplyScalar(1 / (d || 1))) + 60;
-      if (d < lim) {
-        pos.copy(o.pos).addScaledVector(dC, lim); speed = Math.max(Config.velBase * .8, speed * (1 - 2.5 * dt)); // raspa: perde um pouco de velocidade
-        if (hiper) { hiper = false; speed = Math.min(speed, 220); AudioFX.warpOut(); Bolha.estourar(nose, pos); elFlash.style.opacity = .35; autoCancelWarp = false; Boosts.mostrar('gravidade de ' + o.nome + ' · bolha desfeita'); }
-        else if (avisoSup !== o) { avisoSup = o; Boosts.mostrar('sobrevoando ' + o.nome); }
-      } else if (hiper && d < lim + 1500) { hiper = false; speed = Math.min(speed, 220); AudioFX.warpOut(); Bolha.estourar(nose, pos); autoCancelWarp = false; Boosts.mostrar('gravidade de ' + o.nome + ' · bolha desfeita'); }
-    }
     { const n = Cristais.atualizar(dt, t * .001, pos, speed, 1 - esp.dia, started && !cena && !hiper && !Intro.ativa()); // centelhas dos mundos do buraco negro: coleta relaxada, sem combo
       if (n) { count += n; if (!autoPilot) Carteira.ganhar(n); timer = Math.min(40, timer + 1.2 * n); $('n').textContent = count; if (count > best) { best = count; Detalhes.recorde(); $('rec').textContent = best; try { localStorage.setItem('elytraBest', best); } catch (_) {} }
         Feedback.acerto(Cristais.cor, n, false, 0); AudioFX.anel(0); vibra(8); if (Cristais.total % 10 === 0) Boosts.mostrar('✦ ' + Cristais.total + ' centelhas colhidas'); } }

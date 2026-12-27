@@ -44,10 +44,14 @@ ${cru ? 'al=mix(al,floor(al*6.+.5)/6.,.7*smoothstep(5000.,40000.,dc));' : ''}gl_
   const RM = 10;
   function buraco(Rh, th) {
     const uCam = { value: V(0, 0, 50) }, mi = new THREE.Matrix4(), PAS = cru ? 26 : lite ? 30 : ultra ? 70 : 46;
-    const mat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, depthTest: false, side: THREE.BackSide, fog: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor,
+    const mat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.BackSide, fog: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor,
       uniforms: { uT: { value: 0 }, uA: { value: 1 }, uB: { value: 1 }, uCam, uRh: { value: Rh }, uGR: { value: Rh * 3.1 }, uGW: { value: .17 }, uN: { value: V(0, -Math.sin(th), Math.cos(th)) } },
-      vertexShader: 'varying vec3 vO;void main(){vO=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+      vertexShader: 'varying vec3 vO;void main(){vO=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);gl_Position.z=min(gl_Position.z,gl_Position.w*.9999999);}', // a face de trás da bolha: o que está na frente (a nave) cobre o buraco
       fragmentShader: `precision highp float;uniform vec3 uCam,uN;uniform float uT,uA,uB,uRh,uGR,uGW;varying vec3 vO;${RUI}
+// LENTE: o céu de trás, visto pelo raio já desviado. Estica em arcos, dobra em volta da sombra e anda conforme a nave se move
+float h3(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
+vec3 ceu(vec3 d){float a=dot(d,vec3(.36,.8,.48)),g=n2(d.xz*5.+d.y*3.)*.6+n2(d.yx*13.)*.4;vec3 c=vec3(.004,.005,.01)+vec3(.11,.1,.14)*exp(-a*a*9.)*g*g*2.4;
+for(int k=0;k<${cru || lite ? 1 : 2};k++){vec3 p=d*(k==0?24.:58.),i=floor(p),f=fract(p)-.5;float h=h3(i);if(h>.66){float q=h3(i+7.)-.5,b=h3(i+3.),t=length(f-q*.5);c+=mix(vec3(1.,.84,.7),vec3(.75,.88,1.),b)*(smoothstep(k==0?.2:.3,.04,t)*(1.+b)+exp(-t*t*26.)*.16)*(k==0?1.7:1.1);}}return c;}
 vec3 E1,E2;float nuv(vec2 q,float R,float f){float w=pow(R,-1.5)*f,c=cos(w),s=sin(w);vec2 p=vec2(q.x*c+q.y*s,q.y*c-q.x*s);vec2 g=p/R;return n2(vec2(R*2.6,0.)+g*3.2)*.6+${cru ? '.2' : 'n2(vec2(R*7.,9.)+g*7.)*.4'};}
 vec4 disco(vec3 q,vec3 rd,float w){float al=dot(q,uN);q-=uN*al;float R=length(q),k=(R-1.75)/6.25;if(k<0.||k>1.)return vec4(0.);float Ra=R+al*1.7+al*al*6./R;vec2 u=vec2(dot(q,E1),dot(q,E2));
 float f=fract(uT*.05),m;m=mix(nuv(u*(1.+al*.5/R),Ra,f*26.+3.),nuv(u*(1.+al*.5/R),Ra,(fract(f+.5))*26.+3.),abs(f*2.-1.)); // vale para todos os níveis: enrolando sem fim, em minutos o gás virava um chiado que parecia girar com a câmera · duas voltas que se revezam: o gás gira sem enrolar para sempre
@@ -63,7 +67,7 @@ for(int i=0;i<${PAS};i++){float r=length(p);mi=min(mi,r);if(r<1.03){cap=1.;break
  w=ad>H*.02?w*.5*lv/ad:.5*lv/H*exp(-abs(s0)/H);
  if(w>.03){float tx=mix(.5,clamp(s0/(ad>1e-5?s0-s1:1e-5),0.,1.),smoothstep(H*.3,H*1.5,ad));vec3 z=mix(p,q,tx);vec4 g=disco(z,normalize(v),min(w,6.));col+=tr*g.rgb*g.a;tr*=1.-g.a*.9;}}p=q;s0=s1;}
 if(cap<.5&&mi<1.9&&length(p)<3.)cap=1.;if(cap<.5)col+=tr*vec3(1.,.8,.52)*(exp(-abs(mi-1.5)*9.)*.5+exp(-abs(mi-1.5)*2.2)*.1)*uB; // luz que deu a volta quase inteira: o anel fino em torno da sombra
-gl_FragColor=vec4(col*uA,(cap>.5?1.:1.-tr)*min(uA,1.));}` });
+float le=cap>.5?0.:1.-smoothstep(4.5,9.3,sqrt(H));if(le>.0)col+=tr*le*ceu(normalize(v));gl_FragColor=vec4(col*uA,(cap>.5?1.:1.-tr*(1.-le))*min(uA,1.));}` });
     const m = new THREE.Mesh(new THREE.SphereGeometry(RM, 40, 26), mat); m.scale.setScalar(Rh); m.onBeforeRender = (r, s, cam) => uCam.value.setFromMatrixPosition(cam.matrixWorld).applyMatrix4(mi.copy(m.matrixWorld).invert()); return m;
   }
   // disco visto de longe, plano (quasar, pulsar): gás em espiral que gira mais depressa por dentro

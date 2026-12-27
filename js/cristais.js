@@ -31,7 +31,7 @@ const Cristais = (() => {
   const _l = new THREE.Vector3();
   // retorna quantas centelhas foram colhidas neste quadro; pos = nave (mundo)
   function atualizar(dt, t, pos, speed, vis, ativo) {
-    if (!mundos.length) for (const o of Profundo.objetos) if (o.tipo === 'mundoBN') criar(o);
+    if (!mundos.length) for (const o of Profundo.mundos) criar(o);
     let colhidas = 0;
     for (const w of mundos) {
       const o = w.o, dx = pos.x - o.pos.x, dy = pos.y - o.pos.y, dz = pos.z - o.pos.z, d = Math.sqrt(dx * dx + dy * dy + dz * dz);

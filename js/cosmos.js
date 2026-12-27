@@ -633,7 +633,7 @@ const Cosmos = (() => {
         const dCam = s.camPos.distanceTo(pl.mesh.position) - pl.R, visP = Math.max(vis, 1 - Utils.suave(pl.R * 3, pl.R * 8, dCam)) * kS;
         pl.mesh.material.uniforms.uVis.value = visP;
         pl.mesh.visible = visP > .02;
-        pl.solU.value.copy(sys.estrela ? sys.pos : sys.hospede && sys.hospede.estrela ? sys.hospede.pos : Espaco.solPos).sub(pl.mesh.position).normalize(); // lado iluminado aponta para o Sol
+        pl.solU.value.copy(sys.bn ? sys.bn.pos : sys.estrela ? sys.pos : sys.hospede && sys.hospede.estrela ? sys.hospede.pos : Espaco.solPos).sub(pl.mesh.position).normalize(); // lado iluminado aponta para o Sol
         const fF = Utils.clamp(s.camPos.distanceTo(pl.mesh.position) / (pl.R * 120) - .5, 0, 1); // brilho de longe: some de perto (não vira um "segundo planeta")
         pl.farol.material.uniforms.uO.value = .45 * vis * fF * kS;
         pl.farol.visible = vis * fF * kS > .02;

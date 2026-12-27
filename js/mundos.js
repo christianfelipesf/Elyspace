@@ -121,8 +121,8 @@ const Mundos = (() => {
     // serras altas (S.alp) e torres dos mundos conhecidos: iguais para todos, como o resto do relevo deles
     S.alp = F ? { Marte: 1, Lua: .7, 'Mercúrio': .8, 'Plutão': .9, Io: 1, 'Titã': .7, 'Tritão': .6, Ceres: .5, 'Titânia': .7, Oberon: .7, Caronte: .7, Ganimedes: .6, Calisto: .4, Reia: .5, Europa: .4, 'Éris': .6 }[nome] || 0 : tipo === 'lua' ? entre(141, .4, .9) : S.duna === 1 ? .35 : entre(141, .7, 1.25);
     if (F) S.torre = { Marte: .9, 'Titã': .7, Io: .5 }[nome] || 0, S.cone = nome === 'Io' ? .85 : 0;
-    S.R = R; S.pq = nome === 'Miller' || nome === 'Mann'; S.kr = S.pq ? 1 : KR; if (S.pq) S.alp = 0; S.topo = 0; S.e = S.pq ? 1 : 3 * KR; S.e2 = S.pq ? 1 : 2 * KR;
-    const r3 = R / S.e; S.A = F ? Math.min(S.pq ? 185 : 260, r3 * (S.pq ? .042 : .08) * S.amp) : Math.min(tipo === 'lua' ? 220 : 340, r3 * .07 * S.amp); S.alp *= Math.min(1, R / 9e5); S.topo = S.A * 1.15 + S.alp * 460; return S;
+    S.R = R; S.kr = KR; S.topo = 0; S.e = 3 * KR; S.e2 = 2 * KR;
+    const r3 = R / S.e; S.A = F ? Math.min(260, r3 * .08 * S.amp) : Math.min(tipo === 'lua' ? 220 : 340, r3 * .07 * S.amp); S.alp *= Math.min(1, R / 9e5); S.topo = S.A * 1.15 + S.alp * 460; return S;
   }
   const NOMES_FORA = ['Terra', 'Vênus', 'Júpiter', 'Saturno', 'Urano', 'Netuno', 'Sol'], nomeLivre = n => NOMES_FORA.indexOf(n) < 0;
 
@@ -160,22 +160,22 @@ const Mundos = (() => {
   const c = { h: 0, v: 0, u: 0, rio: 1, lago: -1, cid: 0, pista: 0 };
   function campo(S, nx, ny, nz) {
     const [ox, oy, oz] = S.o, E = S.e, E2 = S.e2, KL = S.kr; let a = .5, h = 0, f = S.f; for (let i = 0; i < 7; i++) { h += a * vl(nx, ny, nz, f, ox, oy, oz); f *= 2.03; a *= .5; }
-    if (!S.pq) { h = .5 + (h - .5) * .85; let l = 0; a = .5; f = S.f * KL; for (let i = 0; i < 6; i++) { l += a * (vl(nx, ny, nz, f, oy, oz, ox) - .5); f *= 2.03; a *= .5; } h += l * .5; } // costas, ilhas e lagos do tamanho que se vê voando
-    const v = (h - S.mar) / S.esc; c.u = vl(nx, ny, nz, 3 * E2, oy, oz, ox) * (S.pq ? 1 : .6) + S.umid; if (!S.pq) c.u += .4 * vl(nx, ny, nz, 4.3, oz, ox, oy);
+    { h = .5 + (h - .5) * .85; let l = 0; a = .5; f = S.f * KL; for (let i = 0; i < 6; i++) { l += a * (vl(nx, ny, nz, f, oy, oz, ox) - .5); f *= 2.03; a *= .5; } h += l * .5; } // costas, ilhas e lagos do tamanho que se vê voando
+    const v = (h - S.mar) / S.esc; c.u = vl(nx, ny, nz, 3 * E2, oy, oz, ox) * .6 + S.umid; c.u += .4 * vl(nx, ny, nz, 4.3, oz, ox, oy);
     let rio = 1, l0 = -1; if (S.molhado) { const pr = pesoL(20 * E), pl = pesoA(5 * E); rio = mix(.3, Math.abs(vl(nx, ny, nz, 4 * E, ox + 40, oy, oz) - .5), pr); l0 = mix(-.35, vn3(nx * 5 * E + oz + 20, ny * 5 * E + ox, nz * 5 * E + oy) - .74, pl); c.rio = rio + sst(.4, .6, v) * .6; c.lago = l0 - .35 * sst(.3, .45, v); } else { c.rio = 1; c.lago = -1; }
     if (S.molhado && v <= 0) { c.h = 0; c.v = Math.max(-1, (h - S.mar) * 2.5); return c; }
     const vv = Math.max(0, Math.min(1, v)), m = S.fm * E, r = vl(nx, ny, nz, m, ox + 11, oy, oz), r1 = 1 - Math.pow(Math.abs(2 * r - 1), 1.6), r2 = 1 - Math.pow(Math.abs(2 * vl(nx, ny, nz, m * 2.1, oz, ox, oy) - 1), 1.4);
     let mt = r1 * r1 * (.78 + .22 * r2 * r2); if (LX > 0) mt = mix(.45, mt, pesoL(m)); // de longe, a cordilheira entra pela média
-    if (!S.pq) { const g = 1 - Math.abs(2 * vl(nx, ny, nz, 5.3, oy + 9, oz, ox) - 1), g2 = 1 - Math.abs(2 * vl(nx, ny, nz, 23, oz + 5, ox, oy) - 1); mt *= .55 + .75 * sst(.45, .95, g * .7 + g2 * .3); } // cordilheiras de milhares de km
+    { const g = 1 - Math.abs(2 * vl(nx, ny, nz, 5.3, oy + 9, oz, ox) - 1), g2 = 1 - Math.abs(2 * vl(nx, ny, nz, 23, oz + 5, ox, oy) - 1); mt *= .55 + .75 * sst(.45, .95, g * .7 + g2 * .3); } // cordilheiras de milhares de km
     const mont = mt * sst(.18, .6, vv) * S.mont; let k = Math.pow(vv, 1.5) * .5 + mont * .7;
     if (S.mesa) { const q = k * 5.5, i = Math.floor(q), t = (i + sst(.55, .95, q - i)) / 5.5; k = mix(k, t, S.mesa * .85); }
     if (S.can) { const pc = pesoL(12 * E2), d = Math.abs(vl(nx, ny, nz, 3.1 * E2, oy + 60, oz, ox) - .5) + (vl(nx, ny, nz, 17 * E, ox, oy, oz) - .5) * .025; k = k + (.17 - (1 - sst(.012, .05, d)) * .36 * pc) * S.can * sst(.02, .14, vv);
-      if (!S.pq) { const D = Math.abs(vl(nx, ny, nz, 3.1, oy + 30, oz, ox) - .5) + (vl(nx, ny, nz, 40, ox, oy, oz) - .5) * .02; k -= (1 - sst(.006, .02, D)) * .16 * S.can; } } // e um cânion continental, visível do espaço
+      { const D = Math.abs(vl(nx, ny, nz, 3.1, oy + 30, oz, ox) - .5) + (vl(nx, ny, nz, 40, ox, oy, oz) - .5) * .02; k -= (1 - sst(.006, .02, D)) * .16 * S.can; } } // e um cânion continental, visível do espaço
     if (S.duna) { const pd = pesoL(23 * E), w = vl(nx, ny, nz, 6 * E, oz, ox, oy) * 5, d = pd > 0 ? Math.abs(2 * vn3(nx * 23 * E + w, ny * 9 * E + oz, nz * 17 * E + w) - 1) : 0; k += mix(.03, (1 - d) * (1 - d * .4) * .07, pd) * S.duna * (1 - sst(.12, .3, mont)); }
     if (S.torre) { const q = sst(.44, .6, vl(nx, ny, nz, 5 * E2, oz + 7, ox, oy)) * sst(.03, .12, vv); if (q > 0) k += torre(nx, ny, nz, S.ft, S.o, S.tipo === 'deserto' || S.mesa || S.marcos) * q * S.torre * .6; }
     if (S.cone) k = Math.max(k, k * .4 + cone(nx * E2, ny * E2, nz * E2, S.o, E2, 3.1 * E2) * S.cone * sst(0, .06, vv));
     if (S.cr) { k += S.cr * (crat(nx, ny, nz, 2.6 * E2, ox) * .36 + crat(nx, ny, nz, 5.7 * E, oy) * .24 + crat(nx, ny, nz, 12 * E, oz) * .15) + .12 * S.cr;
-      if (!S.pq) k += S.cr * (crat(nx, ny, nz, 3.1, oz) * .2 + crat(nx, ny, nz, 7.7, ox) * .2 + crat(nx, ny, nz, 21, oy) * .17 + crat(nx, ny, nz, 67, oz) * .14 + crat(nx, ny, nz, 230, ox) * .12); } // crateras de dezenas a centenas de km
+      k += S.cr * (crat(nx, ny, nz, 3.1, oz) * .2 + crat(nx, ny, nz, 7.7, ox) * .2 + crat(nx, ny, nz, 21, oy) * .17 + crat(nx, ny, nz, 67, oz) * .14 + crat(nx, ny, nz, 230, ox) * .12); } // crateras de dezenas a centenas de km
     k = Math.max(0, Math.min(1.15, k));
     if (S.molhado) { k *= sst(0, .05, v) * .85 + .15; if (v < .6) k *= 1 - (1 - sst(.02, .2, rio)) * .55 * (1 - sst(.4, .6, v)); if (v < .45) { const t = Math.min(1, Math.max(0, -l0 / .1)); k *= 1 - (1 - sst(.35, .45, v)) * (1 - t); } }
     if (S.marcos && S.marcos.length) { mk = k; mu = 0; for (const m of S.marcos) marcar(m, nx, ny, nz); k = Math.max(0, Math.min(1.15, mk)); c.u += mu; }
