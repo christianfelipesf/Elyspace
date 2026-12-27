@@ -158,6 +158,7 @@ const Jogo = (() => {
   addEventListener('keydown', e => {
     if (e.code === 'Escape' && Roda.aberta) { Roda.fechar(); return; }
     if (Telas.noFinal) return;
+    if (Carta.aberta) { if (!e.repeat && e.code === 'Escape') Carta.voltar(); else if (!e.repeat && /^Key[MT]$/.test(e.code)) Carta.fechar(); return; }
     if (e.code === 'Escape' && !started) { if (!Telas.voltar()) fecharPausa(); return; }
     if (Estudio.on) { if (e.code === 'Escape' && !e.repeat) Estudio.fechar(); return; }
     if (sedeOn && e.code === 'KeyE' && !e.repeat && !pausadoMenu && !cena) { irPintar(); return; }
@@ -182,10 +183,10 @@ const Jogo = (() => {
     if (!e.repeat && e.code === 'KeyP' && started) mudarPiloto();
     if (!e.repeat && e.code === 'KeyN' && started) irPraCasa();
     if (['KeyA','KeyD','KeyW','KeyS','ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.code)) desligarPiloto();
-    if (e.code === 'KeyR' && started) respawn(); if (e.code === 'KeyT' && started) alvoT();
+    if (e.code === 'KeyR' && started) respawn(); if (!e.repeat && (e.code === 'KeyM' || e.code === 'KeyT') && started) { abrirMapa(); return; }
     if (e.code === 'KeyV' && started) mudarFp(); if (e.code === 'KeyB' && started) { cabecaFrente(); Simula.frente(); }
     if (!e.repeat && e.code === 'KeyJ' && started) Minimapa.mudar();
-    if (e.code === 'KeyM') mudarSom();
+    if (!e.repeat && e.code === 'KeyK') mudarSom();
     if (!e.repeat && e.code === 'KeyC') pedirFoto();
     if (started && !e.repeat) {
       if (e.code === 'KeyF') radioAlternar();
@@ -278,7 +279,31 @@ const Jogo = (() => {
     if (mch.hip !== hiper) { mch.hip = hiper; bt.classList.toggle('dobra', hiper); } // na dobra ele fica roxo, como a bolha
     const dica = mchVale() && !mch.usou && !f.presa && !cena && Missoes.on && Missoes.i === 0 && chao; if (mch.dica !== dica) { mch.dica = dica; bt.classList.toggle('dica', dica); }
   }; // primeira missão: uma seta mostra o manche até ele subir pela primeira vez
-  const alvoT = () => { const a = Cosmos.ciclar(pos); Boosts.mostrar(a ? 'alvo da dobra: ' + a.nome : 'sem alvo'); };
+  // MAPA (carta.js): M, toque no minimapa ou LB. O jogador fixa o destino; a marca dourada, o portal e a dobra passam a apontar para ele
+  let marcado = null; const dTerra = { nome: 'Terra', sys: Cosmos.sistemas[0], pl: terra, pos: terra.mesh.position, chegada: terra.R * 1.5 + 800 }; // a Terra só entra na dobra quando é escolhida no mapa
+  const alvoMarcado = () => marcado && Cosmos.fixoAtual() === marcado.d && alvosPortal.includes(marcado.c) ? marcado.c : null; // chegou, foi destruído ou o alvo mudou: não vale mais
+  const alvoT = () => abrirMapa();
+  function abrirMapa() {
+    if (!started || pausadoMenu || cena || freio || Estudio.on || Telas.atual() || Missoes.fx.auto || Conversa.on || Intro.fase() !== 'pronto') return; Roda.fechar();
+    const m = alvoMarcado(), grupos = [], solos = [], ra = c => radarItens.find(r => r.corpo === c || r.fixo && r.fixo === c.mesh.position) || {};
+    const it = (c, tipo, sub, de) => !c || !alvosPortal.includes(c) || c.morre ? null : { c, nome: c.nome, cor: ra(c).cor || '#9ab', R: c.R, tipo: tipo || '', sub: sub || c.especie || ra(c).desc || '', de, dist: fmtKm(Math.max(0, pos.distanceTo(c.mesh.position) - c.R)), cinza: !Mapa.conhecido(c.nome), on: c === m, aqui: c === Pprev && alt < c.R * 2.5, p: c.mesh.position };
+    const grupo = (nome, sol, l, p) => { l = l.filter(Boolean); if (sol || l.length) grupos.push({ nome, sol, l, p }); }, fixo = p => alvosPortal.find(a => a.estrela && a.mesh.position === p), criados = f => Cosmos.sistemas.filter(s => s.criado && !s.bn && f(s)).flatMap(s => s.planetas), perto = (l, p) => l.map(c => [c.mesh.position.distanceTo(p), c]).sort((a, b) => a[0] - b[0]).map(e => e[1]);
+    const S0 = Cosmos.sistemas[0], dEst = s => s.hospede && s.hospede.estrela;
+    grupo('Sistema Solar', it(Cosmos.sol, 'sol', 'estrela'), [...perto([terra, ...S0.planetas.filter(p => !p.emTerra), ...criados(s => !dEst(s))], Espaco.solPos).map(c => it(c)), ...S0.planetas.filter(p => p.emTerra).map(c => it(c, '', '', 'Terra')), it(Absocorp.sede, 'base', 'estação', 'Terra')], Espaco.solPos);
+    if (!Espaco.luz.terra) for (const i of grupos[0] ? grupos[0].l : []) i.de = undefined; // sem a Terra, a Lua e a sede ficam por conta própria
+    for (const s of Cosmos.sistemas) if (s.estrela) grupo(s.nome, it(fixo(s.pos), 'sol', 'estrela'), perto([...s.planetas, ...criados(q => q.hospede === s)], s.pos).map(c => it(c)), s.pos);
+      else if (s.rotulo) for (const c of s.planetas) solos.push(it(c)); // Errante
+    for (const o of Profundo.objetos) { const f = Cosmos.sistemas.filter(s => s.bn === o).flatMap(s => s.planetas), bn = o.tipo === 'buraco', i = it(fixo(o.pos), bn ? 'buraco' : 'nuvem', bn ? 'buraco negro' : ''); if (f.length) grupo(o.nome, i, perto(f, o.pos).map(c => it(c)), o.pos); else solos.push(i); } // o buraco negro é o centro dos mundos que o cercam
+    pausadoMenu = true; tPausa = performance.now(); keys = {}; down = false; mouseR = 0; tb = 0; sairLock = !!document.pointerLockElement; try { document.exitPointerLock(); } catch (_) {} AudioFX.pausar(true); Musica.pausar(true); Carta.abrir({ grupos, solos: solos.filter(Boolean), onde: grupos.find(g => g.l.some(i => i.aqui)) || null });
+  }
+  Carta.ligar({
+    fixar(c, tira) {
+      const d = c === terra ? dTerra : Cosmos.destinos.find(d => d.pl === c) || Cosmos.destinos.find(d => d.pos === c.mesh.position); if (!d) return; if (tira) { marcado = null; Cosmos.fixar(null); Boosts.mostrar('destino solto'); return; }
+      marcado = { c, d }; Cosmos.fixar(d); vibra(20); Boosts.mostrar('destino: ' + c.nome + (Mapa.conhecido(c.nome) ? '' : ' · não descoberto, vá pela dobra'));
+    },
+    fechou() { pausadoMenu = false; keys = {}; AudioFX.pausar(false); Musica.pausar(false); travarMouse(); }
+  });
+  Minimapa.tocar = () => abrirMapa();
   function atualizarBotoesModo() {
     document.body.classList.toggle('clean', cleanMode);
     { const b = $('bcDesk'); b.classList.toggle('on', cleanMode); b.setAttribute('aria-pressed', String(cleanMode)); $('cClean').checked = cleanMode; $('cAuto').checked = autoPilot; }
@@ -514,7 +539,7 @@ const Jogo = (() => {
     terminar() { timer = Math.max(tstTempo, 10); if (autoPilot && !tstPiloto) desligarPiloto(); if (tstP) { const p = tstP; tstP = null; Missoes.recomecar(); if (areia) { soltarMissoes(); lerPartida({ ...p, missoes: LIVRE }); } else { carregarPartida(p); travaSalvar = false; } } abrirPausa();
       if (tstPts) { ({ count, best, combo } = tstPts); Aneis.nivel = tstPts.nivel; Aneis.fac = tstPts.fac; $('n').textContent = count; $('rec').textContent = best; try { localStorage.setItem('elytraBest', best); } catch (_) {} } }, // os anéis do piloto não contam ponto nem recorde
   };
-  Controle.ligar({ sede: () => sedeOn && !pausadoMenu && !cena, pintar: irPintar, cena: () => !!cena, pular: pularCena, pausa: () => { if (started) abrirPausa(); }, voltar: () => { if (Estudio.on) Estudio.fechar(); else if (Telas.atual() && !Telas.voltar()) fecharPausa(); },
+  Controle.ligar({ sede: () => sedeOn && !pausadoMenu && !cena, pintar: irPintar, cena: () => !!cena, pular: pularCena, pausa: () => { if (started) abrirPausa(); }, voltar: () => { if (Carta.aberta) Carta.voltar(); else if (Estudio.on) Estudio.fechar(); else if (Telas.atual() && !Telas.voltar()) fecharPausa(); },
     pouso: () => pedirPouso(), roda: abrirRoda, armas: abrirArmas, vista: () => { if (started) mudarFp(); }, alvo: () => { if (started) alvoT(); }, piloto: () => { if (started) mudarPiloto(); }, clean: mudarClean, frente: () => { if (!Contempla.saudar()) cabecaFrente(); }, /* L3 com a nave parada: ela responde */
     radio: () => { if (started) radioAlternar(); }, foto: () => { if (started) pedirFoto(); }, estacao: d => radioBt(d) });
   $('cVib').onchange = e => { cfg.vibra = e.target.checked; aplicarCfg(); };
@@ -977,21 +1002,22 @@ const Jogo = (() => {
     }
     radarItens.sort((a, b) => a.d - b.d);
     const mFoco = mundoFoco(); let nBorda = 0, nNaves = 0, nOutros = 0; const foco = (boost || hiper) && Missoes.vivo; // sem missão (voo livre, campanha terminada) as marcas ficam sempre: são elas que dizem aonde ir · com o foguete ligado a tela é da nave e dos anéis: só o destino e o que estiver na mira têm marca. As outras voltam ao soltar, para escolher aonde ir
+    const ehAlvo = it => !!alvoFixo && (it.corpo ? alvoFixo.pl === it.corpo : !!it.fixo && !alvoFixo.pl && it.fixo === alvoFixo.pos), escolhido = !!alvoMarcado();
     for (const it of radarItens) {
-      let mostra = true; if (it.tipoB && (!wh || (wh.tipo === 'volta') !== !!it.casa)) mostra = false; if (uni && !it.tipoB && !it.corpo && !it.sis) mostra = false;
-      if (mostra && !it.missao && !it.casa && (it.corpo || it.sis || it.campo) && (mFoco && it.corpo !== mFoco && it.corpo !== terra || atrasDe(it.p, it.corpo, P))) mostra = false; // nada de marca atravessando o globo, nem de outros mundos na chegada da missão
+      let mostra = true; const ma = ehAlvo(it), mk = ma && escolhido; /* fixado no mapa: a marca não some, esteja onde estiver */ if (it.tipoB && (!wh || (wh.tipo === 'volta') !== !!it.casa)) mostra = false; if (uni && !it.tipoB && !it.corpo && !it.sis) mostra = false;
+      if (mostra && !mk && !it.missao && !it.casa && (it.corpo || it.sis || it.campo) && (mFoco && it.corpo !== mFoco && it.corpo !== terra || atrasDe(it.p, it.corpo, P))) mostra = false; // nada de marca atravessando o globo, nem de outros mundos na chegada da missão
       if (it.missao && !Missoes.baseVista) mostra = false; if (it.corpo && it.corpo === P && alt < P.R * 2.5) mostra = false; // já está nele
-      if (it.corpo && it.corpo.ativo === false) mostra = false; // planeta de outro sistema: invisível daqui
+      if (it.corpo && it.corpo.ativo === false && !mk) mostra = false; // planeta de outro sistema: invisível daqui
       if (it.sis && it.d < it.sis.rEst * 3) mostra = false; // já está na estrela
       if (it.bot && (it.bot.labOn || it.d > 400000 || ++nNaves > (peq ? 2 : 4))) mostra = false; // só as mais próximas; quem já tem etiqueta na tela não repete
       if (it.perto && it.d > it.perto) mostra = false; // estação e cometas só aparecem perto da Terra
       if (it.campo && !Cosmos.sistemas[0].ativo) mostra = false; // cinturões do Sistema Solar não aparecem de outro sistema
       if (it.campo && it.d === 0) mostra = false; // dentro do cinturão o aviso é o próprio cinturão
-      if (mostra && !it.missao && !it.casa && !(it.corpo && (it.corpo === miraC || it.corpo === Missoes.corpo || alvoFixo && alvoFixo.pl === it.corpo)) && !(it.fixo && it.fixo === Missoes.ponto) && (foco || peq && ++nOutros > 4)) mostra = false;
+      if (mostra && !it.missao && !it.casa && !(it.corpo && (it.corpo === miraC || it.corpo === Missoes.corpo)) && !ma && !(it.fixo && it.fixo === Missoes.ponto) && (foco || peq && ++nOutros > 4)) mostra = false;
       if (!mostra) { if (it.on) { it.el.style.display = 'none'; it.on = false; } continue; }
       Relat.aberrar(tmp.copy(it.p), cam.position); rF.copy(tmp).sub(cam.position); const atras = rF.dot(tmpFw.set(0, 0, -1).applyQuaternion(cam.quaternion)) < 0; tmp.project(cam); let mx = tmp.x, my = tmp.y; // 'atrás' pelo produto escalar: objetos além do alcance da câmera (z > 1) continuam na frente; posição aparente (aberração abaixo da luz)
       if (atras) { mx = -mx; my = -my; }
-      const mirado = it.corpo && it.corpo === miraC, daMissao = it.missao || it.corpo && it.corpo === Missoes.corpo || it.fixo && it.fixo === Missoes.ponto, alvo = it.casa || daMissao || alvoFixo && it.corpo && alvoFixo.pl === it.corpo;
+      const mirado = it.corpo && it.corpo === miraC, daMissao = it.missao || it.corpo && it.corpo === Missoes.corpo || it.fixo && it.fixo === Missoes.ponto, alvo = it.casa || daMissao || ma;
       const vis = !atras && Math.abs(mx) < .96 && Math.abs(my) < .94;
       if (!vis && it.bot) { if (it.on) { it.el.style.display = 'none'; it.on = false; } continue; }
       if (!vis && !mirado && !alvo && !it.tipoB && nBorda >= (peq ? 3 : 5)) { if (it.on) { it.el.style.display = 'none'; it.on = false; } continue; } // na borda só os mais próximos
@@ -1040,6 +1066,7 @@ const Jogo = (() => {
   }
   setInterval(() => { if (!started || pausadoMenu || document.hidden || Debug.testando || Intro.ativa()) return; if (Pouso.solo && Pprev && Pprev.nome === 'Lua') Oficina.marcar('lua'); Oficina.ver(2, { best, mapa: Mapa.guardar().f }); }, 2000); // desbloqueio de pinturas
   function alvoPortal() {
+    { const m = alvoMarcado(); if (m && pos.distanceTo(m.mesh.position) - m.R > m.R * 2.5) return m; } // o que foi fixado no mapa manda
     if (miraC) return miraC;
     let melhor = null, mk = .2; // senão: o mundo mais perto do centro da tela (até ~11° além da borda) — vale também no olhar livre
     const vis = cnU.set(0, 0, -1).applyQuaternion(cam.quaternion);
@@ -1147,7 +1174,7 @@ const Jogo = (() => {
     const lista = alvosPortal.filter(c => c.ativo !== false && Mapa.conhecido(c.nome) && pos.distanceTo(c.mesh.position) - c.R > c.R * 2.5 + 5000 && c !== Pprev);
     return lista.length ? lista[Math.floor(Math.random() * lista.length)] : null;
   }
-  function destinoDobra() { const d = Cosmos.alvoAtual(pos, nose); return (d && alvosPortal.find(a => a.ativo !== false && a.nome === d.nome)) || null; } // para onde a dobra está indo
+  function destinoDobra() { const d = Cosmos.alvoAtual(pos, nose); return (d && alvosPortal.find(a => (a.ativo !== false || a === alvoMarcado()) && a.nome === d.nome)) || null; } // para onde a dobra está indo
   // PORTAL EM DOBRA: 1) solta o propulsor e freia sozinha; 2) abaixo de 400 u/s a bolha estoura (saída normal da dobra); 3) um respiro e a cena do portal começa
   function frearParaPortal(c) {
     if (autoPilot) { autoPilot = autoTravel = autoLivre = false; autoTravelT = autoPegos = 0; autoTarget = null; atualizarBotoesModo(); } // sem desligarPiloto(): ele cortaria a dobra num tranco
@@ -1277,7 +1304,7 @@ const Jogo = (() => {
   addEventListener('keydown', e => { if (cena && e.code === 'Space' && !e.repeat) { pularCena(); e.preventDefault(); } }); addEventListener('pointerdown', () => { if (cena) pularCena(); });
   function fimCena() {
     Portal.cinema(false); Portal.tunel.fechar(); const daCabine = cena.fp && cfg.fp;
-    lookQ.copy(q); olharLivre = curvaOn = false; cena = null; if (daCabine) return; // na cabine a vista segue como está
+    lookQ.copy(q); olharLivre = curvaOn = false; if (marcado && cena.c === marcado.c) { if (Cosmos.fixoAtual() === marcado.d) Cosmos.fixar(null); marcado = null; } /* chegou ao destino do mapa */ cena = null; if (daCabine) return; // na cabine a vista segue como está
     camQ.copy(q); fpInit = false;
   }
   // ESTILOS da cena do portal: a cada viagem sorteia um ângulo de câmera na saída (ec) e outro na chegada (ech), um jeito do portal abrir (ep)
@@ -1836,14 +1863,14 @@ const Jogo = (() => {
     else { setT($('sp'), Math.round(speed * 3.6 / 1.5)); setT($('un'), 'km/h'); }
     setT($('al'), Math.round(alt)); setT($('rel'), (Espaco.relogio.hora ? Espaco.relogio.hora + ' · ' : '') + Espaco.relogio.data); }
     const eT = $('tempo'); setT(eT, (Missoes.fx.relogio ? '⏱ ' + Math.max(0, timer).toFixed(0) + 's' : '') + (combo > 1 && !Missoes.campanha ? '  ×' + combo : '')); eT.style.color = timer < 8 ? '#ff6a5a' : '#fff';
-    let dtx = hiper ? (boost ? Cena.cmd('dobra · solte o foguete para frear') : 'freando…') : (livreD ? (boost ? 'formando a bolha de dobra…' : Cena.cmd('segure o foguete 1 s: hipervelocidade · ' + Controle.diz('T', '⌖', 'LB') + ' trava um alvo')) : '');
+    let dtx = hiper ? (boost ? Cena.cmd('dobra · solte o foguete para frear') : 'freando…') : (livreD ? (boost ? 'formando a bolha de dobra…' : Cena.cmd('segure o foguete 1 s: hipervelocidade · ' + Controle.diz('M', '⌖', 'LB') + ' abre o mapa')) : '');
     setT($('dest'), dtx || '');
-    const al = Cosmos.fixoAtual() ? Cosmos.alvoAtual(pos, nose) : null, marcaM = al && Missoes.viajando && al.pl && al.pl === Missoes.corpo;
+    const al = Cosmos.fixoAtual() ? Cosmos.alvoAtual(pos, nose) : null, marcaM = al && (Missoes.viajando && al.pl && al.pl === Missoes.corpo || !!alvoMarcado());
     if (marcaM && !livre && !Pouso.noChao) { // na campanha, dentro do ar: anel dourado em volta do destino, nome em cima e distância embaixo; fora da tela, uma seta na borda
       const W = innerWidth, H = innerHeight, peq = H < 480 || W < 640; mira.style.display = 'none'; tmp2.copy(al.pos).sub(cam.position); const atras = tmp2.dot(tmpFw.set(0, 0, -1).applyQuaternion(cam.quaternion)) < 0; tmp.copy(al.pos).project(cam); let mx = tmp.x, my = tmp.y; if (atras) { mx = -mx; my = -my; }
       const vis = !atras && Math.abs(mx) < .9 && Math.abs(my) < .86; let ang = 0; if (!vis) { const k2 = 1 / Math.max(Math.abs(mx) / .9, Math.abs(my) / .86, 1e-4); mx *= k2; my *= k2; ang = Math.atan2(-my * H, mx * W); }
       let sx = (mx * .5 + .5) * W, sy = (-my * .5 + .5) * H; if (!vis) { sx = Utils.clamp(sx, 16, W - 16); sy = Utils.clamp(sy, peq ? H > W ? 236 : 128 : 176, H - (peq ? H > W ? 216 : 110 : 72)); }
-      const esq = sx > W * .62, c = 'rmk alvo missao' + (vis ? '' : ' borda') + (esq ? ' esq' : ''); if (miraM.className !== c) miraM.className = c; setT(mmI, !vis ? '➤' : al.nome === 'Lua' ? '☾' : '●'); setT(mmB, al.nome); if (hudQ) setT(mmS, fmtKm(Math.max(0, pos.distanceTo(al.pos) - al.pl.R)));
+      const esq = sx > W * .62, c = 'rmk alvo missao' + (vis ? '' : ' borda') + (esq ? ' esq' : ''); if (miraM.className !== c) miraM.className = c; setT(mmI, !vis ? '➤' : al.nome === 'Lua' ? '☾' : '●'); setT(mmB, al.nome); if (hudQ) setT(mmS, fmtKm(Math.max(0, pos.distanceTo(al.pos) - (al.pl ? al.pl.R : 0))));
       const tr = 'translate(' + Math.round(sx) + 'px,' + Math.round(sy) + 'px)' + (esq ? ' translateX(calc(-100% + 18px))' : ''); if (tr !== miraM._tr) miraM.style.transform = miraM._tr = tr; const ro = vis ? '' : 'rotate(' + ang.toFixed(2) + 'rad)'; if (ro !== mmI._ro) mmI.style.transform = mmI._ro = ro; if (miraM.style.display) miraM.style.display = '';
     } else if (miraM.style.display !== 'none') miraM.style.display = 'none';
     if (al && !marcaM) {

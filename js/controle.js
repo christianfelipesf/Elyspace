@@ -17,7 +17,7 @@ const Controle = (() => {
     const n = g.buttons.length, A = g.axes, bt = i => !!g.buttons[i] && (g.buttons[i].pressed || g.buttons[i].value > .35); if (g.mapping === 'standard' || A.length < 8 || n < 11 || n > 13) return { b: g.buttons.map((_, i) => bt(i)), a: [0, 1, 2, 3].map(i => A[i] || 0) };
     const b = (PSID.test(g.id) ? CRUPS : CRU).map((k, i) => k < 0 ? A[i === 6 ? 2 : 5] > .2 : bt(k)); b.push(A[7] < -.5, A[7] > .5, A[6] < -.5, A[6] > .5); return { b, a: [A[0], A[1], A[3], A[4]] };
   }
-  const painel = () => ['vigia', 'carga', 'final', 'estudio', 'pausa', 'menu'].map(i => document.getElementById(i)).find(e => e && (e.id === 'vigia' || e.id === 'menu' ? Menu.aberto : e.id === 'final' || e.id === 'carga' ? !e.hidden : e.style.display !== 'none')) || null;
+  const painel = () => ['vigia', 'carta', 'carga', 'final', 'estudio', 'pausa', 'menu'].map(i => document.getElementById(i)).find(e => e && (e.id === 'vigia' || e.id === 'menu' ? Menu.aberto : e.id === 'final' || e.id === 'carga' ? !e.hidden : e.style.display !== 'none')) || null;
   function focar(raiz, dir) { // vai para o botão mais próximo naquela direção
     const l = [...raiz.querySelectorAll('button,input,a')].filter(b => !b.disabled && b.getClientRects().length), f = document.activeElement;
     document.body.classList.add('pad'); if (!l.length) return; if (!l.includes(f)) { l[0].focus(); return; } if (!dir) return;

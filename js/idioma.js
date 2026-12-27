@@ -251,7 +251,6 @@ som ligado|sound on|sonido activado
 sem som|muted|sin sonido
 Som ligado|Sound on|Sonido activado
 Som|Sound|Sonido
-som|sound|sonido
 Indicadores visuais|Visual indicators|Indicadores visuales
 (sempre ligados)|(always on)|(siempre activos)
 Vibração|Vibration|Vibración
@@ -800,8 +799,28 @@ Fixada|Pinned|Fijada
 Fixar|Pin|Fijar
 Volte para os anéis|Return to the rings|Vuelve a los anillos
 Minimapa|Minimap|Minimapa
-Tecla J ou um toque no mapa: aumenta e diminui.|J key or a tap on the map: bigger or smaller.|Tecla J o un toque en el mapa: agranda y reduce.
-minimapa: aumentar ou diminuir|minimap: bigger or smaller|minimapa: agrandar o reducir
+Um toque nele abre o mapa. A tecla J aumenta e diminui.|A tap on it opens the map. The J key makes it bigger or smaller.|Un toque abre el mapa. La tecla J lo agranda y reduce.
+minimapa: abrir o mapa|minimap: open the map|minimapa: abrir el mapa
+Mapa|Map|Mapa
+Fechar|Close|Cerrar
+você está aqui|you are here|estás aquí
+Sistema Solar|Solar System|Sistema Solar
+estrela|star|estrella
+estação|station|estación
+Galáxia|Galaxy|Galaxia
+Escolha um lugar|Choose a place|Elige un lugar
+Escolha um sistema|Choose a system|Elige un sistema
+Fixar destino|Set destination|Fijar destino
+Soltar destino|Clear destination|Soltar destino
+não descoberto: só a dobra chega lá|undiscovered: only warp gets there|sin descubrir: solo llega el warp
+destino solto|destination cleared|destino liberado
+destino:|destination:|destino:
+não descoberto, vá pela dobra|not discovered, go by warp|sin descubrir, ve por warp
+abrir o mapa|open the map|abrir el mapa
+abrir o mapa / piloto automático|open the map / autopilot|abrir el mapa / piloto automático
+mapa: fixar um destino|map: set a destination|mapa: fijar un destino
+Toque no minimapa|Tap the minimap|Toca el minimapa
+som|sound|sonido
 medindo o terreno|scanning terrain|midiendo el terreno
 sem sinal|no signal|sin señal
 Órbita|Orbit|Órbita
@@ -1049,7 +1068,7 @@ siga os anéis e suba o manche|follow the rings and push the lever up|sigue los 
 suba o manche para sair|push the lever up to leave|sube la palanca para salir
 suba o manche para ir|push the lever up to go|sube la palanca para ir
 suba o manche para a dobra|push the lever up to warp|sube la palanca para el warp
-suba o manche 1 s: hipervelocidade · T trava um alvo|push the lever up for 1 s: hyperspeed · T locks a target|sube la palanca 1 s: hipervelocidad · T fija un objetivo
+suba o manche 1 s: hipervelocidade · M abre o mapa|push the lever up for 1 s: hyperspeed · M opens the map|sube la palanca 1 s: hipervelocidad · M abre el mapa
 dobra · baixe o manche para frear|warp · pull the lever down to brake|warp · baja la palanca para frenar
 olhar livre · relógio parado · suba o manche para ir aonde olha|free look · clock stopped · push the lever up to go where you look|vista libre · reloj detenido · sube la palanca para ir adonde miras
 Os anéis sobem até o espaço e seguem até a Lua. Suba o manche.|The rings climb to space and lead to the Moon. Push the lever up.|Los anillos suben al espacio y siguen hasta la Luna. Sube la palanca.
@@ -1087,9 +1106,9 @@ c · bolha|c · bubble|c · burbuja
 dobra · solte o foguete para frear|warp · release the rocket to brake|warp · suelta el cohete para frenar
 freando…|braking…|frenando…
 formando a bolha de dobra…|forming the warp bubble…|formando la burbuja de warp…
-segure o foguete 1 s: hipervelocidade · T trava um alvo|hold the rocket 1 s: hyperspeed · T locks a target|mantén el cohete 1 s: hipervelocidad · T fija un objetivo
-segure o foguete 1 s: hipervelocidade · LB trava um alvo|hold the rocket 1 s: hyperspeed · LB locks a target|mantén el cohete 1 s: hipervelocidad · LB fija un objetivo
-suba o manche 1 s: hipervelocidade · ⌖ trava um alvo|push the lever up for 1 s: hyperspeed · ⌖ locks a target|sube la palanca 1 s: hipervelocidad · ⌖ fija un objetivo
+segure o foguete 1 s: hipervelocidade · M abre o mapa|hold the rocket 1 s: hyperspeed · M opens the map|mantén el cohete 1 s: hipervelocidad · M abre el mapa
+segure o foguete 1 s: hipervelocidade · LB abre o mapa|hold the rocket 1 s: hyperspeed · LB opens the map|mantén el cohete 1 s: hipervelocidad · LB abre el mapa
+suba o manche 1 s: hipervelocidade · ⌖ abre o mapa|push the lever up for 1 s: hyperspeed · ⌖ opens the map|sube la palanca 1 s: hipervelocidad · ⌖ abre el mapa
 hipervelocidade|hyperspeed|hipervelocidad
 CARGA DOBRA|WARP CHARGE|CARGA WARP
 CARGA DA DOBRA|WARP CHARGE|CARGA DEL WARP
