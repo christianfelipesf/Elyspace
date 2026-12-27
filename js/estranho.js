@@ -14,14 +14,14 @@ const Estranho = (() => {
   const { scene, cam } = Cena, V = () => new THREE.Vector3(), rnd = (a, b) => a + Math.random() * (b - a), { clamp, suave } = Utils;
   const semAgua = { transparent: true, fog: false, blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor };
   const f = V(), r = V(), u = V(), a = V(), b = V(), h = V(), off = V(), vel = V(), alvoP = V(), M = new THREE.Matrix4(), O = V();
-  const matV = new THREE.MeshBasicMaterial({ color: 0, depthWrite: false, ...semAgua }), matL = new THREE.MeshBasicMaterial({ color: 0x020203, ...semAgua }), matD = new THREE.MeshLambertMaterial({ color: 0x2b2d31, emissive: 0x08090b, ...semAgua });
+  const matV = new THREE.MeshBasicMaterial({ color: 0, depthWrite: false, ...semAgua }), matL = new THREE.MeshBasicMaterial({ color: 0x020203, ...semAgua }), matD = new THREE.MeshLambertMaterial({ side: THREE.DoubleSide, color: 0x24211e, emissive: 0x08090b, ...semAgua });
   const peca = (g, m, x, y, z, rx = 0, rz = 0) => { const o = new THREE.Mesh(g, m); o.position.set(x, y, z); o.rotation.set(rx, 0, rz); return o; }, caixa = (x, y, z) => new THREE.BoxGeometry(x, y, z), grupo = (...l) => { const g = new THREE.Group(); g.add(...l); g.visible = false; scene.add(g); return g; };
   let feito = null; // os modelos só nascem no primeiro encontro
   function fazer() {
     if (feito) return feito; const luz = c => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: Observador._.tex, color: c, transparent: true, depthWrite: false, fog: false, blending: THREE.AdditiveBlending })); s.visible = false; scene.add(s); return s; };
     return feito = { vulto: grupo(peca(caixa(9000, 520, 760), matV, 0, 0, 0), peca(caixa(2600, 1250, 900), matV, 2500, 420, 0), peca(caixa(420, 2300, 300), matV, 3100, 1300, 0, 0, .22), peca(caixa(3800, 260, 1900), matV, -1700, -380, 0), peca(caixa(300, 1500, 240), matV, -3600, -700, 0, 0, -.3)),
       laje: grupo(peca(caixa(34, 150, 9), matL, 0, 62, 0)),
-      deriva: grupo(peca(new THREE.CylinderGeometry(5, 7, 44, 10), matD, 0, 0, 0, Math.PI / 2), peca(new THREE.ConeGeometry(5, 15, 10), matD, 0, 0, 29.5, Math.PI / 2), peca(caixa(30, .9, 13), matD, 17, 0, -6, 0, -.1), peca(caixa(11, .9, 12), matD, -9, -1.5, -7, 0, .5), peca(caixa(.9, 13, 9), matD, 0, 9, -16, 0, .12)),
+      deriva: grupo((o => { o.scale.setScalar(3.75); o.rotation.y = Math.PI; return o; })(peca(Observador.modelo(), matD, 0, 0, 0))), // uma nave igual à do jogador, queimada
       luz: [luz(0xffd9a0), luz(0xcfe0ff), luz(0xcfe0ff)] };
   }
   const ESPACO = ['vulto', 'batidas', 'deriva', 'sussurro', 'luzes', 'silencio'], MUNDO = ['laje', 'lamento', 'coro', 'respira'];
@@ -62,7 +62,7 @@ const Estranho = (() => {
       const q = S.apagou ? S.t - S.apagou : 0; S.abafa = S.apagou ? .1 : 1 - .6 * suave(1200, 400, d);
       if (q > 2.5 && !S.passo && fora(o.position)) S.passo = 1; // fora da vista ela se vira para quem passou
       if (q > 3 && (S.passo || q > 7)) { M.lookAt(m.pos, o.position, u); const G = CENAS.q || (CENAS.q = new THREE.Quaternion()); G.setFromRotationMatrix(M); o.quaternion.slerp(G, S.passo ? 1 : Math.min(1, dt * .25)); }
-      alvoP.set(0, 14, 34).applyQuaternion(o.quaternion).add(o.position); const pisca = Math.sin(S.t * 23) * Math.sin(S.t * 3.7) > -.25 ? 1 : .12; luz(0, alvoP, 90, S.apagou ? (q > 9 ? .8 * suave(9, 9.4, q) : 0) : nasce * pisca); if (q > 9 && S.passo < 2) { S.passo = 2; AudioFX.medo('presenca', 1); }
+      alvoP.set(0, 6, 8).applyQuaternion(o.quaternion).add(o.position); const pisca = Math.sin(S.t * 23) * Math.sin(S.t * 3.7) > -.25 ? 1 : .12; luz(0, alvoP, 55, S.apagou ? (q > 9 ? .8 * suave(9, 9.4, q) : 0) : nasce * pisca); if (q > 9 && S.passo < 2) { S.passo = 2; AudioFX.medo('presenca', 1); }
       if ((S.t > 25 || q > 14) && fora(o.position) || d > 9000 && S.t > 6) fim(); },
     luzes(m, dt) { const olha = a.copy(onde(alvoP)).sub(cam.position).normalize().dot(f) > Math.cos(.2); if (!S.apagou) { off.addScaledVector(vel, dt); S.visto = olha ? S.visto + dt : Math.max(0, S.visto - dt * .3); if (S.visto > 1.3 || S.t > 26) { S.apagou = S.t; S.passo = 0; } }
       const q = S.apagou ? S.t - S.apagou : 0, n = Math.floor(Math.max(0, q - 1.6) / .9); if (S.apagou && q > 1.6 && S.passo <= n && S.passo < 3) { S.passo++; AudioFX.medo('gota', 1 - S.passo * .15); }
