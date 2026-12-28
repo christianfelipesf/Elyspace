@@ -1514,3 +1514,6 @@ Tudo no Ultra com path tracing.
 - **Caminho do Sol na água**: brilho largo ao longe e faíscas nas ondas perto; some na sombra e debaixo de nuvem.
 - **Medir o custo**: o teste de desempenho tem a linha "sem feixes perto do chão" (inclui os morros).
 - **Simulação para testes** (`ferramentas/foto.js`): o jogo fica aberto numa aba sem janela e recebe comandos: `abrir ultra`, `foto cid:.15:30:-4`, `ceu limpo` (ou outro clima do painel de testes, ou um número = nuvens), `hora .3`, `js "código"`, `recarregar`, `fechar`. Só fotografa com o mapa completo (~115 passos; antes a foto saía com até 380 blocos de chão faltando). Trocar céu ou hora leva segundos; o Ultra, sem placa de vídeo, ~40 s por foto. O chão usa malha mais simples nas fotos (`RELEVO=cheio` traz a do jogo, mas passa de 11 GB).
+
+## v376: a nave não pisca mais em azul
+- No Ultra, o estroboscópio branco (força 22, sem nada que o tampasse) clareava o casco inteiro a cada clarão, e o casco azul piscava. As lâmpadas que piscam (estroboscópio e farol do dorso) agora têm força ~.8 e ficam mais perto da lente (`emissores` em `js/heroi.js`): só a volta delas clareia. Medido no casco: de ~+40 para ~+5 (de 255) por clarão. As verdes, vermelhas e de cauda, fixas, não mudaram.
