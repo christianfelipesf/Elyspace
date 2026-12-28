@@ -1487,3 +1487,11 @@ De longe a profundidade guardada pela placa não separa o anel do planeta: cada 
 - **Chão com ar** (`js/ventania.js`, SOPRO): abaixo de 52 u. Antes era 26, a altura mínima da própria nave sobre a terra, e por isso quase nunca aparecia. A cor e a quantidade vêm do chão (areia, neve, mato, asfalto).
 - **Mundo sem ar** (`js/mergulho.js`): grãos em arco, sem nuvem.
 - O spray nasce um pouco à frente e é puxado pela nave: parado no lugar, a câmera passava por ele em um décimo de segundo e nada se via.
+
+## v372: PC de escritório (Intel HD) abre sem travar
+- **Shaders em segundo plano** (`preparando` em `js/game.js`): todos são pedidos de uma vez e nada é desenhado até a placa terminar (`KHR_parallel_shader_compile`). O menu responde enquanto isso, e a tela "Preparando o voo" espera por eles (até 90 s). O primeiro uso de cada um vai em fatias, um punhado por quadro. Num PC com HD 4400 havia uma tarefa única de 33 s.
+- **`js/protege.js`** não pergunta mais à placa o tipo do shader: cada pergunta esperava todos os anteriores compilarem.
+- **`aquecer`** nunca tinha desenhado nada: a câmera fica dentro da cena e perdia as camadas junto com os objetos. Se mexer ali, confira `ren.info.render.calls` > 0.
+- **Shader do chão**: era compilado duas vezes (o segundo preparo refazia tudo). Agora só entra o que é novo ou depende das luzes.
+- **Menu**: a foto cobre a tela, então o 3D por trás não é mais desenhado.
+- **Resolução**: Intel HD no Desempenho começa em 75% (`js/scene.js`). Quem já escolheu uma resolução fica com a dele.

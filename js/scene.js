@@ -36,7 +36,7 @@ const Cena = (() => {
   const prMax = ultra ? Math.min(2, Math.max(dpr, 1.5)) : cru ? Math.min(dpr, .85) : Math.min(dpr, 1.5); // desempenho: abaixo de 1× (imagem um pouco mais macia, bem mais leve) // ultra: até 2× (supersampling numa tela comum)
   // resolução escolhida pelo jogador, em fração da resolução real da tela (null = dinâmica); ver o menu de pausa
   // padrão: resolução fixa (PC em 100%; celular no máximo do nível, porque 100% de uma tela 2,6× são até 9 vezes mais pontos). A dinâmica só para quem ligar.
-  const resLida = parseFloat(ls('elyRes')), resFixa = resLida >= .2 && resLida <= 2 ? resLida : ls('elyRes') === 'dinamica' && modo !== 'opcional' ? null : coarse ? Math.min(1, Math.max(.2, prMax / dpr)) : 1;
+  const resLida = parseFloat(ls('elyRes')), resFixa = resLida >= .2 && resLida <= 2 ? resLida : ls('elyRes') === 'dinamica' && modo !== 'opcional' ? null : coarse ? Math.min(1, Math.max(.2, prMax / dpr)) : cru && /intel.*\b(hd graphics|gma)/i.test(gpu) ? .75 : 1; // Intel HD (PC de escritório) no Desempenho: 75%, quase metade dos pontos. A 100% uma HD 4400 fazia 14 a 18 FPS
   ren.setPixelRatio(resFixa ? resFixa * dpr : Math.min(prMax, coarse ? 1 : 1.5)); // celular começa leve; a resolução adaptativa sobe se sobrar
   const aniso = Math.min(op.filtro, ren.capabilities.getMaxAnisotropy()); // filtro de textura (nitidez vista de lado)
   const viewport = () => ({ w: Math.round(window.visualViewport?.width || innerWidth), h: Math.round(window.visualViewport?.height || innerHeight) });

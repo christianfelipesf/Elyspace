@@ -620,7 +620,7 @@ const Jogo = (() => {
   const perdido = n => Armas.regs.some(r => r.morre && r.nome === n);
   const mapaCompleto = () => Mapa.faltam().every(perdido);
   const lugares = () => Mapa.total - Mapa.faltam().filter(perdido).length, feitosN = () => Mapa.total - Mapa.faltam().length;
-  Telas.ligar({ jogando: () => started, partida: () => areia ? null : partidaAgora(), fechar: fecharPausa, travar() { travaSalvar = true; },
+  Telas.ligar({ placa: () => prepFim ? 0 : prepFalta || 1, jogando: () => started, partida: () => areia ? null : partidaAgora(), fechar: fecharPausa, travar() { travaSalvar = true; },
     missao: () => Missoes.ordem(), temMissao: () => Missoes.on,
     objetivo: () => areia ? 'Tudo liberado · nada é salvo' : Missoes.on && !Missoes.aceitaJa ? 'Voo livre · próxima missão: ' + Missoes.ordem().nome : Missoes.on ? 'Missão ' + (Missoes.i + 1) + '/' + Missoes.N + ' · ' + Missoes.ordem().ordem : mapaCompleto() ? (fimVisto ? 'Mapa completo' : 'Mapa completo · volte à sede da ABSOCORP') : 'Mapa: ' + feitosN() + '/' + lugares() + ' lugares descobertos',
     config() { $('cDbg').checked = Debug.on; $('cClean').checked = cleanMode; grafInfo(); resInfo(); },
@@ -2026,22 +2026,37 @@ const Jogo = (() => {
   let nq = 0, emaR = 16, antesQ = null, semEfeito = 30000, travaRes = Cena.coarse && Cena.nivel === lsGet('elyResInutil') ? Infinity : 0; // celular em que baixar a resolução já se mostrou inútil: nem tenta (cada troca trava ~0,5 s)
   // AQUECIMENTO: desenha uma vez tudo o que existe (até o que está escondido) num cantinho da tela durante o título. A placa
   // só termina de preparar cada material no primeiro desenho: sem isto, a conta vinha toda ao entrar no jogo (~350 ms no celular).
-  function aquecer() {
-    const m = [], ja = new Set(); // um objeto por tipo de material basta (e não carrega na memória as texturas dos mundos distantes)
-    scene.traverse(o => { if (o.isLight) return; m.push([o, o.visible, o.frustumCulled, o.layers.mask]); });
+  // Em fatias: cada quadro do menu prepara alguns materiais, e os botões respondem no meio. Devolve true quando não falta nenhum
+  const jaQ = new Set(); function aquecer(max) {
+    const m = [], ja = jaQ; let novos = 0; // um objeto por tipo de material basta (e não carrega na memória as texturas dos mundos distantes)
+    scene.traverse(o => { if (o.isLight || o.isCamera) return; m.push([o, o.visible, o.frustumCulled, o.layers.mask]); }); /* a câmera mora na cena: sem camadas ela não via nada, e nada era preparado */
     try {
-      for (const [o] of m) { let novo = false; for (const mt of [].concat(o.material || [])) { const pg = ren.properties.get(mt).currentProgram; if (pg && !ja.has(pg)) { ja.add(pg); novo = true; } } o.visible = true; o.frustumCulled = false; if (!novo) o.layers.mask = 0; }
+      for (const [o] of m) { let novo = false; for (const mt of [].concat(o.material || [])) { const pg = ren.properties.get(mt).currentProgram; if (pg && !ja.has(pg) && novos < max) { ja.add(pg); novo = true; novos++; } } o.visible = true; o.frustumCulled = false; if (!novo) o.layers.mask = 0; }
       ren.setScissorTest(true); ren.setScissor(0, 0, 4, 4); ren.render(scene, cam);
     } catch (e) { Debug.er && Debug.er('aquecer: ' + e.message); }
-    ren.setScissorTest(false); for (const [o, v, f, l] of m) { o.visible = v; o.frustumCulled = f; o.layers.mask = l; }
+    ren.setScissorTest(false); for (const [o, v, f, l] of m) { o.visible = v; o.frustumCulled = f; o.layers.mask = l; } return novos < max;
   }
-  let tLim = 0; function frame(t) {
+  // PREPARO DOS SHADERS: o jogo pede todos de uma vez e a placa os compila em segundo plano. Desenhar antes de ficarem prontos trava a página até o último
+  // (medido num PC de escritório: 33 s com o menu congelado). Enquanto faltam, o quadro é pulado e o menu, que é HTML sobre uma foto, segue respondendo.
+  let prepFila = null, prepNovo = false, prepT = 0, prepFim = false, prepFalta = 1; const PARALELO = ren.extensions.has('KHR_parallel_shader_compile');
+  // de novo só o que nasceu depois ou depende das luzes: refazer tudo compilava o shader do chão (o maior do jogo) duas vezes, à toa
+  const repreparar = () => { prepFila = []; prepT = performance.now(); prepFim = false; prepNovo = true; scene.traverse(o => { if (o.material && [].concat(o.material).some(m => m.lights || !ren.properties.get(m).currentProgram)) prepFila.push(o); }); };
+  function preparando() {
+    if (prepFim) return false; const t = performance.now(); if (!prepFila) { prepFila = scene.children.slice(); prepT = t; prepNovo = false; }
+    while (prepFila.length) { const o = prepFila.pop(); try { ren.compile({ traverse: f => prepNovo ? f(o) : o.traverse(f), traverseVisible() {} }, cam, scene); } catch (_) {} /* as luzes vêm da cena: passar o objeto contava as dele em dobro, e saía um shader que ninguém usa */ if (performance.now() - t > 12) { prepFalta = 1; return true; } }
+    prepFalta = 0; if (PARALELO && t - prepT < 120000) { for (const p of ren.info.programs) if (!p.isReady()) { prepFalta++; if (prepFalta > 3) break; } if (prepFalta) return true; }
+    if (!aquecer(6)) return true; // prontos: o primeiro uso de cada um também vai em fatias, antes de pintar a cena inteira
+    prepFim = true; return false;
+  }
+  let quente = false, tLim = 0; function frame(t) {
     requestAnimationFrame(frame);
     if (Cena.op.fps) { const iv = 1000 / Cena.op.fps; if (t < tLim - 2) return; tLim = t > tLim + iv ? t + iv : tLim + iv; } // limite de FPS (gráficos avançados)
-    if (Menu.aberto && nq > 60 && ++pulaMenu % 15) { if (Pbr.falta()) Pbr.passo(.016); return; } // menu parado na frente: depois de aquecer, quase não desenha (poupa bateria)
+    if (Menu.aberto && nq > 60 && quente && ++pulaMenu % 15) { if (Pbr.falta()) Pbr.passo(.016); return; } // menu parado na frente: depois de aquecer, quase não desenha (poupa bateria)
     if (Vigia.aberto) { ultimoT = t; return; } // aviso na tela: para de desenhar, para os botões responderem na hora
     const dr = Math.min(1, (t - ultimoT) / 1000 || 0); // tempo real (o dt abaixo é limitado)
-    if (++nq === 4 || nq === 40) { try { ren.compile(scene, cam); } catch (_) {} if (nq === 40 && !started) aquecer(); } // pré-compila todos os shaders (chamas, plasma, anéis, bots) enquanto a tela de título está aberta
+    if (preparando()) { ultimoT = t; if (Pbr.falta()) Pbr.passo(.016); return; }
+    if (++nq === 4 || nq === 40) { repreparar(); if (preparando()) { ultimoT = t; return; } } // o que nasceu nos primeiros quadros
+    if (nq > 40 && !quente) quente = started ? (aquecer(1e9), true) : aquecer(8); // pré-compila todos os shaders (chamas, plasma, anéis, bots) enquanto a tela de título está aberta
     Debug.ini(t);
     const dt = Math.min(.05, (t - ultimoT) / 1000 || 0); ultimoT = t;
     if (!pausadoMenu) { if (Fenda.ativa) fendaCruza(); update(started ? dt : 0, t); }
@@ -2098,7 +2113,7 @@ const Jogo = (() => {
     if (bocaF) Fenda.quadro(bocaF, cam, t * .001);
     { let m = null, am = 1e9; for (const c0 of corpos) { const c = c0 === terra ? terraM : c0; if (c.sol || c.ativo === false || c.morre || (c === terraM && terra.morre) || !c.mesh.matrixWorld) continue; const a = cam.position.distanceTo(c.mesh.position) - c.R; if (a < am) { am = a; m = c; } } { const comAr = m && (m.nome === 'Terra' || m.rho0 > .05); if (Nuvens.onde) Nuvens.onde(comAr && am < m.R * 14 ? m : null); NuvLeve.atualizar(pausadoMenu ? 0 : dt, comAr && !hiper && !cena ? m : null, pos, cam); Raios.mundo(comAr && !hiper && am < 9000 ? m : null, d => m.nome === 'Terra' ? Planetas.alturaMalha(...vRa.copy(d).applyQuaternion(qRa.copy(m.mesh.quaternion).invert()).toArray()) : superf(m, d) - m.R); } if (Pbr.GLSL) { Pbr.passo(dt); Pedras.atualizar(cam.position, m && am < 500 ? m : null); } const perto = m && am < m.R; Sombra.onde(perto && !hiper && Relat.beta() < .01 ? m.mesh : null, perto ? m.R : 0); if (Traco.pode) Traco.onde(perto ? m.mesh : null, perto ? m.R : 0, perto && m.nome === 'Terra' ? Utils.clamp(1.4 - am / Config.atmoFim, 0, 1) : perto ? .5 : 0, hiper || Relat.beta() > .01); }
     { const m = mnV; m.P = Pprev || vazio; m.alt = alt; m.speed = speed; m.hiper = hiper; m.boost = boostSeg > 0; m.t = t; m.uni = !!Fenomenos.estado.uni; m.cego = Missoes.fx.cego || !!Fundo.em; m.mostra = started && !Intro.ativa() && !pausadoMenu && !cena && !cfg.fp && !Estudio.on && !cleanMode; Minimapa.quadro(m); }
-    Missoes.sinal(cam); solNaTela(); Debug.m2(); if (window.Diretor) Diretor.jogo = { pos, q, corpos, vel(v) { speed = v; }, pessoa(n) { if (cfg.fp !== (n === 1)) mudarFp(); }, cabeca(y, p) { cabY = y; cabP = p; cabParada = 0; }, calma() { turb = bumpV = 0; }, portal(n) { return fendaPara(corpos.find(c => c.nome === n), true); } }; /* gravação de cenas: docs/GRAVAR.md */ Brilho.render(scene, cam);
+    Missoes.sinal(cam); solNaTela(); Debug.m2(); if (window.Diretor) Diretor.jogo = { pos, q, corpos, vel(v) { speed = v; }, pessoa(n) { if (cfg.fp !== (n === 1)) mudarFp(); }, cabeca(y, p) { cabY = y; cabP = p; cabParada = 0; }, calma() { turb = bumpV = 0; }, portal(n) { return fendaPara(corpos.find(c => c.nome === n), true); } }; /* gravação de cenas: docs/GRAVAR.md */ if (!Menu.aberto || nq === 1 || nq === 41) Brilho.render(scene, cam); /* a foto do menu cobre a tela: o 3D por trás só é desenhado duas vezes, para a placa ficar pronta */
     if (fotoPedida) { fotoPedida = false; tirarFoto(); }
     if (!Estudio.on) HudGL.desenhar(t); // celular: seta e efeitos de tela
     if (cfg.fp && !Intro.ativa() && trocaT < TROCA * .12 && !Missoes.olhando) Cabine.desenhar();

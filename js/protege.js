@@ -17,6 +17,7 @@ vec4 limpa(sampler2D t,vec2 u){vec4 c=texture(t,u);if(!ruim(c))return c;vec2 s=1
 ` + ['pow', 'sqrt', 'inversesqrt', 'log', 'log2', 'asin', 'acos', 'normalize'].map(n => `#define ${n} ${n}S`).join('\n') + '\n';
   // logo depois das primeiras linhas "precision": antes delas só podem vir #version e #extension
   const texto = s => /^#version 300 es/.test(s) ? s.replace(/(?:precision\s+\w+\s+\w+;\s*)+/, m => m + GLSL) : s;
-  function ligar(gl) { const f = gl.shaderSource; gl.shaderSource = (sh, s) => f.call(gl, sh, gl.getShaderParameter(sh, gl.SHADER_TYPE) === gl.FRAGMENT_SHADER ? texto(s) : s); }
+  // o tipo fica anotado ao criar: perguntá-lo à placa (getShaderParameter) esperava todos os shaders anteriores compilarem, um por um, com a página travada
+  function ligar(gl) { const f = gl.shaderSource, c = gl.createShader, cor = new WeakSet(); gl.createShader = t => { const sh = c.call(gl, t); if (sh && t === gl.FRAGMENT_SHADER) cor.add(sh); return sh; }; gl.shaderSource = (sh, s) => f.call(gl, sh, cor.has(sh) ? texto(s) : s); }
   return { ligar, texto };
 })();
