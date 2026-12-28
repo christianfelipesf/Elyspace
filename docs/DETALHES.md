@@ -1506,3 +1506,11 @@ Tudo só no Ultra com path tracing. Médio e Desempenho não mudam.
 - **Prédios e árvores com lado claro e lado escuro** (`LUZ` em `js/paisagem.js`): a normal era entortada para o céu e a parede de costas para o Sol recebia quase a mesma luz da de frente. A luz do céu agora depende de para onde a face aponta e cai com o Sol baixo.
 - **Sombra comprida** (`mSombra` em `js/traco.js`): perdia força justamente com o Sol baixo. Agora vale inteira, e o céu claro enche a sombra ao longe.
 - **Lâmpadas da nave** (`js/heroi.js`, `js/emissao.js`, `js/brilho.js`): saiu a figura 2D. A lente é um ponto de brilho alto, o halo vem do bloom (que agora aceita qualquer cor: o vermelho não passava no corte) e a luz cai no casco. Força negativa em `por()` = luz por fora do casco, sem o desconto da própria nave. O brilho 2D da boca do motor também sai. Sem path tracing, tudo volta ao halo desenhado.
+
+## v375: morros nos feixes e reflexo do mar
+Tudo no Ultra com path tracing.
+- **Mapa da serra** (`Sombra.serra`): os blocos do chão até ~6700 da câmera são desenhados do ponto de vista do Sol num mapa de 1024, refeito a cada 90 quadros, 400 de caminho ou quando o Sol anda. As peças emprestam a malha dos blocos numa cena à parte; o material do chão não é tocado. Só `feixes.js` lê esse mapa, em 12 passos, com o Sol abaixo de ~35° e a câmera abaixo de 2200.
+- **Reflexo do céu no mar** (`mFim` em `js/traco.js`): perto do alto da tela passa aos poucos para o ambiente. Antes acabava num risco no meio da água.
+- **Caminho do Sol na água**: brilho largo ao longe e faíscas nas ondas perto; some na sombra e debaixo de nuvem.
+- **Medir o custo**: o teste de desempenho tem a linha "sem feixes perto do chão" (inclui os morros).
+- **Fotos de teste**: `node ferramentas/foto.js <nível> lugar:sol:altura:giro` espera o chão carregar por inteiro (~130 passos; antes a foto saía com até 380 blocos faltando). No Ultra, sem placa de vídeo, o mapa inteiro pode passar de 11 GB de memória.

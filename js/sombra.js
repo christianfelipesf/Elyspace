@@ -11,8 +11,8 @@
    Quem faz sombra: objetos na camada 4 (o.layers.enable(4)). O terreno não entra: o relevo já tem a sombra de traco.js.
    ============================================================ */
 const Sombra = (() => {
-  const { ren, scene } = Cena, E = Cena.ultra ? 190 : 150, Z = 460, u = { tSM: { value: null }, tSC: { value: null }, uSM: { value: new THREE.Matrix4() }, uSmK: { value: 0 }, uSmT: { value: 1 / 1024 }, tSL: { value: null }, uSL: { value: new THREE.Matrix4() }, uSlK: { value: 0 } }, D = SombraU.u; let T = Cena.op.sombra === 1 ? 1024 : 2048;
-  if (!SombraU.on) return { u, passar() {}, longe() {}, direto() {}, onde() {}, soltar() {}, aliviar: () => false, testar: () => null, ativa: false };
+  const { ren, scene } = Cena, E = Cena.ultra ? 190 : 150, Z = 460, u = { tSM: { value: null }, tSC: { value: null }, uSM: { value: new THREE.Matrix4() }, uSmK: { value: 0 }, uSmT: { value: 1 / 1024 }, tSL: { value: null }, uSL: { value: new THREE.Matrix4() }, uSlK: { value: 0 }, tSR: { value: null }, uSR: { value: new THREE.Matrix4() }, uSrK: { value: 0 } }, D = SombraU.u; let T = Cena.op.sombra === 1 ? 1024 : 2048;
+  if (!SombraU.on) return { u, passar() {}, longe() {}, serra() {}, direto() {}, onde() {}, soltar() {}, aliviar: () => false, testar: () => null, ativa: false };
   const cam = new THREE.OrthographicCamera(-E, E, E, -E, -Z, Z), X = new THREE.Vector3(), Y = new THREE.Vector3(), W = new THREE.Vector3(), O = new THREE.Vector3(), m = new THREE.Matrix4(), c = new THREE.Color(); cam.layers.set(4); cam.matrixAutoUpdate = false;
   const EL = 1400, ZL = 2600, TL = 2048, camL = cam.clone(), vpL = new THREE.Matrix4(), cenL = new THREE.Vector3(), posL = new THREE.Vector3(), solL = new THREE.Vector3(), mv = new THREE.Matrix4(); camL.layers.set(5); camL.matrixAutoUpdate = false; camL.near = -ZL; camL.far = ZL; let rtL = null, idadeL = 1e9, comLonge = true;
   let rt = null, ligada = true, luzT = 0, quem = [];
@@ -50,6 +50,25 @@ const Sombra = (() => {
       if (h > 420) luzT -= 40; if (!quem.length || luzT <= 0) { luzT = 240; juntar(); } idadeL = 0; posL.copy(W); solL.copy(sol); cenL.copy(cen); u.tSL.value = null; pinta(camL, rtL, EL, TL, jogo, sol, cen); vpL.multiplyMatrices(camL.projectionMatrix, camL.matrixWorldInverse); }
     u.uSL.value.copy(vpL).multiply(mv.makeTranslation(cenL.x - cen.x, cenL.y - cen.y, cenL.z - cen.z)).multiply(jogo.matrixWorld); u.tSL.value = rtL.depthTexture; u.uSlK.value = 1;
   }
+  // MAPA DA SERRA (só para os feixes de luz, feixes.js): o relevo em volta visto do Sol. Os blocos do chão emprestam a malha a peças simples numa cena à parte: nada do material
+  // do chão é tocado. É pequeno e quase nunca refeito (a cada ~1,5 s, ou quando a câmera anda 400): o relevo não se mexe
+  const ES = 4200, ZS = 9000, TS = 1024, cS = new THREE.Scene(), mS = new THREE.MeshBasicMaterial({ color: 0, fog: false, side: THREE.DoubleSide }), camS = cam.clone(), vpS = new THREE.Matrix4(), cenS = new THREE.Vector3(), posS = new THREE.Vector3(), solS = new THREE.Vector3(), pecas = [], oS = new THREE.Vector3(); camS.layers.set(0); camS.near = -ZS; camS.far = ZS; cS.matrixWorldAutoUpdate = false; camS.matrixAutoUpdate = camS.matrixWorldAutoUpdate = false; let rtR = null, idadeS = 1e9;
+  function serra(jogo, sol, corpo) {
+    u.uSrK.value = 0; if (!ligada || !corpo || !Cena.op.sombra) return; const cen = corpo.position; W.copy(jogo.position).sub(cen);
+    if (!rtR) { rtR = new THREE.WebGLRenderTarget(TS, TS, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, generateMipmaps: false }); rtR.depthTexture = new THREE.DepthTexture(TS, TS, THREE.UnsignedIntType); idadeS = 1e9; }
+    if (++idadeS > 90 || W.distanceToSquared(posS) > 400 * 400 || sol.dot(solS) < .9999) {
+      idadeS = 0; posS.copy(W); solS.copy(sol); cenS.copy(cen); let n = 0;
+      for (const o of corpo.children) { if (!o.userData.chao || !o.visible) continue; oS.setFromMatrixPosition(o.matrixWorld).sub(jogo.position); if (oS.length() - o.geometry.boundingSphere.radius > ES * 1.6) continue;
+        let p = pecas[n]; if (!p) { p = pecas[n] = new THREE.Mesh(o.geometry, mS); p.matrixAutoUpdate = p.matrixWorldAutoUpdate = false; p.frustumCulled = false; cS.add(p); } p.geometry = o.geometry; p.matrixWorld.copy(o.matrixWorld); p.visible = true; n++; }
+      for (let i = n; i < pecas.length; i++) pecas[i].visible = false; u.tSR.value = null;
+      m.lookAt(sol, O.set(0, 0, 0), W.set(Math.abs(sol.y) < .9 ? 0 : 1, Math.abs(sol.y) < .9 ? 1 : 0, 0)); const e = jogo.matrixWorld.elements; O.setFromMatrixColumn(jogo.matrixWorld, 2).multiplyScalar(-ES * .5); O.x += e[12]; O.y += e[13]; O.z += e[14];
+      camS.matrix.copy(m).setPosition(O); camS.matrixWorld.copy(camS.matrix); camS.matrixWorldInverse.copy(camS.matrixWorld).invert(); camS.left = camS.bottom = -ES; camS.right = camS.top = ES; camS.updateProjectionMatrix();
+      const alvo = ren.getRenderTarget(), a = ren.getClearAlpha(); ren.getClearColor(c); ren.setRenderTarget(rtR); ren.setClearColor(0, 1); ren.clear(); ren.render(cS, camS); ren.setClearColor(c, a); ren.setRenderTarget(alvo); vpS.multiplyMatrices(camS.projectionMatrix, camS.matrixWorldInverse);
+      for (let i = 0; i < pecas.length; i++) pecas[i].geometry = SEM; // não segura a malha de um bloco que já saiu
+    }
+    u.uSR.value.copy(vpS).multiply(mv.makeTranslation(cenS.x - cen.x, cenS.y - cen.y, cenS.z - cen.z)).multiply(jogo.matrixWorld); u.tSR.value = rtR.depthTexture; u.uSrK.value = 1;
+  }
+  const SEM = new THREE.BufferGeometry();
   // SEM PATH TRACING: o mapa é feito antes da cena, e o próprio chão o lê
   const S = new THREE.Vector3(), mundo = { mesh: null, R: 0 }, tr = new THREE.Matrix4();
   function direto(cena, jogo) {
@@ -59,6 +78,6 @@ const Sombra = (() => {
     const e = jogo.matrixWorld.elements; D.uSMc.value.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse).multiply(tr.makeTranslation(e[12], e[13], e[14])); D.tSMc.value = rt.depthTexture; D.tSCc.value = rt.texture; D.uSmTc.value = 1 / T;
     D.uSmC.value = Utils.suave(.02, .1, el) * (1 - Utils.suave(330, 420, h));
   }
-  const soltar = () => { if (rtL) { rtL.dispose(); rtL.depthTexture.dispose(); rtL = null; } u.tSL.value = null; u.uSlK.value = 0; if (rt) { rt.dispose(); rt.depthTexture.dispose(); rt = null; } u.tSM.value = u.tSC.value = D.tSMc.value = D.tSCc.value = null; u.uSmK.value = D.uSmC.value = 0; };
-  return { u, passar, longe, direto, onde(mesh, R) { mundo.mesh = mesh; mundo.R = R; }, soltar, get ativa() { return u.uSmK.value > 0 && (Traco.ligado || D.uSmC.value > .5); }, distante(v) { comLonge = v; }, aliviar() { if (comLonge && rtL) { comLonge = false; rtL.dispose(); rtL.depthTexture.dispose(); rtL = null; u.tSL.value = null; return true; } if (T <= 1024) return false; T = 1024; soltar(); return true; } /* pesou: o mapa encolhe, mas a sombra fica */, testar(v) { const a = ligada; ligada = v; return () => { ligada = a; }; } };
+  const soltar = () => { if (rtR) { rtR.dispose(); rtR.depthTexture.dispose(); rtR = null; } u.tSR.value = null; u.uSrK.value = 0; if (rtL) { rtL.dispose(); rtL.depthTexture.dispose(); rtL = null; } u.tSL.value = null; u.uSlK.value = 0; if (rt) { rt.dispose(); rt.depthTexture.dispose(); rt = null; } u.tSM.value = u.tSC.value = D.tSMc.value = D.tSCc.value = null; u.uSmK.value = D.uSmC.value = 0; };
+  return { u, passar, longe, serra, direto, onde(mesh, R) { mundo.mesh = mesh; mundo.R = R; }, soltar, get ativa() { return u.uSmK.value > 0 && (Traco.ligado || D.uSmC.value > .5); }, distante(v) { comLonge = v; }, aliviar() { if (comLonge && rtL) { comLonge = false; rtL.dispose(); rtL.depthTexture.dispose(); rtL = null; u.tSL.value = null; return true; } if (T <= 1024) return false; T = 1024; soltar(); return true; } /* pesou: o mapa encolhe, mas a sombra fica */, testar(v) { const a = ligada; ligada = v; return () => { ligada = a; }; } };
 })();
