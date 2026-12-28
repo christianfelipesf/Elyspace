@@ -45,9 +45,9 @@ ${cru ? 'al=mix(al,floor(al*6.+.5)/6.,.7*smoothstep(5000.,40000.,dc));' : ''}gl_
   function buraco(Rh, th) {
     const uCam = { value: V(0, 0, 50) }, mi = new THREE.Matrix4(), PAS = cru ? 26 : lite ? 30 : ultra ? 70 : 46;
     const mat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.BackSide, fog: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor,
-      uniforms: { uT: { value: 0 }, uA: { value: 1 }, uB: { value: 1 }, uCam, uRh: { value: Rh }, uGR: { value: Rh * 3.1 }, uGW: { value: .17 }, uN: { value: V(0, -Math.sin(th), Math.cos(th)) } },
+      uniforms: { uT: { value: 0 }, uA: { value: 1 }, uB: { value: 1 }, uCam, uRh: { value: Rh }, uGR: { value: Rh * 3.1 }, uGW: { value: .17 }, uBr: { value: -9 }, uN: { value: V(0, -Math.sin(th), Math.cos(th)) } },
       vertexShader: 'varying vec3 vO;void main(){vO=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);gl_Position.z=min(gl_Position.z,gl_Position.w*.9999999);}', // a face de trás da bolha: o que está na frente (a nave) cobre o buraco
-      fragmentShader: `precision highp float;uniform vec3 uCam,uN;uniform float uT,uA,uB,uRh,uGR,uGW;varying vec3 vO;${RUI}
+      fragmentShader: `precision highp float;uniform vec3 uCam,uN;uniform float uT,uA,uB,uRh,uGR,uGW,uBr;varying vec3 vO;${RUI}
 // LENTE: o céu de trás, visto pelo raio já desviado. Estica em arcos, dobra em volta da sombra e anda conforme a nave se move
 float h3(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
 vec3 ceu(vec3 d){float a=dot(d,vec3(.36,.8,.48)),g=n2(d.xz*5.+d.y*3.)*.6+n2(d.yx*13.)*.4;vec3 c=vec3(.004,.005,.01)+vec3(.11,.1,.14)*exp(-a*a*9.)*g*g*2.4;
@@ -57,6 +57,7 @@ vec4 disco(vec3 q,vec3 rd,float w){float al=dot(q,uN);q-=uN*al;float R=length(q)
 float f=fract(uT*.05),m;m=mix(nuv(u*(1.+al*.5/R),Ra,f*26.+3.),nuv(u*(1.+al*.5/R),Ra,(fract(f+.5))*26.+3.),abs(f*2.-1.)); // vale para todos os níveis: enrolando sem fim, em minutos o gás virava um chiado que parecia girar com a câmera · duas voltas que se revezam: o gás gira sem enrolar para sempre
 ${cru || lite ? 'float lo=length(uCam),fi=n1(Ra*7.)*.5+mix(.5,n1(Ra*19.),clamp(1.6-lo*.025,0.,1.))*.3+.1' : 'float fi=n1(Ra*7.)*.5+n1(Ra*19.)*.3+n1(Ra*47.)*.2'},d=(.3+1.3*fi)*(.25+1.45*m)*smoothstep(0.,.05,k)*smoothstep(1.,.45,k)*smoothstep(uGW*.6,uGW*1.4,abs(R-uGR/uRh));
 float t=pow(1.-k,1.6);vec3 c=mix(vec3(.75,.12,.02),vec3(1.,.5,.14),smoothstep(0.,.45,t));c=mix(c,vec3(1.,.9,.72),smoothstep(.4,.95,t));
+if(uBr>-8.){float z=clamp((7.6-R)/4.6,0.,1.),da=mod(atan(u.y,u.x)-uBr-z*4.4+3.1416,6.2832)-3.1416,b=exp(-pow(da*R/(1.25-.5*z),2.))*(1.-z)*smoothstep(8.,7.2,R);d+=b*2.2;c+=vec3(1.,.62,.3)*b*(.5+1.1*m);} // o rio de gás da estrela entra no disco e enrola: aqui dentro ele curva junto com a luz
 float be=.6/sqrt(R),D=sqrt(1.-be*be)/(1.-be*dot(cross(uN,q)/R,-rd));c=mix(c,c*vec3(.75,.95,1.45),clamp((D-1.)*1.6,0.,1.));c*=pow(D,3.)*sqrt(1.-1./R)*(.4+1.05*t)*uB*${ultra ? '(.26+.75*m)' : '(.45+1.1*m)'};return vec4(c,1.-exp(-d*1.5*w));}
 void main(){E1=vec3(1.,0.,0.);E2=cross(uN,E1);vec3 v=normalize(vO-uCam),p=uCam;if(dot(uCam,uCam)>${(RM * RM * .96).toFixed(1)}){p=vO-v*2.*dot(vO,v);if(dot(vO,v)<0.)discard;}
 vec3 h=cross(p,v);float H=dot(h,h),s0=dot(p,uN),tr=1.,cap=0.,mi=99.;vec3 col=vec3(0.);

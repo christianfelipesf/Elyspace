@@ -32,6 +32,7 @@ const Frota = (() => {
         m4.lookAt(O, dir, cima); q.setFromRotationMatrix(m4); if (S.rolo) q.multiply(qr.setFromAxisAngle(Z, S.rolo)); const d = p.distanceTo(eu); m4.compose(p, q, UM); const perto = d < PERTO && t.perto.count < NP, i = perto ? t.perto : t.longe; if (i.count < i.instanceMatrix.count) { i.setColorAt(i.count, tinta); i.setMatrixAt(i.count++, m4); }
         if (perto) for (const [x, y, z, R] of C.bocas) { t.nac.setColorAt(t.nac.count, tinta); t.nac.setMatrixAt(t.nac.count++, mL.compose(b.set(x, y, z), qr.setFromAxisAngle(X, S.ang), a.setScalar(R)).premultiply(m4)); }
         if (d < FOGO) { const j = .93 + .07 * Math.sin(T * 41 + p.x), z0 = C.livre ? .35 : 1.15, ang = perto ? S.ang : 0; for (const [x, y, z, R] of C.bocas) labareda(m4, x, y - Math.sin(ang) * R * z0, z + Math.cos(ang) * R * z0, ang, R * .72, R * (1.7 * S.emp + .4) * j, t.G.jato); const fre = clamp(fr / A.a, 0, 1) * .7 + clamp(vel / 150, 0, .55); if (fre > .12) for (const [x, y, z, R] of C.tras) labareda(m4, x, y, z, 0, R, R * (1 + 5 * fre) * j, t.G.jato); }
+        if (vel > 45 && d < 700 && !S.novo) Barreira.outra(S, pai.localToWorld(a.copy(p)), q, vel, S.rolo, 1.3, dt);
         return q;
       },
     };

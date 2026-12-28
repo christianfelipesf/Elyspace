@@ -326,6 +326,9 @@ Fixa em|Fixed at|Fija al
 O jogo ajusta sozinho para segurar o FPS|The game adjusts itself to hold the FPS|El juego se ajusta solo para mantener los FPS
 agora|now|ahora
 acima do recomendado, pode pesar|above recommended, may be slow|por encima de lo recomendado, puede ir lento
+O jogo está lento neste aparelho|The game is slow on this device|El juego va lento en este dispositivo
+Ligue a resolução dinâmica: o jogo baixa a nitidez sozinho quando pesar e fica mais fluido. Dá para mudar depois em Configurações.|Turn on dynamic resolution: the game lowers sharpness by itself under load and runs smoother. You can change it later in Settings.|Activa la resolución dinámica: el juego baja la nitidez solo cuando se carga y va más fluido. Puedes cambiarlo luego en Configuración.
+Ligar resolução dinâmica|Turn on dynamic resolution|Activar resolución dinámica
 Este gráfico está pesado|These graphics are too heavy|Estos gráficos son pesados
 O Ultra está rodando a|Ultra is running at|Ultra va a
 O Médio está rodando a|Medium is running at|Medio va a
@@ -1197,6 +1200,20 @@ voltar para casa|return home|volver a casa
 CASA|HOME|CASA
 Buraco de minhoca|Wormhole|Agujero de gusano
 só há portal para casa|the only portal leads home|solo hay portal a casa
+atravesse a esfera|fly through the sphere|atraviesa la esfera
+saia da dobra para pôr um portal|leave warp to place a portal|sal del warp para poner un portal
+perto demais do outro portal|too close to the other portal|demasiado cerca del otro portal
+portais ligados|portals linked|portales conectados
+entre em um e saia no outro|enter one, exit the other|entra en uno y sal por el otro
+primeiro portal|first portal|primer portal
+ponha o segundo onde quiser|place the second anywhere|pon el segundo donde quieras
+DOIS PORTAIS|TWO PORTALS|DOS PORTALES
+dois portais|two portals|dos portales
+tecla 2|key 2|tecla 2
+pôr aqui|place here|poner aquí
+A põe aqui|A places here|A pone aquí
+pôr o segundo|place the second|poner el segundo
+entre e saia|go in, come out|entra y sal
 NEGATIVO|NEGATIVE|NEGATIVO
 gravidade invertida|inverted gravity|gravedad invertida
 quase sem gravidade|almost no gravity|casi sin gravedad

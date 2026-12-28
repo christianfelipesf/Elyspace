@@ -59,11 +59,15 @@ const Reflexo = (() => {
   }
   function aplicar(tex) { if (tex === atual) return; atual = tex; for (const m of mats) m.envMap = tex; }
   // ctx: 'terra' | 'espaco' | 'quente' | 'frio' · p: onde fica o "olho" do reflexo · esconder: objetos que não podem aparecer no próprio reflexo
+  let pressa = 0, urgente = false; const renovar = () => { if (rtC && cheio) { pressa = 6; urgente = true; face = 0; } }; // atravessou um portal: refaz as 6 faces em 3 quadros, senão a nave ficava quase um segundo refletindo o céu de onde veio e mudava de cor de repente
   function atualizar(ctx, p, esconder, congelar) {
+    umaFace(ctx, p, esconder, congelar); if (pressa) umaFace(ctx, p, esconder, congelar);
+  }
+  function umaFace(ctx, p, esconder, congelar) {
     if (!rtC) { if (ctx !== ctxAtual) { ctxAtual = ctx; aplicar(PRONTOS[ctx] || PRONTOS.terra); } return; }
     if (!cheio) aplicar(PRONTOS[ctx] || PRONTOS.terra); // até o cubo ter as 6 faces, usa o pronto
     if (congelar) return; // na dobra o céu se deforma: mantém o último cubo
-    if (cheio && (par = !par)) return; // cubo já completo: uma face a cada dois quadros. Redesenhar o mundo custa processador e placa, e num metal curvo não se nota
+    if (pressa) pressa--; else if (cheio && (par = !par)) return; // cubo já completo: uma face a cada dois quadros. Redesenhar o mundo custa processador e placa, e num metal curvo não se nota
     camC.position.copy(p); camC.updateMatrixWorld(true);
     const vis = esconder ? esconder.map(o => { const v = o.visible; o.visible = false; return v; }) : null;
     const rt0 = ren.getRenderTarget(); SombraU.u.uSmC.value = 0; // o mapa de sombra é relativo à câmera do jogo, não a esta
@@ -71,7 +75,7 @@ const Reflexo = (() => {
     const au = scene.matrixWorldAutoUpdate; scene.matrixWorldAutoUpdate = false; // as posições do quadro anterior bastam para um reflexo borrado
     ren.setRenderTarget(rtC, face); ren.render(scene, camC.children[face]); ren.setRenderTarget(rt0); scene.matrixWorldAutoUpdate = au;
     if (esconder) esconder.forEach((o, i) => { o.visible = vis[i]; });
-    face = (face + 1) % 6; if (face === 0) { if (!cheio || ++voltas % 2 === 0) rtC.texture.needsPMREMUpdate = true; /* sem isto o metal ficava refletindo para sempre o lugar da decolagem */ if (!cheio) { cheio = true; aplicar(rtC.texture); } }
+    const nova = face === 5 && urgente; if (nova) urgente = false; face = (face + 1) % 6; if (face === 0) { if (!cheio || nova || ++voltas % 2 === 0) rtC.texture.needsPMREMUpdate = true; /* sem isto o metal ficava refletindo para sempre o lugar da decolagem */ if (!cheio) { cheio = true; aplicar(rtC.texture); } }
   }
-  return { get atual() { return atual || PRONTOS.terra; }, usar, material, TIPOS, atualizar, PRONTOS, get dinamico() { return !!rtC; }, get cubo() { return cheio ? rtC.texture : null; } };
+  return { get atual() { return atual || PRONTOS.terra; }, usar, material, TIPOS, atualizar, renovar, PRONTOS, get dinamico() { return !!rtC; }, get cubo() { return cheio ? rtC.texture : null; } };
 })();

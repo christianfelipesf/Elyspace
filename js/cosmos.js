@@ -598,10 +598,15 @@ const Cosmos = (() => {
     fixo = null; posicionar();
   }
   function arrumar() { if (!casaO) return; for (const [p, r, a, i, y] of casaO) { p.orbR = r; p.ang = a; p.inc = i; p.yOff = y; } casaO = null; fixo = null; posicionar(); }
+  // olho: arruma os astros como se a câmera estivesse em p (o céu visto por um portal, fenda.js); sem p, devolve ao lugar do jogo
+  let visC = 0; const ceuVis = () => visC;
+  let ultS = null, ultT = 0; const olhoS = { olho: true, dia: 0, atm: 0, hiper: false, camPos: null };
+  function deOlho(p, dia, atm) { if (!ultS) return; olhoS.camPos = p || ultS.camPos; olhoS.dia = p ? dia : ultS.dia; olhoS.atm = p ? atm : ultS.atm; atualizar(0, ultT, olhoS); }
   function atualizar(dt, t, s) {
+    if (!s.olho) { ultS = s; ultT = t; }
     // Céu e astros: planetas, estrelas e Via Láctea só aparecem à noite;
     // no espaço profundo, sempre (prof cobre o dia).
-    const vis = (1 - (s.dia || 0)) * (1 - .97 * Temporal.nuvem); // nem estrelas atrás de nuvem de chuva
+    const vis = (1 - (s.dia || 0)) * (1 - .97 * Temporal.nuvem); visC = vis; // nem estrelas atrás de nuvem de chuva
     // Órbitas (ecossistema vivo): cada planeta gira ao redor do centro do seu
     // sistema — os locais, ao redor da Terra; os distantes, ao redor da estrela.
     for (const sys of sistemas) {
@@ -651,7 +656,7 @@ const Cosmos = (() => {
         }
       }
     }
-    for (const c of campos) atualizarCampo(c, s.camPos, vis);
+    if (!s.olho) for (const c of campos) atualizarCampo(c, s.camPos, vis);
     // Satélites e estação: órbitas inclinadas em volta da Terra, luz piscando (de longe, um pontinho que anda no céu).
     const sv = vis > .02 && !(soltos && soltos.modo === 2);
     matCorpoSat.opacity = matPainelSat.opacity = vis;
@@ -664,15 +669,17 @@ const Cosmos = (() => {
     }
     estOrb.ang += estOrb.vel * dt; posOrbita(estOrb, estacao.position);
     estacao.lookAt(CENTRO); estacao.rotateX(Math.PI / 2);
-    for (const m of matEst) m.opacity = vis;
-    estLuz.material.opacity = (.55 + .45 * Math.sin(t * .002)) * vis;
-    estacao.visible = sv;
+    const visE = Math.max(vis, 1 - Utils.suave(4000, 9000, estacao.position.distanceTo(s.camPos))); // de dia ela some no céu, mas não para quem está chegando
+    for (const m of matEst) m.opacity = visE;
+    estLuz.material.opacity = (.55 + .45 * Math.sin(t * .002)) * visE;
+    estacao.visible = visE > .02 && !(soltos && soltos.modo === 2);
     telOrb.ang += telOrb.vel * dt; posOrbita(telOrb, telescopio.position); telescopio.rotation.y += dt * .05; telescopio.visible = sv;
-    atualizarMeteoros(dt, s.camPos, vis);
+    if (!s.olho) atualizarMeteoros(dt, s.camPos, vis);
     for (const nb of nebulosas) { nb.material.opacity = nb.userData.op * vis; nb.visible = vis > .02; }
     // Estrelas nítidas aparecem à noite e dominam no espaço
     ceuProfundo.position.copy(s.camPos); Cintila.definir(s.hiper ? 0 : Utils.clamp((s.atm || 0) * 1.6, 0, 1), t * .001);
     for (const camada of camadasEstrelas) camada.material.opacity = vis;
+    if (s.olho) return;
 
     // Dobra espacial: segurar o foguete no espaço carrega, depois dobra
     let alvoDir = null, chegou = null, destTxt = '', saiuDobra = false, velAlvo = Config.warpVel;
@@ -736,7 +743,7 @@ const Cosmos = (() => {
     return frac * Utils.clamp((vel - 55) / 90, 0, 1);
   }
   // céu de fundo preso à câmera NO QUADRO em que se desenha: em dobra a nave anda mais que o raio do céu por quadro
-  const ceuNaCamara = p => ceuProfundo.position.copy(p);
+  const ceuNaCamara = p => ceuProfundo.position.copy(p), estrelas = v => { const a = camadasEstrelas[0] ? camadasEstrelas[0].material.opacity : 0; for (const c of camadasEstrelas) c.material.opacity = v; return a; }; // o céu visto por um portal tem o seu próprio dia (fenda.js)
   // MUNDO NOVO (armas.js): um planeta de verdade num ponto qualquer. off: distância até o planeta que ele segue (ou a posição, se não segue ninguém);
   // solar: off está no referencial do Sistema Solar, que gira com o céu
   function nascer({ nome, tipo, tam, seed, segue, off, solar, hospede }) {
@@ -749,5 +756,5 @@ const Cosmos = (() => {
   }
   const espacoK = () => { let m = 0; for (const s of sistemas) m = Math.max(m, s.k || 0); return 1 - m; }; // 1 entre sistemas, 0 dentro de um
   const noSolar = () => !(sysLocal.k <= .02); // dentro do Sistema Solar nada de naves estranhas surgindo
-  return { pertoDe, embaralhar, arrumar, posicionar, nascer, raioEstacao: () => estacao.position.distanceTo(CENTRO), semTerra, get soltar() { return precisaSoltar; }, get estacaoViva() { return !(soltos && soltos.modo === 2); }, espacoK, ceuNaCamara, estacao, campos, sol, ciclar, destinos, fixar: d => (fixo = d), alvoAtual: escolherAlvo, fixoAtual: () => fixo, atualizar, contagem, sistemas, visAlvo, pontuar, velAproximacao, noSolar, pequenos, CENTRO, corpoProximo, aquecimento };
+  return { estrelas, deOlho, ceuVis, pertoDe, embaralhar, arrumar, posicionar, nascer, raioEstacao: () => estacao.position.distanceTo(CENTRO), semTerra, get soltar() { return precisaSoltar; }, get estacaoViva() { return !(soltos && soltos.modo === 2); }, espacoK, ceuNaCamara, estacao, campos, sol, ciclar, destinos, fixar: d => (fixo = d), alvoAtual: escolherAlvo, fixoAtual: () => fixo, atualizar, contagem, sistemas, visAlvo, pontuar, velAproximacao, noSolar, pequenos, CENTRO, corpoProximo, aquecimento };
 })();

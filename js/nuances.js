@@ -20,7 +20,7 @@ const Nuances = (() => {
     for (const c of [u.uTop.value, u.uHor.value]) { c.r += LUAR.r * lua * noite * 2.2; c.g += LUAR.g * lua * noite * 2.2; c.b += LUAR.b * lua * noite * 2.2; }
     const ci = cid * noite * 1.6; u.uHor.value.r += CIDADE.r * ci; u.uHor.value.g += CIDADE.g * ci; u.uHor.value.b += CIDADE.b * ci;
     const d = clamp(e * 3, 0, 1); u.uHor.value.lerp(AREIA, .3 * des * d * limpo); if (clima > .6) u.uHor.value.lerp(VERDE, (clima - .6) * .7 * d); // horizonte de areia no deserto; esverdeado na tempestade forte
-    const h = Math.asin(clamp(e, -1, 1)) + (corpo.dip || 0) + .012; if (eAnt > 0 && h <= 0 && eAnt < .05 && limpo > .8 && (mar || corpo.dip > .06)) o.verde = 1; eAnt = h; // o último ponto do Sol, com o horizonte limpo
+    const h = Math.asin(clamp(e, -1, 1)) + (corpo.dip || 0) + .012; if (eAnt > 0 && h <= 0 && eAnt < .05 && limpo > .8 && (mar || corpo.dip > .06) && !corpo.janela) o.verde = 1; if (!corpo.janela) eAnt = h; // o último ponto do Sol, com o horizonte limpo
   }
   function lugar(dt, s) {
     const e = s.radial.dot(sol); if (e < -.45 && !virou) { virou = true; poente = R() * DIAS.length | 0; } else if (e > .3) virou = false; // o próximo poente já está escolhido

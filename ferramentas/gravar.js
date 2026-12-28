@@ -47,7 +47,7 @@ async function tentaCena(b, porta, R, c, dir, previa) {
   const fps = R.fps || 30, N = Math.round(c.dur * fps), pasta = path.join(dir, c.nome), arq = i => path.join(pasta, String(i).padStart(4, '0') + '.jpg'); fs.mkdirSync(pasta, { recursive: true });
   const quer = previa ? [0, N >> 1, N - 1] : [...Array(N).keys()].filter(i => !fs.existsSync(arq(i))); if (!quer.length) return console.log(c.nome, 'já gravada');
   const t0 = Date.now(), tam = previa ? R.tamanho.map(v => Math.round(v * 450 / R.tamanho[0])) : R.tamanho, p = await pagina(b, porta, tam, op('nivel', R.nivel || 'ultra'), c.nome);
-  await p.evaluate(c => { Diretor.iniciar(); Diretor.cena(c); }, c);
+  await p.evaluate(async c => { await Diretor.iniciar(); Diretor.cena(c); }, c);
   // o chão, as árvores e as nuvens são feitos em segundo plano: espera parado no começo da cena
   const espera = (previa ? (c.preparo || 12) / 2 : c.preparo || 12) * 1000, t1 = Date.now(); for (let k = 0; k < 30 || Date.now() - t1 < espera; k++) { await p.evaluate(() => Diretor.quadro(0)); await p.waitForTimeout(150); }
   for (let i = -fps; i < -4; i++) { await p.evaluate(([t, d]) => Diretor.quadro(t, false, d), [i / fps, 1000 / fps]); await p.waitForTimeout(20); } // um segundo de voo antes de valer: rastros e câmera já em movimento

@@ -141,7 +141,7 @@ const Missoes = (() => {
   // cresce ao sair e diminui ao chegar, como a velocidade da dobra. Não contam ponto nem erro; quem sai do caminho ganha outro, a partir de onde está.
   const trilho = (() => {
     const K = Cena.coarse ? 6 : 8, geo = new THREE.TorusGeometry(1, .05, 8, 44), mt = [[.95, 0xffd740], [.5, 0x44ddff]].map(([o, c]) => new THREE.MeshBasicMaterial({ color: Cena.ultra ? new THREE.Color(c).multiplyScalar(1.3) : c, transparent: true, opacity: o, fog: false, depthWrite: false }));
-    const ms = Array.from({ length: K }, () => { const m = new THREE.Mesh(geo, mt[1]); m.visible = false; m.frustumCulled = false; if (Cena.ultra) m.layers.set(1); scene.add(m); return m; });
+    const ms = Array.from({ length: K }, () => { const m = new THREE.Mesh(geo, mt[1]); m.name = 'guia'; m.visible = false; m.frustumCulled = false; if (Cena.ultra) m.layers.set(1); scene.add(m); return m; });
     const A = V(), D = V(), T = V(), c = V(), z = new THREE.Vector3(0, 0, 1), Q = new THREE.Quaternion(), api = { quadro, sumir, ponto: null, eixo: D, get faltam() { return ds.length - i; } }, pt = V(), pAnt = V(), q0p = V(), d0p = V(), sh = V(), h3r = V(); let qA = null, ds = [], vAnt = 0, i = 0, tras = 0, alvo = null, fim = 0, espera = 0, somT = 0, curva = false, on = false;
     const parada = d => d.nome === 'Abismo' ? abismo().Rh * 2 : d.pl ? d.pl.R + zonaDe(d.pl) * 1.08 : /* antes da zona: dentro dela estes anéis somem, e o último sumia na cara */ d.chegada;
     const s0h = u => { T.copy(S.nose).addScaledVector(u, -S.nose.dot(u)); if (T.lengthSq() < 1e-4) T.set(u.y, -u.x, .1); return T; };

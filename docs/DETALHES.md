@@ -174,7 +174,7 @@ Fica em `js/miudezas.js`; os itens da cabine, em `js/cabine.js`.
 12. Os pneus deixam marcas; o pouso vertical deixa o chão queimado.
 13. Onde há ar as marcas somem. Na Lua, elas ficam até você sair do jogo.
 14. Depois da chuva ou da água, ela pinga.
-15. Ao passar de 168 na baixa atmosfera, estrondo e cone de vapor.
+15. Ao passar da velocidade do som (1.224 km/h), estrondo, cone de vapor e anéis de ar (`js/barreira.js`).
 16. O escape estala ao soltar o foguete.
 17. De noite, um farol acende com o trem baixado e ilumina a pista.
 18. A ponta das asas verga nas curvas fortes.
@@ -1430,3 +1430,50 @@ De longe a profundidade guardada pela placa não separa o anel do planeta: cada 
 - **Icebergs** (`gelos`) e **palmeiras** (`palmas`) em `js/paisagem.js`.
 - **Nevasca**: morro de ilha não conta mais como serra nevada (`js/tormenta.js`).
 - **Testes**: "Ir para um bioma" (`js/tempoteste.js`, `Mundos.achar`) leva ao lugar mais próximo de cada tipo. O minimapa mostra o nome do bioma.
+
+## v357: barreira do som e vento na nave
+- **`js/barreira.js`**: efeitos pela velocidade em relação ao som (510 u/s = 1.224 km/h, menos no alto). Névoa no dorso das asas em curva apertada e perto de M 1, cone de vapor que treme a partir de M 0,9, estouro com dois anéis de ar e estrondo ao passar, cones de Mach depois, ar no nariz e riscos de vento. A câmera treme e abre. Só onde há ar.
+- **Outras naves** (`Barreira.outra`, chamado por `js/bots.js` e `js/frota.js`): os mesmos efeitos nas 3 mais próximas; o estrondo chega depois da imagem, conforme a distância.
+- **Rastro das asas**: só fica laranja com calor de reentrada de verdade (`calor > .4`); em voo reto é branco.
+- **Gravador**: sem bolha de dobra nem anéis nas cenas; `Diretor.iniciar()` agora é assíncrono e espera o terreno carregar; o percurso `chao` é uma curva sem quinas; cenas aceitam `veloc` (velocidade mostrada, em chaves) e buracos negros em `mundo`.
+
+## v359: buracos negros
+- **Rio de fogo** (`devora` em `js/maravilhas.js`): antes passava reto por cima da sombra e parecia um segundo anel. Agora acaba na beira do disco e continua dentro do shader do disco (`uBr` em `js/discos.js`), curvado pela gravidade; some quando está atrás do buraco negro.
+- **Abismo** também engole um sol. O rio desvia do ângulo de Mann (200°). O vão da órbita de Miller ficou mais fino.
+
+## v360: portais em esfera, com o outro lado ao vivo
+- **`js/fenda.js`**: buraco de minhoca de casca fina. O raio que toca a esfera em n continua do outro lado em Q·n, com direção R_n·w; a mesma conta gira a nave quando a câmera cruza a casca, por isso não há corte nem tela de carregamento.
+- **Uso**: tecla 1 (ou a roda) com um mundo do sistema na mira abre a esfera até ele. Tecla 2, ou DOIS PORTAIS na roda, põe um par onde o jogador quiser; a terceira vez muda o mais antigo. Sol, estrelas, estação e outros sistemas seguem no túnel antigo.
+- **Ao vivo**: cada boca tem um cubo de 6 faces (640 Ultra, 448 Médio, 256 Desempenho e celular), refeito uma face a cada 1, 2 ou 4 quadros. O chão do outro lado é um segundo foco do terreno (`Planetas.foco`/`trocar`) e o céu de lá vem de `Espaco.janela`.
+- **Limites**: prédios e árvores do destino, e as nuvens de volume do Ultra, só aparecem depois de atravessar. Os portais não são salvos.
+- **v361**: o chão do destino aparece mesmo com o mundo abaixo do horizonte; a água não perde mais o reflexo em volta da esfera; o reflexo da nave se renova na travessia (`Reflexo.renovar`). Gravador: cena com `porta: 'Marte'` atravessa a esfera.
+
+## v362: barreira do som
+- **Cone de vapor** (`js/barreira.js`): mais comprido e em farrapos; cresce com a velocidade até M 1, abre no estouro e se desfaz em 0,9 s (antes ligava de repente e ficava aceso como um disco).
+- **Anéis de choque**: são arrastados pela nave e ficam para trás aos poucos; antes sumiam em um quadro.
+- **Nave**: perto do som vibra curto e rápido, sem gingar. Gravador: `calma: true` tira a turbulência da cena.
+
+## v363: borda do portal
+- **Esfera** (`js/fenda.js`): fios de energia correm pela borda e somem quando se chega perto, para a travessia seguir limpa.
+
+## v364: rastro das asas
+- Sai da ponta real de cada asa (`Heroi.pontas`), com a nave já na pose do quadro; antes a posição era fixa e o rastro começava atrás da asa.
+
+## v365: motor sem piscar
+- O fundo da tubeira muda de cor aos poucos (`js/heroi.js`); antes pulava entre laranja e creme quando a chama oscilava. Gravador: cena sem `aneis` não tem anéis de verdade (escondidos, a nave ainda os pegava e dava um tranco).
+
+## v366: a esfera como janela
+- **Ângulo** (`anguloDe` em `js/fenda.js`): a identificação das duas bocas acompanha o olho. Dar a volta na esfera mostra o outro lado por outro ângulo, no sentido de uma janela; antes a vista girava ao contrário. A travessia virou reta: entra-se por um lado e sai-se pelo oposto.
+- Saíram os fios de energia da borda (v363). Gravador: trava que apaga qualquer anel em cena sem `aneis`.
+
+## v367 e v368: portal em esfera para tudo
+- **Tecla 1, roda e RETORNO** abrem sempre a esfera à frente da nave (`portal` → `fendaPara` em `js/game.js`), para qualquer destino: mundos, Sol, estrelas, estação, ABSOCORP e espaço profundo. A dobra continua igual.
+- **Onde se sai** (`saidaPara`): de quem está no espaço, no espaço, de frente para o destino; de quem está dentro de um mundo (no ar dele), dentro do outro: perto do chão ou, nos gigantes gasosos, rente às nuvens. No Sol, nas estrelas e no espaço profundo, em volta deles. A estação e a ABSOCORP ficam no céu da Terra (`naTerra`): sai-se no nível delas, com o céu da Terra.
+- **Viagem antiga arquivada**: o túnel e a câmera de cinema estão em `viagemAntiga`, que ninguém chama. Tudo que lê `cena` é dela.
+- **Astros vistos pela esfera**: `Cosmos.deOlho` e `Profundo.deOlho` arrumam estrelas, sistemas, estação e objetos como se a câmera estivesse na outra boca e depois devolvem.
+- **RETORNO** acompanha o mundo de partida na órbita dele e só passa a valer depois da travessia. De dia, a estação e a ABSOCORP não somem mais para quem está perto.
+
+## v369: abre mais rápido, tela de abertura e aviso de lentidão
+- **Abertura**: o perfil das rodovias era calculado para o globo inteiro (`Planetas.criar`) e na escolha do aeroporto (`praias`), sem servir para nada ali. `Mundos.semVias(lx, f)` faz essas contas sem as vias; `Pista.escolher` guarda o resultado para a mesma luz. Num PC, o carregamento caiu de ~3,9 s para ~1,8 s.
+- **Tela branca de abertura** (`#abre`, dentro de `#splash`, no topo do `index.html`): barra que anda conforme os arquivos rodam, antes do logo. O estilo dela vai na própria página e o `style.css` vem depois, para ela não esperar por nada.
+- **Aviso de lentidão** (`sugerirRes` em `js/vigia.js`): no Desempenho com resolução fixa, abaixo de 18 FPS por ~5 s de voo, sugere ligar a resolução dinâmica. Uma única vez por aparelho (`elyDicaRes`).

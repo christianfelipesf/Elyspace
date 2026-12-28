@@ -97,7 +97,7 @@ const Absocorp = (() => {
   const q = new THREE.Quaternion(), qi = new THREE.Quaternion(), w = new THREE.Vector3(), oP = new THREE.Vector3(), Z = new THREE.Vector3(0, 0, 1);
   function atualizar(dt, camPos) {
     g.position.copy(lugar).add(Cosmos.CENTRO); // ~35° acima do horizonte de quem sai da pista, sempre em pé
-    const vis = Cosmos.estacao.visible ? Cosmos.estacao.children[0].material.opacity : 0; g.visible = vis > .02; if (!g.visible) return;
+    const vis = !Cosmos.estacaoViva ? 0 : Math.max(Cosmos.ceuVis(), 1 - Utils.suave(4000, 9000, g.position.distanceTo(camPos))); g.visible = vis > .02; if (!g.visible) return;
     for (const m of mats) m.opacity = vis; piso.uniforms.uV.value = vis; dk.visible = g.position.distanceToSquared(camPos) < 1.4e8;
     g.lookAt(Cosmos.CENTRO); g.updateMatrixWorld(); roda.rotation.y += dt * .05; // de frente para a Terra
     w.copy(camPos).sub(olho.getWorldPosition(oP)).normalize().applyQuaternion(qi.copy(g.quaternion).conjugate()); q.setFromUnitVectors(Z, w); olho.quaternion.slerp(q, Math.min(1, dt * 1.2)); // atrasado de propósito: dá para ver que ele se vira

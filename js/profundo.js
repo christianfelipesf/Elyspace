@@ -129,7 +129,7 @@ vec3 c=mix(uC1,uC2,f);float al=fil*fil*gap*(.08+.3*rim)*uA;gl_FragColor=vec4(c*a
   // ---------- buraco negro ----------
   function buracoNegro(nome, pos, Rh, desc) {
     const g = new THREE.Group(), esfera = new THREE.Mesh(new THREE.SphereGeometry(Rh, 40, 28), new THREE.MeshBasicMaterial({ color: 0x000000, fog: false, transparent: true, depthWrite: false })); // transparente só para ser pintado DEPOIS do halo: de longe a profundidade não separa os dois e o preto ficava pontilhado
-    const disco = Discos.buraco(Rh, Math.PI / 2 - .3); disco.material.uniforms.uGW.value = 6200 * Config.K * 3.3 / Rh; // sombra, disco e luz curvada de uma vez; vão aberto pela órbita de Miller
+    const disco = Discos.buraco(Rh, Math.PI / 2 - .3); disco.material.uniforms.uGW.value = 6200 * Config.K * 1.5 / Rh; // sombra, disco e luz curvada de uma vez; vão aberto pela órbita de Miller
     const halo = sprite(texBrilho([255, 150, 70]), 0xffffff, Rh * 26, .55);
     g.add(halo, esfera, disco);
     const o = novo({ nome, pos, R: Rh, Rh, chegada: Rh * 22, cor: '#ffb070', icone: '◍', desc, g, disco, halo, tipo: 'buraco' });
@@ -201,7 +201,9 @@ float jan=step(.72,h(i))*pn*step(.55,f.y)*(.6+.4*sin(uT*.7+h(i)*30.));vec3 c=m+v
     if (e < 1) { o.g.position.copy(cam).addScaledVector(_a, e); o.g.scale.setScalar(e); } else { o.g.position.copy(o.pos); o.g.scale.setScalar(1); }
     return d;
   }
+  let ult = null; const deOlho = (p, vis) => { if (ult) { const [t, c, v] = ult; atualizar(0, t, p || c, p ? vis : v); ult = [t, c, v]; } }; // ver Cosmos.deOlho
   function atualizar(dt, t, cam, vis) {
+    ult = [t, cam, vis];
     ceu.position.copy(cam); ceu.visible = vis > .05; for (const s of galaxias) s.material.opacity = .8 * vis;
     estado.feixe = false; estado.perto = null; const ts = t * .001; Discos.uT.value = ts % 7200;
     for (const o of objs) {
@@ -268,5 +270,5 @@ float jan=step(.72,h(i))*pn*step(.55,f.y)*(.6+.4*sin(uT*.7+h(i)*30.));vec3 c=m+v
     }
     return _per;
   }
-  return { fab: { novo, sprite, texBrilho, polar, reg, buracoNegro, rng }, mundos, abrir, fechar, buracos, perigo, limite, objetos: objs, porNome: nome2, atualizar, forca, poco, engolido, tempoK, estado, L };
+  return { deOlho, fab: { novo, sprite, texBrilho, polar, reg, buracoNegro, rng }, mundos, abrir, fechar, buracos, perigo, limite, objetos: objs, porNome: nome2, atualizar, forca, poco, engolido, tempoK, estado, L };
 })();

@@ -96,7 +96,7 @@ const Aneis = (() => {
     const uref = c ? pf.clone().sub(c.mesh.position).normalize() : new THREE.Vector3(0, 1, 0); // "para cima" local (radial do mundo)
     const sdv = new THREE.Vector3().crossVectors(dirN, uref); if (sdv.lengthSq() < 1e-4) sdv.copy(side); sdv.normalize();
     const upv = new THREE.Vector3().crossVectors(sdv, dirN).normalize();
-    m.position.copy(pf); m.scale.setScalar(.001); m.visible = false; m.lookAt(tv.copy(pf).add(dirN)); scene.add(m);
+    m.position.copy(pf); m.scale.setScalar(.001); m.visible = false; m.name = 'guia'; m.lookAt(tv.copy(pf).add(dirN)); scene.add(m);
     lista.push({ m, p: pf.clone(), base: pf.clone(), corpo: c, off: c ? pf.clone().sub(c.mesh.position) : null, dp: new THREE.Vector3(), side: sdv, up: upv, d: dirN.clone(), d0: dirN.clone(), dIn: dirN.clone(), uref,
       jy: f * (Math.random() - .5) * .4, jp: f * (Math.random() - .5) * .4, iy: iv ? 0 : inc, ip: iv ? inc : 0, pd: null, tier: pf0.t, ci: pf0.ci, esc, escAtual: esc,
       pisca: f * (pf0.pisca || 0), vida: f * (pf0.vida || 0), facil: !!facil, ap0: null, atraso: atraso || 0,

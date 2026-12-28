@@ -4,6 +4,7 @@
    1) escolher um nível acima do que o aparelho parece aguentar pede confirmação;
    2) FPS muito baixo: alivia na hora, sem recarregar (resolução mínima, sem brilho, menos nuvens, reflexo parado);
    3) continuou travando: o jogo pausa e avisa; em 8 s troca sozinho para um nível mais leve (dá para manter);
+   5) já no Desempenho e ainda muito lento: sugere, uma única vez, ligar a resolução dinâmica;
    4) travou antes de abrir (duas vezes seguidas) ou a placa caiu: volta num nível mais leve (ver também scene.js).
    Mede com o relógio de verdade: o dt do jogo é limitado a 50 ms e, a 2 FPS, faria 8 s virarem mais de um minuto.
    ============================================================ */
@@ -36,6 +37,17 @@ const Vigia = (() => {
     try { document.exitPointerLock(); } catch (_) {}
     document.documentElement.appendChild(el); sim.focus(); // fora do body: a vinheta e a cena do portal escondem tudo que está nele
   }
+  // já no nível mais leve e ainda muito lento: sugere a resolução dinâmica. Uma única vez por aparelho
+  function sugerirRes(fps) {
+    if (aberto || Cena.nivel !== Cena.NIVEIS[0] || !Cena.resFixa || !cb.resDinamica || gl('elyDicaRes')) return false;
+    gl('elyDicaRes', '1'); aberto = true; if (cb.pausar) cb.pausar(); Debug.ev('vigia: ' + fps.toFixed(1) + ' FPS no Desempenho → sugere resolução dinâmica');
+    el = document.createElement('div'); el.id = 'vigia'; el.setAttribute('role', 'alertdialog');
+    el.innerHTML = '<div class="vcx"><b>O jogo está lento neste aparelho</b><p>Ligue a resolução dinâmica: o jogo baixa a nitidez sozinho quando pesar e fica mais fluido. Dá para mudar depois em Configurações.</p><button class="tbtn sim">Ligar resolução dinâmica</button><button class="tbtn nao">Agora não</button></div>';
+    for (const e of ['pointerdown', 'mousedown', 'touchstart', 'click']) el.addEventListener(e, x => x.stopPropagation());
+    const sim = el.querySelector('.sim'); sim.onclick = () => { fechar(); cb.resDinamica(); }; el.querySelector('.nao').onclick = fechar;
+    try { document.exitPointerLock(); } catch (_) {}
+    document.documentElement.appendChild(el); sim.focus(); return true;
+  }
   // chamada a cada quadro desenhado, com o relógio do navegador (ms)
   function quadro(t, ativo) {
     if (!ini) ini = t; Grafico.quadro(t, !!(cb.jogando && cb.jogando()));
@@ -48,7 +60,7 @@ const Vigia = (() => {
     if (fps >= RUIM) { ruins = 0; boas = fps >= 45 ? boas + 1 : 0; // recuperou por 10 s: era lentidão passageira (carregamento, outro programa). Só uma vez, para não ficar indo e voltando
       if (alivio && boas >= 4 && !voltou) { voltou = true; alivio = false; if (cb.recuperar) cb.recuperar(); Debug.ev('vigia: recuperou (' + fps.toFixed(0) + ' FPS)'); } return; }
     boas = 0;
-    ruins++;
+    ruins++; if (ruins >= 2 && sugerirRes(fps)) { ruins = 0; return; }
     if (!alivio) { if (ruins < 2 && fps >= PESSIMO) return; // uma janela ruim sozinha pode ser só um engasgo
       alivio = true; if (cb.aliviar) cb.aliviar(); Debug.ev('vigia: alívio (' + fps.toFixed(1) + ' FPS)'); ruins = fps < PESSIMO ? 1 : 0; return; } // dá tempo para o alívio fazer efeito
     if (ruins >= 2 && gs('elyManter') !== Cena.nivel) perguntar(fps);
