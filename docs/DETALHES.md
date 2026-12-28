@@ -1574,3 +1574,11 @@ Tudo no Ultra com path tracing.
 - **Jogo lento** (`vigia.js`, `perguntar`): em qualquer aparelho e nível, abaixo de 25 FPS por 7,5 s (18 FPS: 5 s), o jogo pausa e recomenda: ligar a resolução dinâmica, baixar um nível ou manter. Só aparece o que faz sentido (já dinâmica: não oferece; já no Desempenho: só a dinâmica; nada a oferecer: não pergunta). "Manter" vale até fechar a aba e também segura o ajuste do Automático. Só abaixo de 6 FPS troca sozinho, em 12 s. Limite de FPS escolhido pelo jogador não conta como lentidão.
 - **Trocar o gráfico**: um toque abre o aviso "Mudar o gráfico para …?" com Mudar agora / Cancelar; acabou o segundo toque no mesmo botão.
 - `caixa` em `vigia.js` serve para qualquer aviso: setas, Tab, Enter e Esc funcionam, e o controle agora também alcança o aviso durante o voo.
+
+## v384: menu Testes enxuto e "Copiar local"
+
+- **Menu Testes**: a hora do dia ficou só com o slider; saiu o mapa do tempo; clima e biomas abrem com um toque.
+- **Copiar local** (`TempoTeste.local`, `game.js`): um texto que recria a cena, para mostrar um defeito. Ex.: `Marte @ 20, -45, 4500, 200, -5, 10 | hora 18:05 | clima natural | 700 km/h | 3ª pessoa | gráfico ultra | resolução 100% | 1920x1080 | v384`. Os números são latitude, longitude, altura em metros, rumo, inclinação e giro.
+- Perto de um mundo o ponto gira com ele; a mais de 5 raios os eixos são fixos; no vazio (mais de 50 raios) conta a partir da estrela mais perto. Noutro universo não há local.
+- **Ir para o local** (`TempoTeste.irLocal`): recria lugar, hora, clima, velocidade, câmera e nave pousada. Gráfico, resolução, tela, versão e o clima natural do momento são só informação. Só o nome do mundo também serve.
+- **Corrigido**: acertar a hora em outro mundo virava a nave (`rolP` não girava junto).

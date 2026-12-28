@@ -265,8 +265,19 @@ noite|night|noche
 neve|snow|nieve
 chuva|rain|lluvia
 Hora do dia|Time of day|Hora del día
+Local|Location|Lugar
+Copiar local|Copy location|Copiar lugar
+Ir para o local|Go to location|Ir al lugar
+copiado ✓|copied ✓|copiado ✓
+copie do campo abaixo|copy from the field below|copia del campo de abajo
+sem local aqui|no location here|sin lugar aquí
+abra uma partida|start a game first|abre una partida
+espere a viagem acabar|wait for the trip to end|espera a que termine el viaje
+local inválido|invalid location|lugar inválido
+mundo desconhecido|unknown world|mundo desconocido
+esse mundo foi destruído|that world was destroyed|ese mundo fue destruido
+só na Terra|only on Earth|solo en la Tierra
 Ir para um bioma|Go to a biome|Ir a un bioma
-Leva a nave ao lugar mais perto desse tipo. Só funciona na Terra.|Takes the ship to the nearest place of that kind. Works only on Earth.|Lleva la nave al lugar más cercano de ese tipo. Solo funciona en la Tierra.
 não encontrado|not found|no encontrado
 Amazônia|Amazon|Amazonia
 Pantanal|Wetlands|Pantanal
@@ -283,18 +294,11 @@ Vila branca|White village|Pueblo blanco
 Falésias|Sea cliffs|Acantilados
 Cidade na neve|Snow city|Ciudad en la nieve
 Icebergs|Icebergs|Icebergs
-Amanhecer|Sunrise|Amanecer
-Meio-dia|Noon|Mediodía
-Pôr do sol|Sunset|Atardecer
-Noite|Night|Noche
 Clima|Weather|Clima
-Mapa do tempo|Weather map|Mapa del tiempo
-Natural: cada lugar tem o seu tempo. Os outros valem no planeta inteiro até você voltar ao natural.|Natural: each place has its own weather. The others apply to the whole planet until you go back to natural.|Natural: cada lugar tiene su clima. Los otros valen en todo el planeta hasta que vuelvas a natural.
 nuvem carregada|storm clouds|nube cargada
 trazer furacão|bring hurricane|traer huracán
 furacão perto ✓|hurricane nearby ✓|huracán cerca ✓
 sem mar perto|no sea nearby|sin mar cerca
-neve soprada|blowing snow|nieve soplada
 (painel de diagnóstico: faça um print e envie)|(diagnostic panel: take a screenshot and send it)|(panel de diagnóstico: haz una captura y envíala)
 Testar aparelho|Test this device|Probar el dispositivo
 (~1 min e meio, baixa um JSON)|(~1.5 min, downloads a JSON)|(~1 min y medio, descarga un JSON)
@@ -843,7 +847,6 @@ perde a missão em|mission lost in|pierdes la misión en
 Voo livre · próxima missão:|Free flight · next mission:|Vuelo libre · próxima misión:
 Liberar tudo, teste de desempenho e painel de diagnóstico.|Unlock everything, performance test and diagnostics panel.|Desbloquear todo, prueba de rendimiento y panel de diagnóstico.
 Chamar algo estranho|Call something strange|Llamar algo extraño
-Coisas raras acontecem longe da Terra. Cada toque chama a próxima, onde a nave estiver.|Rare things happen far from Earth. Each tap calls the next one, wherever the ship is.|Cosas raras pasan lejos de la Tierra. Cada toque llama a la siguiente, donde esté la nave.
 Liberar tudo|Unlock everything|Desbloquear todo
 Armas e campanha completa, sem relógio. A partida para de ser salva a partir daqui; o que já foi salvo fica como está.|Weapons and full campaign, no clock. The game stops saving from here on; what was already saved stays as it is.|Armas y campaña completa, sin reloj. La partida deja de guardarse desde aquí; lo ya guardado queda como está.
 A partida vai parar de salvar. Tocar de novo|The game will stop saving. Tap again|La partida dejará de guardarse. Toca de nuevo
@@ -1088,7 +1091,6 @@ Voo livre com tudo liberado, teste de desempenho e painel de diagnóstico.|Free 
 Voo livre com tudo liberado|Free flight with everything unlocked|Vuelo libre con todo desbloqueado
 Sem missões, sem relógio e com as armas. Nada é gravado: sua partida fica como está.|No missions, no clock, weapons on. Nothing is saved: your game stays as it is.|Sin misiones, sin reloj y con las armas. No se guarda nada: tu partida queda como está.
 Testar desempenho|Test performance|Probar rendimiento
-Voa sozinho por um lugar pesado durante um minuto e meio e baixa um arquivo.|Flies itself through a heavy area for a minute and a half and downloads a file.|Vuela solo por una zona pesada durante un minuto y medio y descarga un archivo.
 voo livre de teste · nada é gravado|test free flight · nothing is saved|vuelo libre de prueba · no se guarda nada
 Assistente de anéis|Ring assist|Asistente de anillos
 Vira a nave de leve para o próximo anel.|Gently turns the ship toward the next ring.|Gira la nave suavemente hacia el próximo anillo.
