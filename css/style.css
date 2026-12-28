@@ -551,3 +551,5 @@ background:radial-gradient(1.5px 1.5px at 12% 22%,#fff9,transparent),radial-grad
 #pSimPC[hidden]{display:none}
 /* lugares sem destaque (missoes.js): missão não fixada e entregas */
 .lugarq{position:fixed;left:0;top:0;z-index:3;font:600 10px system-ui,sans-serif;color:#dfe8f2;opacity:.55;text-shadow:0 0 4px #000,0 0 2px #000;white-space:nowrap;pointer-events:none}.lugarq[hidden]{display:none}#carta .missao i{border-radius:3px;transform:rotate(45deg)}
+/* novo jogo (telas.js): o botão de começar fica sempre à vista */
+#nAviso{color:#ffd27a;font-size:14px;margin:0 0 6px}#nPe{position:sticky;bottom:0;padding:10px 0;background:linear-gradient(180deg,#05091900,#050919 30%)}#pausa #nVai{display:block;width:100%;min-height:50px;border:0;border-radius:4px;background:#ffc64a;color:#1a1305;font:700 17px system-ui,sans-serif;cursor:pointer}

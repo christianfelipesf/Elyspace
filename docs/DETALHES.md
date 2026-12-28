@@ -1633,3 +1633,7 @@ Só no PC e com o modo simulador ligado (`Simula.PC`, `simPC` em `game.js`). O v
 - **Fixar** (mapa ou painel de missões): um destino de cada vez. `Missoes.fixar` solta o planeta (`fixouMissao` em `game.js`) e fixar um planeta solta a missão. Com ela fixada, o portal sai a uns 2 km da coluna de luz (`bocaNaMissao`). Sem fixar: coluna fraca, losango no minimapa e etiqueta apagada, sem seta. Concluir uma missão não fixa mais a seguinte.
 - **Entregas**: quadradinho no minimapa em cada aeroporto e etiqueta apagada no mais perto (`.lugarq`), sem seta.
 - **Dificuldade dos anéis** (Configurações › Jogo, `cfg.dif`, `Aneis.dif`): Fácil é a de antes. Médio e Difícil encolhem o anel (0,8 / 0,64), abrem as curvas, inclinam e alternam o tamanho. Nenhum anel se mexe. Cor do próximo: amarelo, laranja, vermelho.
+
+## v393: escolhas antes de começar
+
+- **Novo jogo** (`telas.js`, tela `novo`): Começar/Novo jogo abre as escolhas antes de carregar o mundo: dificuldade dos anéis, jeito de voar, câmera, assistente, eixo, sensibilidade, volume e atalho para Configurações. Cada linha mexe no controle de Configurações; a dificuldade começa em Fácil e só vale ao tocar em Começar o voo. O aviso de que a partida automática será apagada fica nessa tela (antes era um segundo toque no botão). Com `?diretor` a tela é pulada.

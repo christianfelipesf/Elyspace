@@ -1012,7 +1012,21 @@ Dario, piloto da ABSOCORP|Dario, ABSOCORP pilot|Dario, piloto de ABSOCORP
 Renato, engenheiro da ABSOCORP|Renato, ABSOCORP engineer|Renato, ingeniero de ABSOCORP
 Três pilotos já tentaram. Complete os anéis antes que o tempo acabe.|Three pilots have tried already. Finish the rings before time runs out.|Tres pilotos ya lo intentaron. Completa los anillos antes de que acabe el tiempo.
 Naves que passam perto têm som, sirene e vibração|Ships passing nearby have sound, sirens and vibration|Las naves que pasan cerca tienen sonido, sirena y vibración
-Confirmar: apaga a partida atual|Confirm: erases the current game|Confirmar: borra la partida actual
+Começar apaga a partida automática atual. Os três espaços salvos ficam.|Starting erases the current automatic save. The three save slots stay.|Empezar borra la partida automática actual. Los tres espacios guardados se quedan.
+Jeito de voar|Flight style|Forma de volar
+Simulador|Simulator|Simulador
+Câmera|Camera|Cámara
+Atrás da nave|Behind the ship|Detrás de la nave
+Na cabine|In the cockpit|En la cabina
+Ajustes|Options|Opciones
+Gráficos, sons e idioma|Graphics, sound and language|Gráficos, sonido e idioma
+Tudo isto pode ser mudado depois, na pausa, em Configurações.|You can change all of this later: pause, then Settings.|Todo esto se puede cambiar después, en la pausa, en Ajustes.
+Começar o voo|Start flying|Empezar el vuelo
+Anéis grandes e curvas calmas.|Large rings and gentle curves.|Anillos grandes y curvas suaves.
+Anéis menores, inclinados e com mais curvas.|Smaller, tilted rings with more curves.|Anillos más pequeños, inclinados y con más curvas.
+Anéis pequenos, bem inclinados e com curvas fortes.|Small, steeply tilted rings with sharp curves.|Anillos pequeños, muy inclinados y con curvas fuertes.
+Como um jato: tem potência, perde velocidade nas curvas, pode cair e explodir.|Like a jet: it has a throttle, loses speed in turns, and can fall and explode.|Como un jet: tiene potencia, pierde velocidad en las curvas, puede caer y explotar.
+Leve e fácil: a nave vai para onde você aponta.|Light and easy: the ship goes where you point.|Ligero y fácil: la nave va hacia donde apuntas.
 Preparando o voo|Preparing the flight|Preparando el vuelo
 Abrindo as texturas do Ultra|Opening Ultra textures|Abriendo las texturas de Ultra
 As texturas do Ultra baixam uma vez só|Ultra textures download only once|Las texturas de Ultra se descargan una sola vez

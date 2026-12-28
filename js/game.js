@@ -658,7 +658,7 @@ const Jogo = (() => {
   const perdido = n => Armas.regs.some(r => r.morre && r.nome === n);
   const mapaCompleto = () => Mapa.faltam().every(perdido);
   const lugares = () => Mapa.total - Mapa.faltam().filter(perdido).length, feitosN = () => Mapa.total - Mapa.faltam().length;
-  Telas.ligar({ placa: () => prepFim ? 0 : prepFalta || 1, jogando: () => started, partida: () => areia ? null : partidaAgora(), fechar: fecharPausa, travar() { travaSalvar = true; },
+  Telas.ligar({ novo: () => iniciar(null), placa: () => prepFim ? 0 : prepFalta || 1, jogando: () => started, partida: () => areia ? null : partidaAgora(), fechar: fecharPausa, travar() { travaSalvar = true; },
     missao: () => Missoes.ordem(), temMissao: () => Missoes.on,
     objetivo: () => areia ? 'Tudo liberado · nada é salvo' : Missoes.on && !Missoes.aceitaJa ? 'Voo livre · próxima missão: ' + Missoes.ordem().nome : Missoes.on ? 'Missão ' + (Missoes.i + 1) + '/' + Missoes.N + ' · ' + Missoes.ordem().ordem : mapaCompleto() ? (fimVisto ? 'Mapa completo' : 'Mapa completo · volte à sede da ABSOCORP') : 'Mapa: ' + feitosN() + '/' + lugares() + ' lugares descobertos',
     config() { $('cDbg').checked = Debug.on; $('cClean').checked = cleanMode; grafInfo(); resInfo(); },

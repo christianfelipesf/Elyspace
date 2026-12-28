@@ -6,7 +6,7 @@
    Nada aqui roda por quadro: só no toque. Com um menu aberto o painel do jogo some (body.pausado).
    ============================================================ */
 const Telas = (() => {
-  const $ = id => document.getElementById(id), el = $('pausa'), N = 3, TIT = { guia: 'Siga os anéis', pausa: 'Pausado', missoes: 'Missões', perdida: 'Você se afastou', config: 'Configurações', salvos: 'Partidas salvas', conquistas: 'Conquistas', novidades: 'Novidades', creditos: 'Créditos', testes: 'Testes', avancado: 'Gráficos avançados' };
+  const $ = id => document.getElementById(id), el = $('pausa'), N = 3, TIT = { guia: 'Siga os anéis', pausa: 'Pausado', novo: 'Novo jogo', missoes: 'Missões', perdida: 'Você se afastou', config: 'Configurações', salvos: 'Partidas salvas', conquistas: 'Conquistas', novidades: 'Novidades', creditos: 'Créditos', testes: 'Testes', avancado: 'Gráficos avançados' };
   let ac = {}, tela = '', raiz = '', foco = null;
   const ler = i => { try { const p = JSON.parse(localStorage.getItem('elySlot' + i)); return p && p.v === 1 && Array.isArray(p.r) && p.r.concat(p.q).every(Number.isFinite) ? p : null; } catch (_) { return null; } };
   const novo = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt !== undefined) e.textContent = txt; return e; };
@@ -28,6 +28,17 @@ const Telas = (() => {
     const L = $('tConq'); L.textContent = ''; $('tConqN').textContent = Conquistas.feitas + '/' + Conquistas.total;
     for (const [id, [nome, como, , seg]] of Object.entries(Conquistas.LISTA)) { const ok = Conquistas.tem(id), d = novo('div', 'cq' + (ok ? ' ok' : '')); d.append(novo('i', '', ok ? '★' : '☆'), novo('b', '', ok || !seg ? nome : 'Segredo'), novo('small', '', ok || !seg ? como : 'continue voando')); L.append(d); }
   }
+  // NOVO JOGO: o que se escolhe antes de voar. Os ajustes são os mesmos de Configurações (cada um mexe no controle de lá); só a dificuldade espera o Começar, para não mudar a partida salva de quem desiste
+  let nDif = 0;
+  function novoJogo() {
+    $('nAviso').hidden = !Menu.ler(); const seg = (id, v, fn) => { for (const b of $(id).children) { const on = +b.dataset.v === v; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); b.onclick = () => { fn(+b.dataset.v); novoJogo(); }; } }, vira = (id, v) => { const c = $(id); if (c.checked !== v) c.click(); };
+    seg('nDif', nDif, v => { nDif = v; }); $('nDifI').textContent = ['Anéis grandes e curvas calmas.', 'Anéis menores, inclinados e com mais curvas.', 'Anéis pequenos, bem inclinados e com curvas fortes.'][nDif];
+    seg('nSim', +$('cSim').checked, v => vira('cSim', !!v)); $('nSimI').textContent = $('cSim').checked ? 'Como um jato: tem potência, perde velocidade nas curvas, pode cair e explodir.' : 'Leve e fácil: a nave vai para onde você aponta.';
+    seg('nFp', +$('cFp').checked, v => vira('cFp', !!v));
+    for (const [n, c] of [['nAnel', 'cAnel'], ['nInv', 'cInv']]) { $(n).checked = $(c).checked; $(n).onchange = () => vira(c, $(n).checked); }
+    for (const [n, c] of [['nSens', 'cSens'], ['nVol', 'cVol']]) { const o = () => { $(n + 'V').textContent = $(c + 'V').textContent; }; $(n).value = $(c).value; o(); $(n).oninput = () => { $(c).value = $(n).value; $(c).dispatchEvent(new Event('input')); o(); }; $(n).onchange = () => $(c).dispatchEvent(new Event('change')); }
+  }
+  $('nMais').onclick = () => mostrar('config'); $('nVai').onclick = () => { $('pDif').children[nDif].click(); ac.novo(); };
   let misT = 0;
   // painel de missões: a de agora (aceitar, cancelar, fixar) e a linha da campanha
   function missoes() {
@@ -64,7 +75,7 @@ const Telas = (() => {
     Som.toca(tela && n === raiz ? 'volta' : 'abre');
     tela = n; el.style.display = 'flex'; el.className = 't-' + n; document.body.classList.add('pausado'); $('tTit').textContent = TIT[n]; $('tVolta').style.display = n === 'pausa' || n === 'guia' || n === 'perdida' ? 'none' : '';
     for (const s of el.querySelectorAll('[data-tela]')) s.hidden = s.dataset.tela !== n;
-    if (n === 'pausa') { $('pObj').textContent = ac.objetivo(); if (Cena.coarse) resumo(); const m = ac.temMissao(); $('pMapa').hidden = !m; if (m) Missoes.mapa($('pMapa')); } else if (n === 'guia') { const L = Missoes.guiaLua, c = L ? ['Os anéis sobem até o espaço e seguem até ela.', Missoes.comandos()[1]] : Missoes.comandos(); if (L) $('tTit').textContent = 'Próximo destino: a Lua'; $('tGuiaT').textContent = L === 2 ? 'A Lua está atrás do horizonte, nesta direção.' : L ? 'É para lá que você vai agora.' : 'O anel mais forte é o próximo. Passe por dentro dele e siga até a base.'; $('tGuiaA').textContent = c[0]; $('tGuiaB').textContent = c[1]; } else if (n === 'config') { aba('video'); ac.config(); } else if (n === 'salvos') { $('tSalvosInfo').textContent = ''; salvos(); } else if (n === 'avancado') Grafico.mostrar(); else if (n === 'conquistas') conquistas(); else if (n === 'missoes') missoes(); else if (n === 'perdida') $('tPerN').textContent = Missoes.ordem().nome; $('tCorpo').scrollTop = 0;
+    if (n === 'pausa') { $('pObj').textContent = ac.objetivo(); if (Cena.coarse) resumo(); const m = ac.temMissao(); $('pMapa').hidden = !m; if (m) Missoes.mapa($('pMapa')); } else if (n === 'guia') { const L = Missoes.guiaLua, c = L ? ['Os anéis sobem até o espaço e seguem até ela.', Missoes.comandos()[1]] : Missoes.comandos(); if (L) $('tTit').textContent = 'Próximo destino: a Lua'; $('tGuiaT').textContent = L === 2 ? 'A Lua está atrás do horizonte, nesta direção.' : L ? 'É para lá que você vai agora.' : 'O anel mais forte é o próximo. Passe por dentro dele e siga até a base.'; $('tGuiaA').textContent = c[0]; $('tGuiaB').textContent = c[1]; } else if (n === 'novo') novoJogo(); else if (n === 'config') { aba('video'); ac.config(); } else if (n === 'salvos') { $('tSalvosInfo').textContent = ''; salvos(); } else if (n === 'avancado') Grafico.mostrar(); else if (n === 'conquistas') conquistas(); else if (n === 'missoes') missoes(); else if (n === 'perdida') $('tPerN').textContent = Missoes.ordem().nome; $('tCorpo').scrollTop = 0;
     focar(el.querySelector('[data-tela="' + n + '"]'));
   }
   function fechar() { if (!tela) return; Som.toca('volta'); tela = raiz = ''; el.style.display = 'none'; document.body.classList.remove('pausado'); if (foco && foco.isConnected && !Cena.coarse) foco.focus({ preventScroll: true }); foco = null; }
@@ -101,5 +112,5 @@ const Telas = (() => {
     const sair = novoMapa => { clearTimeout(fT); fim.classList.remove('on'); document.body.classList.remove('pausado'); setTimeout(() => { fim.hidden = true; }, 700); fn(novoMapa); };
     $('fSegue').onclick = () => sair(false); $('fNovo').onclick = () => sair(true); passo();
   }
-  return { ligar(a) { ac = a; }, abrir(n) { foco = document.activeElement; raiz = n; mostrar(n); }, abrirSub: mostrar, confirmar, fechar, voltar, final, carregar, preparar, get preparando() { return prep; }, get carregando() { return !!gT || prep; }, atual: () => tela, get noFinal() { return !fim.hidden; } };
+  return { ligar(a) { ac = a; }, abrir(n) { foco = document.activeElement; nDif = 0; raiz = n; mostrar(n); }, abrirSub: mostrar, confirmar, fechar, voltar, final, carregar, preparar, get preparando() { return prep; }, get carregando() { return !!gT || prep; }, atual: () => tela, get noFinal() { return !fim.hidden; } };
 })();
