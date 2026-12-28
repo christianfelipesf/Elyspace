@@ -1540,3 +1540,11 @@ Tudo no Ultra com path tracing.
   - `movimento [parado|voando] [quadros]`: aponta o que piscou ou surgiu de um quadro para o outro. Suspeita de 0,1% da tela voando costuma ser só árvore passando.
   - `fps [quadros]`: tempo do quadro inteiro na placa, com aviso se outro programa a estiver usando.
   - Fotos em `gravacoes/ronda` (fora do git). O registro da abertura anterior fica em `elytra-foto.log.anterior`.
+
+## v380: postes na rodovia e pontes que não afundam
+
+- **Altura da via sobre a água** (`aguaRua`, `meioRua` em `mundos.js`): o perfil ignorava rio e lago, e ~7% dos pontos medidos tinham a ponte abaixo da água ou do chão (até 165 u). Agora a via passa pelo menos `FOLGA` (9 u, antes da suavização) acima da água e sobe e desce com a mesma rampa. O rio estreito entre dois nós aparece pela troca de sinal de `rs`; o lago pequeno, por duas amostras a mais. Água de serra mais de `SOBE` acima da via: ela passa em túnel. O acerto com a via que cruza (`leitoRua`) também respeita a água. Medido depois: ~0,04%.
+- **Beira do mar**: a areia baixa contava como água e a ponte ficava deitada nela; agora é aterro.
+- **Postes** (`estradas` em `paisagem.js`): um a cada 50 u nas rodovias de asfalto fora da cidade, alternando o lado; na duplicada, no canteiro, com dois braços; na rotatória, um alto no meio. A luz no chão é pintada por `rodovia()` em `campos.js` (`rdP`) com a MESMA conta de lugar e lado (50 cabe em 11500 e em 253000): mudar um exige mudar o outro. Em ponte e viaduto a mancha é a peça `clarP`. Vale nos três níveis.
+- Torre de TV, farol e turbina não nascem mais em cima da rodovia (`naRua` com folga).
+- `ferramentas/foto.js`: `situacao estrada ponte|viaduto|reta|dupla [Sol] [qual]`; a hora agora vai até a meia-noite.

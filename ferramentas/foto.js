@@ -5,7 +5,7 @@
 //   node ferramentas/foto.js foto - nome 6,2,3/4,0,.5     câmera em volta da nave: posição/alvo (e /abertura), para ver uma peça de perto
 //   node ferramentas/foto.js hora .3              altura do Sol (seno; .15 = fim de tarde, 1 = a pino, negativo = noite), sem sair do lugar
 //   node ferramentas/foto.js js "Feixes.forca=0"  roda código na página e mostra o resultado
-//   node ferramentas/foto.js situacao vento 1.3   monta a cena: vento [força] · pista · passaros · furacao · tornado · normal. Depois: foto - nome
+//   node ferramentas/foto.js situacao vento 1.3   monta a cena: vento [força] · pista · passaros · furacao · tornado · estrada ponte|viaduto|reta|dupla [altura do Sol] [qual] · normal. Depois: foto - nome
 //   node ferramentas/foto.js ronda antes          fotografa 12 lugares e faz uma folha; depois de mexer: recarregar, ronda depois antes = folha lado a lado com o quanto mudou
 //                                                 (ronda nome [comparar-com] [mar,neve,...]); fotos em gravacoes/ronda, fora do git
 //   node ferramentas/foto.js movimento [parado]   60 quadros seguidos; aponta o que piscou ou surgiu do nada (movimento.jpg). Luz que pisca de propósito também aparece
@@ -52,7 +52,7 @@ if(lug==='vale'){if(!(c.v>.1&&c.v<.3&&c.h<160))continue;const D=new THREE.Vector
 const plano=(u0,u1,v)=>c.v>.05&&c.v<v&&c.u>u0&&c.u<u1&&c.cid<.02&&c.pista<=0&&c.lago<-.05&&c.rio>.12;if(lug==='neve'?!(c.h>900&&c.h<1300&&Math.abs(z)<.6):lug==='aberto'?!(plano(.72,9,.16)&&Paisagem.inclinacao(...d,M)<.02):lug==='capim'?!(plano(.2,.45,.18)&&Paisagem.inclinacao(...d,M)<.03):lug==='mar'?!(c.v<-.01&&c.v>-.03):lug==='cid'?!(c.por>.8&&c.cid>.7):lug==='serra'?!(c.v>.3&&c.v<.42):!(c.v>.09&&c.v<.2&&c.u<.3&&c.lago<-.05&&c.rio>.12&&c.cid<.02&&c.pista<=0))continue;if(lug==='mata'&&Paisagem.inclinacao(...d,M)>.03)continue;window.__L=d;return d.map(x=>+x.toFixed(3))}return 'nada'},lug);
 if(r==='nada')return 'lugar não achado';
 const ir=k=>p.evaluate(([k,sol,H,giro])=>{const me=Espaco.terra;let u=new THREE.Vector3(...__L).applyQuaternion(me.quaternion);
- if(k<2){__g.pos.copy(me.position).addScaledVector(u,Config.terraR+800);for(let hh=12;hh<20;hh+=.1){Espaco.acertarHora(u,hh);if(Espaco.solPos.clone().sub(me.position).normalize().dot(new THREE.Vector3(...__L).applyQuaternion(me.quaternion))<=sol)break}u=new THREE.Vector3(...__L).applyQuaternion(me.quaternion)}
+ if(k<2){__g.pos.copy(me.position).addScaledVector(u,Config.terraR+800);for(let hh=12;hh<24;hh+=.1){Espaco.acertarHora(u,hh);if(Espaco.solPos.clone().sub(me.position).normalize().dot(new THREE.Vector3(...__L).applyQuaternion(me.quaternion))<=sol)break}u=new THREE.Vector3(...__L).applyQuaternion(me.quaternion)}
  const S=window.__mira?new THREE.Vector3(...__mira).applyQuaternion(me.quaternion):Espaco.solPos.clone().sub(me.position).normalize(),f=S.addScaledVector(u,-S.dot(u)).normalize().applyAxisAngle(u,giro*Math.PI/180); // __mira: olha para um lugar em vez do Sol
  __g.pos.copy(me.position).addScaledVector(u,Config.terraR+Math.max(0,Planetas.alturaMalha(...__L))+H);__g.q.setFromRotationMatrix(new THREE.Matrix4().lookAt(new THREE.Vector3(),f,u));__g.speed=0;window.__P=__g.pos.clone();window.__Q=__g.q.clone();__passo(2,30);return [Planetas.falta(),Paisagem.falta(),Grama.falta?Grama.falta():0].map(Number)},[k,+sol,+H,+giro]);
 // na mata e na cidade, escolhe o ponto com mais coisas na frente. Depois espera não faltar nada em 4 passos seguidos
