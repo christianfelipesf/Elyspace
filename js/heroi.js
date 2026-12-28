@@ -463,7 +463,7 @@ roughnessFactor=mix(roughnessFactor,.96,min(1.,sj*1.5));metalnessFactor*=1.-min(
         m.hidro.visible = mr > .02; if (m.hidro.visible) { m.hidro.scale.setScalar(.35 + .65 * mr); m.pas.rotation.z += (i ? -1 : 1) * dt * (5 + 16 * Math.min(1.3, emp)); const lz2 = .55 + .45 * Math.min(1, emp); if (st && st.lava) m.anelH.material.color.setRGB(lz2, .55 * lz2, .15 * lz2); else m.anelH.material.color.setRGB(.25 * lz2, .8 * lz2, lz2); }
         const im = ik * (1 - .5 * mr); m.nuc.material.uniforms.uI.value = 1.7 * im; m.fora.material.uniforms.uI.value = 1.3 * im; m.halo.material.uniforms.uI.value = .5 * im;
         m.nuc.material.uniforms.uDia.value = emp > .8 && mr < .5 ? 1 : 0;
-        m.brilho.scale.setScalar(.2 + emp * .55); m.brilho.material.opacity = Math.min(.4, emp * .35); // só o calor do jato, sem bola de luz parada
+        m.brilho.visible = !Traco.ligado; m.brilho.scale.setScalar(.2 + emp * .55); m.brilho.material.opacity = Math.min(.4, emp * .35); // só o calor do jato, sem bola de luz parada
         brasa = Math.max(ik * .8, brasa - dt / 36); const ib = Math.max(ik, brasa * brasa); m.miolo.material.color.setRGB(Math.min(1, .08 + ib * .9), Math.min(1, .03 + Math.max(ik * .45, ib * .22) /* contínuo: a troca seca fazia o motor piscar entre laranja e creme */), ik * .12); if (mr > 0) { m.miolo.material.color.lerp(CM[2][1], mr); brasa = Math.max(0, brasa - dt * mr); /* a água esfria o metal na hora */ } // desligado, o metal continua em brasa e esfria devagar
         // câmara aquece com o empuxo
       }
@@ -473,11 +473,13 @@ roughnessFactor=mix(roughnessFactor,.96,min(1.,sj*1.5));metalnessFactor*=1.-min(
       const ct = t % 1.2, flash = jt.pisca > 0 ? t % .3 < .11 : !jt.dorme && (ct < .06 || (ct > .16 && ct < .22)), bt = t % (jt.dorme ? 2.6 : Gestos.pressa ? .5 : 1), // parada há um tempo: o estroboscópio apaga e o farol pulsa devagar
         bk = bt < .12 ? 1 : Math.max(0, 1 - (bt - .12) * 6);
       const noite = jogo ? 1 + .9 * Adapta.forma.noite : 1, some = jogo && Adapta.forma.apaga > .5; // escondida: a nave apaga as próprias luzes
+      const real = Traco.ligado; // Ultra: a lâmpada é um ponto muito claro, o halo sai do bloom (brilho.js) e a luz cai no casco (emissao.js). Sem path tracing, halo desenhado
       for (const l of luzes) {
-        if (some || jogo && Nuances.luzes < 1 && luzes.indexOf(l) >= Nuances.luzes * luzes.length) { l.m.visible = false; if (l.h) l.h.visible = false; continue; } if (l.tipo !== 'strobe') { l.m.visible = true; if (l.h) l.h.visible = true; }
+        l.cor = l.cor || l.m.material.color.clone(); if (some || jogo && Nuances.luzes < 1 && luzes.indexOf(l) >= Nuances.luzes * luzes.length) { l.m.visible = false; if (l.h) l.h.visible = false; continue; } if (l.tipo !== 'strobe') { l.m.visible = true; if (l.h) l.h.visible = true; }
         if (l.tipo === 'strobe') { l.m.visible = flash; l.h.visible = flash; l.h.scale.setScalar(.9 * noite); }
-        else if (l.tipo === 'beacon') { l.h.material.opacity = bk; l.h.scale.setScalar((.22 + .3 * bk) * noite); l.m.material.color.setRGB(.35 + .65 * bk, .07 + .12 * bk, .05); }
+        else if (l.tipo === 'beacon') { l.h.material.opacity = bk; l.h.scale.setScalar((.22 + .3 * bk) * noite); l.m.material.color.setRGB(.35 + .65 * bk, .07 + .12 * bk, .05); l.cor.copy(l.m.material.color); }
         else if (l.h) { l.s0 = l.s0 || l.h.scale.x; l.h.scale.setScalar(l.s0 * Gestos.luz * noite); }
+        if (real) l.h.visible = false; if (l.tipo === 'beacon' ? real : l.real !== real) { l.real = real; l.m.material.color.copy(l.cor); if (real) l.m.material.color.multiply(l.cor); l.m.material.color.multiplyScalar(!real ? 1 : l.tipo === 'strobe' ? 60 : l.tipo === 'beacon' ? 1 + 40 * bk * bk : 26); }
       }
       chave.intensity += ((jogo ? Cena.ultra ? .75 * vs : 0 : 2.3) - chave.intensity) * .06; rim.intensity += ((jogo ? .9 : 1.9) - rim.intensity) * .06; // no jogo só o Sol real ilumina; o contraluz ciano segue de leve, e no ultra uma luz fraca no vácuo não deixa a nave sumir contra o preto
       chave.position.set(-9, 11, -7).applyQuaternion(q).add(eu.position); chave.target.position.copy(eu.position);
@@ -495,7 +497,7 @@ roughnessFactor=mix(roughnessFactor,.96,min(1.,sj*1.5));metalnessFactor*=1.-min(
       if (!g.visible) return; const tr = .9 + .1 * Math.sin(tAnt * 41) * Math.sin(tAnt * 17); // o fogo tremula, e a luz dele também
       if (empS > .04) for (const m of motores) por(v.set(0, 0, .2).applyMatrix4(m.carda.matrixWorld), vR.set(0, 0, .3 + m.fora.scale.z * .55).applyMatrix4(m.carda.matrixWorld), corE.copy(LUZ_AR).lerp(LUZ_VAC, vac), 75 * Math.min(1.6, empS) * tr);
       if (bainha.visible) por(v.setFromMatrixPosition(bainha.matrixWorld), v, corE.setRGB(1, .45, .16), 50 * Math.min(1, bainha.material.uniforms.uI.value));
-      for (const l of luzes) { if (!l.m.visible) continue; const k = l.tipo === 'strobe' ? 14 : l.tipo === 'beacon' ? 2.5 * l.h.material.opacity : 1.2; por(v.setFromMatrixPosition(l.m.matrixWorld), v, l.m.material.color, k); }
+      for (const l of luzes) { if (!l.m.visible) continue; const k = l.tipo === 'strobe' ? 22 : l.tipo === 'beacon' ? 4 * l.h.material.opacity : 2.2; por(v.set(0, 2.6, 0).applyMatrix4(l.m.matrixWorld), v, l.cor || l.m.material.color, k, true, true); } // um pouco acima da lente: assim ela clareia a asa em volta
     },
     ocultar() { g.visible = false; chave.intensity = 0; rim.intensity = 0; refl.intensity = 0; },
   };

@@ -1499,3 +1499,10 @@ De longe a profundidade guardada pela placa não separa o anel do planeta: cada 
 ## v373: aeroporto sem rodovia no meio
 - **Rodovias e ferrovia** (`noRua` em `js/mundos.js`): o terreno do aeroporto (`T.pista > 0`) conta como lugar onde a via não passa. Antes só a pintura era apagada ali dentro, e sobravam tocos, pontes e túneis dos dois lados. Agora a via acaba na última cidade ou cruzamento; a conta das pontas soltas faz o resto. Atravessavam 25 de 400 aeroportos.
 - **Fio de água** (`T.rs`): onde o rio é apagado pelo aeroporto e pela montanha, as duas margens agora vão para longe de zero, como já era nas serras e dunas. Antes a malha passava por zero entre uma e outra e riscava uma linha branca no chão, até encostar na pista.
+
+## v374: luz do Ultra (feixes, sombras e lâmpadas)
+Tudo só no Ultra com path tracing. Médio e Desempenho não mudam.
+- **Feixes perto do chão** (`js/feixes.js`): o raio que já somava a luz entre as nuvens agora consulta também os dois mapas de sombra de `sombra.js` (perto e longe), em 24 passos. O ar na sombra de prédio, árvore ou asa não brilha; o que passa entre eles vira feixe. Vale com céu limpo. Nenhum mapa novo é desenhado. Força: `FORCA`; opção "Raios do Sol". O terreno não está nos mapas: um morro sozinho não recorta feixe.
+- **Prédios e árvores com lado claro e lado escuro** (`LUZ` em `js/paisagem.js`): a normal era entortada para o céu e a parede de costas para o Sol recebia quase a mesma luz da de frente. A luz do céu agora depende de para onde a face aponta e cai com o Sol baixo.
+- **Sombra comprida** (`mSombra` em `js/traco.js`): perdia força justamente com o Sol baixo. Agora vale inteira, e o céu claro enche a sombra ao longe.
+- **Lâmpadas da nave** (`js/heroi.js`, `js/emissao.js`, `js/brilho.js`): saiu a figura 2D. A lente é um ponto de brilho alto, o halo vem do bloom (que agora aceita qualquer cor: o vermelho não passava no corte) e a luz cai no casco. Força negativa em `por()` = luz por fora do casco, sem o desconto da própria nave. O brilho 2D da boca do motor também sai. Sem path tracing, tudo volta ao halo desenhado.
