@@ -1613,3 +1613,7 @@ Só no PC e com o modo simulador ligado (`Simula.PC`, `simPC` em `game.js`). O v
 - **Força G** não escurece mais a visão nem tira o comando; o limite de 9 G e a perda de velocidade ficam.
 - **Explosão** (`explodir`, `renascer`): só no simulador. `forte(vn, v)`: mais de 60 u/s com 18 u/s contra a superfície, ou 35 u/s em qualquer caso. `contraChao` conta a encosta à frente. A nave some por 1,7 s na bola de fogo (`Faiscas.bola`) e volta 420 u acima do mesmo ponto, com os anéis zerados (na campanha perde metade). Entrar no mar de bico continua sendo mergulho; pouso automático e piloto automático não explodem.
 - **Anéis** (`Aneis.sim`): 1,7× maiores e sem encolher com o nível, 3,2× mais longe um do outro (2,2× nas missões rente ao chão), curvas mais abertas, sem inclinação nem tamanhos alternados; cada anel dá 1,6× o tempo. O modo normal não mudou.
+
+## v389: montanhas altas são sólidas
+
+- A colisão com o chão (`game.js`) só valia até 460 u (~300 m) de altitude; acima disso a nave atravessava a serra, em qualquer modo. Agora vai até o topo do relevo (2400 u na Terra, `hmax` nos outros mundos).

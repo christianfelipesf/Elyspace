@@ -1790,7 +1790,7 @@ const Jogo = (() => {
       // terreno: a Terra tem colinas reais; os outros são esferas
       for (const c of corpos) {
         const dd = pos.distanceTo(c.mesh.position);
-        if (dd > c.R + 460) continue;
+        if (dd > c.R + Math.max(460, c.mesh.userData && c.mesh.userData.solo ? c.mesh.userData.solo.rel.hmax + 20 : c === terra ? 2400 : 0)) continue; // até o topo das serras: com 460 fixos a nave atravessava as montanhas altas
         dirC.copy(pos).sub(c.mesh.position).multiplyScalar(1 / Math.max(dd, 1e-3));
         if (Fundo.em === c) { // por dentro: sobe à tona ou sai pela boca do túnel
           if (emergir && (boost || Fundo.tunel || !started)) emergir = false;
