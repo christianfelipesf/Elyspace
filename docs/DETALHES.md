@@ -1530,3 +1530,13 @@ Tudo no Ultra com path tracing.
 - **Montanhas** (`nuvens.js`, `mundos.js`): banco de nuvem do vale some antes da base e do topo da camada; sem paredões em volta de ilhas e fiordes; serra não pinta mar no alto.
 - **Vento no horizonte** (`ventania.js`, CORTINAS): com vento forte, paredes de poeira, neve ou espuma correm entre 520 e 1700 u. A força e a altura dependem de quanto pó o chão solta. Neve, e não areia, no alto das serras.
 - **Velocidade do vento** (`vento.js`, `Vento.vel(F)`, em u/s; km/h = × 2,4): .12 = 4 km/h, .5 = 24, 1 = 60, 1.3 = 84, 1.9 = 138; rajada com teto de 167. Ondas da grama (`uVA`), poeira, cortinas e nuvens usam essa conta. Furacão: 130 km/h o comum, 180 o gigante. Tornado: pó a 120 km/h, anda a 48. O painel do tempo mostra o vento da Terra naquele momento. Saturno e Netuno seguem abaixo do real, para dar para pilotar.
+
+## v379: simulação completa e uma trava corrigida
+
+- **Trava** (`veiculos.js`): `Campos.by` vai de 0 a 1 **inclusive**; `CAM[by * 5 | 0]` caía fora da lista para 1 caminhão ou ônibus em 256, e todo quadro com ele por perto parava no meio. Índice tirado de `by` precisa de `Math.min`.
+- **Simulação** (`ferramentas/foto.js` e `foto-extras.js`), agora na placa de vídeo e com o relevo do jogo (`PLACA=nao` volta ao processador):
+  - `situacao vento 1.3 | pista | passaros | furacao | tornado | normal`: monta a cena; depois `foto - nome`.
+  - `ronda antes` fotografa 12 lugares (~2 min) numa folha. Mexeu no código: `recarregar` e `ronda depois antes` = lado a lado, com o quanto cada lugar mudou. Sem mudar nada já dá uns 3 a 5% (nuvem, onda, inclinação da nave): só olhe com atenção o que passar disso. Alguns lugares só: `ronda nome - mar,neve`.
+  - `movimento [parado|voando] [quadros]`: aponta o que piscou ou surgiu de um quadro para o outro. Suspeita de 0,1% da tela voando costuma ser só árvore passando.
+  - `fps [quadros]`: tempo do quadro inteiro na placa, com aviso se outro programa a estiver usando.
+  - Fotos em `gravacoes/ronda` (fora do git). O registro da abertura anterior fica em `elytra-foto.log.anterior`.
