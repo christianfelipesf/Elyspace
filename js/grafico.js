@@ -24,7 +24,7 @@ const Grafico = (() => {
       ['motor', 'Renderização', 'A avançada libera path tracing, nuvens volumétricas, sombras e grama. Mudar aqui troca o padrão do resto.', [[0, 'Simples'], [1, 'Avançada']], n => +(n === 2), v => 4 + v * 12],
       ['serrilhado', 'Suavizar bordas', 'Tira os degraus das linhas inclinadas.', [[0, 'Desligado'], [2, 'Médio'], [4, 'Alto']], n => n === 2 || n === 1 && !coarse ? 4 : 0, v => v],
       ['relevo', 'Detalhe do relevo', 'Quantos pedaços formam montanhas e vales.', [[0, 'Baixo'], [1, 'Médio'], [2, 'Alto']], n => coarse ? 0 : n ? 2 : 1, v => [2, 4, 7][v]],
-      ['filtro', 'Nitidez das texturas', 'Chão, pista e casco vistos de lado.', [[1, 'Baixa'], [4, 'Média'], [16, 'Alta']], n => n === 2 ? 16 : 4, v => v > 4 ? 2 : 1],
+      ['filtro', 'Nitidez das texturas', 'Chão, pista e casco vistos de lado.', [[1, 'Baixa'], [4, 'Média'], [16, 'Alta']], n => n === 2 || n === 1 && !coarse ? 16 : 4, v => v > 4 ? 2 : 1],
       ['texturas', 'Texturas de foto', 'Terra, pedra e rua feitas com fotos. Baixa os arquivos uma vez.', LIGA, (n, t) => +(n === 2 && !(t && t.visual === 'cartoon')), v => v * 7, { so: 'ultra' }],
       ['fps', 'Limite de FPS', 'Limitar esquenta menos o aparelho e gasta menos bateria.', [[30, '30'], [60, '60'], [0, 'Livre']], () => 0, () => 0, { vivo: 1 }],
     ]],
@@ -44,7 +44,7 @@ const Grafico = (() => {
       ['nuvQual', 'Qualidade das volumétricas', 'Só vale com nuvens volumétricas.', [[3, 'Mínima'], [2, 'Baixa'], [1, 'Média'], [0, 'Alta']], () => 0, v => (3 - v) * 3.5, { vivo: 1, so: 'pc' }],
       ['nuvQtd', 'Quantidade de nuvens leves', '', [[.35, 'Poucas'], [.65, 'Médio'], [1, 'Muitas']], () => 1, v => v * 3, { vivo: 1 }],
       ['nuvPerto', 'Volume das nuvens leves', 'De perto a nuvem ganha volume de verdade.', [[0, 'Desligado'], [1, 'Normal'], [2, 'Alto']], () => 1, v => v * 3, { vivo: 1 }],
-      ['chuva', 'Chuva e neve', '', [[.4, 'Pouca'], [1, 'Normal'], [3, 'Muita']], n => n === 2 ? 3 : 1, v => v],
+      ['chuva', 'Chuva e neve', '', [[.4, 'Pouca'], [1, 'Normal'], [2, 'Bastante'], [3, 'Muita']], n => n === 2 ? 3 : n && !coarse ? 2 : 1, v => v],
     ]],
     ['Cenário', [
       ['paisagem', 'Árvores e prédios', 'Quantidade e distância em que aparecem.', [[0, 'Poucos'], [1, 'Médio'], [2, 'Muitos']], n => n === 2 ? 2 : n && !coarse ? 1 : 0, v => [2, 6, 13][v]],
