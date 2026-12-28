@@ -1351,6 +1351,7 @@ De perto a nuvem ganha volume de verdade.|Up close, clouds gain real volume.|De 
 Chuva e neve|Rain and snow|Lluvia y nieve
 Pouca|Little|Poca
 Muita|A lot|Mucha
+Bastante|Plenty|Bastante
 Cenário|Scenery|Escenario
 Árvores e prédios|Trees and buildings|Árboles y edificios
 Quantidade e distância em que aparecem.|How many, and how far away they appear.|Cantidad y distancia a la que aparecen.

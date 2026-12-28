@@ -13,7 +13,7 @@ const Vida = (() => {
   const malha = (geo, mat) => { const m = new THREE.Mesh(geo, mat); m.frustumCulled = false; m.visible = false; if (Cena.ultra) m.layers.set(1); scene.add(m); Planetas.relCam(m, mat.uniforms.uRel); return m; };
 
   // ---------- pássaros: corpo + 2 asas de 2 partes; a batida é feita na placa ----------
-  const NB = Cena.coarse || Cena.cru ? 5 : 8, POR = cheio ? 17 : 11, NR = 1, POR_R = Cena.coarse || Cena.cru ? 50 : cheio ? 170 : 110, /* revoadas: centenas de pássaros miúdos que ondulam juntos */ NP = NB * POR + NR * POR_R, gP = new THREE.InstancedBufferGeometry();
+  const NB = Cena.coarse ? 5 : 8, POR = cheio || !Cena.coarse && !Cena.cru ? 17 : 11, NR = 1, POR_R = Cena.coarse ? 50 : cheio || !Cena.cru ? 170 : 110, /* revoadas: centenas de pássaros miúdos que ondulam juntos */ NP = NB * POR + NR * POR_R, gP = new THREE.InstancedBufferGeometry();
   gP.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, .62, -.09, 0, 0, .09, 0, 0, 0, .02, -.6, -.16, 0, -.78, .16, 0, -.78, /* asa: raiz f/t, meio f/t, ponta */ .06, 0, .26, .06, 0, -.16, .62, 0, .3, .62, 0, -.1, 1.35, 0, -.16, -.06, 0, .26, -.06, 0, -.16, -.62, 0, .3, -.62, 0, -.1, -1.35, 0, -.16], 3));
   gP.setIndex([0, 2, 1, 1, 2, 3, 3, 5, 4, 6, 8, 7, 7, 8, 9, 8, 10, 9, 11, 12, 13, 12, 14, 13, 13, 14, 15]); gP.instanceCount = NP;
   const [bP, bD, bC] = inst(gP, [['aP', 4], ['aD', 4], ['aC', 3]], NP); // posição+tamanho · direção+fase da asa · cor

@@ -1477,3 +1477,7 @@ De longe a profundidade guardada pela placa não separa o anel do planeta: cada 
 - **Abertura**: o perfil das rodovias era calculado para o globo inteiro (`Planetas.criar`) e na escolha do aeroporto (`praias`), sem servir para nada ali. `Mundos.semVias(lx, f)` faz essas contas sem as vias; `Pista.escolher` guarda o resultado para a mesma luz. Num PC, o carregamento caiu de ~3,9 s para ~1,8 s.
 - **Tela branca de abertura** (`#abre`, dentro de `#splash`, no topo do `index.html`): barra que anda conforme os arquivos rodam, antes do logo. O estilo dela vai na própria página e o `style.css` vem depois, para ela não esperar por nada.
 - **Aviso de lentidão** (`sugerirRes` em `js/vigia.js`): no Desempenho com resolução fixa, abaixo de 18 FPS por ~5 s de voo, sugere ligar a resolução dinâmica. Uma única vez por aparelho (`elyDicaRes`).
+
+## v370: itens leves que desceram de nível
+- **Médio no PC**: filtro de textura 16× (casco e pista), chuva 2× (nova opção "Bastante" em `js/grafico.js`) e as revoadas do Ultra (170 pássaros).
+- **Desempenho**: no PC, os pássaros do antigo Médio (110); em todos, o vapor que sai das asas na chuva forte, em metade do ritmo. No celular nada mais muda.
