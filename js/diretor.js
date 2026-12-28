@@ -45,7 +45,7 @@ window.Diretor = (() => {
     },
   };
   // ---------- cena ----------
-  let C = null, B = null, ligado = false, tAnt = -1e9;
+  let passou = null, porta = 0; /* travessia da cena (porta) */ let C = null, B = null, ligado = false, tAnt = -1e9;
   function camera(c) {
     if (!C.aneis) { for (const a of Aneis.lista) a.m.visible = false; for (const o of Cena.scene.children) if (o.name === 'guia') o.visible = false; } if (degrau(C.pessoa || 3, B.t) === 1) return; // cabine: a câmera é a do jogo
     const { t, fw, up } = B, x = fw.clone().cross(up).normalize(), y = x.clone().cross(fw).normalize(), P = D.jogo.pos, em = a => P.clone().addScaledVector(x, a[0]).addScaledVector(y, a[1]).addScaledVector(fw, -a[2]);
@@ -60,6 +60,9 @@ window.Diretor = (() => {
     // liga o jogo e só desenha nos quadros gravados (nos outros a simulação anda sem pintar nada)
     async iniciar() {
       if (ligado) return; ligado = true; Vigia.quadro = () => {}; const r = Brilho.render, rr = Cena.ren.render.bind(Cena.ren); Cena.ren.compile = () => {};
+      // porta: a câmera da cena vale já para a esfera (é ela que atravessa) e, depois da passagem, o percurso continua do outro lado
+      const lug = Fenda.lugar, cruz = Fenda.cruzar; Fenda.lugar = (d, c) => { if (B && C && C.porta) camera(c); return lug(d, c); };
+      Fenda.cruzar = c => { const x = cruz(c); if (x && C && C.porta && B) { passou = { de: x.de, para: x.para, g: x.giro.clone(), k: x.leva(x.de.p.clone()).sub(x.para.p) }; B.fw = B.fw.clone().applyQuaternion(passou.g); B.up = B.up.clone().applyQuaternion(passou.g); } return x; };
       const hud = HudGL.desenhar; HudGL.desenhar = t => { if (C && C.hud) hud(t); }; // setas e avisos só com hud: true
       const bol = Bolha.atualizar; Bolha.atualizar = s => bol({ ...s, carga: -1, hiper: false }); // o piloto automático tentava entrar em dobra no meio da cena
       const cab = Cabine.atualizar; Cabine.atualizar = (dt, t, st) => { if (!(C && (C.hud || C.aneis))) st.anelOk = false; cab(dt, t, st); }; // sem a seta do próximo anel no visor da cabine
@@ -67,11 +70,12 @@ window.Diretor = (() => {
       document.getElementById('mComecar').click(); const sp = document.getElementById('splash'); if (sp) sp.remove(); for (let k = 0; k < 2500 && Intro.ativa(); k++) { passo(1); await new Promise(r => setTimeout(r, Telas.carregando ? 20 : 0)); } /* a tela de carregamento espera o terreno (telas.js) */ passo(180); if (Intro.ativa()) throw Error('o jogo não começou'); Debug.controle.comecar();
       { const e = document.createElement('style'); e.textContent = 'body *{visibility:hidden!important;animation:none!important;transition:none!important}canvas{display:none!important}'; document.head.append(e); } // a página não precisa aparecer: só o navegador mostrar a tela, com os painéis por cima, custava 5 vezes o desenho do quadro
     },
+    // porta: 'Marte' abre a esfera de fenda.js 210 u à frente do ponto t = 0 e a cena atravessa; nasce: instante em que ela cresce (leva 0,9 s)
     // cena: { dur, percurso: 'chao' | 'mundo', onde: {…}, cam, olha, fov, rola, giroCam, aneis, semNave, perto, hud, pessoa, cabeca, clima, passaros (false: céu sem bandos), eventos }
-    cena(o) { if (!percursos[o.percurso]) throw Error('percurso: ' + Object.keys(percursos).join(' | ')); for (const v of ehChave(o.eventos) ? [] : o.eventos || []) if (!v.js && !EVENTOS[v.faz]) throw Error('evento: ' + Object.keys(EVENTOS).join(' | ') + ' ou js'); if (typeof Bots !== 'undefined') Bots.ausentes(!o.aneis); /* sem rivais nem os anéis deles */ D.semProt = !o.protecao; C = { ...o, f: percursos[o.percurso](o.onde, o.dur) }; B = null; tAnt = -1e9; D.quadro(0); },
+    cena(o) { if (!percursos[o.percurso]) throw Error('percurso: ' + Object.keys(percursos).join(' | ')); for (const v of ehChave(o.eventos) ? [] : o.eventos || []) if (!v.js && !EVENTOS[v.faz]) throw Error('evento: ' + Object.keys(EVENTOS).join(' | ') + ' ou js'); if (typeof Bots !== 'undefined') Bots.ausentes(!o.aneis); /* sem rivais nem os anéis deles */ D.semProt = !o.protecao; C = { ...o, f: percursos[o.percurso](o.onde, o.dur) }; B = null; tAnt = -1e9; passou = null; porta = 0; Fenda.fechar(true); D.quadro(0); },
     // põe a nave no instante t da cena; foto = true desenha e devolve o JPEG
     quadro(t, foto, dt = 1000 / 30) {
-      const o = C.f(t), v = C.veloc ? valor(C.veloc, t) : Math.min(o.v, 68), q = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().lookAt(V(), o.fw, o.up)); B = { t, ...o }; // acima de 68 u/s o jogo acende o fogo da reentrada
+      const o = C.f(t); if (passou) { const m = passou; o.p.sub(m.de.p).applyQuaternion(m.g).add(m.k).add(m.para.p); o.fw = o.fw.clone().applyQuaternion(m.g); o.up = o.up.clone().applyQuaternion(m.g); } if (C.porta && ++porta === 4 && !D.jogo.portal(C.porta)) throw Error('porta: mundo desconhecido'); if (C.nasce !== undefined && t >= C.nasce && tAnt < C.nasce && tAnt > -2) Fenda.bocas[0].k = 0; const v = C.veloc ? valor(C.veloc, t) : Math.min(o.v, 68), q = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().lookAt(V(), o.fw, o.up)); B = { t, ...o }; // acima de 68 u/s o jogo acende o fogo da reentrada
       D.jogo.q.copy(q.multiply(new THREE.Quaternion().setFromAxisAngle(V(0, 0, 1), valor(C.rola || 0, t)))); D.jogo.pos.copy(o.p).addScaledVector(o.fw, -v * dt / 1000); D.jogo.vel(C.veloc ? valor(C.veloc, t) : v); Pouso.e.trem = Pouso.e.boia = 0;
       D.jogo.pessoa(degrau(C.pessoa || 3, t)); if (C.cabeca) D.jogo.cabeca(...valor(C.cabeca, t)); { const k = CLIMAS[degrau(C.clima || 'natural', t)]; if (!k) throw Error('clima: ' + Object.keys(CLIMAS).join(' | ')); Espaco.forcarClima(...k); } if (C.passaros === false) for (const b of Vida.bandos || []) if (!b.vivo) b.espera = 1e9;
       for (const v of C.eventos || []) if (v.t > tAnt && v.t <= t) { if (v.js) (0, eval)(v.js); else EVENTOS[v.faz](); } tAnt = t;
