@@ -6,7 +6,7 @@ Guia para pessoas e agentes. O jogo tem um **modo diretor**: a nave segue um per
 |---|---|
 | `js/diretor.js` | dentro do jogo; só carrega com `?diretor` no endereço (quem joga não baixa) |
 | `ferramentas/gravar.js` | abre o jogo, grava as cenas, faz a música e monta o MP4 |
-| `ferramentas/montagem.html` | junta quadros, letreiros e transições |
+| `ferramentas/montagem.html` | desenha só a camada de letreiros e transições, com fundo transparente |
 | `ferramentas/roteiros/*.js` | os roteiros. `trailer.js` é o exemplo completo (9:16, 30 s) |
 
 ## Passo a passo
@@ -28,7 +28,7 @@ node ferramentas/gravar.js ferramentas/roteiros/trailer.js
 ```
 Grava tudo e monta `gravacoes/<nome>/<nome>.mp4`. Se parar no meio, rode de novo: os quadros prontos ficam. **Mudou uma cena? Apague a pasta dela** em `gravacoes/<nome>/` antes. Mudou só letreiro, música ou transição? Use `--so-montar`.
 
-Opções: `--cenas a,b` · `--paralelo 2` (no Ultra, cada cena usa uns 8 GB de memória) · `--nivel ultra|medio|desempenho` · `--idioma pt-BR|en|es` · `--saida pasta` · `GPU=1` na frente usa a placa de vídeo (bem mais rápido onde houver).
+Opções: `--cenas a,b` · `--paralelo 2` (no Ultra, cada cena usa uns 8 GB de memória) · `--nivel ultra|medio|desempenho` · `--idioma pt-BR|en|es` · `--saida pasta` · `--placa` comprime o MP4 na placa NVIDIA · `GPU=1` na frente usa a placa de vídeo (bem mais rápido onde houver).
 
 Sem placa de vídeo (4 núcleos), um quadro 720×1280 leva de 1,3 a 2 s no Ultra e 0,5 s no Médio: um trailer de 30 s no Ultra sai em cerca de meia hora. Rode em segundo plano. Se interromper, confira se não sobrou navegador ligado (`pgrep -f chrome-headless`): um que sobra come a memória e deixa tudo lento.
 
@@ -72,3 +72,5 @@ No roteiro: `letreiros` (`{ de, ate, entra, sai, html }`; no CSS, `--t` são os 
 **Tamanho:** `tamanho` é o do quadro do jogo, `saida` o do MP4 (sem ele, igual a `tamanho`) e `tela` a medida em que os letreiros foram desenhados: com `tela: [1080, 1920]`, os mesmos letreiros servem para 720p, 1080p ou 4K.
 
 **Com placa de vídeo:** use `GPU=1` antes do comando. Numa RTX 3050 (CachyOS, 720×1280, Ultra) o trailer de 30 s saiu em cerca de 8 minutos e meio, com mais de uma cena ao mesmo tempo. Se o Playwright foi instalado dentro do projeto: `PLAYWRIGHT_BROWSERS_PATH=0 GPU=1 node ferramentas/gravar.js ferramentas/roteiros/trailer.js`.
+
+**Como a montagem funciona:** os JPEGs das cenas vão como estão para o `ffmpeg`, e por cima entra a camada dos letreiros, desenhada só nos quadros em que muda alguma coisa. Nada passa pelo disco. Trailer de 15 s (450 quadros, 197 imagens de letreiro) na RTX 3050: 14 s, ou 9 s com `--placa`; antes, 33 s. Por serem desenhados sem ver a cena, os letreiros não aceitam `mix-blend-mode` nem `backdrop-filter`. `tela` e `saida` precisam da mesma proporção. Se o vídeo sair com quadros a menos, a montagem para com erro e o MP4 anterior fica como estava.

@@ -4,10 +4,11 @@
    node ferramentas/gravar.js <roteiro.js>                     grava tudo e monta o MP4 (continua de onde parou)
      --cenas a,b     só estas cenas          --paralelo 2   cenas ao mesmo tempo (no Ultra, cada uma usa uns 8 GB)
      --so-montar     refaz só música, letreiros e MP4 (quadros já gravados)
+     --placa         comprime o vídeo na placa NVIDIA (mais rápido, arquivo um pouco maior)
      --nivel medio   troca a qualidade       --saida pasta  onde guardar (padrão: gravacoes/<nome>, fora do git)
    node ferramentas/gravar.js --procurar cidade|noite|serra|costa [quantos]     lugares da Terra, prontos para colar no roteiro
    Precisa de: Node, Playwright com Chromium e ffmpeg. */
-const fs = require('fs'), path = require('path'), http = require('http'), { spawnSync } = require('child_process');
+const fs = require('fs'), path = require('path'), http = require('http'), { spawn, spawnSync } = require('child_process');
 const RAIZ = path.resolve(__dirname, '..'), args = process.argv.slice(2), op = (n, p) => { const i = args.indexOf('--' + n); return i < 0 ? p : args[i + 1]; }, tem = n => args.includes('--' + n);
 for (const s of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(s, () => process.exit(130)); // interrompido, para de vez (o Playwright fecha o navegador na saída); sem isto a cena recomeçava sozinha
 
@@ -56,16 +57,34 @@ async function tentaCena(b, porta, R, c, dir, previa) {
   console.log(c.nome, 'pronta em', ((Date.now() - t0) / 1000 | 0) + 's', 'erros', p.erros); await p.context().close();
 }
 
-// ---------- montagem: quadros + letreiros (HTML) + música ----------
+// ---------- montagem: os quadros da cena vão como estão para o ffmpeg; só a camada dos letreiros e transições é desenhada (e só onde há algo a mostrar). Nada passa pelo disco
+async function fazMusica(b, porta, R, wav) {
+  const p = await pagina(b, porta, [300, 300], 'desempenho', 'musica'), r = await p.evaluate(([d, e]) => Diretor.musica(d, e), [R.dur, R.musica.eventos]); fs.writeFileSync(wav, Buffer.from(r.wav, 'base64')); console.log('música', R.dur + 's', 'pico', r.pico.toFixed(2), 'erros', p.erros); await p.context().close(); if (!r.pico) throw Error('música saiu muda');
+}
+// imagem toda opaca sai do navegador sem canal de transparência; o formato mudaria no meio do vídeo e o ffmpeg perderia quadros
+const rgba = d => new Promise((ok, no) => { const f = spawn('ffmpeg', ['-loglevel', 'error', '-f', 'png_pipe', '-i', 'pipe:0', '-pix_fmt', 'rgba', '-c:v', 'png', '-compression_level', '1', '-f', 'image2pipe', 'pipe:1'], { stdio: ['pipe', 'pipe', 'inherit'] }), l = []; f.stdout.on('data', x => l.push(x)); f.on('error', no); f.on('close', c => c ? no(Error('ffmpeg não converteu a camada')) : ok(Buffer.concat(l))); f.stdin.on('error', () => {}); f.stdin.end(d); });
 async function monta(b, porta, R, dir) {
-  const fps = R.fps || 30, dur = R.dur, [W, H] = R.saida || R.tamanho, m = R.musica, wav = path.join(dir, 'musica.wav');
-  if (m) { const p = await pagina(b, porta, [300, 300], 'desempenho', 'musica'), r = await p.evaluate(([d, e]) => Diretor.musica(d, e), [dur, m.eventos]); fs.writeFileSync(wav, Buffer.from(r.wav, 'base64')); console.log('música', dur + 's', 'pico', r.pico.toFixed(2), 'erros', p.erros); await p.context().close(); if (!r.pico) throw Error('música saiu muda'); }
-  const p = await (await b.newContext({ viewport: { width: (R.tela || [W, H])[0], height: (R.tela || [W, H])[1] }, deviceScaleFactor: W / (R.tela || [W])[0] })).newPage(); await p.goto(`http://127.0.0.1:${porta}/ferramentas/montagem.html`);
-  await p.evaluate(R => preparar(R), { ...R, musica: undefined }); const tmp = path.join(dir, '_final'); fs.rmSync(tmp, { recursive: true, force: true }); fs.mkdirSync(tmp); const N = Math.round(dur * fps), t0 = Date.now();
-  for (let i = 0; i < N; i++) { await p.evaluate(t => mostrar(t), i / fps); await p.screenshot({ path: path.join(tmp, String(i).padStart(5, '0') + '.jpg'), type: 'jpeg', quality: 95 }); }
-  await p.context().close(); const mp4 = path.join(dir, R.nome + '.mp4');
-  const r = spawnSync('ffmpeg', ['-y', '-loglevel', 'error', '-framerate', String(fps), '-i', path.join(tmp, '%05d.jpg'), ...(m ? ['-i', wav] : []), '-vf', 'unsharp=5:5:0.45,format=yuv420p', '-c:v', 'libx264', '-preset', 'slow', '-crf', String(R.crf || 18), '-colorspace', 'bt709', '-movflags', '+faststart', ...(m ? ['-af', `loudnorm=I=-14:TP=-1.2,afade=t=out:st=${dur - (m.some || 1)}:d=${m.some || 1}`, '-ar', '48000', '-c:a', 'aac', '-b:a', '256k', '-shortest'] : []), mp4], { stdio: 'inherit' });
-  if (r.status) throw Error('ffmpeg falhou'); fs.rmSync(tmp, { recursive: true, force: true }); console.log('montado em', ((Date.now() - t0) / 1000 | 0) + 's:', mp4, (fs.statSync(mp4).size / 1e6).toFixed(1) + ' MB');
+  const fps = R.fps || 30, dur = R.dur, [W, H] = R.saida || R.tamanho, tela = R.tela || [W, H], m = R.musica, wav = path.join(dir, 'musica.wav'), mp4 = path.join(dir, R.nome + '.mp4'), parte = mp4 + '.parte.mp4', N = Math.round(dur * fps), t0 = Date.now(), placa = tem('placa');
+  if (/mix-blend-mode|backdrop-filter/.test(JSON.stringify([R.estilo, R.letreiros]))) console.log('aviso: mix-blend-mode e backdrop-filter não funcionam, os letreiros são desenhados sem ver a cena');
+  const abre = async () => { const p = await (await b.newContext({ viewport: { width: tela[0], height: tela[1] }, deviceScaleFactor: W / tela[0] })).newPage(); await p.goto(`http://127.0.0.1:${porta}/ferramentas/montagem.html`); await p.evaluate(R => preparar(R), { ...R, musica: undefined }); const s = await p.context().newCDPSession(p); await s.send('Emulation.setDefaultBackgroundColorOverride', { color: { r: 0, g: 0, b: 0, a: 0 } });
+    return { p, foto: async t => { await p.evaluate(t => mostrar(t), t); const d = Buffer.from((await s.send('Page.captureScreenshot', { format: 'png', optimizeForSpeed: true, clip: { x: 0, y: 0, width: tela[0], height: tela[1], scale: W / tela[0] } /* sem a escala, sai no tamanho de tela */ })).data, 'base64'); if (d.readUInt32BE(16) !== W || Math.abs(d.readUInt32BE(20) - H) > 1) throw Error('camada com ' + d.readUInt32BE(16) + '×' + d.readUInt32BE(20) + ', o vídeo tem ' + W + '×' + H + ': tela e saida precisam da mesma proporção'); return d[25] === 6 ? d : rgba(d); }, fecha: () => p.context().close() }; };
+  const [, ps] = await Promise.all([m && fazMusica(b, porta, R, wav), Promise.all([0, 1, 2].map(abre))]), plano = await ps[0].p.evaluate(([n, f]) => plano(n, f), [N, fps]);
+  const arq = q => path.join(dir, q[0], String(q[1]).padStart(4, '0') + '.jpg'), falta = [...new Set(plano.filter(l => l.q && !fs.existsSync(arq(l.q))).map(l => l.q[0]))]; if (falta.length) throw Error('faltam quadros de: ' + falta.join(', ') + ' (grave sem --so-montar)');
+  // cada imagem diferente da camada, uma vez só, em três páginas ao mesmo tempo; nunca mais de 90 à frente do ffmpeg, para não encher a memória
+  const vistas = new Map(); plano.forEach((l, i) => { const v = vistas.get(l.k); if (v) v.fim = i; else { const n = { i, fim: i }; n.img = new Promise((ok, no) => { n.ok = ok; n.no = no; }); n.img.catch(() => {}); vistas.set(l.k, n); } });
+  const fila = [...vistas.values()], total = fila.length; let feito = 0, parou = null;
+  const cor = 'scale=out_color_matrix=bt709:out_range=tv:flags=lanczos+accurate_rnd+full_chroma_int+full_chroma_inp,format=yuv420p,unsharp=5:5:0.45:5:5:0';
+  const ff = spawn('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'image2pipe', '-c:v', 'mjpeg', '-framerate', String(fps), '-i', 'pipe:3', '-f', 'image2pipe', '-c:v', 'png', '-framerate', String(fps), '-i', 'pipe:4', ...(m ? ['-i', wav] : []),
+    '-filter_complex', `[0:v]scale=${W}:${H}:force_original_aspect_ratio=increase:flags=lanczos+accurate_rnd+full_chroma_int+full_chroma_inp,crop=${W}:${H},format=gbrp[c];[c][1:v]overlay=format=gbrp:shortest=1,${cor}[v]`, '-map', '[v]', ...(m ? ['-map', '2:a'] : []),
+    ...(placa ? ['-c:v', 'h264_nvenc', '-preset', 'p7', '-tune', 'hq', '-rc', 'vbr', '-cq', String((R.crf || 18) + 1), '-b:v', '0'] : ['-c:v', 'libx264', '-preset', 'slow', '-crf', String(R.crf || 18)]), '-color_primaries', 'bt709', '-color_trc', 'bt709', '-colorspace', 'bt709', '-color_range', 'tv', '-movflags', '+faststart',
+    ...(m ? ['-af', `loudnorm=I=-14:TP=-1.2,afade=t=out:st=${dur - (m.some || 1)}:d=${m.some || 1}`, '-ar', '48000', '-c:a', 'aac', '-b:a', '256k', '-shortest'] : []), parte], { stdio: ['ignore', 'inherit', 'inherit', 'pipe', 'pipe'] });
+  const saiu = new Promise((ok, no) => { ff.on('error', no); ff.on('close', c => c ? no(Error('ffmpeg falhou')) : ok()); }); saiu.catch(e => { parou = e; }); for (const k of [3, 4]) ff.stdio[k].on('error', () => {}); // o motivo vem no fim do ffmpeg
+  const manda = async (k, d) => { if (parou) throw parou; if (!ff.stdio[k].write(d)) await Promise.race([new Promise(ok => ff.stdio[k].once('drain', ok)), saiu]); };
+  const pinta = async p => { while (fila.length && !parou) { if (fila[0].i > feito + 90) { await new Promise(k => setTimeout(k, 15)); continue; } const n = fila.shift(); try { n.ok(await p.foto(n.i / fps)); } catch (e) { n.no(e); throw e; } } };
+  const base = async () => { let u = null; const um = plano.find(l => l.q); u = um ? fs.readFileSync(arq(um.q)) : await ps[0].p.screenshot({ type: 'jpeg' }); /* sem cena: a camada cobre tudo, serve qualquer quadro */ for (const l of plano) { if (l.q) u = fs.readFileSync(arq(l.q)); await manda(3, u); } ff.stdio[3].end(); };
+  const cima = async () => { for (let i = 0; i < N; i++) { const l = plano[i], n = vistas.get(l.k); await manda(4, await n.img); if (n.fim === i) vistas.delete(l.k); feito = i; } ff.stdio[4].end(); };
+  try { await Promise.all([base(), cima(), ...ps.map(pinta), saiu]); } catch (e) { parou = parou || e; ff.kill(); await saiu.catch(() => {}); fs.rmSync(parte, { force: true }); throw e; }
+  await Promise.all(ps.map(p => p.fecha())); const saida = +spawnSync('ffprobe', ['-v', 'error', '-select_streams', 'v', '-count_packets', '-show_entries', 'stream=nb_read_packets', '-of', 'csv=p=0', parte]).stdout; if (saida !== N) throw Error('o vídeo saiu com ' + saida + ' quadros, eram ' + N + ': ' + parte); fs.renameSync(parte, mp4); console.log('montado em', ((Date.now() - t0) / 1000).toFixed(1) + 's (' + total + ' imagens de letreiro para ' + N + ' quadros):', mp4, (fs.statSync(mp4).size / 1e6).toFixed(1) + ' MB');
 }
 
 (async () => {
