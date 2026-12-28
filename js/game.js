@@ -1097,7 +1097,7 @@ const Jogo = (() => {
     const c = alvoPortal() || (hiper ? destinoDobra() : null);
     const ri = c && radarItens.find(r => r.corpo === c || (r.fixo && r.fixo === c.mesh.position)); // nome e cor do destino, mostrados na roda
     const dica = Controle.diz('clique para ir', 'toque para ir', 'A para ir'), freia = hiper ? 'para a dobra → ' : '→ ';
-    const ret = destinoRetorno(), est = { nome: 'Estação espacial', mesh: { position: Cosmos.estacao.position }, R: 150, saidaD: 1600 };
+    const ret = destinoRetorno(), est = { nome: 'Estação espacial', mesh: { position: Cosmos.estacao.position }, R: 150, saidaD: 260 };
     const longe = (d, lim) => pos.distanceTo(d.mesh.position) > lim;
     const fora = !!Fenomenos.estado.uni, novo = !!c && !Mapa.conhecido(c.nome); // mundo não descoberto: o portal não chega lá, só a dobra
     Roda.abrir([
@@ -1189,9 +1189,9 @@ const Jogo = (() => {
     keys = {}; down = false; mouseR = 0; tb = 0; if (Roda.aberta) Roda.fechar();
     if (hiper || (freio.fora += dt) < .7) return; // espera a bolha terminar de se desfazer
     const c = freio.c; freio = null;
-    if (pos.distanceTo(c.mesh.position) < c.R * 2.5 + 5000) Boosts.mostrar('você já está em ' + c.nome); else portal(c, 'espaço');
+    if (pos.distanceTo(c.mesh.position) < c.R * 2.5 + 5000) Boosts.mostrar('você já está em ' + c.nome); else portal(c);
   }
-  function portal(c, onde) {
+  function portal(c) {
     if (Missoes.fx.auto || !started || cena || freio || pausadoMenu || Intro.ativa()) return;
     c = c || alvoPortal() || (hiper ? destinoDobra() : null); if (!c) { Boosts.mostrar('mire num mundo e aperte 1 para abrir um portal'); return; }
     if (!Mapa.conhecido(c.nome)) { Boosts.mostrar(c.nome + ' não foi descoberto · vá pela dobra'); return; }
@@ -1199,7 +1199,12 @@ const Jogo = (() => {
     if (Fenomenos.atravessando) return;
     if (Fundo.em) { Boosts.mostrar(Fundo.tunel ? 'saia do túnel para abrir o portal' : 'suba à tona para abrir o portal'); return; }
     if (hiper) { frearParaPortal(c); return; }
-    if (fendaPara(c)) return;
+    if (Fenomenos.estado.uni) { Boosts.mostrar('só há portal para casa'); return; }
+    fendaPara(c);
+  }
+  // ARQUIVADA (v367): a viagem com túnel e câmera de cinema. Ninguém mais chama; para voltar a usar, basta chamar viagemAntiga(c, onde) no fim de portal().
+  // Tudo que lê "cena" (cenaPasso, cenaTrilho, cenaCamera, cenaPassoFp…) é dela e fica parado enquanto cena for null.
+  function viagemAntiga(c, onde) {
     desligarPiloto();
     origemPortal = { nome: 'Partida · ' + (onde || (Pprev || terra).nome || 'espaço'), mundo: Pprev && alt < Pprev.R * 2.5 ? Pprev.nome : null, mesh: { position: pos.clone() }, R: 300, saidaD: 1800 }; // o portal de retorno volta para cá
     const dir = V().copy(c.mesh.position).sub(pos).normalize(), up = V().copy(radial.lengthSq() > .5 ? radial : Ya);
@@ -1222,9 +1227,10 @@ const Jogo = (() => {
   // Tecla 2: o jogador põe as duas bocas onde quiser; a terceira muda a mais antiga de lugar.
   const infoF = { up: V(), cor: null, janela: true }, dF = V();
   const mundoDe = p => { const P = Pprev; return P && !P.vazio && p.distanceTo(P.mesh.position) - P.R < Math.max(P.R * 1.5, 14000) ? P : null; };
-  Fenda.ligar({ malha: c => c === terra ? Espaco.terra : c.mesh,
+  const naTerra = c => c !== terra && c.saidaD && Espaco.luz.terra && c.mesh.position.distanceTo(terra.mesh.position) < terra.R + 14000; // a estação e a ABSOCORP ficam no céu da Terra
+  Fenda.ligar({ malha: c => c === terra || naTerra(c) ? Espaco.terra : c.mesh,
     info(P, p) { // o ar de lá (o mesmo que update faz para o lugar da nave)
-      if (!P || P.sol) return null; const o = infoF, h = Math.max(0, dF.copy(p).sub(P.mesh.position).length() - P.R), hC = P === terra ? P.H * 4 : Math.min(4200, Math.max(P.H * 4, RJ(P.R) * .35)); dF.normalize();
+      if (P && naTerra(P)) P = terra; if (!P || P.sol || P.rho0 === undefined) return null; const o = infoF; o.mundo = P; const h = Math.max(0, dF.copy(p).sub(P.mesh.position).length() - P.R), hC = P === terra ? P.H * 4 : Math.min(4200, Math.max(P.H * 4, RJ(P.R) * .35)); dF.normalize();
       const rS = P.mesh.userData && P.mesh.userData.rel && P.mesh.userData.rel.S; o.rho = P.rho0 * Math.exp(-h / hC); o.cor = P.sky; o.terra = P === terra; o.alt = h; o.ar = Math.min(1, P.rho0 * 4); o.veu = P.rho0 > .1 && P.rho0 < .55 ? .75 / P.rho0 : 1; if (!o.terra && P.rho0 > .1 && h < 2000 && rS) o.veu *= Math.exp(Utils.clamp(chaoDe(P, dF) - P.R, 0, 300) * .9 / hC);
       o.sol = !o.terra && P.solU ? P.solU.value : null; o.hor = rS && rS.hor || null; o.clima = null; o.up.copy(dF); o.dip = Math.acos(Utils.clamp(P.R / (P.R + h), 0, 1)); return o;
     } });
@@ -1241,23 +1247,32 @@ const Jogo = (() => {
       for (let j = 0; j < 6; j++) { const g = j * 1.047, d = e.clone().multiplyScalar(Math.cos(g)).addScaledVector(n, Math.sin(g)); let m = 0, z = 0; for (const x of [150, 350, 700, 1200, 2000]) { const y = superf(c, dF.copy(u).addScaledVector(d, x / c.R).normalize()) - h0; m = Math.max(m, y - x * .06); z += Math.abs(y); } const q = Math.max(0, m) * 3 - Math.min(z, 500) * .2 + Math.abs(d.dot(s)) * 25; if (q < nota) { nota = q; bom = { u, d, h0 }; } } }
     if (!bom) return null; const h = Fenda.RAIO + 30; return { p: V().copy(C).addScaledVector(bom.u, bom.h0 + h), d: bom.d, up: bom.u, corpo: c, h };
   }
-  function fendaPara(c) {
-    if (c.sol || c.estrela || !corpos.includes(c) || Fenomenos.estado.uni) return false; const baixo = Pprev && !Pprev.sol && alt < 5000, solido = c === terra || c.mesh.userData && c.mesh.userData.rel; let l = null;
-    if (baixo && solido) l = bocaNoChao(c); if (!l) { const C = { c, ini: pos.clone(), saida: V(), dir2: V(), up2: V(), side2: V() }; chegada(C); l = { p: C.saida, d: C.dir2, up: C.up2, corpo: c, h: 0 }; }
-    origemPortal = { nome: 'Partida · ' + ((Pprev || terra).nome || 'espaço'), mundo: Pprev && alt < Pprev.R * 2.5 ? Pprev.nome : null, mesh: { position: pos.clone() }, R: 300, saidaD: 1800 };
-    desligarPiloto(); Fenda.fechar(true); Fenda.por(0, bocaAqui(), 'mundo'); Fenda.por(1, l, 'mundo'); fendaVez = 0; AudioFX.portalAbre && AudioFX.portalAbre(0); vibra(25); Boosts.mostrar('portal para ' + c.nome + ' · atravesse a esfera'); return true;
+  // Onde se sai: quem está no espaço sai de frente para o destino; quem está num mundo (ou colado nele) sai em órbita do destino, com ele enorme ao lado da rota.
+  // chao: sai perto do chão, num lugar bonito (só o gravador usa)
+  let origemN = null, fendaAlvo = null;
+  function saidaPara(c, orbita) {
+    const C = { c, ini: pos.clone(), saida: V(), dir2: V(), up2: V(), side2: V() }; chegada(C);
+    if (orbita && !c.saidaD) { const r = c.sol ? c.R * 2.4 : Math.max(c.R * 1.35, c.R + ((c.atmoR || c.R) - c.R) * 1.3) + 400, a = Math.asin(c.R / r) * .85; C.saida.copy(c.mesh.position).addScaledVector(C.fora, r); C.dir2.copy(C.fora).multiplyScalar(-Math.cos(a)).addScaledVector(C.side2, Math.sin(a)); C.up2.copy(C.fora); }
+    if (naTerra(c)) { const E = terra.mesh.position, r = V().copy(c.mesh.position).sub(E).normalize(), u = C.fora.addScaledVector(r, .12 - C.fora.dot(r)).normalize(), v = V(); C.saida.copy(c.mesh.position).addScaledVector(u, c.saidaD); v.copy(C.saida).sub(E); const l = v.length(), h = superf(terra, v.multiplyScalar(1 / l)) + Fenda.RAIO + 60; if (l < h) C.saida.addScaledVector(v, h - l); C.dir2.copy(c.mesh.position).addScaledVector(r, c.R * .25).sub(C.saida).normalize(); C.up2.copy(r); } // chega no nível dela, nunca dentro de um morro, e a rota passa por cima dela
+    return { p: C.saida, d: C.dir2, up: C.up2, corpo: c, h: 0 };
+  }
+  function fendaPara(c, chao) {
+    if (c.corpo) c = c.corpo; const M = mundoDe(pos), solido = c === terra || c.mesh.userData && c.mesh.userData.rel, l = chao && solido && bocaNoChao(c) || saidaPara(c, !!M); fendaAlvo = marcado && marcado.c === c ? c : null;
+    { const rel = pos.clone(); if (M) rel.sub(M.mesh.position); const p = V(); origemN = { nome: 'Partida · ' + ((M || {}).nome || 'espaço'), mundo: M ? M.nome : null, corpo: M, mesh: { get position() { return M ? p.copy(M.mesh.position).add(rel) : rel; } }, R: 300, saidaD: 1800 }; } // o retorno volta para cá (e o mundo de partida anda)
+    desligarPiloto(); Fenda.fechar(true); Fenda.por(0, bocaAqui(), 'mundo'); Fenda.por(1, l, 'mundo'); fendaVez = 0; AudioFX.portalAbre && AudioFX.portalAbre(0); vibra(25); Boosts.mostrar('portal para ' + c.nome + ' · atravesse a esfera');
   }
   let fendaVez = 0;
   function porFenda() {
     if (Missoes.fx.auto || !started || cena || freio || pausadoMenu || Intro.ativa() || Fenomenos.atravessando) return; if (hiper) { Boosts.mostrar('saia da dobra para pôr um portal'); return; } if (Fundo.em) { Boosts.mostrar('suba à tona para abrir o portal'); return; } if (Fenomenos.estado.uni) { Boosts.mostrar('só há portal para casa'); return; }
     if (Fenda.tipo !== 'meu') { Fenda.fechar(true); fendaVez = 0; } const l = bocaAqui(), o = Fenda.bocas[1 - fendaVez]; if (o.on && o.p.distanceTo(l.p) < Fenda.RAIO * 3) { Boosts.mostrar('perto demais do outro portal'); return; }
-    desligarPiloto(); Fenda.por(fendaVez, l, 'meu'); fendaVez = 1 - fendaVez; AudioFX.portalAbre && AudioFX.portalAbre(1); vibra(25); Boosts.mostrar(Fenda.ligadas ? 'portais ligados · entre em um e saia no outro' : 'primeiro portal · ponha o segundo onde quiser');
+    desligarPiloto(); origemN = null; Fenda.por(fendaVez, l, 'meu'); fendaVez = 1 - fendaVez; AudioFX.portalAbre && AudioFX.portalAbre(1); vibra(25); Boosts.mostrar(Fenda.ligadas ? 'portais ligados · entre em um e saia no outro' : 'primeiro portal · ponha o segundo onde quiser');
   }
   function fendaCruza() { // começo do quadro: tudo ainda está onde foi desenhado
     const x = !hiper && !cena && Fenda.cruzar(cam); if (!x) { if (Fenda.ativa && Fenda.tipo === 'mundo' && Fenda.bocas.every(b => b.on && b.k >= 1 && b.p.distanceTo(pos) > 6000)) Fenda.fechar(); return; }
+    if (x.de.i === 0 && origemN) { origemPortal = origemN; origemN = null; if (marcado && fendaAlvo === marcado.c) { if (Cosmos.fixoAtual() === marcado.d) Cosmos.fixar(null); marcado = null; } } // chegou ao destino do mapa
     const g = x.giro, c = x.para.corpo; x.leva(pos); prev.copy(pos); for (const k of [q, camQ, lookQ, fpQ]) k.premultiply(g).normalize(); for (const v of [nose, vel, vG, fpW]) v.applyQuaternion(g); x.leva(cam.position); cam.quaternion.premultiply(g).normalize();
     curvaOn = false; Pprev = null; if (c) radial.copy(pos).sub(c.mesh.position).normalize(); trilhaReset(); Reflexo.renovar(); Aneis.reiniciar(pos, vel); Conquistas.marcar('portal'); AudioFX.portalCruza && AudioFX.portalCruza(); vibra([40, 30, 80]);
-    if (c && c !== terra && c.nome && !visitados.has(c.nome)) { visitados.add(c.nome); bonus(c.nome + ' · +5', 5); timer = Math.min(40, timer + 8); }
+    if (c && c !== terra && c.nome && !visitados.has(c.nome)) { visitados.add(c.nome); bonus(c.nome + ' · +' + (c.sol ? 10 : 5), c.sol ? 10 : 5); timer = Math.min(40, timer + 8); }
   }
   const TUNEL = 2.6, cP0 = V(), cP1 = V(), cM = new THREE.Matrix4();
   function chegada(C) { // onde e para onde se sai: do lado de onde se veio, olhando para o mundo
@@ -2078,7 +2093,7 @@ const Jogo = (() => {
     if (bocaF) Fenda.quadro(bocaF, cam, t * .001);
     { let m = null, am = 1e9; for (const c0 of corpos) { const c = c0 === terra ? terraM : c0; if (c.sol || c.ativo === false || c.morre || (c === terraM && terra.morre) || !c.mesh.matrixWorld) continue; const a = cam.position.distanceTo(c.mesh.position) - c.R; if (a < am) { am = a; m = c; } } { const comAr = m && (m.nome === 'Terra' || m.rho0 > .05); if (Nuvens.onde) Nuvens.onde(comAr && am < m.R * 14 ? m : null); NuvLeve.atualizar(pausadoMenu ? 0 : dt, comAr && !hiper && !cena ? m : null, pos, cam); Raios.mundo(comAr && !hiper && am < 9000 ? m : null, d => m.nome === 'Terra' ? Planetas.alturaMalha(...vRa.copy(d).applyQuaternion(qRa.copy(m.mesh.quaternion).invert()).toArray()) : superf(m, d) - m.R); } if (Pbr.GLSL) { Pbr.passo(dt); Pedras.atualizar(cam.position, m && am < 500 ? m : null); } const perto = m && am < m.R; Sombra.onde(perto && !hiper && Relat.beta() < .01 ? m.mesh : null, perto ? m.R : 0); if (Traco.pode) Traco.onde(perto ? m.mesh : null, perto ? m.R : 0, perto && m.nome === 'Terra' ? Utils.clamp(1.4 - am / Config.atmoFim, 0, 1) : perto ? .5 : 0, hiper || Relat.beta() > .01); }
     { const m = mnV; m.P = Pprev || vazio; m.alt = alt; m.speed = speed; m.hiper = hiper; m.boost = boostSeg > 0; m.t = t; m.uni = !!Fenomenos.estado.uni; m.cego = Missoes.fx.cego || !!Fundo.em; m.mostra = started && !Intro.ativa() && !pausadoMenu && !cena && !cfg.fp && !Estudio.on && !cleanMode; Minimapa.quadro(m); }
-    Missoes.sinal(cam); solNaTela(); Debug.m2(); if (window.Diretor) Diretor.jogo = { pos, q, corpos, vel(v) { speed = v; }, pessoa(n) { if (cfg.fp !== (n === 1)) mudarFp(); }, cabeca(y, p) { cabY = y; cabP = p; cabParada = 0; }, calma() { turb = bumpV = 0; }, portal(n) { return fendaPara(corpos.find(c => c.nome === n)); } }; /* gravação de cenas: docs/GRAVAR.md */ Brilho.render(scene, cam);
+    Missoes.sinal(cam); solNaTela(); Debug.m2(); if (window.Diretor) Diretor.jogo = { pos, q, corpos, vel(v) { speed = v; }, pessoa(n) { if (cfg.fp !== (n === 1)) mudarFp(); }, cabeca(y, p) { cabY = y; cabP = p; cabParada = 0; }, calma() { turb = bumpV = 0; }, portal(n) { return fendaPara(corpos.find(c => c.nome === n), true); } }; /* gravação de cenas: docs/GRAVAR.md */ Brilho.render(scene, cam);
     if (fotoPedida) { fotoPedida = false; tirarFoto(); }
     if (!Estudio.on) HudGL.desenhar(t); // celular: seta e efeitos de tela
     if (cfg.fp && !Intro.ativa() && trocaT < TROCA * .12 && !Missoes.olhando) Cabine.desenhar();

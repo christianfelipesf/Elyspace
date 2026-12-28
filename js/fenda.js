@@ -79,6 +79,8 @@ gl_FragColor=vec4(c,a*uA);
     if (!b.rt) b.rt = alvo(); b.on = true; b.fim = false; b.k = 0; b.cheio = false; b.face = 0; b.arma = true; ligar();
   }
   function fechar(ja) { for (const b of bocas) if (b.on) { b.fim = true; if (ja) { b.on = false; b.malha.visible = false; } } if (ja) { ligadas = false; pend = null; Planetas.foco(null); } }
+  // estrelas, Sol, estação e mundos de outros sistemas se escondem ou encolhem conforme a distância da câmera: aqui a câmera é a boca
+  const astros = (p, ceu) => { const dia = ceu ? ceu.dia : 0; Profundo.deOlho(p, 1 - dia); Cosmos.deOlho(p, dia, ceu ? 1 - ceu.espacial : 0); Absocorp.atualizar(0, p || Cena.cam.position); };
   // ---------- a foto ao vivo: uma face do cubo da boca b
   function face(b, cam, longe) {
     if (!cubo) { cubo = new THREE.CubeCamera(1.5, Config.camLonge, b.rt); cubo.coordinateSystem = ren.coordinateSystem; cubo.updateCoordinateSystem(); }
@@ -88,14 +90,16 @@ gl_FragColor=vec4(c,a*uA);
     let est = null;
     const au = scene.matrixWorldAutoUpdate, rt0 = ren.getRenderTarget();
     const desenha = ceu => {
+      if (longe) astros(b.p, ceu);
       for (const o of scene.children) if (o !== cam && o.position.distanceToSquared(cam.position) < 1e-2) { pos.push([o, o.position.clone()]); o.position.copy(b.p); }
       guarda(SombraU.u.uSmC, 0); // o mapa de sombra é da câmera do jogo
-      if (longe) { guarda(Planetas.uSbK, 0); if (b.corpo) { const C = b.corpo.mesh.position, pai = b.corpo.mesh.parent; for (const o of [G.malha(b.corpo), pai]) if (o && o !== scene) { vis.push([o, o.visible]); o.visible = o.matrixWorldAutoUpdate = true; } /* abaixo do horizonte daqui o jogo esconde o mundo */ for (const o of pai && pai !== scene ? [...scene.children, ...pai.children] : scene.children) if (o.position.distanceToSquared(C) < 4) if (o.isSprite) some(o); /* o farol que marca o mundo de longe */ else o.traverse(x => { const u = x.material && x.material.uniforms; if (u && u.uVis) guarda(u.uVis, 1); }); } }
-      if (longe) { guarda(Cintila.u, ceu ? Utils.clamp((1 - ceu.espacial) * 1.6, 0, 1) : 0); est = Cosmos.estrelas(ceu ? Utils.clamp(1 - ceu.dia, 0, 1) : 1); if (b.corpo && !b.corpo.sol) { const i = G.info(b.corpo, b.p); Sensacoes.brumaDe(b.corpo, i.alt, (i.sol || Planetas.uSol.value).dot(i.up)); } Planetas.trocar(true); }
+      if (longe) { guarda(Planetas.uSbK, 0); if (b.corpo) { const M = G.malha(b.corpo), C = M.position, pai = M.parent; for (const o of [M, pai]) if (o && o !== scene) { vis.push([o, o.visible]); o.visible = o.matrixWorldAutoUpdate = true; } /* abaixo do horizonte daqui o jogo esconde o mundo */ for (const o of pai && pai !== scene ? [...scene.children, ...pai.children] : scene.children) if (o.position.distanceToSquared(C) < 4) if (o.isSprite) { if (!b.corpo.sol) some(o); } /* o farol que marca o mundo de longe */ else o.traverse(x => { const u = x.material && x.material.uniforms; if (u && u.uVis) guarda(u.uVis, 1); }); } }
+      if (longe) { guarda(Cintila.u, ceu ? Utils.clamp((1 - ceu.espacial) * 1.6, 0, 1) : 0); est = Cosmos.estrelas(ceu ? Utils.clamp(1 - ceu.dia, 0, 1) : 1); { const i = G.info(b.corpo, b.p); if (i) Sensacoes.brumaDe(i.mundo, i.alt, (i.sol || Planetas.uSol.value).dot(i.up)); } Planetas.trocar(true); }
+      if (longe) for (const o of scene.children) if (o.visible) o.matrixWorldAutoUpdate = true; // o jogo não recalcula o lugar do que está escondido daqui; o quadro refaz essa marca
       scene.updateMatrixWorld(); scene.matrixWorldAutoUpdate = false; ren.setRenderTarget(b.rt, b.face); ren.render(scene, c);
     };
     try { if (longe) Espaco.janela(G.info(b.corpo, b.p), b.p, desenha); else desenha(); }
-    finally { ren.setRenderTarget(rt0); scene.matrixWorldAutoUpdate = au; if (longe) Planetas.trocar(false); if (est !== null) Cosmos.estrelas(est); for (const [u, x] of us.reverse()) u.value = x; for (const [o, p] of pos) o.position.copy(p); for (const [o, x] of vis.reverse()) o.visible = x; }
+    finally { ren.setRenderTarget(rt0); scene.matrixWorldAutoUpdate = au; if (longe) Planetas.trocar(false); if (est !== null) Cosmos.estrelas(est); for (const [u, x] of us.reverse()) u.value = x; for (const [o, p] of pos) o.position.copy(p); for (const [o, x] of vis.reverse()) o.visible = x; if (longe) astros(null); }
     b.face = (b.face + 1) % 6; if (!b.face) b.cheio = true;
   }
   // antes de Planetas.cuidar: põe as bocas no lugar e pede o chão do outro lado

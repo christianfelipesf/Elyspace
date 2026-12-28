@@ -201,7 +201,9 @@ float jan=step(.72,h(i))*pn*step(.55,f.y)*(.6+.4*sin(uT*.7+h(i)*30.));vec3 c=m+v
     if (e < 1) { o.g.position.copy(cam).addScaledVector(_a, e); o.g.scale.setScalar(e); } else { o.g.position.copy(o.pos); o.g.scale.setScalar(1); }
     return d;
   }
+  let ult = null; const deOlho = (p, vis) => { if (ult) { const [t, c, v] = ult; atualizar(0, t, p || c, p ? vis : v); ult = [t, c, v]; } }; // ver Cosmos.deOlho
   function atualizar(dt, t, cam, vis) {
+    ult = [t, cam, vis];
     ceu.position.copy(cam); ceu.visible = vis > .05; for (const s of galaxias) s.material.opacity = .8 * vis;
     estado.feixe = false; estado.perto = null; const ts = t * .001; Discos.uT.value = ts % 7200;
     for (const o of objs) {
@@ -268,5 +270,5 @@ float jan=step(.72,h(i))*pn*step(.55,f.y)*(.6+.4*sin(uT*.7+h(i)*30.));vec3 c=m+v
     }
     return _per;
   }
-  return { fab: { novo, sprite, texBrilho, polar, reg, buracoNegro, rng }, mundos, abrir, fechar, buracos, perigo, limite, objetos: objs, porNome: nome2, atualizar, forca, poco, engolido, tempoK, estado, L };
+  return { deOlho, fab: { novo, sprite, texBrilho, polar, reg, buracoNegro, rng }, mundos, abrir, fechar, buracos, perigo, limite, objetos: objs, porNome: nome2, atualizar, forca, poco, engolido, tempoK, estado, L };
 })();

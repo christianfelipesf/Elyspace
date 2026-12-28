@@ -1465,3 +1465,10 @@ De longe a profundidade guardada pela placa não separa o anel do planeta: cada 
 ## v366: a esfera como janela
 - **Ângulo** (`anguloDe` em `js/fenda.js`): a identificação das duas bocas acompanha o olho. Dar a volta na esfera mostra o outro lado por outro ângulo, no sentido de uma janela; antes a vista girava ao contrário. A travessia virou reta: entra-se por um lado e sai-se pelo oposto.
 - Saíram os fios de energia da borda (v363). Gravador: trava que apaga qualquer anel em cena sem `aneis`.
+
+## v367: portal em esfera para tudo
+- **Tecla 1, roda e RETORNO** abrem sempre a esfera à frente da nave (`portal` → `fendaPara` em `js/game.js`), para qualquer destino: mundos, Sol, estrelas, estação, ABSOCORP e espaço profundo. A dobra continua igual.
+- **Onde se sai** (`saidaPara`): de quem está no espaço, de frente para o destino; de quem está num mundo, em órbita do destino. A estação e a ABSOCORP ficam no céu da Terra (`naTerra`): sai-se no nível delas, com o céu da Terra. A saída no chão ficou só para o gravador (`fendaPara(c, true)`).
+- **Viagem antiga arquivada**: o túnel e a câmera de cinema estão em `viagemAntiga`, que ninguém chama. Tudo que lê `cena` é dela.
+- **Astros vistos pela esfera**: `Cosmos.deOlho` e `Profundo.deOlho` arrumam estrelas, sistemas, estação e objetos como se a câmera estivesse na outra boca e depois devolvem.
+- **RETORNO** acompanha o mundo de partida na órbita dele e só passa a valer depois da travessia. De dia, a estação e a ABSOCORP não somem mais para quem está perto.
