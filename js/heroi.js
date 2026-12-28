@@ -497,7 +497,7 @@ roughnessFactor=mix(roughnessFactor,.96,min(1.,sj*1.5));metalnessFactor*=1.-min(
       if (!g.visible) return; const tr = .9 + .1 * Math.sin(tAnt * 41) * Math.sin(tAnt * 17); // o fogo tremula, e a luz dele também
       if (empS > .04) for (const m of motores) por(v.set(0, 0, .2).applyMatrix4(m.carda.matrixWorld), vR.set(0, 0, .3 + m.fora.scale.z * .55).applyMatrix4(m.carda.matrixWorld), corE.copy(LUZ_AR).lerp(LUZ_VAC, vac), 75 * Math.min(1.6, empS) * tr);
       if (bainha.visible) por(v.setFromMatrixPosition(bainha.matrixWorld), v, corE.setRGB(1, .45, .16), 50 * Math.min(1, bainha.material.uniforms.uI.value));
-      for (const l of luzes) { if (!l.m.visible) continue; const k = l.tipo === 'strobe' ? 22 : l.tipo === 'beacon' ? 4 * l.h.material.opacity : 2.2; por(v.set(0, 2.6, 0).applyMatrix4(l.m.matrixWorld), v, l.cor || l.m.material.color, k, true, true); } // um pouco acima da lente: assim ela clareia a asa em volta
+      for (const l of luzes) { if (!l.m.visible) continue; const fixa = l.tipo === 'nav' || l.tipo === 'cauda', k = l.tipo === 'strobe' ? .8 : l.tipo === 'beacon' ? .9 * l.h.material.opacity : 2.2; /* as que piscam ficam baixas e fracas: só a ponta da asa e o dorso perto delas clareiam. Fortes, o casco azul inteiro piscava */ por(v.set(0, fixa ? 2.6 : .8, 0).applyMatrix4(l.m.matrixWorld), v, l.cor || l.m.material.color, k, true, true); } // um pouco acima da lente: assim ela clareia a asa em volta
     },
     ocultar() { g.visible = false; chave.intensity = 0; rim.intensity = 0; refl.intensity = 0; },
   };
