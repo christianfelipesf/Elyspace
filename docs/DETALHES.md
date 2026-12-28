@@ -1595,3 +1595,13 @@ Tudo no Ultra com path tracing.
 - `bocaAqui` (`game.js`), usada pela tecla 1 e pela 2: voando, a 6 s da velocidade atual (de 1200 a 3000 u; era 2,6 s, de 210 a 1100). No chão, a 1700 u e na altura da subida: a corrida de decolagem gasta ~500 u e 9 s.
 - O portal sobe até a reta da nave a ele passar 60 u acima de morro e prédio.
 - A ajuda de mira vale desde 3200 u (era 700). Com o portal na mira (`bocaD`), a proteção contra morros só olha o relevo até ele: antes levantava o bico pelo que vinha depois e a nave passava por cima.
+
+## v387: simulador de jato no PC
+
+Só no PC e com o modo simulador ligado (`Simula.PC`, `simPC` em `game.js`). O voo normal e o simulador do celular não mudaram.
+- **Comando gradual** (`Simula.comandar`): teclado, controle e joystick viram giro aos poucos (constantes ~0,13 a 0,28 s); devagar demais, as asas respondem pouco.
+- **Energia** (`Simula.arrasto`): a curva custa .38·(G−1)² u/s², mais trem, flaps e freio; o peso conta em dobro na subida e no mergulho; no ar o foguete empurra 55%.
+- **Força G**: `v·w/GU` (GU = 20) + peso. Teto de 9 G, menor quando devagar (`(v/estol)²`). Acima de 6 G a visão fecha (`#gveu`); no fim o piloto apaga e só puxa 2,5 G até voltar. Acima de ~1.200 m já é "espaço" (`livre`) e não há força G.
+- **Pouso manual** (`cfg.man`): G trem (segurado: pouso automático), L flaps, X freio. `Pouso.e.mao` = trem pedido pelo piloto; `Pouso.tocar` quando as rodas encostam. Descida abaixo de 17 u/s, asas retas e menos de 150 u/s: pousa; senão, bate.
+- **Mira do mouse** (`cfg.mir`, `Simula.pilotar`): `mQ` é a direção pedida; a nave inclina, puxa e nivela. Tecla ou manche levam a mira junto. Salto ou portal (nariz vira mais de .6 rad num quadro) recomeça a mira. Botão direito olha em volta; Y liga e desliga.
+- **Joystick** (`hotas.js`): o jogador ensina cada eixo e botão mexendo nele; o aparelho ensinado deixa de ser lido como controle comum. Controle comum no simulador: LB/RB leme, B trem, direcional para baixo flaps, View mapa, L3 piloto.

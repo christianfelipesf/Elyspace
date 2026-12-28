@@ -9,7 +9,7 @@
    ============================================================ */
 const Pouso = (() => {
   const { scene } = Cena, V = () => new THREE.Vector3(), VDEC = 62, H_RODA = 1.68, H_BOIA = 1.22;
-  const e = { modo: 'voo', auto: false, frear: false, trem: 0, boia: 0, agua: false, giro: 0, dir: 0, comp: 0, vs: 0, tM: 0, rampa: 1, parada: false, procura: 0, desiste: false, vert: false, vv: 0 };
+  const e = { modo: 'voo', auto: false, frear: false, trem: 0, boia: 0, agua: false, giro: 0, dir: 0, comp: 0, vs: 0, tM: 0, rampa: 1, parada: false, procura: 0, desiste: false, vert: false, vv: 0, mao: false }; // mao: trem baixado pelo piloto (simulador)
   const d = V(), f = V(), n = V(), nA = V(), a = V(), b = V(), c = V(), u = V(), lado = V(), m = new THREE.Matrix4(), qd = new THREE.Quaternion(), Z0 = V();
   let compV = 0, nOk = false, obst = 0, obstT = 0, tempo = 0, aviso = 0;
   const ehAgua = (P, p) => Missoes.naBase(P, p) ? false : P.nome === 'Terra' ? Planetas.agua(p.x, p.y, p.z) : P.mesh.userData && P.mesh.userData.rel ? Planetas.aguaDe(P.mesh.userData.rel, p.x, p.y, p.z) : P.tipo === 'gas' && P.nome !== 'Vênus' || Fundo.gelado(P); // nos gigantes gasosos ela boia nas nuvens
@@ -41,7 +41,7 @@ const Pouso = (() => {
   function subirReto(S) { escolherRumo(S); mudar('subindo'); e.vert = true; e.vs = 0; AudioFX.sobePouso && AudioFX.sobePouso(); S.vibra(30); mostrar('decolagem vertical'); }
   function mudar(mo) { e.modo = mo; e.tM = 0; e.parada = false; e.vert = false; e.vv = 0; e.desiste = false; }
   function trens(S, dt) { // o que deve estar baixado agora
-    const agora = e.agua, ali = ehAgua(S.P, deslocado(S, 6 + S.speed * .7, 0, c)), chao = e.modo === 'solo' || (e.modo === 'descendo' && S.altS < 130) || (e.modo === 'subindo' && S.altS < 6);
+    const agora = e.agua, ali = ehAgua(S.P, deslocado(S, 6 + S.speed * .7, 0, c)), chao = e.modo === 'solo' || (e.modo === 'descendo' && S.altS < 130) || (e.modo === 'subindo' && (S.altS < 6 || e.mao));
     const r = chao && !(agora && ali) ? 1 : 0, w = chao && (agora || ali) ? 1 : 0, antes = e.boia + e.trem;
     if (e.modo === 'solo' && S.speed > 1 && agora !== e._ag) { mostrar(agora ? 'terra → água · flutuadores' : 'água → terra · rodas'); rastro(S, 24, agora ? AGUA : POEIRA, 7); } e._ag = agora;
     e.trem += Utils.clamp(r - e.trem, -dt / .9, dt / .7); e.boia += Utils.clamp(w - e.boia, -dt / .9, dt / .7);
@@ -113,8 +113,13 @@ const Pouso = (() => {
     alinhar() { mudar('solo'); e.auto = false; e.espera = true; e.frear = false; e.trem = 1; e.boia = 0; e.agua = false; e._ag = false; e.comp = 0; compV = 0; nOk = false; },
     // restaurar uma partida salva com a nave pousada
     assentar(agua) { mudar('solo'); e.espera = false; e.auto = false; e.frear = true; e.agua = e._ag = !!agua; e.trem = agua ? 0 : 1; e.boia = agua ? 1 : 0; nOk = false; },
-    sair() { mudar('voo'); e.espera = false; e.auto = false; e.rampa = 1; },
+    sair() { mudar('voo'); e.mao = false; e.espera = false; e.auto = false; e.rampa = 1; },
     espirro(p, cima, qt, lava) { u.copy(cima); for (let i = 0; i < qt; i++) { c.copy(cima).multiplyScalar(5 + Math.random() * 11).add(a.set(Math.random() - .5, Math.random() - .5, Math.random() - .5).multiplyScalar(13)); solta(p, c, lava ? BRASA : AGUA, 6, .7 + Math.random() * .8); } }, // entrou ou saiu do mar
+    // POUSO NA MÃO (simulador): as rodas tocaram. vs: velocidade de descida (u/s)
+    tocar(S, vs) {
+      u.copy(S.pos).sub(centro(S)).normalize(); d.copy(u); f.copy(S.nose).addScaledVector(u, -S.nose.dot(u)).normalize(); lado.crossVectors(f, u); mudar('solo'); e.mao = true; e.espera = e.auto = e.frear = false; nOk = false; compV = Math.min(3.2, .6 + vs * .22); e.agua = e._ag = ehAgua(S.P, d);
+      AudioFX.encaixe(1, true); if (vs > 6) AudioFX.pancada(Math.min(1, vs / 14)); S.vibra(vs > 6 ? 60 : 25); rastro(S, 20, e.agua ? AGUA : FUMO, 4); mostrar((vs < 3.5 ? 'pouso suave' : vs < 8 ? 'pouso firme' : 'pouso duro') + ' · ' + (vs / 1.5).toFixed(1).replace('.', ',') + ' m/s');
+    },
     // Ctrl/G: no ar pousa; descendo, desiste; no chão, freia
     pedir(S) {
       if (e.modo === 'solo') { e.auto = false; e.frear = true; return; }
@@ -131,7 +136,7 @@ const Pouso = (() => {
     },
     quadro(dt, speed) { // todo quadro, mesmo em voo
       e.giro += (e.modo === 'solo' && !e.agua ? speed : e.giroV || 0) * dt / (.17 * 1.5); e.giroV = e.modo === 'solo' && !e.agua ? speed : (e.giroV || 0) * Math.exp(-dt);
-      if (e.modo === 'voo') { e.trem = Math.max(0, e.trem - dt / .9); e.boia = Math.max(0, e.boia - dt / .9); e.rampa = Math.min(1, e.rampa + dt / 3.5); } particulas(dt);
+      if (e.modo === 'voo') { e.trem = e.mao ? Math.min(1, e.trem + dt / 1.6) : Math.max(0, e.trem - dt / .9); e.boia = Math.max(0, e.boia - dt / .9); e.rampa = Math.min(1, e.rampa + dt / 3.5); } particulas(dt);
     },
   };
 })();

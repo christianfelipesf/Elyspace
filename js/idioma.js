@@ -1101,7 +1101,46 @@ analógico da nave|ship stick|analógico de la nave
 Nivelar as asas ao soltar o analógico|Level the wings when the stick is released|Nivelar las alas al soltar el analógico
 Analógico adaptável (nasce onde o dedo encosta)|Adaptive stick (appears where you touch)|Analógico adaptable (aparece donde tocas)
 O manche vira potência, sem degraus: embaixo desliga, em cima é turbo. O analógico move o nariz e inclina as asas; inclinada, a nave curva. Os botões ◀ ▶ viram a nave para os lados. Dois toques em um deles: giro de 360°. Arrastar na tela olha em volta. Potência baixa (até 10%) perto do chão, ela freia e pousa. Devagar demais, a nave cai.|The lever becomes thrust, with no steps: bottom is off, top is turbo. The stick moves the nose and rolls the wings; banked, the ship turns. The ◀ ▶ buttons turn the ship sideways. Tap one twice for a 360° roll. Drag the screen to look around. With low thrust (up to 10%) near the ground, it brakes and lands. Too slow and the ship falls.|La palanca pasa a ser potencia, sin escalones: abajo se apaga, arriba es turbo. El analógico mueve el morro e inclina las alas; inclinada, la nave gira. Los botones ◀ ▶ giran la nave a los lados. Dos toques en uno: giro de 360°. Arrastra la pantalla para mirar alrededor. Con poca potencia (hasta 10%) cerca del suelo, frena y aterriza. Demasiado lento y la nave cae.
-Shift e Ctrl sobem e descem a potência (ou a roda do mouse). No zero e devagar, Ctrl pousa. W S movem o nariz, A D inclinam, Q E leme. O mouse só olha. Devagar demais, a nave cai.|Shift and Ctrl raise and lower thrust (or the mouse wheel). At zero and slow, Ctrl lands. W S move the nose, A D roll, Q E rudder. The mouse only looks around. Too slow and the ship falls.|Shift y Ctrl suben y bajan la potencia (o la rueda del ratón). En cero y despacio, Ctrl aterriza. W S mueven el morro, A D inclinan, Q E timón. El ratón solo mira. Demasiado lento y la nave cae.
+Shift e Ctrl sobem e descem a potência (ou a roda do mouse). W S movem o nariz, A D inclinam, Q E leme. Curva fechada e subida tiram velocidade, e força G demais escurece a visão. Devagar demais, a nave cai.|Shift and Ctrl raise and lower thrust (or the mouse wheel). W S move the nose, A D roll, Q E rudder. Tight turns and climbs cost speed, and too much G force darkens your view. Too slow and the ship falls.|Shift y Ctrl suben y bajan la potencia (o la rueda del ratón). W S mueven el morro, A D inclinan, Q E timón. Los giros cerrados y las subidas quitan velocidad, y demasiada fuerza G oscurece la visión. Demasiado lento y la nave cae.
+Pilotar com o mouse|Fly with the mouse|Pilotar con el ratón
+A nave segue a mira. Botão direito segurado olha em volta. Y liga e desliga.|The ship follows the aim. Hold the right button to look around. Y turns it on and off.|La nave sigue la mira. Mantén el botón derecho para mirar alrededor. Y lo activa y desactiva.
+Pouso manual|Manual landing|Aterrizaje manual
+G trem, L flaps, X freio. G segurado pousa sozinha. Para pousar: devagar, flaps baixados, descida suave.|G gear, L flaps, X brake. Hold G to land automatically. To land: slow, flaps down, gentle descent.|G tren, L flaps, X freno. Mantén G para aterrizar sola. Para aterrizar: despacio, flaps abajo, descenso suave.
+Joystick de voo|Flight stick|Joystick de vuelo
+Toque numa função e mexa o comando. Vale para manche, alavanca de potência e pedais.|Click a function and move the control. Works for stick, throttle and pedals.|Elige una función y mueve el mando. Sirve para palanca, acelerador y pedales.
+No controle comum, com o simulador: LB e RB leme, B trem, direcional para baixo flaps, View mapa, L3 piloto automático.|On a gamepad, with the simulator: LB and RB rudder, B gear, D-pad down flaps, View map, L3 autopilot.|En un mando, con el simulador: LB y RB timón, B tren, cruceta abajo flaps, View mapa, L3 piloto automático.
+Inclinar|Roll|Inclinar
+Nariz|Pitch|Morro
+Leme|Rudder|Timón
+Potência|Throttle|Potencia
+Trem|Gear|Tren
+Freio aerodinâmico|Air brake|Aerofreno
+Foguete|Rocket|Cohete
+Apagar tudo|Clear all|Borrar todo
+leve o manche todo para a direita|push the stick fully right|lleva la palanca toda a la derecha
+puxe o manche todo para trás|pull the stick fully back|tira de la palanca hacia atrás
+pise ou gire tudo para a direita|push or twist fully right|pisa o gira todo a la derecha
+deixe no zero e leve ao máximo|start at zero, move to maximum|empieza en cero y llévalo al máximo
+aperte o botão|press the button|pulsa el botón
+aperte um botão do joystick|press a button on the stick|pulsa un botón del joystick
+nada se mexeu|nothing moved|nada se movió
+força G demais|too much G force|demasiada fuerza G
+alivie o manche|ease the stick|afloja la palanca
+trem baixado|gear down|tren abajo
+trem recolhido|gear up|tren arriba
+trem baixado freia|gear down slows you|el tren abajo frena
+G recolhe|G raises it|G lo recoge
+sem trem|no gear|sin tren
+G baixa as rodas|G lowers the wheels|G baja las ruedas
+flaps recolhidos|flaps up|flaps arriba
+rápido demais|too fast|demasiado rápido
+mouse pilota|mouse flies|el ratón pilota
+mouse só olha|mouse only looks|el ratón solo mira
+pouso suave|smooth landing|aterrizaje suave
+pouso firme|firm landing|aterrizaje firme
+pouso duro|hard landing|aterrizaje duro
+TREM|GEAR|TREN
+FREIO|BRAKE|FRENO
 ESTOL|STALL|PÉRDIDA
 TURBO|TURBO|TURBO
 estol · baixe o nariz e dê potência|stall · nose down and add thrust|pérdida · baja el morro y da potencia

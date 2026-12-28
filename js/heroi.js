@@ -426,7 +426,7 @@ roughnessFactor=mix(roughnessFactor,.96,min(1.,sj*1.5));metalnessFactor*=1.-min(
         const rol = Utils.clamp(-inc * 1.1 + yaw * .25 + jt.ail, -.6, .6) + (Gestos.ail + Nuances.ail + (jogo ? Temporal.ail : 0)) * a.s, prof = Utils.clamp(pit * .3, -.45, .45);
         a.asa.rotation.z += (Utils.clamp((((st && st.g) || 1) - 1) * .028, 0, .13) * ar + (jogo ? (Adapta.forma.arco + Matizes.asa + Temporal.asa) * ar : 0) - a.asa.rotation.z) * Math.min(1, 5 * dt); a.asa.rotation.z += (Gestos.asa - (a.gz || 0)); a.gz = Gestos.asa; // a asa verga com a força da curva
         a.aileron.rotation.x += ((rol + prof) * ar - a.aileron.rotation.x) * Math.min(1, 10 * dt); // superfícies só trabalham no ar
-        a.flap.rotation.x += ((prof * .6 + (st && st.lento ? .35 : 0) + jt.flap + (jogo ? Nuances.flap : 0)) * ar - a.flap.rotation.x) * Math.min(1, 6 * dt);
+        a.flap.rotation.x += ((prof * .6 + (st && st.lento ? .35 : 0) + jt.flap + (jogo ? Nuances.flap + Simula.e.flap * .32 : 0)) * ar - a.flap.rotation.x) * Math.min(1, 6 * dt);
       }
       lemeM.rotation.y += (Utils.clamp(-yaw * .35 + jt.ail * .4 + Nuances.ail * .4 + (jogo ? Temporal.ail * 1.5 : 0), -.42, .42) * Math.max(ar, .0) - lemeM.rotation.y) * Math.min(1, 9 * dt); // leme acompanha a curva, só no ar
       // ω da nave (referencial dela), para os bicos de manobra
