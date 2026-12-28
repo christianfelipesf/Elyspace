@@ -1521,3 +1521,12 @@ Tudo no Ultra com path tracing.
 ## v377: a luz da ponta da asa sai da própria lâmpada
 - O estroboscópio branco foi para junto da lente verde/vermelha, na ponta (estava 0,2 atrás, solto na borda). A luz que cai na asa (`emissores` em `js/heroi.js`) nasce a 0,35 da lente, e não mais a 0,8–2,6, e ficou mais fraca nas fixas.
 - `ferramentas/foto.js`: `foto - nome 5.6,1.9,3/3.2,0,.4/40` põe a câmera em volta da nave (posição/alvo/abertura).
+
+## v378: bugs gráficos do Ultra, vento no horizonte e vento com velocidade real
+
+- **Reflexo** (`reflexo.js`): as 6 faces do cubo de ambiente apontavam para o mesmo lado (faltava `updateCoordinateSystem`). Era a origem do risco no mar e da nave esverdeada.
+- **Metal da nave** (`traco.js`): o reflexo de perto continua sendo achado na tela (o navegador não oferece ray tracing por hardware), mas agora um raio sorteado por quadro tem de encostar na superfície pelo lado visível; os quadros se somam e o reflexo embaça com a distância. O que a tela não mostra vem do cubo.
+- **Grama** (`grama.js`, `traco.js`): folha marcada com alfa 1.25 recebe sombra pela vertical do chão.
+- **Montanhas** (`nuvens.js`, `mundos.js`): banco de nuvem do vale some antes da base e do topo da camada; sem paredões em volta de ilhas e fiordes; serra não pinta mar no alto.
+- **Vento no horizonte** (`ventania.js`, CORTINAS): com vento forte, paredes de poeira, neve ou espuma correm entre 520 e 1700 u. A força e a altura dependem de quanto pó o chão solta. Neve, e não areia, no alto das serras.
+- **Velocidade do vento** (`vento.js`, `Vento.vel(F)`, em u/s; km/h = × 2,4): .12 = 4 km/h, .5 = 24, 1 = 60, 1.3 = 84, 1.9 = 138; rajada com teto de 167. Ondas da grama (`uVA`), poeira, cortinas e nuvens usam essa conta. Furacão: 130 km/h o comum, 180 o gigante. Tornado: pó a 120 km/h, anda a 48. O painel do tempo mostra o vento da Terra naquele momento. Saturno e Netuno seguem abaixo do real, para dar para pilotar.

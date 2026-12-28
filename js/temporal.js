@@ -12,7 +12,7 @@ const Temporal = (() => {
   // a mesma conta de vento.js, no processador: assim o som sobe quando a onda da grama chega
   const fr = x => x - Math.floor(x), hV = (x, y) => { let p = fr(x * .1031), q = fr(y * .1031), r = p; const d = p * (q + 33.33) + q * (r + 33.33) + r * (p + 33.33); p += d; q += d; r += d; return fr((p + q) * r); };
   const nV = (x, y) => { const i = Math.floor(x), j = Math.floor(y); let f = x - i, g = y - j; f = f * f * (3 - 2 * f); g = g * g * (3 - 2 * g); const m = (p, q, k) => p + (q - p) * k; return m(m(hV(i, j), hV(i + 1, j), f), m(hV(i, j + 1), hV(i + 1, j + 1), f), g); };
-  function rajada(p) { const U = Vento.u, D = U.uVD.value, T = U.uVT.value, x = p.dot(D), y = p.dot(b.crossVectors(D, EX)) + p.y * .37, g = nV(x * .022 - T * .75, y * .03) * .75 + nV(x * .07 - T * 1.5, y * .08 + 7) * .25; return (.45 + 1.1 * nV(x * .0045 + T * .012, (y - p.y * .37) * .0045 + T * .012)) * (g * g * 1.7 + .08) * U.uVF.value; }
+  function rajada(p) { const U = Vento.u, D = U.uVD.value, T = U.uVT.value, A = U.uVA.value, x = p.dot(D), y = p.dot(b.crossVectors(D, EX)) + p.y * .37, g = nV((x - A) * .022, y * .03) * .75 + nV((x - A * .8) * .07, y * .08 + 7) * .25; return (.45 + 1.1 * nV(x * .0045 + T * .012, (y - p.y * .37) * .0045 + T * .012)) * (g * g * 1.7 + .08) * U.uVF.value; }
   let aceso = false, olha = 0, choqT = -1, choqF = 0, brasa = 0, vapT = 0, pingT = 0, nevT = 0, chiou = 0, chao = 0, chaoT = 0; const som = { mato: 0, vento: 0, lado: 0, f: 4300, k: 1 };
   function golpe(s) { // o raio acendeu
     const g = Raios.golpe; if (!g) return; a.copy(g.p).sub(Cena.cam.position); o.dist = g.d; o.dir.copy(a).normalize(); const perto = clamp(1 - g.d / 1500, 0, 1);
