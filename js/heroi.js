@@ -207,7 +207,7 @@ roughnessFactor=mix(roughnessFactor,.96,min(1.,sj*1.5));metalnessFactor*=1.-min(
 }
 #include <emissivemap_fragment>`); };
     mt.customProgramCacheKey = () => 'tinta'; mt.userData.env0 = mt.envMapIntensity; mt.userData.rel0 = mt.bumpScale; }
-  const canhoes = [];
+  const canhoes = [], pontas = []; // pontas: onde o rastro sai em cada asa [esquerda, direita]
   // DUTO DE AR: uma peça só, da boca ao lado da cabine até o motor. A boca é quase quadrada e inclinada, e a seção vai virando círculo
   const VOLTA = Cena.coarse ? 20 : 36, DT = [[-.86, .575, .1, .165, 5], [-.5, .565, .125, .19, 4.5], [0, .52, .165, .215, 3.6], [.5, .46, .21, .235, 2.7], [1, .425, .245, .247, 2.1], [1.45, .42, .24, .24, 2], [1.98, .42, .205, .205, 2]]; // z · centro x · meia largura · meia altura · quão quadrada
   const dutoEm = (z, k = 1) => { let i = 0; while (i < DT.length - 2 && z > DT[i + 1][0]) i++; const a = DT[i], b = DT[i + 1], f = Utils.clamp((z - a[0]) / (b[0] - a[0]), 0, 1), m = j => a[j] + (b[j] - a[j]) * f, o = [];
@@ -267,7 +267,7 @@ roughnessFactor=mix(roughnessFactor,.96,min(1.,sj*1.5));metalnessFactor*=1.-min(
     // LUZES DE NAVEGAÇÃO de verdade, embutidas na ponta da asa: vermelha à esquerda (bombordo), verde à direita (boreste),
     // sempre acesas; ao lado, o estroboscópio branco que dá dois clarões curtos
     const lente = new THREE.Mesh(new THREE.SphereGeometry(.05, 12, 10), bas(s > 0 ? 0x3dff7a : 0xff2a2a)); lente.scale.set(1, .7, 1.4); lente.position.set(3.4, -.01, .37); corpo.add(lente); luzes.push({ m: lente, tipo: 'nav' });
-    const strobe = new THREE.Mesh(new THREE.SphereGeometry(.035, 10, 8), bas(0xffffff)); strobe.position.set(3.27, -.01, .58); corpo.add(strobe); luzes.push({ m: strobe, tipo: 'strobe' });
+    const strobe = new THREE.Mesh(new THREE.SphereGeometry(.035, 10, 8), bas(0xffffff)); strobe.position.set(3.27, -.01, .58); corpo.add(strobe); luzes.push({ m: strobe, tipo: 'strobe' }); { const o = new THREE.Object3D(); o.position.set(3.36, -.01, .6); corpo.add(o); pontas[s > 0 ? 1 : 0] = o; }
   }
   // ---- DERIVA enflechada, com perfil de asa, leme que se move de verdade e a luz de cauda numa carenagem atrás da ponta
   const dH = k => .2 + .7 * k, dA = k => .72 + 1.06 * k ** .92, dF = k => 1.88 + .42 * k, eD = k => .085 - .05 * k, uvD = k => t => [t, k], TC = .7;
@@ -403,7 +403,7 @@ roughnessFactor=mix(roughnessFactor,.96,min(1.,sj*1.5));metalnessFactor*=1.-min(
   const corL = C(0); let faseL = 0; const CI = ciano.color.clone(), BR_AR = C(0xffc890), BR_VAC = C(0xa9c2ff);
   if (SombraU.on) g.traverse(o => o.layers.enable(4)); // faz sombra (sombra.js)
   const junta = Cena.ultra ? null : Juntar.nova(g, asas.map(x => x.asa)); // peças paradas num desenho só (juntar.js)
-  return {
+  return { pontas,
     g, fogo: { geo: gChama, mat: fogoMat },
     // eu: a nave leve do jogo (posição/rotação a copiar) · emp: empuxo 0..2 · t: segundos
     atualizar(eu, emp, t, q, jogo, calor, st) {

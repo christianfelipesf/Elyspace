@@ -726,7 +726,7 @@ const Jogo = (() => {
     if (cfg.fp || warp) { fitaE.m.visible = fitaD.m.visible = false; trilhaReset(); return; }
     rtV.set(1, 0, 0).applyQuaternion(Terreno.eu.quaternion); // lado direito da nave (inclui a inclinação)
     for (const lado of [-1, 1]) { // ponta de cada asa
-      tipV.set(4.8 * lado, -.15, 2.1).applyQuaternion(Terreno.eu.quaternion).add(pos);
+      const o = Heroi.pontas[lado < 0 ? 0 : 1]; o.updateWorldMatrix(true, false); tipV.setFromMatrixPosition(o.matrixWorld);
       empurra(lado < 0 ? fitaE : fitaD, tipV, rtV, dt);
     }
     if (calor > .4) tAlvo.setRGB(1, .45, .2); else tAlvo.setRGB(.9, .94, .98); // condensação: branca (o dourado no propulsor não existia de verdade)
@@ -1877,7 +1877,7 @@ const Jogo = (() => {
     Pouso.quadro(dt, speed); { const e = Pouso.e; heroiSt.trem = e.trem; heroiSt.boia = e.boia; heroiSt.giro = e.giro; heroiSt.comp = e.comp; heroiSt.leme = Pouso.solo ? e.dir : 0; }
     const oculta = naveOculta(); if (oculta) trilhaReset();
     altC = alt; if (hiper || Orbita.on) { alS.dt = dt; alS.hiper = true; Altura.quadro(alS); } // em dobra o voo comum não roda: a vista e a música saem daqui
-    atualizarCamera(dt); docaCam(dt, t); trilha(dt, boost || Fenomenos.fx.esticar > .3, hiper, rho);
+    atualizarCamera(dt); docaCam(dt, t);
     const cargaAtual = hiper ? 1 : (boost && livreD ? Utils.clamp(boostSeg / Adapta.carga, 0, 1) : 0);
     // passagem de bastão entre as duas bolhas: nunca abrem juntas. A dobra só começa a formar depois que a proteção recolheu todas as peças,
     // e a proteção só reabre depois que a bolha de dobra se desfez por completo
@@ -1893,7 +1893,8 @@ const Jogo = (() => {
       heroiSt.dentro = cfg.fp ? trocaT < TROCA * .25 : trocaT > TROCA * .75; Terreno.eu.visible = !cfg.fp || trocaT > TROCA * .15;
       Heroi.atualizar(cfg.fp && trocaT <= 0 ? poseCab : Terreno.eu, hiper ? .12 : Pouso.parada || Orbita.presa ? .03 : boost || Pouso.e.auto ? 1.3 : .3 + Utils.clamp(speed / 330, 0, .45), t * .001, Terreno.eu.quaternion, true, Math.max(calor, Sensacoes.fx.calorCasco), heroiSt); Reentrada.desenhar(dt, P, heroiSt.dentro);
       if (started && !cena) { const cl = Clima.nivel(); sujSt.P = P; sujSt.rho = rho; sujSt.alt = alt; sujSt.speed = Pouso.parada ? 0 : speed; sujSt.calor = calor; sujSt.chuva = Math.max(cl.chuva, Sensacoes.fx.chuva); if (Cena.ultra) { const m = Planetas.uMol, a = hiper || P.sol || alt > 6000 ? 0 : Utils.clamp((sujSt.chuva - .08) * 1.5, 0, 1); m.value += (a - m.value) * Math.min(1, dt / (a > m.value ? 7 : alt > 6000 ? 1 : 30)); } /* a chuva molha o chão; seca devagar */ sujSt.mar = !!Fundo.em; sujSt.hiper = hiper; { const v = Ventania.estado; sujSt.po = (v.po + (v.puxou > 0 && !Ventania.tor.molhado ? v.puxou * 9 : 0)) * Adapta.ganho('po', -.45); sujSt.poC = v.puxou > .1 ? Ventania.tor.c : v.cor; } Casco.sujar(dt, sujSt); if (Orbita.presa) Casco.consertar(dt, t * .001); else { const b = basS; b.solo = Pouso.solo; b.P = P; b.ar = rho; b.on = Pouso.parada && !Pouso.e.agua && (Missoes.naBase(P, radial) || P === terra && Planetas.pavimento(radial.x, radial.y, radial.z)); Casco.base(pausadoMenu ? 0 : dt, t * .001, b); } }
-      if (oculta) { Heroi.ocultar(); Terreno.eu.visible = false; } // depois de Heroi.atualizar, que sempre religa a nave
+      trilha(dt, boost || Fenomenos.fx.esticar > .3, hiper, rho); // com a nave já na pose deste quadro (as asas dobram e batem)
+      if (oculta) { Heroi.ocultar(); Terreno.eu.visible = false; trilhaReset(); fitaE.m.visible = fitaD.m.visible = false; } // depois de Heroi.atualizar, que sempre religa a nave
     }
     { const c = ctS; c.parada = Pouso.parada; c.calmo = started && !hiper && !cena && !boost && !autoPilot && !freio && !Fundo.em && !pausadoMenu && !Roda.aberta && !Intro.ativa() && !Debug.testando && (Pouso.parada || Orbita.on || livre && !protOn); c.livre = olharLivre; c.fp = cfg.fp; c.agua = Pouso.e.agua; c.P = P; c.dia = espDia; c.rho = rho; { const cl = Clima.nivel(); c.chuva = Math.max(cl.chuva, cl.neve, Sensacoes.fx.chuva); } c.alerta = alNivel > 0; c.pad = Controle.rx || Controle.ry;
       Contempla.atualizar(pausadoMenu ? 0 : dt, c); if (olharLivre && Contempla.deriva > 1e-4 && !Visita.vis) girarVista(Contempla.deriva * dt, 0); }

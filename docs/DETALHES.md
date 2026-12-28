@@ -1455,3 +1455,6 @@ De longe a profundidade guardada pela placa não separa o anel do planeta: cada 
 
 ## v363: borda do portal
 - **Esfera** (`js/fenda.js`): fios de energia correm pela borda e somem quando se chega perto, para a travessia seguir limpa.
+
+## v364: rastro das asas
+- Sai da ponta real de cada asa (`Heroi.pontas`), com a nave já na pose do quadro; antes a posição era fixa e o rastro começava atrás da asa.
