@@ -10,10 +10,10 @@ const Tormenta = (() => {
   const S = Utils.suave, vn = Mundos.vn3, R = Config.terraR, F = R / 16000, V = () => new THREE.Vector3(), d = V(), a = V(), b = V(), e1 = V(), e2 = V(), cor = new THREE.Color();
   // vt: empurrão do vento · nev: névoa por u (1/nev = até onde se vê bem) · ar: cor do ar de dia · ceu: quanto do céu ela fecha · alto: altura da parede
   const TIPOS = {
-    areia: { txt: 'tempestade de areia', nome: 'areia', p: 0, cor: [.95, .76, .48], v: 4, vt: 62, tam: .1, op: .4, nev: .003, ar: [.6, .45, .29], ceu: .95, vento: 1, alto: 900 },
-    terra: { txt: 'tempestade de terra', nome: 'areia', p: 0, cor: [.72, .42, .26], v: 4, vt: 52, tam: .1, op: .4, nev: .0024, ar: [.44, .275, .19], ceu: .92, vento: .9, alto: 700 },
-    nevasca: { txt: 'nevasca', nome: 'nevasca', p: 0, cor: [1, 1, 1], v: 9, vt: 46, tam: .15, op: .5, som: 'neve', nev: .0038, ar: [.74, .79, .86], ceu: .95, vento: .9, alto: 650 },
-    soprada: { txt: 'neve soprada pelo vento', nome: 'soprada', p: 1, cor: [.95, .98, 1], v: 2, vt: 58, tam: .2, op: .7, som: 'neve', nev: .0014, ar: [.76, .84, .93], ceu: .3, vento: .8, alto: 0 },
+    areia: { txt: 'tempestade de areia', nome: 'areia', p: 0, cor: [.95, .76, .48], v: 4, vt: 62, tam: .1, op: .4, nev: .0017, ar: [.6, .45, .29], ceu: .95, vento: 1, alto: 900 },
+    terra: { txt: 'tempestade de terra', nome: 'areia', p: 0, cor: [.72, .42, .26], v: 4, vt: 52, tam: .1, op: .4, nev: .0014, ar: [.44, .275, .19], ceu: .92, vento: .9, alto: 700 },
+    nevasca: { txt: 'nevasca', nome: 'nevasca', p: 0, cor: [1, 1, 1], v: 9, vt: 46, tam: .15, op: .5, som: 'neve', nev: .0019, ar: [.74, .79, .86], ceu: .95, vento: .9, alto: 650 },
+    soprada: { txt: 'neve soprada pelo vento', nome: 'soprada', p: 1, cor: [.95, .98, 1], v: 2, vt: 58, tam: .2, op: .7, som: 'neve', nev: .001, ar: [.76, .84, .93], ceu: .3, vento: .8, alto: 0 },
     granizo: { txt: 'chuva de granizo', nome: 'granizo', p: 1, cor: [.93, .97, 1], v: 58, vt: 14, tam: .5, op: .95, som: 'pedra', nev: .0004, ar: [.36, .42, .44], ceu: .35, vento: .5, alto: 0 },
     gelo: { txt: 'chuva congelada', nome: 'gelo', p: 0, cor: [.86, .95, 1], v: 48, vt: 30, tam: 1.3, op: .42, som: 'chuva', nev: .0007, ar: [.5, .58, .66], ceu: .5, vento: .6, alto: 0 },
   };
@@ -51,7 +51,7 @@ const Tormenta = (() => {
   // tinge o céu e fecha o ar. u: uniforms do domo · dia: 0..1
   function ceu(u, dia, fundo) {
     const T = tipo && TIPOS[tipo]; Uv.uCor.value.w = 0; if (!T) { parede.visible = veu.visible = false; return 0; } const l = .035 + .9 * dia, k = r.k * (1 - S(700, 2000, alt)); cor.setRGB(T.ar[0] * l, T.ar[1] * l, T.ar[2] * l, THREE.LinearSRGBColorSpace);
-    if (k > .004) { const q = k * T.ceu; u.uTop.value.lerp(cor, q * .9); u.uHor.value.lerp(cor, q); fundo.lerp(cor, q); Planetas.uHaze.value.lerp(cor, Math.min(1, k * 1.3)); Planetas.uHazeK.value += T.nev * k * k * (Math.abs(d.y) > .7 ? 1.7 : 1); Uv.uCor.value.set(cor.r, cor.g, cor.b, q); Uv.uUp.value.copy(d); Uv.uT.value = (performance.now() * .001) % 4000; Uv.uZ.value = 1 - 2 * T.nev / 2.3; }
+    if (k > .004) { const q = k * T.ceu; u.uTop.value.lerp(cor, q * .9); u.uHor.value.lerp(cor, q); fundo.lerp(cor, q); Planetas.uHaze.value.lerp(cor, q); /* a mesma medida do horizonte: o morro ao longe some no céu, em vez de virar um recorte cinza */ Planetas.uHazeK.value += T.nev * k * k * (Math.abs(d.y) > .7 ? 1.3 : 1); Uv.uCor.value.set(cor.r, cor.g, cor.b, q); Uv.uUp.value.copy(d); Uv.uT.value = (performance.now() * .001) % 4000; Uv.uZ.value = 1 - 2 * Cena.cam.near * Planetas.uHazeK.value * (Cena.cru ? .6 : 1) / 4.6; /* só cobre além de onde a névoa de agora já fechou 99%. Com uma distância fixa, na tempestade fraca ele cortava o chão: uma parede cinza que recuava conforme a nave andava */ }
     veu.visible = k > .004;
     muro(T, dia); return k * T.ceu;
   }

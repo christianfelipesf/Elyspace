@@ -55,7 +55,7 @@ const Clima = (() => {
     if (!chuva.visible && !neve.visible) { tem = false; return; }
     // eixos locais: a chuva cai para o chão em qualquer lugar do planeta (antes caía sempre no mesmo eixo do mundo, de lado em boa parte dele)
     q.setFromUnitVectors(Y, cima || Y); comum.uBx.value.set(1, 0, 0).applyQuaternion(q); comum.uBy.value.set(0, 1, 0).applyQuaternion(q); comum.uBz.value.set(0, 0, 1).applyQuaternion(q);
-    { const D = Vento.u.uVD.value, areia = cm && cm.nome === 'areia', F = cm && cm.vt ? cm.vt : areia ? 0 : (fria ? 5 : 26); const W = F * (.25 * Vento.u.uVF.value + Temporal.forca), k = Math.min(1, dt * 2.5); vx += (D.dot(comum.uBx.value) * W - vx) * k; vz += (D.dot(comum.uBz.value) * W - vz) * k; } // a chuva deita com a mesma rajada que deita a grama
+    { const D = Vento.u.uVD.value, areia = cm && cm.nome === 'areia', F = cm && cm.vt ? cm.vt : areia ? 0 : (fria ? 16 : 26); const W = F * (.25 * Vento.u.uVF.value + Temporal.forca), k = Math.min(1, dt * 2.5); vx += (D.dot(comum.uBx.value) * W - vx) * k; vz += (D.dot(comum.uBz.value) * W - vz) * k; } // a chuva deita com a mesma rajada que deita a grama
     if (!tem) { cpA.copy(cp); tem = true; }
     d.copy(cp).sub(cpA); cpA.copy(cp); // a câmera anda e as gotas ficam: a caixa só desliza
     des.set(mod(des.x + d.dot(comum.uBx.value) - vento * (cm && cm.nome === 'areia' && !cm.vt ? 9 : fria ? .3 : 1) * dt - vx * dt), mod(des.y + d.dot(comum.uBy.value) + (cm ? cm.v : fria ? 7 : 55) * dt), mod(des.z + d.dot(comum.uBz.value) - vz * dt));

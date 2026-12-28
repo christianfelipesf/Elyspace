@@ -22,7 +22,7 @@ const Menu = (() => {
   const ler = () => { try { const p = JSON.parse(localStorage.getItem(CH)); return p && p.v === 1 && (Array.isArray(p.r) && p.r.concat(p.q).every(Number.isFinite) || p.missoes && Number.isInteger(p.missoes.i)) ? p : null; /* lugar estragado, mas com campanha: ainda dá para continuar */ } catch (_) { return null; } };
   $('mVersao').textContent = 'Versão ' + NOTAS[0].v;
   $('mNotas').innerHTML = NOTAS.map((n, i) => `<section><h3>${n.titulo}<span>${i ? 'v' + n.v : 'novo · v' + n.v}</span></h3><ul>${n.itens.map(t => `<li>${t}</li>`).join('')}</ul></section>`).join('');
-  let ac = {}, aberto = true, foto = 0, tFoto = 0, tNovo = 0;
+  let ac = {}, aberto = true, foto = 0, tFoto = 0;
   // troca de fundo a cada 8 s; parada se o sistema pede menos movimento
   const slides = FOTOS.map((f, i) => { const m = new Image(); m.alt = ''; m.draggable = false; if (!i) m.src = 'img/' + f + '.webp'; $('mFotos').append(m); return m; }), calmo = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const carregar = i => { if (!slides[i].src) slides[i].src = 'img/' + FOTOS[i] + '.webp'; };
@@ -35,7 +35,7 @@ const Menu = (() => {
     if (!Cena.coarse) botoes()[0].focus({ preventScroll: true });
   }
   $('mContinuar').onclick = () => { const p = ler(); if (p) ac.comecar(p); };
-  $('mComecar').onclick = () => { const b = $('mComecar').querySelector('b'); if (ler() && !tNovo) { b.textContent = 'Confirmar: apaga a partida atual'; tNovo = setTimeout(() => { tNovo = 0; b.textContent = 'Novo jogo'; }, 6000); return; } clearTimeout(tNovo); tNovo = 0; ac.comecar(null); };
+  $('mComecar').onclick = () => window.Diretor ? ac.comecar(null) /* gravação de cenas: sem perguntas */ : ac.tela('novo'); // as escolhas da partida e o aviso de que a atual será apagada ficam lá (telas.js)
   for (const [b, t] of [['mCarregar', 'salvos'], ['mOpcoes', 'config'], ['mConq', 'conquistas'], ['mNovid', 'novidades'], ['mCred', 'creditos']]) $(b).onclick = () => ac.tela(t);
   addEventListener('keydown', e => { if (!aberto || !['ArrowDown', 'ArrowUp'].includes(e.code) || $('pausa').style.display !== 'none') return; const l = botoes(), i = l.indexOf(document.activeElement); l[(i + (e.code === 'ArrowDown' ? 1 : l.length - 1)) % l.length].focus(); e.preventDefault(); });
   return { NOTAS, ler, ligar(a) { ac = a; mostrar(); }, fechar() { aberto = false; clearTimeout(tFoto); el.classList.add('sai'); setTimeout(() => { el.style.display = 'none'; }, 450); }, get aberto() { return aberto; }, get foto() { return slides[foto].src || 'img/menu-saturno.webp'; },

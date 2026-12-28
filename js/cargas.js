@@ -41,7 +41,7 @@ const Cargas = (() => {
     const q = alvo(); saida.nome = q.n; saida.c = c; saida.d = q === l && l.d ? l.d : null; const d = s.pos.distanceTo(alvoV) - (l.d ? 0 : c.R);
     saida.linha = [(at.tem ? 'Entregar: ' : 'Buscar: ') + at.c, q !== l ? q.n : l.n + ' · ' + (perto ? l.t === 'plat' ? 'passe rente para soltar' : s.noChao ? 'pare a nave' : l.t === 'mundo' ? 'pouse em qualquer lugar' : 'pouse aqui' : dist(Math.max(0, d)))]; return saida;
   }
-  return { ligar(o) { ac = o; }, ver(s) { S = s; }, quadro, ofertas, dist, get ativa() { return at; }, get paga() { return at ? paga() : 0; }, outras() { lista = []; return ofertas(); },
+  return { ligar(o) { ac = o; }, ver(s) { S = s; }, quadro, ofertas, dist, porto, get ativa() { return at; }, get paga() { return at ? paga() : 0; }, outras() { lista = []; return ofertas(); },
     aceitar(o) { if (at) return; at = { c: o.c, A: o.A, B: o.B, paga: o.paga, dist: o.dist, tem: false, est: 1 }; lista = []; ac.guardar(); },
     cancelar() { if (!at) return; Boosts.mostrar('carga cancelada'); fim(); },
     bateu() { if (!at || !at.tem || at.est <= .5) return; at.est = Math.max(.5, at.est - .1); Boosts.mostrar('carga danificada · vale ' + paga() + ' anéis'); },

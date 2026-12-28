@@ -265,8 +265,19 @@ noite|night|noche
 neve|snow|nieve
 chuva|rain|lluvia
 Hora do dia|Time of day|Hora del día
+Local|Location|Lugar
+Copiar local|Copy location|Copiar lugar
+Ir para o local|Go to location|Ir al lugar
+copiado ✓|copied ✓|copiado ✓
+copie do campo abaixo|copy from the field below|copia del campo de abajo
+sem local aqui|no location here|sin lugar aquí
+abra uma partida|start a game first|abre una partida
+espere a viagem acabar|wait for the trip to end|espera a que termine el viaje
+local inválido|invalid location|lugar inválido
+mundo desconhecido|unknown world|mundo desconocido
+esse mundo foi destruído|that world was destroyed|ese mundo fue destruido
+só na Terra|only on Earth|solo en la Tierra
 Ir para um bioma|Go to a biome|Ir a un bioma
-Leva a nave ao lugar mais perto desse tipo. Só funciona na Terra.|Takes the ship to the nearest place of that kind. Works only on Earth.|Lleva la nave al lugar más cercano de ese tipo. Solo funciona en la Tierra.
 não encontrado|not found|no encontrado
 Amazônia|Amazon|Amazonia
 Pantanal|Wetlands|Pantanal
@@ -283,18 +294,11 @@ Vila branca|White village|Pueblo blanco
 Falésias|Sea cliffs|Acantilados
 Cidade na neve|Snow city|Ciudad en la nieve
 Icebergs|Icebergs|Icebergs
-Amanhecer|Sunrise|Amanecer
-Meio-dia|Noon|Mediodía
-Pôr do sol|Sunset|Atardecer
-Noite|Night|Noche
 Clima|Weather|Clima
-Mapa do tempo|Weather map|Mapa del tiempo
-Natural: cada lugar tem o seu tempo. Os outros valem no planeta inteiro até você voltar ao natural.|Natural: each place has its own weather. The others apply to the whole planet until you go back to natural.|Natural: cada lugar tiene su clima. Los otros valen en todo el planeta hasta que vuelvas a natural.
 nuvem carregada|storm clouds|nube cargada
 trazer furacão|bring hurricane|traer huracán
 furacão perto ✓|hurricane nearby ✓|huracán cerca ✓
 sem mar perto|no sea nearby|sin mar cerca
-neve soprada|blowing snow|nieve soplada
 (painel de diagnóstico: faça um print e envie)|(diagnostic panel: take a screenshot and send it)|(panel de diagnóstico: haz una captura y envíala)
 Testar aparelho|Test this device|Probar el dispositivo
 (~1 min e meio, baixa um JSON)|(~1.5 min, downloads a JSON)|(~1 min y medio, descarga un JSON)
@@ -305,6 +309,11 @@ Médio|Medium|Medio
 Desempenho|Performance|Rendimiento
 Atalhos|Shortcuts|Atajos
 Modo foto|Photo mode|Modo foto
+Câmera livre|Free camera|Cámara libre
+Câmera na nave|Ship camera|Cámara en la nave
+WASD anda · Q e E desce e sobe · Shift corre · arraste para olhar · roda dá zoom|WASD moves · Q and E go down and up · Shift runs · drag to look · wheel zooms|WASD mueve · Q y E baja y sube · Shift corre · arrastra para mirar · la rueda hace zoom
+dedo na esquerda anda · dedo na direita olha|left finger moves · right finger looks|dedo izquierdo mueve · dedo derecho mira
+analógico esquerdo anda · direito olha|left stick moves · right stick looks|stick izquierdo mueve · derecho mira
 Mais opções|More options|Más opciones
 Esc ou Enter continua|Esc or Enter to continue|Esc o Enter para continuar
 Voltar|Back|Volver
@@ -327,9 +336,7 @@ O jogo ajusta sozinho para segurar o FPS|The game adjusts itself to hold the FPS
 agora|now|ahora
 acima do recomendado, pode pesar|above recommended, may be slow|por encima de lo recomendado, puede ir lento
 O jogo está lento neste aparelho|The game is slow on this device|El juego va lento en este dispositivo
-Ligue a resolução dinâmica: o jogo baixa a nitidez sozinho quando pesar e fica mais fluido. Dá para mudar depois em Configurações.|Turn on dynamic resolution: the game lowers sharpness by itself under load and runs smoother. You can change it later in Settings.|Activa la resolución dinámica: el juego baja la nitidez solo cuando se carga y va más fluido. Puedes cambiarlo luego en Configuración.
 Ligar resolução dinâmica|Turn on dynamic resolution|Activar resolución dinámica
-Este gráfico está pesado|These graphics are too heavy|Estos gráficos son pesados
 O Ultra está rodando a|Ultra is running at|Ultra va a
 O Médio está rodando a|Medium is running at|Medio va a
 O Desempenho está rodando a|Performance is running at|Rendimiento va a
@@ -337,7 +344,6 @@ FPS neste aparelho. Seus anéis e o tempo ficam guardados.|FPS on this device. Y
 Mudar para|Switch to|Cambiar a
 Manter|Keep|Mantener
 Este aparelho pode travar no|This device may freeze on|Este dispositivo puede bloquearse en
-. Toque de novo para usar assim mesmo; se pesar, o jogo volta para um mais leve.|. Tap again to use it anyway; if it is too heavy, the game goes back to a lighter one.|. Toca de nuevo para usarlo igual; si va lento, el juego vuelve a uno más ligero.
 gráfico em|graphics set to|gráficos en
 para o jogo não travar|to keep the game from freezing|para que el juego no se bloquee
 a placa de vídeo não aguentou: gráfico reduzido|the graphics card could not cope: graphics lowered|la tarjeta gráfica no pudo: gráficos reducidos
@@ -830,7 +836,11 @@ sem sinal|no signal|sin señal
 Dobra|Warp|Curvatura
 Espaço|Space|Espacio
 Base|Base|Base
-A seta aponta para a missão fixada. Ao chegar na área, a chamada abre sozinha.|The arrow points to the pinned mission. When you reach the area, the call opens by itself.|La flecha apunta a la misión fijada. Al llegar al área, la llamada se abre sola.
+A missão fica sempre no mesmo lugar. Fixada, a seta e o portal levam até ela, e o planeta marcado é solto.|The mission always stays in the same place. When pinned, the arrow and the portal lead to it, and the marked planet is released.|La misión está siempre en el mismo lugar. Fijada, la flecha y el portal llevan hasta ella, y el planeta marcado se suelta.
+abra um portal ou siga a seta|open a portal or follow the arrow|abre un portal o sigue la flecha
+destino: Missão|destination: Mission|destino: Misión
+portal para Missão|portal to Mission|portal hacia Misión
+◇ Missão|◇ Mission|◇ Misión
 Campanha completa. As armas são suas.|Campaign complete. The weapons are yours.|Campaña completa. Las armas son tuyas.
 cumprida|done|cumplida
 trancada|locked|bloqueada
@@ -846,11 +856,16 @@ perde a missão em|mission lost in|pierdes la misión en
 Voo livre · próxima missão:|Free flight · next mission:|Vuelo libre · próxima misión:
 Liberar tudo, teste de desempenho e painel de diagnóstico.|Unlock everything, performance test and diagnostics panel.|Desbloquear todo, prueba de rendimiento y panel de diagnóstico.
 Chamar algo estranho|Call something strange|Llamar algo extraño
-Coisas raras acontecem longe da Terra. Cada toque chama a próxima, onde a nave estiver.|Rare things happen far from Earth. Each tap calls the next one, wherever the ship is.|Cosas raras pasan lejos de la Tierra. Cada toque llama a la siguiente, donde esté la nave.
 Liberar tudo|Unlock everything|Desbloquear todo
 Armas e campanha completa, sem relógio. A partida para de ser salva a partir daqui; o que já foi salvo fica como está.|Weapons and full campaign, no clock. The game stops saving from here on; what was already saved stays as it is.|Armas y campaña completa, sin reloj. La partida deja de guardarse desde aquí; lo ya guardado queda como está.
 A partida vai parar de salvar. Tocar de novo|The game will stop saving. Tap again|La partida dejará de guardarse. Toca de nuevo
-O jogo vai recarregar e voltar ao menu. Tocar de novo para confirmar.|The game will reload and return to the menu. Tap again to confirm.|El juego se recargará y volverá al menú. Toca de nuevo para confirmar.
+O jogo vai recarregar e voltar ao menu.|The game will reload and return to the menu.|El juego se recargará y volverá al menú.
+O jogo vai recarregar. A partida fica guardada: depois é só tocar em Continuar.|The game will reload. Your run is saved: just tap Continue afterwards.|El juego se recargará. La partida queda guardada: después solo toca Continuar.
+Mudar o gráfico para|Change graphics to|Cambiar los gráficos a
+Mudar agora|Change now|Cambiar ahora
+Cancelar|Cancel|Cancelar
+Manter como está|Keep as is|Dejar como está
+A resolução dinâmica baixa a nitidez sozinha quando pesar.|Dynamic resolution lowers sharpness by itself under load.|La resolución dinámica baja la nitidez sola cuando hay carga.
 no espaço|in space|en el espacio
 tudo liberado · nada mais é salvo|everything unlocked · nothing is saved anymore|todo desbloqueado · ya no se guarda nada
 Tudo liberado · nada é salvo|Everything unlocked · nothing is saved|Todo desbloqueado · no se guarda nada
@@ -1002,7 +1017,20 @@ Dario, piloto da ABSOCORP|Dario, ABSOCORP pilot|Dario, piloto de ABSOCORP
 Renato, engenheiro da ABSOCORP|Renato, ABSOCORP engineer|Renato, ingeniero de ABSOCORP
 Três pilotos já tentaram. Complete os anéis antes que o tempo acabe.|Three pilots have tried already. Finish the rings before time runs out.|Tres pilotos ya lo intentaron. Completa los anillos antes de que acabe el tiempo.
 Naves que passam perto têm som, sirene e vibração|Ships passing nearby have sound, sirens and vibration|Las naves que pasan cerca tienen sonido, sirena y vibración
-Confirmar: apaga a partida atual|Confirm: erases the current game|Confirmar: borra la partida actual
+Começar apaga a partida automática atual. Os três espaços salvos ficam.|Starting erases the current automatic save. The three save slots stay.|Empezar borra la partida automática actual. Los tres espacios guardados se quedan.
+Jeito de voar|Flight style|Forma de volar
+Simulador|Simulator|Simulador
+Câmera|Camera|Cámara
+Atrás da nave|Behind the ship|Detrás de la nave
+Na cabine|In the cockpit|En la cabina
+Ajustes|Options|Opciones
+Tudo isto pode ser mudado depois, na pausa, em Configurações.|You can change all of this later: pause, then Settings.|Todo esto se puede cambiar después, en la pausa, en Ajustes.
+Começar o voo|Start flying|Empezar el vuelo
+Anéis grandes e curvas calmas.|Large rings and gentle curves.|Anillos grandes y curvas suaves.
+Anéis menores, inclinados e com mais curvas.|Smaller, tilted rings with more curves.|Anillos más pequeños, inclinados y con más curvas.
+Anéis pequenos, bem inclinados e com curvas fortes.|Small, steeply tilted rings with sharp curves.|Anillos pequeños, muy inclinados y con curvas fuertes.
+Como um jato: tem potência, perde velocidade nas curvas, pode cair e explodir.|Like a jet: it has a throttle, loses speed in turns, and can fall and explode.|Como un jet: tiene potencia, pierde velocidad en las curvas, puede caer y explotar.
+Leve e fácil: a nave vai para onde você aponta.|Light and easy: the ship goes where you point.|Ligero y fácil: la nave va hacia donde apuntas.
 Preparando o voo|Preparing the flight|Preparando el vuelo
 Abrindo as texturas do Ultra|Opening Ultra textures|Abriendo las texturas de Ultra
 As texturas do Ultra baixam uma vez só|Ultra textures download only once|Las texturas de Ultra se descargan una sola vez
@@ -1019,7 +1047,7 @@ Perto da base da missão a nave pousa sozinha|Near the mission base the ship lan
 pouso automático|automatic landing|aterrizaje automático
 Quinze mundos, um caminho de anéis e um lugar de onde ninguém volta.|Fifteen worlds, a trail of rings and a place no one returns from.|Quince mundos, un camino de anillos y un lugar del que nadie vuelve.
 Siga os anéis|Follow the rings|Sigue los anillos
-O anel amarelo é o próximo. Passe por dentro dele e siga até a base.|The yellow ring is next. Fly through it and keep going to the base.|El anillo amarillo es el próximo. Pasa por dentro y sigue hasta la base.
+O anel mais forte é o próximo. Passe por dentro dele e siga até a base.|The solid ring is next. Fly through it and keep going to the base.|El anillo más fuerte es el próximo. Pasa por dentro y sigue hasta la base.
 Chamada de rádio|Incoming call|Llamada de radio
 GLOBO|GLOBE|GLOBO
 LATITUDE|LATITUDE|LATITUD
@@ -1085,18 +1113,58 @@ Voo livre com tudo liberado, teste de desempenho e painel de diagnóstico.|Free 
 Voo livre com tudo liberado|Free flight with everything unlocked|Vuelo libre con todo desbloqueado
 Sem missões, sem relógio e com as armas. Nada é gravado: sua partida fica como está.|No missions, no clock, weapons on. Nothing is saved: your game stays as it is.|Sin misiones, sin reloj y con las armas. No se guarda nada: tu partida queda como está.
 Testar desempenho|Test performance|Probar rendimiento
-Voa sozinho por um lugar pesado durante um minuto e meio e baixa um arquivo.|Flies itself through a heavy area for a minute and a half and downloads a file.|Vuela solo por una zona pesada durante un minuto y medio y descarga un archivo.
 voo livre de teste · nada é gravado|test free flight · nothing is saved|vuelo libre de prueba · no se guarda nada
+Dificuldade dos anéis|Ring difficulty|Dificultad de los anillos
+Fácil|Easy|Fácil
+Difícil|Hard|Difícil
+Muda a cor e o tamanho dos anéis e as curvas entre eles.|Changes the ring color and size and the curves between them.|Cambia el color y el tamaño de los anillos y las curvas entre ellos.
 Assistente de anéis|Ring assist|Asistente de anillos
 Vira a nave de leve para o próximo anel.|Gently turns the ship toward the next ring.|Gira la nave suavemente hacia el próximo anillo.
 Modo simulador|Simulator mode|Modo simulador
-virar para a esquerda|turn left|girar a la izquierda
-virar para a direita|turn right|girar a la derecha
-analógico da nave|ship stick|analógico de la nave
-Nivelar as asas ao soltar o analógico|Level the wings when the stick is released|Nivelar las alas al soltar el analógico
-Analógico adaptável (nasce onde o dedo encosta)|Adaptive stick (appears where you touch)|Analógico adaptable (aparece donde tocas)
-O manche vira potência, sem degraus: embaixo desliga, em cima é turbo. O analógico move o nariz e inclina as asas; inclinada, a nave curva. Os botões ◀ ▶ viram a nave para os lados. Dois toques em um deles: giro de 360°. Arrastar na tela olha em volta. Potência baixa (até 10%) perto do chão, ela freia e pousa. Devagar demais, a nave cai.|The lever becomes thrust, with no steps: bottom is off, top is turbo. The stick moves the nose and rolls the wings; banked, the ship turns. The ◀ ▶ buttons turn the ship sideways. Tap one twice for a 360° roll. Drag the screen to look around. With low thrust (up to 10%) near the ground, it brakes and lands. Too slow and the ship falls.|La palanca pasa a ser potencia, sin escalones: abajo se apaga, arriba es turbo. El analógico mueve el morro e inclina las alas; inclinada, la nave gira. Los botones ◀ ▶ giran la nave a los lados. Dos toques en uno: giro de 360°. Arrastra la pantalla para mirar alrededor. Con poca potencia (hasta 10%) cerca del suelo, frena y aterriza. Demasiado lento y la nave cae.
-Shift e Ctrl sobem e descem a potência (ou a roda do mouse). No zero e devagar, Ctrl pousa. W S movem o nariz, A D inclinam, Q E leme. O mouse só olha. Devagar demais, a nave cai.|Shift and Ctrl raise and lower thrust (or the mouse wheel). At zero and slow, Ctrl lands. W S move the nose, A D roll, Q E rudder. The mouse only looks around. Too slow and the ship falls.|Shift y Ctrl suben y bajan la potencia (o la rueda del ratón). En cero y despacio, Ctrl aterriza. W S mueven el morro, A D inclinan, Q E timón. El ratón solo mira. Demasiado lento y la nave cae.
+leme: arraste para os lados|rudder: drag sideways|timón: arrastra a los lados
+Arraste o dedo: a mira anda e a nave segue. Um segundo dedo olha em volta. O manche é a potência: embaixo desliga, em cima é turbo. A barra ◀ ▶ é o leme: arraste para virar, solte e ela volta ao centro; dois toques em um lado: giro de 360°. Curva fechada e subida tiram velocidade. Devagar demais, a nave cai; bater em alta velocidade a explode.|Drag your finger: the aim moves and the ship follows. A second finger looks around. The lever is thrust: bottom is off, top is turbo. The ◀ ▶ bar is the rudder: drag to turn, let go and it centers; double tap one side for a 360° roll. Tight turns and climbs cost speed. Too slow and the ship falls; hitting something at high speed blows it up.|Arrastra el dedo: la mira se mueve y la nave la sigue. Un segundo dedo mira alrededor. La palanca es la potencia: abajo apaga, arriba es turbo. La barra ◀ ▶ es el timón: arrastra para girar, suelta y vuelve al centro; dos toques en un lado: giro de 360°. Los giros cerrados y las subidas quitan velocidad. Demasiado lento, la nave cae; chocar a gran velocidad la hace explotar.
+Botões TREM e FLAP; manche embaixo freia. Para pousar: devagar, flaps baixados, descida suave. Desligado, manche embaixo perto do chão pousa sozinha.|GEAR and FLAP buttons; lever down brakes. To land: slow, flaps down, gentle descent. When off, lever down near the ground lands by itself.|Botones TREN y FLAP; palanca abajo frena. Para aterrizar: despacio, flaps bajados, descenso suave. Desactivado, palanca abajo cerca del suelo aterriza sola.
+TREM|GEAR|TREN
+recolha|raise it|recógelo
+baixe as rodas|lower the wheels|baja las ruedas
+Shift e Ctrl sobem e descem a potência (ou a roda do mouse). W S movem o nariz, A D inclinam, Q E leme. Curva fechada e subida tiram velocidade. Devagar demais, a nave cai; bater em alta velocidade a explode.|Shift and Ctrl raise and lower thrust (or the mouse wheel). W S move the nose, A D roll, Q E rudder. Tight turns and climbs cost speed. Too slow and the ship falls; hitting something at high speed blows it up.|Shift y Ctrl suben y bajan la potencia (o la rueda del ratón). W S mueven el morro, A D inclinan, Q E timón. Los giros cerrados y las subidas quitan velocidad. Demasiado lento, la nave cae; chocar a gran velocidad la hace explotar.
+Pilotar com o mouse|Fly with the mouse|Pilotar con el ratón
+A nave segue a mira. Botão direito segurado olha em volta. Y liga e desliga.|The ship follows the aim. Hold the right button to look around. Y turns it on and off.|La nave sigue la mira. Mantén el botón derecho para mirar alrededor. Y lo activa y desactiva.
+Pouso manual|Manual landing|Aterrizaje manual
+G trem, L flaps, X freio. G segurado pousa sozinha. Para pousar: devagar, flaps baixados, descida suave.|G gear, L flaps, X brake. Hold G to land automatically. To land: slow, flaps down, gentle descent.|G tren, L flaps, X freno. Mantén G para aterrizar sola. Para aterrizar: despacio, flaps abajo, descenso suave.
+Joystick de voo|Flight stick|Joystick de vuelo
+Toque numa função e mexa o comando. Vale para manche, alavanca de potência e pedais.|Click a function and move the control. Works for stick, throttle and pedals.|Elige una función y mueve el mando. Sirve para palanca, acelerador y pedales.
+No controle comum, com o simulador: LB e RB leme, B trem, direcional para baixo flaps, View mapa, L3 piloto automático.|On a gamepad, with the simulator: LB and RB rudder, B gear, D-pad down flaps, View map, L3 autopilot.|En un mando, con el simulador: LB y RB timón, B tren, cruceta abajo flaps, View mapa, L3 piloto automático.
+Inclinar|Roll|Inclinar
+Nariz|Pitch|Morro
+Leme|Rudder|Timón
+Potência|Throttle|Potencia
+Trem|Gear|Tren
+Freio aerodinâmico|Air brake|Aerofreno
+Foguete|Rocket|Cohete
+Apagar tudo|Clear all|Borrar todo
+leve o manche todo para a direita|push the stick fully right|lleva la palanca toda a la derecha
+puxe o manche todo para trás|pull the stick fully back|tira de la palanca hacia atrás
+pise ou gire tudo para a direita|push or twist fully right|pisa o gira todo a la derecha
+deixe no zero e leve ao máximo|start at zero, move to maximum|empieza en cero y llévalo al máximo
+aperte o botão|press the button|pulsa el botón
+aperte um botão do joystick|press a button on the stick|pulsa un botón del joystick
+nada se mexeu|nothing moved|nada se movió
+a nave explodiu|the ship exploded|la nave explotó
+trem baixado|gear down|tren abajo
+trem recolhido|gear up|tren arriba
+trem baixado freia|gear down slows you|el tren abajo frena
+G recolhe|G raises it|G lo recoge
+sem trem|no gear|sin tren
+G baixa as rodas|G lowers the wheels|G baja las ruedas
+flaps recolhidos|flaps up|flaps arriba
+rápido demais|too fast|demasiado rápido
+mouse pilota|mouse flies|el ratón pilota
+mouse só olha|mouse only looks|el ratón solo mira
+pouso suave|smooth landing|aterrizaje suave
+pouso firme|firm landing|aterrizaje firme
+pouso duro|hard landing|aterrizaje duro
+FREIO|BRAKE|FRENO
 ESTOL|STALL|PÉRDIDA
 TURBO|TURBO|TURBO
 estol · baixe o nariz e dê potência|stall · nose down and add thrust|pérdida · baja el morro y da potencia
@@ -1201,6 +1269,7 @@ CASA|HOME|CASA
 Buraco de minhoca|Wormhole|Agujero de gusano
 só há portal para casa|the only portal leads home|solo hay portal a casa
 atravesse a esfera|fly through the sphere|atraviesa la esfera
+decole e atravesse a esfera|take off and fly through the sphere|despega y atraviesa la esfera
 saia da dobra para pôr um portal|leave warp to place a portal|sal del warp para poner un portal
 perto demais do outro portal|too close to the other portal|demasiado cerca del otro portal
 portais ligados|portals linked|portales conectados

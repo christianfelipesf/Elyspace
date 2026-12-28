@@ -961,7 +961,7 @@ Sem lente gravitacional em tela (o espaço de efeito é da bolha de dobra): o an
 
 ## Nave do jogador: toque espacial (js/heroi.js)
 - A asa começa atrás do funil do duto de ar: nada cruza a boca do respirador. No vácuo, a luva fixa cobre o vão da raiz.
-- Barriga de placas térmicas pretas, que não muda com a pintura.
+- Barriga lisa e escura (v395; antes, placas térmicas ladrilhadas), que não muda com a pintura.
 - Nariz com ponta de sensores e anel de luz, no lugar da sonda de avião; sem antenas-lâmina.
 - Blocos de manobra com três bicos de cada lado do nariz.
 - Tubeiras de foguete em sino, com anel de íons na garganta.
@@ -1521,3 +1521,131 @@ Tudo no Ultra com path tracing.
 ## v377: a luz da ponta da asa sai da própria lâmpada
 - O estroboscópio branco foi para junto da lente verde/vermelha, na ponta (estava 0,2 atrás, solto na borda). A luz que cai na asa (`emissores` em `js/heroi.js`) nasce a 0,35 da lente, e não mais a 0,8–2,6, e ficou mais fraca nas fixas.
 - `ferramentas/foto.js`: `foto - nome 5.6,1.9,3/3.2,0,.4/40` põe a câmera em volta da nave (posição/alvo/abertura).
+
+## v378: bugs gráficos do Ultra, vento no horizonte e vento com velocidade real
+
+- **Reflexo** (`reflexo.js`): as 6 faces do cubo de ambiente apontavam para o mesmo lado (faltava `updateCoordinateSystem`). Era a origem do risco no mar e da nave esverdeada.
+- **Metal da nave** (`traco.js`): o reflexo de perto continua sendo achado na tela (o navegador não oferece ray tracing por hardware), mas agora um raio sorteado por quadro tem de encostar na superfície pelo lado visível; os quadros se somam e o reflexo embaça com a distância. O que a tela não mostra vem do cubo.
+- **Grama** (`grama.js`, `traco.js`): folha marcada com alfa 1.25 recebe sombra pela vertical do chão.
+- **Montanhas** (`nuvens.js`, `mundos.js`): banco de nuvem do vale some antes da base e do topo da camada; sem paredões em volta de ilhas e fiordes; serra não pinta mar no alto.
+- **Vento no horizonte** (`ventania.js`, CORTINAS): com vento forte, paredes de poeira, neve ou espuma correm entre 520 e 1700 u. A força e a altura dependem de quanto pó o chão solta. Neve, e não areia, no alto das serras.
+- **Velocidade do vento** (`vento.js`, `Vento.vel(F)`, em u/s; km/h = × 2,4): .12 = 4 km/h, .5 = 24, 1 = 60, 1.3 = 84, 1.9 = 138; rajada com teto de 167. Ondas da grama (`uVA`), poeira, cortinas e nuvens usam essa conta. Furacão: 130 km/h o comum, 180 o gigante. Tornado: pó a 120 km/h, anda a 48. O painel do tempo mostra o vento da Terra naquele momento. Saturno e Netuno seguem abaixo do real, para dar para pilotar.
+
+## v379: simulação completa e uma trava corrigida
+
+- **Trava** (`veiculos.js`): `Campos.by` vai de 0 a 1 **inclusive**; `CAM[by * 5 | 0]` caía fora da lista para 1 caminhão ou ônibus em 256, e todo quadro com ele por perto parava no meio. Índice tirado de `by` precisa de `Math.min`.
+- **Simulação** (`ferramentas/foto.js` e `foto-extras.js`), agora na placa de vídeo e com o relevo do jogo (`PLACA=nao` volta ao processador):
+  - `situacao vento 1.3 | pista | passaros | furacao | tornado | normal`: monta a cena; depois `foto - nome`.
+  - `ronda antes` fotografa 12 lugares (~2 min) numa folha. Mexeu no código: `recarregar` e `ronda depois antes` = lado a lado, com o quanto cada lugar mudou. Sem mudar nada já dá uns 3 a 5% (nuvem, onda, inclinação da nave): só olhe com atenção o que passar disso. Alguns lugares só: `ronda nome - mar,neve`.
+  - `movimento [parado|voando] [quadros]`: aponta o que piscou ou surgiu de um quadro para o outro. Suspeita de 0,1% da tela voando costuma ser só árvore passando.
+  - `fps [quadros]`: tempo do quadro inteiro na placa, com aviso se outro programa a estiver usando.
+  - Fotos em `gravacoes/ronda` (fora do git). O registro da abertura anterior fica em `elytra-foto.log.anterior`.
+
+## v380: postes na rodovia e pontes que não afundam
+
+- **Altura da via sobre a água** (`aguaRua`, `meioRua` em `mundos.js`): o perfil ignorava rio e lago, e ~7% dos pontos medidos tinham a ponte abaixo da água ou do chão (até 165 u). Agora a via passa pelo menos `FOLGA` (9 u, antes da suavização) acima da água e sobe e desce com a mesma rampa. O rio estreito entre dois nós aparece pela troca de sinal de `rs`; o lago pequeno, por duas amostras a mais. Água de serra mais de `SOBE` acima da via: ela passa em túnel. O acerto com a via que cruza (`leitoRua`) também respeita a água. Medido depois: ~0,04%.
+- **Beira do mar**: a areia baixa contava como água e a ponte ficava deitada nela; agora é aterro.
+- **Postes** (`estradas` em `paisagem.js`): um a cada 50 u nas rodovias de asfalto fora da cidade, alternando o lado; na duplicada, no canteiro, com dois braços; na rotatória, um alto no meio. A luz no chão é pintada por `rodovia()` em `campos.js` (`rdP`) com a MESMA conta de lugar e lado (50 cabe em 11500 e em 253000): mudar um exige mudar o outro. Em ponte e viaduto a mancha é a peça `clarP`. Vale nos três níveis.
+- Torre de TV, farol e turbina não nascem mais em cima da rodovia (`naRua` com folga).
+- `ferramentas/foto.js`: `situacao estrada ponte|viaduto|reta|dupla [Sol] [qual]`; a hora agora vai até a meia-noite.
+
+## v381: uma regra só para pôr coisas no mapa
+
+- **Lugar das construções** (`cabe` em `paisagem.js`, chamada dentro de `poe`): antes cada peça tinha os seus filtros, todos incompletos. Agora toda construção confere o mesmo: água (centro e, perto dela, os cantos), estrada, pista do aeroporto, ladeira e vizinhos (`OCUP`, retângulos girados numa grade de 32 u), e assenta pelo canto mais baixo. `poe` devolve `false` se não coube: quem põe uma peça em cima de outra (antena, facho do farol) tem de olhar isso. Peça nova: entrar na lista de `regra` 2 (confere) ou 1 (só reserva o chão, o lugar já foi escolhido).
+- `URB`: 2 na cidade (só vizinhos; o quarteirão já conferiu o resto), 1 no vilarejo (vizinhos e ladeira), 0 fora (tudo). É pelo custo: `campoTerra` é cara.
+- `limpaMato`: passe final que tira árvore e pedra de dentro de construção, sem depender de quem foi posto primeiro. `OCUP` é medido no nível do mar: projetar o ponto antes de consultar.
+- **Rodovias** (`leitoRua` em `mundos.js`): a via de linha c também se acerta com a que ACABA no cruzamento (havia degrau de até 158 u), e a janela que segura a pista acima do rio foi de 4 para 11 nós (rampa de 45° num ponto).
+- **Pintura dos campos** (`fPl` em `campos.js`): arrozal, estufa, açude, futebol e pista agrícola só em chão plano; na ladeira viram pasto. Limite: o shader só vê o próprio ponto, então um campo de futebol na beira de um morro ainda pode aparecer pela metade.
+- `ferramentas/foto.js auditar [tipos] [quantos de cada]`: vai a cidade, beira, vilarejo, campo, rio, ilha, oasis, serra, costa e neve, e conta peça na água, na estrada, na pista, flutuando, enterrada, sobreposta, e árvore dentro de casa, com o lugar de um exemplo. Rodar depois de mexer na geração. A usina na beira do rio e a mata embaixo de viaduto aparecem e estão certas.
+
+## v382: nuvens volumétricas sem riscos, sem ovos e com volume por dentro
+
+- **Riscos em camadas** (`nuvens.js`): o raio entrava na nuvem em pontos grosseiros. Agora, ao achar nuvem, volta e procura a superfície (3 divisões) e atravessa a casca com meio passo. O raio até o Sol também começa em distância sorteada.
+- **"Ovos" lisos soltos no céu**: a bolha só cresce onde há massa (`bo`), e a erosão da borda ficou mais funda e com mais uma escala perto da câmera (45,7 u; 6400 tem de ser múltiplo de toda escala nova).
+- **Dentro da nuvem**: a densidade varia com o ruído fino, então há fiapos e vãos em vez de um branco chapado.
+- **Luz**: o topo no sol tem teto suave (`te`), senão o ajuste de cor do final estourava tudo; sombra mais azulada; à noite a luz do céu marca os topos.
+- **Salto** (portal, troca de hora): a imagem acumulada é descartada; antes a cor antiga ficava ~0,5 s num pedaço da tela.
+- `Nuvens.mat` exposto para trocar o shader ao vivo na simulação.
+- Custo no Ultra 720p (RTX 3050): 0,3 a 1,6 ms por quadro, mais caro dentro da camada.
+
+## v383: roda em cima da pista e avisos na tela
+
+- **Roda na pista** (`piso` em `pouso.js`): o asfalto do aeroporto é desenhado .1 acima do chão da física; agora o pouso soma isso onde há pavimento. Mudou a altura do asfalto em `pista.js`: mudar `ASF`.
+- **Jogo lento** (`vigia.js`, `perguntar`): em qualquer aparelho e nível, abaixo de 25 FPS por 7,5 s (18 FPS: 5 s), o jogo pausa e recomenda: ligar a resolução dinâmica, baixar um nível ou manter. Só aparece o que faz sentido (já dinâmica: não oferece; já no Desempenho: só a dinâmica; nada a oferecer: não pergunta). "Manter" vale até fechar a aba e também segura o ajuste do Automático. Só abaixo de 6 FPS troca sozinho, em 12 s. Limite de FPS escolhido pelo jogador não conta como lentidão.
+- **Trocar o gráfico**: um toque abre o aviso "Mudar o gráfico para …?" com Mudar agora / Cancelar; acabou o segundo toque no mesmo botão.
+- `caixa` em `vigia.js` serve para qualquer aviso: setas, Tab, Enter e Esc funcionam, e o controle agora também alcança o aviso durante o voo.
+
+## v384: menu Testes enxuto e "Copiar local"
+
+- **Menu Testes**: a hora do dia ficou só com o slider; saiu o mapa do tempo; clima e biomas abrem com um toque.
+- **Copiar local** (`TempoTeste.local`, `game.js`): um texto que recria a cena, para mostrar um defeito. Ex.: `Marte @ 20, -45, 4500, 200, -5, 10 | hora 18:05 | clima natural | 700 km/h | 3ª pessoa | gráfico ultra | resolução 100% | 1920x1080 | v384`. Os números são latitude, longitude, altura em metros, rumo, inclinação e giro.
+- Perto de um mundo o ponto gira com ele; a mais de 5 raios os eixos são fixos; no vazio (mais de 50 raios) conta a partir da estrela mais perto. Noutro universo não há local.
+- **Ir para o local** (`TempoTeste.irLocal`): recria lugar, hora, clima, velocidade, câmera e nave pousada. Gráfico, resolução, tela, versão e o clima natural do momento são só informação. Só o nome do mundo também serve.
+- **Corrigido**: acertar a hora em outro mundo virava a nave (`rolP` não girava junto).
+
+## v385: sombra das nuvens piscando ao voar rápido
+
+- **Sombra** (`nuvens3D` em `planetas.js`): `encher()` usa o `qa` para outra coisa, e a direção do Sol era calculada depois com ele estragado: por um quadro a sombra ia para o lugar errado, a cada 420 u andadas. Agora `sS` sai antes. O contorno da mancha é da nuvem, não do lugar no mapa, e a sombra aparece e some junto com a nuvem dela.
+- **Nuvens**: entram na lista ainda invisíveis (folga do que a nave anda até refazer); quando não cabem todas ou a resolução dinâmica corta a quantidade, a faixa encolhe aos poucos (`uFx.y`, `qS`) em vez de sumirem de repente.
+- **Alívio da vigia**: trocar a resolução depois de o quadro estar desenhado deixava a tela vazia por um quadro; agora redesenha.
+- Simulação: `movimento 485` aceita a velocidade em u/s (km/h ÷ 2,4).
+
+## v386: portal abre mais longe
+
+- `bocaAqui` (`game.js`), usada pela tecla 1 e pela 2: voando, a 6 s da velocidade atual (de 1200 a 3000 u; era 2,6 s, de 210 a 1100). No chão, a 1700 u e na altura da subida: a corrida de decolagem gasta ~500 u e 9 s.
+- O portal sobe até a reta da nave a ele passar 60 u acima de morro e prédio.
+- A ajuda de mira vale desde 3200 u (era 700). Com o portal na mira (`bocaD`), a proteção contra morros só olha o relevo até ele: antes levantava o bico pelo que vinha depois e a nave passava por cima.
+
+## v387: simulador de jato no PC
+
+Só no PC e com o modo simulador ligado (`Simula.PC`, `simPC` em `game.js`). O voo normal e o simulador do celular não mudaram.
+- **Comando gradual** (`Simula.comandar`): teclado, controle e joystick viram giro aos poucos (constantes ~0,13 a 0,28 s); devagar demais, as asas respondem pouco.
+- **Energia** (`Simula.arrasto`): a curva custa .38·(G−1)² u/s², mais trem, flaps e freio; o peso conta em dobro na subida e no mergulho; no ar o foguete empurra 55%.
+- **Força G**: `v·w/GU` (GU = 20) + peso. Teto de 9 G, menor quando devagar (`(v/estol)²`). (A visão fechando saiu na v388.) Acima de ~1.200 m já é "espaço" (`livre`) e não há força G.
+- **Pouso manual** (`cfg.man`): G trem (segurado: pouso automático), L flaps, X freio. `Pouso.e.mao` = trem pedido pelo piloto; `Pouso.tocar` quando as rodas encostam. Descida abaixo de 17 u/s, asas retas e menos de 150 u/s: pousa; senão, bate.
+- **Mira do mouse** (`cfg.mir`, `Simula.pilotar`): `mQ` é a direção pedida; a nave inclina, puxa e nivela. Tecla ou manche levam a mira junto. Salto ou portal (nariz vira mais de .6 rad num quadro) recomeça a mira. Botão direito olha em volta; Y liga e desliga.
+- **Joystick** (`hotas.js`): o jogador ensina cada eixo e botão mexendo nele; o aparelho ensinado deixa de ser lido como controle comum. Controle comum no simulador: LB/RB leme, B trem, direcional para baixo flaps, View mapa, L3 piloto.
+
+## v388: simulador igual no celular, explosão e anéis para jato
+
+- **Um simulador só**: o ramo antigo do celular (analógico, `cAnl`, `cNiv`) saiu de `game.js`. No toque, o primeiro dedo leva a mira (`Simula.mirar`) e a nave segue; o segundo olha em volta; o manche é a potência; ◀ ▶ são o leme (dois toques: giro). `Simula.PC` agora só serve ao joystick e às teclas.
+- **Pouso no celular**: potência embaixo e devagar pousa sozinha. "Pouso manual" (`cfg.manC`, desligado de fábrica) mostra os botões TREM e FLAP, e o manche embaixo freia.
+- **Força G** não escurece mais a visão nem tira o comando; o limite de 9 G e a perda de velocidade ficam.
+- **Explosão** (`explodir`, `renascer`): só no simulador. `forte(vn, v)`: mais de 60 u/s com 18 u/s contra a superfície, ou 35 u/s em qualquer caso. `contraChao` conta a encosta à frente. A nave some por 1,7 s na bola de fogo (`Faiscas.bola`) e volta 420 u acima do mesmo ponto, com os anéis zerados (na campanha perde metade). Entrar no mar de bico continua sendo mergulho; pouso automático e piloto automático não explodem.
+- **Anéis** (`Aneis.sim`): 1,7× maiores e sem encolher com o nível, 3,2× mais longe um do outro (2,2× nas missões rente ao chão), curvas mais abertas, sem inclinação nem tamanhos alternados; cada anel dá 1,6× o tempo. O modo normal não mudou.
+
+## v389: montanhas altas são sólidas
+
+- A colisão com o chão (`game.js`) só valia até 460 u (~300 m) de altitude; acima disso a nave atravessava a serra, em qualquer modo. Agora vai até o topo do relevo (2400 u na Terra, `hmax` nos outros mundos).
+
+## v390: leme de arrastar no celular
+
+- Os dois botões ◀ ▶ do simulador viraram uma barra só (`#leme`): arrastar vira a nave na medida do dedo (32 px = tudo), soltar volta ao centro. Dois toques em um lado: giro de 360°.
+
+## v391: tempestade sem parede cinza, árvores no vento forte
+
+- **Névoa** (`tormenta.js`): areia, terra, nevasca e neve soprada com cerca de metade da densidade (`nev`), e 1,3× no polo (era 1,7×). A bruma do chão muda de cor na mesma medida do horizonte: antes ficava cinza antes do céu, e a serra virava um recorte liso. O véu (`uZ`) só cobre além de onde a névoa do momento já fechou; a distância era fixa.
+- **Árvores** (`paisagem.js`): acima de ~60 km/h de vento balançam mais. Fora do Ultra, a direção do vento é normalizada (em parte do globo elas quase não se mexiam). No Ultra a inclinação tem teto (`vL.y*.1`): árvore alta deitava.
+
+## v392: missão em lugar fixo, dificuldade dos anéis
+
+- **Lugar da missão** (`missoes.js`, `lugarNovo`/`marcar`): escolhido uma vez por missão e guardado na partida (`st.lug`, chave `g`). Antes renascia 2600 u à frente da nave sempre que ela se afastava 25 mil u. Vale em todo mundo sólido ou gasoso; Sol, Abismo e mundos de outra estrela ainda não visitada não têm ponto no chão.
+- **Fixar** (mapa ou painel de missões): um destino de cada vez. `Missoes.fixar` solta o planeta (`fixouMissao` em `game.js`) e fixar um planeta solta a missão. Com ela fixada, o portal sai a uns 2 km da coluna de luz (`bocaNaMissao`). Sem fixar: coluna fraca, losango no minimapa e etiqueta apagada, sem seta. Concluir uma missão não fixa mais a seguinte.
+- **Entregas**: quadradinho no minimapa em cada aeroporto e etiqueta apagada no mais perto (`.lugarq`), sem seta.
+- **Dificuldade dos anéis** (Configurações › Jogo, `cfg.dif`, `Aneis.dif`): Fácil é a de antes. Médio e Difícil encolhem o anel (0,8 / 0,64), abrem as curvas, inclinam e alternam o tamanho. Nenhum anel se mexe. Cor do próximo: amarelo, laranja, vermelho.
+
+## v393: escolhas antes de começar
+
+- **Novo jogo** (`telas.js`, tela `novo`): Começar/Novo jogo abre as escolhas antes de carregar o mundo: dificuldade dos anéis, jeito de voar, câmera, assistente, eixo, sensibilidade, volume e atalho para Configurações. Cada linha mexe no controle de Configurações; a dificuldade começa em Fácil e só vale ao tocar em Começar o voo. O aviso de que a partida automática será apagada fica nessa tela (antes era um segundo toque no botão). Com `?diretor` a tela é pulada.
+
+## v394: tela de Novo jogo mais curta
+
+- Saíram sensibilidade, volume e o atalho para gráficos, sons e idioma: ficam só em Configurações, no menu inicial e na pausa.
+
+## v395: nave observadora voa como caça e pousa, câmera livre na foto
+
+- **Ronda** (`observador.js`, `entrar`/`rondar`): com o jogador parado ou devagar (< 130 u/s) ela voa com massa: curva só pela inclinação (até 65°), 140 a 215 u/s, num oito atrás dele, sem passar da linha das asas. Acelerando, passa para a esteira de antes sem tranco (`R.off`/`R.offV`); na esteira, sobe antes da serra (`S.le`).
+- **Pouso** (`procurar`/`serve`/`pousar`): 4 s parado e ela testa lugares de 260 a 650 u, da cauda até um pouco atrás das asas: seco, plano, sem árvore, prédio, pista, hangar, usina solar, estufa ou tanque. Recua, alinha, freia e desce na vertical (cerca de 1 min até tocar). Jogador acima de 14 u/s: decola e volta a seguir. Nada em 60 tentativas: segue a ronda e procura de novo 25 s depois. No chão ela é desenhada menor (escala 5; voando, 11).
+- No gráfico Desempenho o modelo dela saía vazio (só juntava material Standard): agora aparece. Vale também para a nave à deriva de `estranho.js`.
+- **Barriga da nave** lisa, sem os ladrilhos.
+- **Câmera livre** no Modo foto (`estudio.js`, `voar`): WASD, Q/E, Shift, arrastar e roda (zoom); no celular, dedo na metade esquerda anda e na direita olha; no controle, os dois analógicos. Até 1500 u da nave, sem entrar no chão.

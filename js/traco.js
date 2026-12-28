@@ -39,12 +39,13 @@ vec3 normalE(vec2 u,vec3 p,float l){vec2 e=uPx*l;vec3 a=P(u+vec2(e.x,0.))-p,b=p-
 vec3 normal(vec2 u,vec3 p){return normalE(u,p,1.);} // l: a quantos pontos medir. De longe a profundidade é grosseira, e com vizinhos colados a inclinação vira ruído
 bool acima(vec2 u,vec3 p,vec3 n){vec3 h=P(u)-p;return dot(h,n)>.03-p.z*mix(.009,.004,uAr)+length(h)*mix(.07,.045,uAr);} // o que foi atingido fica acima do plano deste ponto? (chão plano não faz sombra em si mesmo)
 bool marcador(vec2 u){return texture2D(tC,u).a<.6;} // anel (alfa negativo): é um sinal do jogo, não um objeto do mundo; a borda suavizada também conta
+float capim(vec2 u){return uRaio>0.?smoothstep(1.05,1.2,texture2D(tC,u).a)*(1.-step(1.5,texture2D(tC,u).a)):0.;} // grama (alfa 1.25): folha de costas para o Sol também tem de receber a sombra da árvore e da nave
 float dia(vec3 p){return uRaio>0.?mix(1.,smoothstep(-.02,.14,dot(normalize(p-uCen),uSol)),uAr):1.;}
 `;
   const mk = fs => new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader: BASE + fs, uniforms: U, depthTest: false, depthWrite: false });
   const LONGE = 'uLg'; // 1400, ou 4000 com a opção "Alcance"
   const mSombra = mk(`uniform float uLuz;void main(){float z=zD(vUv);if(z>${LONGE}){gl_FragColor=vec4(1.);return;}
-vec3 p=P(vUv),n=normalE(vUv,p,1.+floor(clamp(-p.z/220.,0.,4.)));z=-p.z;float nl=dot(n,uSol),k=smoothstep(.01,.085,nl)*dia(p)*(1.-smoothstep(uLg*.5,${LONGE},z));
+vec3 p=P(vUv),n=normalE(vUv,p,1.+floor(clamp(-p.z/220.,0.,4.)));z=-p.z;float ca=capim(vUv);if(ca>0.)n=normalize(mix(n,normalize(p-uCen),ca));float nl=dot(n,uSol),k=smoothstep(.01,.085,nl)*dia(p)*(1.-smoothstep(uLg*.5,${LONGE},z));
 if(k<=0.){gl_FragColor=vec4(1.);return;}
 vec3 o=p+n*(.012+z*.0022);float alc=clamp(z*1.3,5.,uLg*.186),np=uPs*4.,j=fract(ru(gl_FragCoord.xy)+uQ*.618034),j2=fract(ru(gl_FragCoord.yx+71.)+uQ*.7548777)*6.28318,luz=1.,ant=0.;
 vec3 sx=normalize(cross(uSol,vec3(.31,.9,.3))),S=normalize(uSol+(sx*cos(j2)+cross(uSol,sx)*sin(j2))*sqrt(fract(j*7.3))*.022); // o Sol tem tamanho: borda da sombra macia ao longe
@@ -95,7 +96,7 @@ vec3 p=pos(vUv,z),on0=vec3(0.,1.,0.);vec3 base=c;float agua=uRaio>0.&&c0.a>.97?c
 if(agua<.98){ // meia resolução -> cheia: 4 vizinhos, pesando só os da mesma superfície
  vec4 L=vec4(0.);float S=0.,w=0.;for(int i=0;i<4;i++){vec2 u=vUv+(vec2(float(i&1),float(i>>1))*2.-1.)*uPx;float q=1e-4+max(0.,1.-abs(zD(u)-z)/(z*.02+.05));L+=texture2D(tL,u)*q;S+=texture2D(tS,u).r*q;w+=q;}
  L/=w;S/=w;
- if(z<90.&&uSo<2.){vec3 m=normal(vUv,p);float q=smoothstep(.03,.2,dot(m,uSol))*dia(p)*(1.-smoothstep(45.,90.,z)); // SOMBRA DE CONTATO: raio curto em resolução cheia (rodas, pedras, pé da grama)
+ if(z<90.&&uSo<2.){vec3 m=normal(vUv,p);float ca=capim(vUv);if(ca>0.)m=normalize(mix(m,normalize(p-uCen),ca));float q=smoothstep(.03,.2,dot(m,uSol))*dia(p)*(1.-smoothstep(45.,90.,z)); // SOMBRA DE CONTATO: raio curto em resolução cheia (rodas, pedras, pé da grama)
   if(q>0.){float cp=clamp(z*.045,.22,1.5),j=ru(gl_FragCoord.xy);vec3 o=p+m*(.008+z*.0011);for(int i=0;i<12;i++){float f=(float(i)+j)/12.;vec3 e=o+uSol*cp*f*f;vec2 u=tela(e);if(fora(u))break;float d=-e.z-zD(u);if(d>.004+z*.0009&&d<cp*.35&&!marcador(u)){S=min(S,mix(1.,.42+.58*f,q*smoothstep(.1,.4,dot(normalize(p-uCen),uSol)+1.-uAr)));break;}}}}
  float br=1.-smoothstep(.9,1.6,max(c.r,max(c.g,c.b))),k=(1.-agua)*br; // chamas e luzes não escurecem
  if(uNuv>.5){float r=altN(p),m=dot(normalize(p-uCen),uSol);if(m>.05&&r<60.){float t=(100.-r)/max(m,.25);float s=dens(p+uSol*t,false)*.8+dens(p+uSol*(t+190./max(m,.25)),false)*.6;c*=mix(vec3(1.),vec3(.34,.4,.54),smoothstep(.04,.75,s)*smoothstep(.05,.2,m)*max(k,br*.6)*exp(-z*.00022)*(1.-cob));}} // sombra das nuvens no chão
@@ -126,9 +127,10 @@ if(agua>.02){vec3 V=normalize(p),up=normalize(p-uCen),M=uInv*p+uCl;float pe=1.-s
   if(br>.004){float so=texture2D(tS,vUv).r;if(uNuv>.5){float r=altN(p),t=(100.-r)/max(es,.12);so*=1.-.85*smoothstep(.04,.7,dens(p+uSol*t,false));}
    c+=mix(vec3(1.,.5,.2),vec3(1.,.94,.84),smoothstep(.03,.4,es))*br*so*smoothstep(-.02,.06,es)*(.35+.65*pow(1.-max(dot(H,-V),0.),2.))*agua*uPot*3.*exp(-z*.00012);}}}
 if(vid+met>.02){vec3 q0=P(vUv),V=normalize(q0),n=normal(vUv,q0);if(met>0.){vec3 s=n;for(int i=0;i<4;i++){vec2 u=vUv+(vec2(float(i&1),float(i>>1))*2.-1.)*uPx*3.;vec3 e=P(u);if(abs(e.z-q0.z)<.03*z){vec3 m=normal(u,e);if(dot(m,n)>.6)s+=m;}}n=normalize(s);} // chapa curva: a média das faces vizinhas esconde as quinas
- vec3 d=reflect(V,n),o=q0+n*(.03+z*.002),cor=vec3(0.);float nv=max(dot(-V,n),0.),ok=0.,t=z*.004+.35,ant=0.; // VIDRO: o raio procura na tela o que está em frente
- for(int i=0;i<40;i++){vec3 q=o+d*t;if(q.z>-1.)break;vec2 u=tela(q);if(fora(u))break;float dz=-q.z-zD(u);
-  if(dz>0.){if(dz<(t-ant)*2.4+z*.02&&!marcador(u)){float x=ant,y=t;for(int k=0;k<4;k++){float m=(x+y)*.5;vec3 e=o+d*m;if(-e.z-zD(tela(e))>0.)y=m;else x=m;}vec2 u2=tela(o+d*y),b=smoothstep(vec2(0.),vec2(.08),min(u2,1.-u2));if(!marcador(u2)){cor=min(texture2D(tC,u2).rgb,vec3(4.));ok=b.x*b.y;
+ bool me=met>0.;vec3 d=reflect(V,n),o=q0+n*(me?.006+z*.0012:.03+z*.002),cor=vec3(0.);float nv=max(dot(-V,n),0.),ok=0.,t=me?.02+z*.003:z*.004+.35,ant=0.;if(me){float a=ru(gl_FragCoord.xy+uQ*5.588)*6.283,q=sqrt(fract(ru(gl_FragCoord.yx+31.)+uQ*.618034))*.035;vec3 x=normalize(cross(d,abs(d.y)<.9?vec3(0.,1.,0.):vec3(1.,0.,0.)));d=normalize(d+(x*cos(a)+cross(d,x)*sin(a))*q);if(dot(d,n)<.01)d=normalize(d+n*(.01-dot(d,n)));t*=.8+.4*ru(gl_FragCoord.yx+uQ*3.1);} // metal: um raio sorteado por quadro dentro do lóbulo do brilho; os quadros se somam (mTempo) e o reflexo embaça com a distância
+ // VIDRO: o raio procura na tela o que está em frente
+ for(int i=0;i<56;i++){if(i>39&&!me)break;vec3 q=o+d*t;if(q.z>-1.)break;vec2 u=tela(q);if(fora(u))break;float dz=-q.z-zD(u);
+  if(dz>0.){if(dz<(t-ant)*2.4+z*.02&&!marcador(u)){float x=ant,y=t;for(int k=0;k<4;k++){float m=(x+y)*.5;vec3 e=o+d*m;if(-e.z-zD(tela(e))>0.)y=m;else x=m;}vec3 e2=o+d*y;vec2 u2=tela(e2),b=smoothstep(vec2(0.),vec2(.08),min(u2,1.-u2));if(me&&(abs(-e2.z-zD(u2))>.012+y*.03+z*.002||dot(normal(u2,P(u2)),d)>.15)){ant=t;t*=1.16;continue;} /* tem de ENCOSTAR, e pelo lado que se vê: passar por trás do pássaro ou da cauda deixava cópias soltas e serrilhadas na asa */ if(!marcador(u2)){cor=min(texture2D(tC,u2).rgb,vec3(4.));ok=b.x*b.y;
    if(met>0.){vec2 r=(.05+.16*y)/(max(-(o+d*y).z,1.)*uP.xy)*.5;cor=min(cor,vec3(.7));float g=ru(gl_FragCoord.xy)*6.283;for(int k=0;k<10;k++){float a=g+float(k)*2.4;cor+=min(texture2D(tC,clamp(u2+vec2(cos(a),sin(a))*r*sqrt((float(k)+.5)/10.),0.,1.)).rgb,vec3(.7));}cor/=11.;} // metal pintado: reflexo embaçado, mais quanto mais longe
   }break;}}
   ant=t;t*=1.16;}

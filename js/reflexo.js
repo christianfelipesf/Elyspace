@@ -34,6 +34,7 @@ const Reflexo = (() => {
   if (Cena.ultra && Cena.op.reflexo) {
     rtC = new THREE.WebGLCubeRenderTarget(Cena.op.reflexo === 1 ? 128 : 256, { format: THREE.RGBAFormat, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter });
     camC = new THREE.CubeCamera(1, Config.camLonge, rtC); scene.add(camC);
+    camC.coordinateSystem = ren.coordinateSystem; camC.updateCoordinateSystem(); camC.updateMatrixWorld(true); // quem vira cada face para o seu lado é o update() do three, que aqui não é chamado: sem isto as 6 faces olhavam para o mesmo lugar
   }
   // Ultra: o alfa diz a traco.js que aquilo é metal (.9 = tem o próprio reflexo de ambiente). Só pinta o alfa: sem a opção "Reflexo no metal", nada muda
   if (Cena.ultra) THREE.ShaderChunk.opaque_fragment += '\n#if defined(MARCA_METAL) && defined(OPAQUE)\ngl_FragColor.a=.9;\n#endif\n';

@@ -1,18 +1,17 @@
 'use strict';
 /* ============================================================
    MÓDULO: Vigia — ninguém fica preso num gráfico que o aparelho não aguenta
-   1) escolher um nível acima do que o aparelho parece aguentar pede confirmação;
-   2) FPS muito baixo: alivia na hora, sem recarregar (resolução mínima, sem brilho, menos nuvens, reflexo parado);
-   3) continuou travando: o jogo pausa e avisa; em 8 s troca sozinho para um nível mais leve (dá para manter);
-   5) já no Desempenho e ainda muito lento: sugere, uma única vez, ligar a resolução dinâmica;
+   1) trocar de nível pede confirmação num aviso na tela (e diz se o aparelho pode travar);
+   2) travando: o jogo pausa e recomenda ligar a resolução dinâmica, baixar o gráfico ou manter. Só abaixo de 6 FPS troca sozinho, em 12 s;
+   3) escolheu manter (vale até fechar a aba) e está muito lento: alivia sem recarregar (resolução mínima, sem brilho, menos nuvens, reflexo parado);
    4) travou antes de abrir (duas vezes seguidas) ou a placa caiu: volta num nível mais leve (ver também scene.js).
    Mede com o relógio de verdade: o dt do jogo é limitado a 50 ms e, a 2 FPS, faria 8 s virarem mais de um minuto.
    ============================================================ */
 const Vigia = (() => {
-  const NOME = { ultra: 'Ultra', medio: 'Médio', desempenho: 'Desempenho' }, JAN = 2500, RUIM = 18, PESSIMO = 6;
+  const NOME = { ultra: 'Ultra', medio: 'Médio', desempenho: 'Desempenho' }, JAN = 2500, LENTO = 25, RUIM = 18, PESSIMO = 6;
   const gl = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (_) {} return null; };
   const gs = (k, v) => { try { if (v === undefined) return sessionStorage.getItem(k); if (v === null) sessionStorage.removeItem(k); else sessionStorage.setItem(k, v); } catch (_) {} return null; };
-  let t0 = 0, n = 0, ini = 0, ruins = 0, boas = 0, voltou = false, alivio = false, aberto = false, bootOk = false, el = null, relogio = 0, cb = {};
+  let t0 = 0, n = 0, ini = 0, ruins = 0, boas = 0, voltou = false, alivio = false, aberto = false, bootOk = false, el = null, relogio = 0, espera = 0, calado = false, cb = {};
   const zerar = () => { t0 = 0; n = 0; };
   document.addEventListener('visibilitychange', () => { zerar(); ruins = 0; });
   const abaixo = fps => { const N = Cena.NIVEIS, i = N.indexOf(Cena.nivel); return fps < PESSIMO ? N[0] : N[Math.max(0, i - 1)]; };
@@ -23,56 +22,52 @@ const Vigia = (() => {
     const u = new URL(location.href); u.searchParams.delete('q'); if (u.href !== location.href) location.replace(u.href); else location.reload();
   }
   function recarregar(aviso) { if (aviso) gs('elyAviso', aviso); Grafico.passe(); const v = cb.salvar && cb.salvar(); if (v) gs('elyVolta', JSON.stringify(v)); gl('elyBoot', null); const u = new URL(location.href); if (u.searchParams.has('q')) { u.searchParams.delete('q'); location.replace(u.href); } else location.reload(); }
-  function fechar() { aberto = false; clearInterval(relogio); if (el) { el.remove(); el = null; } zerar(); if (cb.continuar) cb.continuar(); }
-  function perguntar(fps) {
-    const alvo = abaixo(fps); if (aberto || alvo === Cena.nivel) return;
-    aberto = true; if (cb.pausar) cb.pausar(); Debug.ev('vigia: ' + fps.toFixed(1) + ' FPS em ' + Cena.nivel + ' → sugere ' + alvo);
-    el = document.createElement('div'); el.id = 'vigia'; el.setAttribute('role', 'alertdialog');
-    el.innerHTML = '<div class="vcx"><b>Este gráfico está pesado</b><p></p><button class="tbtn sim"></button><button class="tbtn nao"></button></div>';
-    el.querySelector('p').textContent = 'O ' + NOME[Cena.nivel] + ' está rodando a ' + Math.max(1, Math.round(fps)) + ' FPS neste aparelho. Seus anéis e o tempo ficam guardados.';
-    let s = 8; const sim = el.querySelector('.sim'), nao = el.querySelector('.nao'), txt = () => { sim.textContent = 'Mudar para ' + NOME[alvo] + ' (' + s + ')'; }; txt();
+  function fechar() { aberto = false; clearInterval(relogio); if (el) { el.remove(); el = null; } zerar(); ruins = 0; if (!calado && cb.continuar) cb.continuar(); }
+  // AVISO NA TELA: título, texto e botões [rótulo, ação, principal?]. O último botão é sempre o "deixa como está" (Esc)
+  function caixa(titulo, texto, botoes, noMenu) {
+    aberto = true; calado = !!noMenu; if (!calado && cb.pausar) cb.pausar(); const foco = document.activeElement;
+    el = document.createElement('div'); el.id = 'vigia'; el.setAttribute('role', 'alertdialog'); el.setAttribute('aria-modal', 'true');
+    const cx = document.createElement('div'), b = document.createElement('b'), p = document.createElement('p'); cx.className = 'vcx'; b.textContent = titulo; p.textContent = texto; cx.append(b, p); el.append(cx);
+    const l = botoes.map(([rot, fn, sim]) => { const x = document.createElement('button'); x.className = 'tbtn ' + (sim ? 'sim' : 'nao'); x.textContent = rot; x.onclick = () => { fechar(); if (foco && foco.focus) try { foco.focus(); } catch (_) {} fn && fn(); }; cx.append(x); return x; });
     for (const e of ['pointerdown', 'mousedown', 'touchstart', 'click']) el.addEventListener(e, x => x.stopPropagation());
-    sim.onclick = () => trocar(alvo); nao.textContent = 'Manter ' + NOME[Cena.nivel]; nao.onclick = () => { gs('elyManter', Cena.nivel); fechar(); };
-    relogio = setInterval(() => { if (document.hidden) return; if (--s <= 0) { clearInterval(relogio); trocar(alvo); } else txt(); }, 1000);
+    el.addEventListener('keydown', x => { x.stopPropagation(); if (x.key === 'Escape') { x.preventDefault(); l[l.length - 1].click(); } else if (/^(Arrow(Up|Down)|Tab)$/.test(x.key)) { x.preventDefault(); l[(l.indexOf(document.activeElement) + (x.key === 'ArrowUp' || x.shiftKey ? l.length - 1 : 1)) % l.length].focus(); } });
     try { document.exitPointerLock(); } catch (_) {}
-    document.documentElement.appendChild(el); sim.focus(); // fora do body: a vinheta e a cena do portal escondem tudo que está nele
+    document.documentElement.appendChild(el); l[0].focus(); return l; // fora do body: a vinheta e a cena do portal escondem tudo que está nele
   }
-  // já no nível mais leve e ainda muito lento: sugere a resolução dinâmica. Uma única vez por aparelho
-  function sugerirRes(fps) {
-    if (aberto || Cena.nivel !== Cena.NIVEIS[0] || !Cena.resFixa || !cb.resDinamica || gl('elyDicaRes')) return false;
-    gl('elyDicaRes', '1'); aberto = true; if (cb.pausar) cb.pausar(); Debug.ev('vigia: ' + fps.toFixed(1) + ' FPS no Desempenho → sugere resolução dinâmica');
-    el = document.createElement('div'); el.id = 'vigia'; el.setAttribute('role', 'alertdialog');
-    el.innerHTML = '<div class="vcx"><b>O jogo está lento neste aparelho</b><p>Ligue a resolução dinâmica: o jogo baixa a nitidez sozinho quando pesar e fica mais fluido. Dá para mudar depois em Configurações.</p><button class="tbtn sim">Ligar resolução dinâmica</button><button class="tbtn nao">Agora não</button></div>';
-    for (const e of ['pointerdown', 'mousedown', 'touchstart', 'click']) el.addEventListener(e, x => x.stopPropagation());
-    const sim = el.querySelector('.sim'); sim.onclick = () => { fechar(); cb.resDinamica(); }; el.querySelector('.nao').onclick = fechar;
-    try { document.exitPointerLock(); } catch (_) {}
-    document.documentElement.appendChild(el); sim.focus(); return true;
+  // está travando: recomenda a resolução dinâmica, um gráfico mais leve ou manter. Vale em qualquer aparelho e nível. false: não há o que oferecer
+  function perguntar(fps) {
+    if (aberto || gs('elyManter') === Cena.nivel) return false; const alvo = abaixo(fps), din = Cena.modo !== 'opcional' && !!Cena.resFixa && !!cb.resDinamica, baixa = alvo !== Cena.nivel; if (!din && !baixa) return false;
+    Debug.ev('vigia: ' + fps.toFixed(1) + ' FPS em ' + Cena.nivel + ' → oferece' + (din ? ' resolução dinâmica' : '') + (baixa ? ' ' + alvo : ''));
+    const B = []; if (din) B.push(['Ligar resolução dinâmica', () => { espera = performance.now() + 15000; cb.resDinamica(); }, true]); if (baixa) B.push(['Mudar para ' + NOME[alvo], () => trocar(alvo), !din]); B.push(['Manter como está', () => gs('elyManter', Cena.nivel)]);
+    const l = caixa('O jogo está lento neste aparelho', 'O ' + NOME[Cena.nivel] + ' está rodando a ' + Math.max(1, Math.round(fps)) + ' FPS neste aparelho. Seus anéis e o tempo ficam guardados.' + (din ? ' A resolução dinâmica baixa a nitidez sozinha quando pesar.' : ''), B);
+    if (fps < PESSIMO && baixa) { let s = 12; const b = l[din ? 1 : 0], txt = () => { b.textContent = 'Mudar para ' + NOME[alvo] + ' (' + s + ')'; }; txt(); relogio = setInterval(() => { if (document.hidden) return; if (--s <= 0) { clearInterval(relogio); trocar(alvo); } else txt(); }, 1000); } // quase parado: pode ser que nem dê para tocar no botão
+    return true;
   }
   // chamada a cada quadro desenhado, com o relógio do navegador (ms)
   function quadro(t, ativo) {
     if (!ini) ini = t; Grafico.quadro(t, !!(cb.jogando && cb.jogando()));
     if (!bootOk && t - ini > 3000) { bootOk = true; gl('elyBoot', null); } // abriu e desenhou por 3 s: o arranque deu certo
-    if (Cena.modo === 'opcional') return; // gráficos avançados: o jogador escolheu, ninguém mexe
-    if (!ativo || aberto || document.hidden || t - ini < 4000) { zerar(); return; } // os primeiros segundos compilam shaders: não contam
+    if (Grafico.emProva) { zerar(); return; }
+    if (!ativo || aberto || document.hidden || t - ini < 4000 || t < espera) { zerar(); return; } // os primeiros segundos compilam shaders: não contam
     if (!t0) { t0 = t; n = 0; return; } n++;
     const d = t - t0; if (d < JAN) return;
     const fps = n * 1000 / d; zerar();
-    if (fps >= RUIM) { ruins = 0; boas = fps >= 45 ? boas + 1 : 0; // recuperou por 10 s: era lentidão passageira (carregamento, outro programa). Só uma vez, para não ficar indo e voltando
+    const lento = Math.min(LENTO, (Cena.op.fps || 99) * .75); // quem limitou o FPS de propósito não está travando
+    if (fps >= lento) { ruins = 0; boas = fps >= 45 ? boas + 1 : 0; // recuperou por 10 s: era lentidão passageira (carregamento, outro programa). Só uma vez, para não ficar indo e voltando
       if (alivio && boas >= 4 && !voltou) { voltou = true; alivio = false; if (cb.recuperar) cb.recuperar(); Debug.ev('vigia: recuperou (' + fps.toFixed(0) + ' FPS)'); } return; }
-    boas = 0;
-    ruins++; if (ruins >= 2 && sugerirRes(fps)) { ruins = 0; return; }
-    if (!alivio) { if (ruins < 2 && fps >= PESSIMO) return; // uma janela ruim sozinha pode ser só um engasgo
-      alivio = true; if (cb.aliviar) cb.aliviar(); Debug.ev('vigia: alívio (' + fps.toFixed(1) + ' FPS)'); ruins = fps < PESSIMO ? 1 : 0; return; } // dá tempo para o alívio fazer efeito
-    if (ruins >= 2 && gs('elyManter') !== Cena.nivel) perguntar(fps);
+    boas = 0; ruins++;
+    if (ruins >= (fps < RUIM ? 2 : 3) && perguntar(fps)) { ruins = 0; return; } // 5 s travando, ou 7,5 s só lento: pergunta. Uma janela ruim sozinha pode ser um engasgo
+    if (Cena.modo === 'opcional' || alivio || fps >= RUIM || ruins < 2 && fps >= PESSIMO) return; // gráficos avançados: o jogador escolheu, ninguém mexe
+    alivio = true; if (cb.aliviar) cb.aliviar(); Debug.ev('vigia: alívio (' + fps.toFixed(1) + ' FPS)');
   }
   Cena.ren.domElement.addEventListener('webglcontextlost', () => { if (Grafico.saindo) return; /* a página está saindo: não é travamento */ if (Grafico.emProva && !document.hidden) { Grafico.voltarAntes(); recarregar('o gráfico novo travou: voltou o anterior'); return; } if (!document.hidden && Cena.nivel !== Cena.NIVEIS[0]) trocar(abaixo(99), 'a placa de vídeo não aguentou: gráfico reduzido'); });
-  let pend = '';
   return {
     quadro, get aberto() { return aberto; }, get alivio() { return alivio; },
     ligar(c) { cb = c; },
-    // nível acima do que o aparelho parece aguentar: o 1º toque avisa, o 2º aplica
-    confirmar(g) { const N = Cena.NIVEIS; if (g === 'auto' || N.indexOf(g) <= N.indexOf(Cena.capaz) || pend === g) { pend = ''; gs('elyManter', null); return ''; }
-      pend = g; return 'Este aparelho pode travar no ' + NOME[g] + '. Toque de novo para usar assim mesmo; se pesar, o jogo volta para um mais leve.'; },
+    get manteve() { return gs('elyManter') === Cena.nivel; },
+    // trocar o gráfico recarrega o jogo: pede confirmação num aviso na tela (antes era um segundo toque no mesmo botão, fácil de esquecer)
+    confirmar(g, nome, base, jogando, aplicar) { const N = Cena.NIVEIS, pesa = g !== 'auto' && N.indexOf(base) > N.indexOf(Cena.capaz); if (aberto) return;
+      caixa('Mudar o gráfico para ' + nome + '?', (pesa ? 'Este aparelho pode travar no ' + nome + '. ' : '') + (jogando ? 'O jogo vai recarregar. A partida fica guardada: depois é só tocar em Continuar.' : 'O jogo vai recarregar e voltar ao menu.'), [['Mudar agora', () => { gs('elyManter', null); aplicar(); }, true], ['Cancelar']], true); },
     // recarrega no meio da partida sem perder os anéis e o tempo (gráficos avançados)
     recarregar: () => recarregar(),
     aviso() { const a = gs('elyAviso') || Cena.avisoBoot; gs('elyAviso', null); return a; },

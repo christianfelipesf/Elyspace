@@ -9,7 +9,7 @@
    ============================================================ */
 const Pouso = (() => {
   const { scene } = Cena, V = () => new THREE.Vector3(), VDEC = 62, H_RODA = 1.68, H_BOIA = 1.22;
-  const e = { modo: 'voo', auto: false, frear: false, trem: 0, boia: 0, agua: false, giro: 0, dir: 0, comp: 0, vs: 0, tM: 0, rampa: 1, parada: false, procura: 0, desiste: false, vert: false, vv: 0 };
+  const e = { modo: 'voo', auto: false, frear: false, trem: 0, boia: 0, agua: false, giro: 0, dir: 0, comp: 0, vs: 0, tM: 0, rampa: 1, parada: false, procura: 0, desiste: false, vert: false, vv: 0, mao: false }; // mao: trem baixado pelo piloto (simulador)
   const d = V(), f = V(), n = V(), nA = V(), a = V(), b = V(), c = V(), u = V(), lado = V(), m = new THREE.Matrix4(), qd = new THREE.Quaternion(), Z0 = V();
   let compV = 0, nOk = false, obst = 0, obstT = 0, tempo = 0, aviso = 0;
   const ehAgua = (P, p) => Missoes.naBase(P, p) ? false : P.nome === 'Terra' ? Planetas.agua(p.x, p.y, p.z) : P.mesh.userData && P.mesh.userData.rel ? Planetas.aguaDe(P.mesh.userData.rel, p.x, p.y, p.z) : P.tipo === 'gas' && P.nome !== 'Vênus' || Fundo.gelado(P); // nos gigantes gasosos ela boia nas nuvens
@@ -27,6 +27,8 @@ const Pouso = (() => {
   const mostrar = t => Boosts.mostrar(t), centro = S => S.P.mesh.position;
   const nivela = (S, cima, inc, k) => { a.copy(f).multiplyScalar(Math.cos(inc)).addScaledVector(cima, Math.sin(inc)); m.lookAt(Z0, a, cima); qd.setFromRotationMatrix(m); S.q.slerp(qd, k); S.nose.set(0, 0, -1).applyQuaternion(S.q); };
   const deslocado = (S, fr, la, out) => out.copy(S.pos).addScaledVector(f, fr).addScaledVector(lado, la).sub(centro(S)).normalize();
+  // o asfalto do aeroporto é desenhado um pouco acima do chão (pista.js: .1): sem somar isto, a roda afundava nele
+  const ASF = .1, piso = (S, p) => S.superf(S.P, p) + (S.P.nome === 'Terra' && Planetas.pavimento(p.x, p.y, p.z) && !Missoes.naBase(S.P, p) ? ASF : 0);
   // CHÃO INCLINADO: morro ou barranco à frente não serve de pista. Compara a altura do chão em três distâncias com a daqui
   const chaoEm = (S, dir, dist) => S.superf(S.P, c.copy(S.pos).addScaledVector(dir, dist).sub(centro(S)).normalize());
   function ingreme(S, dir) { const h0 = S.superf(S.P, u); if (nOk && n.dot(u) < .985) return true; for (const x of [40, 110, 240]) if (Math.abs(chaoEm(S, dir, x) - h0) > x * .14) return true; return false; }
@@ -39,7 +41,7 @@ const Pouso = (() => {
   function subirReto(S) { escolherRumo(S); mudar('subindo'); e.vert = true; e.vs = 0; AudioFX.sobePouso && AudioFX.sobePouso(); S.vibra(30); mostrar('decolagem vertical'); }
   function mudar(mo) { e.modo = mo; e.tM = 0; e.parada = false; e.vert = false; e.vv = 0; e.desiste = false; }
   function trens(S, dt) { // o que deve estar baixado agora
-    const agora = e.agua, ali = ehAgua(S.P, deslocado(S, 6 + S.speed * .7, 0, c)), chao = e.modo === 'solo' || (e.modo === 'descendo' && S.altS < 130) || (e.modo === 'subindo' && S.altS < 6);
+    const agora = e.agua, ali = ehAgua(S.P, deslocado(S, 6 + S.speed * .7, 0, c)), chao = e.modo === 'solo' || (e.modo === 'descendo' && S.altS < 130) || (e.modo === 'subindo' && (S.altS < 6 || e.mao));
     const r = chao && !(agora && ali) ? 1 : 0, w = chao && (agora || ali) ? 1 : 0, antes = e.boia + e.trem;
     if (e.modo === 'solo' && S.speed > 1 && agora !== e._ag) { mostrar(agora ? 'terra → água · flutuadores' : 'água → terra · rodas'); rastro(S, 24, agora ? AGUA : POEIRA, 7); } e._ag = agora;
     e.trem += Utils.clamp(r - e.trem, -dt / .9, dt / .7); e.boia += Utils.clamp(w - e.boia, -dt / .9, dt / .7);
@@ -64,7 +66,7 @@ const Pouso = (() => {
     n.lerp(nA, Math.min(1, 7 * dt)).normalize();
     // amortecedor: mola com o peso; o tranco do toque desce e volta
     compV += (-e.comp * 160 - compV * 13) * dt; e.comp = Utils.clamp(e.comp + compV * dt, -.1, .28);
-    const alvo = S.superf(P, d) + (e.agua ? H_BOIA + Math.sin(tempo * 1.3) * .07 : H_RODA) - e.comp, r = S.pos.distanceTo(cen); S.pos.copy(cen).addScaledVector(d, Math.max(alvo, r + (alvo - r) * Math.min(1, 16 * dt)));
+    const alvo = (e.agua ? S.superf(P, d) : piso(S, d)) + (e.agua ? H_BOIA + Math.sin(tempo * 1.3) * .07 : H_RODA) - e.comp, r = S.pos.distanceTo(cen); S.pos.copy(cen).addScaledVector(d, Math.max(alvo, r + (alvo - r) * Math.min(1, 16 * dt)));
     if (!e.agua && S.speed > 6 && !P.sol) compV += (Math.random() - .5) * Math.min(1, S.speed / 50) * (Planetas.pavimento(d.x, d.y, d.z) && P.nome === 'Terra' ? .12 : .5); // o chão irregular vibra
     const fl = Utils.suave(VDEC * .72, VDEC, S.speed) * .05 + (e.agua ? Math.min(.05, S.speed * .0015) : 0) - e.comp * .1;
     nivela(S, n, fl, Math.min(1, 14 * dt));
@@ -84,7 +86,7 @@ const Pouso = (() => {
     const vs = bA && piB ? Utils.clamp((S.altS - piB) * .7, -26, 130) : segura ? Utils.clamp((S.altS - obst) * .8, -22, 12) : Utils.clamp(S.altS * .5, 1.1, 130); e.vs += (vs - e.vs) * Math.min(1, 2.6 * dt);
     S.pos.addScaledVector(f, S.speed * dt).addScaledVector(u, -e.vs * dt);
     nivela(S, u, segura ? .03 : S.altS < 20 ? .07 : -.05, Math.min(1, 2.4 * dt));
-    d.copy(S.pos).sub(cen); const r = d.length(); d.multiplyScalar(1 / r); e.agua = ehAgua(P, d); const h = r - S.superf(P, d) - (e.agua ? H_BOIA : H_RODA);
+    d.copy(S.pos).sub(cen); const r = d.length(); d.multiplyScalar(1 / r); e.agua = ehAgua(P, d); const h = r - (e.agua ? S.superf(P, d) : piso(S, d)) - (e.agua ? H_BOIA : H_RODA);
     if (bA && dB > 30 && h < 5) { S.pos.addScaledVector(d, Math.min(5 - h, Math.max(-h, 40 * dt))); e.vs = Math.min(e.vs, 0); return; } // morro no caminho da base: passa por cima, não pousa longe dela
     if (h <= 0) { S.pos.addScaledVector(d, -h); mudar('solo'); nOk = false; compV = Math.min(3.2, 1 + e.vs * .5); e.frear = true; e.auto = false; AudioFX.encaixe(1, true); if (e.vs > 2.5) AudioFX.pancada(.7); S.vibra(30); rastro(S, 20, e.agua ? AGUA : P.nome === 'Terra' && Planetas.pavimento(d.x, d.y, d.z) ? FUMO : POEIRA, 4); mostrar(e.agua ? (P.tipo === 'gas' && !Fundo.gelado(P) ? 'flutuando nas nuvens' : 'pousou na água') : 'pousou · ' + P.nome); }
   }
@@ -94,7 +96,7 @@ const Pouso = (() => {
       if (temRumo && S.altS > 8) { rumo.addScaledVector(u, -rumo.dot(u)).normalize(); f.lerp(rumo, f.dot(rumo) < -.9 ? .5 : 1 - Math.exp(-6 * dt)).addScaledVector(u, -f.dot(u)).normalize(); if (f.dot(rumo) < -.9) f.addScaledVector(lado, .4).normalize(); lado.crossVectors(f, u); }
       const k = Utils.suave(24, 60, S.altS) * (temRumo ? Utils.suave(.75, .97, f.dot(rumo)) : 1), alvo = 95 * k; e.vv += Utils.clamp(20 * (1 - .75 * k) - e.vv, -12 * dt, 9 * dt); S.speed += Utils.clamp(alvo - S.speed, -10 * dt, 26 * dt);
       nivela(S, u, .02 + .24 * k, Math.min(1, 4 * dt)); S.pos.addScaledVector(u, e.vv * dt).addScaledVector(S.nose, S.speed * dt);
-      d.copy(S.pos).sub(cen); const r = d.length(); d.multiplyScalar(1 / r); e.agua = false; const mi = S.superf(P, d) + H_RODA; if (r < mi) S.pos.copy(cen).addScaledVector(d, mi);
+      d.copy(S.pos).sub(cen); const r = d.length(); d.multiplyScalar(1 / r); e.agua = false; const mi = piso(S, d) + H_RODA; if (r < mi) S.pos.copy(cen).addScaledVector(d, mi);
       if (S.altS < 16 && Math.random() < dt * 45) for (let i = 0; i < 2; i++) { const w = Math.random() * 6.283; b.copy(S.pos).addScaledVector(u, -S.altS - 1.2); c.copy(f).multiplyScalar(Math.cos(w)).addScaledVector(lado, Math.sin(w)); b.addScaledVector(c, 1.5); c.multiplyScalar(13 - S.altS * .5).addScaledVector(u, 1.5); solta(b, c, FUMO, 2, .6 + Math.random() * .5); } // o sopro bate no piso e se abre
       if (S.altS > 45 && S.speed > 55 || e.tM > 12) { mudar('voo'); e.auto = false; e.rampa = 0; S.saiu(); } return;
     }
@@ -111,8 +113,13 @@ const Pouso = (() => {
     alinhar() { mudar('solo'); e.auto = false; e.espera = true; e.frear = false; e.trem = 1; e.boia = 0; e.agua = false; e._ag = false; e.comp = 0; compV = 0; nOk = false; },
     // restaurar uma partida salva com a nave pousada
     assentar(agua) { mudar('solo'); e.espera = false; e.auto = false; e.frear = true; e.agua = e._ag = !!agua; e.trem = agua ? 0 : 1; e.boia = agua ? 1 : 0; nOk = false; },
-    sair() { mudar('voo'); e.espera = false; e.auto = false; e.rampa = 1; },
+    sair() { mudar('voo'); e.mao = false; e.espera = false; e.auto = false; e.rampa = 1; },
     espirro(p, cima, qt, lava) { u.copy(cima); for (let i = 0; i < qt; i++) { c.copy(cima).multiplyScalar(5 + Math.random() * 11).add(a.set(Math.random() - .5, Math.random() - .5, Math.random() - .5).multiplyScalar(13)); solta(p, c, lava ? BRASA : AGUA, 6, .7 + Math.random() * .8); } }, // entrou ou saiu do mar
+    // POUSO NA MÃO (simulador): as rodas tocaram. vs: velocidade de descida (u/s)
+    tocar(S, vs) {
+      u.copy(S.pos).sub(centro(S)).normalize(); d.copy(u); f.copy(S.nose).addScaledVector(u, -S.nose.dot(u)).normalize(); lado.crossVectors(f, u); mudar('solo'); e.mao = true; e.espera = e.auto = e.frear = false; nOk = false; compV = Math.min(3.2, .6 + vs * .22); e.agua = e._ag = ehAgua(S.P, d);
+      AudioFX.encaixe(1, true); if (vs > 6) AudioFX.pancada(Math.min(1, vs / 14)); S.vibra(vs > 6 ? 60 : 25); rastro(S, 20, e.agua ? AGUA : FUMO, 4); mostrar((vs < 3.5 ? 'pouso suave' : vs < 8 ? 'pouso firme' : 'pouso duro') + ' · ' + (vs / 1.5).toFixed(1).replace('.', ',') + ' m/s');
+    },
     // Ctrl/G: no ar pousa; descendo, desiste; no chão, freia
     pedir(S) {
       if (e.modo === 'solo') { e.auto = false; e.frear = true; return; }
@@ -124,12 +131,12 @@ const Pouso = (() => {
     },
     passo(S) { // S: pos, q, nose, speed, P, superf, boost, freio, dt... devolve a nova velocidade
       S.pos.addScaledVector(S.P.v, S.dt); // o mundo já andou neste quadro: a nave vai junto antes de medir a altura (em Trappist isso errava 200 u, e o pouso levava minutos)
-      tempo += S.dt; e.tM += S.dt; u.copy(S.pos).sub(centro(S)); const r = u.length(); u.multiplyScalar(1 / r); d.copy(u); dia = Utils.clamp(u.dot(S.sol) * 3 + .4, 0, 1); S.altS = r - S.superf(S.P, u) - H_RODA;
+      tempo += S.dt; e.tM += S.dt; u.copy(S.pos).sub(centro(S)); const r = u.length(); u.multiplyScalar(1 / r); d.copy(u); dia = Utils.clamp(u.dot(S.sol) * 3 + .4, 0, 1); S.altS = r - piso(S, u) - H_RODA;
       (e.modo === 'solo' ? solo : e.modo === 'descendo' ? descer : subir)(S); trens(S, S.dt); return S.speed;
     },
     quadro(dt, speed) { // todo quadro, mesmo em voo
       e.giro += (e.modo === 'solo' && !e.agua ? speed : e.giroV || 0) * dt / (.17 * 1.5); e.giroV = e.modo === 'solo' && !e.agua ? speed : (e.giroV || 0) * Math.exp(-dt);
-      if (e.modo === 'voo') { e.trem = Math.max(0, e.trem - dt / .9); e.boia = Math.max(0, e.boia - dt / .9); e.rampa = Math.min(1, e.rampa + dt / 3.5); } particulas(dt);
+      if (e.modo === 'voo') { e.trem = e.mao ? Math.min(1, e.trem + dt / 1.6) : Math.max(0, e.trem - dt / .9); e.boia = Math.max(0, e.boia - dt / .9); e.rampa = Math.min(1, e.rampa + dt / 3.5); } particulas(dt);
     },
   };
 })();
