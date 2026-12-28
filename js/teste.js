@@ -43,6 +43,7 @@ const Teste = (() => {
     ['sem path tracing', '', () => Traco.pode ? Traco.testar(false) : null],
     ['sem nuvens volumétricas', '', () => Nuvens.testar(false)],
     ['sem feixes entre as nuvens', '', () => Feixes.testar(false)],
+    ['sem feixes perto do chão', '', () => Feixes.perto ? Feixes.perto(false) : null],
     ['sem luz emitida', '', () => Traco.pode ? Emissao.testar(false) : null],
     ['sem câmera realista', '', () => Brilho.cam ? Brilho.cam(false) : null],
     ['sem texturas fotográficas', '', () => Pbr.testar ? Pbr.testar() : null],

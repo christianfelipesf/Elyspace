@@ -117,9 +117,14 @@ if(agua>.02){vec3 V=normalize(p),up=normalize(p-uCen),M=uInv*p+uCl;float pe=1.-s
     vec3 e=o+d*y;u=tela(e);if(abs(-e.z-zD(u))<.35+y*.012&&!marcador(u)){vec2 b=smoothstep(vec2(0.),vec2(.08),min(u,1.-u));cor=min(texture2D(tC,u).rgb,vec3(4.));ok=b.x*b.y;break;}} // tem de encostar: passar atrás de algo fino (anel, nave) não é reflexo dele
    }
   ant=t;t*=1.13;}
- if(ok==0.&&d.z<-.05){vec2 u=tela(d*1e4);for(int k=1;k<9&&marcador(u);k++)u.x+=(k%2==0?1.:-1.)*float(k)*.014;if(!fora(u)&&zD(u)>9000.){vec2 b=smoothstep(vec2(0.),vec2(.1),min(u,1.-u));cor=min(texture2D(tC,u).rgb,vec3(4.));ok=b.x*b.y;}} // nada no caminho: o céu daquela direção
- float fr=.06+.94*pow(1.-nv,3.5);if(uCb>0.&&ok<1.){cor=mix(textureLod(tCb,uVM*d,1.5).rgb,cor,ok);ok=mix(.7,1.,ok);} // o reflexo que sai da tela continua, com o ambiente
- c=mix(c,cor,ok*fr*agua*.85*exp(-z*.00035));}
+ if(ok==0.&&d.z<-.05){vec2 u=tela(d*1e4);for(int k=1;k<9&&marcador(u);k++)u.x+=(k%2==0?1.:-1.)*float(k)*.014;if(!fora(u)&&zD(u)>9000.){vec2 b=smoothstep(vec2(0.),vec2(.1),min(u,1.-u));cor=min(texture2D(tC,u).rgb,vec3(4.));ok=b.x*b.y;b=smoothstep(vec2(0.),vec2(.05,.4),min(u,1.-u));ok=b.x*b.y;}} // nada no caminho: o céu daquela direção (perto do alto da tela passa aos poucos para o ambiente: cortava num risco no meio do mar)
+ float fr=.06+.94*pow(1.-nv,3.5);if(uCb>0.&&ok<1.){cor=mix(textureLod(tCb,uVM*d,1.5).rgb,cor,ok);ok=mix(.9,1.,ok);} // o reflexo que sai da tela continua, com o ambiente
+ c=mix(c,cor,ok*fr*agua*.85*exp(-z*.00035));
+ float es=dot(up,uSol);if(uAr>0.&&es>-.02){ // CAMINHO DO SOL: cada onda é um espelhinho torto; os que estão no ângulo certo acendem. Largo e contínuo ao longe, faíscas perto
+  vec3 H=normalize(uSol-V);float hu=max(dot(H,up),.05),tg=(1.-hu*hu)/(hu*hu),br=exp(-tg*42.)*.5;
+  vec3 r2=(vec3(vn(M*1.7+tw*1.9),vn(M*1.7+19.-tw*1.6),vn(M*1.7+37.+tw*2.2))-.5)*.42*uInv;float fa=pow(max(dot(normalize(up+r2),H),0.),420.)*(1.-smoothstep(120.,700.,z));br+=fa*1.6*exp(-tg*14.);
+  if(br>.004){float so=texture2D(tS,vUv).r;if(uNuv>.5){float r=altN(p),t=(100.-r)/max(es,.12);so*=1.-.85*smoothstep(.04,.7,dens(p+uSol*t,false));}
+   c+=mix(vec3(1.,.5,.2),vec3(1.,.94,.84),smoothstep(.03,.4,es))*br*so*smoothstep(-.02,.06,es)*(.35+.65*pow(1.-max(dot(H,-V),0.),2.))*agua*uPot*3.*exp(-z*.00012);}}}
 if(vid+met>.02){vec3 q0=P(vUv),V=normalize(q0),n=normal(vUv,q0);if(met>0.){vec3 s=n;for(int i=0;i<4;i++){vec2 u=vUv+(vec2(float(i&1),float(i>>1))*2.-1.)*uPx*3.;vec3 e=P(u);if(abs(e.z-q0.z)<.03*z){vec3 m=normal(u,e);if(dot(m,n)>.6)s+=m;}}n=normalize(s);} // chapa curva: a média das faces vizinhas esconde as quinas
  vec3 d=reflect(V,n),o=q0+n*(.03+z*.002),cor=vec3(0.);float nv=max(dot(-V,n),0.),ok=0.,t=z*.004+.35,ant=0.; // VIDRO: o raio procura na tela o que está em frente
  for(int i=0;i<40;i++){vec3 q=o+d*t;if(q.z>-1.)break;vec2 u=tela(q);if(fora(u))break;float dz=-q.z-zD(u);
