@@ -3,7 +3,7 @@
    MÓDULO: Mergulho — o que a nave sente e levanta ao tocar um líquido
    · FÍSICA: cada líquido tem densidade. Quanto mais denso, menor a velocidade final (cai com a raiz), mais forte a freada na
      entrada, mais pesado o leme e mais força para cima (empuxo). Dentro dele a nave tem inércia: vira o nariz e ainda escorrega.
-   · VISUAL: coroa de água, gotas, névoa e ondas em anel na batida; jato ao voar rente; bolhas nos motores e nas asas;
+   · VISUAL: coroa de água, gotas, névoa e ondas em anel na batida; rasante: lençóis de água e esteira na superfície (em mundo sem ar, grãos do chão em arco); bolhas nos motores e nas asas;
      lodo perto do fundo; água escorrendo ao sair.
    Peso: as partículas andam na placa de vídeo (o processador só escreve as que nascem); parado, nada é desenhado.
    ============================================================ */
@@ -35,10 +35,10 @@ const Mergulho = (() => {
     vertexShader: `attribute vec3 aV;attribute vec4 aD;uniform float uT,uNiv,uPx,uG,uVi;uniform vec3 uUp;varying float vA,vK,vH;varying vec2 vS;
 void main(){float t=uT-aD.x,k=t/aD.y,s=aD.z,h;vK=aD.w;vS=vec2(fract(aD.z*7.3)*6.28,k);if(t<0.||k>1.){gl_Position=vec4(2.,2.,2.,1.);gl_PointSize=0.;vA=0.;return;}
 vec3 p=position;if(vK<.5){p+=aV*t-uUp*.5*uG*t*t;h=dot(p,uUp)-uNiv;vA=smoothstep(-.2,.3,h)*(1.-k*k);s*=.75;}
-else if(vK<1.5){p+=aV*(1.-exp(-t*1.7))/1.7-uUp*t*t*.6;h=dot(p,uUp)-uNiv;s*=(1.+2.4*k)*${cru ? '.75' : '1.'};vA=${cru ? '.46' : '.4'}*(1.-k)*smoothstep(0.,.08,k)*smoothstep(-s*.5,s*.3,h);}
+else if(vK<1.5){p+=aV*(1.-exp(-t*1.7))/1.7-uUp*t*t*.6;h=dot(p,uUp)-uNiv;s*=(1.+2.4*k)*${cru ? '.5' : '1.'};vA=${cru ? '.42' : '.5'}*(1.-k)*smoothstep(0.,.03,k)*smoothstep(-s*.5,s*.3,h);}
 else if(vK<2.5){p+=aV*(1.-exp(-t*2.6))/2.6+uUp*t*(1.6+s*3.)*uVi+vec3(sin(t*5.+aD.z*90.),0.,cos(t*4.3+aD.z*70.))*.22*min(t,1.);h=dot(p,uUp)-uNiv;s*=1.+.5*k;vA=(1.-k*k)*smoothstep(0.,-.4,h);}
 else{p+=aV*(1.-exp(-t*1.2))/1.2;s*=1.+3.*k;vA=.3*(1.-k)*smoothstep(0.,.15,k);}
-vH=vK>1.5?9.:h/max(s*.5,.01);vec4 m=modelViewMatrix*vec4(p,1.);gl_Position=projectionMatrix*m;float l=max(-m.z,.1);vA*=smoothstep(.6,3.5,l);gl_PointSize=clamp(s*uPx/l,1.,${lite ? '80.' : '190.'});}`,
+vH=vK>1.5?9.:h/max(s*.5,.01);vec4 m=modelViewMatrix*vec4(p,1.);gl_Position=projectionMatrix*m;float l=max(-m.z,.1);vA*=smoothstep(.6,vK>.5&&vK<1.5?8.:3.5,l);gl_PointSize=clamp(s*uPx/l,1.,${lite ? '80.' : '190.'});}`,
     fragmentShader: `precision highp float;uniform vec3 uCor,uLodo;varying float vA,vK,vH;varying vec2 vS;void main(){vec2 q=gl_PointCoord*2.-1.;float r=length(q);if(r>1.)discard;vec3 c=uCor;float a=vA*smoothstep(-.05,.45,vH-q.y);
 if(vK<.5)a*=smoothstep(1.,.55,r);else if(vK<1.5||vK>2.5){float w=atan(q.y,q.x)+vS.x,f=.78+.12*sin(w*3.)+.08*sin(w*5.+vS.x*3.);a*=${cru ? 'smoothstep(f,f-.12,r)' : 'smoothstep(f+.2,.05,r)'};if(vK>2.5)c=uLodo;}
 else{float b=smoothstep(.55,.92,r)*smoothstep(1.,.93,r);a*=.14+.8*b+smoothstep(.28,.1,length(q-vec2(-.35,-.35)));}
@@ -46,7 +46,7 @@ gl_FragColor=vec4(c,a);}` })));
   pts.frustumCulled = false; pts.visible = false; pts.renderOrder = 5; scene.add(pts);
   const A = V(); let iP = 0, fim = -1, sujo = false; // A: âncora das partículas, medida do centro do mundo
   function solta(p, v, tipo, vida, tam) { const i = iP = (iP + 1) % NP; aP.array[i * 3] = p.x - A.x; aP.array[i * 3 + 1] = p.y - A.y; aP.array[i * 3 + 2] = p.z - A.z; aV.array[i * 3] = v.x; aV.array[i * 3 + 1] = v.y; aV.array[i * 3 + 2] = v.z; const j = i * 4, D = aD.array; D[j] = T; D[j + 1] = vida; D[j + 2] = tam; D[j + 3] = tipo; fim = Math.max(fim, T + vida); sujo = true; }
-  function ancorar(p) { if (T > fim) { A.copy(p); return; } if (A.distanceToSquared(p) < 160000) return; a.copy(A).sub(p); A.copy(p); for (let i = 0; i < NP; i++) { aP.array[i * 3] += a.x; aP.array[i * 3 + 1] += a.y; aP.array[i * 3 + 2] += a.z; } sujo = true; }
+  function ancorar(p) { if (T > fim && T > fimE) { A.copy(p); return; } if (A.distanceToSquared(p) < 160000) return; a.copy(A).sub(p); A.copy(p); for (let i = 0; i < NP; i++) { aP.array[i * 3] += a.x; aP.array[i * 3 + 1] += a.y; aP.array[i * 3 + 2] += a.z; } for (let i = 0; i < NE * 2; i++) { eP.array[i * 3] += a.x; eP.array[i * 3 + 1] += a.y; eP.array[i * 3 + 2] += a.z; } eP.needsUpdate = true; sujo = true; }
   // ---------- coroa e ondas (duas de cada: entrar e sair logo em seguida)
   const RUI = 'float hx(vec2 p){return fract(sin(dot(p,vec2(41.3,289.1)))*43758.5453);}float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hx(i),hx(i+vec2(1,0)),f.x),mix(hx(i+vec2(0,1)),hx(i+vec2(1,1)),f.x),f.y);}';
   const gC = new THREE.CylinderGeometry(1, 1, 1, lite ? 24 : 40, 5, true).translate(0, .5, 0), gO = new THREE.CircleGeometry(1, 40).rotateX(-Math.PI / 2), RAIO = 85;
@@ -71,13 +71,30 @@ gl_FragColor=vec4(uCor,a*min(1.,uK+.35)*(1.-smoothstep(5.5,7.,uA)));}` }));
   function cor(c, cima) { const el = clamp(vN.copy(Espaco.solPos).sub(c.mesh.position).normalize().dot(cima) * 2.5 + .35, .1, 1); if (Fundo.lava(c)) U.uCor.value.setRGB(1, .5, .14); else U.uCor.value.setRGB(.9 * el, .97 * el, el); U.uLodo.value.setRGB(...(Fundo.gelado(c) ? [.55, .68, .72] : [.42, .38, .27])).multiplyScalar(.25 + .6 * el); }
   function entrar(c, pos, cima, nose, speed) { const k = clamp(.25 + Math.abs(nose.dot(cima)) * speed / 38, .3, 1.5); [S.dens, S.visc] = liquido(c, vN.copy(cima)); U.uVi.value = 1 - S.visc * .75; S.leme = 1 / (1 + .28 * S.dens); vel.copy(nose).multiplyScalar(speed); ant = speed; dentro = true; borbulha = 1.6; bater(c, pos, cima, nose, speed, k, false); return k; }
   function sair(c, pos, cima, nose, speed) { const k = clamp(.2 + Math.abs(nose.dot(cima)) * speed / 45, .25, 1.2); if (dentro) pinga = 2.4; dentro = false; S.extra.set(0, 0, 0); bater(c, pos, cima, nose, speed, k, true); return k; }
+  // ---------- ESTEIRA: a marca que o rasante deixa na superfície. Uma fita só: abre em V, espuma nas bordas e no meio, e some em segundos
+  const RAS = 32, NE = lite ? 30 : 56, VIDA_E = lite ? 4 : 6, gE = new THREE.BufferGeometry(), atE = (n, k) => { const x = new THREE.BufferAttribute(new Float32Array(NE * 2 * k), k); x.setUsage(THREE.DynamicDrawUsage); gE.setAttribute(n, x); return x; }, eP = atE('position', 3), eL = atE('aL', 4), eT = atE('aT', 3);
+  { const ix = []; for (let i = 0; i < NE - 1; i++) ix.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2); gE.setIndex(ix); }
+  const est = new THREE.Mesh(gE, MIST(new THREE.ShaderMaterial({ transparent: true, depthWrite: false, fog: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8, uniforms: { uT: U.uT, uCor: U.uCor },
+    vertexShader: `attribute vec4 aL;attribute vec3 aT;uniform float uT;varying vec4 vE;varying float vI;void main(){float t=max(uT-aT.x,0.);vI=t;vE=vec4(aL.w,aT.y,aT.z,4.6+6.*sqrt(t)*(.6+.5*aT.y)+t*1.4);gl_Position=projectionMatrix*modelViewMatrix*vec4(position+aL.xyz*vE.w,1.);}`,
+    fragmentShader: 'precision highp float;' + RUI + `uniform vec3 uCor;varying vec4 vE;varying float vI;void main(){float x=abs(vE.x),k=clamp(vI/${VIDA_E}.,0.,1.),q=vE.x*vE.w;
+float n=vn(vec2(q*.5,vE.z*.13))*.55+vn(vec2(q*1.4+9.,vE.z*.42))*.45,o=vn(vec2(vE.z*.045+step(0.,q)*31.,3.));x=x*(.82+.36*o)+(n-.5)*.42;float b=smoothstep(.3,.72,x)*smoothstep(1.,.74,x)*(.45+.75*o),m=smoothstep(.6,0.,x)*(1.-smoothstep(0.,.4,k))*.8;
+float a=${cru ? 'smoothstep(.36,.44,(b+m)*(.15+1.5*n)-k*.35)*.7' : 'smoothstep(.2,.8,(b+m)*(.15+1.5*n)-k*.3)*.7*smoothstep(1.,.8,abs(vE.x))'}*(1.-k)*clamp(vE.y*1.5,0.,1.)*smoothstep(0.,.05,vI);if(a<.01)discard;gl_FragColor=vec4(uCor*(.86+.2*n),a);}` })));
+  est.frustumCulled = false; est.visible = false; est.renderOrder = 3; scene.add(est); let fimE = -1, andou = 1e9, cam0 = 0, fr0 = 0; const ultE = V();
+  // a fita é uma fila: a linha 0 anda com a nave; a cada trecho percorrido as outras descem um lugar
+  function esteira(dt, forca, vel) {
+    if (forca <= 0 && T > fimE) return; const P = eP.array, L = eL.array, Q = eT.array, passo = Math.max(5, vel * VIDA_E / (NE + 6)); b.copy(d).normalize().multiplyScalar(corpo.R + .3).addScaledVector(fr, 3); const nova = T > fimE || ultE.distanceToSquared(b) > 160000;
+    if (nova) { Q.fill(0); for (let i = 0; i < NE * 2; i++) { P[i * 3] = b.x - A.x; P[i * 3 + 1] = b.y - A.y; P[i * 3 + 2] = b.z - A.z; Q[i * 3] = T - 99; } andou = 0; } else { const w = ultE.distanceTo(b); andou += w; cam0 += w; }
+    ultE.copy(b); if (andou > passo) { andou = 0; P.copyWithin(6, 0, (NE - 1) * 6); L.copyWithin(8, 0, (NE - 1) * 8); Q.copyWithin(6, 0, (NE - 1) * 6); }
+    for (let w = 0; w < 2; w++) { const m = w ? 1 : -1; P[w * 3] = b.x - A.x; P[w * 3 + 1] = b.y - A.y; P[w * 3 + 2] = b.z - A.z; L[w * 4] = lado.x * m; L[w * 4 + 1] = lado.y * m; L[w * 4 + 2] = lado.z * m; L[w * 4 + 3] = m; Q[w * 3] = T; Q[w * 3 + 1] = Math.min(1.2, forca); Q[w * 3 + 2] = cam0; }
+    if (cam0 > 4000) { cam0 -= 4000; for (let i = 2; i < Q.length; i += 3) Q[i] -= 4000; } if (forca > 0) fimE = T + VIDA_E; eP.needsUpdate = eL.needsUpdate = eT.needsUpdate = true;
+  }
   let sobraJ = 0, sobraB = 0, sobraP = 0, sobraL = 0;
   // por quadro, com a câmera pronta. s: { dt, c (mundo), pos, q, nose, cima, speed, boost, livre }
   function atualizar(s, cam) {
-    const dt = s.dt, c = s.c; T += dt; U.uT.value = T; if (T > 900 && T > fim) { T = 0; fim = -1; aD.array.fill(-99); for (let i = 1; i < aD.array.length; i += 4) aD.array[i] = .01; sujo = true; }
+    const dt = s.dt, c = s.c; T += dt; U.uT.value = T; if (T > 900 && T > fim && T > fimE) { T = 0; fim = fimE = -1; aD.array.fill(-99); for (let i = 1; i < aD.array.length; i += 4) aD.array[i] = .01; sujo = true; }
     if (!Fundo.em) dentro = false; const molha = dt > 0 && c && c.mesh && !s.fora && Fundo.temMar(c);
     if (molha) {
-      d.copy(s.pos).sub(c.mesh.position); const h = d.length() - c.R; if (corpo !== c) { corpo = c; fim = -1; aD.array.fill(-99); }
+      d.copy(s.pos).sub(c.mesh.position); const h = d.length() - c.R; if (corpo !== c) { corpo = c; fim = fimE = -1; aD.array.fill(-99); if (!Fundo.em) [S.dens, S.visc] = liquido(c, vN.copy(s.cima)); } fr0 = 0;
       if (h < 40) {
         lava = Fundo.lava(c); ancorar(d); up.copy(s.cima); U.uNiv.value = c.R - A.dot(up); cor(c, up); const f = lite ? .5 : ultra ? 1.6 : 1; fr.copy(s.nose).addScaledVector(up, -s.nose.dot(up)).normalize(); lado.crossVectors(fr, up);
         if (Fundo.em === c && !Fundo.tunel) {
@@ -87,15 +104,29 @@ gl_FragColor=vec4(uCor,a*min(1.,uK+.35)*(1.-smoothstep(5.5,7.,uA)));}` }));
           for (; sobraB >= 1; sobraB--) { const asa = R() < .3 && !borbulha, m = R() < .5 ? -1 : 1; a.set(asa ? m * 4.6 : borbulha ? (R() - .5) * 8 : m * .55 + (R() - .5) * .5, (R() - .5) * .5, asa ? .8 : borbulha ? (R() - .5) * 5 : 2.6).applyQuaternion(s.q); b.copy(d).add(a); a.copy(s.nose).multiplyScalar(s.speed * (borbulha ? .5 : .12)).add(vN.set(R() - .5, R() - .5, R() - .5).multiplyScalar(borbulha ? 7 : 2.4)); solta(b, a, 2, 1.2 + R() * 2.2, .1 + R() * R() * (borbulha ? .55 : .34)); }
           const chao = d.length() - Fundo.leito(c, vN.copy(d).normalize()); if (chao < 17 && s.speed > 14 && !lava) { sobraL += dt * f * 16 * (1 - chao / 17 + .2); for (; sobraL >= 1; sobraL--) { b.copy(d).addScaledVector(up, -chao + 1).addScaledVector(lado, (R() - .5) * 9).addScaledVector(fr, -2 - R() * 5); a.copy(up).multiplyScalar(1.5 + R() * 3).addScaledVector(fr, s.speed * .2).addScaledVector(lado, (R() - .5) * 5); solta(b, a, 3, 1.6 + R() * 1.6, 1.6 + R() * 2); } }
           if ((somT -= dt) < 0) { somT = .35 + R() * (s.boost ? .5 : 1.6); AudioFX.bolha && AudioFX.bolha(lava); }
-        } else if (h > 0 && h < 15 && s.speed > 16 && !s.chao && Fundo.prof(c, vN.copy(d).normalize()) > 0) {
-          // voando rente: o sopro abre um sulco e levanta dois leques de água
-          const k = (1 - h / 15) * clamp(s.speed / 60, .3, 1.4); sobraJ += dt * f * 85 * k;
-          for (; sobraJ >= 1; sobraJ--) { const m = R() < .5 ? -1 : 1, mi = R() < .4; b.copy(d).normalize().multiplyScalar(c.R).addScaledVector(lado, m * (1 + R() * 2.4)).addScaledVector(fr, -2 - R() * 6); a.copy(fr).multiplyScalar(s.speed * .3).addScaledVector(lado, m * (3 + R() * 6) * (.5 + k)).addScaledVector(up, (mi ? 1.5 + R() * 3 : 3 + R() * 7) * (.4 + k)); solta(b, a, mi ? 1 : 0, mi ? .7 + R() * .8 : .5 + R() * .8, mi ? 1.2 + R() * 1.8 : .12 + R() * .26); }
+        } else if (h > 0 && h < RAS && s.speed > 20 && !s.chao && Fundo.prof(c, vN.copy(d).normalize()) > 0) {
+          // RASANTE: o ar empurrado pela nave abre a água embaixo dela. Dos dois lados sai um lençol de névoa e gotas; atrás, mais longe, os dois se juntam numa cauda alta
+          const k = Math.pow(1 - h / RAS, 1.4) * clamp(s.speed / 130, .3, 1.7) * (s.boost ? 1.2 : 1), gr = (1 - S.visc * .55) / Math.sqrt(Math.max(.7, S.dens)); fr0 = k; sobraJ = Math.min(14, sobraJ + dt * f * (110 + 130 * k) * Math.min(1, k * 2.4));
+          for (; sobraJ >= 1; sobraJ--) { const m = R() < .5 ? -1 : 1, mi = R() < (lava ? .12 : .6), longe = mi && R() < .3, tr = R() * s.speed * dt; // tr: nasce espalhado pelo caminho do quadro, sem formar grumos
+            b.copy(d).normalize().multiplyScalar(c.R).addScaledVector(lado, m * (longe ? R() * 3 : 2 + R() * 4 + h * .16)).addScaledVector(fr, (longe ? -26 - R() * 14 : 2 + R() * (8 + s.speed * .06)) - tr); // a pressão chega à água um pouco antes da nave
+            a.copy(fr).multiplyScalar(s.speed * (longe ? .2 + R() * .3 : .78 + R() * .26)).addScaledVector(lado, m * (longe ? R() * 3 : (6 + R() * 15) * (.5 + .6 * k))).addScaledVector(up, (longe ? 7 + R() * 9 : mi ? 5 + R() * 11 : 7 + R() * 12) * (.5 + .7 * k) * gr);
+            solta(b, a, mi ? 1 : 0, mi ? 1 + R() * 1.2 : .6 + R() * .9, mi ? (longe ? 3.4 + R() * 3.4 : 1.6 + R() * 2.2) * (.6 + .5 * k) : .12 + R() * R() * .34); }
         }
         if (pinga > 0 && !Fundo.em) { pinga -= dt; sobraP += dt * f * 60 * Math.min(1, pinga); for (; sobraP >= 1; sobraP--) { a.set((R() - .5) * 9, -.25, R() * 1.8 - .4).applyQuaternion(s.q); b.copy(d).add(a); a.copy(s.nose).multiplyScalar(s.speed * .86).addScaledVector(up, -1); solta(b, a, 0, .5 + R() * .8, .1 + R() * .17); } }
+        if (Fundo.em === c && !Fundo.tunel && h > -5) fr0 = .5 * (1 + h / 5) * clamp(s.speed / 40, 0, 1); // logo abaixo da tona também risca a superfície
+        esteira(dt, fr0, s.speed);
       } else pinga = 0;
+    } else if (dt > 0 && c && c.mesh && !s.fora && !s.chao && !Fundo.em && !(c.rho0 > 0) && !c.sol && s.superf && s.speed > 20) { // MUNDO SEM AR: o jato arranca grãos do chão. Sem ar não há nuvem: cada grão faz o seu arco e cai
+      d.copy(s.pos).sub(c.mesh.position); const r = d.length(), sf = s.superf(c, vN.copy(d).multiplyScalar(1 / r)), h = r - sf; if (corpo !== c) { corpo = c; fim = fimE = -1; aD.array.fill(-99); }
+      if (h > 0 && h < 48) {
+        ancorar(d); up.copy(s.cima); U.uNiv.value = -1e7; const el = clamp(vN.copy(Espaco.solPos).sub(c.mesh.position).normalize().dot(up) * 2.5 + .1, .03, 1), k = Math.min(1, (1 - h / 48) * 1.6) * clamp(s.speed / 150, .3, 1.7); U.uCor.value.setRGB(.98 * el, .95 * el, .89 * el); /* grão solto pega o Sol de lado: mais claro que o chão */
+        fr.copy(s.nose).addScaledVector(up, -s.nose.dot(up)).normalize(); lado.crossVectors(fr, up); sobraJ = Math.min(14, sobraJ + dt * (lite ? 80 : 190) * k);
+        for (; sobraJ >= 1; sobraJ--) { const m = R() < .5 ? -1 : 1; b.copy(d).addScaledVector(up, .2 - h).addScaledVector(lado, m * (.5 + R() * 4)).addScaledVector(fr, R() * (14 + s.speed * .1) - R() * s.speed * dt); a.copy(fr).multiplyScalar(s.speed * (.66 + R() * .36)).addScaledVector(lado, m * (4 + R() * 18)).addScaledVector(up, 5 + R() * R() * 17); solta(b, a, 0, 1.6 + R() * 2.2, .16 + R() * R() * .5); }
+      }
     }
+    U.uG.value = c && c.g ? clamp(13 * c.g / 22, 1.6, 30) : 13;
     if (sujo) { aP.needsUpdate = aV.needsUpdate = aD.needsUpdate = true; sujo = false; }
+    est.visible = T < fimE && !!corpo && !corpo.morre && !Fundo.sub; if (est.visible) est.position.copy(corpo.mesh.position).add(A);
     pts.visible = T < fim && !!corpo && !corpo.morre; if (pts.visible) { pts.position.copy(corpo.mesh.position).add(A); U.uPx.value = Cena.ren.domElement.height / (2 * Math.tan(cam.fov * Math.PI / 360)); }
     for (const l of lances) { if (l.u.uA.value > 7 || !l.c) { l.g.visible = false; continue; } l.u.uA.value += dt; l.g.position.copy(l.c.mesh.position).add(l.off); l.g.visible = !l.c.morre; l.coroa.visible = l.u.uA.value < 1.25; l.onda.visible = !Fundo.sub; }
   }

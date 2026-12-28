@@ -804,7 +804,7 @@ const Jogo = (() => {
     }
     Feedback.aplicar(dt, cam, cfg.fp); // tremida de câmera + vinheta de alerta
   }
-  let emergir = false, hidroDito = false; const merS = { pos, q, nose, cima: radial };
+  let emergir = false, hidroDito = false; const merS = { pos, q, nose, cima: radial, superf };
   const mnV = { pos, q, terra, corpos, bots: Bots.bots, aneis: Aneis.lista }; // o que o minimapa vê
   let calorAr = 0; const reSt = {}, mnS = { pos, nose, radial, terra, bots: Bots.bots }, ctS = { pos, q, radial, terra, corpos, bots: Bots.bots }, miS = { pos, q, radial, corpos, terraC: terra, superf, solPos: Espaco.solPos, bots: Bots.bots, vibra: x => vibra(x) };
   let mvR = { mul: 1 }; const mvS = { pos, prev, nose, q, bonus, vibra: ms => vibra(ms), tremer: k => Feedback.impacto(Math.min(1, k)), flash: k => { elFlash.style.opacity = k; } }; // cemitério de naves, casulo, baleias, encontros na dobra: maravilhas.js
