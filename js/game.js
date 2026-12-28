@@ -1247,8 +1247,12 @@ const Jogo = (() => {
       for (let j = 0; j < 6; j++) { const g = j * 1.047, d = e.clone().multiplyScalar(Math.cos(g)).addScaledVector(n, Math.sin(g)); let m = 0, z = 0; for (const x of [150, 350, 700, 1200, 2000]) { const y = superf(c, dF.copy(u).addScaledVector(d, x / c.R).normalize()) - h0; m = Math.max(m, y - x * .06); z += Math.abs(y); } const q = Math.max(0, m) * 3 - Math.min(z, 500) * .2 + Math.abs(d.dot(s)) * 25; if (q < nota) { nota = q; bom = { u, d, h0 }; } } }
     if (!bom) return null; const h = Fenda.RAIO + 30; return { p: V().copy(C).addScaledVector(bom.u, bom.h0 + h), d: bom.d, up: bom.u, corpo: c, h };
   }
-  // Onde se sai: quem está no espaço sai de frente para o destino; quem está num mundo (ou colado nele) sai em órbita do destino, com ele enorme ao lado da rota.
-  // chao: sai perto do chão, num lugar bonito (só o gravador usa)
+  // Onde se sai: quem está dentro de um mundo (no ar dele) sai dentro do outro, perto do chão; quem está no espaço sai no espaço, vendo o destino.
+  // No Sol, nas estrelas e no espaço profundo não há "dentro": sai-se em volta. chao: força a saída no chão (gravador)
+  function bocaNoAr(c) { // gigante gasoso: rente às nuvens, de dia
+    const C = c.mesh.position, s = (c.solU ? c.solU.value : V().copy(Espaco.solPos).sub(C)).clone().normalize(), a = V(.3, .9, -.2).cross(s).normalize(), u = s.clone().multiplyScalar(.72).addScaledVector(a, .69).normalize(), d = V().crossVectors(u, s).normalize();
+    return { p: V().copy(C).addScaledVector(u, superf(c, u) + 900), d, up: u, corpo: c, h: 900 };
+  }
   let origemN = null, fendaAlvo = null;
   function saidaPara(c, orbita) {
     const C = { c, ini: pos.clone(), saida: V(), dir2: V(), up2: V(), side2: V() }; chegada(C);
@@ -1257,9 +1261,9 @@ const Jogo = (() => {
     return { p: C.saida, d: C.dir2, up: C.up2, corpo: c, h: 0 };
   }
   function fendaPara(c, chao) {
-    if (c.corpo) c = c.corpo; const M = mundoDe(pos), solido = c === terra || c.mesh.userData && c.mesh.userData.rel, l = chao && solido && bocaNoChao(c) || saidaPara(c, !!M); fendaAlvo = marcado && marcado.c === c ? c : null;
+    if (c.corpo) c = c.corpo; const M = mundoDe(pos), solido = c === terra || c.mesh.userData && c.mesh.userData.rel, dentro = chao || M && !M.sol && M === Pprev && alt < Math.max(altDescobre(M), 5000), l = dentro && !c.sol && !c.estrela && !c.saidaD && (solido ? bocaNoChao(c) : bocaNoAr(c)) || saidaPara(c, !!M); fendaAlvo = marcado && marcado.c === c ? c : null;
     { const rel = pos.clone(); if (M) rel.sub(M.mesh.position); const p = V(); origemN = { nome: 'Partida · ' + ((M || {}).nome || 'espaço'), mundo: M ? M.nome : null, corpo: M, mesh: { get position() { return M ? p.copy(M.mesh.position).add(rel) : rel; } }, R: 300, saidaD: 1800 }; } // o retorno volta para cá (e o mundo de partida anda)
-    desligarPiloto(); Fenda.fechar(true); Fenda.por(0, bocaAqui(), 'mundo'); Fenda.por(1, l, 'mundo'); fendaVez = 0; AudioFX.portalAbre && AudioFX.portalAbre(0); vibra(25); Boosts.mostrar('portal para ' + c.nome + ' · atravesse a esfera');
+    desligarPiloto(); Fenda.fechar(true); Fenda.por(0, bocaAqui(), 'mundo'); Fenda.por(1, l, 'mundo'); fendaVez = 0; AudioFX.portalAbre && AudioFX.portalAbre(0); vibra(25); Boosts.mostrar('portal para ' + c.nome + ' · atravesse a esfera'); return true;
   }
   let fendaVez = 0;
   function porFenda() {
