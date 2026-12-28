@@ -1458,3 +1458,6 @@ De longe a profundidade guardada pela placa não separa o anel do planeta: cada 
 
 ## v364: rastro das asas
 - Sai da ponta real de cada asa (`Heroi.pontas`), com a nave já na pose do quadro; antes a posição era fixa e o rastro começava atrás da asa.
+
+## v365: motor sem piscar
+- O fundo da tubeira muda de cor aos poucos (`js/heroi.js`); antes pulava entre laranja e creme quando a chama oscilava. Gravador: cena sem `aneis` não tem anéis de verdade (escondidos, a nave ainda os pegava e dava um tranco).

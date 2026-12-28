@@ -464,7 +464,7 @@ roughnessFactor=mix(roughnessFactor,.96,min(1.,sj*1.5));metalnessFactor*=1.-min(
         const im = ik * (1 - .5 * mr); m.nuc.material.uniforms.uI.value = 1.7 * im; m.fora.material.uniforms.uI.value = 1.3 * im; m.halo.material.uniforms.uI.value = .5 * im;
         m.nuc.material.uniforms.uDia.value = emp > .8 && mr < .5 ? 1 : 0;
         m.brilho.scale.setScalar(.2 + emp * .55); m.brilho.material.opacity = Math.min(.4, emp * .35); // só o calor do jato, sem bola de luz parada
-        brasa = Math.max(ik * .8, brasa - dt / 36); const ib = Math.max(ik, brasa * brasa); m.miolo.material.color.setRGB(Math.min(1, .08 + ib * .9), Math.min(1, .03 + (ik > ib - .01 ? ik * .45 : ib * .22)), ik * .12); if (mr > 0) { m.miolo.material.color.lerp(CM[2][1], mr); brasa = Math.max(0, brasa - dt * mr); /* a água esfria o metal na hora */ } // desligado, o metal continua em brasa e esfria devagar
+        brasa = Math.max(ik * .8, brasa - dt / 36); const ib = Math.max(ik, brasa * brasa); m.miolo.material.color.setRGB(Math.min(1, .08 + ib * .9), Math.min(1, .03 + Math.max(ik * .45, ib * .22) /* contínuo: a troca seca fazia o motor piscar entre laranja e creme */), ik * .12); if (mr > 0) { m.miolo.material.color.lerp(CM[2][1], mr); brasa = Math.max(0, brasa - dt * mr); /* a água esfria o metal na hora */ } // desligado, o metal continua em brasa e esfria devagar
         // câmara aquece com o empuxo
       }
       const on2 = (calor || 0) > .03; esteira.visible = on2; bainha.visible = on2 && !(st && st.dentro); // de dentro, quem mostra o plasma é o vidro da cabine
