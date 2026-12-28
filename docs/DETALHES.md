@@ -1582,3 +1582,10 @@ Tudo no Ultra com path tracing.
 - Perto de um mundo o ponto gira com ele; a mais de 5 raios os eixos são fixos; no vazio (mais de 50 raios) conta a partir da estrela mais perto. Noutro universo não há local.
 - **Ir para o local** (`TempoTeste.irLocal`): recria lugar, hora, clima, velocidade, câmera e nave pousada. Gráfico, resolução, tela, versão e o clima natural do momento são só informação. Só o nome do mundo também serve.
 - **Corrigido**: acertar a hora em outro mundo virava a nave (`rolP` não girava junto).
+
+## v385: sombra das nuvens piscando ao voar rápido
+
+- **Sombra** (`nuvens3D` em `planetas.js`): `encher()` usa o `qa` para outra coisa, e a direção do Sol era calculada depois com ele estragado: por um quadro a sombra ia para o lugar errado, a cada 420 u andadas. Agora `sS` sai antes. O contorno da mancha é da nuvem, não do lugar no mapa, e a sombra aparece e some junto com a nuvem dela.
+- **Nuvens**: entram na lista ainda invisíveis (folga do que a nave anda até refazer); quando não cabem todas ou a resolução dinâmica corta a quantidade, a faixa encolhe aos poucos (`uFx.y`, `qS`) em vez de sumirem de repente.
+- **Alívio da vigia**: trocar a resolução depois de o quadro estar desenhado deixava a tela vazia por um quadro; agora redesenha.
+- Simulação: `movimento 485` aceita a velocidade em u/s (km/h ÷ 2,4).

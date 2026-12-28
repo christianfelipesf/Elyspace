@@ -518,7 +518,7 @@ const Jogo = (() => {
     jogando: () => started,
     resDinamica() { try { localStorage.removeItem('elyResInutil'); } catch (_) {} travaRes = 0; definirRes(null); },
     salvar: () => started && !cena ? { t: Date.now(), count, timer: Math.max(timer, 15), combo } : null,
-    aliviar() { if (Cena.modo === 'ultra' && Nuvens.on) { Nuvens.aliviar(); Nuvens.aliviar(); } /* quem escolheu o Ultra não perde as nuvens: se continuar lento, a vigia pergunta */ else Brilho.desligar(); Espaco.nuvensQ(.35); if (Cena.resFixa || performance.now() < travaRes) return; antesQ = { pr, ms: emaR, t: performance.now() }; teto = pr = Math.min(pr, Cena.coarse ? .7 : .5); ren.setPixelRatio(pr); tUp = performance.now() + 20000; },
+    aliviar() { if (Cena.modo === 'ultra' && Nuvens.on) { Nuvens.aliviar(); Nuvens.aliviar(); } /* quem escolheu o Ultra não perde as nuvens: se continuar lento, a vigia pergunta */ else Brilho.desligar(); Espaco.nuvensQ(.35); if (Cena.resFixa || performance.now() < travaRes) return; antesQ = { pr, ms: emaR, t: performance.now() }; teto = pr = Math.min(pr, Cena.coarse ? .7 : .5); ren.setPixelRatio(pr); Brilho.render(scene, cam); /* trocar a resolução limpa a tela, e o quadro já tinha sido desenhado: piscava */ tUp = performance.now() + 20000; },
     recuperar() { teto = 9; tUp = 0; Espaco.nuvensQ(1); Brilho.religar(); }, // a resolução sobe aos poucos, como sempre
   });
   { const a = Vigia.aviso(); if (a) setTimeout(() => Boosts.mostrar(a), 1200); }
