@@ -281,11 +281,8 @@ roughnessFactor=mix(roughnessFactor,.96,min(1.,sj*1.5));metalnessFactor*=1.-min(
   const bulbo = new THREE.Mesh(new THREE.SphereGeometry(1, 14, 10), matDer); bulbo.scale.set(.034, .034, .17); bulbo.position.set(0, .865, 2.2); g.add(bulbo);
   // ---------- TOQUE ESPACIAL: peças rentes ao casco (nada muda na escala nem na cabine)
   const luzL = new THREE.MeshBasicMaterial({ color: 0x4fc4ee, fog: false }), raioC = z => { const y = .15 - z; for (let i = 1; i < pf.length; i++) if (pf[i].y >= y) { const a = pf[i - 1], b = pf[i]; return a.x + (b.x - a.x) * (y - a.y) / (b.y - a.y || 1); } return .02; };
-  { // barriga de placas térmicas: preta como a de uma nave de reentrada; a tinta não muda a cor dela
-    const cv = document.createElement('canvas'); cv.width = cv.height = 256; const z = cv.getContext('2d'); z.fillStyle = '#14161b'; z.fillRect(0, 0, 256, 256); let sd = 5; const r = () => (sd = sd * 16807 % 2147483647) / 2147483647;
-    for (let j = 0; j < 8; j++) for (let i = -1; i < 8; i++) { const t = 24 + r() * 20 | 0; z.fillStyle = `rgb(${t},${t + 2},${t + 7})`; z.fillRect(i * 32 + (j & 1) * 16 + 1.5, j * 32 + 1.5, 29, 29); }
-    const tx = new THREE.CanvasTexture(cv); tx.colorSpace = texCasco.colorSpace; tx.wrapS = tx.wrapT = THREE.RepeatWrapping; tx.anisotropy = 4;
-    const zs = [-2.05, -1.95, -1.8, -1.6, -1.3, -.9, -.5, 0, .5, 1, 1.4, 1.75, 2], m = std(0xffffff, .15, 1, { map: tx, envMapIntensity: .6 });
+  { // barriga: proteção térmica lisa, escura; a tinta não muda a cor dela
+    const zs = [-2.05, -1.95, -1.8, -1.6, -1.3, -.9, -.5, 0, .5, 1, 1.4, 1.75, 2], m = std(0x24272d, .3, .62, { envMapIntensity: .7 });
     g.add(new THREE.Mesh(pele([zs.map(q => { const ab = 1.02 * Math.sin(Math.PI * Math.min(1, (q + 2.12) / .9) / 2); return Array.from({ length: 17 }, (_, i) => { const w = -Math.PI / 2 + (i / 8 - 1) * ab, R = raioC(q) + (i % 16 ? .007 : -.004); return [Math.cos(w) * R, Math.sin(w) * R, q, w * 1.6, q * 1.25]; }); })]), m)); }
   { // nariz: ponta de sensores com um anel de luz, no lugar da sonda de avião
     const r = raioC(-2.16) + .004, a = new THREE.Mesh(new THREE.TorusGeometry(r, .007, 6, 28), luzL); a.position.z = -2.16; g.add(a);

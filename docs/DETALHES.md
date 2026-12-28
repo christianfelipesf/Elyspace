@@ -961,7 +961,7 @@ Sem lente gravitacional em tela (o espaço de efeito é da bolha de dobra): o an
 
 ## Nave do jogador: toque espacial (js/heroi.js)
 - A asa começa atrás do funil do duto de ar: nada cruza a boca do respirador. No vácuo, a luva fixa cobre o vão da raiz.
-- Barriga de placas térmicas pretas, que não muda com a pintura.
+- Barriga lisa e escura (v395; antes, placas térmicas ladrilhadas), que não muda com a pintura.
 - Nariz com ponta de sensores e anel de luz, no lugar da sonda de avião; sem antenas-lâmina.
 - Blocos de manobra com três bicos de cada lado do nariz.
 - Tubeiras de foguete em sino, com anel de íons na garganta.
@@ -1641,3 +1641,11 @@ Só no PC e com o modo simulador ligado (`Simula.PC`, `simPC` em `game.js`). O v
 ## v394: tela de Novo jogo mais curta
 
 - Saíram sensibilidade, volume e o atalho para gráficos, sons e idioma: ficam só em Configurações, no menu inicial e na pausa.
+
+## v395: nave observadora voa como caça e pousa, câmera livre na foto
+
+- **Ronda** (`observador.js`, `entrar`/`rondar`): com o jogador parado ou devagar (< 130 u/s) ela voa com massa: curva só pela inclinação (até 65°), 140 a 215 u/s, num oito atrás dele, sem passar da linha das asas. Acelerando, passa para a esteira de antes sem tranco (`R.off`/`R.offV`); na esteira, sobe antes da serra (`S.le`).
+- **Pouso** (`procurar`/`serve`/`pousar`): 4 s parado e ela testa lugares de 260 a 650 u, da cauda até um pouco atrás das asas: seco, plano, sem árvore, prédio, pista, hangar, usina solar, estufa ou tanque. Recua, alinha, freia e desce na vertical (cerca de 1 min até tocar). Jogador acima de 14 u/s: decola e volta a seguir. Nada em 60 tentativas: segue a ronda e procura de novo 25 s depois. No chão ela é desenhada menor (escala 5; voando, 11).
+- No gráfico Desempenho o modelo dela saía vazio (só juntava material Standard): agora aparece. Vale também para a nave à deriva de `estranho.js`.
+- **Barriga da nave** lisa, sem os ladrilhos.
+- **Câmera livre** no Modo foto (`estudio.js`, `voar`): WASD, Q/E, Shift, arrastar e roda (zoom); no celular, dedo na metade esquerda anda e na direita olha; no controle, os dois analógicos. Até 1500 u da nave, sem entrar no chão.

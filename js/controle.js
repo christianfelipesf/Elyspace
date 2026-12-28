@@ -32,11 +32,11 @@ const Controle = (() => {
     const lx = eixo(ax(0)), ly = eixo(ax(1)), rx = eixo(ax(2)), ry = eixo(ax(3)), P = painel(), t = performance.now();
     if (agora.some((v, i) => v && !ant[i]) || Math.max(...[0, 1, 2, 3].map(i => Math.abs(ax(i)))) > (S.ativo ? .14 : .35)) S.ativo = true; // quem mexeu por último manda: tocar na tela ou no teclado devolve o comando a eles
     if (P) {
-      const d = b(12) || ax(1) < -.6 ? 'c' : b(13) || ax(1) > .6 ? 'b' : b(14) || ax(0) < -.6 ? 'e' : b(15) || ax(0) > .6 ? 'd' : '';
+      const lv = Estudio.livre, a0 = lv ? 0 : ax(0), a1 = lv ? 0 : ax(1) /* na câmera livre o analógico anda; os botões ficam no direcional */, d = b(12) || a1 < -.6 ? 'c' : b(13) || a1 > .6 ? 'b' : b(14) || a0 < -.6 ? 'e' : b(15) || a0 > .6 ? 'd' : '';
       if (d && (d !== dirAnt || t > repT)) { repT = t + (d !== dirAnt ? 380 : 140); { const f = document.activeElement; if (f && f.type === 'range' && (d === 'e' || d === 'd')) { d === 'd' ? f.stepUp() : f.stepDown(); f.dispatchEvent(new Event('input')); f.dispatchEvent(new Event('change')); } else focar(P, d); } } dirAnt = d;
       if (ap(0)) { const f = document.activeElement; if (P.contains(f) && f.click) f.click(); else if (P.id === 'final') P.click(); else focar(P, ''); }
       else if (ap(1) || (ap(9) && P.id !== 'menu')) ac.voltar();
-      preso = true; S.x = S.y = S.rx = S.ry = 0; S.turbo = S.freio = false; if (P.id === 'estudio') { S.rx = rx; S.ry = ry; }
+      preso = true; S.x = S.y = S.rx = S.ry = 0; S.turbo = S.freio = false; if (P.id === 'estudio') { S.rx = rx; S.ry = ry; if (Estudio.livre) { S.x = lx; S.y = ly; } }
     } else if (Roda.aberta) {
       const x = lx || rx, y = ly || ry; if (x || y) Roda.mover(x * 60, y * 60);
       preso = true; S.x = S.y = S.turbo = 0; if (ap(0)) Roda.confirmar(); else if (ap(1) || ap(2)) Roda.fechar(); else if (ap(9)) ac.pausa();

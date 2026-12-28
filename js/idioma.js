@@ -309,6 +309,11 @@ Médio|Medium|Medio
 Desempenho|Performance|Rendimiento
 Atalhos|Shortcuts|Atajos
 Modo foto|Photo mode|Modo foto
+Câmera livre|Free camera|Cámara libre
+Câmera na nave|Ship camera|Cámara en la nave
+WASD anda · Q e E desce e sobe · Shift corre · arraste para olhar · roda dá zoom|WASD moves · Q and E go down and up · Shift runs · drag to look · wheel zooms|WASD mueve · Q y E baja y sube · Shift corre · arrastra para mirar · la rueda hace zoom
+dedo na esquerda anda · dedo na direita olha|left finger moves · right finger looks|dedo izquierdo mueve · dedo derecho mira
+analógico esquerdo anda · direito olha|left stick moves · right stick looks|stick izquierdo mueve · derecho mira
 Mais opções|More options|Más opciones
 Esc ou Enter continua|Esc or Enter to continue|Esc o Enter para continuar
 Voltar|Back|Volver
