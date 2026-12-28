@@ -102,11 +102,12 @@ const Pista = (() => {
     grupo.traverse(o => { if (ultra) o.layers.set(1); if (SombraU.on) { o.layers.enable(4); o.layers.enable(5); } }); // fora do cubo de reflexo da nave, como a floresta
   }
   const m = new THREE.Matrix4(), cL = V(), dir = V(), rumo = V(), lado = V();
+  let solE = '', melhorE = null; // a mesma luz dá a mesma pista
   const noChao = V(); function por(p) { atual = p; dir.fromArray(p.d); rumo.fromArray(p.h); lado.crossVectors(rumo, dir); m.makeBasis(lado, dir, rumo.clone().negate()); grupo.quaternion.setFromRotationMatrix(m); noChao.copy(dir).multiplyScalar(R + p.alt); }
   return {
     L, W, PISTAS: Planetas.PISTAS, get atual() { return atual; }, grupo,
     // melhor pista para começar: de dia, com o Sol de lado
-    escolher(sol) { let b = null, m = -9; for (const p of Planetas.praias(sol)) { const s = p.d[0] * sol.x + p.d[1] * sol.y + p.d[2] * sol.z, k = -Math.abs(s - .72) - (s < .35 ? 2 : 0) - Math.max(0, p.h[0] * sol.x + p.h[1] * sol.y + p.h[2] * sol.z - .4) * .5; if (k > m) { m = k; b = p; } } return b; },
+    escolher(sol) { const cs = sol.x + ',' + sol.y + ',' + sol.z; if (cs === solE) return melhorE; let b = null, m = -9; for (const p of Planetas.praias(sol)) { const s = p.d[0] * sol.x + p.d[1] * sol.y + p.d[2] * sol.z, k = -Math.abs(s - .72) - (s < .35 ? 2 : 0) - Math.max(0, p.h[0] * sol.x + p.h[1] * sol.y + p.h[2] * sol.z - .4) * .5; if (k > m) { m = k; b = p; } } solE = cs; return melhorE = b; },
     // ponto da pista a "z" u do meio (negativo = perto da cabeceira de largada), direção unitária em out
     ponto(p, z, out) { return out.set(p.d[0] * R + p.h[0] * z, p.d[1] * R + p.h[1] * z, p.d[2] * R + p.h[2] * z).normalize(); },
     atualizar(t, camPos, cen, sol) {

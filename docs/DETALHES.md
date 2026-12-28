@@ -1472,3 +1472,8 @@ De longe a profundidade guardada pela placa não separa o anel do planeta: cada 
 - **Viagem antiga arquivada**: o túnel e a câmera de cinema estão em `viagemAntiga`, que ninguém chama. Tudo que lê `cena` é dela.
 - **Astros vistos pela esfera**: `Cosmos.deOlho` e `Profundo.deOlho` arrumam estrelas, sistemas, estação e objetos como se a câmera estivesse na outra boca e depois devolvem.
 - **RETORNO** acompanha o mundo de partida na órbita dele e só passa a valer depois da travessia. De dia, a estação e a ABSOCORP não somem mais para quem está perto.
+
+## v369: abre mais rápido, tela de abertura e aviso de lentidão
+- **Abertura**: o perfil das rodovias era calculado para o globo inteiro (`Planetas.criar`) e na escolha do aeroporto (`praias`), sem servir para nada ali. `Mundos.semVias(lx, f)` faz essas contas sem as vias; `Pista.escolher` guarda o resultado para a mesma luz. Num PC, o carregamento caiu de ~3,9 s para ~1,8 s.
+- **Tela branca de abertura** (`#abre`, dentro de `#splash`, no topo do `index.html`): barra que anda conforme os arquivos rodam, antes do logo. O estilo dela vai na própria página e o `style.css` vem depois, para ela não esperar por nada.
+- **Aviso de lentidão** (`sugerirRes` em `js/vigia.js`): no Desempenho com resolução fixa, abaixo de 18 FPS por ~5 s de voo, sugere ligar a resolução dinâmica. Uma única vez por aparelho (`elyDicaRes`).

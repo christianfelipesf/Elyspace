@@ -326,6 +326,9 @@ Fixa em|Fixed at|Fija al
 O jogo ajusta sozinho para segurar o FPS|The game adjusts itself to hold the FPS|El juego se ajusta solo para mantener los FPS
 agora|now|ahora
 acima do recomendado, pode pesar|above recommended, may be slow|por encima de lo recomendado, puede ir lento
+O jogo está lento neste aparelho|The game is slow on this device|El juego va lento en este dispositivo
+Ligue a resolução dinâmica: o jogo baixa a nitidez sozinho quando pesar e fica mais fluido. Dá para mudar depois em Configurações.|Turn on dynamic resolution: the game lowers sharpness by itself under load and runs smoother. You can change it later in Settings.|Activa la resolución dinámica: el juego baja la nitidez solo cuando se carga y va más fluido. Puedes cambiarlo luego en Configuración.
+Ligar resolução dinâmica|Turn on dynamic resolution|Activar resolución dinámica
 Este gráfico está pesado|These graphics are too heavy|Estos gráficos son pesados
 O Ultra está rodando a|Ultra is running at|Ultra va a
 O Médio está rodando a|Medium is running at|Medio va a
