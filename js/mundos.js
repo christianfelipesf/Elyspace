@@ -404,8 +404,8 @@ const Mundos = (() => {
   // leito de verdade: perto de cada cruzamento a estrada de linha c se acerta com a altura da rodovia (rotatória) ou do trilho (passagem de nível) que cruza
   function leitoRua(f, e, n, t) {
     let h = perfilRua(f, e, n, t); if (e !== 1) return h; const X = Math.round(t / 5750), d = Math.abs(t - X * 5750); if (d >= 2600) return h; const o = X & 1 ? 2 : 0, m = X >> 1, tc = n * RQ + offR[1];
-    if (temRua(f, o, m, tc)) { h += (perfilRua(f, o, m, tc) - perfilRua(f, 1, n, X * 5750)) * (1 - d / 2600);
-      const i = Math.floor(t / RN); for (let j = i - 4; j <= i + 4; j++) { const w = aguaRua(f, 1, n, j); if (w > -1e8) h = Math.max(h, w - 3 - Math.max(0, j * RN - t, t - (j + 1) * RN) * .08 - Math.max(0, 400 - d) * .08); } } /* o acerto com a via que cruza não pode afundar a pista no rio */ return h;
+    if (temRua(f, o, m, tc - 1) || temRua(f, o, m, tc + 1)) /* também quando a outra via acaba neste cruzamento */ { h += (perfilRua(f, o, m, tc) - perfilRua(f, 1, n, X * 5750)) * (1 - d / 2600);
+      const i = Math.floor(t / RN); for (let j = i - 11; j <= i + 11; j++) { const w = aguaRua(f, 1, n, j); if (w > -1e8) h = Math.max(h, w - 3 - Math.max(0, j * RN - t, t - (j + 1) * RN) * .08 - Math.max(0, 400 - d) * .08); } } /* o acerto com a via que cruza não pode afundar a pista no rio */ return h;
   }
   const rH = (a, b, s) => { let n = Math.imul(a, 374761393) + Math.imul(b, 668265263) + Math.imul(s, 362437) | 0; n = Math.imul(n ^ (n >>> 13), 1274126177); return ((n ^ (n >>> 16)) >>> 0) & 255; };
   // tipo da via: 0 estadual · 1 duplicada · 2 estrada de terra · 3 ferrovia (a mesma conta em campos.js, no shader)

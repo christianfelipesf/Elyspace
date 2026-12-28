@@ -14,7 +14,7 @@ const Cabanas = (() => {
     const k = ((ia * 2 + (sg > 0 ? 0 : 1)) * 65536 + i + 32768) * 65536 + j + 32768; let l = memo.get(k); if (l) return l; if (memo.size > 9000) memo.clear(); l = NADA; const s = 5000 + ia * 2 + (sg > 0 ? 0 : 1), H = n => h(i, j, s + n * 11);
     if (H(0) < .65) { const b = (i + .2 + .6 * H(1)) * CQ, c = (j + .2 + .6 * H(2)) * CQ, m = em(ia, sg, b, c);
       if (m && Math.abs(m[1]) < .82 && mora(m)) { const n = 2 + (H(3) * H(3) * 7 | 0), P = []; for (let q = 0; q < n * 3 && P.length < n; q++) { const w = H(10 + q) * 6.283, r = 14 + 110 * H(40 + q), x = b + Math.cos(w) * r, y = c + Math.sin(w) * r; if (P.some(p => (p.x - x) ** 2 + (p.y - y) ** 2 < 420)) continue;
-          const d = em(ia, sg, x, y); if (!d || Paisagem.inclinacao(d[0], d[1], d[2]) > .045 || !mora(d) || Paisagem.naRua(d[0], d[1], d[2])) continue; P.push({ x, y, d, yaw: H(70 + q) * 6.283, e: .85 + .4 * H(100 + q), cor: MAD[H(130 + q) * 5 | 0], luz: H(160 + q) < .85 ? .5 + .5 * H(190 + q) : 0 }); }
+          const d = em(ia, sg, x, y); if (!d || Paisagem.inclinacao(d[0], d[1], d[2]) > .03 || !mora(d) || Paisagem.naRua(d[0], d[1], d[2])) continue; P.push({ x, y, d, yaw: H(70 + q) * 6.283, e: .85 + .4 * H(100 + q), cor: MAD[H(130 + q) * 5 | 0], luz: H(160 + q) < .85 ? .5 + .5 * H(190 + q) : 0 }); }
         if (P.length) l = P; } }
     memo.set(k, l); return l;
   }

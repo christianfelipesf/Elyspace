@@ -57,7 +57,7 @@ const Campos = (() => {
   const GLSL = `uint fH(ivec2 c,int s){uint n=uint(c.x)*374761393u+uint(c.y)*668265263u+uint(s)*362437u;n=(n^(n>>13u))*1274126177u;return n^(n>>16u);}
 float fB(uint n,uint k){return float((n>>k)&255u)/255.;}
 ivec2 fM(ivec2 a,int n){return ivec2(a.x-n*int(floor(float(a.x)/float(n))),a.y-n*int(floor(float(a.y)/float(n))));}
-float fSp=0.,fMa=0.,cmpK=0.,rdP=0.;vec3 rdL=vec3(0.);
+float fPl=1.,fSp=0.,fMa=0.,cmpK=0.,rdP=0.;vec3 rdL=vec3(0.);
 #define FA(x) clamp((x)/aw*.35-.35,0.,1.)
 #define FL(x) (abs(fract(x)-.5)*2.)
 // o que não é lavoura comum. z: posição no talhão · l: tamanho · s: através das fileiras · d: distância à divisa
@@ -106,7 +106,7 @@ vec4 talhao(vec2 g,float aw,float rio,float seco,float dv){
  else if(k<${TETO[ARADA]})q=mix(vec3(.46,.32,.25),vec3(.62,.47,.36),va)*(1.+(FL(s/5.)-.5)*.28*FA(5.));
  else if(k<${TETO[PALHA]})q=mix(vec3(.8,.7,.46),vec3(.74,.62,.4),va)*(1.+(FL(s/13.)-.5)*.2*FA(13.));
  else if(k<${TETO[MATA]})ma=1.;
- else q=especial(k,p-p0,l,s,d,dv,va,aw);
+ else{q=especial(k,p-p0,l,s,d,dv,va,aw);if(fPl<1.&&(k>=${TETO[POMAR]}&&k<${TETO[ARROZ]}||k>=${TETO[SOLAR]}&&k<${TETO[ACUDE]})){q=mix(mix(vec3(.38,.53,.23),vec3(.58,.6,.31),va)*(.86+.28*dv),q,fPl);fSp*=fPl;}} // arrozal, estufa e açude só em chão plano: na ladeira, pasto
  if(seco>.35&&k<${TETO[LAVOURA]}&&!(pv&&dc>=0.))q=mix(q,vec3(.7,.62,.36)*(.86+.28*dv),smoothstep(.35,.7,seco)*.8);
  if(k>=${TETO[LAVOURA]}&&k<${TETO[PALHA]}||k>=${TETO[PASTO]}&&k<${TETO[LAVOURA]}||pv&&dc>=0.){float tr=fract(s/36.)*36.;q*=1.-.22*(smoothstep(1.,.5,abs(tr-16.))+smoothstep(1.,.5,abs(tr-20.)))*FA(3.);} // rastro do trator
 #if ULT==0
@@ -120,15 +120,15 @@ vec4 talhao(vec2 g,float aw,float rio,float seco,float dv){
  q=mix(q,mix(vec3(.6,.47,.32),vec3(.72,.6,.43),dv),clamp((4.6-de)/max(aw,.6)+.5,0.,1.)*min(1.,9./aw)); // estrada de terra
  if(c.x%10==0&&c.y%10==5&&fB(fH(c,33),0u)<=.75&&qq.x<400.&&qq.y<340.)q=mix(vec3(.5,.49,.47),vec3(.58,.56,.53),dv);
  if(fB(h5,0u)<.4){float si=length(qq-vec2(68.,${f(Q / 2)}))+(dv-.5)*26.;q=mix(q,vec3(.62,.52,.36),smoothstep(46.,38.,si)*.85);
-  vec2 bo=abs(qq-vec2(66.,${f(Q / 2 + 150)}));if(bo.x<40.&&bo.y<58.&&aw<14.){float lb=min(min(abs(max(bo.x-30.,bo.y-47.)),max(bo.y,bo.x-30.)),abs(length(bo)-9.));lb=min(lb,abs(max(bo.x-15.,abs(bo.y-40.)-7.)));if(max(bo.x-30.6,bo.y-47.6)>0.)lb=9.;q=mix(vec3(.24,.55,.2)*(.92+.16*step(.5,fract(qq.y/12.))),vec3(.95),clamp((.45-lb)/aw+.5,0.,1.)*min(1.,.9/aw));}} // campo de futebol // terreiro do sítio
- if(fB(h5,0u)<.4&&fB(h5,8u)<.16){vec2 pg=vec2(abs(qq.x-150.),abs(qq.y-575.));float k=clamp((9.-pg.x+dv*2.)/max(aw,.6)+.5,0.,1.)*clamp((222.-pg.y)/max(aw,.6)+.5,0.,1.);k=max(k,clamp((14.-abs(qq.x-128.))/max(aw,.6),0.,1.)*clamp((12.-abs(qq.y-385.))/max(aw,.6),0.,1.));vec3 tp=mix(vec3(.66,.52,.36),vec3(.74,.62,.45),dv);tp=mix(tp,vec3(.92),step(pg.x,.6)*step(fract(qq.y/30.),.5)*min(1.,1.2/aw));q=mix(q,tp,k);fMa*=1.-k;fSp*=1.-k;} // pista do avião agrícola
+  vec2 bo=abs(qq-vec2(66.,${f(Q / 2 + 150)}));if(bo.x<40.&&bo.y<58.&&aw<14.&&fPl>0.){vec3 q0=q;float lb=min(min(abs(max(bo.x-30.,bo.y-47.)),max(bo.y,bo.x-30.)),abs(length(bo)-9.));lb=min(lb,abs(max(bo.x-15.,abs(bo.y-40.)-7.)));if(max(bo.x-30.6,bo.y-47.6)>0.)lb=9.;q=mix(vec3(.24,.55,.2)*(.92+.16*step(.5,fract(qq.y/12.))),vec3(.95),clamp((.45-lb)/aw+.5,0.,1.)*min(1.,.9/aw));q=mix(q0,q,fPl);}} // campo de futebol // terreiro do sítio
+ if(fB(h5,0u)<.4&&fB(h5,8u)<.16){vec2 pg=vec2(abs(qq.x-150.),abs(qq.y-575.));float k=clamp((9.-pg.x+dv*2.)/max(aw,.6)+.5,0.,1.)*clamp((222.-pg.y)/max(aw,.6)+.5,0.,1.);k=max(k,clamp((14.-abs(qq.x-128.))/max(aw,.6),0.,1.)*clamp((12.-abs(qq.y-385.))/max(aw,.6),0.,1.))*fPl;vec3 tp=mix(vec3(.66,.52,.36),vec3(.74,.62,.45),dv);tp=mix(tp,vec3(.92),step(pg.x,.6)*step(fract(qq.y/30.),.5)*min(1.,1.2/aw));q=mix(q,tp,k);fMa*=1.-k;fSp*=1.-k;} // pista do avião agrícola
  return vec4(q,1.);}
 `;
   // no chão (planetas.js, só na Terra). De muito longe os talhões cabem num pixel e a cor volta à da região
   // CONTA vem antes das flores e do outono, que assim nem são calculados debaixo da lavoura; PINTA vem depois
   const CONTA = `vec4 tq=vec4(0.),rdv=vec4(0.);if(uK<.5&&h>.035&&h<.37&&lat<.64&&slope<.16&&vQ.z<-.01){float awF=max(px/max(abs(dot(N,V)),.1),.03),fz=smoothstep(.083,.087,h+dv*.004)*(1.-smoothstep(.245,.26,h+dv*.01))*(1.-smoothstep(.03,.045,slope))*(1.-smoothstep(.625,.635,lat+dv*.004))*smoothstep(-.033,-.037,vQ.z)*(1.-smoothstep(.09,.12,abs(vCid)))*(1.-smoothstep(90.,330.,awF)),bioK=1.-smoothstep(.36,.44,max(max(vBio.x,vBio.y),max(vBio.z,vBio.w)));fz*=bioK;
     vec3 an=abs(N),Pg=vD-uOm+uOc-N*vA;vec2 gF=an.x>=an.y&&an.x>=an.z?Pg.yz:(an.y>=an.z?Pg.zx:Pg.xy);if(awF<330.){rdv=rodovia(gF,awF);float rdM=clamp((vQ.z+2.1)/max(fwidth(vQ.z),1e-4)+.5,0.,1.)*smoothstep(.035,.04,h)*(1.-smoothstep(.245,.26,h))*(1.-smoothstep(.09,.115,slope))*(1.-smoothstep(.625,.635,lat))*(1.-smoothstep(90.,330.,awF));rdv.a*=rdM;rdP*=rdM*smoothstep(.04,.05,abs(vQ.y));}
-    if(fz>.004){tq=talhao(gF,awF,abs(vQ.y),seco,dv);cmpK=fz*tq.a;fMa*=cmpK;spec=fSp*fz;fres=pow(1.-max(dot(N,V),0.),5.)*min(spec*1.4,1.);}
+    if(fz>.004){fPl=1.-smoothstep(.003,.009,slope);tq=talhao(gF,awF,abs(vQ.y),seco,dv);cmpK=fz*tq.a;fMa*=cmpK;spec=fSp*fz;fres=pow(1.-max(dot(N,V),0.),5.)*min(spec*1.4,1.);}
     float fm=(1.-cmpK)*smoothstep(.058,.066,h+dv*.006)*(1.-smoothstep(.31,.36,h+dv*.02))*(1.-smoothstep(.11,.15,slope+dv*.02))*(1.-smoothstep(.625,.635,lat))*(1.-smoothstep(.09,.12,abs(vCid)))*(1.-smoothstep(.3,.5,seco))*smoothstep(-.028,-.034,vQ.z)*smoothstep(.046,.052,abs(vQ.y))*(1.-smoothstep(200.,700.,awF))*bioK;
     if(fm>.004){fm*=smoothstep(-.012,.012,floresta(gF)+(dv-.5)*.05);if(fm>.004){vec3 mt=mix(mix(vec3(.08,.25,.1),vec3(.15,.34,.12),dv),vec3(.07,.22,.15),smoothstep(.45,.56,lat));float k=cmpK+fm;tq.rgb=mix(tq.rgb,mt,fm/k);cmpK=k;fMa+=fm;}}
     if(fMa>.01){float n=vf(Pr*.12+2.,.12),n2=vf(Pr*.29+9.,.29),r=mix(1.,CRU==1?.66+.3*step(.42,n*.6+n2*.4)+.26*step(.58,n*.6+n2*.4):.45+1.1*(n*.6+n2*.4),clamp(fMa,0.,1.));tq.rgb*=r;}}`, // copas: claro em cima, escuro entre elas

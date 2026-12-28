@@ -1548,3 +1548,12 @@ Tudo no Ultra com path tracing.
 - **Postes** (`estradas` em `paisagem.js`): um a cada 50 u nas rodovias de asfalto fora da cidade, alternando o lado; na duplicada, no canteiro, com dois braços; na rotatória, um alto no meio. A luz no chão é pintada por `rodovia()` em `campos.js` (`rdP`) com a MESMA conta de lugar e lado (50 cabe em 11500 e em 253000): mudar um exige mudar o outro. Em ponte e viaduto a mancha é a peça `clarP`. Vale nos três níveis.
 - Torre de TV, farol e turbina não nascem mais em cima da rodovia (`naRua` com folga).
 - `ferramentas/foto.js`: `situacao estrada ponte|viaduto|reta|dupla [Sol] [qual]`; a hora agora vai até a meia-noite.
+
+## v381: uma regra só para pôr coisas no mapa
+
+- **Lugar das construções** (`cabe` em `paisagem.js`, chamada dentro de `poe`): antes cada peça tinha os seus filtros, todos incompletos. Agora toda construção confere o mesmo: água (centro e, perto dela, os cantos), estrada, pista do aeroporto, ladeira e vizinhos (`OCUP`, retângulos girados numa grade de 32 u), e assenta pelo canto mais baixo. `poe` devolve `false` se não coube: quem põe uma peça em cima de outra (antena, facho do farol) tem de olhar isso. Peça nova: entrar na lista de `regra` 2 (confere) ou 1 (só reserva o chão, o lugar já foi escolhido).
+- `URB`: 2 na cidade (só vizinhos; o quarteirão já conferiu o resto), 1 no vilarejo (vizinhos e ladeira), 0 fora (tudo). É pelo custo: `campoTerra` é cara.
+- `limpaMato`: passe final que tira árvore e pedra de dentro de construção, sem depender de quem foi posto primeiro. `OCUP` é medido no nível do mar: projetar o ponto antes de consultar.
+- **Rodovias** (`leitoRua` em `mundos.js`): a via de linha c também se acerta com a que ACABA no cruzamento (havia degrau de até 158 u), e a janela que segura a pista acima do rio foi de 4 para 11 nós (rampa de 45° num ponto).
+- **Pintura dos campos** (`fPl` em `campos.js`): arrozal, estufa, açude, futebol e pista agrícola só em chão plano; na ladeira viram pasto. Limite: o shader só vê o próprio ponto, então um campo de futebol na beira de um morro ainda pode aparecer pela metade.
+- `ferramentas/foto.js auditar [tipos] [quantos de cada]`: vai a cidade, beira, vilarejo, campo, rio, ilha, oasis, serra, costa e neve, e conta peça na água, na estrada, na pista, flutuando, enterrada, sobreposta, e árvore dentro de casa, com o lugar de um exemplo. Rodar depois de mexer na geração. A usina na beira do rio e a mata embaixo de viaduto aparecem e estão certas.
