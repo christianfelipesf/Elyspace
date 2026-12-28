@@ -1621,3 +1621,8 @@ Só no PC e com o modo simulador ligado (`Simula.PC`, `simPC` em `game.js`). O v
 ## v390: leme de arrastar no celular
 
 - Os dois botões ◀ ▶ do simulador viraram uma barra só (`#leme`): arrastar vira a nave na medida do dedo (32 px = tudo), soltar volta ao centro. Dois toques em um lado: giro de 360°.
+
+## v391: tempestade sem parede cinza, árvores no vento forte
+
+- **Névoa** (`tormenta.js`): areia, terra, nevasca e neve soprada com cerca de metade da densidade (`nev`), e 1,3× no polo (era 1,7×). A bruma do chão muda de cor na mesma medida do horizonte: antes ficava cinza antes do céu, e a serra virava um recorte liso. O véu (`uZ`) só cobre além de onde a névoa do momento já fechou; a distância era fixa.
+- **Árvores** (`paisagem.js`): acima de ~60 km/h de vento balançam mais. Fora do Ultra, a direção do vento é normalizada (em parte do globo elas quase não se mexiam). No Ultra a inclinação tem teto (`vL.y*.1`): árvore alta deitava.
