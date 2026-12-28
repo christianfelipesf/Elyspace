@@ -1637,3 +1637,7 @@ Só no PC e com o modo simulador ligado (`Simula.PC`, `simPC` em `game.js`). O v
 ## v393: escolhas antes de começar
 
 - **Novo jogo** (`telas.js`, tela `novo`): Começar/Novo jogo abre as escolhas antes de carregar o mundo: dificuldade dos anéis, jeito de voar, câmera, assistente, eixo, sensibilidade, volume e atalho para Configurações. Cada linha mexe no controle de Configurações; a dificuldade começa em Fácil e só vale ao tocar em Começar o voo. O aviso de que a partida automática será apagada fica nessa tela (antes era um segundo toque no botão). Com `?diretor` a tela é pulada.
+
+## v394: tela de Novo jogo mais curta
+
+- Saíram sensibilidade, volume e o atalho para gráficos, sons e idioma: ficam só em Configurações, no menu inicial e na pausa.

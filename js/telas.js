@@ -36,9 +36,8 @@ const Telas = (() => {
     seg('nSim', +$('cSim').checked, v => vira('cSim', !!v)); $('nSimI').textContent = $('cSim').checked ? 'Como um jato: tem potência, perde velocidade nas curvas, pode cair e explodir.' : 'Leve e fácil: a nave vai para onde você aponta.';
     seg('nFp', +$('cFp').checked, v => vira('cFp', !!v));
     for (const [n, c] of [['nAnel', 'cAnel'], ['nInv', 'cInv']]) { $(n).checked = $(c).checked; $(n).onchange = () => vira(c, $(n).checked); }
-    for (const [n, c] of [['nSens', 'cSens'], ['nVol', 'cVol']]) { const o = () => { $(n + 'V').textContent = $(c + 'V').textContent; }; $(n).value = $(c).value; o(); $(n).oninput = () => { $(c).value = $(n).value; $(c).dispatchEvent(new Event('input')); o(); }; $(n).onchange = () => $(c).dispatchEvent(new Event('change')); }
   }
-  $('nMais').onclick = () => mostrar('config'); $('nVai').onclick = () => { $('pDif').children[nDif].click(); ac.novo(); };
+  $('nVai').onclick = () => { $('pDif').children[nDif].click(); ac.novo(); };
   let misT = 0;
   // painel de missões: a de agora (aceitar, cancelar, fixar) e a linha da campanha
   function missoes() {

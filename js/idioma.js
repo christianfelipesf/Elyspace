@@ -1019,7 +1019,6 @@ Câmera|Camera|Cámara
 Atrás da nave|Behind the ship|Detrás de la nave
 Na cabine|In the cockpit|En la cabina
 Ajustes|Options|Opciones
-Gráficos, sons e idioma|Graphics, sound and language|Gráficos, sonido e idioma
 Tudo isto pode ser mudado depois, na pausa, em Configurações.|You can change all of this later: pause, then Settings.|Todo esto se puede cambiar después, en la pausa, en Ajustes.
 Começar o voo|Start flying|Empezar el vuelo
 Anéis grandes e curvas calmas.|Large rings and gentle curves.|Anillos grandes y curvas suaves.
