@@ -27,6 +27,8 @@ const Pouso = (() => {
   const mostrar = t => Boosts.mostrar(t), centro = S => S.P.mesh.position;
   const nivela = (S, cima, inc, k) => { a.copy(f).multiplyScalar(Math.cos(inc)).addScaledVector(cima, Math.sin(inc)); m.lookAt(Z0, a, cima); qd.setFromRotationMatrix(m); S.q.slerp(qd, k); S.nose.set(0, 0, -1).applyQuaternion(S.q); };
   const deslocado = (S, fr, la, out) => out.copy(S.pos).addScaledVector(f, fr).addScaledVector(lado, la).sub(centro(S)).normalize();
+  // o asfalto do aeroporto é desenhado um pouco acima do chão (pista.js: .1): sem somar isto, a roda afundava nele
+  const ASF = .1, piso = (S, p) => S.superf(S.P, p) + (S.P.nome === 'Terra' && Planetas.pavimento(p.x, p.y, p.z) && !Missoes.naBase(S.P, p) ? ASF : 0);
   // CHÃO INCLINADO: morro ou barranco à frente não serve de pista. Compara a altura do chão em três distâncias com a daqui
   const chaoEm = (S, dir, dist) => S.superf(S.P, c.copy(S.pos).addScaledVector(dir, dist).sub(centro(S)).normalize());
   function ingreme(S, dir) { const h0 = S.superf(S.P, u); if (nOk && n.dot(u) < .985) return true; for (const x of [40, 110, 240]) if (Math.abs(chaoEm(S, dir, x) - h0) > x * .14) return true; return false; }
@@ -64,7 +66,7 @@ const Pouso = (() => {
     n.lerp(nA, Math.min(1, 7 * dt)).normalize();
     // amortecedor: mola com o peso; o tranco do toque desce e volta
     compV += (-e.comp * 160 - compV * 13) * dt; e.comp = Utils.clamp(e.comp + compV * dt, -.1, .28);
-    const alvo = S.superf(P, d) + (e.agua ? H_BOIA + Math.sin(tempo * 1.3) * .07 : H_RODA) - e.comp, r = S.pos.distanceTo(cen); S.pos.copy(cen).addScaledVector(d, Math.max(alvo, r + (alvo - r) * Math.min(1, 16 * dt)));
+    const alvo = (e.agua ? S.superf(P, d) : piso(S, d)) + (e.agua ? H_BOIA + Math.sin(tempo * 1.3) * .07 : H_RODA) - e.comp, r = S.pos.distanceTo(cen); S.pos.copy(cen).addScaledVector(d, Math.max(alvo, r + (alvo - r) * Math.min(1, 16 * dt)));
     if (!e.agua && S.speed > 6 && !P.sol) compV += (Math.random() - .5) * Math.min(1, S.speed / 50) * (Planetas.pavimento(d.x, d.y, d.z) && P.nome === 'Terra' ? .12 : .5); // o chão irregular vibra
     const fl = Utils.suave(VDEC * .72, VDEC, S.speed) * .05 + (e.agua ? Math.min(.05, S.speed * .0015) : 0) - e.comp * .1;
     nivela(S, n, fl, Math.min(1, 14 * dt));
@@ -84,7 +86,7 @@ const Pouso = (() => {
     const vs = bA && piB ? Utils.clamp((S.altS - piB) * .7, -26, 130) : segura ? Utils.clamp((S.altS - obst) * .8, -22, 12) : Utils.clamp(S.altS * .5, 1.1, 130); e.vs += (vs - e.vs) * Math.min(1, 2.6 * dt);
     S.pos.addScaledVector(f, S.speed * dt).addScaledVector(u, -e.vs * dt);
     nivela(S, u, segura ? .03 : S.altS < 20 ? .07 : -.05, Math.min(1, 2.4 * dt));
-    d.copy(S.pos).sub(cen); const r = d.length(); d.multiplyScalar(1 / r); e.agua = ehAgua(P, d); const h = r - S.superf(P, d) - (e.agua ? H_BOIA : H_RODA);
+    d.copy(S.pos).sub(cen); const r = d.length(); d.multiplyScalar(1 / r); e.agua = ehAgua(P, d); const h = r - (e.agua ? S.superf(P, d) : piso(S, d)) - (e.agua ? H_BOIA : H_RODA);
     if (bA && dB > 30 && h < 5) { S.pos.addScaledVector(d, Math.min(5 - h, Math.max(-h, 40 * dt))); e.vs = Math.min(e.vs, 0); return; } // morro no caminho da base: passa por cima, não pousa longe dela
     if (h <= 0) { S.pos.addScaledVector(d, -h); mudar('solo'); nOk = false; compV = Math.min(3.2, 1 + e.vs * .5); e.frear = true; e.auto = false; AudioFX.encaixe(1, true); if (e.vs > 2.5) AudioFX.pancada(.7); S.vibra(30); rastro(S, 20, e.agua ? AGUA : P.nome === 'Terra' && Planetas.pavimento(d.x, d.y, d.z) ? FUMO : POEIRA, 4); mostrar(e.agua ? (P.tipo === 'gas' && !Fundo.gelado(P) ? 'flutuando nas nuvens' : 'pousou na água') : 'pousou · ' + P.nome); }
   }
@@ -94,7 +96,7 @@ const Pouso = (() => {
       if (temRumo && S.altS > 8) { rumo.addScaledVector(u, -rumo.dot(u)).normalize(); f.lerp(rumo, f.dot(rumo) < -.9 ? .5 : 1 - Math.exp(-6 * dt)).addScaledVector(u, -f.dot(u)).normalize(); if (f.dot(rumo) < -.9) f.addScaledVector(lado, .4).normalize(); lado.crossVectors(f, u); }
       const k = Utils.suave(24, 60, S.altS) * (temRumo ? Utils.suave(.75, .97, f.dot(rumo)) : 1), alvo = 95 * k; e.vv += Utils.clamp(20 * (1 - .75 * k) - e.vv, -12 * dt, 9 * dt); S.speed += Utils.clamp(alvo - S.speed, -10 * dt, 26 * dt);
       nivela(S, u, .02 + .24 * k, Math.min(1, 4 * dt)); S.pos.addScaledVector(u, e.vv * dt).addScaledVector(S.nose, S.speed * dt);
-      d.copy(S.pos).sub(cen); const r = d.length(); d.multiplyScalar(1 / r); e.agua = false; const mi = S.superf(P, d) + H_RODA; if (r < mi) S.pos.copy(cen).addScaledVector(d, mi);
+      d.copy(S.pos).sub(cen); const r = d.length(); d.multiplyScalar(1 / r); e.agua = false; const mi = piso(S, d) + H_RODA; if (r < mi) S.pos.copy(cen).addScaledVector(d, mi);
       if (S.altS < 16 && Math.random() < dt * 45) for (let i = 0; i < 2; i++) { const w = Math.random() * 6.283; b.copy(S.pos).addScaledVector(u, -S.altS - 1.2); c.copy(f).multiplyScalar(Math.cos(w)).addScaledVector(lado, Math.sin(w)); b.addScaledVector(c, 1.5); c.multiplyScalar(13 - S.altS * .5).addScaledVector(u, 1.5); solta(b, c, FUMO, 2, .6 + Math.random() * .5); } // o sopro bate no piso e se abre
       if (S.altS > 45 && S.speed > 55 || e.tM > 12) { mudar('voo'); e.auto = false; e.rampa = 0; S.saiu(); } return;
     }
@@ -124,7 +126,7 @@ const Pouso = (() => {
     },
     passo(S) { // S: pos, q, nose, speed, P, superf, boost, freio, dt... devolve a nova velocidade
       S.pos.addScaledVector(S.P.v, S.dt); // o mundo já andou neste quadro: a nave vai junto antes de medir a altura (em Trappist isso errava 200 u, e o pouso levava minutos)
-      tempo += S.dt; e.tM += S.dt; u.copy(S.pos).sub(centro(S)); const r = u.length(); u.multiplyScalar(1 / r); d.copy(u); dia = Utils.clamp(u.dot(S.sol) * 3 + .4, 0, 1); S.altS = r - S.superf(S.P, u) - H_RODA;
+      tempo += S.dt; e.tM += S.dt; u.copy(S.pos).sub(centro(S)); const r = u.length(); u.multiplyScalar(1 / r); d.copy(u); dia = Utils.clamp(u.dot(S.sol) * 3 + .4, 0, 1); S.altS = r - piso(S, u) - H_RODA;
       (e.modo === 'solo' ? solo : e.modo === 'descendo' ? descer : subir)(S); trens(S, S.dt); return S.speed;
     },
     quadro(dt, speed) { // todo quadro, mesmo em voo

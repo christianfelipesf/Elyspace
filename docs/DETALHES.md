@@ -1567,3 +1567,10 @@ Tudo no Ultra com path tracing.
 - **Salto** (portal, troca de hora): a imagem acumulada é descartada; antes a cor antiga ficava ~0,5 s num pedaço da tela.
 - `Nuvens.mat` exposto para trocar o shader ao vivo na simulação.
 - Custo no Ultra 720p (RTX 3050): 0,3 a 1,6 ms por quadro, mais caro dentro da camada.
+
+## v383: roda em cima da pista e avisos na tela
+
+- **Roda na pista** (`piso` em `pouso.js`): o asfalto do aeroporto é desenhado .1 acima do chão da física; agora o pouso soma isso onde há pavimento. Mudou a altura do asfalto em `pista.js`: mudar `ASF`.
+- **Jogo lento** (`vigia.js`, `perguntar`): em qualquer aparelho e nível, abaixo de 25 FPS por 7,5 s (18 FPS: 5 s), o jogo pausa e recomenda: ligar a resolução dinâmica, baixar um nível ou manter. Só aparece o que faz sentido (já dinâmica: não oferece; já no Desempenho: só a dinâmica; nada a oferecer: não pergunta). "Manter" vale até fechar a aba e também segura o ajuste do Automático. Só abaixo de 6 FPS troca sozinho, em 12 s. Limite de FPS escolhido pelo jogador não conta como lentidão.
+- **Trocar o gráfico**: um toque abre o aviso "Mudar o gráfico para …?" com Mudar agora / Cancelar; acabou o segundo toque no mesmo botão.
+- `caixa` em `vigia.js` serve para qualquer aviso: setas, Tab, Enter e Esc funcionam, e o controle agora também alcança o aviso durante o voo.

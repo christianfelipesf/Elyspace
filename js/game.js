@@ -409,7 +409,6 @@ const Jogo = (() => {
   const lsGet = k => { try { return localStorage.getItem(k); } catch (_) { return null; } };
   const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (_) {} };
   const nivelAuto = () => { const a = lsGet('elyAutoNivel'), N = Cena.NIVEIS; return N.includes(a) && N.indexOf(a) <= N.indexOf(Cena.capaz) ? a : Cena.capaz; };
-  let trocaG = '', trocaGT = 0; // gráfico escolhido à espera do segundo toque
   function grafInfo(msg) {
     document.querySelectorAll('#pGraf button').forEach(b => b.classList.toggle('on', b.dataset.g === Cena.modo));
     const fps = Math.round(1000 / Math.max(1, ema));
@@ -471,13 +470,10 @@ const Jogo = (() => {
   $('pMenu').onclick = () => { guardarPartida(); location.reload(); }; // volta ao menu principal; Continuar retoma daqui
   $('pausa').addEventListener('mousedown', e => e.stopPropagation());
   document.querySelectorAll('#pGraf button').forEach(b => b.onclick = () => {
-    const g = b.dataset.g; if (g === 'opcional' && (Cena.modo === g || !Grafico.salvo())) { Telas.abrirSub('avancado'); return; } const base = g === 'opcional' ? Grafico.base() : g, av = Vigia.confirmar(base); if (av) { grafInfo(av); trocaG = g; return; } /* esse aviso já vale como confirmação */
-    if (trocaG !== g && !((g === 'auto' ? nivelAuto() : base) === Cena.nivel && !(g !== Cena.modo && (g === 'opcional' || Cena.modo === 'opcional')))) { trocaG = g; clearTimeout(trocaGT); trocaGT = setTimeout(() => { trocaG = ''; grafInfo(); }, 6000); grafInfo('O jogo vai recarregar e voltar ao menu. Tocar de novo para confirmar.'); return; }
-    trocaG = ''; clearTimeout(trocaGT); if (started && !cena) guardarPartida(); Grafico.provar(); lsSet('elyGrafico', g);
-    const alvo = g === 'auto' ? nivelAuto() : base, troca = g !== Cena.modo && (g === 'opcional' || Cena.modo === 'opcional');
-    if (alvo === Cena.nivel && !troca) { Cena.modo = g; grafInfo(); return; }
-    Cena.modo = g; grafInfo('Aplicando ' + NOME_G[g === 'opcional' ? g : alvo] + '… o jogo vai recarregar.');
-    setTimeout(() => Vigia.recarregar(), 350); // ?q= na URL mandaria no lugar da escolha
+    const g = b.dataset.g; if (g === 'opcional' && (Cena.modo === g || !Grafico.salvo())) { Telas.abrirSub('avancado'); return; } const base = g === 'opcional' ? Grafico.base() : g, alvo = g === 'auto' ? nivelAuto() : base, troca = g !== Cena.modo && (g === 'opcional' || Cena.modo === 'opcional');
+    const grava = () => { if (started && !cena) guardarPartida(); Grafico.provar(); lsSet('elyGrafico', g); Cena.modo = g; };
+    if (alvo === Cena.nivel && !troca) { grava(); grafInfo(); return; } // já está nele: nada recarrega
+    Vigia.confirmar(g, NOME_G[g], alvo, started && !cena, () => { grava(); grafInfo('Aplicando ' + NOME_G[g === 'opcional' ? g : alvo] + '… o jogo vai recarregar.'); setTimeout(() => Vigia.recarregar(), 350); }); // ?q= na URL mandaria no lugar da escolha
   });
   const pxM = new Uint8Array(4); // GRÁFICOS AVANÇADOS (grafico.js): o que muda na hora passa por aqui
   Grafico.ligar({
@@ -2074,7 +2070,7 @@ const Jogo = (() => {
       const N = Cena.NIVEIS, i = N.indexOf(Cena.nivel);
       autoLento = ema > 26 && (pr <= .76 || Cena.resFixa || t < travaRes) ? autoLento + dr : Math.max(0, autoLento - dr * .5); // pesado mesmo com a resolução já baixa
       autoFolga = ema < 13 && (Cena.resFixa || pr >= Cena.prMax - .01) ? autoFolga + dt : 0;                  // sobrando muito, na resolução máxima
-      if (autoLento > 8 && i > N.indexOf('desempenho')) {
+      if (autoLento > 16 && !Vigia.manteve && i > N.indexOf('desempenho')) /* a vigia pergunta antes */ {
         const novo = N[i - 1]; lsSet('elyAutoNivel', novo); autoFeito = true;
         Cena.prMax = novo === 'desempenho' ? Math.min(window.devicePixelRatio || 1, 1) : Math.min(window.devicePixelRatio || 1, 1.5); // já alivia agora
         Boosts.mostrar('gráfico automático → ' + NOME_G[novo] + ' (FPS baixo) · completo ao recomeçar');

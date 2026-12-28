@@ -327,9 +327,7 @@ O jogo ajusta sozinho para segurar o FPS|The game adjusts itself to hold the FPS
 agora|now|ahora
 acima do recomendado, pode pesar|above recommended, may be slow|por encima de lo recomendado, puede ir lento
 O jogo está lento neste aparelho|The game is slow on this device|El juego va lento en este dispositivo
-Ligue a resolução dinâmica: o jogo baixa a nitidez sozinho quando pesar e fica mais fluido. Dá para mudar depois em Configurações.|Turn on dynamic resolution: the game lowers sharpness by itself under load and runs smoother. You can change it later in Settings.|Activa la resolución dinámica: el juego baja la nitidez solo cuando se carga y va más fluido. Puedes cambiarlo luego en Configuración.
 Ligar resolução dinâmica|Turn on dynamic resolution|Activar resolución dinámica
-Este gráfico está pesado|These graphics are too heavy|Estos gráficos son pesados
 O Ultra está rodando a|Ultra is running at|Ultra va a
 O Médio está rodando a|Medium is running at|Medio va a
 O Desempenho está rodando a|Performance is running at|Rendimiento va a
@@ -337,7 +335,6 @@ FPS neste aparelho. Seus anéis e o tempo ficam guardados.|FPS on this device. Y
 Mudar para|Switch to|Cambiar a
 Manter|Keep|Mantener
 Este aparelho pode travar no|This device may freeze on|Este dispositivo puede bloquearse en
-. Toque de novo para usar assim mesmo; se pesar, o jogo volta para um mais leve.|. Tap again to use it anyway; if it is too heavy, the game goes back to a lighter one.|. Toca de nuevo para usarlo igual; si va lento, el juego vuelve a uno más ligero.
 gráfico em|graphics set to|gráficos en
 para o jogo não travar|to keep the game from freezing|para que el juego no se bloquee
 a placa de vídeo não aguentou: gráfico reduzido|the graphics card could not cope: graphics lowered|la tarjeta gráfica no pudo: gráficos reducidos
@@ -850,7 +847,13 @@ Coisas raras acontecem longe da Terra. Cada toque chama a próxima, onde a nave 
 Liberar tudo|Unlock everything|Desbloquear todo
 Armas e campanha completa, sem relógio. A partida para de ser salva a partir daqui; o que já foi salvo fica como está.|Weapons and full campaign, no clock. The game stops saving from here on; what was already saved stays as it is.|Armas y campaña completa, sin reloj. La partida deja de guardarse desde aquí; lo ya guardado queda como está.
 A partida vai parar de salvar. Tocar de novo|The game will stop saving. Tap again|La partida dejará de guardarse. Toca de nuevo
-O jogo vai recarregar e voltar ao menu. Tocar de novo para confirmar.|The game will reload and return to the menu. Tap again to confirm.|El juego se recargará y volverá al menú. Toca de nuevo para confirmar.
+O jogo vai recarregar e voltar ao menu.|The game will reload and return to the menu.|El juego se recargará y volverá al menú.
+O jogo vai recarregar. A partida fica guardada: depois é só tocar em Continuar.|The game will reload. Your run is saved: just tap Continue afterwards.|El juego se recargará. La partida queda guardada: después solo toca Continuar.
+Mudar o gráfico para|Change graphics to|Cambiar los gráficos a
+Mudar agora|Change now|Cambiar ahora
+Cancelar|Cancel|Cancelar
+Manter como está|Keep as is|Dejar como está
+A resolução dinâmica baixa a nitidez sozinha quando pesar.|Dynamic resolution lowers sharpness by itself under load.|La resolución dinámica baja la nitidez sola cuando hay carga.
 no espaço|in space|en el espacio
 tudo liberado · nada mais é salvo|everything unlocked · nothing is saved anymore|todo desbloqueado · ya no se guarda nada
 Tudo liberado · nada é salvo|Everything unlocked · nothing is saved|Todo desbloqueado · no se guarda nada
