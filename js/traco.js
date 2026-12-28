@@ -44,7 +44,7 @@ float dia(vec3 p){return uRaio>0.?mix(1.,smoothstep(-.02,.14,dot(normalize(p-uCe
   const mk = fs => new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader: BASE + fs, uniforms: U, depthTest: false, depthWrite: false });
   const LONGE = 'uLg'; // 1400, ou 4000 com a opção "Alcance"
   const mSombra = mk(`uniform float uLuz;void main(){float z=zD(vUv);if(z>${LONGE}){gl_FragColor=vec4(1.);return;}
-vec3 p=P(vUv),n=normalE(vUv,p,1.+floor(clamp(-p.z/220.,0.,4.)));z=-p.z;float nl=dot(n,uSol),k=smoothstep(.02,.22,nl)*dia(p)*(1.-smoothstep(uLg*.5,${LONGE},z));
+vec3 p=P(vUv),n=normalE(vUv,p,1.+floor(clamp(-p.z/220.,0.,4.)));z=-p.z;float nl=dot(n,uSol),k=smoothstep(.01,.085,nl)*dia(p)*(1.-smoothstep(uLg*.5,${LONGE},z));
 if(k<=0.){gl_FragColor=vec4(1.);return;}
 vec3 o=p+n*(.012+z*.0022);float alc=clamp(z*1.3,5.,uLg*.186),np=uPs*4.,j=fract(ru(gl_FragCoord.xy)+uQ*.618034),j2=fract(ru(gl_FragCoord.yx+71.)+uQ*.7548777)*6.28318,luz=1.,ant=0.;
 vec3 sx=normalize(cross(uSol,vec3(.31,.9,.3))),S=normalize(uSol+(sx*cos(j2)+cross(uSol,sx)*sin(j2))*sqrt(fract(j*7.3))*.022); // o Sol tem tamanho: borda da sombra macia ao longe
@@ -102,7 +102,7 @@ if(agua<.98){ // meia resolução -> cheia: 4 vizinhos, pesando só os da mesma 
  vec3 alb=c/max(.25,max(c.r,max(c.g,c.b)));
  vec3 esc=mix(vec3(.16,.17,.2),vec3(.31,.36,.48),uAr); // com ar, a sombra ainda recebe a luz azul do céu; no vácuo é quase preta
  vec3 tn=vec3(0.);if(uSmK>0.&&S<.99){vec3 s=(uSM*vec4(p,1.)).xyz;tn=texture2D(tSC,s.xy*.5+.5).rgb*(1.-smoothstep(.8,.98,max(abs(s.x),abs(s.y))))*(1.-S)*k*smoothstep(.02,.25,dot(normalize(p-uCen),uSol)+1.-uAr);} // luz que atravessou folha ou cristal pinta a sombra
- esc*=mix(1.,.62,uAr*smoothstep(120.,500.,z)); // a bruma do dia já clareia o que está longe: sem isto a sombra da cidade sumia nela
+ {float bx=1.-smoothstep(.08,.35,dot(normalize(p-uCen),uSol));esc=mix(esc,vec3(.46,.46,.52),uAr*bx);esc*=mix(1.,mix(.62,1.1,bx),uAr*smoothstep(120.,500.,z));} /* Sol baixo: o céu claro enche a sombra; sem isto ela virava mancha azul-escura ao longe */ // a bruma do dia já clareia o que está longe: sem isto a sombra da cidade sumia nela
  if(uRaio>0.)esc=mix(esc,esc*vec3(1.25,.92,1.15),uAr*(1.-smoothstep(.05,.4,dot(normalize(p-uCen),uSol)))); // Sol baixo: sombra violeta
  tn*=mix(c,vec3(dot(c,vec3(.333))),.65);c*=mix(vec3(1.),esc,(1.-S)*k);c+=tn*1.5;c*=mix(1.,L.a,.75*k)*mix(1.,uPot,S*k)*(1.-.13*uCb*k);if(uLuz>0.&&z<260.){vec3 m=normal(vUv,p);float oc=0.,r0=clamp(z*.05,.35,5.),j=ru(gl_FragCoord.xy)*6.283; // CANTOS E ENCONTROS: 10 pontos em volta, bem perto. Debaixo da nave, pé de pedra, árvore e parede
   for(int i=0;i<10;i++){float f=(float(i)+.5)/10.,a=j+float(i)*2.39996;vec3 v=P(vUv+vec2(cos(a),sin(a))*r0*sqrt(f)/(z*uP.xy)*.5)-p;float d=length(v);oc+=max(dot(v,m)/max(d,1e-3)-.12,0.)*(1.-smoothstep(r0*.6,r0*1.5,d));}
