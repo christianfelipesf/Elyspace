@@ -1557,3 +1557,13 @@ Tudo no Ultra com path tracing.
 - **Rodovias** (`leitoRua` em `mundos.js`): a via de linha c também se acerta com a que ACABA no cruzamento (havia degrau de até 158 u), e a janela que segura a pista acima do rio foi de 4 para 11 nós (rampa de 45° num ponto).
 - **Pintura dos campos** (`fPl` em `campos.js`): arrozal, estufa, açude, futebol e pista agrícola só em chão plano; na ladeira viram pasto. Limite: o shader só vê o próprio ponto, então um campo de futebol na beira de um morro ainda pode aparecer pela metade.
 - `ferramentas/foto.js auditar [tipos] [quantos de cada]`: vai a cidade, beira, vilarejo, campo, rio, ilha, oasis, serra, costa e neve, e conta peça na água, na estrada, na pista, flutuando, enterrada, sobreposta, e árvore dentro de casa, com o lugar de um exemplo. Rodar depois de mexer na geração. A usina na beira do rio e a mata embaixo de viaduto aparecem e estão certas.
+
+## v382: nuvens volumétricas sem riscos, sem ovos e com volume por dentro
+
+- **Riscos em camadas** (`nuvens.js`): o raio entrava na nuvem em pontos grosseiros. Agora, ao achar nuvem, volta e procura a superfície (3 divisões) e atravessa a casca com meio passo. O raio até o Sol também começa em distância sorteada.
+- **"Ovos" lisos soltos no céu**: a bolha só cresce onde há massa (`bo`), e a erosão da borda ficou mais funda e com mais uma escala perto da câmera (45,7 u; 6400 tem de ser múltiplo de toda escala nova).
+- **Dentro da nuvem**: a densidade varia com o ruído fino, então há fiapos e vãos em vez de um branco chapado.
+- **Luz**: o topo no sol tem teto suave (`te`), senão o ajuste de cor do final estourava tudo; sombra mais azulada; à noite a luz do céu marca os topos.
+- **Salto** (portal, troca de hora): a imagem acumulada é descartada; antes a cor antiga ficava ~0,5 s num pedaço da tela.
+- `Nuvens.mat` exposto para trocar o shader ao vivo na simulação.
+- Custo no Ultra 720p (RTX 3050): 0,3 a 1,6 ms por quadro, mais caro dentro da camada.
