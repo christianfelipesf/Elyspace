@@ -83,16 +83,18 @@ const Jogo = (() => {
     refN.k = null; const usar = (k, c, R, h) => { const d = pos.distanceTo(c); if (d > R * 2.2 + 180) return false; refN.k = k; refN.c = c; refN.R = R; refN.h = h; refN.n.copy(pos).sub(c).multiplyScalar(1 / Math.max(d, 1e-3)); refN.d = d; return true; };
     if (P.luas) for (const lu of P.luas) if (lu.mesh.visible && lu.mesh.scale.x > .999 && lu.mesh.userData.rel && usar(lu, lu.mesh.position, lu.r, n => lu.r + Planetas.alturaDe(lu.mesh.userData.rel, n.x, n.y, n.z))) return;
   }
+  let bocaD = 0; // distância do portal que a nave está mirando (0: nenhum). O relevo depois dele não importa: ela não chega lá
   function nivelar(dt, k, c, R, n, d, altura) {
+    const lim = bocaD || 1e9;
     pitT = Math.max(0, pitT - dt); const h0 = altura(n), clear = d - h0, p = Math.asin(Utils.clamp(nose.dot(n), -1, 1));
     let f = 1 - Utils.suave(200, 420, clear), serra = -9; // serra à frente (até ~6 s de voo): começa a subir de longe
-    if (d - R < 1300) { nvT.copy(nose).addScaledVector(n, -nose.dot(n)).normalize(); for (const x of [speed * 3.4 + 90, speed * 4.7 + 130, speed * 6 + 170]) { nvD.copy(n).multiplyScalar(d).addScaledVector(nvT, x).normalize(); const h = altura(nvD); serra = Math.max(serra, Math.atan2(h + 55 - d, x)); f = Math.max(f, 1 - Utils.suave(200, 420, d - h)); } }
+    if (d - R < 1300) { nvT.copy(nose).addScaledVector(n, -nose.dot(n)).normalize(); for (const x of [speed * 3.4 + 90, speed * 4.7 + 130, speed * 6 + 170]) { if (x > lim) break; nvD.copy(n).multiplyScalar(d).addScaledVector(nvT, x).normalize(); const h = altura(nvD); serra = Math.max(serra, Math.atan2(h + 55 - d, x)); f = Math.max(f, 1 - Utils.suave(200, 420, d - h)); } }
     if (f <= 0 || Math.abs(p) > 1.45) { nvOn = null; return; }
-    if (autoPilot || miraT > 0 || curvaOn) { nvOn = k; pAlvo = p; } // quem guia é o piloto automático ou a mira
+    if (autoPilot || miraT > 0 || curvaOn || bocaD) { nvOn = k; pAlvo = p; } // quem guia é o piloto automático ou a mira
     else if (nvOn !== k || pitT > 0) { nvOn = k; pAlvo = Math.abs(p) < .1 ? 0 : p; }
     const folga = clear < 90 && (k === terra || k.R && k.mesh && k.mesh.userData) && (Fundo.prof(k, n) > 0 || (k === terra ? Planetas.agua(n.x, n.y, n.z) : k.mesh.userData.rel && Planetas.aguaDe(k.mesh.userData.rel, n.x, n.y, n.z))) ? 9 : 26 + 14 * Adapta.J.bate; // sobre líquido dá para voar rente
     let sobe = -9; nvT.copy(nose).addScaledVector(n, -nose.dot(n)).normalize(); // rumo sobre o chão
-    for (const x of [speed * .6 + 20, speed * 1.3 + 40, speed * 2.2 + 60]) { nvD.copy(n).multiplyScalar(d).addScaledVector(nvT, x).normalize(); sobe = Math.max(sobe, Math.atan2(altura(nvD) + folga - d, x)); }
+    for (const x of [speed * .6 + 20, speed * 1.3 + 40, speed * 2.2 + 60]) { if (x > lim) break; nvD.copy(n).multiplyScalar(d).addScaledVector(nvT, x).normalize(); sobe = Math.max(sobe, Math.atan2(altura(nvD) + folga - d, x)); }
     if (serra > .12) sobe = Math.max(sobe, serra); sobe = Math.min(sobe, 1.15); if (sobe > pAlvo && clear < (folga < 20 ? 20 : 60) && pAlvo < 0 && !pitT) pAlvo = 0; // chegou embaixo: segue reta
     const alvo = Math.max(pAlvo, sobe), e = alvo - p; if (e < 0 && pitT > 0) return; // o piloto está subindo o bico
     if (pitT > 0 && sobe <= p) return;
@@ -1256,10 +1258,14 @@ const Jogo = (() => {
       const rS = P.mesh.userData && P.mesh.userData.rel && P.mesh.userData.rel.S; o.rho = P.rho0 * Math.exp(-h / hC); o.cor = P.sky; o.terra = P === terra; o.alt = h; o.ar = Math.min(1, P.rho0 * 4); o.veu = P.rho0 > .1 && P.rho0 < .55 ? .75 / P.rho0 : 1; if (!o.terra && P.rho0 > .1 && h < 2000 && rS) o.veu *= Math.exp(Utils.clamp(chaoDe(P, dF) - P.R, 0, 300) * .9 / hC);
       o.sol = !o.terra && P.solU ? P.solU.value : null; o.hor = rS && rS.hor || null; o.clima = null; o.up.copy(dF); o.dip = Math.acos(Utils.clamp(P.R / (P.R + h), 0, 1)); return o;
     } });
-  function bocaAqui() { // à frente da nave, longe do chão
-    const P = mundoDe(pos), d = nose.clone(), up = V().copy(radial.lengthSq() > .5 ? radial : upV); let h = 0; const D = Utils.clamp(speed * 2.6, 210, 1100);
-    if (P && alt < 3000 && !P.sol) { const s = d.dot(up); if (s < -.05) d.addScaledVector(up, -.05 - s).normalize(); } const p = pos.clone().addScaledVector(d, D);
-    if (P && !P.sol) { const u = p.clone().sub(P.mesh.position), l = u.length(); u.multiplyScalar(1 / l); up.copy(u); const ch = superf(P, u), min = Fenda.RAIO + 8; h = l - ch; if (h < min) { p.addScaledVector(u, min - h); h = min; } }
+  function bocaAqui() { // à frente da nave, com tempo de mirar: ~6 s de voo (com o foguete a nave ainda acelera). No chão, depois da corrida de decolagem (~500 u) e na altura da subida
+    const P = mundoDe(pos), up = V().copy(radial.lengthSq() > .5 ? radial : upV), noSolo = Pouso.noChao && !Pouso.descendo && !!P && !P.sol, d = nose.clone(); let h = 0;
+    const D = noSolo ? Utils.clamp(P.R * .5, 700, 1700) : Utils.clamp(speed * 6, 1200, 3000);
+    if (noSolo) { d.addScaledVector(up, -d.dot(up)); if (d.lengthSq() < .01) d.crossVectors(up, Xa).cross(up); d.normalize(); } else if (P && alt < 3000 && !P.sol) { const s = d.dot(up); if (s < -.05) d.addScaledVector(up, -.05 - s).normalize(); }
+    const p = pos.clone().addScaledVector(d, D); if (noSolo) p.addScaledVector(up, D * .17);
+    if (P && !P.sol) { const C = P.mesh.position, u = p.clone().sub(C), l0 = u.length(), r0 = pos.distanceTo(C), w = V(); let l = l0; u.multiplyScalar(1 / l0); up.copy(u); const ch = superf(P, u); l = Math.max(l, Aneis.solo(P, u) + Fenda.RAIO + 8);
+      if (l - ch < 3000) for (let i = noSolo ? 5 : 2; i < 16; i++) { const t = i / 16; w.copy(pos).lerp(p, t).sub(C).normalize(); l = Math.max(l, Math.min(r0 + (Aneis.solo(P, w) + 60 - r0) / t, l0 + D * .6)); } // sobe até a reta da nave ao portal passar por cima de morro e prédio
+      p.addScaledVector(u, l - l0); h = l - ch; }
     return { p, d, up, corpo: P, h };
   }
   function bocaNoChao(c) { // um lugar bonito para chegar: seco, de dia, com caminho livre à frente
@@ -1285,7 +1291,7 @@ const Jogo = (() => {
   function fendaPara(c, chao) {
     if (c.corpo) c = c.corpo; const M = mundoDe(pos), solido = c === terra || c.mesh.userData && c.mesh.userData.rel, dentro = chao || M && !M.sol && M === Pprev && alt < Math.max(altDescobre(M), 5000), l = dentro && !c.sol && !c.estrela && !c.saidaD && (solido ? bocaNoChao(c) : bocaNoAr(c)) || saidaPara(c, !!M); fendaAlvo = marcado && marcado.c === c ? c : null;
     { const rel = pos.clone(); if (M) rel.sub(M.mesh.position); const p = V(); origemN = { nome: 'Partida · ' + ((M || {}).nome || 'espaço'), mundo: M ? M.nome : null, corpo: M, mesh: { get position() { return M ? p.copy(M.mesh.position).add(rel) : rel; } }, R: 300, saidaD: 1800 }; } // o retorno volta para cá (e o mundo de partida anda)
-    desligarPiloto(); Fenda.fechar(true); Fenda.por(0, bocaAqui(), 'mundo'); Fenda.por(1, l, 'mundo'); fendaVez = 0; AudioFX.portalAbre && AudioFX.portalAbre(0); vibra(25); Boosts.mostrar('portal para ' + c.nome + ' · atravesse a esfera'); return true;
+    desligarPiloto(); Fenda.fechar(true); Fenda.por(0, bocaAqui(), 'mundo'); Fenda.por(1, l, 'mundo'); fendaVez = 0; AudioFX.portalAbre && AudioFX.portalAbre(0); vibra(25); Boosts.mostrar('portal para ' + c.nome + (Pouso.solo ? ' · decole e atravesse a esfera' : ' · atravesse a esfera')); return true;
   }
   let fendaVez = 0;
   function porFenda() {
@@ -1535,6 +1541,7 @@ const Jogo = (() => {
       if (kD) pitch(1.2 * inv() * kf * dt); }
     }
     const boF = Fenda.ligadas && dt > 0 && !autoPilot && !olharLivre && !curvaOn && !Pouso.noChao && !cena && !hiper ? Fenda.mira(pos, nose) : null;
+    bocaD = boF ? Math.max(1, Math.min(...Fenda.bocas.map(b => b.on ? b.p.distanceTo(pos) : 1e9))) : 0;
     if (boF) { const an = Math.acos(Utils.clamp(nose.dot(boF), -1, 1)), mao = Math.min(1, (Math.abs(yawAcc) + Math.abs(pitchAcc)) / dt / 1.6); if (an > .002) { tmp3.crossVectors(nose, boF).normalize(); qd.setFromAxisAngle(tmp3, Math.min(an, (.06 + an * 1.4) * (1 - .8 * mao) * dt)); q.premultiply(qd).normalize(); nose.set(0, 0, -1).applyQuaternion(q); } }
     else if (dt > 0 && !autoPilot && !olharLivre && !curvaOn && !Pouso.noChao && !cena && !Fundo.em && !freio) { // ESTRADA DE ANÉIS: a caminho do próximo mundo o nariz é puxado para o anel seguinte. Quem insiste em virar sai dela
       const tp = Missoes.trilho.ponto, r = !tp && Missoes.vivo && Missoes.st.f === 'viajar' ? Aneis.lista[0] : null; rotaA = 9; // no ar, a subida segue a fila do planeta

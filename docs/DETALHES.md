@@ -1589,3 +1589,9 @@ Tudo no Ultra com path tracing.
 - **Nuvens**: entram na lista ainda invisíveis (folga do que a nave anda até refazer); quando não cabem todas ou a resolução dinâmica corta a quantidade, a faixa encolhe aos poucos (`uFx.y`, `qS`) em vez de sumirem de repente.
 - **Alívio da vigia**: trocar a resolução depois de o quadro estar desenhado deixava a tela vazia por um quadro; agora redesenha.
 - Simulação: `movimento 485` aceita a velocidade em u/s (km/h ÷ 2,4).
+
+## v386: portal abre mais longe
+
+- `bocaAqui` (`game.js`), usada pela tecla 1 e pela 2: voando, a 6 s da velocidade atual (de 1200 a 3000 u; era 2,6 s, de 210 a 1100). No chão, a 1700 u e na altura da subida: a corrida de decolagem gasta ~500 u e 9 s.
+- O portal sobe até a reta da nave a ele passar 60 u acima de morro e prédio.
+- A ajuda de mira vale desde 3200 u (era 700). Com o portal na mira (`bocaD`), a proteção contra morros só olha o relevo até ele: antes levantava o bico pelo que vinha depois e a nave passava por cima.

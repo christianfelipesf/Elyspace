@@ -1206,6 +1206,7 @@ CASA|HOME|CASA
 Buraco de minhoca|Wormhole|Agujero de gusano
 só há portal para casa|the only portal leads home|solo hay portal a casa
 atravesse a esfera|fly through the sphere|atraviesa la esfera
+decole e atravesse a esfera|take off and fly through the sphere|despega y atraviesa la esfera
 saia da dobra para pôr um portal|leave warp to place a portal|sal del warp para poner un portal
 perto demais do outro portal|too close to the other portal|demasiado cerca del otro portal
 portais ligados|portals linked|portales conectados

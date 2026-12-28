@@ -126,6 +126,6 @@ gl_FragColor=vec4(c,a*uA);
     return { de: a, para: b, giro, leva: p => p.sub(cA).applyQuaternion(giro).add(qn).add(cB) };
   }
   // a boca logo à frente do nariz, para a nave ser puxada de leve (game.js); perto dela os anéis deixam de puxar
-  const alvoA = V(); function mira(pos, nose) { if (!ligadas) return null; for (const b of bocas) { if (!b.arma || b.k < 1) continue; const d = alvoA.copy(b.p).sub(pos).length(); if (d > b.R * .6 && d < 700 && alvoA.dot(nose) / d > .93) return alvoA.multiplyScalar(1 / d); } return null; }
+  const alvoA = V(); function mira(pos, nose) { if (!ligadas) return null; for (const b of bocas) { if (!b.arma || b.k < 1) continue; const d = alvoA.copy(b.p).sub(pos).length(); if (d > b.R * .6 && d < 3200 && alvoA.dot(nose) / d > .93) return alvoA.multiplyScalar(1 / d); } return null; }
   return { RAIO, bocas, mira, ligar(g) { G = g; }, por, fechar, lugar, quadro, cruzar, get tipo() { return tipo; }, get ligadas() { return ligadas; }, get ativa() { return bocas[0].on || bocas[1].on; } };
 })();
