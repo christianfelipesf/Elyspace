@@ -365,7 +365,7 @@ body:has(#carga:not([hidden])) #pbrChip{display:none!important}
 #cvC i{display:flex;gap:2px;align-items:center;height:14px}#cvC u{width:3px;height:14px;background:#44ddff;transform:scaleY(.2);animation:cvV .42s ease-in-out infinite alternate}#cvC u:nth-child(2){animation-duration:.31s}#cvC u:nth-child(3){animation-duration:.53s}#cvC u:nth-child(4){animation-duration:.37s}@keyframes cvV{to{transform:scaleY(1)}}#conversa:is(.f-chama,.fim) u{animation:none}
 #tMisVai{flex:none;display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:58px;border:0;border-radius:4px;background:#ffc64a;color:#1a1305;font:600 19px/1.2 system-ui,sans-serif;cursor:pointer}#tMisVai kbd{padding:2px 7px;border-radius:3px;background:#1a130522;font:500 13px system-ui,sans-serif}@media (pointer:coarse){#tMisVai kbd{display:none}}
 #conversa .mapaM{flex:none;margin:4px 0 14px}
-body:has(#conversa:not([hidden])) :is(#missao,#boost){opacity:0}body:has(#conversa.f-fala:not([hidden])) :is(#b,#tc,#stk,#lemes,#hud,#rank,#feed,#pips,#tempo,#radioBtns,#quick,#ar){visibility:hidden}
+body:has(#conversa:not([hidden])) :is(#missao,#boost){opacity:0}body:has(#conversa.f-fala:not([hidden])) :is(#b,#tc,#lemes,#hud,#rank,#feed,#pips,#tempo,#radioBtns,#quick,#ar){visibility:hidden}
 @media (orientation:portrait) and (max-width:900px){#conversa.f-fala{top:auto;width:100vw;max-height:78vh;justify-content:flex-start;padding:44px 20px calc(env(safe-area-inset-bottom,0px) + 18px);background:linear-gradient(180deg,#05091900 0,#050919e6 44px,#050919f5)}#conversa.f-chama{bottom:calc(env(safe-area-inset-bottom,0px) + 158px)}#conversa .mapaM{max-width:none}#tMisVai{position:sticky;bottom:0}}
 @media (max-height:480px){#conversa.f-fala{width:min(560px,66vw);padding-top:10px;padding-bottom:10px;justify-content:flex-start}#tMisR{width:64px;height:64px}.f-chama :is(#tMisR){width:52px;height:52px}#tMisT{font-size:25px}#cvL{margin:8px 0 2px}#cvL p{margin-bottom:6px;font-size:14px;line-height:1.35}#cvL p.o{font-size:17px}#cvL p.j{padding:5px 10px}#conversa .mapaM{display:none}#tMisVai{min-height:50px;margin-top:auto;position:sticky;bottom:0;font-size:17px}}
 /* MEIO DA TELA LIVRE: "sistemas normais" não aparece (o aviso só vem quando há problema); no celular as mensagens sobem para uma faixa fina no alto e as falas dos rivais saem */
@@ -399,16 +399,13 @@ body.campanha :is(#rank,#feed,#pips,.placar){display:none!important}
 #gas{position:fixed;left:calc(22px + env(safe-area-inset-left,0px));bottom:26px;width:52px;text-align:center;color:#dff3ff;font:600 12px system-ui,sans-serif;pointer-events:none;z-index:6;display:none}
 body.sim:not(.pausado):not(.clean) #gas{display:block}
 #gas i{display:block;width:10px;height:110px;margin:0 auto 6px;border:1px solid #ffffff55;border-radius:3px;background:#0a142088;overflow:hidden}#gas u{display:block;height:100%;transform-origin:bottom;transform:scaleY(0);background:#44ddff}
-/* analógico do simulador: no polegar esquerdo, acima dos botões */
-#stk{display:none;position:fixed;box-sizing:border-box;left:calc(env(safe-area-inset-left,0px) + 16px);bottom:calc(env(safe-area-inset-bottom,0px) + 132px);width:132px;height:132px;border-radius:50%;border:1px solid #ffffff4d;background:#0a14204d;z-index:4;touch-action:none}
-#stk i{position:absolute;left:50%;top:50%;width:54px;height:54px;margin:-27px 0 0 -27px;border-radius:50%;background:#dff3ff40;border:1px solid #dff3ffb3;box-sizing:border-box;pointer-events:none}#stk.pega i{background:#44ddff80;border-color:#fff}
-#stk.livre:not(.pega){opacity:.35;pointer-events:none}#pausa .anlC{margin-top:0}#lAnl[hidden],#lNiv[hidden]{display:none!important}
 /* leme: dois botões logo abaixo do manche, que sobe para dar lugar */
 #lemes{display:none;position:fixed;right:calc(env(safe-area-inset-right,0px) + 18px);bottom:calc(env(safe-area-inset-bottom,0px) + 18px);gap:8px;z-index:4}
 #lemes .tbtn{width:54px;height:50px;padding:0;display:grid;place-items:center;border-radius:4px;border:1px solid var(--bd);background:#0509198c}#lemes .tbtn.on{background:#dff3ff;border-color:#fff}#lemes svg{width:20px;height:20px;fill:#dff3ff;pointer-events:none}#lemes .on svg{fill:#0b2740}
-@media (pointer:coarse){body.sim #stk{display:block}body.sim #lemes{display:flex}body.sim #b{bottom:calc(env(safe-area-inset-bottom,0px) + 80px)}body.sim:is(.pausado,.estudio,.filme) :is(#stk,#lemes){display:none}body.calmo #stk,body.calmo #lemes{opacity:.5}}
-@media (pointer:coarse) and (orientation:portrait){body.sim #boost{bottom:auto!important;top:calc(env(safe-area-inset-top,0px) + 146px)!important}} /* o aviso não cobre o analógico */
-@media (pointer:coarse) and (max-height:480px){#stk{width:118px;height:118px;bottom:calc(env(safe-area-inset-bottom,0px) + 68px)}#lemes{bottom:calc(env(safe-area-inset-bottom,0px) + 8px)}body.sim #b{bottom:calc(env(safe-area-inset-bottom,0px) + 70px)!important}}
+#lemes .sman{display:none;font:600 11px system-ui,sans-serif;color:#dff3ff}body.mao #lemes .sman{display:grid}body.sim #lemes .sman.on{color:#0b2740}
+@media (pointer:coarse) and (orientation:portrait){body.mao #lemes{flex-wrap:wrap;width:116px}body.sim.mao #b{bottom:calc(env(safe-area-inset-bottom,0px) + 138px)!important}} /* em pé não cabem quatro lado a lado: trem e flaps em cima do leme */
+@media (pointer:coarse){body.sim #lemes{display:flex}body.sim #b{bottom:calc(env(safe-area-inset-bottom,0px) + 80px)}body.sim:is(.pausado,.estudio,.filme) #lemes{display:none}body.calmo #lemes{opacity:.5}}
+@media (pointer:coarse) and (max-height:480px){#lemes{bottom:calc(env(safe-area-inset-bottom,0px) + 8px)}body.sim #b{bottom:calc(env(safe-area-inset-bottom,0px) + 70px)!important}}
 @media (pointer:coarse){body.sim #gas{display:none!important}body.sim #feed{margin-left:0!important}body.sim #mini{left:calc(env(safe-area-inset-left,0px) + 12px)!important}} /* celular: a potência já se vê no manche */
 #gas.turbo u{background:#ff9a3c}#gas.estol u{background:#ff4a3a}#gas.estol b{color:#ff8a7a}
 body.sim #feed{margin-left:74px}
@@ -549,6 +546,5 @@ background:radial-gradient(1.5px 1.5px at 12% 22%,#fff9,transparent),radial-grad
 @media (max-height:480px){#carta footer{min-height:50px;padding:3px 4px 3px 12px}#carta footer.vazio{min-height:24px}#carta header .cbt{min-height:40px}}
 /* simulador no PC: força G, trem e flaps acima da potência; a mira do mouse e o nariz */
 #gas div{display:flex;flex-direction:column;gap:3px;margin-bottom:6px;font-size:11px;white-space:nowrap;align-items:center}#gas div span{padding:1px 5px;border-radius:3px;background:#0a1420a8}#gas div.forte span:first-child{background:#a2331f}
-#gveu{position:fixed;inset:0;pointer-events:none;z-index:4;opacity:0}body.pausado #gveu{display:none}
 #mirS,#narS{position:fixed;left:0;top:0;width:0;height:0;pointer-events:none;z-index:5}#mirS[hidden],#narS[hidden]{display:none}#mirS::before{content:"";position:absolute;width:26px;height:26px;margin:-14px;border:1.5px solid #dff3ffcc;border-radius:50%;box-shadow:0 0 3px #0008}#narS::before,#narS::after{content:"";position:absolute;background:#44ddffdd;box-shadow:0 0 2px #0008}#narS::before{width:13px;height:2px;left:-6.5px;top:-1px}#narS::after{width:2px;height:13px;left:-1px;top:-6.5px}
 #pSimPC[hidden]{display:none}
