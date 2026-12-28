@@ -1617,3 +1617,7 @@ Só no PC e com o modo simulador ligado (`Simula.PC`, `simPC` em `game.js`). O v
 ## v389: montanhas altas são sólidas
 
 - A colisão com o chão (`game.js`) só valia até 460 u (~300 m) de altitude; acima disso a nave atravessava a serra, em qualquer modo. Agora vai até o topo do relevo (2400 u na Terra, `hmax` nos outros mundos).
+
+## v390: leme de arrastar no celular
+
+- Os dois botões ◀ ▶ do simulador viraram uma barra só (`#leme`): arrastar vira a nave na medida do dedo (32 px = tudo), soltar volta ao centro. Dois toques em um lado: giro de 360°.

@@ -3,7 +3,7 @@
    MÓDULO: Simula — jogabilidade de simulador (Configurações → Controles → "Modo simulador"). Igual no PC e no celular.
    Potência: Shift sobe, Ctrl (ou X) desce, roda do mouse ajusta. Com ela no zero e a nave devagar, continuar no Ctrl pousa. Na dobra, qualquer redução sai dela. Ela fica onde foi deixada; no fim do curso liga o turbo.
    Nave: W/S nariz, A/D inclinam as asas (inclinada, ela curva), Q/E leme. Mouse: a nave segue a mira (Y liga e desliga); com o botão direito segurado, ou sem a mira, ele só olha em volta (B volta para a frente).
-   Celular: arrastar um dedo leva a mira e a nave segue; o segundo dedo olha em volta; o manche é a potência; ◀ ▶ são o leme.
+   Celular: arrastar um dedo leva a mira e a nave segue; o segundo dedo olha em volta; o manche é a potência; a barra ◀ ▶ é o leme, que volta ao centro ao soltar.
    Pouca velocidade no ar: estol. As asas param de segurar, o nariz cai e a nave desce até ganhar velocidade de novo.
    Comando gradual, força G (limite de curva e perda de velocidade), trem/flaps/freio na mão. PC: só o joystick de voo (hotas.js) é exclusivo do computador.
    Aqui ficam potência, estol e câmera; quem aplica é game.js. A barra só muda na página quando o número muda.
