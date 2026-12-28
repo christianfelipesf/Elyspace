@@ -1495,3 +1495,7 @@ De longe a profundidade guardada pela placa não separa o anel do planeta: cada 
 - **Shader do chão**: era compilado duas vezes (o segundo preparo refazia tudo). Agora só entra o que é novo ou depende das luzes.
 - **Menu**: a foto cobre a tela, então o 3D por trás não é mais desenhado.
 - **Resolução**: Intel HD no Desempenho começa em 75% (`js/scene.js`). Quem já escolheu uma resolução fica com a dele.
+
+## v373: aeroporto sem rodovia no meio
+- **Rodovias e ferrovia** (`noRua` em `js/mundos.js`): o terreno do aeroporto (`T.pista > 0`) conta como lugar onde a via não passa. Antes só a pintura era apagada ali dentro, e sobravam tocos, pontes e túneis dos dois lados. Agora a via acaba na última cidade ou cruzamento; a conta das pontas soltas faz o resto. Atravessavam 25 de 400 aeroportos.
+- **Fio de água** (`T.rs`): onde o rio é apagado pelo aeroporto e pela montanha, as duas margens agora vão para longe de zero, como já era nas serras e dunas. Antes a malha passava por zero entre uma e outra e riscava uma linha branca no chão, até encostar na pista.
