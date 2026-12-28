@@ -1626,3 +1626,10 @@ Só no PC e com o modo simulador ligado (`Simula.PC`, `simPC` em `game.js`). O v
 
 - **Névoa** (`tormenta.js`): areia, terra, nevasca e neve soprada com cerca de metade da densidade (`nev`), e 1,3× no polo (era 1,7×). A bruma do chão muda de cor na mesma medida do horizonte: antes ficava cinza antes do céu, e a serra virava um recorte liso. O véu (`uZ`) só cobre além de onde a névoa do momento já fechou; a distância era fixa.
 - **Árvores** (`paisagem.js`): acima de ~60 km/h de vento balançam mais. Fora do Ultra, a direção do vento é normalizada (em parte do globo elas quase não se mexiam). No Ultra a inclinação tem teto (`vL.y*.1`): árvore alta deitava.
+
+## v392: missão em lugar fixo, dificuldade dos anéis
+
+- **Lugar da missão** (`missoes.js`, `lugarNovo`/`marcar`): escolhido uma vez por missão e guardado na partida (`st.lug`, chave `g`). Antes renascia 2600 u à frente da nave sempre que ela se afastava 25 mil u. Vale em todo mundo sólido ou gasoso; Sol, Abismo e mundos de outra estrela ainda não visitada não têm ponto no chão.
+- **Fixar** (mapa ou painel de missões): um destino de cada vez. `Missoes.fixar` solta o planeta (`fixouMissao` em `game.js`) e fixar um planeta solta a missão. Com ela fixada, o portal sai a uns 2 km da coluna de luz (`bocaNaMissao`). Sem fixar: coluna fraca, losango no minimapa e etiqueta apagada, sem seta. Concluir uma missão não fixa mais a seguinte.
+- **Entregas**: quadradinho no minimapa em cada aeroporto e etiqueta apagada no mais perto (`.lugarq`), sem seta.
+- **Dificuldade dos anéis** (Configurações › Jogo, `cfg.dif`, `Aneis.dif`): Fácil é a de antes. Médio e Difícil encolhem o anel (0,8 / 0,64), abrem as curvas, inclinam e alternam o tamanho. Nenhum anel se mexe. Cor do próximo: amarelo, laranja, vermelho.

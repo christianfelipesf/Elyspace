@@ -104,6 +104,8 @@ const Minimapa = (() => {
   }
   // a missão: a argola amarela do HUD. Fora do mapa, uma seta na borda
   function missao(a, b) { const t = grande ? 8 : 5.5, [px, py, k] = ponta(a, b, t + 4); if (k < 1) { seta(W / 2 + px * k, cy + py * k, Math.atan2(py, px), t, AM); return; } x.strokeStyle = AM; x.lineWidth = grande ? 3 : 2.2; x.beginPath(); x.arc(W / 2 + px, cy + py, t, 0, 7); x.stroke(); }
+  // sem destaque: losango (missão não fixada) ou quadradinho (entregas). Fora do mapa não aparece
+  function fraco(a, b, ent) { if (Math.abs(a) > 1.2 || Math.abs(b) > 1.2) return; const t = grande ? 5 : 3, px = X(a), py = Y(b); x.fillStyle = ent ? 'rgba(210,222,235,.8)' : 'rgba(255,198,74,.75)'; x.strokeStyle = 'rgba(6,12,28,.7)'; x.lineWidth = 1; x.beginPath(); if (ent) x.rect(px - t * .8, py - t * .8, t * 1.6, t * 1.6); else { x.moveTo(px, py - t * 1.3); x.lineTo(px + t * 1.3, py); x.lineTo(px, py + t * 1.3); x.lineTo(px - t * 1.3, py); x.closePath(); } x.fill(); x.stroke(); }
   function nave(py = cy) { const t = grande ? 12 : 8; x.fillStyle = '#fff'; x.beginPath(); x.moveTo(W / 2, py - t); x.lineTo(W / 2 + t * .72, py + t * .8); x.lineTo(W / 2, py + t * .4); x.lineTo(W / 2 - t * .72, py + t * .8); x.closePath(); x.fill(); }
   const alvoTxt = o => o ? [o.n, dist(o.d || o.p.distanceTo(S.pos))] : ['', ''], recorta = () => { x.save(); x.beginPath(); x.rect(0, 0, W, HM); x.clip(); };
   function nuvens(P) { // faixas de nuvem de borda nítida, ao longo do leste-oeste, que ondulam devagar
@@ -120,6 +122,8 @@ const Minimapa = (() => {
     } else nuvens(P);
     const e = rel ? T.H : alc; S.aneis.slice(0, 6).forEach((r, k) => { v.copy(r.p).sub(S.pos); x.fillStyle = k ? CI : AM; x.beginPath(); x.arc(X(v.dot(eR) / e), Y(v.dot(eF) / e), grande ? 3.4 : 2.2, 0, 7); x.fill(); });
     for (const b of S.bots) { if (!b.pos) continue; v.copy(b.pos).sub(S.pos); if (v.lengthSq() > e * e) continue; const px = X(v.dot(eR) / e), py = Y(v.dot(eF) / e); x.fillStyle = '#' + (b.cor || 0xffffff).toString(16).padStart(6, '0'); x.beginPath(); x.arc(px, py, grande ? 5 : 3.2, 0, 7); x.fill(); if (grande) escreve(b.nome, px, py - 9, 11, '#fff', 'center'); }
+    if (P === S.terra && rel && Missoes.livreJa) for (const p of T.portos) { v.fromArray(p.d).multiplyScalar(P.R).add(P.mesh.position).sub(S.pos); fraco(v.dot(eR) / e, v.dot(eF) / e, 1); } // entregas: saem dos aeroportos
+    { const m = Missoes.marcoFraco; if (m) { v.copy(m).sub(S.pos); if (v.dot(ra) > -P.R * .3) fraco(v.dot(eR) / e, v.dot(eF) / e, 0); } }
     const o = Missoes.alvoMapa; norte(); if (o) { v.copy(o.p).sub(S.pos); let a = v.dot(eR) / e, b = v.dot(eF) / e; if (v.dot(ra) < -P.R * .3) { /* do outro lado do mundo */ const l = Math.hypot(a, b) || 1; a *= 9 / l; b *= 9 / l; } missao(a, b); } nave(); x.restore(); legenda(P === S.terra ? bioma() : P.nome, dist(e * 2), ...alvoTxt(o));
   }
   function desenhaGlobo(P, alti) { // visto de cima da nave

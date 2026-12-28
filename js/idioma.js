@@ -831,7 +831,11 @@ sem sinal|no signal|sin señal
 Dobra|Warp|Curvatura
 Espaço|Space|Espacio
 Base|Base|Base
-A seta aponta para a missão fixada. Ao chegar na área, a chamada abre sozinha.|The arrow points to the pinned mission. When you reach the area, the call opens by itself.|La flecha apunta a la misión fijada. Al llegar al área, la llamada se abre sola.
+A missão fica sempre no mesmo lugar. Fixada, a seta e o portal levam até ela, e o planeta marcado é solto.|The mission always stays in the same place. When pinned, the arrow and the portal lead to it, and the marked planet is released.|La misión está siempre en el mismo lugar. Fijada, la flecha y el portal llevan hasta ella, y el planeta marcado se suelta.
+abra um portal ou siga a seta|open a portal or follow the arrow|abre un portal o sigue la flecha
+destino: Missão|destination: Mission|destino: Misión
+portal para Missão|portal to Mission|portal hacia Misión
+◇ Missão|◇ Mission|◇ Misión
 Campanha completa. As armas são suas.|Campaign complete. The weapons are yours.|Campaña completa. Las armas son tuyas.
 cumprida|done|cumplida
 trancada|locked|bloqueada
@@ -1025,7 +1029,7 @@ Perto da base da missão a nave pousa sozinha|Near the mission base the ship lan
 pouso automático|automatic landing|aterrizaje automático
 Quinze mundos, um caminho de anéis e um lugar de onde ninguém volta.|Fifteen worlds, a trail of rings and a place no one returns from.|Quince mundos, un camino de anillos y un lugar del que nadie vuelve.
 Siga os anéis|Follow the rings|Sigue los anillos
-O anel amarelo é o próximo. Passe por dentro dele e siga até a base.|The yellow ring is next. Fly through it and keep going to the base.|El anillo amarillo es el próximo. Pasa por dentro y sigue hasta la base.
+O anel mais forte é o próximo. Passe por dentro dele e siga até a base.|The solid ring is next. Fly through it and keep going to the base.|El anillo más fuerte es el próximo. Pasa por dentro y sigue hasta la base.
 Chamada de rádio|Incoming call|Llamada de radio
 GLOBO|GLOBE|GLOBO
 LATITUDE|LATITUDE|LATITUD
@@ -1092,6 +1096,10 @@ Voo livre com tudo liberado|Free flight with everything unlocked|Vuelo libre con
 Sem missões, sem relógio e com as armas. Nada é gravado: sua partida fica como está.|No missions, no clock, weapons on. Nothing is saved: your game stays as it is.|Sin misiones, sin reloj y con las armas. No se guarda nada: tu partida queda como está.
 Testar desempenho|Test performance|Probar rendimiento
 voo livre de teste · nada é gravado|test free flight · nothing is saved|vuelo libre de prueba · no se guarda nada
+Dificuldade dos anéis|Ring difficulty|Dificultad de los anillos
+Fácil|Easy|Fácil
+Difícil|Hard|Difícil
+Muda a cor e o tamanho dos anéis e as curvas entre eles.|Changes the ring color and size and the curves between them.|Cambia el color y el tamaño de los anillos y las curvas entre ellos.
 Assistente de anéis|Ring assist|Asistente de anillos
 Vira a nave de leve para o próximo anel.|Gently turns the ship toward the next ring.|Gira la nave suavemente hacia el próximo anillo.
 Modo simulador|Simulator mode|Modo simulador
