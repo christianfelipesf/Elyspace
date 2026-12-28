@@ -1452,3 +1452,6 @@ De longe a profundidade guardada pela placa não separa o anel do planeta: cada 
 - **Cone de vapor** (`js/barreira.js`): mais comprido e em farrapos; cresce com a velocidade até M 1, abre no estouro e se desfaz em 0,9 s (antes ligava de repente e ficava aceso como um disco).
 - **Anéis de choque**: são arrastados pela nave e ficam para trás aos poucos; antes sumiam em um quadro.
 - **Nave**: perto do som vibra curto e rápido, sem gingar. Gravador: `calma: true` tira a turbulência da cena.
+
+## v363: borda do portal
+- **Esfera** (`js/fenda.js`): fios de energia correm pela borda e somem quando se chega perto, para a travessia seguir limpa.

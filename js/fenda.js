@@ -28,6 +28,7 @@ vec3 c=vec3(0.);float a=0.;
 {float s=min(b,uR*.99995);vec3 n=normalize(w*(t0-sqrt(uR*uR-s*s))-uP),d=uQ*(w-2.*dot(w,n)*n);vec3 g=ver(tL,uQ*n*uR,d,uU2,uH2);c=g;a=smoothstep(1.+px,1.-px,r);}
 #endif
 float an=exp(-abs(r-1.)*34.)*uL;c+=uC*an*(.22+.1*sin(uT*3.+dot(w,vec3(41.,57.,33.))));a=max(a,an*.35);
+{vec3 q=k/max(b,1e-4);float e=sin(dot(q,vec3(9.,7.,11.))+uT*2.3+1.6*sin(dot(q,vec3(23.,19.,17.))-uT*3.7)),g=pow(1.-abs(e),5.),h=exp(-abs(r-1.-.05*e)*(r>1.?9.:26.))*g*uL;c+=(uC+.25)*h*.9;a=max(a,h*.7);} // fios de energia correndo pela borda
 
 #ifdef PRONTA
 if(a<.5)discard;gl_FragColor=vec4(c,2.);
