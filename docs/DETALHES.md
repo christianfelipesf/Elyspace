@@ -1461,3 +1461,7 @@ De longe a profundidade guardada pela placa não separa o anel do planeta: cada 
 
 ## v365: motor sem piscar
 - O fundo da tubeira muda de cor aos poucos (`js/heroi.js`); antes pulava entre laranja e creme quando a chama oscilava. Gravador: cena sem `aneis` não tem anéis de verdade (escondidos, a nave ainda os pegava e dava um tranco).
+
+## v366: a esfera como janela
+- **Ângulo** (`anguloDe` em `js/fenda.js`): a identificação das duas bocas acompanha o olho. Dar a volta na esfera mostra o outro lado por outro ângulo, no sentido de uma janela; antes a vista girava ao contrário. A travessia virou reta: entra-se por um lado e sai-se pelo oposto.
+- Saíram os fios de energia da borda (v363). Gravador: trava que apaga qualquer anel em cena sem `aneis`.

@@ -3,7 +3,7 @@
    MÓDULO: Fenda — portal em forma de esfera (buraco de minhoca de casca fina) com o outro lado AO VIVO
    Duas bocas, em qualquer lugar: no mesmo mundo ou em mundos diferentes. Entra-se numa e sai-se na outra sem corte de imagem.
    · ÓTICA: o espaço é plano dos dois lados e as duas esferas são a mesma casca. O raio de visão que toca a esfera em n continua do outro lado, no ponto
-     Q·n, com a direção R_n·w (R_n = Q·reflexão em n). De longe a esfera mostra o outro lado inteiro, dobrado na borda; encostada no olho, a imagem é igual à
+     Q·n, com a direção R_n·w (R_n = Q·reflexão em n; Q acompanha o olho, ver anguloDe). De longe a esfera mostra o outro lado inteiro, dobrado na borda; encostada no olho, a imagem é igual à
      do lugar de verdade: por isso dá para atravessar sem truque. É a mesma conta que gira a nave na passagem (cruzar).
    · AO VIVO: cada boca tem um cubo de 6 fotos do seu lugar, refeito uma face por vez. O chão do outro lado é um segundo foco do terreno (Planetas.foco).
    · VOLTA: um pouco do que está em volta da esfera entorta (lente), e some quando se chega perto.
@@ -28,7 +28,6 @@ vec3 c=vec3(0.);float a=0.;
 {float s=min(b,uR*.99995);vec3 n=normalize(w*(t0-sqrt(uR*uR-s*s))-uP),d=uQ*(w-2.*dot(w,n)*n);vec3 g=ver(tL,uQ*n*uR,d,uU2,uH2);c=g;a=smoothstep(1.+px,1.-px,r);}
 #endif
 float an=exp(-abs(r-1.)*34.)*uL;c+=uC*an*(.22+.1*sin(uT*3.+dot(w,vec3(41.,57.,33.))));a=max(a,an*.35);
-{vec3 q=k/max(b,1e-4);float e=sin(dot(q,vec3(9.,7.,11.))+uT*2.3+1.6*sin(dot(q,vec3(23.,19.,17.))-uT*3.7)),g=pow(1.-abs(e),5.),h=exp(-abs(r-1.-.05*e)*(r>1.?9.:26.))*g*uL;c+=(uC+.25)*h*.9;a=max(a,h*.7);} // fios de energia correndo pela borda
 
 #ifdef PRONTA
 if(a<.5)discard;gl_FragColor=vec4(c,2.);
@@ -55,7 +54,7 @@ gl_FragColor=vec4(c,a*uA);
     anel.onBeforeRender = (r, sc, c) => { // retângulo da tela onde a esfera cabe e os raios de cada ponto
       const e = c.projectionMatrix.elements, tx = 1 / e[0], ty = 1 / e[5], w = c.matrixWorld.elements; e1.set(w[0], w[1], w[2]); e2.set(w[4], w[5], w[6]); e3.set(-w[8], -w[9], -w[10]);
       v.setFromMatrixPosition(c.matrixWorld); const P = u.uP.value.copy(b.p).sub(v); let d = P.length(); const R = u.uR.value = Math.max(.01, b.R * abre(b.k)); if (d < R * 1.0005) { P.multiplyScalar(R * 1.0005 / Math.max(d, 1e-3)); d = R * 1.0005; } // o olho já passou da casca neste quadro: a passagem vem no próximo
-      u.uX.value.copy(e1).multiplyScalar(tx); u.uY.value.copy(e2).multiplyScalar(ty); u.uZ.value.copy(e3); const z = P.dot(e3); let zf = z;
+      anguloDe(b); u.uX.value.copy(e1).multiplyScalar(tx); u.uY.value.copy(e2).multiplyScalar(ty); u.uZ.value.copy(e3); const z = P.dot(e3); let zf = z;
       if (d < R * 4) { u.uBox.value.set(0, 0, 1, 1); zf = d; } else if (z < R) u.uBox.value.set(9, 9, 0, 0); else { const s = R * 2.1 / z; u.uBox.value.set(P.dot(e1) / z / tx, P.dot(e2) / z / ty, s / tx, s / ty); }
       u.uDep.value = Math.min(.999999, (e[10] * -zf + e[14]) / zf); u.uL.value = Utils.suave(1.15, 2.4, d / R); { const s = u.uL.value > .01 && z > 0 ? tela(r) : null; u.uS.value = s ? 1 : 0; u.tS.value = s; { const n = v.copy(Terreno.eu.position).sub(c.getWorldPosition(e1)), l = n.dot(e3), X = u.uX.value, Y = u.uY.value; if (Terreno.eu.visible && l > 4) u.uN.value.set(n.dot(X) / X.lengthSq() / l, n.dot(Y) / Y.lengthSq() / l, 6.5 / l / tx, 3 / l / ty); else u.uN.value.set(9, 9, .01, .01); } } anel.material.uniformsNeedUpdate = true;
     };
@@ -65,10 +64,13 @@ gl_FragColor=vec4(c,a*uA);
   const Qa = new THREE.Matrix4(), Qb = new THREE.Matrix4(), Sn = new THREE.Matrix4(), eu = new THREE.Matrix4();
   const reflexo = (n, m) => m.set(1 - 2 * n.x * n.x, -2 * n.x * n.y, -2 * n.x * n.z, 0, -2 * n.x * n.y, 1 - 2 * n.y * n.y, -2 * n.y * n.z, 0, -2 * n.x * n.z, -2 * n.y * n.z, 1 - 2 * n.z * n.z, 0, 0, 0, 0, 1);
   const base = (b, m) => { e3.copy(b.d).negate(); e1.crossVectors(b.up, e3).normalize(); e2.crossVectors(e3, e1); return m.makeBasis(e1, e2, e3); };
+  // JANELA: Q = giro · reflexão no eixo olho→centro. Com o eixo preso à boca, dar a volta na esfera girava a vista de dentro ao contrário; preso ao olho,
+  // o centro mostra sempre a direção em que se olha (mudou de lado, vê o outro lado por outro ângulo) e a passagem é reta
+  const nO = V(), mO = new THREE.Matrix4(), anguloDe = b => { if (ligadas) b.u.uQ.value.setFromMatrix4(mO.copy(b.i ? Qb : Qa).multiply(reflexo(nO.copy(b.u.uP.value).normalize(), Sn))); };
   let G = null, ligadas = false, pend = null, quadroN = 0, tipo = '', cubo = null; const olho = new THREE.Object3D(); olho.matrixAutoUpdate = false;
-  function ligar() { // Q leva uma direção da boca 0 à da boca 1
+  function ligar() { // Qa gira uma direção da boca 0 para a da boca 1 (Qb: a volta). O reflexo de Q entra em anguloDe, a cada quadro
     const [a, b] = bocas; ligadas = a.on && b.on && !a.fim && !b.fim;
-    if (ligadas) { base(a, m4); base(b, Qa).multiply(m4.transpose()).multiply(reflexo(a.d, Sn)); Qb.copy(Qa).transpose(); a.u.uQ.value.setFromMatrix4(Qa); b.u.uQ.value.setFromMatrix4(Qb); }
+    if (ligadas) { base(a, m4); base(b, Qa).multiply(m4.transpose()); Qb.copy(Qa).transpose(); }
     for (const x of bocas) { const o = ligadas ? bocas[1 - x.i] : x; if (!ligadas) x.u.uQ.value.identity(); x.u.tC.value = x.rt && x.rt.texture; x.u.tL.value = o.rt && o.rt.texture; x.u.uU.value.copy(x.up); x.u.uH.value = x.h; x.u.uU2.value.copy(o.up); x.u.uH2.value = o.h; }
   }
   // l: { p, d (para onde se entra), up, corpo (o mundo que a leva consigo, ou null), h (altura sobre o chão; 0 = sem chão por perto) }
@@ -113,10 +115,10 @@ gl_FragColor=vec4(c,a*uA);
     if (ligadas) for (const b of bocas) { const x = b.p.distanceTo(cam.position); if (x > b.R * 1.15) b.arma = true; else if (b.arma && b.k >= 1 && x < b.R) { pend = b; b.arma = false; } }
   }
   // no começo do quadro seguinte, com nave e mundos ainda onde foram desenhados. Devolve { de, para, giro, leva(p) }
-  const giro = new THREE.Quaternion(), Rn = new THREE.Matrix4(), nE = V(), cA = V(), cB = V(), qn = V();
+  const giro = new THREE.Quaternion(), nE = V(), cA = V(), cB = V(), qn = V();
   function cruzar(cam) {
-    if (!pend) return null; const a = pend, b = bocas[1 - a.i], Q = a.i ? Qb : Qa; pend = null; if (!ligadas) return null; nE.copy(cam.position).sub(a.p).normalize(); Rn.copy(Q).multiply(reflexo(nE, Sn)); giro.setFromRotationMatrix(Rn).normalize();
-    cA.copy(a.p); cB.copy(b.p); qn.copy(nE).applyMatrix4(Q).multiplyScalar(2 * a.R); b.arma = false;
+    if (!pend) return null; const a = pend, b = bocas[1 - a.i], Q = a.i ? Qb : Qa; pend = null; if (!ligadas) return null; nE.copy(cam.position).sub(a.p).normalize(); giro.setFromRotationMatrix(Q).normalize();
+    cA.copy(a.p); cB.copy(b.p); qn.copy(nE).applyMatrix4(Q).multiplyScalar(-2 * a.R); b.arma = false;
     return { de: a, para: b, giro, leva: p => p.sub(cA).applyQuaternion(giro).add(qn).add(cB) };
   }
   // a boca logo à frente do nariz, para a nave ser puxada de leve (game.js); perto dela os anéis deixam de puxar

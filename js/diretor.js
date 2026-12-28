@@ -81,7 +81,7 @@ window.Diretor = (() => {
       D.jogo.q.copy(q.multiply(new THREE.Quaternion().setFromAxisAngle(V(0, 0, 1), valor(C.rola || 0, t)))); D.jogo.pos.copy(o.p).addScaledVector(o.fw, -v * dt / 1000); D.jogo.vel(C.veloc ? valor(C.veloc, t) : v); Pouso.e.trem = Pouso.e.boia = 0;
       D.jogo.pessoa(degrau(C.pessoa || 3, t)); if (C.cabeca) D.jogo.cabeca(...valor(C.cabeca, t)); { const k = CLIMAS[degrau(C.clima || 'natural', t)]; if (!k) throw Error('clima: ' + Object.keys(CLIMAS).join(' | ')); Espaco.forcarClima(...k); } if (C.passaros === false) for (const b of Vida.bandos || []) if (!b.vivo) b.espera = 1e9;
       for (const v of C.eventos || []) if (v.t > tAnt && v.t <= t) { if (v.js) (0, eval)(v.js); else EVENTOS[v.faz](); } tAnt = t;
-      if (C.calma) D.jogo.calma(); des = !!foto; passo(1, dt); des = false; return foto ? Cena.ren.domElement.toDataURL('image/jpeg', .95) : null;
+      if (!C.aneis && Aneis.lista.length) Aneis.limpar(); /* trava: cena sem anéis nunca tem um para pegar */ if (C.calma) D.jogo.calma(); des = !!foto; passo(1, dt); des = false; return foto ? Cena.ren.domElement.toDataURL('image/jpeg', .95) : null;
     },
     // MÚSICA DOS ANÉIS (e outros sons do jogo) desenhada fora do tempo real. eventos: [{ t, som: 'anel' | 'warpIn' | …, args: [] }]. Devolve WAV em base64. Usar numa página só para isso, sem iniciar()
     async musica(dur, eventos, taxa = 48000) {
