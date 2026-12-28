@@ -265,9 +265,9 @@ roughnessFactor=mix(roughnessFactor,.96,min(1.,sj*1.5));metalnessFactor*=1.-min(
     const gP = new THREE.BufferGeometry(); gP.setAttribute('position', new THREE.Float32BufferAttribute(pv, 3)); const pas = new THREE.Mesh(gP, new THREE.MeshBasicMaterial({ color: 0xa9c6d6, side: THREE.DoubleSide, fog: false })); hidro.add(anelH, pas);
     motores.push({ f, nuc, fora, halo, brilho, miolo, carda, hidro, anelH, pas });
     // LUZES DE NAVEGAÇÃO de verdade, embutidas na ponta da asa: vermelha à esquerda (bombordo), verde à direita (boreste),
-    // sempre acesas; ao lado, o estroboscópio branco que dá dois clarões curtos
+    // sempre acesas; encostado atrás delas, na mesma ponta, o estroboscópio branco que dá dois clarões curtos
     const lente = new THREE.Mesh(new THREE.SphereGeometry(.05, 12, 10), bas(s > 0 ? 0x3dff7a : 0xff2a2a)); lente.scale.set(1, .7, 1.4); lente.position.set(3.4, -.01, .37); corpo.add(lente); luzes.push({ m: lente, tipo: 'nav' });
-    const strobe = new THREE.Mesh(new THREE.SphereGeometry(.035, 10, 8), bas(0xffffff)); strobe.position.set(3.27, -.01, .58); corpo.add(strobe); luzes.push({ m: strobe, tipo: 'strobe' }); { const o = new THREE.Object3D(); o.position.set(3.36, -.01, .6); corpo.add(o); pontas[s > 0 ? 1 : 0] = o; }
+    const strobe = new THREE.Mesh(new THREE.SphereGeometry(.035, 10, 8), bas(0xffffff)); strobe.position.set(3.39, -.01, .435); corpo.add(strobe); luzes.push({ m: strobe, tipo: 'strobe' }); { const o = new THREE.Object3D(); o.position.set(3.36, -.01, .6); corpo.add(o); pontas[s > 0 ? 1 : 0] = o; }
   }
   // ---- DERIVA enflechada, com perfil de asa, leme que se move de verdade e a luz de cauda numa carenagem atrás da ponta
   const dH = k => .2 + .7 * k, dA = k => .72 + 1.06 * k ** .92, dF = k => 1.88 + .42 * k, eD = k => .085 - .05 * k, uvD = k => t => [t, k], TC = .7;
@@ -497,7 +497,7 @@ roughnessFactor=mix(roughnessFactor,.96,min(1.,sj*1.5));metalnessFactor*=1.-min(
       if (!g.visible) return; const tr = .9 + .1 * Math.sin(tAnt * 41) * Math.sin(tAnt * 17); // o fogo tremula, e a luz dele também
       if (empS > .04) for (const m of motores) por(v.set(0, 0, .2).applyMatrix4(m.carda.matrixWorld), vR.set(0, 0, .3 + m.fora.scale.z * .55).applyMatrix4(m.carda.matrixWorld), corE.copy(LUZ_AR).lerp(LUZ_VAC, vac), 75 * Math.min(1.6, empS) * tr);
       if (bainha.visible) por(v.setFromMatrixPosition(bainha.matrixWorld), v, corE.setRGB(1, .45, .16), 50 * Math.min(1, bainha.material.uniforms.uI.value));
-      for (const l of luzes) { if (!l.m.visible) continue; const fixa = l.tipo === 'nav' || l.tipo === 'cauda', k = l.tipo === 'strobe' ? .8 : l.tipo === 'beacon' ? .9 * l.h.material.opacity : 2.2; /* as que piscam ficam baixas e fracas: só a ponta da asa e o dorso perto delas clareiam. Fortes, o casco azul inteiro piscava */ por(v.set(0, fixa ? 2.6 : .8, 0).applyMatrix4(l.m.matrixWorld), v, l.cor || l.m.material.color, k, true, true); } // um pouco acima da lente: assim ela clareia a asa em volta
+      for (const l of luzes) { if (!l.m.visible) continue; const k = l.tipo === 'strobe' ? .5 : l.tipo === 'beacon' ? .6 * l.h.material.opacity : .35; por(v.set(0, .35, 0).applyMatrix4(l.m.matrixWorld), v, l.cor || l.m.material.color, k, true, true); } // colada na lente e fraca: o claro na asa nasce na própria lâmpada (mais alta, parecia vir de outro ponto; forte, a nave inteira piscava)
     },
     ocultar() { g.visible = false; chave.intensity = 0; rim.intensity = 0; refl.intensity = 0; },
   };

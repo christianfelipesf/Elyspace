@@ -2,6 +2,7 @@
 //   node ferramentas/foto.js abrir ultra          (desempenho | medio | ultra)
 //   node ferramentas/foto.js ceu limpo            (ou natural, chuva, tempestade, neve... os climas do painel de testes; ou um número de 0 a 1 = só a quantidade de nuvens)
 //   node ferramentas/foto.js foto cid:.15:30:-4 [nome]    vai ao lugar, espera o mapa e fotografa. Sem o lugar: fotografa onde está
+//   node ferramentas/foto.js foto - nome 6,2,3/4,0,.5     câmera em volta da nave: posição/alvo (e /abertura), para ver uma peça de perto
 //   node ferramentas/foto.js hora .3              altura do Sol (seno; .15 = fim de tarde, 1 = a pino, negativo = noite), sem sair do lugar
 //   node ferramentas/foto.js js "Feixes.forca=0"  roda código na página e mostra o resultado
 //   node ferramentas/foto.js recarregar           lê de novo os arquivos editados · fechar
@@ -23,7 +24,7 @@ if(process.env.RELEVO!=='cheio')await p.route('**/js/planetas.js*',async r=>{con
 await p.goto('http://localhost:'+srv.address().port+'/index.html?q='+q);await prep();
 const h={p,tag,prep,ultra:q==='ultra',fs:require('fs'),st:()=>p.evaluate(()=>__e),passo:async(s)=>{for(let k=s*30;k>0;k-=60)await p.evaluate(n=>__passo(n),Math.min(60,Math.ceil(k)));return p.evaluate(()=>window.__e)},foto:async(n,cv,al,fv)=>{await p.evaluate(a=>{[window.__cv,window.__al,window.__fv]=a},[cv,al,fv]);const u=await p.evaluate(()=>__foto());require('fs').writeFileSync(n,Buffer.from(u.split(',')[1],'base64'))},ate:async(f,max)=>{for(let k=0;k<max;k+=.5){await p.evaluate(()=>__passo(15));if(await p.evaluate(f))return +(k+.5).toFixed(1)}return 'NUNCA'},log:(...a)=>console.log(tag,...a.map(x=>typeof x==='object'?JSON.stringify(x):x))};
 await iniciar(h);const fim=async()=>{srv.close();await b.close()};if(cenas){for(const c of cenas.split(','))await cena(h,c,SAI);console.log('erros',ne);return fim()}
-let vez=Promise.resolve();const FAZ={foto:async(c,nome)=>c&&c.includes(':')?cena(h,c,SAI,nome):tirar(h,SAI,(nome||c||'foto')+'.jpg'),ceu:v=>ceu(h,v),hora:v=>p.evaluate(v=>{window.__sol=+v;__hora(+v)},v),js:async c=>JSON.stringify(await p.evaluate(c=>{const r=(0,eval)(c);return r===undefined||typeof r==='function'?null:r},c)),recarregar:async()=>{await p.reload();await prep();await iniciar(h)}};
+let vez=Promise.resolve();const FAZ={foto:async(c,nome,cam)=>{h.cam=cam?cam.split('/').map(v=>v.split(',').map(Number)):null;return c&&c.includes(':')?cena(h,c,SAI,nome):tirar(h,SAI,(nome||c||'foto')+'.jpg')},ceu:v=>ceu(h,v),hora:v=>p.evaluate(v=>{window.__sol=+v;__hora(+v)},v),js:async c=>JSON.stringify(await p.evaluate(c=>{const r=(0,eval)(c);return r===undefined||typeof r==='function'?null:r},c)),recarregar:async()=>{await p.reload();await prep();await iniciar(h)}};
 const sv=http.createServer((a,r)=>{let t='';a.on('data',d=>t+=d);a.on('end',()=>{const [cmd,...v]=JSON.parse(t);if(cmd==='fechar'){r.end('fechado');fs0.rmSync(FICHA,{force:true});sv.close();return fim().then(()=>process.exit(0))}
  vez=vez.then(async()=>{const t0=Date.now(),e0=ne;let o;try{o=FAZ[cmd]?await FAZ[cmd](...v):'comandos: '+Object.keys(FAZ).join(' · ')+' · fechar'}catch(e){o='ERRO '+String(e.message||e).slice(0,400)}r.end((o||'ok')+' · '+Math.round((Date.now()-t0)/100)/10+' s'+(ne>e0?' · ERROS NOVOS '+(ne-e0):''))})})});
 sv.listen(0,'127.0.0.1',()=>fs0.writeFileSync(FICHA,JSON.stringify({porta:sv.address().port,pid:process.pid,q})))}
@@ -55,7 +56,7 @@ nome=nome||`foto_${lug}_${sol}_${giro}`;if(process.env.ANTES)await p.evaluate(c=
 const o=cas+' '+(ok>=4?'mapa completo':'INCOMPLETO (falta chão, paisagem, grama: '+f+')')+' · '+k+' passos · '+Math.round((Date.now()-t)/1000)+' s';h.log(o);return o}
 // o Ultra acumula quadros; a nave fica parada e os anéis saem da frente
 async function tirar(h,SAI,nome){const volta=()=>h.p.evaluate(()=>{__g.pos.copy(__P);__g.q.copy(__Q);__g.speed=0;for(const r of Aneis.lista)r.m.traverse(o=>{o.layers.mask=0})});
- for(let i=0;i<(h.ultra?+(process.env.NF||6):2);i++){await volta();await h.p.evaluate(()=>{__foto()})}await volta();const f=require('path').resolve(SAI,nome);await h.foto(f,[5,3.2,13],[0,-.2,-6]);return f}
+ for(let i=0;i<(h.ultra?+(process.env.NF||6):2);i++){await volta();await h.p.evaluate(()=>{__foto()})}await volta();const f=require('path').resolve(SAI,nome);await(h.cam?h.foto(f,h.cam[0],h.cam[1],h.cam[2]&&h.cam[2][0]):h.foto(f,[5,3.2,13],[0,-.2,-6]));return f}
 // ---- linha de comando
 (async()=>{const [,,c,...v]=process.argv,NIV=['desempenho','medio','ultra'];
 if(c==='_servir')return simular(v[0]);if(NIV.includes(c)&&v[0])return simular(c,v[0]);

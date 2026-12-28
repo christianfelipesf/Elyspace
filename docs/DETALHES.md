@@ -1517,3 +1517,7 @@ Tudo no Ultra com path tracing.
 
 ## v376: a nave não pisca mais em azul
 - No Ultra, o estroboscópio branco (força 22, sem nada que o tampasse) clareava o casco inteiro a cada clarão, e o casco azul piscava. As lâmpadas que piscam (estroboscópio e farol do dorso) agora têm força ~.8 e ficam mais perto da lente (`emissores` em `js/heroi.js`): só a volta delas clareia. Medido no casco: de ~+40 para ~+5 (de 255) por clarão. As verdes, vermelhas e de cauda, fixas, não mudaram.
+
+## v377: a luz da ponta da asa sai da própria lâmpada
+- O estroboscópio branco foi para junto da lente verde/vermelha, na ponta (estava 0,2 atrás, solto na borda). A luz que cai na asa (`emissores` em `js/heroi.js`) nasce a 0,35 da lente, e não mais a 0,8–2,6, e ficou mais fraca nas fixas.
+- `ferramentas/foto.js`: `foto - nome 5.6,1.9,3/3.2,0,.4/40` põe a câmera em volta da nave (posição/alvo/abertura).
