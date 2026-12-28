@@ -1481,3 +1481,9 @@ De longe a profundidade guardada pela placa não separa o anel do planeta: cada 
 ## v370: itens leves que desceram de nível
 - **Médio no PC**: filtro de textura 16× (casco e pista), chuva 2× (nova opção "Bastante" em `js/grafico.js`) e as revoadas do Ultra (170 pássaros).
 - **Desempenho**: no PC, os pássaros do antigo Médio (110); em todos, o vapor que sai das asas na chuva forte, em metade do ritmo. No celular nada mais muda.
+
+## v371: rasante sobre água e chão
+- **Líquidos** (`js/mergulho.js`): abaixo de 32 u, lençóis de névoa e gotas dos dois lados, uma cauda atrás e a esteira na superfície (`esteira`: uma fita só, em fila, que abre em V e some em 4 a 6 s). Mais denso ou viscoso, respinga menos; lava solta brasas em vez de névoa. A gravidade do mundo manda na queda das gotas.
+- **Chão com ar** (`js/ventania.js`, SOPRO): abaixo de 52 u. Antes era 26, a altura mínima da própria nave sobre a terra, e por isso quase nunca aparecia. A cor e a quantidade vêm do chão (areia, neve, mato, asfalto).
+- **Mundo sem ar** (`js/mergulho.js`): grãos em arco, sem nuvem.
+- O spray nasce um pouco à frente e é puxado pela nave: parado no lugar, a câmera passava por ele em um décimo de segundo e nada se via.
