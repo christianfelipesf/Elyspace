@@ -29,8 +29,8 @@ const Barreira = (() => {
     const asa = ordem(new THREE.Mesh(geoAsa, mat(`void main(){float f=uT*7.,n=n2(vec2(u.x*7.,u.y*3.-f))*.6+n2(vec2(u.x*19.,u.y*6.-f*1.7))*.4;float a=smoothstep(.02,.2,u.y)*smoothstep(1.,.5,u.y+n*.25)*smoothstep(0.,.08,u.x)*smoothstep(1.,.82,u.x);
 a*=smoothstep(1.-k,1.25-k*.6,n+.35*(1.-u.y))*k;if(a<.01)discard;gl_FragColor=vec4(${COR},a*.9);}`)));
     // cone de vapor: saia de névoa que nasce no meio da nave; de lado a parede é mais densa
-    const cone = ordem(new THREE.Mesh(new THREE.CylinderGeometry(.55, 3.7, 1.9, 56, 6, true).rotateX(-Math.PI / 2), mat(`void main(){float an=u.x*6.2832;vec2 c=vec2(cos(an),sin(an));float n=n2(c*4.+vec2(uT*6.,u.y*5.+uT*9.))*.6+n2(c*11.+vec2(u.y*9.+uT*17.,0.))*.4,f=1.-abs(dot(normalize(vN),normalize(vP)));
-float y=1.-u.y,a=smoothstep(0.,.3,1.-y)*smoothstep(0.,.12,y+.02)*(.42+.58*f)*(.45+.55*smoothstep(.1,.6,n+.2*k))*k;if(a<.01)discard;gl_FragColor=vec4(${COR},min(a,.92));}`)), 6);
+    const cone = ordem(new THREE.Mesh(new THREE.CylinderGeometry(.45, 2.7, 3.3, 56, 8, true).rotateX(-Math.PI / 2), mat(`void main(){float an=u.x*6.2832;vec2 c=vec2(cos(an),sin(an));float n=n2(c*4.+vec2(uT*6.,u.y*5.+uT*9.))*.6+n2(c*11.+vec2(u.y*9.+uT*17.,0.))*.4,f=1.-abs(dot(normalize(vN),normalize(vP)));
+float y=1.-u.y,a=smoothstep(0.,.55,1.-y+n*.2-.1)*smoothstep(0.,.25,y)*(.16+.84*f*f)*smoothstep(1.-k,1.5-k*.8,n+.3)*k;if(a<.01)discard;gl_FragColor=vec4(${COR},min(a,.8));} /* a névoa se forma e se desfaz em farrapos, conforme k */`)), 6);
     // cones de Mach (nariz e cauda): só a borda aparece, como nas fotos de ar comprimido
     const FM = `void main(){float f=1.-abs(dot(normalize(vN),normalize(vP))),a=pow(f,5.)*smoothstep(0.,.05,1.-u.y)*pow(u.y,1.6)*k;if(a<.004)discard;gl_FragColor=vec4(${COR},a*.42);}`;
     const mach = [-2.75, 1.5].map(z => { const m = ordem(new THREE.Mesh(new THREE.CylinderGeometry(.001, 1, 1, 56, 5, true).translate(0, -.5, 0).rotateX(Math.PI / 2), mat(FM)), 6); m.position.z = z; return m; });
@@ -41,8 +41,8 @@ float y=1.-u.y,a=smoothstep(0.,.3,1.-y)*smoothstep(0.,.12,y+.02)*(.42+.58*f)*(.4
   const por = (m, k) => { m.visible = k > .015; m.material.uniforms.k.value = Math.min(1, k); };
   // M: velocidade em relação ao som · u: névoa das asas · x: segundos desde o estouro
   function mostra(p, M, trans, dens, u, x) {
-    const bum = x < .8 ? Math.sin(Math.min(1, x / .8 * 1.2 + .15) * Math.PI) : 0, tr = trans * (.72 + .28 * Math.sin(uT.value * 23) * Math.sin(uT.value * 9.1)), c = suave(.86, 1, M), y = x < .8 ? x / .8 : 0;
-    por(p.asa, u); por(p.cone, Math.max(tr * .85, bum)); p.cone.scale.set(.5 + .5 * c + y * .9, .42 + .42 * c + y * .8, .8 + .3 * c + y * .3); p.cone.position.z = -.5 + 1.1 * c + y * 1.6;
+    const bum = 1 - suave(0, .9, x), tr = M >= 1 ? 0 : trans * (.88 + .12 * Math.sin(uT.value * 23) * Math.sin(uT.value * 9.1)), c = suave(.86, 1, M), y = x < .9 ? 1 - (1 - x / .9) ** 2 : 0; /* antes de M 1 o cone cresce com a velocidade; no estouro se abre, fica para trás e se desfaz */
+    por(p.asa, u); por(p.cone, Math.max(tr, bum)); p.cone.scale.set(.5 + .5 * c + y * .9, .42 + .42 * c + y * .8, .8 + .3 * c + y * .3); p.cone.position.z = -.5 + 1.1 * c + y * 2.6;
     const k = suave(1, 1.08, M) * dens, L = 9, r = L * Math.tan(Math.asin(1 / Math.max(1.12, M * 1.25))) * .55; for (const m of p.mach) { por(m, k); m.scale.set(r, r * .92, L); } por(p.nariz, suave(.55, 1, M) * dens);
   }
   function criar() {
@@ -52,17 +52,17 @@ float y=1.-u.y,a=smoothstep(0.,.3,1.-y)*smoothstep(0.,.12,y+.02)*(.42+.58*f)*(.4
       vertexShader: 'attribute vec4 aS;uniform vec3 uD,uO;uniform float uC,k;varying vec2 q;varying float A;void main(){vec3 c=(fract(aS.xyz+uO)-.5)*150.;q=position.xy;float al=dot(c,uD);vec3 l=c-uD*al;float r=length(l),d=length(c);A=k*smoothstep(8.,17.,r)*smoothstep(75.,45.,d)*(.4+.6*aS.w);if(A<.01){gl_Position=vec4(2.,2.,2.,1.);return;}vec3 p=c+uD*position.x*uC*(.6+.8*aS.w),w=normalize(cross(uD,p));gl_Position=projectionMatrix*vec4(mat3(viewMatrix)*(p+w*position.y*(.045+d*.0018)),1.);}',
       fragmentShader: `precision highp float;uniform float uL;varying vec2 q;varying float A;void main(){float a=(1.-q.y*q.y)*smoothstep(1.,.2,abs(q.x))*A;gl_FragColor=vec4(${COR},a*.6);}` })), 4); scene.add(riscos);
     riscos.onBeforeRender = (r, sc, cam) => { const c = riscos.position.setFromMatrixPosition(cam.matrixWorld), f = x => ((-x / 150) % 1 + 1) % 1; ur.uO.value.set(f(c.x), f(c.y), f(c.z)); riscos.material.uniformsNeedUpdate = true; };
-    for (let i = 0; i < 6; i++) { const m = ordem(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mat(`void main(){vec2 p=u*2.-1.;float r=length(p),n=n2(normalize(p)*6.+vec2(r*3.,uT))*.6+n2(p*13.)*.4,a=smoothstep(.62,.93,r)*smoothstep(1.,.95,r)*(.45+.8*n)*k;if(a<.005)discard;gl_FragColor=vec4(${COR},a);}`)), 6); scene.add(m); aneis.push({ m, t: 9, dur: 1, r: 1 }); }
+    for (let i = 0; i < 6; i++) { const m = ordem(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mat(`void main(){vec2 p=u*2.-1.;float r=length(p),n=n2(normalize(p)*6.+vec2(r*3.,uT))*.6+n2(p*13.)*.4,a=smoothstep(.62,.93,r)*smoothstep(1.,.95,r)*(.45+.8*n)*k;if(a<.005)discard;gl_FragColor=vec4(${COR},a);}`)), 6); scene.add(m); aneis.push({ m, t: 9, dur: 1, r: 1, v: V() }); }
     pecas = { ...kit(Heroi.grupo), riscos, ur };
   }
-  let nAn = 0; function anel(p, d, r, dur, z) { const o = aneis[nAn++ % aneis.length]; o.t = 0; o.dur = dur; o.r = r; o.m.position.copy(p).addScaledVector(d, z); o.m.lookAt(a.copy(o.m.position).add(d)); }
+  let nAn = 0; function anel(p, d, r, dur, z, vel) { /* o ar é arrastado pela nave e vai ficando para trás; parado, sumia da vista em um quadro */ const o = aneis[nAn++ % aneis.length]; o.t = 0; o.dur = dur; o.r = r; o.v.copy(d).multiplyScalar(vel * .86); o.m.position.copy(p).addScaledVector(d, z); o.m.lookAt(a.copy(o.m.position).add(d)); }
 
   // OUTRAS NAVES (rivais e trânsito): chamado a cada quadro por quem as move. As 3 mais perto que precisam ganham peças; o ar é o mesmo da nave do jogador
   let densJ = 0; const outros = [], w = V(), NK = pouco ? 2 : 3;
   function outra(id, pos, q, vel, rolo, esc, dt) {
     if (!pecas || densJ < .02 || !(dt > 0)) return; const d2 = pos.distanceToSquared(Cena.cam.position), M = vel / SOM; let o = outros.find(o => o.id === id); if (d2 > 1.4e6) { if (o) o.id = null; return; }
     const curva = suave(.3, .85, Math.abs(rolo)) * suave(40, 95, vel), quer = Math.max(curva, suave(.55, .9, M)) > .02; if (!o) { if (!quer) return; o = outros.find(o => !o.id); if (!o) { if (outros.length < NK) outros.push(o = { ...kit(scene) }); else return; } o.id = id; o.u = 0; o.x = 9; o.M = M; }
-    o.vivo = 2; o.x += dt; if (o.M < 1 && M >= 1 && o.x > 6) { o.x = 0; w.set(0, 0, -1).applyQuaternion(q); anel(pos, w, 34, 1, 1); anel(pos, w, 20, .7, -3); const dd = Math.sqrt(d2); setTimeout(() => AudioFX.miudo('barreira', clamp(1 - dd / 1300, .08, .8)), dd / SOM * 1000); } o.M = M; // o estrondo chega depois da imagem
+    o.vivo = 2; o.x += dt; if (o.M < 1 && M >= 1 && o.x > 6) { o.x = 0; w.set(0, 0, -1).applyQuaternion(q); anel(pos, w, 10, .8, .5, vel); anel(pos, w, 6, .6, -2, vel); const dd = Math.sqrt(d2); setTimeout(() => AudioFX.miudo('barreira', clamp(1 - dd / 1300, .08, .8)), dd / SOM * 1000); } o.M = M; // o estrondo chega depois da imagem
     const trans = suave(.86, .99, M) * suave(1.16, 1.01, M) * densJ; o.u += (Math.max(curva * .85 * densJ, trans * .9) - o.u) * Math.min(1, dt * 4); o.g.position.copy(pos); o.g.quaternion.copy(q); o.g.scale.setScalar(esc); mostra(o, M, trans, densJ, o.u, o.x); if (!quer && o.u < .01 && o.x > 2) o.vivo = 0;
   }
 
@@ -72,12 +72,12 @@ float y=1.-u.y,a=smoothstep(0.,.3,1.-y)*smoothstep(0.,.12,y+.02)*(.42+.58*f)*(.4
     if (!pecas) { if (M < .3 || s.solo) return; criar(); }
     uT.value = (uT.value + dt) % 600; espera -= dt; estouro += dt; const dens = densJ = suave(.05, .4, s.rho); uL.value = s.P.nome === 'Terra' ? clamp(s.dia, 0, 1) : .8; v.set(0, 0, -1).applyQuaternion(s.q);
     // a barreira: passou de M 1 subindo; só vale de novo depois de cair abaixo de 0,93
-    if (!e.super && M >= 1) { e.super = true; if (espera <= 0) { espera = 9; estouro = 0; anel(s.pos, v, 34, 1, 1); anel(s.pos, v, 20, .7, -3); AudioFX.miudo('barreira', dens); Gestos.silencio = 25; Feedback.impacto(.42 * dens); s.vibra([30, 20, 70]); } } else if (e.super && M < .93) { e.super = false; if (ar && espera < 6) AudioFX.miudo('estrondo'); }
+    if (!e.super && M >= 1) { e.super = true; if (espera <= 0) { espera = 9; estouro = 0; anel(s.pos, v, 10, .8, .5, s.speed); anel(s.pos, v, 6, .6, -2, s.speed); AudioFX.miudo('barreira', dens); Gestos.silencio = 25; Feedback.impacto(.42 * dens); s.vibra([30, 20, 70]); } } else if (e.super && M < .93) { e.super = false; if (ar && espera < 6) AudioFX.miudo('estrondo'); }
     const trans = suave(.86, .99, M) * suave(1.16, 1.01, M) * dens, G = suave(1.6, 4.2, s.g || 0) * suave(.22, .5, M) * dens; umido += (Math.max(G, trans * .95, suave(.6, .9, M) * .28 * dens) * (1 + .4 * clamp(s.chuva || 0, 0, 1)) - umido) * Math.min(1, dt * 5);
     const p = pecas; mostra(p, M, trans, dens, umido, estouro);
     for (const o of outros) { if (o.id && o.vivo > 0) o.vivo--; else o.id = null; o.g.visible = !!o.id; }
     { const k = suave(.32, .85, M) * dens; p.riscos.visible = k > .02; p.ur.k.value = k; p.ur.uC.value = 2.5 + 10 * clamp(M, 0, 1.4); p.ur.uD.value.copy(v); }
-    for (const o of aneis) { o.t += dt; const x = o.t / o.dur; o.m.visible = x < 1; if (x < 1) { o.m.scale.setScalar(3 + o.r * (1 - (1 - x) ** 2)); o.m.material.uniforms.k.value = .85 * (1 - x) ** 1.4 * dens; } }
+    for (const o of aneis) { const novo = !o.t; o.t += dt; const x = o.t / o.dur; o.m.visible = x < 1; if (x < 1) { if (!novo) o.m.position.addScaledVector(o.v, dt); o.v.multiplyScalar(Math.exp(-dt * .9)); o.m.scale.setScalar(3 + o.r * (1 - (1 - x) ** 2)); o.m.material.uniforms.k.value = .85 * (1 - x) ** 1.4 * dens; } }
     e.k = trans; e.som = Math.max(trans, suave(.4, 1, M) * .6 * dens) * (e.super ? .55 : 1); e.treme = trans * .55 + (estouro < .5 ? (1 - estouro * 2) * .8 * dens : 0); e.fov = 4 * suave(.7, 1, M) * dens + (estouro < 1.2 ? 7 * Math.sin(estouro / 1.2 * Math.PI) * dens : 0); // depois da barreira o ar acalma: o ronco fica para trás
   }
   return { atualizar, outra, estado: e, SOM };

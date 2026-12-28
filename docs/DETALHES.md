@@ -1447,3 +1447,8 @@ De longe a profundidade guardada pela placa não separa o anel do planeta: cada 
 - **Ao vivo**: cada boca tem um cubo de 6 faces (640 Ultra, 448 Médio, 256 Desempenho e celular), refeito uma face a cada 1, 2 ou 4 quadros. O chão do outro lado é um segundo foco do terreno (`Planetas.foco`/`trocar`) e o céu de lá vem de `Espaco.janela`.
 - **Limites**: prédios e árvores do destino, e as nuvens de volume do Ultra, só aparecem depois de atravessar. Os portais não são salvos.
 - **v361**: o chão do destino aparece mesmo com o mundo abaixo do horizonte; a água não perde mais o reflexo em volta da esfera; o reflexo da nave se renova na travessia (`Reflexo.renovar`). Gravador: cena com `porta: 'Marte'` atravessa a esfera.
+
+## v362: barreira do som
+- **Cone de vapor** (`js/barreira.js`): mais comprido e em farrapos; cresce com a velocidade até M 1, abre no estouro e se desfaz em 0,9 s (antes ligava de repente e ficava aceso como um disco).
+- **Anéis de choque**: são arrastados pela nave e ficam para trás aos poucos; antes sumiam em um quadro.
+- **Nave**: perto do som vibra curto e rápido, sem gingar. Gravador: `calma: true` tira a turbulência da cena.

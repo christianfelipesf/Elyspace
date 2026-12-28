@@ -63,6 +63,7 @@ window.Diretor = (() => {
       // porta: a câmera da cena vale já para a esfera (é ela que atravessa) e, depois da passagem, o percurso continua do outro lado
       const lug = Fenda.lugar, cruz = Fenda.cruzar; Fenda.lugar = (d, c) => { if (B && C && C.porta) camera(c); return lug(d, c); };
       Fenda.cruzar = c => { const x = cruz(c); if (x && C && C.porta && B) { passou = { de: x.de, para: x.para, g: x.giro.clone(), k: x.leva(x.de.p.clone()).sub(x.para.p) }; B.fw = B.fw.clone().applyQuaternion(passou.g); B.up = B.up.clone().applyQuaternion(passou.g); } return x; };
+      const bar = Barreira.atualizar; Barreira.atualizar = m => { if (C && C.veloc) m.speed = valor(C.veloc, B ? B.t : 0); bar(m); }; // o som lê a velocidade da cena: a física mexia nela no meio do quadro e o cone de vapor piscava
       const hud = HudGL.desenhar; HudGL.desenhar = t => { if (C && C.hud) hud(t); }; // setas e avisos só com hud: true
       const bol = Bolha.atualizar; Bolha.atualizar = s => bol({ ...s, carga: -1, hiper: false }); // o piloto automático tentava entrar em dobra no meio da cena
       const cab = Cabine.atualizar; Cabine.atualizar = (dt, t, st) => { if (!(C && (C.hud || C.aneis))) st.anelOk = false; cab(dt, t, st); }; // sem a seta do próximo anel no visor da cabine
@@ -70,6 +71,7 @@ window.Diretor = (() => {
       document.getElementById('mComecar').click(); const sp = document.getElementById('splash'); if (sp) sp.remove(); for (let k = 0; k < 2500 && Intro.ativa(); k++) { passo(1); await new Promise(r => setTimeout(r, Telas.carregando ? 20 : 0)); } /* a tela de carregamento espera o terreno (telas.js) */ passo(180); if (Intro.ativa()) throw Error('o jogo não começou'); Debug.controle.comecar();
       { const e = document.createElement('style'); e.textContent = 'body *{visibility:hidden!important;animation:none!important;transition:none!important}canvas{display:none!important}'; document.head.append(e); } // a página não precisa aparecer: só o navegador mostrar a tela, com os painéis por cima, custava 5 vezes o desenho do quadro
     },
+    // calma: true tira o balanço da turbulência
     // porta: 'Marte' abre a esfera de fenda.js 210 u à frente do ponto t = 0 e a cena atravessa; nasce: instante em que ela cresce (leva 0,9 s)
     // cena: { dur, percurso: 'chao' | 'mundo', onde: {…}, cam, olha, fov, rola, giroCam, aneis, semNave, perto, hud, pessoa, cabeca, clima, passaros (false: céu sem bandos), eventos }
     cena(o) { if (!percursos[o.percurso]) throw Error('percurso: ' + Object.keys(percursos).join(' | ')); for (const v of ehChave(o.eventos) ? [] : o.eventos || []) if (!v.js && !EVENTOS[v.faz]) throw Error('evento: ' + Object.keys(EVENTOS).join(' | ') + ' ou js'); if (typeof Bots !== 'undefined') Bots.ausentes(!o.aneis); /* sem rivais nem os anéis deles */ D.semProt = !o.protecao; C = { ...o, f: percursos[o.percurso](o.onde, o.dur) }; B = null; tAnt = -1e9; passou = null; porta = 0; Fenda.fechar(true); D.quadro(0); },
@@ -79,7 +81,7 @@ window.Diretor = (() => {
       D.jogo.q.copy(q.multiply(new THREE.Quaternion().setFromAxisAngle(V(0, 0, 1), valor(C.rola || 0, t)))); D.jogo.pos.copy(o.p).addScaledVector(o.fw, -v * dt / 1000); D.jogo.vel(C.veloc ? valor(C.veloc, t) : v); Pouso.e.trem = Pouso.e.boia = 0;
       D.jogo.pessoa(degrau(C.pessoa || 3, t)); if (C.cabeca) D.jogo.cabeca(...valor(C.cabeca, t)); { const k = CLIMAS[degrau(C.clima || 'natural', t)]; if (!k) throw Error('clima: ' + Object.keys(CLIMAS).join(' | ')); Espaco.forcarClima(...k); } if (C.passaros === false) for (const b of Vida.bandos || []) if (!b.vivo) b.espera = 1e9;
       for (const v of C.eventos || []) if (v.t > tAnt && v.t <= t) { if (v.js) (0, eval)(v.js); else EVENTOS[v.faz](); } tAnt = t;
-      des = !!foto; passo(1, dt); des = false; return foto ? Cena.ren.domElement.toDataURL('image/jpeg', .95) : null;
+      if (C.calma) D.jogo.calma(); des = !!foto; passo(1, dt); des = false; return foto ? Cena.ren.domElement.toDataURL('image/jpeg', .95) : null;
     },
     // MÚSICA DOS ANÉIS (e outros sons do jogo) desenhada fora do tempo real. eventos: [{ t, som: 'anel' | 'warpIn' | …, args: [] }]. Devolve WAV em base64. Usar numa página só para isso, sem iniciar()
     async musica(dur, eventos, taxa = 48000) {
