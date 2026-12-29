@@ -1649,3 +1649,8 @@ Só no PC e com o modo simulador ligado (`Simula.PC`, `simPC` em `game.js`). O v
 - No gráfico Desempenho o modelo dela saía vazio (só juntava material Standard): agora aparece. Vale também para a nave à deriva de `estranho.js`.
 - **Barriga da nave** lisa, sem os ladrilhos.
 - **Câmera livre** no Modo foto (`estudio.js`, `voar`): WASD, Q/E, Shift, arrastar e roda (zoom); no celular, dedo na metade esquerda anda e na direita olha; no controle, os dois analógicos. Até 1500 u da nave, sem entrar no chão.
+
+## v396: sombra da cidade sem roxo e carros com vidros
+
+- **Sombra no Ultra** (`brilho.js`, `traco.js`): no escuro a cor não é mais reforçada; a sombra cinza do asfalto virava roxa ou azul forte.
+- **Carros pintados na rua** (`cidades.js`): lateral mais escura, para-brisa e vidro de trás; antes eram um retângulo chapado.
