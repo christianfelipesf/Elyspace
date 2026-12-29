@@ -1745,3 +1745,9 @@ Só no PC e com o modo simulador ligado (`Simula.PC`, `simPC` em `game.js`). O v
 - **Risco branco no contorno dos morros** dentro da nuvem: a folha usava a distância do ponto vizinho.
 - **Nuvens de vale** viram bancos deitados; as pequenas pareciam colunas.
 - **Vênus**: os blocos de chão feitos antes de ele ser o mundo da vez eram pintados por cima da nuvem.
+
+## v415: tempestade no lugar certo (Ultra)
+
+- **O véu da tempestade fica atrás das nuvens de volume.** Pintado por cima, ele só escurecia a nuvem onde havia céu, e a serra aparecia recortada nela. A nuvem agora recebe só a chuva que está entre ela e a câmera (`msCor`), igual em toda parte.
+- **Sem coluna de fumaça no céu azul**: com nuvens de volume, a massa vai só até a altura delas (`raso`).
+- **O escuro é da própria nuvem**: onde chove ela fecha o céu e a base fica cor de chumbo; o topo segue claro.
