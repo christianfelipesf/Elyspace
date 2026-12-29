@@ -221,7 +221,18 @@ float t=smoothstep(.5,.56,n(d*2.6)*.65+n(d*6.)*.35),v=.82+.18*sin(gl_FragCoord.y
     fragmentShader: `uniform sampler2D tV;uniform float uK,uR;uniform vec3 uS,uSC;varying vec3 vD;void main(){vec3 d=normalize(vD);float el=asin(clamp(d.y,-1.,1.)),az=atan(d.x,-d.z);
 vec4 c=texture2D(tV,vec2(.5+az/2.7925,clamp(.54+el/1.7453,.002,.998)))*uK;
 float ris=sin(az*2.6+el*5.2+.6),fx=smoothstep(.93,1.,ris)*.05+smoothstep(.975,1.,sin(az*2.6+el*5.2+1.2))*.035;c.rgb+=vec3(.75,.88,1.)*fx*uR*smoothstep(-.35,.3,el);gl_FragColor=c;}` })); vidro.renderOrder = 4; raiz.add(vidro);
-  const DH = 1.36, hud = new THREE.Mesh(new THREE.PlaneGeometry(2 * DH * TH_ * HA, 2 * DH * TH_), new THREE.MeshBasicMaterial({ map: texH, transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor })); hud.renderOrder = 5; raiz.add(hud);
+  // HUD HOLOGRÁFICO: folha curva em volta do piloto (cada ponto anda sobre o próprio raio do olho: a mira e o horizonte continuam no lugar certo), com luz em volta dos traços.
+  // Atrás dela, cópias mais fracas e mais longe: os traços ganham espessura, e virar a cabeça mostra a lateral deles
+  const DH = 1.36, gHud = new THREE.PlaneGeometry(2 * DH * TH_ * HA, 2 * DH * TH_, 28, 12); { const p = gHud.attributes.position, X = DH * TH_ * HA; for (let i = 0; i < p.count; i++) { const f = 1 - .16 * (p.getX(i) / X) ** 2; p.setXYZ(i, p.getX(i) * f, p.getY(i) * f, DH * (1 - f)); } }
+  const uHud = { tH: { value: texH }, uOp: { value: 1 }, uDia: { value: 0 }, uT: { value: 0 }, uPx: { value: new THREE.Vector2(2.2 / cvHud.width, 2.2 / cvHud.height) } };
+  const folhaHud = (k, n) => { const m = new THREE.Mesh(gHud, new THREE.ShaderMaterial({ uniforms: { ...uHud, uK: { value: k } }, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
+    vertexShader: 'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+    fragmentShader: n ? 'uniform sampler2D tH;uniform float uOp,uK,uDia;varying vec2 vUv;void main(){vec4 c=texture2D(tH,vUv);float b=max(c.g,c.r);if(b<.03)discard;gl_FragColor=vec4(c.rgb*vec3(.3,.95,.85)*uK*uOp*(1.-.55*uDia),0.);}' // só soma luz
+      : `uniform sampler2D tH;uniform vec2 uPx;uniform float uOp,uDia,uT;varying vec2 vUv;
+void main(){vec4 c=texture2D(tH,vUv);vec4 g=texture2D(tH,vUv+uPx)+texture2D(tH,vUv-uPx)+texture2D(tH,vUv+uPx*vec2(-1.,1.))+texture2D(tH,vUv+uPx*vec2(1.,-1.));g+=(texture2D(tH,vUv+uPx*vec2(2.6,0.))+texture2D(tH,vUv-uPx*vec2(2.6,0.))+texture2D(tH,vUv+uPx*vec2(0.,2.6))+texture2D(tH,vUv-uPx*vec2(0.,2.6)))*.6;
+float l=max(c.r,max(c.g,c.b)),v=.95+.05*sin(vUv.y*900.-uT*5.);vec3 o=c.rgb*mix(1.12,1.4,uDia)+vec3(.3)*smoothstep(.6,1.,l)*l+g.rgb*mix(.075,.034,uDia); // miolo quase branco, cor em volta
+gl_FragColor=vec4(o*v*uOp,mix(c.a*.18,max(c.a*.95,min(g.a*.15,.5)),uDia)*uOp);}` })); m.renderOrder = 5 - n * .1; return m; }; // de dia, céu e neblina claros engolem luz somada: menos brilho e um contorno escuro fino em volta do traço
+  const hud = folhaHud(1, 0), hudFundo = (nivel ? [.24, .11] : [.24, .15, .09, .05]).map((k, i) => { const m = folhaHud(k, i + 1); hud.add(m); return m; }); hud.renderOrder = 5; raiz.add(hud);
 
   function redimensionar() { cam.aspect = Math.max(.1, (window.visualViewport?.width || innerWidth) / (window.visualViewport?.height || innerHeight)); cam.updateProjectionMatrix(); }
   addEventListener('resize', redimensionar); if (window.visualViewport) visualViewport.addEventListener('resize', redimensionar); redimensionar();
@@ -384,9 +395,9 @@ float ris=sin(az*2.6+el*5.2+.6),fx=smoothstep(.93,1.,ris)*.05+smoothstep(.975,1.
     if (typeof st.vel === 'number') { velD += (st.vel - velD) * Math.min(1, 7 * dH); if (Math.abs(st.vel - velD) < .6) velD = st.vel; } else velD = 0;
     altD += (st.alt - altD) * Math.min(1, 7 * dH); if (Math.abs(st.alt - altD) < .6 || Math.abs(st.alt - altD) > 5e4) altD = st.alt;
     hudCalma += ((Contempla.hud ? .06 : 1) - hudCalma) * (Contempla.hud ? .03 : .2);
-    const op = ((1 - .55 * U.clamp(glare * 1.3, 0, 1)) * hudCalma).toFixed(2); if (op !== hudOp) { hudOp = op; hud.material.color.setScalar(+op); hud.material.opacity = +op; }
+    const op = ((1 - .55 * U.clamp(glare * 1.3, 0, 1)) * hudCalma).toFixed(2); if (op !== hudOp) { hudOp = op; uHud.uOp.value = +op; } uHud.uDia.value = st.noEspaco ? 0 : U.clamp(st.dia * 2.2, 0, 1); uHud.uT.value = t % 100;
     // reflexo fraquinho das duas telas no vidro (só à noite e no espaço: de dia o céu claro apaga)
-    const rf = .07 * (1 - U.clamp(st.dia * 1.6, 0, 1));
+    const rf = .02 * (1 - U.clamp(st.dia * 1.6, 0, 1));
     if (rf > .005) { c.save(); c.globalAlpha = rf; c.fillStyle = '#5fe0ff'; const rw = w * .13, rh = h * .06, ry0 = h * .575;
       for (const lx of [-1, 1]) { const x0 = w / 2 + lx * w * .135 - rw / 2; c.beginPath(); c.rect(x0, ry0, rw, rh); c.fill(); c.globalAlpha = rf * .6; c.fillRect(x0 + rw * .1, ry0 + rh * 1.15, rw * .8, rh * .12); c.globalAlpha = rf; }
       c.restore(); }
@@ -419,12 +430,12 @@ float ris=sin(az*2.6+el*5.2+.6),fx=smoothstep(.93,1.,ris)*.05+smoothstep(.975,1.
     // velocidade (esquerda) e altitude (direita)
     const bx = un * 13, by = un * 2.1;
     for (const [lado, rot, val] of [[-1, st.hiper ? (st.speed < Config.cLuz * .01 ? 'km/s' : st.speed < Config.cLuz ? 'c' : '× luz') : 'km/h', typeof st.vel === 'number' ? Math.round(velD) : st.vel], [1, 'ALT m', Math.round(altD)]]) {
-      const x0 = cx + lado * bx; c.beginPath(); c.rect(x0 - un * 4.6, cy - by, un * 9.2, by * 2); c.stroke();
+      const x0 = cx + lado * bx; const e = x0 - un * 4.6, d = x0 + un * 4.6, a = cy - by, b = cy + by, q = un * 1.1; c.clearRect(e - un * .5, a - un * 2.1, un * 10.2, by * 2 + un * 2.4); /* o horizonte passa por trás da caixa, sem riscar o número */ c.beginPath(); c.moveTo(e + q, a); c.lineTo(d, a); c.lineTo(d, b - q); c.lineTo(d - q, b); c.lineTo(e, b); c.lineTo(e, a + q); c.closePath(); c.globalAlpha = .07; c.fill(); c.globalAlpha = 1; c.stroke();
       c.font = fnt(un * 2.5, 700, true); c.textAlign = 'center'; c.fillText(String(val), x0, cy + un * .1, un * 8.6);
       c.font = fnt(un * 1.3, 600); c.globalAlpha = .75; c.fillText(rot, x0, cy - by - un * 1.1); c.globalAlpha = 1;
     }
     // faixa superior: modo e avisos
-    { const y0 = h * .15; c.textAlign = 'center'; c.font = fnt(un * 2.7, 800, true); if (st.timer < 8) c.fillStyle = Math.sin(t * 12) > -.3 ? VERM : cor; c.fillText(Missoes.fx.relogio ? '⏱ ' + Math.ceil(st.timer) + 's' : '⏱ —', cx, y0); c.fillStyle = cor; c.font = fnt(un * 1.7, 700, true); c.globalAlpha = .9; c.textAlign = 'right'; if (!Missoes.campanha) c.fillText('ANÉIS ' + st.pontos, cx - un * 7, y0); /* na campanha não há placar */ for (let i = 0; i < (Missoes.campanha ? 0 : st.seqN); i++) { c.beginPath(); c.arc(cx + (i - (st.seqN - 1) / 2) * un * 2, y0 + un * 2.7, un * .5, 0, 7); if (i < st.seq) c.fill(); else c.stroke(); } c.textAlign = 'left'; c.fillText(String(st.local || '').toUpperCase(), cx + un * 7, y0); c.globalAlpha = 1; }
+    { const y0 = h * .15; c.textAlign = 'center'; c.font = fnt(un * 2.7, 800, true); if (st.timer < 8) c.fillStyle = Math.sin(t * 12) > -.3 ? VERM : cor; c.fillText(Missoes.fx.relogio ? '⏱ ' + Math.ceil(st.timer) + 's' : '⏱ —', cx, y0); c.fillStyle = cor; c.font = fnt(un * 1.7, 700, true); c.globalAlpha = .9; c.textAlign = 'right'; if (!Missoes.campanha) c.fillText('ANÉIS ' + st.pontos, cx - un * 7, y0); /* na campanha não há placar */ for (let i = 0; i < (Missoes.campanha ? 0 : st.seqN); i++) { c.beginPath(); c.arc(cx + (i - (st.seqN - 1) / 2) * un * 2, y0 + un * 2.7, un * .5, 0, 7); if (i < st.seq) c.fill(); else c.stroke(); } c.textAlign = 'left'; c.fillText(String(st.local || '').toUpperCase(), cx + un * 7, y0); const hr = Espaco.relogio.hora; if (hr) c.fillText(hr, cx + un * 7, y0 + un * 2.7); /* hora do lugar */ c.globalAlpha = 1; }
     let msg = '', aviso = false;
     if (st.calor > .45) { msg = 'REENTRADA · CASCO ' + Math.round(20 + st.calor * 2600) + '°C'; aviso = true; }
     else if (st.sunHeat > .3) { msg = 'CALOR SOLAR'; aviso = true; }
@@ -509,7 +520,7 @@ float ris=sin(az*2.6+el*5.2+.6),fx=smoothstep(.93,1.,ris)*.05+smoothstep(.975,1.
     const T = telaVoo, c = T.ctx, w = 384, h = 288, cor = st.hiper ? AMBAR : st.calor > .45 ? VERM : CIANO;
     c.setTransform(1, 0, 0, 1, 0, 0); fundoTela(c, cor, T); c.setTransform(T.w / w, 0, 0, T.h / h, 0, 0);
     if (Monitor.pagina('dir', c, st, t, SEM)) { efeitosTela(c, w, h, st, t); T.tex.needsUpdate = true; return; }
-    c.textBaseline = 'alphabetic'; c.textAlign = 'left'; c.font = fnt(20, 700); c.fillStyle = '#7fb4d6'; c.fillText('VOO', 16, 30); c.font = fnt(17, 700, true); c.fillStyle = '#eaf9ff'; c.fillText(Espaco.relogio.hora + '  ' + Espaco.relogio.dia, 74, 30); c.font = fnt(20, 700);
+    c.textBaseline = 'alphabetic'; c.textAlign = 'left'; c.font = fnt(20, 700); c.fillStyle = '#7fb4d6'; c.fillText('VOO', 16, 30); c.font = fnt(17, 700, true); c.fillStyle = '#eaf9ff'; c.textAlign = 'center'; c.fillText(Espaco.relogio.hora + '  ' + Espaco.relogio.dia, 170, 30); c.font = fnt(20, 700);
     c.textAlign = 'right'; c.fillStyle = st.autoPilot ? '#51ff9a' : '#47607d'; c.fillText(st.autoPilot ? 'PILOTO AUTO' : 'MANUAL', w - 16, 30);
     const gx2 = 104, gy2 = 170, R = 76, a0 = Math.PI * .75, a1 = Math.PI * 2.25, f = U.clamp(st.hiper ? st.speed / Config.warpVel : st.speed / Config.velMaxEspaco, 0, 1);
     c.lineWidth = 9; c.strokeStyle = 'rgba(255,255,255,.12)'; c.beginPath(); c.arc(gx2, gy2, R, a0, a1); c.stroke();
@@ -587,7 +598,7 @@ float ris=sin(az*2.6+el*5.2+.6),fx=smoothstep(.93,1.,ris)*.05+smoothstep(.975,1.
     kick2 *= Math.exp(-4.5 * dt);
     cam.quaternion.copy(st.cabecaQ); olho(st.cabecaQ, cam.position);
     if (Math.abs(cam.fov - st.fov) > .01) { cam.fov = st.fov; cam.updateProjectionMatrix(); }
-    hud.position.copy(cam.position).sub(raiz.position); hud.position.z -= DH; // HUD "no infinito": segue o olho, não a cabeça
+    hud.position.copy(cam.position).sub(raiz.position); hud.position.z -= DH; for (let i = 0; i < hudFundo.length; i++) { const k = i + 1, q = cam.quaternion; hudFundo[i].position.set(q.y * .03 * k, -.0011 * k - q.x * .03 * k, -.0045 * k); } // HUD "no infinito": segue o olho, não a cabeça
     mostrarManche(st.man, dt);
     // comandos animados
     stickX += (U.clamp(st.ctlYaw / 1.2, -1, 1) - stickX) * Math.min(1, 9 * dt); stickY += (U.clamp(st.ctlPitch / 1.0, -1, 1) - stickY) * Math.min(1, 9 * dt);

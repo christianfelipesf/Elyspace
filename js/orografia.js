@@ -22,6 +22,19 @@ const Orografia = (() => {
   // vira a velocidade v para contornar o morro
   const desviar = (v, o) => { if (!o.giro) return v; const c = Math.cos(o.giro), s = Math.sin(o.giro), n = v.length(); return v.multiplyScalar(c).addScaledVector(o.lado, s * n); };
 
+  // CABE: nuvem de cartão (plana, gira para a câmera) perto de morro mais alto que ela aparecia cortada ao meio pela encosta. Ela se afasta do lado alto; não dando, encolhe; não cabendo, não nasce
+  // h(direção): altura do chão, medida como 'base' · c: centro (a partir do centro do mundo, alterado aqui) · r: meia largura · devolve quanto sobrou do tamanho (0 = não cabe)
+  const na = V(), le = V(), pt = V(), ida = V(), CIRC = [...Array(8)].map((_, i) => [Math.cos(i * .785), Math.sin(i * .785)]);
+  function cabe(h, c, r, base) {
+    const R0 = c.length(); let k = 1;
+    for (let t = 0; t < 5; t++) {
+      na.copy(c).normalize(); (Math.abs(na.y) > .99 ? le.set(1, 0, 0) : le.set(0, 1, 0)).cross(na).normalize(); const no = pt.crossVectors(na, le).clone(), L = r * k; let pior = h(na) - base, x = 0, y = 0;
+      for (const f of [1, .5]) for (const [a, b] of CIRC) { const e = h(ida.copy(c).addScaledVector(le, a * L * f).addScaledVector(no, b * L * f).normalize()) - base; if (e > 0) { x -= a * e; y -= b * e; } if (e > pior) pior = e; }
+      if (pior <= 0) return k; const n = Math.hypot(x, y); if (n > 1) c.addScaledVector(le, x / n * L * .55).addScaledVector(no, y / n * L * .55).setLength(R0); k *= .8;
+    }
+    return 0;
+  }
+
   // ---------- MAPA das nuvens: quadrados presos ao chão, então andar com a nave não muda o valor de lugar nenhum
   const N = 32, M = 5, G = N + M * 2, CEL = 440, LONGE = 40000, dado = new Uint8Array(N * N).fill(128), tex = new THREE.DataTexture(dado, N, N, THREE.RedFormat); tex.magFilter = tex.minFilter = THREE.LinearFilter; tex.unpackAlignment = 1; tex.needsUpdate = true;
   const u = { tOr: { value: tex }, uOrA: { value: new THREE.Vector4() }, uOrB: { value: new THREE.Vector4() }, uOrK: { value: 0 } };
@@ -53,5 +66,5 @@ float oroV(vec3 P){vec2 q=vec2(dot(uOrT.xyz,P)+uOrT.w,dot(uOrS.xyz,P)+uOrS.w),b=
   // −1 (abrigado: a nuvem se desfaz) … 1 (o ar sobe: a nuvem engrossa); some na borda do mapa
   const GLSL = `uniform sampler2D tOr;uniform vec4 uOrA,uOrB;uniform float uOrK;
 float oroN(vec3 p){vec2 q=vec2(dot(uOrA.xyz,p)+uOrA.w,dot(uOrB.xyz,p)+uOrB.w),b=min(q,1.-q);float k=smoothstep(0.,.14,min(b.x,b.y))*uOrK;return k>.0?(textureLod(tOr,q,0.).r*255.-128.)/127.*k:0.;}`;
-  return { em, novo, desviar, mapa, vista, u, uV, GLSL, CHAO, dado, _: () => ({ k, cheio, nI, nJ, min: Math.min(...dado), max: Math.max(...dado) }) };
+  return { em, novo, cabe, desviar, mapa, vista, u, uV, GLSL, CHAO, dado, _: () => ({ k, cheio, nI, nJ, min: Math.min(...dado), max: Math.max(...dado) }) };
 })();

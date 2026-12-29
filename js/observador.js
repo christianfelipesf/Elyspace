@@ -3,7 +3,7 @@
    MÓDULO: Observador — a nave que segue o jogador o jogo inteiro
    É a silhueta preta da própria nave do jogador, sem luz nenhuma. Nunca aparece no radar, nunca tem nome, nunca atira, nunca explica nada: nenhum texto.
    SEMPRE DE LONGE E SEMPRE VOANDO: nunca para no ar, nunca vem na direção do jogador. O normal é voar atrás dele, no alto, indo de um lado ao outro:
-   está lá de verdade, e só a vê quem olha para trás ou faz uma curva fechada. Encarada, inclina e se afasta; volta a seguir um ou dois minutos depois.
+   está lá de verdade, e só a vê quem olha para trás ou faz uma curva fechada. Encarada, foge da vista (FUGA): atrás de um morro, rente ao chão ou pelas costas dele; volta a seguir um ou dois minutos depois.
    Com o jogador parado ou devagar, ronda como um caça: voo com massa (inclina para virar, curva larga), de um flanco ao outro sempre por trás, sem passar pela frente dele.
    Parado por alguns segundos, ela procura um lugar plano e seco ali perto, atrás ou ao lado dele, e pousa. Quando ele parte, ela decola e volta a seguir. Sem lugar, continua a ronda.
    Raramente (10 a 18 min, só com ele voando) passa pela vista: acompanha ao longe, no mesmo rumo, e fica para trás, ou cruza bem no alto e some à frente.
@@ -104,6 +104,38 @@ const Observador = (() => {
     R.v += (lim(178 + 14 * Math.sin(S.t * .21) - 16 * Math.abs(R.rol) - R.vs * .25, 140, 215) - R.v) * Math.min(1, dt * .5);
     R.p.addScaledVector(R.h, R.v * dt).setLength(l + (R.vs + R.pi) * dt); S.o.copy(R.p).add(C).sub(m.pos); S.inc = -R.rol; S.nariz.copy(R.h).multiplyScalar(R.v).addScaledVector(rn, R.vs + R.pi).normalize();
   }
+  // ---------- FUGA: encarada, ela tenta sair da vista voando de verdade. Escolhe para onde ir como um piloto: pôr um morro entre os dois, baixar rente ao chão, sair do quadro pelas costas dele ou, sem nada disso, ganhar distância.
+  // Enquanto ele a acompanha com os olhos ela muda de ideia e continua tentando. Curva pela inclinação, acelera aos poucos (pós-combustor), nunca vem para cima dele. Só some quando ninguém a vê
+  const F = { p: V(), h: V(), v: 0, vs: 0, rol: 0, q: 0, alvo: V(), baixo: 0, gr: 0, sumiu: 0, chao: false, P: null }, fn = V(), fd = V(), fh = V(), fp = V(), fc = V(), fe = V(), FUGA = [0, .35, -.35, .8, -.8, 1.4, -1.4, 2.2, -2.2];
+  const origem = m => F.chao ? m.P.mesh.position : m.pos;
+  // o chão tapa a linha do olho até p? (p a partir do centro do mundo)
+  function tapado(m, p) { fc.copy(cam.position).sub(m.P.mesh.position); for (const s of [.12, .25, .4, .55, .7, .82, .92]) { fe.copy(fc).lerp(p, s); const l = fe.length(); if (m.superf(m.P, fe.divideScalar(l)) > l + 6) return true; } return false; }
+  const noQuadro = p => { fe.copy(p).sub(cam.position).normalize(); return fe.dot(f) > Math.cos(meio() + .04); };
+  function comecarFuga(m, chao) {
+    if (S.fase === 1 && R.on) { fh.copy(R.h).multiplyScalar(R.v); F.rol = R.rol; fh.addScaledVector(U, R.vs); } else { fh.copy(m.vel || S.fw); if (!m.vel) fh.multiplyScalar(m.speed); if (!chao) fh.set(0, 0, 0); fh.add(S.vO); if (fh.length() < 60) fh.copy(S.nariz).multiplyScalar(160); F.rol = -S.inc; }
+    F.chao = chao; F.P = m.P; F.p.copy(nave.position).sub(origem(m)); if (chao) fn.copy(F.p).normalize(); else fn.copy(U); F.vs = lim(fh.dot(fn), -120, 120); F.h.copy(fh).addScaledVector(fn, -fh.dot(fn)); F.v = lim(F.h.length(), 130, 700); if (F.h.lengthSq() < 1) F.h.crossVectors(S.fw, fn); F.h.normalize(); F.alvo.copy(F.h); F.q = 0; F.sumiu = 0; F.baixo = 0; F.gr = 0;
+    R.on = false; R.off.set(0, 0, 0); S.le = S.leV = 0; S.fase = 4; S.t = 0;
+  }
+  function escolher(m) {
+    const O = origem(m); fp.copy(cam.position).sub(O); const d0 = F.p.distanceTo(fp), eu = fp.clone(); let nota = -1e9; F.baixo = 0;
+    for (const w of FUGA) { fh.copy(F.h).applyAxisAngle(fn, w); let q = -.12 * Math.abs(w) + .45 * fh.dot(F.alvo), bx = 0; const tv = Math.abs(w) / .2; // tempo da curva
+      for (const T of [5, 10]) { const c = Math.min(tv, T); fp.copy(F.p).addScaledVector(F.h, F.v * c * .5).addScaledVector(fh, F.v * (T - c * .5)); if (F.chao) { const g = m.superf(m.P, fe.copy(fp).normalize()), sobe = (g + 90 - F.p.length()) / T; if (sobe > 90) q -= (sobe - 90) / 25; /* íngreme demais para passar por cima */ fp.setLength(Math.max(g + 80, fp.length() - 70 * T)); if (tapado(m, fp)) { q += 1.7; bx++; } }
+        const d = fp.distanceTo(eu); q += lim((d - d0) / 1500, -1.5, 1) * .7; if (d < 700) q -= 3 * (1 - d / 700) + .5; if (!noQuadro(fc.copy(fp).add(O))) q += .7; }
+      if (q > nota) { nota = q; F.novo = F.novo || V(); F.novo.copy(fh); F.baixo = bx; } }
+    F.alvo.copy(F.novo);
+  }
+  function fugir(m, dt, chao) {
+    if (chao !== F.chao || m.P !== F.P) { F.p.add(F.chao && F.P ? F.P.mesh.position : m.pos); F.chao = chao; F.P = m.P; F.p.sub(origem(m)); F.q = 0; } // mudou de mundo ou saiu do ar: a conta passa para o novo centro
+    let l = F.p.length(); if (chao) fn.copy(F.p).divideScalar(l); else fn.copy(U); F.h.addScaledVector(fn, -F.h.dot(fn)).normalize(); F.alvo.addScaledVector(fn, -F.alvo.dot(fn)).normalize();
+    if ((F.q -= dt) <= 0) { F.q = .4; escolher(m); if (chao) { F.gr = F.sub = 0; for (const s of [0, .5, 1, 1.7, 2.5, 3.5, 5, 7]) { fe.copy(F.h).applyAxisAngle(fn, -G * Math.tan(F.rol) / Math.max(90, F.v) * Math.min(s, 2) * .5); fe.multiplyScalar(F.v * s).add(F.p); const g = m.superf(m.P, fe.normalize()); F.gr = Math.max(F.gr, g); F.sub = Math.max(F.sub, (g + 60 - l) / Math.max(.8, s)); } } /* sub: quanto precisa subir por segundo para passar cada ponto à frente, já contando a curva */ }
+    fd.crossVectors(F.h, fn).normalize(); const an = Math.atan2(F.alvo.dot(fd), F.alvo.dot(F.h)), quer = lim(an * 2, -1.2, 1.2); F.rol += lim((quer - F.rol) * 2.6, -1.5, 1.5) * dt; F.h.applyAxisAngle(fn, -G * Math.tan(F.rol) / Math.max(90, F.v) * dt);
+    const vq = Math.max(330, Math.min(900, chao ? m.speed * 1.12 + 60 : 420)); F.v += lim((vq - F.v) * .5, -14, 24 - 8 * Math.abs(F.rol)) * dt; // na curva a energia vai para a curva
+    let vq2 = -18; if (chao) { const piso = F.gr + (F.baixo ? 75 : 130); vq2 = Math.min(260, Math.max(lim((piso - l) * .35, F.baixo ? -95 : -55, 140), F.sub > 0 ? F.sub * 1.2 : -1e3)); } else vq2 = 40; F.vs += lim(vq2 - F.vs, -34 * dt, (F.sub > 60 ? 110 : 46) * dt);
+    F.p.addScaledVector(F.h, F.v * dt); if (chao) F.p.setLength(l + F.vs * dt); else F.p.addScaledVector(fn, F.vs * dt);
+    S.o.copy(F.p).add(origem(m)).sub(m.pos); S.inc = -F.rol; S.nariz.copy(F.h).multiplyScalar(F.v).addScaledVector(fn, F.vs).normalize();
+    // escondida ou fora do quadro por 3 s: acabou, e ela volta a seguir um ou dois minutos depois. No aberto, a distância a engole
+    const d = fe.copy(m.pos).add(S.o).distanceTo(cam.position); S.op = Math.min(S.op, 1) && sua(9500, 6000, d); const viu = S.op > .03 && noQuadro(fc.copy(m.pos).add(S.o)) && !(chao && tapado(m, F.p)); F.sumiu = viu ? 0 : F.sumiu + dt; F.viu = viu; if (F.sumiu > 3) sumir();
+  }
   function atualizar(m) {
     const dt = m.dt; if (m.cena) { S.fase = 0; S.t = 0; S.chega = rnd(7, 15); S.sT = 0; nave.visible = sombra.visible = false; ant.copy(m.pos); return; } if (!dt) return; // na animação do portal ela não está: chega depois
     f.set(0, 0, -1).applyQuaternion(cam.quaternion); u.set(0, 1, 0).applyQuaternion(cam.quaternion); up.copy(m.radial);
@@ -137,18 +169,19 @@ const Observador = (() => {
     } else if (S.fase === 3) {
       frente(chao, nz, uz); a.crossVectors(S.fw, U).normalize(); const q = -1.1 + 6.6 * k; S.o.copy(S.fw).multiplyScalar(q * D).addScaledVector(U, D * .42).addScaledVector(a, -S.lado * D * (.3 + .14 * q)); S.op = sua(1, .8, k); S.inc = S.lado * .16;
       if (k >= 1) { sumir(); return; }
-    } else { const v = 160 + 260 * S.t; S.o.addScaledVector(S.rumo, v * dt); S.op = sua(8, 5, S.t); S.inc += (S.lado * 1.05 * sua(7, 3, S.t) - S.inc) * Math.min(1, dt * 1.4); if (S.t > 8) { sumir(); return; } }
-    nave.position.copy(m.pos).add(S.o); if (chao) { b.copy(nave.position).sub(m.P.mesh.position); const h = b.length(), s = m.superf(m.P, b.divideScalar(h)) + (S.fase === 1 ? R.on ? R.est ? 1.12 * PE - .5 : 15 : 60 : 130); let le = 0; if (S.fase === 1 && !R.on) { for (const t of [0, 1.5, 3, 5]) { rt.copy(nave.position).addScaledVector(S.nariz, Math.max(140, m.speed) * t).sub(m.P.mesh.position).normalize(); le = Math.max(le, m.superf(m.P, rt) + 190 - h); } } // na esteira ela sobe antes da serra
+    } else { fugir(m, dt, chao); if (!S.fase || S.fase === 1) return; }
+    nave.position.copy(m.pos).add(S.o); if (chao) { b.copy(nave.position).sub(m.P.mesh.position); const h = b.length(), s = m.superf(m.P, b.divideScalar(h)) + (S.fase === 1 ? R.on ? R.est ? 1.12 * PE - .5 : 15 : 60 : S.fase === 4 ? 8 : 130); let le = 0; if (S.fase === 1 && !R.on) { for (const t of [0, 1.5, 3, 5]) { rt.copy(nave.position).addScaledVector(S.nariz, Math.max(140, m.speed) * t).sub(m.P.mesh.position).normalize(); le = Math.max(le, m.superf(m.P, rt) + 190 - h); } } // na esteira ela sobe antes da serra
       S.leV = (S.leV || 0) + lim(lim((le - (S.le || 0)) * .9, -40, 260) - (S.leV || 0), -160 * dt, 160 * dt); S.le = Math.max(0, (S.le || 0) + S.leV * dt); nave.position.addScaledVector(b, S.le); if (h + S.le < s) nave.position.addScaledVector(b, s - h - S.le); }
     // o nariz aponta para onde ela voa de verdade: o avanço do jogador mais o dela
     c.copy(m.vel || S.fw); if (!m.vel) c.multiplyScalar(Math.max(140, m.speed)); if (!S.novo) c.addScaledVector(a.copy(S.o).sub(S.oA), 1 / dt); S.novo = false; if (c.lengthSq() < 1) c.copy(S.fw); c.normalize();
-    if (!(S.fase === 1 && R.on)) S.nariz.lerp(c, S.nariz.lengthSq() < .1 || S.t < .1 && S.fase !== 4 ? 1 : Math.min(1, dt * 1.5)).normalize();
+    if (S.fase !== 4 && !(S.fase === 1 && R.on)) S.nariz.lerp(c, S.nariz.lengthSq() < .1 || S.t < .1 && S.fase !== 4 ? 1 : Math.min(1, dt * 1.5)).normalize();
     nave.up.copy(U); const pe = S.fase === 1 && R.est ? sua(260, 20, R.chao) : 0; S.pe = (S.pe || 0) + lim(pe - (S.pe || 0), -.4 * dt, .4 * dt); if (R.est && R.chao < 8) nave.up.lerp(R.nT, sua(8, 0, R.chao)).normalize(); if (R.est === 2) S.nariz.addScaledVector(R.nT, -S.nariz.dot(R.nT)).normalize();
     nave.scale.setScalar(11 + (PE - 11) * S.pe); trem.visible = S.pe > .75; nave.lookAt(a.copy(nave.position).sub(S.nariz)); nave.rotateZ(S.inc);
     { const e = lim(1 - m.rho * 12, 0, 1); mat.color.setRGB(.006 + .24 * e, .007 + .26 * e, .009 + .3 * e); mat.emissive.setRGB(.001 + .022 * e, .001 + .025 * e, .002 + .032 * e); } // no ar é uma silhueta preta; no vazio, um preto que mal se separa do céu
     mat.opacity = S.op * (m.rho > .05 ? .85 : 1); nave.visible = S.op > .01;
     const olho = mira(nave.position); if (S.op > .5 && olho > Math.cos(meio())) { const v0 = S.vista; S.vista += dt; if (v0 < .8 && S.vista >= .8) AudioFX.medo('presenca', .55); }
-    if (S.fase < 3 && !R.est) { S.olhado = olho > Math.cos(.15) ? S.olhado + dt : Math.max(0, S.olhado - dt * .5); if (S.olhado > (S.fase === 1 && R.on ? 8 : 1.6)) { /* rondando, deixa olhar mais */ R.on = false; R.off.set(0, 0, 0); S.fase = 4; S.t = 0; S.rumo.copy(S.nariz).multiplyScalar(.75).addScaledVector(a.copy(S.o).normalize(), .8).addScaledVector(U, .22).normalize(); } }
+    if (S.fase !== 4) { const ve = olho > Math.cos(.17) && S.op > .4 && !(chao && tapado(m, fp.copy(nave.position).sub(m.P.mesh.position))); S.olhado = ve ? S.olhado + dt : Math.max(0, S.olhado - dt * .5); // atrás do morro ele não a encara
+      if (S.olhado > (S.fase === 1 && R.on ? 3 : 1.4)) { if (R.est && S.fase === 1) { if (R.est === 1) R.est = 0; else if (R.est === 2) { R.est = 3; R.te = 0; } } /* pousada: primeiro decola */ if (!(R.est && S.fase === 1)) comecarFuga(m, chao); } }
   }
   // foto: uma em cada quatro sai com ela no fundo, só na imagem (na tela não aparece). Devolve quem desfaz
   function foto(m) {

@@ -72,16 +72,29 @@ const Heroi = (() => {
   const matAsaT = chapaMat(texAsa, .7), matDer = chapaMat(texDer, .7), matNac = chapaMat(texNac, .6);
   const texRug = pinta('rgb(80,80,80)', 'rgb(225,225,225)', 'rgb(150,150,150)', '255,255,255'), texRel = pinta('rgb(128,128,128)', 'rgb(40,40,40)', 'rgb(235,235,235)', null);
   const casco = verniz(Cena.ultra ? .85 : .55, Cena.ultra ? .62 : 1, { map: texCasco, roughnessMap: texRug, bumpMap: texRel, bumpScale: .012, envMapIntensity: Cena.ultra ? 1.7 : 1.2 }, 1), painel = Reflexo.material('solar', 0x2a4378), escuro = Reflexo.material('escuro', 0x0b1226);
-  const vidro = Reflexo.material('vidro', 0x7fdcff, { transparent: true, opacity: .62, emissive: 0x0a3a55, depthWrite: false });
+  // VIDRO da cabine: de frente quase não se vê; de lado reflete o céu (fresnel), com um fio dourado de filtro solar
+  const vidro = Reflexo.material('vidro', 0x1c3440, { transparent: true, opacity: .9, emissive: 0x02080c, depthWrite: false, side: THREE.DoubleSide }); // dois lados: aberta, a face de dentro também aparece
+  vidro.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', `float fz=pow(1.-abs(dot(normalize(normal),normalize(vViewPosition))),2.2);outgoingLight+=vec3(.16,.11,.04)*fz*dot(outgoingLight,vec3(.4));
+diffuseColor.a=clamp(.15+.5*fz+dot(max(outgoingLight-diffuseColor.rgb*.5,0.),vec3(.33))*.75,0.,.92);
+#include <opaque_fragment>`); }; vidro.customProgramCacheKey = () => 'cupula';
   const ciano = new THREE.MeshBasicMaterial({ color: 0x44ddff, fog: false, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending }), filetes = [], ambar = bas(0xffb040);
   // ---- fuselagem lisa (torno) com o nariz para -Z
   const pf = new THREE.SplineCurve([[0, 2.6], [.07, 2.45], [.16, 2.05], [.28, 1.55], [.39, .95], [.45, .3], [.47, -.3], [.44, -.9], [.36, -1.4], [.27, -1.78], [.17, -2.12], [.085, -2.38], [.0, -2.44]].map(p => new THREE.Vector2(p[0], p[1]))).getPoints(60).reverse(); // do fundo (y menor) para o nariz: a normal do torno aponta para fora
   const fg = new THREE.LatheGeometry(pf, 48); fg.rotateX(-Math.PI / 2); fg.translate(0, 0, .15);
   g.add(new THREE.Mesh(fg, casco));
-  const cup = new THREE.Mesh(new THREE.SphereGeometry(.34, 28, 20), vidro); cup.scale.set(.88, .55, 1.5); cup.position.set(0, .3, -.6); g.add(cup);
+  // CABINE vista de fora: bolha em gota apoiada no casco. alt(x, z): altura da fuselagem ali; bolha(a, r): a = volta, r = 0 no topo e 1 na borda
+  const raioF = z => { const y = .15 - z; for (let i = 1; i < pf.length; i++) if (pf[i].y >= y && pf[i - 1].y < y || pf[i].y < y && pf[i - 1].y >= y) { const k = (y - pf[i - 1].y) / (pf[i].y - pf[i - 1].y); return pf[i - 1].x + (pf[i].x - pf[i - 1].x) * k; } return .4; };
+  const altF = (x, z) => Math.sqrt(Math.max(.001, raioF(z) ** 2 - x * x)), CZ = -.64, CL = .56, CW = .235, CH = .2;
+  const chaoF = (a, r) => { const z = CZ - Math.cos(a) * r * CL, x = Math.sin(a) * r * CW * (1 - .22 * Math.max(0, Math.cos(a)) * r); return [x, altF(x, z), z]; }; // ponta mais fina para o nariz
+  const bolha = (a, r, m = 0) => { const p = chaoF(a, r), c = Math.cos(a) * r; p[1] += .008 + m + CH * Math.pow(Math.max(0, 1 - r * r), .62) * (1 - .16 * c - .1 * c * c); return p; };
+  const casca = (f, nr, na) => { const P = [], I = []; for (let j = 0; j <= nr; j++) for (let i = 0; i <= na; i++) { P.push(...f(i / na * 6.283185, j / nr)); if (j < nr && i < na) { const q = j * (na + 1) + i; I.push(q, q + na + 1, q + 1, q + 1, q + na + 1, q + na + 2); } } const G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); G.setIndex(I); G.computeVertexNormals(); return G; };
+  const gBolha = casca((a, r) => bolha(a, Math.sin(r * 1.5708)), Cena.coarse ? 10 : 16, Cena.coarse ? 28 : 44); gBolha.translate(0, -.3, .6);
+  const cup = new THREE.Mesh(gBolha, vidro); cup.position.set(0, .3, -.6); g.add(cup);
   const metal = Reflexo.material('metal', 0x9aa3b2), bocalM = Reflexo.material('queimado', 0x3a3d44);
-  const aro = new THREE.Mesh(new THREE.TorusGeometry(.3, .016, 8, 32), metal); aro.scale.set(.9, 1.6, 1); aro.rotation.x = Math.PI / 2; aro.position.set(0, .22, -.6); g.add(aro); // moldura do canopy: metal, não luz
-  for (const zo of [-.13, .15]) { const a = new THREE.Mesh(new THREE.TorusGeometry(Math.sqrt(.1156 - zo * zo) + .003, .009, 6, 28, Math.PI), metal); a.position.z = zo; cup.add(a); } // arcos do canopy: abrem com ele
+  const tuboF = (pts, r, f) => new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(p => new THREE.Vector3(...p)), f), pts.length * 2, r, 6, f);
+  const volta = [...Array(28)].map((_, i) => i / 28 * 6.283185), gAro = tuboF(volta.map(a => bolha(a, 1, .006)), .0125, true); gAro.translate(0, -.22, .6); gAro.rotateX(-Math.PI / 2);
+  const aro = new THREE.Mesh(gAro, metal); aro.rotation.x = Math.PI / 2; aro.position.set(0, .22, -.6); g.add(aro); // moldura: metal, abre com o vidro
+  for (const zo of [-.27, .2]) { const l = []; for (let i = 0; i <= 14; i++) { const u = i / 7 - 1, m = Math.sqrt(1 - zo * zo) * u, r = Math.min(1, Math.hypot(m, zo)); l.push(bolha(Math.atan2(m, -zo), r, .003)); } const G = tuboF(l, zo < 0 ? .0085 : .011, false); G.translate(0, -.3, .6); cup.add(new THREE.Mesh(G, metal)); } // arco do para-brisa e arco de trás
   // ---------- PEÇAS LISAS: superfícies feitas de cortes. Cada linha é um corte (lista de [x, y, z, u, v]); cada grupo de linhas é um pedaço com quina própria
   function pele(grupos, fecha) {
     const P = [], T = [], I = [], pares = []; let b = 0;
@@ -139,9 +152,27 @@ void main(){
   const matsFogo = [];
   const volume = (geo, mat, x, y, z, sx, sy, sz) => { const m = new THREE.Mesh(geo, mat); m.renderOrder = 6; m.position.set(x, y, z); m.scale.set(sx, sy, sz); m.frustumCulled = false; matsFogo.push(mat); return m; };
   // PILOTO e cúpula que abre: capacete, banco e poço escuro dentro do vidro (contempla.js diz para onde ele olha e quando abre)
-  const poco = new THREE.Mesh(new THREE.SphereGeometry(.27, 32, 14), new THREE.MeshLambertMaterial({ color: 0x0b0d12, fog: false })); poco.scale.set(.86, .3, 1.6); poco.position.set(0, .345, -.6); g.add(poco);
+  // Por dentro: forro escuro sobre o casco, soleira, capa e painel aceso, banco e consoles. Tudo acima da fuselagem, que é fechada
+  const poco = new THREE.Group(); { const L = (c, e) => new THREE.MeshLambertMaterial({ color: c, emissive: e || 0, fog: false, side: THREE.DoubleSide }), Y = altF(0, -.6), mE = L(0x141821, 0x030406), mC = L(0x2a313d, 0x040508), mB = L(0x4a382b, 0x050403), cx = (w, h, d, x, y, z, m, rx = 0, rz = 0) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(x, Y + y, z); o.rotation.set(rx, 0, rz); poco.add(o); return o; };
+    poco.add(new THREE.Mesh(casca((a, r) => { const p = chaoF(a, r * .985); p[1] += .005; return p; }, 5, 28), mE));
+    const capaP = new THREE.Mesh(new THREE.SphereGeometry(.13, 18, 8, 0, 6.2832, 0, 1.5708), mC); capaP.scale.set(1, .5, .8); capaP.position.set(0, Y - .012, -.9); poco.add(capaP); // capa do painel
+    cx(.2, .05, .012, 0, .022, -.795, mC, -.35); const T = (w, x, c) => { const o = new THREE.Mesh(new THREE.PlaneGeometry(w, .03), new THREE.MeshBasicMaterial({ color: c, fog: false })); o.position.set(x, Y + .026, -.787); o.rotation.x = -.35; poco.add(o); }; T(.05, -.062, 0x1f9fbe); T(.044, 0, 0x2fae86); T(.05, .062, 0x1f9fbe);
+    const hv = new THREE.Mesh(new THREE.PlaneGeometry(.075, .055), new THREE.MeshBasicMaterial({ color: 0x5dffc4, transparent: true, opacity: .16, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false })); hv.position.set(0, Y + .082, -.83); hv.rotation.x = -.5; poco.add(hv); // vidro do HUD
+    cx(.12, .028, .13, 0, .012, -.55, mB); cx(.125, .15, .03, 0, .075, -.455, mB, .22); cx(.07, .04, .028, 0, .15, -.437, mC, .22); // banco e apoio da cabeça
+    for (const l of [-1, 1]) { cx(.04, .022, .3, l * .125, -.012, -.62, mC, 0, l * -.25); cx(.012, .075, .012, l * .035, .08, -.476, L(0x9a5f18), .22); } cx(.15, .05, .16, 0, .012, -.33, mE, .1); /* aviônicos atrás do banco */ }
+  g.add(poco);
   const piloto = new THREE.Group(), capa = new THREE.Mesh(new THREE.SphereGeometry(.085, 16, 12), new THREE.MeshLambertMaterial({ color: 0xe9edf2, fog: false })), viseira = new THREE.Mesh(new THREE.SphereGeometry(.087, 16, 8, Math.PI * 1.12, Math.PI * .76, Math.PI * .34, Math.PI * .3), new THREE.MeshLambertMaterial({ color: 0x1a2026, emissive: 0x3a2508, fog: false }));
-  piloto.add(capa, viseira); piloto.position.set(0, .412, -.56); piloto.scale.setScalar(.8); g.add(piloto); let brasa = 0;
+  // A cúpula gira na dobradiça da borda de trás, que fica POR CIMA do casco (nada afunda na fuselagem), empurrada por dois pistões que esticam
+  const DZ = CZ + CL, DY = bolha(Math.PI, 1, .006)[1], suave = k => { k = Math.min(1, Math.max(0, k)); return k * k * (3 - 2 * k); };
+  const naAro = (G, m) => { G.translate(0, -.22, .6); G.rotateX(-Math.PI / 2); aro.add(new THREE.Mesh(G, m)); }, eixo = (w, r, x) => { const G = new THREE.CylinderGeometry(r, r, w, 14); G.rotateZ(Math.PI / 2); G.translate(x, DY, DZ + .012); return G; };
+  naAro(eixo(.05, .0165, 0), metal); { const G = new THREE.BoxGeometry(.042, .012, .06); G.translate(0, DY + .012, DZ - .016); naAro(G, metal); } // miolo da dobradiça: gira com o vidro
+  for (const l of [-1, 1]) { poco.add(new THREE.Mesh(eixo(.03, .0165, l * .042), bocalM)); const s = new THREE.Mesh(new THREE.BoxGeometry(.03, .04, .05), bocalM); s.position.set(l * .042, DY - .016, DZ + .02); poco.add(s); } // mancais presos ao casco
+  const gTubo = new THREE.CylinderGeometry(.0125, .0125, 1, 12), gHaste = new THREE.CylinderGeometry(.0065, .0065, 1, 10), gPino = new THREE.SphereGeometry(.0155, 12, 8); for (const G of [gTubo, gHaste]) { G.translate(0, .5, 0); G.rotateX(Math.PI / 2); } // de 0 a 1 no +z: lookAt aponta
+  const pistoes = [-1, 1].map(l => { const p = bolha(l * 1.95, 1, .004), q = chaoF(l * 2.42, .84), m = [new THREE.Mesh(gTubo, bocalM), new THREE.Mesh(gHaste, metal), new THREE.Mesh(gPino, metal), new THREE.Mesh(gPino, bocalM)]; p[0] *= .94; m[3].position.set(q[0], q[1] + .014, q[2]); poco.add(...m); return { p, b: m[3].position, m, t: new THREE.Vector3(), d: new THREE.Vector3(), z: new THREE.Vector3(0, 0, 1) }; });
+  let capAnt = -1; const capota = a => { if (a === capAnt) return; capAnt = a; const c = suave(a) * .8, e = suave(a / .3) * .006, cs = Math.cos(c), sn = Math.sin(c); for (const [m, y, r] of [[cup, .3, 0], [aro, .22, Math.PI / 2]]) { const v = y - DY, w = -.6 - DZ; m.rotation.x = r + c; m.position.set(0, DY + e + v * cs - w * sn, DZ + v * sn + w * cs); }
+    for (const { p, b, m, t, d, z } of pistoes) { const v = p[1] - DY, w = p[2] - DZ; t.set(p[0], DY + e + v * cs - w * sn, DZ + v * sn + w * cs); const L = d.subVectors(t, b).length(); d.divideScalar(L); const T = pistoes.T || (pistoes.T = L * .86); m[0].position.copy(b); m[0].quaternion.setFromUnitVectors(z, d); m[0].scale.z = T; m[1].position.copy(b).addScaledVector(d, L - T); m[1].quaternion.copy(m[0].quaternion); m[1].scale.z = T; m[2].position.copy(t); } };
+  const PY = altF(0, -.56) + .112; piloto.add(capa, viseira); piloto.position.set(0, PY, -.545); piloto.scale.setScalar(.64); g.add(piloto);
+  { const mT = new THREE.MeshLambertMaterial({ color: 0x4a5a3c, fog: false }), tr = new THREE.Mesh(new THREE.SphereGeometry(.07, 14, 10), mT); tr.scale.set(1, .85, .6); tr.position.set(0, PY - .085, -.53); poco.add(tr); for (const l of [-1, 1]) { const br = new THREE.Mesh(new THREE.CapsuleGeometry(.017, .09, 3, 8), mT); br.position.set(l * .07, PY - .1, -.6); br.rotation.set(1.25, 0, l * -.25); poco.add(br); } } /* tronco e braços ficam parados: só a cabeça vira */ let brasa = 0;
   const luzes = [], motores = [], asas = [], quentes = [casco, painel, escuro, matAsaT, matDer, matNac], pintadas = [casco, matAsaT, matDer, matNac];
   // calor da reentrada: esquenta onde o ar bate (nariz e bordo de ataque das asas); o resto do casco mal muda de cor
   const uQn = { value: 0 }, uVN = { value: new THREE.Matrix4() }, mGi = new THREE.Matrix4();
@@ -355,10 +386,10 @@ material.clearcoat=max(material.clearcoat,uCh*.75)*(1.-gSj);material.clearcoatRo
   const bainha = volume(gSph, fogoMat(1, 0xffb468, 0xff3c0c, 1.5, 0, 4.2), 0, 0, -.2, .8, .66, 2.9);
   const esteira = volume(gChama, fogoMat(0, 0xffb050, 0x8a1604, 1.2, 0, 9.1), 0, 0, 1.5, .62, .62, 1);
   bainha.visible = esteira.visible = false; g.add(bainha, esteira);
-  // DESEMPENHO (cartoon): contorno de tinta. É a mesma malha das peças grandes virada do avesso e um pouco maior. São 3 malhas (corpo e cada asa),
+  // DESEMPENHO (cartoon): contorno de tinta. É a mesma malha das peças grandes virada do avesso e um pouco maior. São 4 malhas (corpo, cada asa e a moldura da cúpula),
   // cada uma presa à parte que se move: no vácuo as asas varrem para trás e o contorno vai junto
   if (Cena.cru) {
-    g.updateMatrixWorld(true); const M = new THREE.Matrix4(), N3 = new THREE.Matrix3(), a = new THREE.Vector3(), moveis = asas.map(x => x.asa), solto = new Set([lemeM, ...asas.flatMap(x => [x.aileron, x.flap])]);
+    g.updateMatrixWorld(true); const M = new THREE.Matrix4(), N3 = new THREE.Matrix3(), a = new THREE.Vector3(), moveis = [...asas.map(x => x.asa), aro] /* a moldura da cúpula leva o contorno dela quando abre */, solto = new Set([poco, lemeM, ...asas.flatMap(x => [x.aileron, x.flap])]);
     const L = new Map([g, ...moveis].map(o => [o, { inv: o.matrixWorld.clone().invert(), P: [], N: [] }]));
     g.traverse(o => {
       if (!o.isMesh || !o.material.isMeshLambertMaterial || o.material.transparent) return;
@@ -417,7 +448,7 @@ material.clearcoat=max(material.clearcoat,uCh*.75)*(1.-gSj);material.clearcoatRo
     // eu: a nave leve do jogo (posição/rotação a copiar) · emp: empuxo 0..2 · t: segundos
     atualizar(eu, emp, t, q, jogo, calor, st) {
       g.visible = true; cup.visible = aro.visible = poco.visible = piloto.visible = !(st && st.dentro); const jt = Contempla.jeito;
-      { const c = jt.cupula * jt.cupula * (3 - 2 * jt.cupula) * .75, cs = Math.cos(c), sn = Math.sin(c); cup.rotation.x = c; cup.position.set(0, .3 + .5 * sn, -.1 - .5 * cs); aro.rotation.x = Math.PI / 2 + c; aro.position.set(0, .22 + .5 * sn, -.1 - .5 * cs); piloto.rotation.set(jt.pit + Utils.clamp(Gestos.pit + Nuances.pit + Matizes.pit + Temporal.pit, -.7, .7), jt.yaw + Utils.clamp(Gestos.yaw + Nuances.yaw + Matizes.yaw + Temporal.yaw, -1.5, 1.5), Gestos.rol + Nuances.rol, 'YXZ'); piloto.position.y = .412 + .07 * jt.cupula; piloto.position.z = -.56 + Gestos.z; } g.position.copy(eu.position); g.quaternion.copy(eu.quaternion); uCh.value = jogo ? Temporal.u.uCh.value : 0; if (jogo && !(st && st.dentro)) g.rotateZ(Temporal.bal); // a rajada balança a nave na suspensão
+      { capota(jt.cupula); piloto.rotation.set(jt.pit + Utils.clamp(Gestos.pit + Nuances.pit + Matizes.pit + Temporal.pit, -.7, .7), jt.yaw + Utils.clamp(Gestos.yaw + Nuances.yaw + Matizes.yaw + Temporal.yaw, -1.5, 1.5), Gestos.rol + Nuances.rol, 'YXZ'); piloto.position.y = PY + .03 * jt.cupula; piloto.position.z = -.545 + Gestos.z * .6; } g.position.copy(eu.position); g.quaternion.copy(eu.quaternion); uCh.value = jogo ? Temporal.u.uCh.value : 0; if (jogo && !(st && st.dentro)) g.rotateZ(Temporal.bal); // a rajada balança a nave na suspensão
       const dt = Math.min(.1, Math.max(0, t - tAnt)); tAnt = t; uTp.value = t;
       // vac: 0 no ar, 1 no vácuo (com margem no jogo). As asas dobram/abrem em ~1,5 s com início e fim suaves.
       trem(st);
