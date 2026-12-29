@@ -12,7 +12,7 @@
 const Traco = (() => {
   const { ren } = Cena, ls = k => { try { return localStorage.getItem(k); } catch (_) { return null; } };
   const pode = !!Cena.ultra && !Cena.coarse && ren.capabilities.isWebGL2 && (ren.extensions.has('EXT_color_buffer_float') || ren.extensions.has('EXT_color_buffer_half_float'));
-  if (!pode) return { pode: false, ligado: false, ligar() {}, amostrar() {}, quadro() { return false; }, soltar() {} };
+  if (!pode) return { pode: false, ligado: false, ligar() {}, amostrar() {}, quadro() { return false; }, soltar() {}, raio: () => 0, ar: () => 0 };
   let escolha = Cena.modo === 'opcional' ? String(Cena.op.tracado) : ls('elyRaios'), ligado = escolha !== '0', lento = 0, caiu = false; // escolha: null automático · '1' o jogador ligou (não desliga sozinho) · '0' desligou
   const opt = { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, format: THREE.RGBAFormat, type: THREE.HalfFloatType, depthBuffer: false };
   const alvo = () => new THREE.WebGLRenderTarget(1, 1, opt);
@@ -86,6 +86,7 @@ for(int i=1;i<4;i++){for(int k=-1;k<2;k+=2){vec2 u=vUv+uD*l*float(i*k);float q=e
   const mFimFS = `uniform sampler2D tL,tS,tNv,tNz;uniform float uNuv,uPot,uLuz,uHazeK;uniform vec3 uHaze,uBr;__DENS__
 __VIS__
 __EMITE__
+__ESPELHO__
 float hs(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
 float vn(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);
 return mix(mix(mix(hs(i),hs(i+vec3(1,0,0)),f.x),mix(hs(i+vec3(0,1,0)),hs(i+vec3(1,1,0)),f.x),f.y),mix(mix(hs(i+vec3(0,0,1)),hs(i+vec3(1,0,1)),f.x),mix(hs(i+vec3(0,1,1)),hs(i+vec3(1,1,1)),f.x),f.y),f.z);}
@@ -121,7 +122,8 @@ if(agua>.02){vec3 V=normalize(p),up=normalize(p-uCen),M=uInv*p+uCl;float pe=1.-s
    }
   ant=t;t*=1.13;}
  if(ok==0.&&d.z<-.05){vec2 u=tela(d*1e4);for(int k=1;k<9&&marcador(u);k++)u.x+=(k%2==0?1.:-1.)*float(k)*.014;if(!fora(u)&&zD(u)>9000.){vec2 b=smoothstep(vec2(0.),vec2(.1),min(u,1.-u));cor=min(texture2D(tC,u).rgb,vec3(4.));ok=b.x*b.y;b=smoothstep(vec2(0.),vec2(.05,.4),min(u,1.-u));ok=b.x*b.y;}} // nada no caminho: o céu daquela direção (perto do alto da tela passa aos poucos para o ambiente: cortava num risco no meio do mar)
- float fr=.06+.94*pow(1.-nv,3.5);if(uCb>0.&&ok<1.){cor=mix(textureLod(tCb,uVM*d,1.5).rgb,cor,ok);ok=mix(.9,1.,ok);} // o reflexo que sai da tela continua, com o ambiente
+ if(uEs>0.){vec4 e=espelho(p,d,z);float s=e.a+(1.-e.a)*ok;if(s>0.)cor=(e.rgb*e.a+cor*(1.-e.a)*ok)/s;ok=s;} // reflexo plano (espelho.js): também o que está fora da tela
+ float fr=.06+.94*pow(1.-nv,3.5);if(uCb>0.&&ok<1.){cor=mix(min(textureLod(tCb,uVM*d,1.5).rgb,vec3(1.6)),cor,ok);ok=mix(.9,1.,ok);} // o reflexo que sai da tela continua, com o ambiente
  c=mix(c,cor,ok*fr*agua*.85*exp(-z*.00035));
  float es=dot(up,uSol);if(uAr>0.&&es>-.02){ // CAMINHO DO SOL: cada onda é um espelhinho torto; os que estão no ângulo certo acendem. Largo e contínuo ao longe, faíscas perto
   vec3 H=normalize(uSol-V);float hu=max(dot(H,up),.05),tg=(1.-hu*hu)/(hu*hu),br=exp(-tg*42.)*.5;
@@ -156,7 +158,7 @@ float v=length((u-vUv)/uPx);a=mix(a,.45,smoothstep(6.,60.,v));vec3 h=clamp(max(h
 float wn=a/(1.+max(n.r,max(n.g,n.b))),wh=(1.-a)/(1.+max(h.r,max(h.g,h.b)));gl_FragColor=vec4((n*wn+h*wh)/(wn+wh),zg);if(ruim(gl_FragColor))gl_FragColor=vec4(n,zg);}`), hT = [alvo(), alvo()]; let vT = 0, tVale = false;
   let mFim = null; // montado no primeiro uso: precisa do ruído das nuvens (nuvens.js vem depois)
   const qCl = new THREE.Quaternion();
-  const montar = () => { Object.assign(U, Emissao.u, { tN: Nuvens.u.tN, uCob: Nuvens.u.uCob, uSu: Nuvens.u.uSu, uNub: Nuvens.u.uNub, uVen: Nuvens.u.uVen, uGi: Nuvens.u.uGi, uCs: Nuvens.u.uCs, uPl: Nuvens.u.uPl, uHc: Nuvens.u.uHc, tNv: Nuvens.imagem, tNz: Nuvens.fundo, uNuv: { value: 0 }, uPot: { value: 1 } }); mFim = mk(mFimFS.replace('__DENS__', Nuvens.DENS).replace('__VIS__', Nuvens.VIS).replace('__EMITE__', Emissao.GLSL)); };
+  const montar = () => { Object.assign(U, Emissao.u, Espelho.u, { tN: Nuvens.u.tN, uCob: Nuvens.u.uCob, uSu: Nuvens.u.uSu, uNub: Nuvens.u.uNub, uVen: Nuvens.u.uVen, uGi: Nuvens.u.uGi, uCs: Nuvens.u.uCs, uPl: Nuvens.u.uPl, uHc: Nuvens.u.uHc, tNv: Nuvens.imagem, tNz: Nuvens.fundo, uNuv: { value: 0 }, uPot: { value: 1 } }); mFim = mk(mFimFS.replace('__DENS__', Nuvens.DENS).replace('__VIS__', Nuvens.VIS).replace('__EMITE__', Emissao.GLSL).replace('__ESPELHO__', Espelho.GLSL)); };
   const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mSombra); quad.frustumCulled = false;
   const cq = new THREE.Scene(); cq.add(quad); const camQ = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), m4 = new THREE.Matrix4();
   const passo = (m, a) => { quad.material = m; ren.setRenderTarget(a); ren.render(cq, camQ); };
@@ -191,7 +193,7 @@ float wn=a/(1.+max(n.r,max(n.g,n.b))),wh=(1.-a)/(1.+max(h.r,max(h.g,h.b)));gl_Fr
   const soltar = () => { for (const r of [rtL, rtL2, rtS, rtS2, rtF, ...hL, ...hS, ...hT]) r.dispose(); w0.x = 0; Movimento.soltar(); Sombra.soltar(); };
   return {
     pode: true, u: U, mundoNormal: () => !mundo.parado, passar, amostrar(n) { amostras = n; if (n > 1) valido = false; }, // foto: várias amostras de uma vez, sem depender dos quadros anteriores
-    soltar, get ligado() { return ligado; }, get ativo() { return ligado || leve(); }, corpo: () => mundo.parado ? undefined : mundo.mesh,
+    soltar, get ligado() { return ligado; }, get ativo() { return ligado || leve(); }, corpo: () => mundo.parado ? undefined : mundo.mesh, raio: () => mundo.R, ar: () => mundo.ar,
     // mundo mais próximo (centro da água e direção do dia), ar 0..1, parado: dobra ou velocidade relativística
     onde(mesh, R, ar, parado) { mundo.mesh = mesh; mundo.R = R; mundo.ar = ar; mundo.parado = parado; },
     ligar(v) { ligado = v; lento = 0; caiu = false; escolha = v ? '1' : '0'; if (!v) soltar(); },

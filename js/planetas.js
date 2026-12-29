@@ -276,7 +276,7 @@ if(uK<.5){
      col*=mix(1.,clamp(dl,.35,1.75),fot*uNit*(1.-.35*kn)${ALI ? '' : '*(1.-.35*cmpK)*(1.-cbM)'});}
     // onde há capim, o chão entre as folhas é capim também: mesma cor, com a luz e sombra da foto (grama.js usa a mesma conta)
     {float gc=(1.-kn)*(1.-kr)*(1.-ks)*(1.-kp)*(1.-cbM)*(1.-smoothstep(90.,420.,dist))${ALI ? '' : '*(1.-.15*cmpK)'};if(gc>.01){float l0=dot(col,vec3(.3333))/max(dot(cap,vec3(.3333)),.03);col=mix(col,cap*vec3(.82,.92,.72)*clamp(l0,.45,1.1)*mix(.92,.7,smoothstep(130.,40.,dist)),gc*.92*fot*uNit);}}
-    gn-=N*dot(gn,N);Nm=normalize(Nm+gn*(.8-.25*re)*fot);rgP=mix(.8,.6,cbM);brP=max(brP,cbM*.6)*fot;}
+    gn-=N*dot(gn,N);Nm=normalize(Nm+gn*(.8-.25*re)*fot);{vec2 ao=rao();col*=mix(1.,clamp(ao.y,.5,1.2),fot*.6);rgP=mix(1.,ao.x,fot)*mix(.8,.6,cbM);}brP=max(brP,max(cbM*.6,.18))*fot;}
 #else
    ${ALI ? '' : 'float cb=0.;' + Cidades.CHAO + 'if(ivK>0.)col=mix(col,NEV*(.86+.1*dv),ivK*smoothstep(.15,.25,abs(vCid))*(1.-agua)*mix(.78,.22,cAs));'}
 #endif
@@ -641,7 +641,7 @@ gl_FragColor=vec4(max(uMt*c,0.),a*uVis${Cena.cru ? '*mix(.45,1.,smoothstep(.5,1.
   // ---- fábrica de blocos
   const IND = (() => { const n1 = NB + 1, ix = []; for (let j = 0; j < NB; j++) for (let i = 0; i < NB; i++) { const a = j * n1 + i; ix.push(a, a + 1, a + n1 + 1, a, a + n1 + 1, a + n1); } const nv = n1 * n1, ns = 4 * NB, bor = k => { k %= ns; const l = k / NB | 0, t = k % NB; return l === 0 ? t : l === 1 ? t * n1 + NB : l === 2 ? NB * n1 + NB - t : (NB - t) * n1; }; for (let k = 0; k < ns; k++) { const a = bor(k), b = bor(k + 1), c = nv + k, d = nv + (k + 1) % ns; ix.push(a, c, b, b, c, d); } return new THREE.BufferAttribute(new Uint16Array(ix), 1); })();
   let nRel = 0, nPed = 0, usina = null; const NW = Cena.coarse ? 2 : 3, pedidos = new Map(), fila = [];
-  function abrir() { usina = []; try { for (let i = 0; i < NW; i++) { const w = new Worker('js/mundos.js?v=397'); w.sabe = new Set(); w.n = 0; w.onmessage = ({ data: m }) => { w.n--; const q = pedidos.get(m.id); pedidos.delete(m.id); if (q) { q.pede = 0; if (q.solo.vivo) erguer(q, m); } }; w.onerror = () => { usina = []; for (const q of pedidos.values()) q.pede = 0; pedidos.clear(); }; usina.push(w); } } catch (e) { usina = []; } }
+  function abrir() { usina = []; try { for (let i = 0; i < NW; i++) { const w = new Worker('js/mundos.js?v=398'); w.sabe = new Set(); w.n = 0; w.onmessage = ({ data: m }) => { w.n--; const q = pedidos.get(m.id); pedidos.delete(m.id); if (q) { q.pede = 0; if (q.solo.vivo) erguer(q, m); } }; w.onerror = () => { usina = []; for (const q of pedidos.values()) q.pede = 0; pedidos.clear(); }; usina.push(w); } } catch (e) { usina = []; } }
   const encomenda = no => ({ R: no.solo.rel.R, f: no.f, l: no.l, x: no.x, y: no.y, N: NB, L: no.solo.rel.L }), semente = rel => rel.liso ? null : rel.S || 't';
   // MENOS ENVIOS: os blocos do chão usam o mesmo material, e o three reenviava os ~70 ajustes dele a cada bloco. Do segundo bloco em diante, no mesmo desenho, vão só os que mudam.
   // Só vale com o chão sólido: ali os blocos saem em sequência, sem outro material no meio

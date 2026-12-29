@@ -9,6 +9,12 @@ const Heroi = (() => {
   const g = new THREE.Group(); g.scale.setScalar(1.5); g.rotation.order = 'YXZ'; g.visible = false;
   // reflexo do metal: vem do módulo Reflexo (ambiente do lugar; no ultra, um cubo fotografado em volta da nave)
   const std = (cor, m, r, ex) => Reflexo.usar(new THREE.MeshStandardMaterial(Object.assign({ color: cor, metalness: m, roughness: r, fog: false }, ex || {})), (ex && ex.envMapIntensity) || 1.2);
+  // NAVE no Ultra: camada de VERNIZ (MeshPhysical) por cima da tinta e mapa de NORMAIS no lugar do relevo simples: junta e rebite nítidos de qualquer ângulo, e a chapa com uma ondulação de leve
+  const verniz = (m, r, ex, k) => { if (!Cena.ultra) return std(0xffffff, m, r, ex); const { bumpMap, bumpScale, ...e } = ex; return Reflexo.usar(new THREE.MeshPhysicalMaterial(Object.assign({ color: 0xffffff, metalness: m, roughness: r, fog: false, clearcoat: .5, clearcoatRoughness: .1, normalMap: normais(bumpMap), normalScale: new THREE.Vector2(k, k) }, e)), e.envMapIntensity); };
+  function normais(t) { const o = t.image, W = o.width, H = o.height, d = o.getContext('2d').getImageData(0, 0, W, H).data, h = new Float32Array(W * H), c = document.createElement('canvas'), z = c.getContext('2d'), s = new ImageData(W, H); c.width = W; c.height = H;
+    for (let y = 0, i = 0; y < H; y++) for (let x = 0; x < W; x++, i++) h[i] = d[i * 4] / 255 + .05 * Math.sin(x / W * 88) * Math.sin(y / H * 57); // ondulação: a chapa nunca é um plano perfeito
+    for (let y = 0, i = 0; y < H; y++) for (let x = 0; x < W; x++, i++) { const a = h[y * W + (x + 1) % W] - h[y * W + (x + W - 1) % W], b = h[Math.min(H - 1, y + 1) * W + x] - h[Math.max(0, y - 1) * W + x], n = 127.5 / Math.hypot(a, b, 1); s.data[i * 4] = 127.5 - a * n; s.data[i * 4 + 1] = 127.5 + b * n; s.data[i * 4 + 2] = 127.5 + n; s.data[i * 4 + 3] = 255; }
+    z.putImageData(s, 0, 0); const r = new THREE.CanvasTexture(c); r.anisotropy = Cena.aniso; r.wrapS = t.wrapS; r.wrapT = t.wrapT; r.repeat.copy(t.repeat); r.offset.copy(t.offset); return r; }
   const bas = (cor, op) => new THREE.MeshBasicMaterial({ color: cor, fog: false, transparent: op !== undefined, opacity: op === undefined ? 1 : op, blending: op !== undefined ? THREE.AdditiveBlending : THREE.NormalBlending, depthWrite: op === undefined });
   // textura de painéis para a fuselagem (costuras, rebites e faixa ciano)
   const cv = document.createElement('canvas'); cv.width = 1024; cv.height = 512; const x = cv.getContext('2d');
@@ -62,10 +68,10 @@ const Heroi = (() => {
     z.strokeStyle = M.junta; z.lineWidth = 3; for (const v of [.22, .55, .85]) linha(z, 0, 256 * v, 512, 256 * v); for (let k = 0; k < 8; k++) linha(z, k * 64, 0, k * 64, 256);
     z.fillStyle = M.rebite; for (const v of [.22, .55, .85]) { rebites(z, 0, 256 * v - 7, 512, 256 * v - 7, 12, 3); rebites(z, 0, 256 * v + 7, 512, 256 * v + 7, 12, 3); }
   });
-  const chapaMat = (t, m, extra) => std(0xffffff, Cena.ultra ? Math.min(.92, m + .2) : m, Cena.ultra ? .5 : 1, Object.assign({ map: t.cor, roughnessMap: t.rug, bumpMap: t.rel, bumpScale: .008, envMapIntensity: Cena.ultra ? 1.8 : 1.2 }, extra || {}));
+  const chapaMat = (t, m, extra) => verniz(Cena.ultra ? Math.min(.92, m + .2) : m, Cena.ultra ? .5 : 1, Object.assign({ map: t.cor, roughnessMap: t.rug, bumpMap: t.rel, bumpScale: .008, envMapIntensity: Cena.ultra ? 1.8 : 1.2 }, extra || {}), .8);
   const matAsaT = chapaMat(texAsa, .7), matDer = chapaMat(texDer, .7), matNac = chapaMat(texNac, .6);
   const texRug = pinta('rgb(80,80,80)', 'rgb(225,225,225)', 'rgb(150,150,150)', '255,255,255'), texRel = pinta('rgb(128,128,128)', 'rgb(40,40,40)', 'rgb(235,235,235)', null);
-  const casco = std(0xffffff, Cena.ultra ? .85 : .55, Cena.ultra ? .62 : 1, { map: texCasco, roughnessMap: texRug, bumpMap: texRel, bumpScale: .012, envMapIntensity: Cena.ultra ? 1.7 : 1.2 }), painel = Reflexo.material('solar', 0x2a4378), escuro = Reflexo.material('escuro', 0x0b1226);
+  const casco = verniz(Cena.ultra ? .85 : .55, Cena.ultra ? .62 : 1, { map: texCasco, roughnessMap: texRug, bumpMap: texRel, bumpScale: .012, envMapIntensity: Cena.ultra ? 1.7 : 1.2 }, 1), painel = Reflexo.material('solar', 0x2a4378), escuro = Reflexo.material('escuro', 0x0b1226);
   const vidro = Reflexo.material('vidro', 0x7fdcff, { transparent: true, opacity: .62, emissive: 0x0a3a55, depthWrite: false });
   const ciano = new THREE.MeshBasicMaterial({ color: 0x44ddff, fog: false, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending }), filetes = [], ambar = bas(0xffb040);
   // ---- fuselagem lisa (torno) com o nariz para -Z
@@ -147,11 +153,13 @@ if(uQn>.001){float ax=abs(vNv.x),bo=exp(-max(vNv.z+.8-ax*.32,0.)*4.5)*smoothstep
   // ---- ACABAMENTO da pintura (sede da ABSOCORP): um só programa para todos; trocar de acabamento é trocar números, sem recompilar nada.
   // uAc: tipo · metal · aspereza · variação das chapas. O desenho sai da posição na própria peça (vLp): não escorrega e não tem emenda.
   const uAc = { value: new THREE.Vector4(0, 0, 0, 0) }, uTp = { value: 0 }, uTom = { value: new THREE.Color(0x2c4a86) };
+  // VERNIZ por acabamento: [força, aspereza]. Fosco, camuflado e magma não têm; o cromado já é espelho. Nunca é 0 de verdade: zerar recompilaria o programa na troca
+  const VERNIZ = { original: [.5, .1], plastico: [.9, .05], metalica: [1, .03], perolada: [1, .05], escovada: [.35, .14], carbono: [1, .03] }, SEM = [.0001, .3];
   const ACAB = { // [tipo, metal, aspereza, variação, reflexo, relevo]
     original: [0, 0, 0, 0, 1, 1], plastico: [1, 0, .1, .04, 1.5, .1], fosca: [2, 0, .92, .1, .3, .6], metalica: [3, .72, .27, .2, 1.5, .5], perolada: [4, .4, .2, .1, 1.5, .3],
     escovada: [5, 1, .4, .25, 1.7, .8], cromada: [6, 1, .045, .05, 1.6, .2], carbono: [7, .3, .22, .08, 1.3, .3], camuflada: [8, 0, .85, .15, .4, .8], magma: [9, 0, .95, .1, .3, 1] };
   const uCh = { value: 0 }, uSuj = { value: 0 }, uSujC = { value: new THREE.Color(0x5a4836) };
-  const FS_AC = `uniform float uCh;uniform float uSuj;uniform vec3 uSujC;uniform vec4 uAc;uniform float uTp;uniform vec3 uTom;varying vec3 vLp,vLn;
+  const FS_AC = `uniform float uCh;uniform float uSuj;uniform vec3 uSujC;uniform vec4 uAc;uniform float uTp;uniform vec3 uTom;varying vec3 vLp,vLn;float gSj=0.;
 float aH(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
 float aN(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(aH(i),aH(i+vec3(1,0,0)),f.x),mix(aH(i+vec3(0,1,0)),aH(i+vec3(1,1,0)),f.x),f.y),mix(mix(aH(i+vec3(0,0,1)),aH(i+vec3(1,0,1)),f.x),mix(aH(i+vec3(0,1,1)),aH(i+vec3(1,1,1)),f.x),f.y),f.z);}
 void acabar(inout vec3 c,inout vec3 e,vec3 n,vec3 v,float luz){float t=uAc.x,d=clamp(dot(n,v),0.,1.),fw=max(length(fwidth(vLp)),1e-5);vec3 r=reflect(-v,n);
@@ -197,7 +205,7 @@ if(uCh>.01){float ag=molhar(diffuseColor.rgb);
 roughnessFactor=mix(mix(roughnessFactor,.2,uCh*.65),.04,ag);
 #endif
 }
-if(uSuj>.004){float sj=sujar(diffuseColor.rgb);totalEmissiveRadiance*=1.-.8*sj;
+if(uSuj>.004){float sj=sujar(diffuseColor.rgb);gSj=min(1.,sj*1.5);totalEmissiveRadiance*=1.-.8*sj;
 #ifdef STANDARD
 {vec3 px=dFdx(-vViewPosition),py=dFdy(-vViewPosition),r1=cross(py,normal),r2=cross(normal,px);float dt=dot(px,r1),lp=max(length(px),length(py));vec3 gr=sign(dt)*(dFdx(sujH)*r1+dFdy(sujH)*r2);
 gr*=(1.-smoothstep(.008,.035,lp))*min(1.,.38*abs(dt)/max(length(gr),1e-9));vec3 ns=normalize(abs(dt)*normal-gr);normal=ns; // relevo do barro; some quando fica menor que um ponto da tela
@@ -205,8 +213,11 @@ gr*=(1.-smoothstep(.008,.035,lp))*min(1.,.38*abs(dt)/max(length(gr),1e-9));vec3 
 roughnessFactor=mix(roughnessFactor,.96,min(1.,sj*1.5));metalnessFactor*=1.-min(1.,sj*1.4);
 #endif
 }
-#include <emissivemap_fragment>`); };
-    mt.customProgramCacheKey = () => 'tinta'; mt.userData.env0 = mt.envMapIntensity; mt.userData.rel0 = mt.bumpScale; }
+#include <emissivemap_fragment>`).replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>
+#ifdef USE_CLEARCOAT
+material.clearcoat=max(material.clearcoat,uCh*.75)*(1.-gSj);material.clearcoatRoughness=mix(material.clearcoatRoughness,.05,uCh*.7); // poeira e barro tampam o verniz; a chuva faz um por cima até do fosco
+#endif`); };
+    mt.customProgramCacheKey = () => 'tinta'; mt.userData.env0 = mt.envMapIntensity; mt.userData.rel0 = mt.normalMap ? mt.normalScale.x : mt.bumpScale; }
   const canhoes = [], pontas = []; // pontas: onde o rastro sai em cada asa [esquerda, direita]
   // DUTO DE AR: uma peça só, da boca ao lado da cabine até o motor. A boca é quase quadrada e inclinada, e a seção vai virando círculo
   const VOLTA = Cena.coarse ? 20 : 36, DT = [[-.86, .575, .1, .165, 5], [-.5, .565, .125, .19, 4.5], [0, .52, .165, .215, 3.6], [.5, .46, .21, .235, 2.7], [1, .425, .245, .247, 2.1], [1.45, .42, .24, .24, 2], [1.98, .42, .205, .205, 2]]; // z · centro x · meia largura · meia altura · quão quadrada
@@ -380,7 +391,7 @@ roughnessFactor=mix(roughnessFactor,.96,min(1.,sj*1.5));metalnessFactor*=1.-min(
     uTom.value.setRGB(R / 255, G / 255, B / 255); Cabine.pintar(n);
   }
   let acabAtual = 'original';
-  function acabar(id) { const a = ACAB[id]; if (!a) return; acabAtual = id; uAc.value.set(a[0], a[1], a[2], a[3]); for (const m of pintadas) if (m.isMeshStandardMaterial) { m.envMapIntensity = a[0] ? a[4] : m.userData.env0; m.bumpScale = m.userData.rel0 * a[5]; } }
+  function acabar(id) { const a = ACAB[id]; if (!a) return; acabAtual = id; uAc.value.set(a[0], a[1], a[2], a[3]); for (const m of pintadas) if (m.isMeshStandardMaterial) { m.envMapIntensity = a[0] ? a[4] : m.userData.env0; if (m.normalMap) { m.normalScale.setScalar(m.userData.rel0 * a[5]); const [k, r] = VERNIZ[id] || SEM; m.clearcoat = k; m.clearcoatRoughness = r; } else m.bumpScale = m.userData.rel0 * a[5]; } }
   try { const p = (localStorage.getItem('elyPintura') || '').split('|'); pintar(p[0]); if (p[1]) acabar(p[1]); } catch (_) {} // 'cor|acabamento'
   // ---- duas luzes de apoio (chave quente + contraluz ciano), sempre na cena
   const chave = new THREE.DirectionalLight(0xffe2c4, 0), rim = new THREE.DirectionalLight(0x6fd0ff, 0);

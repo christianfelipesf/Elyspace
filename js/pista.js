@@ -90,7 +90,7 @@ const Pista = (() => {
     { const g = pecas([[B(3.6, .75, .22), 0xe6e8e8, 0, .55, .3], [B(.24, .5, .3), 0x2f363d, 0, .1, 0]]); radar = new THREE.Mesh(g, M({ vertexColors: true })); radar.position.copy(V(82, R, 52).setLength(R + 26.75)); radar.position.y -= R; grupo.add(radar); } // o radar do telhado gira
     { const g = new THREE.ConeGeometry(.75, 4.2, 10, 1, true); g.rotateZ(Math.PI / 2); g.translate(2.1, 0, 0); biruta = new THREE.Mesh(g, M({ color: 0xff6a1a, side: THREE.DoubleSide })); biruta.position.copy(V(-22, R, 60).setLength(R + 5.7)); biruta.position.y -= R; grupo.add(biruta); }
     // luzes de balizamento: bordas brancas, cabeceira verde, fim vermelho, táxi azul, aproximação
-    const P = [], C = [], luz = (x, z, c, y = .35) => { const v = V(x, R, z).setLength(R + y), k = new THREE.Color(c); P.push(v.x, v.y - R, v.z); C.push(k.r, k.g, k.b); };
+    const P = [], C = [], LZ = Cena.op.bloom ? 1.7 : 1 /* luz de verdade passa de 1: é o que o brilho procura */, luz = (x, z, c, y = .35) => { const v = V(x, R, z).setLength(R + y), k = new THREE.Color(c); P.push(v.x, v.y - R, v.z); C.push(k.r * LZ, k.g * LZ, k.b * LZ); };
     for (let z = -L / 2; z <= L / 2; z += 20) { luz(-13.6, z, 0xfff0cc); luz(13.6, z, 0xfff0cc); }
     for (let x = -12; x <= 12; x += 3) { luz(x, L / 2 + 1.5, 0x35ff7a); luz(x, -L / 2 - 1.5, 0xff3a2a); }
     for (let k = 1; k < 7; k++) for (let x = -3; x <= 3; x += 2) luz(x, L / 2 + 4 + k * 14, 0xffffff);

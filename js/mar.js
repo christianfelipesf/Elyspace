@@ -12,7 +12,7 @@ const Mar = (() => {
   const QT = cru ? .5 : coarse ? .7 : ultra ? 1.4 : 1, ALC = cru ? 900 : coarse ? 1200 : 1900, ALC_P = cru ? 380 : coarse ? 520 : ultra ? 900 : 700;
   // ---------- geometria: peças simples juntadas, com cor por vértice
   function junta(l) {
-    const gs = l.map(([g, cor, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0]) => { g = g.index ? g.toNonIndexed() : g; if (rx) g.rotateX(rx); if (ry) g.rotateY(ry); if (rz) g.rotateZ(rz); g.translate(x, y, z); return [g, new THREE.Color(cor)]; });
+    const gs = l.map(([g, cor, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0]) => { g = g.index ? g.toNonIndexed() : g; if (rx) g.rotateX(rx); if (ry) g.rotateY(ry); if (rz) g.rotateZ(rz); g.translate(x, y, z); return [g, cor === 0xffeeb0 || cor === 0xfff2a8 ? new THREE.Color(cor).multiplyScalar(2) /* acima de 1: lâmpada (ver mat) */ : new THREE.Color(cor)]; });
     const n = gs.reduce((a, [g]) => a + g.attributes.position.count, 0), P = new Float32Array(n * 3), N = new Float32Array(n * 3), C = new Float32Array(n * 3); let o = 0;
     for (const [g, c] of gs) { g.computeVertexNormals(); P.set(g.attributes.position.array, o); N.set(g.attributes.normal.array, o); for (let i = 0; i < g.attributes.position.array.length; i += 3) c.toArray(C, o + i); o += g.attributes.position.array.length; g.dispose(); }
     const G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.BufferAttribute(P, 3)); G.setAttribute('normal', new THREE.BufferAttribute(N, 3)); G.setAttribute('color', new THREE.BufferAttribute(C, 3)); return G;
@@ -46,8 +46,13 @@ const Mar = (() => {
     baleia: () => { const g = new THREE.SphereGeometry(1, 14, 10); g.scale(1.9, 1.5, 6.4); return junta([[g, 0x35424d], [B(4.6, .18, 1.5), 0x2d3841, 0, .3, 7.2], [Co(.4, 1, 5), 0x2d3841, 0, 1.5, 2.6], [B(5.6, .16, 1.1), 0x2d3841, 0, -.5, -2]]); },
   };
   const MAXI = { gigante: 3, petroleiro: 3, carga: 5, cruzeiro: 3, pesqueiro: 7, veleiro: 12, lancha: 7, boia: 16, palmeira: 260, guardasol: 130, guarita: 14, pier: 10, farol: 8, golfinho: 6, baleia: 1 };
-  const mat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), T = {};
-  function tipo(k) { let t = T[k]; if (t) return t; const n = Math.ceil(MAXI[k] * Math.max(1, QT)), m = new THREE.InstancedMesh(G[k](), mat, n); Ancora.malha(m).frustumCulled = false; m.count = 0; m.userData.move = true; m.visible = false; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); if (ultra) m.layers.set(1); scene.add(m); return T[k] = { m, n, k: 0 }; }
+  // lâmpada do farol e da boia: luz própria. Navios (chapa): casco e contêiner refletem, janela é vidro e, de noite, parte delas acende
+  const uNoM = { value: 0 }, novoMat = nav => { const m = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }); m.onBeforeCompile = s => { s.uniforms.uNoM = uNoM; if (nav) s.vertexShader = 'varying vec3 vPo;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvPo=position;');
+    s.fragmentShader = 'uniform float uNoM;' + (nav ? 'varying vec3 vPo;' : '') + '\n' + s.fragmentShader.replace('#include <opaque_fragment>', `${nav ? `float jv=step(vColor.r*1.5,vColor.b)*step(vColor.b,.33)*step(vColor.r,.2);if(jv>.5){vec2 jc=vec2(floor(vPo.z/1.3)+floor(vPo.x/1.3)*7.,floor(vPo.y/1.3));vec2 jf=abs(fract(vec2(vPo.z+vPo.x,vPo.y)/1.3)-.5);float ac=step(.45,fract(sin(dot(jc,vec2(12.99,78.23)))*43758.5));outgoingLight+=vec3(1.,.76,.44)*1.35*ac*uNoM*step(max(jf.x,jf.y),.4);}` : ''}
+if(vColor.r>1.5)outgoingLight=vColor.rgb*(.42+1.3*uNoM);
+#include <opaque_fragment>${nav && ultra ? '\ngl_FragColor.a=jv>.5?.7:.82;' : ''}`); }; m.customProgramCacheKey = () => 'mar' + (nav ? 1 : 0); return m; };
+  const mat = novoMat(false), matNav = novoMat(true), NAVIO = /^(carga|gigante|petroleiro|cruzeiro|pesqueiro|veleiro|lancha)$/, T = {};
+  function tipo(k) { let t = T[k]; if (t) return t; const n = Math.ceil(MAXI[k] * Math.max(1, QT)), m = new THREE.InstancedMesh(G[k](), NAVIO.test(k) ? matNav : mat, n); Ancora.malha(m).frustumCulled = false; m.count = 0; m.userData.move = true; m.visible = false; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); if (ultra) m.layers.set(1); scene.add(m); return T[k] = { m, n, k: 0 }; }
   // esteira branca e clarão dos faróis
   const gE = new THREE.PlaneGeometry(1, 1, 1, 6); gE.rotateX(-Math.PI / 2); gE.translate(0, 0, .5);
   const cE = document.createElement('canvas'); cE.width = 64; cE.height = 128; { const x = cE.getContext('2d'); for (let y = 0; y < 128; y++) { const a = 1 - y / 128, w = 6 + y * .2; for (const s of [-1, 1]) { x.fillStyle = `rgba(255,255,255,${a * .6})`; x.fillRect(32 + s * (3 + y * .19) - 3, y, 6, 1); } x.fillStyle = `rgba(255,255,255,${a * a * .5})`; x.fillRect(32 - w / 2, y, w, 1); } for (let i = 0; i < 220; i++) x.clearRect(Math.random() * 64, Math.random() * 128, 1, 1); }
@@ -133,6 +138,8 @@ const Mar = (() => {
   let dia = 1, ativo = false, pronto = 0; const gr = V(), cu = V();
   function esconder() { if (!ativo) return; ativo = false; for (const k in T) T[k].m.visible = false; esteira.visible = luz.visible = jato.visible = false; uRef.set(9, 9, 9); obra = null; primeira = true; for (const b of FROTA) b.vivo = false; }
   return {
+    // LUZ NO AR (luzar.js): o farol da praia gira um facho para cada lado
+    fachosPerto(p, por) { if (!luz.visible) return; let q = 0; for (const x of farois) { o.copy(x).add(gr); if (q >= 2 || o.distanceToSquared(p) > 9e6) continue; q++; u.copy(x).normalize(); f.set(0, 1, 0).cross(u).normalize(); l.crossVectors(u, f); const w = Planetas.uT.value * .0006 + x.x; z.copy(f).multiplyScalar(Math.cos(w)).addScaledVector(l, Math.sin(w)); por(o, z, .045, 520, 1, .93, .75, .7); por(o, z.negate(), .045, 520, 1, .93, .75, .7); } },
     tipos: T, frota: FROTA, golfinhos: gol, baleia: bal,
     // camPos e cen em mundo; sol: direção Terra→Sol
     atualizar(dt, t, camPos, cen, sol) {
@@ -142,7 +149,7 @@ const Mar = (() => {
       if (obra) { prazo = performance.now() + (primeira ? 5 : coarse ? .8 : 1.2); if (obra.next().done) { obra = null; primeira = false; } }
       navegar(dt, t, cu, novo && ++pronto > 40); bichos(dt, t, cu, d - R);
       for (const k in T) T[k].m.position.copy(cen); esteira.position.copy(cen);
-      const n = 1 - Utils.clamp((cu.dot(sol) + .02) / .2, 0, 1); luz.visible = n > .02 && farois.length > 0; if (luz.visible) { const AN = Ancora.mundo.A; luz.position.copy(cen).add(AN); const A = gL.attributes.position; let q = 0; for (const x of farois) if (q < 24) A.setXYZ(q++, x.x - AN.x, x.y - AN.y, x.z - AN.z); gL.setDrawRange(0, q); A.needsUpdate = true; luz.material.opacity = n * (.25 + .75 * Math.pow(Math.max(0, Math.sin(t * 1.4)), 6)); }
+      const n = 1 - Utils.clamp((cu.dot(sol) + .02) / .2, 0, 1); uNoM.value = n; luz.visible = n > .02 && farois.length > 0; if (luz.visible) { const AN = Ancora.mundo.A; luz.position.copy(cen).add(AN); const A = gL.attributes.position; let q = 0; for (const x of farois) if (q < 24) A.setXYZ(q++, x.x - AN.x, x.y - AN.y, x.z - AN.z); gL.setDrawRange(0, q); A.needsUpdate = true; luz.material.opacity = n * (.25 + .75 * Math.pow(Math.max(0, Math.sin(t * 1.4)), 6)); }
     },
   };
 })();

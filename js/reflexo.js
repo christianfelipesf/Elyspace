@@ -32,7 +32,7 @@ const Reflexo = (() => {
   // ULTRA: cubo dinâmico
   let rtC = null, camC = null, face = 0, cheio = false, voltas = 0, par = false;
   if (Cena.ultra && Cena.op.reflexo) {
-    rtC = new THREE.WebGLCubeRenderTarget(Cena.op.reflexo === 1 ? 128 : 256, { format: THREE.RGBAFormat, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter });
+    rtC = new THREE.WebGLCubeRenderTarget(Cena.op.reflexo === 1 ? 128 : 256, { type: ren.extensions.has('EXT_color_buffer_float') ? THREE.HalfFloatType : THREE.UnsignedByteType, /* HDR: Sol, motor e lâmpada refletem mais fortes que o céu; em 8 bits tudo parava em 1 e o metal ficava chocho */ format: THREE.RGBAFormat, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter });
     camC = new THREE.CubeCamera(1, Config.camLonge, rtC); scene.add(camC);
     camC.coordinateSystem = ren.coordinateSystem; camC.updateCoordinateSystem(); camC.updateMatrixWorld(true); // quem vira cada face para o seu lado é o update() do three, que aqui não é chamado: sem isto as 6 faces olhavam para o mesmo lugar
   }
@@ -58,11 +58,19 @@ const Reflexo = (() => {
     const { env, ...t } = TIPOS[tipo], e = Object.assign({ color: cor, fog: false }, t, extra), k = e.envMapIntensity === undefined ? env : e.envMapIntensity;
     return usar(new THREE.MeshStandardMaterial(e), k);
   }
+  // CHAPA PINTADA sem luz própria de reflexo (Lambert: navios, abrigo, navinhas): no Ultra o alfa .82 pede a traco.js o reflexo do ambiente e do que está na tela, como nos hangares
+  function chapa(mat) { if (!Cena.ultra) return mat; const a = mat.onBeforeCompile, k = mat.customProgramCacheKey.call(mat); mat.onBeforeCompile = (s, r) => { a.call(mat, s, r); s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', '#include <opaque_fragment>\ngl_FragColor.a=.82;'); }; mat.customProgramCacheKey = () => k + 'chapa'; return mat; }
   function aplicar(tex) { if (tex === atual) return; atual = tex; for (const m of mats) m.envMap = tex; }
   // ctx: 'terra' | 'espaco' | 'quente' | 'frio' · p: onde fica o "olho" do reflexo · esconder: objetos que não podem aparecer no próprio reflexo
   let pressa = 0, urgente = false; const renovar = () => { if (rtC && cheio) { pressa = 6; urgente = true; face = 0; } }; // atravessou um portal: refaz as 6 faces em 3 quadros, senão a nave ficava quase um segundo refletindo o céu de onde veio e mudava de cor de repente
   function atualizar(ctx, p, esconder, congelar) {
     umaFace(ctx, p, esconder, congelar); if (pressa) umaFace(ctx, p, esconder, congelar);
+  }
+  // PONTOS DE LUZ em imagem pequena: o tamanho deles é contado em pixels da TELA. No cubo e no espelho (espelho.js) saíam várias vezes maiores, e em HDR a soma deles virava um clarão na nave e na água
+  const ptL = [], ptM = new Set(); let ptN = 0;
+  function pontos(alt, fn) {
+    if (--ptN <= 0) { ptN = 40; ptL.length = 0; ptM.clear(); scene.traverse(o => { if (!o.isPoints) return; const m = o.material, u = m.uniforms && m.uniforms.uPx, x = m.isPointsMaterial ? m : u && typeof u.value === 'number' ? u : null; if (x && !ptM.has(x)) { ptM.add(x); ptL.push([x, x === m ? 'size' : 'value', 0]); } }); }
+    const f = Math.min(1, alt / ren.domElement.height); for (const l of ptL) { l[2] = l[0][l[1]]; l[0][l[1]] *= f; } try { fn(); } finally { for (const l of ptL) l[0][l[1]] = l[2]; }
   }
   function umaFace(ctx, p, esconder, congelar) {
     if (!rtC) { if (ctx !== ctxAtual) { ctxAtual = ctx; aplicar(PRONTOS[ctx] || PRONTOS.terra); } return; }
@@ -74,9 +82,9 @@ const Reflexo = (() => {
     const rt0 = ren.getRenderTarget(); SombraU.u.uSmC.value = 0; // o mapa de sombra é relativo à câmera do jogo, não a esta
     Planetas.recortar(Espaco.terra, camC.children[face]);
     const au = scene.matrixWorldAutoUpdate; scene.matrixWorldAutoUpdate = false; // as posições do quadro anterior bastam para um reflexo borrado
-    ren.setRenderTarget(rtC, face); ren.render(scene, camC.children[face]); ren.setRenderTarget(rt0); scene.matrixWorldAutoUpdate = au;
+    ren.setRenderTarget(rtC, face); pontos(rtC.height, () => ren.render(scene, camC.children[face])); ren.setRenderTarget(rt0); scene.matrixWorldAutoUpdate = au;
     if (esconder) esconder.forEach((o, i) => { o.visible = vis[i]; });
     const nova = face === 5 && urgente; if (nova) urgente = false; face = (face + 1) % 6; if (face === 0) { if (!cheio || nova || ++voltas % 2 === 0) rtC.texture.needsPMREMUpdate = true; /* sem isto o metal ficava refletindo para sempre o lugar da decolagem */ if (!cheio) { cheio = true; aplicar(rtC.texture); } }
   }
-  return { get atual() { return atual || PRONTOS.terra; }, usar, material, TIPOS, atualizar, renovar, PRONTOS, get dinamico() { return !!rtC; }, get cubo() { return cheio ? rtC.texture : null; } };
+  return { get atual() { return atual || PRONTOS.terra; }, usar, material, chapa, pontos, TIPOS, atualizar, renovar, PRONTOS, get dinamico() { return !!rtC; }, get cubo() { return cheio ? rtC.texture : null; } };
 })();

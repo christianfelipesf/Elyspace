@@ -36,6 +36,8 @@ const Grafico = (() => {
       ['sombra', 'Sombras', 'Sombra da nave, das árvores e dos prédios no chão. No alto, mais nítida.', [[0, 'Desligado'], [1, 'Médio'], [2, 'Alto']], n => coarse ? 0 : n, v => v * 3.5],
       ['cantos', 'Sombra nos cantos', 'Escurece onde as coisas se encontram. Na renderização avançada sem path tracing, também mantém a sombra em prédios, árvores e nave.', LIGA, n => +(n > 0 && !coarse), v => v * 3, { vivo: 'pos' }],
       ['metal', 'Reflexo no metal', 'Nave e hangares espelham o que está na tela. Precisa do path tracing.', LIGA, n => +(n === 2), v => v * .5, { vivo: 1, so: 'pc' }],
+      ['espelho', 'Reflexo plano na água', 'Mar, lago e pista molhada espelham também o que está fora da tela. Só em voo baixo. É pesado perto da água.', [[0, 'Desligado'], [.35, 'Médio'], [.5, 'Alto']], n => n === 2 ? .35 : 0, v => v * 16, { vivo: 1, so: 'pc' }],
+      ['luzAr', 'Luz no ar', 'Faróis, holofotes e carros acendem o ar à noite, mais ainda com chuva.', [[0, 'Desligado'], [.6, 'Fraco'], [1, 'Normal'], [1.6, 'Forte']], n => +(n === 2), v => v && 1.5, { vivo: 1, so: 'pc' }],
       ['alcance', 'Alcance do path tracing', 'Até onde vão a luz que rebate e as sombras do relevo.', [[0, 'Normal'], [1, 'Longe']], n => +(n === 2), v => v * .5, { vivo: 1, so: 'pc' }],
       ['sombraLuz', 'Sombra das luzes', 'Postes e motores também fazem sombra. Precisa do path tracing.', LIGA, n => +(n === 2), v => v * .5, { vivo: 1, so: 'pc' }],
       ['reflexo', 'Reflexo na nave', 'O casco espelha o lugar onde você está.', [[0, 'Desligado'], [1, 'Médio'], [2, 'Alto']], n => n === 2 ? 2 : 0, v => v * 2.5, { so: 'ultra' }],
@@ -92,7 +94,7 @@ const Grafico = (() => {
     pintar();
   }
   // o que depende de outra opção desligada não pesa
-  const vale = (id, q) => !(id === 'nuvQual' && q.nuvens !== 'volume' || /^nuv(Qtd|Perto)$/.test(id) && q.nuvens !== 'leves' || /^(metal|alcance|sombraLuz)$/.test(id) && !q.tracado), pesa = (o, q) => vale(o[0], q) ? o[5](q[o[0]]) || 0 : 0;
+  const vale = (id, q) => !(id === 'nuvQual' && q.nuvens !== 'volume' || /^nuv(Qtd|Perto)$/.test(id) && q.nuvens !== 'leves' || /^(metal|alcance|sombraLuz)$/.test(id) && !q.tracado || id === 'espelho' && !q.tracado && !q.cantos), pesa = (o, q) => vale(o[0], q) ? o[5](q[o[0]]) || 0 : 0;
   const peso = q => { let s = 0; for (const o of TODAS) s += pesa(o, q); return Math.max(4, Math.min(100, Math.round(s / 1.36))); };
   const demais = () => peso(alvo()) > { desempenho: 24, medio: 52, ultra: 101 }[Cena.capaz], AVISO = 'Isto é pesado demais para este aparelho e pode travar o navegador. Se travar, abra o jogo de novo: o gráfico anterior volta sozinho.';
   const novo = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt !== undefined) e.textContent = txt; return e; };

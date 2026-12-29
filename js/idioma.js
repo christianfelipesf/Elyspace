@@ -1399,6 +1399,11 @@ Sombra nos cantos|Corner shadows|Sombra en las esquinas
 Escurece onde as coisas se encontram. Na renderização avançada sem path tracing, também mantém a sombra em prédios, árvores e nave.|Darkens where things meet. In advanced rendering without path tracing, it also keeps shadows on buildings, trees and ships.|Oscurece donde las cosas se encuentran. En el renderizado avanzado sin path tracing, también mantiene la sombra en edificios, árboles y naves.
 Desfoque de fundo|Background blur|Desenfoque de fondo
 Reflexo no metal|Metal reflections|Reflejo en el metal
+Reflexo plano na água|Planar water reflections|Reflejo plano en el agua
+Mar, lago e pista molhada espelham também o que está fora da tela. Só em voo baixo. É pesado perto da água.|Sea, lakes and wet runways also mirror what is off screen. Low flight only. Heavy near water.|El mar, los lagos y la pista mojada también reflejan lo que está fuera de la pantalla. Solo en vuelo bajo. Pesa cerca del agua.
+Luz no ar|Light in the air|Luz en el aire
+Faróis, holofotes e carros acendem o ar à noite, mais ainda com chuva.|Lighthouses, searchlights and cars light up the air at night, even more in the rain.|Faros, reflectores y coches iluminan el aire de noche, más aún con lluvia.
+reflexo plano da água desligado: estava pesando|planar water reflection turned off: it was too heavy|reflejo plano del agua desactivado: pesaba demasiado
 Nave e hangares espelham o que está na tela. Precisa do path tracing.|The ship and hangars mirror what is on screen. Needs path tracing.|La nave y los hangares reflejan lo que está en pantalla. Necesita path tracing.
 Alcance do path tracing|Path tracing range|Alcance del path tracing
 Até onde vão a luz que rebate e as sombras do relevo.|How far bounced light and terrain shadows reach.|Hasta dónde llegan la luz rebotada y las sombras del relieve.
