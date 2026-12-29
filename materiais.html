@@ -13,7 +13,7 @@ label{display:grid;grid-template-columns:96px 1fr 38px;align-items:center;gap:6p
 var __boot = null; try { __boot = localStorage.getItem('elyBoot'); } catch (_) {}
 var V0 = () => new THREE.Vector3(), nada = () => {};
 (async () => {
-  const V = '?v=407', um = f => new Promise((k, x) => { const s = document.createElement('script'); s.src = f + V; s.async = false; s.onload = k; s.onerror = () => x(Error('não abriu ' + f)); document.head.append(s); }), js = l => Promise.all(l.split(' ').map(n => um('js/' + n + '.js')));
+  const V = '?v=408', um = f => new Promise((k, x) => { const s = document.createElement('script'); s.src = f + V; s.async = false; s.onload = k; s.onerror = () => x(Error('não abriu ' + f)); document.head.append(s); }), js = l => Promise.all(l.split(' ').map(n => um('js/' + n + '.js')));
   await Promise.all([um('vendor/three.global.min.js'), js('idioma config utils juntar ancora grafico protege' + (/[?&]gpu=1/.test(location.search) ? ' glwgsl webgpu' : ''))]);
   if (window.PlacaGpu || typeof PlacaGpu !== 'undefined') await PlacaGpu.pronto(); await js('scene');
   try { __boot === null ? localStorage.removeItem('elyBoot') : localStorage.setItem('elyBoot', __boot); } catch (_) {} // scene.js conta esta página como uma abertura do jogo; sem isto, ele acharia que travou

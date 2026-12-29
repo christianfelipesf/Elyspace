@@ -161,30 +161,39 @@ float t=smoothstep(.5,.56,n(d*2.6)*.65+n(d*6.)*.35),v=.82+.18*sin(gl_FragCoord.y
 
   // ---------- estrutura: paredes, chão, assento, arcos da canopy
   const XS = .74, YS = -.31; // borda da cabine
+  // CÚPULA: colunas, arcos, espelho e pingente giram juntos na dobradiça atrás do banco, com o mesmo ângulo da nave vista de fora (Contempla.anguloCupula)
+  const cupG = new THREE.Group(), cupI = new THREE.Group(), DOB = [0, YS + .03, .98]; cupG.position.set(...DOB); cupI.position.set(-DOB[0], -DOB[1], -DOB[2]); cupG.add(cupI); raiz.add(cupG);
+  for (const l of [-1, 1]) poe('metal', cano([[l * XS * .5, YS + .012, -1.42], [l * XS * .9, YS + .018, -1.16], [l * (XS - .004), YS + .034, -.62], [l * (XS + .006), YS + .034, 0], [l * (XS - .004), YS + .034, .55], [l * XS * .9, YS + .034, .95]], .013, 48, 8), ACO, null, null, 1, cupI); // moldura: fecha em cima da borda
+  const pistao = [-1, 1].map(l => { const b = V3(l * (XS - .06), YS - .4, .75), p = V3(l * (XS - .035), YS + .034, .5), T = b.distanceTo(p) * .86, tubo = new THREE.Group(), haste = new THREE.Group(); raiz.add(tubo, haste);
+    poe('metal', cil(.017, .017, T, 12), GRAFITE, [0, 0, T / 2], [Math.PI / 2, 0, 0], 1, tubo); poe('metal', cil(.009, .009, T, 10), ACO, [0, 0, T / 2], [Math.PI / 2, 0, 0], 1, haste); return { b, p, T, tubo, haste }; });
+  let angC = -1; const zMais = V3(0, 0, 1), pC = V3();
+  function abrirCupula(a) { if (a === angC) return; angC = a; cupG.rotation.x = a; charm.rotation.x = -a; // o pingente continua a prumo
+    for (const P of pistao) { pC.copy(P.p).sub(cupG.position).applyAxisAngle(EX, a).add(cupG.position).sub(P.b); const L = pC.length(); pC.divideScalar(L); P.tubo.position.copy(P.b); P.tubo.quaternion.setFromUnitVectors(zMais, pC); P.haste.quaternion.copy(P.tubo.quaternion); P.haste.position.copy(P.b).addScaledVector(pC, L - P.T); } }
+  const EX = V3(1, 0, 0);
   for (const l of [-1, 1]) {
     poe('fosco', loft((a, v) => [l * (XS - .15 * v * v), YS - v * .95, -.62 + a * 1.55], 20, 10), MARINHO);
     poe('metal', cano([[l * XS * .9, YS - .02, -1.2], [l * XS, YS, -.62], [l * (XS + .012), YS, 0], [l * XS, YS, .55], [l * XS * .94, YS, .95]], .028, 48, 12), CASCO);
     poe('luz', cano([[l * (XS - .03), YS - .02, -.45], [l * (XS - .027), YS - .018, 0], [l * (XS - .03), YS - .02, .5]], .0018, 30, 5), LEDC);
     for (let i = 0; i < 4; i++) poe('fosco', bloco(.25, .2, .012, .02, .004), 0x222d4c, [l * (XS - .028), YS - .17, -.35 + i * .29], [0, l * Math.PI / 2, 0]);
     // coluna do para-brisa e arco principal (meio), arco de trás
-    poe('metal', cano([[l * .62, YS - .02, -1.16], [l * .56, .06, -.96], [l * .43, .34, -.7], [l * .27, .53, -.46]], .021, 40, 12), CASCO);
-    poe('fosco', cano([[l * .6, YS - .02, -1.145], [l * .54, .06, -.945], [l * .415, .335, -.685], [l * .26, .52, -.45]], .0125, 40, 8), ESCURO);
+    poe('metal', cano([[l * .62, YS - .02, -1.16], [l * .56, .06, -.96], [l * .43, .34, -.7], [l * .27, .53, -.46]], .021, 40, 12), CASCO, null, null, 1, cupI);
+    poe('fosco', cano([[l * .6, YS - .02, -1.145], [l * .54, .06, -.945], [l * .415, .335, -.685], [l * .26, .52, -.45]], .0125, 40, 8), ESCURO, null, null, 1, cupI);
     poe('couro', loft((a, v) => [l * (.17 + .085 * Math.sin(a * Math.PI)), -.72 - v * .3 + .02 * Math.sin(a * 3), -.5 + a * .55], 8, 4), 0x14171f); // laterais do túnel das pernas
     poe('metal', bloco(.11, .15, .015, .01), 0x39435a, [l * .14, -.92, -.6], [-.9, 0, 0]); // pedais
   }
   const arco = (z0, zt, yt, larg, r) => { const p = []; for (let i = 0; i <= 18; i++) { const a = Math.PI * i / 18, s = Math.sin(a); p.push([Math.cos(a) * larg, YS + (yt - YS) * Math.pow(s, .82), z0 + (zt - z0) * s]); } return cano(p, r, 72, 12); };
-  poe('metal', arco(-.36, -.44, .56, XS, .026), CASCO); poe('fosco', arco(-.345, -.425, .543, XS - .02, .016), ESCURO); poe('luz', arco(-.328, -.408, .528, XS - .034, .0014), 0x2b7f9c);
-  poe('metal', arco(.62, .56, .5, XS, .032), CASCO);
-  poe('metal', cano([[0, .56, -.44], [0, .6, 0], [0, .5, .56]], .017, 30, 10), CASCO);
+  const naC = [null, null, 1, cupI]; poe('metal', arco(-.36, -.44, .56, XS, .026), CASCO, ...naC); poe('fosco', arco(-.345, -.425, .543, XS - .02, .016), ESCURO, ...naC); poe('luz', arco(-.328, -.408, .528, XS - .034, .0014), 0x2b7f9c, ...naC);
+  poe('metal', arco(.62, .56, .5, XS, .032), CASCO, ...naC);
+  poe('metal', cano([[0, .56, -.44], [0, .6, 0], [0, .5, .56]], .017, 30, 10), CASCO, ...naC);
   poe('fosco', loft((a, v) => [(a - .5) * 1.5, -1.16 + .02 * Math.cos(a * 60), -.75 + v * 1.7], 24, 2), ESCURO); // chão
   poe('fosco', loft((a, v) => [(a - .5) * 1.46, -1.16 + v * .56, -.62 - v * .02], 6, 2), ESCURO); // parede sob o painel
   poe('fosco', bloco(1.46, 1, .06, .1), MARINHO, [0, -.68, .78]); poe('fosco', bloco(1.4, .7, .05, .1), ESCURO, [0, -.2, 1.1], [Math.PI / 2, 0, 0]);
   for (const [w, h, d, p, r] of [[.44, .16, .5, [0, -.9, .02], [.06, 0, 0]], [.46, .86, .15, [0, -.52, .37], [-.12, 0, 0]], [.27, .2, .12, [0, .02, .37], [-.08, 0, 0]]]) poe('couro', bloco(w, h, d, .05, .025), COURO, p, r);
   for (const l of [-1, 1]) { poe('couro', bloco(.09, .8, .2, .04, .025), 0x232733, [l * .22, -.52, .31], [-.12, 0, 0]); poe('fosco', bloco(.045, .62, .006, .004, .002), 0x9a5f18, [l * .1, -.46, .282], [-.12, 0, l * .05]); poe('metal', bloco(.055, .045, .012, .006), ACO, [l * .1, -.5, .272], [-.12, 0, 0]); }
   // retrovisor e o pingente que balança
-  const mE = [0, .325, -.6]; poe('metal', cano([[0, .55, -.45], [0, .43, -.53], [0, .345, -.592]], .005, 14, 8), ACO); poe('fosco', bloco(.2, .052, .018, .02, .005), ESCURO, mE, [-.3, 0, 0]);
-  { const m = new THREE.Mesh(new THREE.PlaneGeometry(.184, .038), leve ? new THREE.MeshBasicMaterial({ color: 0x27406b }) : Reflexo.usar(new THREE.MeshStandardMaterial({ color: 0xcfe0ff, metalness: 1, roughness: .06 }), 1)); m.position.set(0, .3225, -.5905); m.rotation.x = .3; m.rotation.order = 'YXZ'; raiz.add(m); }
-  const charm = new THREE.Group(), pivCh = new THREE.Group(); charm.add(pivCh); charm.position.set(.07, .302, -.59); raiz.add(charm);
+  const mE = [0, .325, -.6]; poe('metal', cano([[0, .55, -.45], [0, .43, -.53], [0, .345, -.592]], .005, 14, 8), ACO, ...naC); poe('fosco', bloco(.2, .052, .018, .02, .005), ESCURO, mE, [-.3, 0, 0], 1, cupI);
+  { const m = new THREE.Mesh(new THREE.PlaneGeometry(.184, .038), leve ? new THREE.MeshBasicMaterial({ color: 0x27406b }) : Reflexo.usar(new THREE.MeshStandardMaterial({ color: 0xcfe0ff, metalness: 1, roughness: .06 }), 1)); m.position.set(0, .3225, -.5905); m.rotation.x = .3; m.rotation.order = 'YXZ'; cupI.add(m); }
+  const charm = new THREE.Group(), pivCh = new THREE.Group(); charm.add(pivCh); charm.position.set(.07, .302, -.59); cupI.add(charm);
   poe('luz', cil(.0006, .0006, .034, 5), 0x9aa8c8, [0, -.017, 0], null, 1, pivCh); poe('metal', bloco(.013, .021, .002, .003, .0006), 0xaab6d0, [0, -.044, 0], null, 1, pivCh); poe('luz', esfera(.0024, 8), LEDA, [0, -.058, 0], null, 1, pivCh);
   // caneta que ninguém guardou: rola na capa do painel e, sem peso, flutua · poeira que só o Sol mostra · uma luzinha por mundo mapeado e uma dourada por relíquia
   const caneta = new THREE.Group(); caneta.scale.setScalar(1.15); raiz.add(caneta); poe('metal', cil(.0032, .0032, .085, 10), 0x2b4fa0, null, [0, 0, 1.571], 1, caneta); poe('metal', cil(.0033, .0006, .012, 10), 0xd8dce2, [.0485, 0, 0], [0, 0, 1.571], 1, caneta); poe('metal', cil(.0036, .0036, .014, 10), 0xd8dce2, [-.045, 0, 0], [0, 0, 1.571], 1, caneta);
@@ -239,7 +248,7 @@ gl_FragColor=vec4(o*v*uOp,mix(c.a*.18,max(c.a*.95,min(g.a*.15,.5)),uDia)*uOp);}`
 
   // ---------- estado interno
   const sunL = V3(), qInv = new THREE.Quaternion(), qInvN = new THREE.Quaternion(), vt = V3(), vt2 = V3(), vt3 = V3();
-  let vidroLimpo = false, sx = 0, sy = 0, kick2 = 0, psx = 0, pvx = 0, chTh = 0, chW = 0, chTw = 0, chTwW = 0, stickX = 0, stickY = 0, thr = 0, glare = 0, glareX = 0, glareY = 0, gelo = 0, telaT = 0;
+  let vidroK = 1, vidroLimpo = false, sx = 0, sy = 0, kick2 = 0, psx = 0, pvx = 0, chTh = 0, chW = 0, chTw = 0, chTwW = 0, stickX = 0, stickY = 0, thr = 0, glare = 0, glareX = 0, glareY = 0, gelo = 0, telaT = 0;
   const radar = { tx: 0, ty: 0, tf: 1, ta: false, n: 0, r: Array.from({ length: 4 }, () => ({ x: 0, y: 0, f: 1, d: 0, cor: '#fff' })) };
 
   // ---------- VIDRO: gotas, flocos, riscos de velocidade ----------
@@ -395,13 +404,14 @@ gl_FragColor=vec4(o*v*uOp,mix(c.a*.18,max(c.a*.95,min(g.a*.15,.5)),uDia)*uOp);}`
     if (typeof st.vel === 'number') { velD += (st.vel - velD) * Math.min(1, 7 * dH); if (Math.abs(st.vel - velD) < .6) velD = st.vel; } else velD = 0;
     altD += (st.alt - altD) * Math.min(1, 7 * dH); if (Math.abs(st.alt - altD) < .6 || Math.abs(st.alt - altD) > 5e4) altD = st.alt;
     hudCalma += ((Contempla.hud ? .06 : 1) - hudCalma) * (Contempla.hud ? .03 : .2);
-    const op = ((1 - .55 * U.clamp(glare * 1.3, 0, 1)) * hudCalma).toFixed(2); if (op !== hudOp) { hudOp = op; uHud.uOp.value = +op; } uHud.uDia.value = st.noEspaco ? 0 : U.clamp(st.dia * 2.2, 0, 1); uHud.uT.value = t % 100;
+    const op = ((1 - .55 * U.clamp(glare * 1.3, 0, 1)) * hudCalma * (vidroK > .01 ? vidroK : st.radio && st.radio.mostrar ? 1 : 0)).toFixed(2); hud.visible = +op > 0; // cúpula aberta: sem vidro na frente não há onde projetar if (op !== hudOp) { hudOp = op; uHud.uOp.value = +op; } uHud.uDia.value = st.noEspaco ? 0 : U.clamp(st.dia * 2.2, 0, 1); uHud.uT.value = t % 100;
     // reflexo fraquinho das duas telas no vidro (só à noite e no espaço: de dia o céu claro apaga)
     const rf = .02 * (1 - U.clamp(st.dia * 1.6, 0, 1));
     if (rf > .005) { c.save(); c.globalAlpha = rf; c.fillStyle = '#5fe0ff'; const rw = w * .13, rh = h * .06, ry0 = h * .575;
       for (const lx of [-1, 1]) { const x0 = w / 2 + lx * w * .135 - rw / 2; c.beginPath(); c.rect(x0, ry0, rw, rh); c.fill(); c.globalAlpha = rf * .6; c.fillRect(x0 + rw * .1, ry0 + rh * 1.15, rw * .8, rh * .12); c.globalAlpha = rf; }
       c.restore(); }
     const cx = w / 2, cy = h / 2, un = Math.min(w, h * 1.35) / 76; // "unidade" proporcional ao tamanho da tela
+    if (vidroK <= .01) { if (st.radio && st.radio.mostrar) desenharRadio(c, w, h, un, st.radio, t); return; } // só a régua do rádio, enquanto mexe no dial
     const cor = st.calor > .45 ? '#ffb060' : st.dia > .4 && !st.noEspaco ? '#3dffb8' : VERDE;
     if (nivel === 0) { c.shadowColor = st.dia > .4 ? 'rgba(0,22,38,1)' : cor; c.shadowBlur = (st.dia > .4 ? 6 : 6) * s; } else c.shadowBlur = 0; c.strokeStyle = cor; c.fillStyle = cor; c.lineWidth = Math.max(1.6 * s, un * .26); c.lineCap = 'round'; c.textBaseline = 'middle';
     const tanV = TH_;
@@ -594,6 +604,7 @@ gl_FragColor=vec4(o*v*uOp,mix(c.a*.18,max(c.a*.95,min(g.a*.15,.5)),uDia)*uOp);}`
     tempo += dt; boot = Math.min(1, boot + dt * 1.6);
     const aS = Math.min(1, 6 * dt); // inércia do corpo, tremor de reentrada e batidas
     sx += (-U.clamp(st.ctlYaw, -2, 2) * .006 - U.clamp(st.lagYaw || 0, -.3, .3) * .1 - sx) * aS; sy += (U.clamp(st.ctlPitch, -2, 2) * .005 + U.clamp(st.lagPitch || 0, -.3, .3) * .08 - sy) * aS;
+    abrirCupula(Contempla.anguloCupula(Contempla.jeito.cupula)); vidroK = Math.max(0, 1 - Contempla.jeito.cupula * 2.5); vidro.visible = vidroK > 0; // vidro erguido sai da frente dos olhos: sem reflexo nem gotas
     const q = Math.max(st.calor, st.sunHeat * .5), tb = st.turb || 0; ult.tb = tb; ult.q = q; ult.boost = !!st.boost; ult.hiper = !!st.hiper; ult.vel = st.speed || 0;
     kick2 *= Math.exp(-4.5 * dt);
     cam.quaternion.copy(st.cabecaQ); olho(st.cabecaQ, cam.position);
@@ -636,12 +647,13 @@ gl_FragColor=vec4(o*v*uOp,mix(c.a*.18,max(c.a*.95,min(g.a*.15,.5)),uDia)*uOp);}`
       luzCeu.color.lerp(st.portalCor, kPt * .8); luzCeu.intensity += (.6 * boot - luzCeu.intensity) * kPt; }
     if (st.alNivel > 0) luzCeu.color.lerp(st.alNivel > 1 ? cAmbAlV : cAmbAlA, (st.alNivel > 1 ? (Math.sin(t * 9) > -.2 ? .5 : .1) : .25));
     luzTela.intensity = (.55 - .35 * ceu) * boot; luzTela.color.set(st.hiper ? AMBAR : '#4fd0ff'); luzFogo.intensity = q * (2.2 + 1.1 * Math.sin(t * 31)); luzFogo.color.setHex(st.sunHeat > st.calor ? 0xffe0a0 : 0xff6a20);
-    mats.luz.color.setScalar((.75 + .45 * (1 - ceu)) * boot); vU.uR.value = .25 + .75 * Math.max(ceu, glare);
+    mats.luz.color.setScalar((.75 + .45 * (1 - ceu)) * boot); vU.uR.value = (.25 + .75 * Math.max(ceu, glare)) * vidroK;
     for (const T of telas) T.mat.color.setScalar(boot * boot * (.86 + .14 * (1 - ceu))); // telas um pouco mais vivas à noite
     for (const P of ponteiros) P.f.material.color.setScalar(boot * .85);
     // holograma: gira o mundo para a nave ficar sempre em cima, com o nariz no rumo certo
-    holo.visible = !leve || nivel < 2; if (holo.visible) {
-      hU.uT.value = t % 1000; hU.uC.value.set(st.hiper ? AMBAR : CIANO); if (!st.hiper && st.mundoCor) hU.uC.value.lerp(cT.set(st.mundoCor), .55); hU.uA.value = boot * (.85 + .15 * Math.sin(t * 13) * Math.sin(t * 3.1)) * (1 + .5 * (1 - ceu));
+    holo.visible = (!leve || nivel < 2) && vidroK > .01; holo.scale.setScalar(.6 + .4 * vidroK); // o globo desliga com a cúpula aberta e volta quando ela fecha
+    if (holo.visible) {
+      hU.uT.value = t % 1000; hU.uC.value.set(st.hiper ? AMBAR : CIANO); if (!st.hiper && st.mundoCor) hU.uC.value.lerp(cT.set(st.mundoCor), .55); hU.uA.value = vidroK * boot * (.85 + .15 * Math.sin(t * 13) * Math.sin(t * 3.1)) * (1 + .5 * (1 - ceu));
       if (st.mundoQ) { giraG.quaternion.copy(qInv).multiply(st.mundoQ); } vt3.copy(st.radial).applyQuaternion(qInv); const k = .056 * (1 + U.clamp(Math.log10(1 + st.alt / 300) * .16, .06, .5)); naveH.position.copy(vt3).multiplyScalar(k); aroH.rotation.z = t * .3;
     }
     // radar (alvo e próximos anéis no referencial da nave) e posição do próximo anel no HUD
@@ -654,7 +666,7 @@ gl_FragColor=vec4(o*v*uOp,mix(c.a*.18,max(c.a*.95,min(g.a*.15,.5)),uDia)*uOp);}`
     const cad = [1, 2, 3][nivel], telaCad = [.08, .14, .3][nivel]; frameN++; accV += dt;
     telaT -= dt; if (telaT <= 0) { telaT = telaCad; desenharNav(st, t); desenharVoo(st, t); desenharSis(st, t); desenharLampadas(st, t); }
     if (frameN % (nivel + 1) === 0) { desenharHud(st, t); texH.needsUpdate = true; }
-    if (frameN % cad === 0) { const antes = vidroLimpo; desenharVidro(accV, t, st); accV = 0; vU.uK.value = vidroLimpo ? 0 : 1; if (!vidroLimpo || !antes) texV.needsUpdate = true; }
+    if (frameN % cad === 0) { const antes = vidroLimpo; desenharVidro(accV, t, st); accV = 0; vU.uK.value = vidroLimpo ? 0 : vidroK; if (!vidroLimpo || !antes) texV.needsUpdate = true; }
   }
   // manche do toque: desenhado aqui (e não em HTML) para não refazer a página por cima do jogo a cada quadro
   const mancheT = new THREE.Group(), mtAro = new THREE.MeshBasicMaterial({ color: CIANO, transparent: true, opacity: 0, depthTest: false, depthWrite: false, fog: false }), mtBola = mtAro.clone();
@@ -674,5 +686,5 @@ gl_FragColor=vec4(o*v*uOp,mix(c.a*.18,max(c.a*.95,min(g.a*.15,.5)),uDia)*uOp);}`
     on = !!on; if (on === ativo) return; ativo = on;
     if (on) { boot = 0; telaT = 0; vidroLimpo = false; lampSig = ''; perfDt = .016; perfT = 0; redimensionar(); } else { gv.clearRect(0, 0, GW, GH); gh.setTransform(1, 0, 0, 1, 0, 0); gh.clearRect(0, 0, cvHud.width, cvHud.height); }
   }
-  return { ligar, pintar, olho, atualizar, desenhar, redimensionar, cena, cam, cabeca, tremer: a => { cabV.y -= Math.min(.5, a * a * .3); }, sacudir: a => { kick2 = Math.min(1.5, kick2 + a); cabV.y += (Math.random() < .6 ? 1 : -1) * a * .26; cabV.x += (Math.random() - .5) * a * .22; }, ativo: () => ativo };
+  return { ligar, pintar, olho, atualizar, desenhar, redimensionar, cena, cam, cabeca, _ang: () => angC, tremer: a => { cabV.y -= Math.min(.5, a * a * .3); }, sacudir: a => { kick2 = Math.min(1.5, kick2 + a); cabV.y += (Math.random() < .6 ? 1 : -1) * a * .26; cabV.x += (Math.random() - .5) * a * .22; }, ativo: () => ativo };
 })();

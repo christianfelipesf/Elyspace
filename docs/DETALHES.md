@@ -1707,3 +1707,7 @@ Só no PC e com o modo simulador ligado (`Simula.PC`, `simPC` em `game.js`). O v
 - **Hora do lugar** (`Espaco.relogio.hora`): no vidro, embaixo do nome do mundo, e no alto da tela VOO. Longe de um mundo não aparece.
 - **Nuvens de cartão** (`Orografia.cabe`): antes de aparecer, a nuvem mede o morro em volta, afasta ou encolhe; se não couber, não nasce. No máximo 6 medições por quadro.
 - **WebGPU no PC**: `glwgsl.js` aceita lista de UMA textura (`directionalShadowMap[1]`, a sombra dentro da cabine). Antes, as peças da cabine que recebem sombra não compilavam em WebGPU.
+
+## v408 — a cúpula é uma só nas duas vistas
+- `Contempla.jeito.cupula` (0 a 1) manda e `Contempla.anguloCupula` dá o giro: `heroi.js` (fora) e `cabine.js` (dentro) leem os mesmos valores. Trocar de vista não abre nem fecha nada.
+- Por dentro, colunas, arcos, espelho, pingente, moldura e pistões ficam em `cupG`/`cupI`; o reflexo e as gotas do vidro somem quando ele sai da frente dos olhos. O holograma do vidro e o globo do painel apagam junto e voltam ao fechar; as telas continuam (só a régua do rádio aparece, se mexer no dial).

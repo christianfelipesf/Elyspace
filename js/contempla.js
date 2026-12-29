@@ -13,7 +13,7 @@
 const Contempla = (() => {
   const { scene, cam } = Cena, V = () => new THREE.Vector3(), clamp = Utils.clamp, R = Math.random, rnd = (a, b) => a + R() * (b - a);
   const a = V(), b = V(), dir = V(), Yn = new THREE.Vector3(0, 1, 0), qa = new THREE.Quaternion();
-  const jeito = { ail: 0, flap: 0, dorme: 0, pisca: 0, cupula: 0, yaw: 0, pit: 0 }; // lido pelo Heroi
+  const jeito = { ail: 0, flap: 0, dorme: 0, pisca: 0, cupula: 0, yaw: 0, pit: 0 }; // lido pelo Heroi (vista de fora) e pela Cabine (por dentro): a cúpula é uma só
   const o = { deriva: 0, fov: 0, k: 0, jeito, espanta: () => voar() };
   let quieto = 0, semOlhar = 0, parT = 0, hud = false, fita = 0, frioT = 0, estalo = 0, gestoT = 9, gestos = 0, gesto = 0, encT = 0, gasT = 12, somT = 3, peixeT = 9, rivalT = 8, riscoT = 12, satT = 25, seq = null, paradaAnt = false;
   // ---------- entrada: o que conta como "mexer" e o que é só olhar
@@ -77,6 +77,7 @@ const Contempla = (() => {
   }
   // ---------- quadro
   // s: calmo, parada, livre (vista solta), fp, agua, P, terra, pos, q, radial, dia, rho, chuva, alerta, corpos, bots, pad (analógico direito)
+  const suave = k => { k = Math.min(1, Math.max(0, k)); return k * k * (3 - 2 * k); }, anguloCupula = a => suave(a) * .8; // radianos: o mesmo giro nas duas vistas
   function atualizar(dt, s) {
     if (!(dt > 0)) return; fita += dt; quieto += dt; semOlhar = s.pad ? 0 : semOlhar + dt; gestoT += dt; podeSaudar = s.parada && !s.fp;
     if (!s.calmo) { quieto = semOlhar = 0; } const calma = s.calmo ? 1 : 0; o.k += (calma - o.k) * Math.min(1, dt * (calma ? .6 : 3));
@@ -90,7 +91,7 @@ const Contempla = (() => {
     if (gesto > 0) { gesto -= dt; ail += Math.sin(gesto * 12.6) * .4 * Math.min(1, gesto * 2); flap += .3 * Math.sin(clamp(gesto / 1.5, 0, 1) * Math.PI); }
     jeito.ail = ail; jeito.flap = flap; jeito.pisca = Math.max(0, jeito.pisca - dt); jeito.dorme = s.parada && parT > 18 && gestoT > 6 ? 1 : 0;
     // a cúpula abre em dia bom; fecha com chuva, poeira ou na hora de sair
-    const abre = s.parada && arBom && parT > 11 && s.chuva < .05 && Ventania.estado.puxou < .05 && !s.fp; if (abre !== encT) { encT = abre; if (parT > 1 || jeito.cupula > .2) AudioFX.miudo('cupula', abre ? 1 : 0); } jeito.cupula = clamp(jeito.cupula + (abre ? dt / 2.6 : -dt / 1.1), 0, 1);
+    const abre = s.parada && arBom && parT > 11 && s.chuva < .05 && Ventania.estado.puxou < .05; if (abre !== encT) { encT = abre; if (parT > 1 || jeito.cupula > .2) AudioFX.miudo('cupula', abre ? 1 : 0); } jeito.cupula = clamp(jeito.cupula + (abre ? dt / 2.6 : -dt / 1.1), 0, 1);
     // o piloto olha para onde você olha; se um pássaro pousou e a vista está quieta, olha para ele
     dir.set(0, 0, -1).applyQuaternion(cam.quaternion).applyQuaternion(qa.copy(s.q).invert()); const av = semOlhar > 3 && aves.find(v => v.fase === 2); if (av) dir.copy(av.casa).sub(a.set(0, .42, -.5)).normalize();
     const yA = s.calmo ? clamp(Math.atan2(-dir.x, -dir.z), -1.35, 1.35) : 0, pA = s.calmo ? clamp(Math.asin(clamp(dir.y, -1, 1)), -.45, .6) : 0, kc = Math.min(1, 2.6 * dt); jeito.yaw += (yA - jeito.yaw) * kc; jeito.pit += (pA - jeito.pit) * kc;
@@ -108,5 +109,5 @@ const Contempla = (() => {
     if (s.parada && s.agua && terra) { peixeT -= dt; if (peixeT <= 0) { peixeT = rnd(8, 22); const g = R() * 6.283; a.set(Math.cos(g), 0, Math.sin(g)).addScaledVector(s.radial, -a.dot(s.radial)).normalize(); b.copy(s.pos).addScaledVector(a, rnd(9, 26)).addScaledVector(s.radial, -1); Pouso.espirro(b, s.radial, 7); AudioFX.miudo('plop'); } }
     if (s.calmo) { rivalT -= dt; if (rivalT <= 0) { rivalT = 1; for (const x of s.bots) if (!(x.aceno > 0) && x.mesh.visible && x.mesh.position.distanceTo(s.pos) < 1100) { x.aceno = 2.6; rivalT = 45; break; } } }
   }
-  return Object.assign(o, { atualizar, saudar, sair() { quieto = 0; if (hud) { hud = false; document.body.classList.remove('calmo'); } }, _: () => ({ quieto, semOlhar, parT, aves: aves.map(v => v.fase), vaga: vagaK, risco: !!risco, sat: !!sat }), _t(n) { if (n.ave) aveT = n.ave; if (n.risco) riscoT = 0; if (n.sat) satT = 0; } });
+  return Object.assign(o, { atualizar, anguloCupula, saudar, sair() { quieto = 0; if (hud) { hud = false; document.body.classList.remove('calmo'); } }, _: () => ({ quieto, semOlhar, parT, aves: aves.map(v => v.fase), vaga: vagaK, risco: !!risco, sat: !!sat }), _t(n) { if (n.ave) aveT = n.ave; if (n.risco) riscoT = 0; if (n.sat) satT = 0; } });
 })();
