@@ -1711,3 +1711,9 @@ Só no PC e com o modo simulador ligado (`Simula.PC`, `simPC` em `game.js`). O v
 ## v408 — a cúpula é uma só nas duas vistas
 - `Contempla.jeito.cupula` (0 a 1) manda e `Contempla.anguloCupula` dá o giro: `heroi.js` (fora) e `cabine.js` (dentro) leem os mesmos valores. Trocar de vista não abre nem fecha nada.
 - Por dentro, colunas, arcos, espelho, pingente, moldura e pistões ficam em `cupG`/`cupI`; o reflexo e as gotas do vidro somem quando ele sai da frente dos olhos. O holograma do vidro e o globo do painel apagam junto e voltam ao fechar; as telas continuam (só a régua do rádio aparece, se mexer no dial).
+
+## v409 — trânsito de verdade
+- **Estrada sem nenhum carro em lugar alto**: `veiculos.js` media a distância a partir do nível do mar. No celular (alcance 380) toda estrada acima de ~380 u de altitude ficava vazia. Agora `atualizar(..., olho)` recebe a câmera na altura dela (`c0`); `cS` é o ponto ao nível do mar, usado só por fazendas e helipontos. Alcance no celular: 460.
+- **Carros chapados na cidade**: as ruas de bairro só tinham carros pintados no chão, mesmo de perto. `ruas()`/`quarteirao()` põem carros 3D dando a volta em cada quarteirão, pela faixa da direita (as voltas não se cruzam). O pintado só aparece além de `PERTO * .6`. Limites de cidade e inclinação iguais aos que apagam a rua no chão.
+- **Movimento variado**: `NIVEL` (cinco patamares, por via e por sentido; `nivelT` em `campos.js` é a mesma tabela), vezes a hora (`horaT`: madrugada vazia, cedo e fim da tarde cheios), em grupos com buracos. `decidido` guarda a escolha de cada vaga enquanto ela está à vista: a mudança de hora não faz carro sumir na frente do jogador. Os pintados, de longe, não seguem a hora.
+- Medido em 110 pontos de estrada (Médio): de 1 a 32 veículos à vista fora da cidade. Na cidade (celular): 39 às 2 h, 70 às 8 h, 50 às 12 h, 73 às 17 h; `atualizar` 0,1 ms mediana, 0,4 ms pior (PC de teste).

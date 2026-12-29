@@ -3,6 +3,7 @@
    MÓDULO: Veículos — o que anda no chão da Terra perto da câmera, com volume (mais longe continuam os carros pintados no asfalto: campos.js e cidades.js)
    · ESTRADA: carros, picapes, ônibus, carretas, caçambas e tanques seguem o leito da rodovia (Mundos.via) e por isso passam por cima de ponte e viaduto. No túnel, somem dentro do morro.
    · AVENIDA: o mesmo trânsito nas avenidas da cidade.
+   · RUA DE BAIRRO: carros dão a volta nos quarteirões, na faixa da direita; nenhum some nem cruza com outro.
    · FAZENDA: algumas têm colheitadeira, trator com roçadeira ou com grade; poucas têm pista de terra, hangar e avião agrícola. Cada um tem a sua ROTINA: sai do pátio, trabalha umas faixas,
      volta e fica parado a maior parte do tempo. De noite não saem.
    · HELICÓPTEROS: heliponto em aeroporto, em alguns prédios altos e nas plataformas de petróleo. Sobem na vertical, dão uma volta, descem no mesmo lugar e ficam parados.
@@ -60,7 +61,7 @@ const Veiculos = (() => {
     const a = nQ++ * 12; for (let i = 0; i < 4; i++) { const x = (i & 1 ? 1 : -1) * 6, z = l[0] + (i > 1 ? 27 : 0), k = a + i * 3; pQ[k] = O.x + X.x * x + Y.x * .16 + Z.x * z - A.x; pQ[k + 1] = O.y + X.y * x + Y.y * .16 + Z.y * z - A.y; pQ[k + 2] = O.z + X.z * x + Y.z * .16 + Z.z * z - A.z; }
   }
   // ---------- pôr uma peça: p posição (do centro do mundo), f frente, u para cima (os três ortogonais)
-  const X = V(), Y = V(), Z = V(), O = V(), W = V(), c0 = V(); let R = 1, A = null, wL = 1, noite = 0;
+  const X = V(), Y = V(), Z = V(), O = V(), W = V(), c0 = V() /* a câmera, na altura dela */, cS = V() /* a câmera ao nível do mar */; let R = 1, A = null, wL = 1, noite = 0;
   function poe(g, p, f, u, cor) { if (g.k >= g.n) return; Y.copy(u); Z.copy(f).addScaledVector(Y, -f.dot(Y)).normalize(); X.crossVectors(Y, Z); const j = g.k * 16, m = g.m.instanceMatrix.array; m[j] = X.x; m[j + 1] = X.y; m[j + 2] = X.z; m[j + 3] = 0; m[j + 4] = Y.x; m[j + 5] = Y.y; m[j + 6] = Y.z; m[j + 7] = 0; m[j + 8] = Z.x; m[j + 9] = Z.y; m[j + 10] = Z.z; m[j + 11] = 0; m[j + 12] = p.x - A.x; m[j + 13] = p.y - A.y; m[j + 14] = p.z - A.z; m[j + 15] = wL; const c = g.k++ * 3, C = g.cor.array; C[c] = cor[0]; C[c + 1] = cor[1]; C[c + 2] = cor[2]; if (noite > .01) acende(g); const v = VOZES.get(g); if (v && !calado) { const d = O.distanceToSquared(c0); if (d < v.d) { v.d = d; v.p.copy(O); } if (v.rua && d < 32400) lotado++; } }
   // ---------- trilhos: nós a cada P u, guardados. tr = 'e:n' da rodovia ou da avenida. Só alguns nós novos por quadro
   const nos = new Map(); let cota = 0;
@@ -68,7 +69,7 @@ const Veiculos = (() => {
   function no(f, av, e, n, i) { // d: direção · h: altura do leito · ok · cid
     const k = ((f * 4 + av * 2 + e) * 16384 + n + 8192) * 1048576 + i + 524288; let r = nos.get(k); if (r !== undefined) return r; if (cota <= 0) return null; cota--; if (nos.size > 12000) nos.clear(); r = 0; const t = i * P;
     if (!av) { const v = Mundos.via(f, e, n, t); if (v.m) { let po = v.m === 2 || v.m === 3; for (let j = -2; j < 3 && !po; j++) { const m = Mundos.via(f, e, n, t + j * P).m; po = m === 2 || m === 3; } r = { d: v.d, h: v.h + (po ? .4 : .08), tun: v.m === 4, cid: v.cid }; } }
-    else { const g = e ? Campos.lugar(0, 0, t, n * Q) : Campos.lugar(0, 0, n * Q, t), d = lugar3(f, g[0], g[1]); if (d) { const c = Planetas.campoTerra(d[0], d[1], d[2]); if (c.cid > .2 && !c.vila && c.rio > .06 && c.lago < -.03 && !(c.pista > .02)) r = { d, h: Planetas.alturaMalha(d[0], d[1], d[2]) + .08, tun: false, cid: c.cid }; } }
+    else { const g = e ? Campos.lugar(0, 0, t, n * Q) : Campos.lugar(0, 0, n * Q, t), d = lugar3(f, g[0], g[1]); if (d) { const c = Planetas.campoTerra(d[0], d[1], d[2]); if (c.cid > .2 && !c.vila && c.rio > .06 && c.lago < -.03 && !(c.pista > .02)) { const cid = c.cid; if (Paisagem.inclinacao(d[0], d[1], d[2]) < .072) r = { d, h: Planetas.alturaMalha(d[0], d[1], d[2]) + .08, tun: false, cid }; }; } }
     nos.set(k, r); return r;
   }
   const TINTA = [[.9, .9, .9], [.62, .1, .08], [.1, .12, .15], [.12, .27, .55], [.85, .62, .08], [.45, .47, .5], [.08, .3, .18]], corDe = c => TINTA[c < .33 ? 0 : c < .47 ? 1 : c < .64 ? 2 : c < .76 ? 3 : c < .82 ? 4 : c < .95 ? 5 : 6], CAM = [[.72, .1, .07], [.1, .25, .55], [.88, .88, .86], [.86, .5, .06], [.08, .32, .2]];
@@ -77,9 +78,13 @@ const Veiculos = (() => {
   // TRÂNSITO: cada via e sentido tem o seu — livre, normal ou congestionado — com um ponto de lentidão. A posição passa por uma curva que aperta a fila ali e solta depois:
   // onde ela aperta os carros ficam juntos e quase param. Piora de manhã e no fim da tarde (Sol baixo); de noite alivia
   let pico = 1; const TR = { q: 0, A: 0, L: 0, o: 0, k: 0 };
-  function transito(e, n, s, av, terra) { const h = H(n, e * 2 + (s > 0 ? 0 : 1), 85 + av), v = by(h, 0), L = av ? 2300 : 5750; TR.q = terra ? .1 : v < .3 ? .14 : v < .65 ? .4 : .85; TR.A = terra || v < .3 ? 0 : (v < .65 ? .3 : av ? .56 : .7) * pico; TR.L = L; TR.o = by(h, 8) * L; TR.k = TR.A * L / 6.28319; }
-  const fila = z => z - TR.k * Math.sin((z - TR.o) / TR.L * 6.28319), longo = ch => by(ch, 0) < TR.q && by(ch, 16) > .68; // comprido só em vaga par; as vizinhas ficam vazias
-  const vaga = (c, a, b) => { const ch = H(c, a, b); return by(ch, 0) >= TR.q || c & 1 && (longo(H(c - 1, a, b)) || longo(H(c + 1, a, b))) ? 0 : ch || 1; };
+  // MOVIMENTO: de estrada quase vazia a entupida, sorteado por via e sentido (a mesma tabela em campos.js, nivelT). A hora do dia multiplica, e os carros andam em grupos com buracos entre eles
+  const NIVEL = v => v < .16 ? .03 : v < .4 ? .13 : v < .68 ? .34 : v < .87 ? .6 : .9; let horaT = 1, quadroV = 0;
+  function transito(e, n, s, av, terra) { const h = H(mod(n, av ? 220 : 22), e * 2 + (s > 0 ? 0 : 1), 85 + av), v = by(h, 0), L = av ? 2300 : 5750; TR.q = terra ? .06 : NIVEL(v) * (av ? 1.15 : 1); TR.A = terra || v < .68 ? 0 : (v < .87 ? .3 : av ? .56 : .7) * pico; TR.L = L; TR.o = by(h, 8) * L; TR.k = TR.A * L / 6.28319; }
+  const fila = z => z - TR.k * Math.sin((z - TR.o) / TR.L * 6.28319);
+  // quem está à vista não some nem aparece porque a hora mudou: a decisão de cada vaga vale enquanto ela continuar sendo consultada
+  const decidido = new Map(), cheia = (c, a, ch) => by(ch, 0) < Math.min(.95, TR.q * horaT * (.35 + 1.3 * by(H(c >> 3, a, 91), 0))), longo = (c, a, ch) => cheia(c, a, ch) && by(ch, 16) > .68; // comprido só em vaga par; as vizinhas ficam vazias
+  const vaga = (c, a, b) => { const k = ((a + 8192) * 65536 + c + 32768) * 8 + (b - 73); let r = decidido.get(k); if (r && quadroV - r.q < 3) { r.q = quadroV; return r.ch; } const ch = H(c, a, b), v = !cheia(c, a, ch) || c & 1 && (longo(c - 1, a, H(c - 1, a, b)) || longo(c + 1, a, H(c + 1, a, b))) ? 0 : ch || 1; if (r) { r.ch = v; r.q = quadroV; } else { if (decidido.size > 8000) decidido.clear(); decidido.set(k, { ch: v, q: quadroV }); } return v; };
   function rodar(f, av, e, n, al, x, s, ch, urb, r2, par) {
     const i = Math.floor(al / P), a = no(f, av, e, n, i), b = a && no(f, av, e, n, i + 1); if (!a || !b || a.tun && b.tun) return; const q = al / P - i;
     pA.set(a.d[0], a.d[1], a.d[2]).multiplyScalar(R + a.h); pB.set(b.d[0], b.d[1], b.d[2]).multiplyScalar(R + b.h); O.copy(pA).lerp(pB, q); if (O.distanceToSquared(c0) > r2) return; fr.copy(pB).sub(pA).normalize(); cima.copy(O).normalize(); lado.crossVectors(cima, fr).normalize(); cima.crossVectors(fr, lado); O.addScaledVector(lado, e ? -x : x); if (s < 0) fr.negate();
@@ -100,6 +105,31 @@ const Veiculos = (() => {
     for (let e = 0; e < 2; e++) { const pr = e ? u : w, t0 = e ? w : u; for (let n = Math.ceil((pr - RC) / Q); n * Q <= pr + RC; n++) { const m = mod(n, 10); if (e ? m === 5 : m === 0 || m === 5) continue; // ali passa a rodovia, ou o trem
       const al = Math.sqrt(Math.max(0, RC * RC - (n * Q - pr) ** 2)); let cid = false; for (let i = Math.floor((t0 - al) / P); i <= (t0 + al) / P; i++) { if (no(f, 1, e, n, i)) cid = true; } if (!cid) continue;
       for (const s of [1, -1]) for (const fx of [0, 1]) { const des = s * mod(T * (.014 + .009 * (H(n, s + 1, 75 + fx) & 7) / 7), 24e4), am = (transito(e, n, s, 1, false), TR.k), kk = n * 4 + (s > 0 ? 0 : 1) + fx * 2, a0 = Math.floor((t0 - al - am - des) / 24), a1 = Math.ceil((t0 + al + am - des) / 24); for (let c = a0; c <= a1; c++) { const ch = vaga(c, kk, 77 + e); if (!ch) continue; const p = fila((c + .4 + .2 * by(ch, 8)) * 24 + des); if (Math.abs(p - t0) > al) continue; rodar(f, 1, e, n, p, s * (2.8 + fx * 3.3), s, ch, true, RC * RC, !(c & 1)); } } } }
+  }
+  // ---------- RUAS DE BAIRRO: cada quarteirão tem uma volta fechada na faixa colada nele. As voltas não se cruzam: ninguém bate e ninguém some no fim da rua
+  const voltas = new Map(), MOV = [.5, .34, .2, .24, .36], pV = V(), qV = V(); let cotaB = 0;
+  function quarteirao(f, D, B) {
+    const k = f + ':' + D.ci + ':' + D.cj + ':' + D.id + ':' + B.i + ':' + B.j; let r = voltas.get(k); if (r !== undefined) return r; if (cotaB <= 0) return null; cotaB--; if (voltas.size > 1500) voltas.clear(); r = 0;
+    const g = Cidades.CALC + D.hw * .475, x0 = D.xm + B.x0 - g, x1 = D.xm + B.x1 + g, y0 = D.ym + B.y0 - g, y1 = D.ym + B.y1 + g, m = 2, P2 = [], no3 = (x, y) => P2.push([x, y]);
+    // só quarteirão inteiro dentro do bairro: na avenida em volta já anda o trânsito dela
+    if (x0 > D.x0 + 8 + m && x1 < D.x1 - 8 - m && y0 > D.y0 + 8 + m && y1 < D.y1 - 8 - m && x1 - x0 > 20 && y1 - y0 > 20) {
+      const rc = 4.5, lin = (ax, ay, bx, by_) => { const n = Math.max(1, Math.ceil(Math.hypot(bx - ax, by_ - ay) / 24)); for (let i = 0; i < n; i++) no3(ax + (bx - ax) * i / n, ay + (by_ - ay) * i / n); }, arc = (cx, cy, a) => { for (let i = 0; i < 3; i++) { const w = a + i / 3 * 1.5708; no3(cx + Math.cos(w) * rc, cy + Math.sin(w) * rc); } };
+      lin(x0 + rc, y0, x1 - rc, y0); arc(x1 - rc, y0 + rc, -1.5708); lin(x1, y0 + rc, x1, y1 - rc); arc(x1 - rc, y1 - rc, 0); lin(x1 - rc, y1, x0 + rc, y1); arc(x0 + rc, y1 - rc, 1.5708); lin(x0, y1 - rc, x0, y0 + rc); arc(x0 + rc, y0 + rc, 3.1416);
+      const p = []; let ok = true; for (let i = 0; i < P2.length && ok; i++) { const s = Campos.lugar(D.ci, D.cj, P2[i][0], P2[i][1]), d = lugar3(f, s[0], s[1]); if (!d) { ok = false; break; } if (i % 2 === 0) { const c = Planetas.campoTerra(d[0], d[1], d[2]); if (!(c.cid > .2 && !c.vila && c.rio > .06 && c.lago < -.03 && !(c.pista > .02)) || Paisagem.inclinacao(d[0], d[1], d[2]) > .055) ok = false; } /* os mesmos limites que apagam a rua no chão (cidades.js, mR) */ if (ok) p.push(V().fromArray(d).multiplyScalar(R + Planetas.alturaMalha(d[0], d[1], d[2]) + .12)); }
+      if (ok) { // sentido: o quarteirão fica à direita do motorista
+        pV.set(0, 0, 0); for (const q of p) pV.addScaledVector(q, 1 / p.length); let gi = 0; for (let i = 0; i < p.length; i++) gi += qV.copy(p[i]).sub(pV).cross(W.copy(p[(i + 1) % p.length]).sub(pV)).dot(pV); if (gi > 0) p.reverse();
+        const t = [0]; for (let i = 0; i < p.length; i++) t.push(t[i] + p[i].distanceTo(p[(i + 1) % p.length])); const h = H(B.h & 65535, D.s, 241), T = t[p.length]; r = { p, t, T, c: pV.clone(), raio: T * .3, h, on: null, q: -9, n: Math.max(2, Math.min(5, T / 62 | 0)), v: .0055 + .0035 * by(h, 8), mov: MOV[D.tp] * (.15 + 1.8 * by(h, 0) ** 1.4), ind: D.tp === Cidades.INDUSTRIA }; } }
+    voltas.set(k, r); return r;
+  }
+  const naVolta = (r, s, o) => { s = mod(s, r.T); let i = 0; while (i < r.p.length - 1 && r.t[i + 1] <= s) i++; return o.copy(r.p[i]).lerp(r.p[(i + 1) % r.p.length], (s - r.t[i]) / (r.t[i + 1] - r.t[i])); };
+  const bairros = new Map();
+  function ruas(f, w, u, T) {
+    cotaB = 1; const i0 = Math.floor((w - RC) / Q), i1 = Math.floor((w + RC) / Q), j0 = Math.floor((u - RC) / Q), j1 = Math.floor((u + RC) / Q);
+    for (let ci = i0; ci <= i1; ci++) for (let cj = j0; cj <= j1; cj++) for (let id = 0; id < 4; id++) { const k = ci * 40000 + cj * 4 + id; let D = bairros.get(k); if (!D) { if (bairros.size > 80) bairros.clear(); D = Cidades.bairro(ci, cj, id, false); D.qs = [...Cidades.quadras(D)]; bairros.set(k, D); }
+      const x = w - ci * Q, y = u - cj * Q; if (x < D.x0 - RC || x > D.x1 + RC || y < D.y0 - RC || y > D.y1 + RC) continue;
+      for (const B of D.qs) { const dx = Math.max(D.xm + B.x0 - x, x - D.xm - B.x1, 0), dy = Math.max(D.ym + B.y0 - y, y - D.ym - B.y1, 0); if (dx * dx + dy * dy > RC * RC) continue; const r = quarteirao(f, D, B); if (!r || r.c.distanceToSquared(c0) > (RC + r.raio) ** 2) continue;
+        if (quadroV - r.q > 2) { r.on = []; for (let i = 0; i < r.n; i++) r.on.push(by(H(r.h & 65535, i, 243), 0) < Math.min(.9, r.mov * horaT)); } r.q = quadroV;
+        for (let i = 0; i < r.n; i++) { if (!r.on[i]) continue; const ch = H(r.h & 65535, i, 244), s = mod(T * r.v, r.T) + (i + .3 * by(ch, 0)) / r.n * r.T; naVolta(r, s, O); if (O.distanceToSquared(c0) > RC * RC) continue; naVolta(r, s + 1.9, pV); naVolta(r, s - 1.9, qV); fr.copy(pV).sub(qV).normalize(); cima.copy(O).normalize(); const c = by(ch, 8); poe(r.ind && c < .4 ? G.cacamba : c < .16 ? G.moto : c < .36 ? G.picape : G.carro, O, fr, cima, r.ind && c < .4 ? CAM[Math.min(4, by(ch, 16) * 5 | 0)] : corDe(by(ch, 24))); } } }
   }
   // ---------- FAZENDAS
   const AMAR = [.93, .68, .06], VERD = [.12, .42, .14], VERM = [.7, .12, .07], fz = new Map(), PX = 150; let cotaF = 0;
@@ -133,7 +163,7 @@ const Veiculos = (() => {
   let MAO = 1;
   function fazendas(f, b, c, T) {
     let nv = 0; const RF2 = RF * RF; cotaF = 1; const i0 = Math.floor(b / Q), j0 = Math.floor(c / Q), n = Math.ceil(RF / Q);
-    for (let i = i0 - n; i <= i0 + n; i++) for (let j = j0 - n; j <= j0 + n; j++) { const z = fazenda(f, i, j); if (!z || !z.m && !z.a) continue; const dia = z.d[0] * sol.x + z.d[1] * sol.y + z.d[2] * sol.z > .06, dist = (z.d[0] * R - c0.x) ** 2 + (z.d[1] * R - c0.y) ** 2 + (z.d[2] * R - c0.z) ** 2; if (dist > RF2 * 1.6) continue; MAO = 1;
+    for (let i = i0 - n; i <= i0 + n; i++) for (let j = j0 - n; j <= j0 + n; j++) { const z = fazenda(f, i, j); if (!z || !z.m && !z.a) continue; const dia = z.d[0] * sol.x + z.d[1] * sol.y + z.d[2] * sol.z > .06, dist = (z.d[0] * R - cS.x) ** 2 + (z.d[1] * R - cS.y) ** 2 + (z.d[2] * R - cS.z) ** 2; if (dist > RF2 * 1.6) continue; MAO = 1;
       if (z.m) { const t = mod(T * .001 + z.m.fase * z.m.per, z.m.per); em(z.m, dia && t < z.m.T ? t : 0); calado = !(dia && t < z.m.T); if (O.distanceToSquared(c0) < RF2) poe(z.m.g, O, fN, uN, z.m.cor); calado = false; }
       if (z.a) { const h = z.a.hg; O.set(...h[0]).multiplyScalar(R + h[2]); fN.set(h[1][0] - h[0][0], h[1][1] - h[0][1], h[1][2] - h[0][2]).normalize(); uN.set(...h[0]); poe(G.hangar, O, fN, uN, [.4, .5, .56]); const t = mod(T * .001 + z.a.fase * z.a.per, z.a.per), voa = dia && t < z.a.T, e = em(z.a, voa ? t : 0); calado = !voa; if (O.distanceToSquared(c0) < RF2 * 1.4) poe(G.aviao, O, fN, uN, AMAR); calado = false;
         if (voa && nv < FM) { let v = 0; for (let q = 0; q < FN; q++) { const tt = t - q * .16, s = tt > 0 ? em(z.a, tt) : 0, k = q / (FN - 1), o = (nv * FN + q) * 2; if (s) v = 1; lado.crossVectors(uN, fN).normalize(); cima.copy(O).normalize(); O.addScaledVector(cima, .9 - k * 7); for (const l of [0, 1]) { const w = (l ? 1 : -1) * (9 + k * 5), m = (o + l) * 3; pN[m] = O.x + lado.x * w - A.x; pN[m + 1] = O.y + lado.y * w - A.y; pN[m + 2] = O.z + lado.z * w - A.z; aN[(o + l) * 2] = s ? (1 - k) * Math.min(1, q * .5) : 0; aN[(o + l) * 2 + 1] = l ? 1 : -1; } } if (v) nv++; } } }
@@ -168,15 +198,16 @@ float d=smoothstep(.3,.62,g);vec3 iris=.5+.5*cos(6.283*(g*3.2+n*.8)+vec3(0.,2.1,
   const portoB = new Map();
   function helis(T, plats) {
     cotaV = 1; const d = c0.length(), RH = U ? 3200 : lite ? 1500 : 2400, r2 = RH * RH; wL = 1e7 + Math.round(RH * 1.4);
-    for (const p of Planetas.PISTAS) { if ((p.d[0] * R - c0.x) ** 2 + (p.d[1] * R - c0.y) ** 2 + (p.d[2] * R - c0.z) ** 2 > r2 * 1.3) continue; let b = portoB.get(p); if (!b) { const u = V().fromArray(p.d).multiplyScalar(R).addScaledVector(W.fromArray(p.s), -70).addScaledVector(W.fromArray(p.h), 60).normalize(), n = V().fromArray(p.h); n.addScaledVector(u, -n.dot(u)).normalize(); const s = H(p.d[0] * 1e5 | 0, p.d[2] * 1e5 | 0, 81); portoB.set(p, b = { k: 'p' + s, u, n: n.negate(), h: p.alt + .5, s, sobe: 80 }); } heli(b, T, true, r2); }
+    for (const p of Planetas.PISTAS) { if ((p.d[0] * R - cS.x) ** 2 + (p.d[1] * R - cS.y) ** 2 + (p.d[2] * R - cS.z) ** 2 > r2 * 1.3) continue; let b = portoB.get(p); if (!b) { const u = V().fromArray(p.d).multiplyScalar(R).addScaledVector(W.fromArray(p.s), -70).addScaledVector(W.fromArray(p.h), 60).normalize(), n = V().fromArray(p.h); n.addScaledVector(u, -n.dot(u)).normalize(); const s = H(p.d[0] * 1e5 | 0, p.d[2] * 1e5 | 0, 81); portoB.set(p, b = { k: 'p' + s, u, n: n.negate(), h: p.alt + .5, s, sobe: 80 }); } heli(b, T, true, r2); }
     for (const b of Paisagem.kit.TOPO) heli(b, T, true, r2);
     for (const p of plats) { if (!p.b) { X.crossVectors(p.u, p.n); const u = p.p.clone().addScaledVector(X, HX).addScaledVector(p.n, HZ).normalize(); p.b = { k: p.k, u, n: X.clone().negate(), h: HY, s: p.h, sobe: 90 }; } heli(p.b, T, false, r2); }
   }
   const sol = V(); let ligado = false;
-  function atualizar(cen, cLocal, on, raio) {
-    if (!on) { lotado = 0; if (ligado) { for (const k in G) G[k].m.visible = false; nevoa.visible = oleo.visible = brilhos.visible = fachos.visible = false; vaza = null; ligado = false; } return; } ligado = true; R = raio; A = Paisagem.kit.AN; c0.copy(cLocal); sol.copy(Planetas.uSol.value).normalize(); cota = 14; nP = nQ = nF = lotado = 0; gC.copy(cen); for (const v of SOM) v.d = 1e18; { const h = c0.dot(sol) / c0.length(); noite = 1 - sst(-.03, .1, h); pico = h < -.1 ? .4 : .55 + .45 * Math.exp(-(((h - .3) / .3) ** 2)); } for (const k in G) G[k].k = 0;
+  function atualizar(cen, cLocal, on, raio, olho) {
+    if (!on) { lotado = 0; if (ligado) { for (const k in G) G[k].m.visible = false; nevoa.visible = oleo.visible = brilhos.visible = fachos.visible = false; vaza = null; ligado = false; } return; } ligado = true; R = raio; A = Paisagem.kit.AN; cS.copy(cLocal); c0.copy(olho || cLocal); quadroV++; sol.copy(Planetas.uSol.value).normalize(); cota = 14; nP = nQ = nF = lotado = 0; gC.copy(cen); for (const v of SOM) v.d = 1e18; { const h = c0.dot(sol) / c0.length(); noite = 1 - sst(-.03, .1, h); pico = h < -.1 ? .4 : .55 + .45 * Math.exp(-(((h - .3) / .3) ** 2)); } for (const k in G) G[k].k = 0;
+    { const h = c0.dot(sol) / c0.length(); horaT = h < -.1 ? .4 : .4 + sst(-.1, .08, h) * (.4 + .4 * Math.exp(-(((h - .3) / .22) ** 2))); } // madrugada vazia, cedo e fim da tarde cheios
     const x = c0.x, y = c0.y, z = c0.z, a = Math.abs(x), b = Math.abs(y), c = Math.abs(z), q = a >= b && a >= c ? 0 : b >= c ? 1 : 2, f = q * 2 + ((q === 0 ? x : q === 1 ? y : z) > 0 ? 0 : 1), l = R / Math.hypot(x, y, z), B = (q === 0 ? y : q === 1 ? z : x) * l, C = (q === 0 ? z : q === 1 ? x : y) * l, w = B + 70 * Math.sin(C * .000546364) + 20 * Math.sin(C * .002731819 + 1), u = C + 70 * Math.sin(B * .000546364 + 2) + 20 * Math.sin(B * .002731819), T = HORA.value;
-    wL = 1e7 + Math.round(RV); estradas(f, w, u, T); wL = 1e7 + Math.round(RC); avenidas(f, w, u, T); wL = 1e7 + Math.round(RF * 1.2); const nv = fazendas(f, B, C, T); wL = 1e7 + Math.round(6500); helis(T, mar(f, B, C)); if (vaza) oleo.position.copy(cen).add(vaza.p);
+    wL = 1e7 + Math.round(RV); estradas(f, w, u, T); wL = 1e7 + Math.round(RC); avenidas(f, w, u, T); ruas(f, w, u, T); wL = 1e7 + Math.round(RF * 1.2); const nv = fazendas(f, B, C, T); wL = 1e7 + Math.round(6500); helis(T, mar(f, B, C)); if (vaza) oleo.position.copy(cen).add(vaza.p);
     brilhos.visible = nP > 0; fachos.visible = nQ > 0; if (nP) { uLz.uN.value = noite; uLz.uPx.value = Cena.ren.domElement.height * .9; gP.setDrawRange(0, nP); gQ.setDrawRange(0, nQ * 6); brilhos.position.copy(cen).add(A); fachos.position.copy(brilhos.position); for (const [a, n] of [[gP.attributes.position, nP * 3], [gP.attributes.aF, nP * 4], [gQ.attributes.position, nQ * 12]]) { a.clearUpdateRanges(); a.addUpdateRange(0, n); a.needsUpdate = true; } }
     nevoa.visible = nv > 0; if (nv) { gN.setDrawRange(0, nv * (FN - 1) * 6); gN.attributes.position.needsUpdate = gN.attributes.aA.needsUpdate = true; nevoa.position.copy(cen).add(A); }
     for (const k in G) { const g = G[k]; g.m.visible = g.k > 0; g.m.count = g.k; if (!g.k) continue; g.m.position.copy(cen).add(A); g.m.instanceMatrix.clearUpdateRanges(); g.m.instanceMatrix.addUpdateRange(0, g.k * 16); g.m.instanceMatrix.needsUpdate = true; g.cor.clearUpdateRanges(); g.cor.addUpdateRange(0, g.k * 3); g.cor.needsUpdate = true; }

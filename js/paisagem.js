@@ -629,7 +629,7 @@ gl_FragColor=vec4(vC*d*pow(1.-min(vA,1.),1.7)*nz*.34*(1.-uVl*.6*smoothstep(3200.
   const BUD = U ? 2.6 : 1.5; let prazo = 0, tarefa = null;
   let ativo = false;
   // camPos: câmera; cen e raio: do mundo c (Terra, ou outro mundo com plantas)
-  let altC = null, confT = 0; const altV = V();
+  const olhoV = V(); let altC = null, confT = 0; const altV = V();
   function alturas() { const l = []; for (let i = 0; i < 5; i++) { const e = i ? RAIO * .12 : 0, w = i * 1.571; altV.set(centro.x + Math.cos(w) * e, centro.y + Math.sin(w * 1.3) * e, centro.z + Math.sin(w) * e).normalize(); l.push(M.alt(altV.x, altV.y, altV.z)); } return l; }
   function atualizar(camPos, cen, raio, c) {
     const novo = chao(c) || TERRA; if (novo !== M) { M = novo; centro.set(1e9, 0, 0); tarefa = null; cMos.set(1e9, 0, 0); for (const g of todas) { g.m.count = 0; g.k = 0; } for (const m of [mat, matP, matL, matF, matC]) if (m) m.uniforms.uSol = M.sol; const p = M.S && M.S.pal; mat.uniforms.uTr.value.setRGB(...(p ? M.S.flora === 'cogumelo' ? mixC(p[10], p[7], .4) : mixC(p[6], p[2], .3) : [.24, .17, .11])); }
@@ -639,13 +639,13 @@ gl_FragColor=vec4(vC*d*pow(1.-min(vA,1.),1.7)*nz*.34*(1.-uVl*.6*smoothstep(3200.
     if (on !== ativo) { ativo = on; for (const g of todas) g.m.visible = on; if (!on) { centro.set(1e9, 0, 0); tarefa = null; } }
     if (!on) { vagoes.m.visible = false; Veiculos.atualizar(cen, cLocal, false, R); return; }
     for (const g of todas) g.m.position.copy(cen).add(AN);
-    cLocal.multiplyScalar(R / d); // ponto da superfície sob a câmera
+    olhoV.copy(cLocal); cLocal.multiplyScalar(R / d); // ponto da superfície sob a câmera
     { const ag = performance.now(), dt = Math.max(0, Math.min(.1, (ag - tAnt) / 1000)); if (dt > .001 || ag < tAnt) { tAnt = ag; tmp.copy(cLocal).sub(cAnt); if (tmp.lengthSq() < 1e6) vel.lerp(tmp.multiplyScalar(1 / Math.max(dt, .004)), .15); else vel.set(0, 0, 0); cAnt.copy(cLocal); }
       const q = cMos.x > 1e8 ? RAIO : Math.min(RAIO, Math.max(FOLGA, tmp.copy(cLocal).sub(cMos).length())); uOff.value = q > uOff.value ? q : q + (Math.min(RAIO, uOff.value) - q) * Math.exp(-dt * 1.8); }
     if (!tarefa && performance.now() > confT) { confT = performance.now() + 900; const n = alturas(); if (altC && centro.x < 1e8 && n.some((v, i) => Math.abs(v - altC[i]) > 1.2)) { centro.set(1e9, 0, 0); } } // o chão ganhou detalhe depois que tudo foi posto: assenta de novo
     if (!tarefa && tmp.copy(cLocal).sub(centro).lengthSq() > Math.max(PASSO * .35, PASSO - vel.length() * durG) ** 2) { /* rápido: começa o próximo lote mais cedo */ centro.copy(cLocal).addScaledVector(vel, Math.min(durG, RAIO * .3 / (vel.length() + 1))) /* mira onde a nave estará quando o lote ficar pronto */; centro.multiplyScalar(R / centro.length()); t0G = performance.now(); for (const g of todas) g.k = 0; tarefa = gerar(centro.x, centro.y, centro.z); altC = alturas(); confT = performance.now() + 900; }
     if (tarefa) { prazo = performance.now() + (Telas.preparando ? 22 : BUD); if (tarefa.next().done) tarefa = null; }
-    trem(cLocal); Veiculos.atualizar(cen, cLocal, M.terra && tremOk && alt < 1600, R);
+    trem(cLocal); Veiculos.atualizar(cen, cLocal, M.terra && tremOk && alt < 1600, R, olhoV);
   }
   // folhosas a menos de r da câmera (o: relativo ao centro da Terra), para as folhas soltas (vida.js)
   function copasPerto(o, r) { const A = copas.m.instanceMatrix.array, C = copas.cor.array, l = []; for (let i = 0; i < copas.m.count && l.length < 160; i++) { const j = i * 16, x = A[j + 12] + AN.x, y = A[j + 13] + AN.y, z = A[j + 14] + AN.z; if ((x - o.x) ** 2 + (y - o.y) ** 2 + (z - o.z) ** 2 < r * r) l.push({ x, y, z, e: Math.hypot(A[j], A[j + 1], A[j + 2]), r: C[i * 3], g: C[i * 3 + 1], b: C[i * 3 + 2] }); } return l; }
