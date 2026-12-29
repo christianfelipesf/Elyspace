@@ -660,6 +660,8 @@ A intensidade segue o ar RELATIVO de cada mundo (some ao subir) e tudo desliga n
 - Achados da primeira passada: a borda suavizada de metal e vidro caía na faixa de alfa da água e ganhava um contorno pontilhado (`traco.js`); a tinta branca passava do ponto ao Sol (`TIPOS.branco`); a luz rebatida por coisa colorida acendia o chão como néon (`traco.js`, `gi`); no Desempenho, carro e ônibus tinham cor negativa (`paisagem.js`, `LUZ`).
 
 ## WebGPU (em teste) — `js/webgpu.js`, `js/glwgsl.js`
+
+- **Chão gravado (v401, só WebGPU):** o comando de desenhar cada pedaço do chão é gravado uma vez na placa (*render bundle*) e repetido em todo quadro; só posição e luz vão de novo, num envio só (`gravado` e `acelera` em `js/webgpu.js`). O primeiro pedaço do quadro passa pelo caminho comum. Chão transparente (Ultra, alto, debaixo d'água) não usa a gravação. `PlacaGpu.acelera.nao=true` desliga, para comparar. Medido na simulação de celular: mandar desenhar levou 9,1 ms em vez de 12 (mata) e 7,9 em vez de 9,6 (cidade); falta medir num aparelho.
 - Liga em Configurações → Gráficos → **Usar WebGPU** (só aparece em navegador que tem) ou com `?gpu=1`; `?gpu=0` força o WebGL 2, que continua sendo o padrão.
 - Um código só: o three.js recebe um contexto com as mesmas funções do WebGL 2, mas que desenha por WebGPU (`webgpu.js`). Os shaders continuam em GLSL e são traduzidos para WGSL ao abrir (`glwgsl.js`; cerca de 150 programas em meio segundo).
 - Se a página não chegar a 3 s de desenho (`elyGpuBoot`) ou se a placa cair no meio do voo, o jogo volta sozinho para o WebGL 2; no segundo caso guarda o voo antes.

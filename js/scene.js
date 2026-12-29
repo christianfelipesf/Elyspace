@@ -20,6 +20,7 @@ const Cena = (() => {
   // WEBGPU (webgpu.js): se a placa já respondeu, o three.js desenha por ela; senão, WebGL 2 como sempre
   if (typeof PlacaGpu !== 'undefined' && PlacaGpu.placa) { const canvas = document.createElement('canvas'); canvas.style.display = 'block'; Object.assign(opaco, { canvas, context: PlacaGpu.contexto(canvas, { antialias: suave, alpha: !coarse }) }); }
   const ren = new THREE.WebGLRenderer({ ...opaco, antialias: suave, powerPreference: 'high-performance' });
+  if (ren.getContext().webgpu) PlacaGpu.acelera(ren); // chão gravado na placa (webgpu.js)
   Protege.ligar(ren.getContext()); // todo shader passa por protege.js antes de compilar
   // capacidade: PC forte (8+ núcleos, WebGL2, placa que não é de software/integrada básica) aguenta o ULTRA
   const gpu = (() => { try { const gl = ren.getContext(), ext = gl.getExtension('WEBGL_debug_renderer_info'); return ext ? String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL)) : ''; } catch (_) { return ''; } })();
