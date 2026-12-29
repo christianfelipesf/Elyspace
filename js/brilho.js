@@ -33,12 +33,12 @@ gl_FragColor=vec4(s/20.,1.);}`, { t: { value: null }, uS: { value: new THREE.Vec
   const rtX = [0, 1].map(() => new THREE.WebGLRenderTarget(1, 1, Object.assign({ depthBuffer: false }, opt))); let vx = 0, tAnt = 0, corpoAnt = null;
   const mVA = new THREE.Matrix4(), mVN = new THREE.Matrix4();
   // luz média da imagem (96 pontos, o centro pesa mais) num pixel só, que segue devagar a do quadro anterior
-  const medir = mk(`precision highp float;uniform sampler2D t,tX,tD;uniform float uA,uZs,uAsp;uniform vec2 uS;uniform vec4 uP;void main(){float s=0.,w=0.,cl=0.;for(int y=0;y<8;y++)for(int x=0;x<12;x++){vec2 u=(vec2(float(x),float(y))+.5)/vec2(12.,8.),q=u-.5;float k=1.2-dot(q,q)*1.6;
+  const medir = mk(`precision highp float;uniform sampler2D t,tX,tD,tNv;uniform float uA,uZs,uAsp,uNv;uniform vec2 uS;uniform vec4 uP;void main(){float s=0.,w=0.,cl=0.;for(int y=0;y<8;y++)for(int x=0;x<12;x++){vec2 u=(vec2(float(x),float(y))+.5)/vec2(12.,8.),q=u-.5;float k=1.2-dot(q,q)*1.6;
 float l=clamp(dot(texture2D(t,u).rgb,vec3(.2126,.7152,.0722)),.001,1.3);s+=log(l+.02)*k;w+=k;cl+=smoothstep(.5,.85,l)*k;}vec4 h=texture2D(tX,vec2(.5));float n=exp(s/w),a=h.r;n=mix(n,max(n,.75),smoothstep(.02,.16,cl/w)); // área clara grande (nuvens, gelo) manda na exposição: com céu preto em volta ela estourava, e mudava quando o campo de visão abria
 
 float v=0.,m=0.;if(uZs>0.)for(int i=0;i<13;i++){float f=float(i),an=f*2.4;vec2 u=uS+vec2(cos(an)/uAsp,sin(an))*.012*sqrt(f/12.);if(u.x<0.||u.y<0.||u.x>1.||u.y>1.)continue;m+=1.;
-if(uP.z/max(1.-texture2D(tD,u).r*(1.-uP.z/uP.w),uP.z*1e-6)>uZs)v+=smoothstep(.4,.75,dot(texture2D(t,u).rgb,vec3(.2126,.7152,.0722)));} // quanto do disco do Sol aparece: prédio, morro, nave e nuvem tampam
-v=uZs>0.?(m>0.?v/m:1.):1.;gl_FragColor=vec4(a>0.&&a<9.?mix(a,n,uA):n,a>0.&&a<9.?mix(h.g,v,min(1.,uA*6.)):v,0.,1.);}`, { tD: { value: null }, uZs: { value: 0 }, uAsp: { value: 1 }, uS: { value: new THREE.Vector2() }, uP: { value: new THREE.Vector4() }, t: { value: null }, tX: { value: null }, uA: { value: 1 } });
+if(uP.z/max(1.-texture2D(tD,u).r*(1.-uP.z/uP.w),uP.z*1e-6)>uZs)v+=smoothstep(.4,.75,dot(texture2D(t,u).rgb,vec3(.2126,.7152,.0722)))*(uNv>.5?1.-smoothstep(.7,.99,texture2D(tNv,u).a):1.);} /* nuvem de volume fechada também tampa, mesmo clara */ // quanto do disco do Sol aparece: prédio, morro, nave e nuvem tampam
+v=uZs>0.?(m>0.?v/m:1.):1.;gl_FragColor=vec4(a>0.&&a<9.?mix(a,n,uA):n,a>0.&&a<9.?mix(h.g,v,min(1.,uA*6.)):v,0.,1.);}`, { tNv: Nuvens.imagem || { value: null }, uNv: { value: 0 }, tD: { value: null }, uZs: { value: 0 }, uAsp: { value: 1 }, uS: { value: new THREE.Vector2() }, uP: { value: new THREE.Vector4() }, t: { value: null }, tX: { value: null }, uA: { value: 1 } });
   // LUZ NATURAL (Ultra): a cena é pintada em cores de tela, e a curva de filme sozinha deixava tudo saturado e duro. Aqui a cor passa pela curva AgX
   // (cor forte perde saturação quando clareia, sombra guarda detalhe) e o exagero de cor é contido. Branco e cinza claros (nuvens, neve) ficam como eram.
   const uLuz = { value: 1 };
@@ -112,7 +112,7 @@ c+=(1.-exp(-v/w))*(1.-.6*clamp(dot(c,vec3(.2126,.7152,.0722)),0.,1.));}`;
       borra.uniforms.t.value = rtC.texture; borra.uniforms.uD.value.set(1.5 / bw, 0); passo(borra, rtR); borra.uniforms.t.value = rtR.texture; borra.uniforms.uD.value.set(0, 1.5 / bh); passo(borra, rtC); }
     const S = soma.uniforms, ag = performance.now(), dq = Math.max(0, ag - tAnt); tAnt = ag; S.uCam.value = camera ? 1 : 0; S.uMv.value = 0; S.uNv.value = Nuvens.ativa ? 1 : 0; S.uSf.value = solF; const uG0 = S.uG.value; S.uG.value *= op.raios;
     if (camera) {
-      medir.uniforms.t.value = cor; medir.uniforms.tX.value = rtX[vx].texture; medir.uniforms.uA.value = 1 - Math.exp(-Math.min(dq, 200) * .0016); const M = medir.uniforms; M.uZs.value = prof && solF > .001 ? solZ : 0; M.uAsp.value = sz.x / sz.y; M.uS.value.copy(S.uS.value); M.tD.value = rtA.depthTexture; { const e = cam.projectionMatrix.elements; M.uP.value.set(1 / e[0], 1 / e[5], cam.near, cam.far); }
+      medir.uniforms.t.value = cor; medir.uniforms.tX.value = rtX[vx].texture; medir.uniforms.uA.value = 1 - Math.exp(-Math.min(dq, 200) * .0016); const M = medir.uniforms; M.uNv.value = Nuvens.ativa ? 1 : 0; M.uZs.value = prof && solF > .001 ? solZ : 0; M.uAsp.value = sz.x / sz.y; M.uS.value.copy(S.uS.value); M.tD.value = rtA.depthTexture; { const e = cam.projectionMatrix.elements; M.uP.value.set(1 / e[0], 1 / e[5], cam.near, cam.far); }
       passo(medir, rtX[1 - vx]); vx = 1 - vx; S.tX.value = rtX[vx].texture;
       if (Traco.pode) { // rastro: onde cada ponto estava no quadro anterior (preso ao planeta mais próximo); obturador de 1/120 s
         const m = Traco.corpo(), e = cam.projectionMatrix.elements; mVN.copy(cam.matrixWorldInverse); if (m) mVN.multiply(m.matrixWorld);

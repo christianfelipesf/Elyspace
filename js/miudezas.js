@@ -56,7 +56,7 @@ const Miudezas = (() => {
       fragmentShader: 'uniform float k;varying vec2 u;void main(){float r=length(u),x=(r-1.)/.09,a=smoothstep(-.6,.25,x)*exp(-max(x,0.)*.75)*smoothstep(1.5,1.25,r);vec3 c=mix(vec3(1.,.66,.48),mix(vec3(1.,.95,.86),vec3(.78,.88,1.),smoothstep(.6,2.2,x)),smoothstep(-.3,.6,x));gl_FragColor=vec4(c*a*(.75+.25*abs(u.y)/max(r,.01))*.11*k,1.);}' })); arco.frustumCulled = false; arco.renderOrder = 3; arco.matrixAutoUpdate = arco.matrixWorldAutoUpdate = false; scene.add(arco);
       // preso à CÂMERA que está desenhando: de frente para ela e do mesmo tamanho na tela, é um círculo perfeito em volta do Sol em qualquer canto do quadro. Antes era um anel no céu, que a perspectiva esticava como um ovo
       arco.onBeforeRender = (r, sc, c) => { const e = c.matrixWorld.elements, z = -(arcoS.x * e[8] + arcoS.y * e[9] + arcoS.z * e[10]), t = Math.max(z, .05) * 2400 * .404 * 1.5; arco.material.uniforms.k.value = haloK * Utils.suave(.45, .85, z); arco.material.uniformsNeedUpdate = true; arcoP.setFromMatrixPosition(c.matrixWorld).addScaledVector(arcoS, 2400); arco.matrixWorld.extractRotation(c.matrixWorld).scale(arcoE.set(t, t, t)).setPosition(arcoP); }; }
-    arco.visible = true; arcoS.copy(sol);
+    arco.visible = true; arco.renderOrder = Nuvens.ativa ? -42 : 3; /* atrás das nuvens de volume */ arcoS.copy(sol);
   }
   // ---------- CLARÕES vistos de longe: tempestades no lado da noite, pedras batendo na Lua
   const clar = []; let clarT = 3;

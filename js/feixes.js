@@ -42,7 +42,7 @@ if(uKr>0.){float al=min(fim,4000.),v=0.;if(al>120.)for(int i=0;i<12;i++){float f
  v+=(step(q.z-.0009,textureLod(tSR,q.xy,0.).r)*1.12-1.)*exp(-t*.0006)*al/12.;}
  v*=uKr;s+=v/(1.+abs(v)*3.);}
 if(ruim(s))s=0.;float g=min(z,3e4);
-vec3 q=(uAnt*vec4(d*min(fim*.5,2500.),1.)).xyz;vec2 v=q.xy/(-q.z*uPA.xy)*.5+.5;float a=uMis;
+vec3 q=(uAnt*vec4(d*min(fim*.5,2500.),1.)).xyz;vec2 v=q.xy/(-q.z*uPA.xy)*.5+.5;float a=uMis;{vec3 q1=(uAnt*vec4(d*min(fim,4000.),1.)).xyz,q2=(uAnt*vec4(d*min(fim*.25,700.),1.)).xyz;a=max(a,.5*smoothstep(.6,4.,length((q1.xy/(-q1.z)-q2.xy/(-q2.z))/uPA.xy*.5*vec2(textureSize(tH,0)))));} // voando rápido o feixe antigo ficava para trás
 if(a<1.&&q.z<0.&&v.x>0.&&v.y>0.&&v.x<1.&&v.y<1.){vec4 h=texture(tH,v);if(!ruim(h)&&abs(h.g-g)<g*.15+2.)s=mix(h.r,s,a);else{float o=texture(tH,vUv).r;s=ruim(o)?s:mix(o,s,.4);}}
 oC=vec4(s,g,0.,1.);}`);
   const mBorra = mk(`uniform sampler2D t;uniform vec2 uD;void main(){vec4 c=texture(t,vUv);float s=c.r,w=1.;for(int i=-3;i<4;i++){if(i==0)continue;vec4 o=texture(t,vUv+uD*float(i));float k=exp(-float(i*i)*.14)*max(0.,1.-abs(o.g-c.g)/(c.g*.25+2.));s+=o.r*k;w+=k;}oC=vec4(s/w,c.g,0.,1.);}`);

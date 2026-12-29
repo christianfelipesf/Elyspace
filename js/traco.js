@@ -83,7 +83,8 @@ vec4 an=texture2D(tH,u);gl_FragColor=ok>.5&&!ruim(an)?mix(an,n,uA):n;if(uSo>.5)g
   // desfoque que não atravessa bordas (compara a profundidade)
   const mBorra = mk(`uniform sampler2D t;uniform vec2 uD;void main(){float z=zD(vUv),l=uSo>.5?mix(1.,.2,smoothstep(80.,350.,z)):1.;vec4 s=texture2D(t,vUv);float w=1.; // sombra ao longe: desfoque curto, senão a de um prédio inteiro se dissolvia
 for(int i=1;i<4;i++){for(int k=-1;k<2;k+=2){vec2 u=vUv+uD*l*float(i*k);float q=exp(-float(i*i)*.12)*max(0.,1.-abs(zD(u)-z)/(z*.02+.05));s+=texture2D(t,u)*q;w+=q;}}gl_FragColor=s/w;}`);
-  const mFimFS = `uniform sampler2D tL,tS,tNv,tNz;uniform float uNuv,uPot,uLuz,uHazeK;uniform vec3 uHaze,uBr;__DENS__
+  const mFimFS = `uniform sampler2D tL,tS,tNv,tNz;uniform float uNuv,uPot,uLuz,uHazeK;uniform vec3 uHaze,uBr;uniform mat3 uVw;__DENS__
+${Massa.GLSL}
 __VIS__
 __EMITE__
 __ESPELHO__
@@ -144,6 +145,7 @@ if(vid+met>.02){vec3 q0=P(vUv),V=normalize(q0),n=normal(vUv,q0);if(met>0.){vec3 
  else{float amb=uCb>0.?.75:0.;if(uCb>0.)cor=mix(textureLod(tCb,uVM*d,1.).rgb,cor,ok);c=mix(c,cor,max(ok,amb)*vid*(.24+.7*pow(1.-nv,3.5))*(1.-smoothstep(.9,1.8,max(base.r,max(base.g,base.b)))));}} // janela acesa continua acesa
 if(uEn+uEm+uPq>0.&&z<1400.&&c0.a>-.1){float m=max(base.r,max(base.g,base.b));vec3 e=emite(p,agua>.5?normalize(p-uCen):normal(vUv,P(vUv)),agua,on0);
  c+=e*mix(mix(vec3(.3),base/max(m,.02),.65)*clamp(m*2.5+.25,.25,.9),vec3(1.),agua)*(1.-smoothstep(.9,1.6,m));}
+if(uMsB.w>0.){vec3 w=uVw*p;float y=dot(w,uMsA.xyz);vec3 h=w-uMsA.xyz*y;float s=max(length(h),1.),a=msA(h);cob=1.-(1.-cob)*exp(-msT(a,s,y/s,msTp(a)).a);} // a chuva na frente do ponto já veio pintada com ele: sombra, rebote e bruma são do chão, não dela. Por cima, o chão da tempestade ficava azul
 gl_FragColor=vec4(mix(ar(c,p,z),base,cob),1.);}`;
   // ESTABILIZAÇÃO NO TEMPO: junta o quadro com os anteriores, cada ponto procurado onde estava. A cor antiga só vale dentro do que os vizinhos
   // mostram agora, então nada deixa rastro; folhas, fios e bordas distantes param de cintilar. Sem sacudir a câmera (a imagem nunca treme).
@@ -160,7 +162,7 @@ float v=length((u-vUv)/uPx);a=mix(a,.45,smoothstep(6.,60.,v));vec3 h=clamp(max(h
 float wn=a/(1.+max(n.r,max(n.g,n.b))),wh=(1.-a)/(1.+max(h.r,max(h.g,h.b)));gl_FragColor=vec4((n*wn+h*wh)/(wn+wh),zg);if(ruim(gl_FragColor))gl_FragColor=vec4(n,zg);}`), hT = [alvo(), alvo()]; let vT = 0, tVale = false;
   let mFim = null; // montado no primeiro uso: precisa do ruído das nuvens (nuvens.js vem depois)
   const qCl = new THREE.Quaternion();
-  const montar = () => { Object.assign(U, Emissao.u, Espelho.u, Orografia.u, Esteira.vista, { tN: Nuvens.u.tN, uCob: Nuvens.u.uCob, uSu: Nuvens.u.uSu, uNub: Nuvens.u.uNub, uVen: Nuvens.u.uVen, uGi: Nuvens.u.uGi, uCs: Nuvens.u.uCs, uPl: Nuvens.u.uPl, uHc: Nuvens.u.uHc, tNv: Nuvens.imagem, tNz: Nuvens.fundo, uNuv: { value: 0 }, uPot: { value: 1 } }); mFim = mk(mFimFS.replace('__DENS__', Nuvens.DENS).replace('__VIS__', Nuvens.VIS).replace('__EMITE__', Emissao.GLSL).replace('__ESPELHO__', Espelho.GLSL)); };
+  const montar = () => { Object.assign(U, Massa.u, { uVw: { value: new THREE.Matrix3() } }, Emissao.u, Espelho.u, Orografia.u, Esteira.vista, { tN: Nuvens.u.tN, uCob: Nuvens.u.uCob, uSu: Nuvens.u.uSu, uNub: Nuvens.u.uNub, uVen: Nuvens.u.uVen, uGi: Nuvens.u.uGi, uCs: Nuvens.u.uCs, uPl: Nuvens.u.uPl, uHc: Nuvens.u.uHc, tNv: Nuvens.imagem, tNz: Nuvens.fundo, uNuv: { value: 0 }, uPot: { value: 1 } }); mFim = mk(mFimFS.replace('__DENS__', Nuvens.DENS).replace('__VIS__', Nuvens.VIS).replace('__EMITE__', Emissao.GLSL).replace('__ESPELHO__', Espelho.GLSL)); };
   const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mSombra); quad.frustumCulled = false;
   const cq = new THREE.Scene(); cq.add(quad); const camQ = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), m4 = new THREE.Matrix4();
   const passo = (m, a) => { quad.material = m; ren.setRenderTarget(a); ren.render(cq, camQ); };
@@ -188,7 +190,7 @@ float wn=a/(1.+max(n.r,max(n.g,n.b))),wh=(1.-a)/(1.+max(h.r,max(h.g,h.b)));gl_Fr
       U.uQ.value = (U.uQ.value + 1) % 1024; passo(mSombra, rtS); passo(ligado ? mLuz : mCeu, rtL);
       acum(rtL, hL, valido ? (k ? 1 / (k + 1) : .09) : 1, 0); acum(rtS, hS, valido ? (k ? 1 / (k + 1) : .16) : 1, 1); vez = 1 - vez; valido = true; U.uPA.value.copy(U.uP.value); }
     borrar(hS[vez], rtS, rtS2, hw, hh); U.uSo.value = 0; borrar(hL[vez], rtL, rtL2, hw, hh); U.uSo.value = 1;
-    if (!mFim) montar(); U.uPot.value = Utils.clamp(Astros.atual.pot, .72, 1.6); Emissao.juntar(cam, corpo, mundo.ar); U.uNuv.value = Nuvens.ativa && corpo ? 1 : 0; U.tL.value = rtL.texture; U.tS.value = rtS.texture; passo(mFim, rtF);
+    if (!mFim) montar(); U.uVw.value.setFromMatrix4(cam.matrixWorld); U.uPot.value = Utils.clamp(Astros.atual.pot, .72, 1.6); Emissao.juntar(cam, corpo, mundo.ar); U.uNuv.value = Nuvens.ativa && corpo ? 1 : 0; U.tL.value = rtL.texture; U.tS.value = rtS.texture; passo(mFim, rtF);
     if (amostras > 1 || !corpo && mundo.parado) { tVale = false; return rtF.texture; } // foto: já tem muitas amostras · dobra: a imagem é deformada, não há o que procurar
     U.uAnt.value.copy(mReproj); U.uPA.value.copy(pReproj); U.t.value = rtF.texture; U.tV.value = hT[vT].texture; U.uA.value = tVale && segue ? .14 : 1; vT = 1 - vT; passo(mTempo, hT[vT]); tVale = true; U.uPA.value.copy(U.uP.value); return hT[vT].texture;
   }

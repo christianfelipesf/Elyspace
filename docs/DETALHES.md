@@ -1751,3 +1751,15 @@ Só no PC e com o modo simulador ligado (`Simula.PC`, `simPC` em `game.js`). O v
 - **O véu da tempestade fica atrás das nuvens de volume.** Pintado por cima, ele só escurecia a nuvem onde havia céu, e a serra aparecia recortada nela. A nuvem agora recebe só a chuva que está entre ela e a câmera (`msCor`), igual em toda parte.
 - **Sem coluna de fumaça no céu azul**: com nuvens de volume, a massa vai só até a altura delas (`raso`).
 - **O escuro é da própria nuvem**: onde chove ela fecha o céu e a base fica cor de chumbo; o topo segue claro.
+
+## v416: o céu do gráfico antigo sai do caminho (Ultra)
+
+Com nuvens de volume (`Nuvens.ativa`), quem fecha o céu são elas. O que era das nuvens antigas e ainda agia:
+
+- **Domo cinza** (`space.js`): o céu inteiro clareava só de haver nuvem no lugar. Só a bruma do chão fica cinza na chuva.
+- **Bolhas do véu** (`tormenta.js`): espelhadas em volta do zênite, pareciam nuvens falsas. A chuva agora vai da base das nuvens para baixo.
+- **Torres pintadas no horizonte** (`uBn`): desligadas.
+- **Passo final** (`traco.js`): sombra, rebote e bruma do chão eram pintados por cima da chuva, e ele ficava azul.
+- **Brilho e anel do Sol** (`brilho.js`, `miudezas.js`): não sabiam que a nuvem tampa.
+
+E nas nuvens: a barriga ganha forma pela quantidade de nuvem que há em cima de cada ponto (`cima`); céu vazio procura a distância da nuvem que estava ali antes de usar o quadro anterior (era o rastro em alta velocidade, também em `feixes.js`); num salto, a trilha da nave não fura mais a nuvem à frente (`esteira.js`).
