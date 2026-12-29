@@ -59,12 +59,26 @@ const Orografia = (() => {
     if (fila < G * G) { let c = 0; while (fila < G * G && c < POR) { const i = nI - G / 2 + fila % G, j = nJ - G / 2 + (fila / G | 0), z = chave(i, j); if (!alt.has(z)) { alt.set(z, altura(i, j)); c++; } fila++; } if (fila >= G * G) { pintar(w); tV = 3; } } else if ((tV -= dt) <= 0) { tV = 3; pintar(w); } // o vento gira devagar
     k += ((cheio ? 1 : 0) - k) * Math.min(1, dt * .4); u.uOrK.value = k; X = (x - I + N / 2 + .5) / N; Y = (y - J + N / 2 + .5) / N; const e = 1 / (CEL * N); q.copy(A).sub(l); uV.uOrT.value.set(e1.x * e, e1.y * e, e1.z * e, X + q.dot(e1) * e); uV.uOrS.value.set(e2.x * e, e2.y * e, e2.z * e, Y + q.dot(e2) * e);
   }
+  // ---------- LUGAR: em 48×48 quadrados de 1400 u presos ao chão, r = serra em volta, g = altura da meia encosta, b = umidade (meteo.js).
+  // Antes as nuvens do céu inteiro usavam o relevo e o tempo DEBAIXO DA NAVE: passando por uma serra, todas se desmanchavam ou cresciam juntas
+  const NL = 48, GL = NL + 2, CL = 1400, meio = THREE.DataUtils.toHalfFloat, dL = new Uint16Array(NL * NL * 4), tL = new THREE.DataTexture(dL, NL, NL, THREE.RGBAFormat, THREE.HalfFloatType); tL.magFilter = tL.minFilter = THREE.LinearFilter; tL.needsUpdate = true;
+  Object.assign(u, { tLu: { value: tL }, uLuA: { value: new THREE.Vector4() }, uLuB: { value: new THREE.Vector4() }, uLuK: { value: 0 }, uLuU: { value: 0 } });
+  const l0 = V(), l1 = V(), l2 = V(), relv = new Map(), vL = new Float32Array(GL * GL), hL = new Float32Array(GL * GL), nL = new Float32Array(GL * GL); let temL = false, prontoL = false, fL = 0, iL = 0, jL = 0, aL = 0, bL = 0, XL = 0, YL = 0;
+  function lugar(l) { // l: câmera a partir do centro da Terra; uma volta completa leva 1 a 2 s
+    d.copy(l).normalize(); if (!temL || d.distanceTo(l0) * R > 3e5) { l0.copy(d); (Math.abs(d.y) > .99 ? l1.set(1, 0, 0) : l1.set(0, 1, 0)).cross(d).normalize(); l2.crossVectors(l0, l1); relv.clear(); temL = true; prontoL = false; fL = iL = jL = 0; }
+    const s = R / d.dot(l0), x = d.dot(l1) * s / CL, y = d.dot(l2) * s / CL; if (Math.max(Math.abs(x - iL), Math.abs(y - jL)) > NL * .4) { prontoL = false; fL = 0; } if (!fL) { iL = Math.round(x); jL = Math.round(y); if (relv.size > 16000) relv.clear(); }
+    const t0 = performance.now(), max = prontoL ? .25 : 3; do { const i = iL - GL / 2 + fL % GL, j = jL - GL / 2 + (fL / GL | 0), z = chave(i, j); q.copy(l0).addScaledVector(l1, i * CL / R).addScaledVector(l2, j * CL / R).normalize(); let c = relv.get(z); if (!c) { const m = Planetas.campoTerra(q.x, q.y, q.z); relv.set(z, c = [m.v * (.42 + .58 * suave(170, 430, m.h)), Math.max(0, m.h)]); } vL[fL] = c[0]; hL[fL] = c[1]; nL[fL] = Meteo.nuv(q.x, q.y, q.z); fL++; } while (fL < GL * GL && performance.now() - t0 < max);
+    if (fL >= GL * GL) { fL = 0; aL = iL; bL = jL; prontoL = true; for (let j = 0; j < NL; j++) for (let i = 0; i < NL; i++) { let v = 0, mn = 1e9, mx = 0; const k = (j + 1) * GL + i + 1, o = (j * NL + i) * 4; for (let b = -1; b < 2; b++) for (let a = -1; a < 2; a++) { const z = k + b * GL + a; v = Math.max(v, vL[z]); mn = Math.min(mn, hL[z]); mx = Math.max(mx, hL[z]); } dL[o] = meio(suave(.4, .8, v)); dL[o + 1] = meio(mn + (mx - mn) * .4); dL[o + 2] = meio(nL[k]); } tL.needsUpdate = true; }
+    u.uLuK.value = prontoL ? 1 : 0; XL = (x - aL + NL / 2 + .5) / NL; YL = (y - bL + NL / 2 + .5) / NL;
+  }
   // eixos da câmera, para as nuvens: chamada logo antes de desenhá-las
-  function vista(cam) { const e = 1 / (CEL * N); q.copy(e1).transformDirection(cam.matrixWorldInverse); u.uOrA.value.set(q.x * e, q.y * e, q.z * e, X); q.copy(e2).transformDirection(cam.matrixWorldInverse); u.uOrB.value.set(q.x * e, q.y * e, q.z * e, Y); }
+  function vista(cam) { const e = 1 / (CEL * N); q.copy(e1).transformDirection(cam.matrixWorldInverse); u.uOrA.value.set(q.x * e, q.y * e, q.z * e, X); q.copy(e2).transformDirection(cam.matrixWorldInverse); u.uOrB.value.set(q.x * e, q.y * e, q.z * e, Y); const w = 1 / (CL * NL); q.copy(l1).transformDirection(cam.matrixWorldInverse); u.uLuA.value.set(q.x * w, q.y * w, q.z * w, XL); q.copy(l2).transformDirection(cam.matrixWorldInverse); u.uLuB.value.set(q.x * w, q.y * w, q.z * w, YL); }
   const CHAO = `uniform sampler2D tOr;uniform vec4 uOrT,uOrS;uniform float uOrK,uOrV;
 float oroV(vec3 P){vec2 q=vec2(dot(uOrT.xyz,P)+uOrT.w,dot(uOrS.xyz,P)+uOrS.w),b=min(q,1.-q);float k=smoothstep(0.,.14,min(b.x,b.y))*uOrK,o=k>0.?(textureLod(tOr,q,0.).r*255.-128.)/127.*k:0.;return clamp((1.+o*(o>0.?.4:.75))*uOrV,.2,2.);}`;
   // −1 (abrigado: a nuvem se desfaz) … 1 (o ar sobe: a nuvem engrossa); some na borda do mapa
-  const GLSL = `uniform sampler2D tOr;uniform vec4 uOrA,uOrB;uniform float uOrK;
+  const GLSL = `uniform highp sampler2D tLu;uniform vec4 uLuA,uLuB;uniform float uLuK,uLuU;
+vec3 lugar(vec3 p){return uLuK>.5?textureLod(tLu,vec2(dot(uLuA.xyz,p)+uLuA.w,dot(uLuB.xyz,p)+uLuB.w),0.).rgb:vec3(0.);}
+uniform sampler2D tOr;uniform vec4 uOrA,uOrB;uniform float uOrK;
 float oroN(vec3 p){vec2 q=vec2(dot(uOrA.xyz,p)+uOrA.w,dot(uOrB.xyz,p)+uOrB.w),b=min(q,1.-q);float k=smoothstep(0.,.14,min(b.x,b.y))*uOrK;return k>.0?(textureLod(tOr,q,0.).r*255.-128.)/127.*k:0.;}`;
-  return { em, novo, cabe, desviar, mapa, vista, u, uV, GLSL, CHAO, dado, _: () => ({ k, cheio, nI, nJ, min: Math.min(...dado), max: Math.max(...dado) }) };
+  return { em, novo, cabe, desviar, mapa, lugar, vista, u, uV, GLSL, CHAO, dado, _: () => ({ k, cheio, nI, nJ, min: Math.min(...dado), max: Math.max(...dado) }) };
 })();

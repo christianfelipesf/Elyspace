@@ -1736,3 +1736,12 @@ Só no PC e com o modo simulador ligado (`Simula.PC`, `simPC` em `game.js`). O v
 - **Sempre no simulador**: o salto liga o modo e `Simula.chegar` acerta a potência para a velocidade pedida (pousada: motor em zero). Limpa estol, flaps, explosão e teclas presas do voo anterior.
 - Aberto pelo menu ou pelo link, é voo livre: nada é gravado por cima da partida salva.
 - O texto copiado diz `simulador` ou `voo normal`, só como informação.
+
+## v414: nuvens com corpo (Ultra)
+
+- **Param de se desmanchar no caminho**: a cobertura e a umidade do céu inteiro vinham do lugar embaixo da nave. Agora cada ponto lê o seu, num mapa de 48×48 quadrados de 1400 u preso ao chão (`Orografia.lugar`: serra, meia encosta, umidade).
+- **De perto há casca, gomos e vãos**: borda firme, barriga com relevo e pedaços densos e ralos que passam pela nave por dentro. A luz também segue os gomos (`gRel`).
+- **Sem riscos**: perto, onde o começo e o fim da nuvem andam diferente na tela, o quadro anterior pesa menos.
+- **Risco branco no contorno dos morros** dentro da nuvem: a folha usava a distância do ponto vizinho.
+- **Nuvens de vale** viram bancos deitados; as pequenas pareciam colunas.
+- **Vênus**: os blocos de chão feitos antes de ele ser o mundo da vez eram pintados por cima da nuvem.
