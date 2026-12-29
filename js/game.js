@@ -492,9 +492,10 @@ const Jogo = (() => {
     if (alvo === Cena.nivel && !troca) { grava(); grafInfo(); return; } // já está nele: nada recarrega
     Vigia.confirmar(g, NOME_G[g], alvo, started && !cena, () => { grava(); grafInfo('Aplicando ' + NOME_G[g === 'opcional' ? g : alvo] + '… o jogo vai recarregar.'); setTimeout(() => Vigia.recarregar(), 350); }); // ?q= na URL mandaria no lugar da escolha
   });
-  { // WEBGPU: liga e desliga aqui; vale ao recarregar. Só aparece em navegador que tem
-    const b = $('pGpu'), i = $('pGpuI'), usa = !!ren.getContext().webgpu; if (navigator.gpu) { b.hidden = i.hidden = false; b.textContent = usa ? 'Voltar para WebGL 2' : 'Usar WebGPU (em teste)'; i.textContent = window.gpuCaiu ? 'O WebGPU não abriu da última vez: o jogo voltou para o WebGL 2.' : usa ? 'Desenhando por WebGPU.' : 'Jeito novo de falar com a placa de vídeo. A imagem é a mesma; se não abrir, o jogo volta sozinho.';
-      b.onclick = () => { if (started) guardarPartida(); lsSet('elyGpu', usa ? '0' : '1'); const u = new URL(location.href); u.searchParams.delete('gpu'); history.replaceState(null, '', u); Vigia.recarregar(); }; } }
+  { // MOTOR DE DESENHO: automático (index.html decide pelo nível), WebGL 2 ou WebGPU; vale ao recarregar. Sempre à vista: sem WebGPU, diz por quê
+    const i = $('pGpuI'), usa = !!ren.getContext().webgpu, tem = !!navigator.gpu, g = lsGet('elyGpu'), agora = g === '0' || g === '1' ? g : 'auto';
+    i.textContent = 'Usando ' + (usa ? 'WebGPU' : 'WebGL 2') + '. ' + (window.gpuCaiu ? 'O WebGPU não abriu da última vez.' : !tem ? (window.isSecureContext ? 'Este navegador não tem WebGPU: use o Chrome ou o Edge atualizado.' : 'WebGPU só funciona em endereço https ou localhost.') : 'No automático, o Ultra usa WebGL 2 e os outros usam WebGPU.');
+    document.querySelectorAll('#pGpu button').forEach(b => { const m = b.dataset.m; b.classList.toggle('on', m === agora); b.disabled = m === '1' && !tem; b.onclick = () => { if (m === agora) return; if (started) guardarPartida(); if (m === 'auto') try { localStorage.removeItem('elyGpu'); } catch (_) {} else lsSet('elyGpu', m); const u = new URL(location.href); u.searchParams.delete('gpu'); history.replaceState(null, '', u); Vigia.recarregar(); }; }); }
   const pxM = new Uint8Array(4); // GRÁFICOS AVANÇADOS (grafico.js): o que muda na hora passa por aqui
   Grafico.ligar({
     opcional() { if (!Cena.resFixa) definirRes(maisPerto()); grafInfo(); resInfo(); Espaco.nuvensQ(1); Brilho.religar(); },
@@ -643,7 +644,7 @@ const Jogo = (() => {
   const abrirVoo = salva => {
     Cargas.carregar(null); if (areia) { Missoes.recomecar(); respawn(); } else if (!(salva && carregarPartida(salva))) { const mi = salva && salva.missoes; Missoes.recomecar(); if (mi && Number.isInteger(mi.i)) try { Missoes.carregar({ ...mi, f: 'viajar', n: 0, b: null }); } catch (_) { Missoes.recomecar(); } /* o lugar se perdeu, a campanha não */ respawn(); } dificuldade();
     travarMouse();
-    Menu.fechar(); Telas.fechar();
+    Menu.fechar(); Telas.fechar(); if (nq > 40) { repreparar(); quente = false; } // o que o lugar da partida acabou de criar (pista, hangares) é preparado atrás da tela de espera, e não no primeiro quadro do voo
     Intro.iniciar(() => {
       const assumir = () => { // assume a nave e a resolução no MESMO quadro em que a intro termina: nada some, nada é recriado
         pr = ren.getPixelRatio(); ema = 16.7; tAdj = ultimoT + 3000; tUp = ultimoT + 10000; Terreno.eu.visible = !cfg.fp; Terreno.corpoLeve.visible = false;
@@ -661,7 +662,7 @@ const Jogo = (() => {
   const perdido = n => Armas.regs.some(r => r.morre && r.nome === n);
   const mapaCompleto = () => Mapa.faltam().every(perdido);
   const lugares = () => Mapa.total - Mapa.faltam().filter(perdido).length, feitosN = () => Mapa.total - Mapa.faltam().length;
-  Telas.ligar({ novo: () => iniciar(null), placa: () => prepFim ? 0 : prepFalta || 1, jogando: () => started, partida: () => areia ? null : partidaAgora(), fechar: fecharPausa, travar() { travaSalvar = true; },
+  Telas.ligar({ novo: () => iniciar(null), placa: () => prepFim ? (quente ? 0 : 1) : prepFalta || 1, /* a tela de espera só sai com tudo aquecido */ jogando: () => started, partida: () => areia ? null : partidaAgora(), fechar: fecharPausa, travar() { travaSalvar = true; },
     missao: () => Missoes.ordem(), temMissao: () => Missoes.on,
     objetivo: () => areia ? 'Tudo liberado · nada é salvo' : Missoes.on && !Missoes.aceitaJa ? 'Voo livre · próxima missão: ' + Missoes.ordem().nome : Missoes.on ? 'Missão ' + (Missoes.i + 1) + '/' + Missoes.N + ' · ' + Missoes.ordem().ordem : mapaCompleto() ? (fimVisto ? 'Mapa completo' : 'Mapa completo · volte à sede da ABSOCORP') : 'Mapa: ' + feitosN() + '/' + lugares() + ' lugares descobertos',
     config() { $('cDbg').checked = Debug.on; $('cClean').checked = cleanMode; grafInfo(); resInfo(); },
