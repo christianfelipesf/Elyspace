@@ -76,6 +76,8 @@
 <script src="js/som.js?v=399"></script>
 <script src="js/grafico.js?v=399"></script>
 <script src="js/protege.js?v=399"></script>
+<!-- WEBGPU (?gpu=1): a placa responde de forma assíncrona, e o jogo precisa dela antes de scene.js. O plaintext segura o resto da página; quando ela responde, os mesmos scripts entram na mesma ordem -->
+<script>if(/[?&]gpu=1/.test(location.search)&&navigator.gpu)document.write('<script src="js/glwgsl.js?v=399"><\/script><script src="js/webgpu.js?v=399"><\/script><script>PlacaGpu.segura()<\/script>')</script>
 <script src="js/scene.js?v=399"></script>
 <script src="js/sombrau.js?v=399"></script>
 <script src="js/hudgl.js?v=399"></script>

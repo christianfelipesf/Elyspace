@@ -27,7 +27,7 @@ const Menu = (() => {
   const slides = FOTOS.map((f, i) => { const m = new Image(); m.alt = ''; m.draggable = false; if (!i) m.src = 'img/' + f + '.webp'; $('mFotos').append(m); return m; }), calmo = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const carregar = i => { if (!slides[i].src) slides[i].src = 'img/' + FOTOS[i] + '.webp'; };
   function ir(i) { foto = i % FOTOS.length; carregar(foto); slides.forEach((m, k) => m.classList.toggle('on', k === foto)); if (el.classList.contains('pronto')) carregar((foto + 1) % FOTOS.length); clearTimeout(tFoto); if (aberto && !calmo) tFoto = setTimeout(() => ir(foto + 1), 8000); }
-  ir(0); addEventListener('load', () => { el.classList.add('pronto'); carregar(1); });
+  ir(0); { const f = () => { el.classList.add('pronto'); carregar(1); }; if (document.readyState === 'complete') f(); else addEventListener('load', f); } // com WebGPU os scripts entram depois da página
   const botoes = () => [...el.querySelectorAll('nav button')].filter(b => !b.hidden);
   function mostrar() {
     const p = ler(), rec = +(localStorage.getItem('elytraBest') || 0); $('mContinuar').hidden = !p; if (p) $('mContinuar').querySelector('small').textContent = (p.rot || p.corpo) + ' · ' + p.count + (p.count === 1 ? ' anel' : ' anéis');
