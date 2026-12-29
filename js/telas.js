@@ -70,14 +70,23 @@ const Telas = (() => {
     for (const l of L) if (l && l[1]) { const d = document.createElement('div'), a = document.createElement('small'), b = document.createElement('b'); a.textContent = l[0]; b.textContent = l[1]; d.append(a, b); p.appendChild(d); }
     const r = $('rank'); if (r && !c && r.innerHTML && r.style.visibility !== 'hidden') { const d = document.createElement('div'), a = document.createElement('small'), b = document.createElement('p'); d.className = 'pRank'; a.textContent = 'Placar'; b.innerHTML = r.innerHTML; d.append(a, b); p.appendChild(d); }
   }
+  // CLIQUE ADIANTADO: com a tela demorando a aparecer, o segundo toque ficava na fila e caía num botão que ninguém tinha visto (trocava o motor de desenho, por exemplo).
+  // Só vale o toque que COMEÇOU depois de a tela estar pintada há um instante. Teclado conta igual; o clique dado pelo código (controle) não passa por aqui
+  let livre = 0, desceu = 0, vezG = 0;
+  function guarda() { const v = ++vezG; livre = Infinity; requestAnimationFrame(() => requestAnimationFrame(() => { if (v === vezG) livre = performance.now() + 160; })); }
+  for (const t of ['pointerdown', 'mousedown', 'click']) addEventListener(t, e => {
+    if (t === 'pointerdown') desceu = e.timeStamp; if (!e.isTrusted || !e.target.closest || !e.target.closest('#pausa,#vigia,#menu')) return;
+    if ((t === 'click' && e.detail ? desceu : e.timeStamp) < livre) { e.preventDefault(); e.stopImmediatePropagation(); }
+  }, true);
   function mostrar(n) {
+    if (n !== tela) guarda();
     Som.toca(tela && n === raiz ? 'volta' : 'abre');
     tela = n; el.style.display = 'flex'; el.className = 't-' + n; document.body.classList.add('pausado'); $('tTit').textContent = TIT[n]; $('tVolta').style.display = n === 'pausa' || n === 'guia' || n === 'perdida' ? 'none' : '';
     for (const s of el.querySelectorAll('[data-tela]')) s.hidden = s.dataset.tela !== n;
     if (n === 'pausa') { $('pObj').textContent = ac.objetivo(); if (Cena.coarse) resumo(); const m = ac.temMissao(); $('pMapa').hidden = !m; if (m) Missoes.mapa($('pMapa')); } else if (n === 'guia') { const L = Missoes.guiaLua, c = L ? ['Os anéis sobem até o espaço e seguem até ela.', Missoes.comandos()[1]] : Missoes.comandos(); if (L) $('tTit').textContent = 'Próximo destino: a Lua'; $('tGuiaT').textContent = L === 2 ? 'A Lua está atrás do horizonte, nesta direção.' : L ? 'É para lá que você vai agora.' : 'O anel mais forte é o próximo. Passe por dentro dele e siga até a base.'; $('tGuiaA').textContent = c[0]; $('tGuiaB').textContent = c[1]; } else if (n === 'novo') novoJogo(); else if (n === 'config') { aba('video'); ac.config(); } else if (n === 'salvos') { $('tSalvosInfo').textContent = ''; salvos(); } else if (n === 'avancado') Grafico.mostrar(); else if (n === 'conquistas') conquistas(); else if (n === 'missoes') missoes(); else if (n === 'perdida') $('tPerN').textContent = Missoes.ordem().nome; $('tCorpo').scrollTop = 0;
     focar(el.querySelector('[data-tela="' + n + '"]'));
   }
-  function fechar() { if (!tela) return; Som.toca('volta'); tela = raiz = ''; el.style.display = 'none'; document.body.classList.remove('pausado'); if (foco && foco.isConnected && !Cena.coarse) foco.focus({ preventScroll: true }); foco = null; }
+  function fechar() { if (!tela) return; Som.toca('volta'); tela = raiz = ''; el.style.display = 'none'; document.body.classList.remove('pausado'); if (Menu.aberto) guarda(); else { const c = document.body.classList; c.add('voltando'); setTimeout(() => c.remove('voltando'), 260); } if (foco && foco.isConnected && !Cena.coarse) foco.focus({ preventScroll: true }); foco = null; }
   // devolve true se só voltou um nível (a pausa continua aberta)
   const voltar = () => { if (tela && tela !== raiz) { mostrar(tela === 'testes' || tela === 'avancado' ? 'config' : raiz); return true; } return false; };
   $('tPerRei').onclick = () => { Missoes.reiniciar(); ac.fechar(); }; $('tPerSai').onclick = () => { Missoes.cancelar('voo livre · a missão continua fixada'); ac.fechar(); };
@@ -112,5 +121,5 @@ const Telas = (() => {
     const sair = novoMapa => { clearTimeout(fT); fim.classList.remove('on'); document.body.classList.remove('pausado'); setTimeout(() => { fim.hidden = true; }, 700); fn(novoMapa); };
     $('fSegue').onclick = () => sair(false); $('fNovo').onclick = () => sair(true); passo();
   }
-  return { ligar(a) { ac = a; }, abrir(n) { foco = document.activeElement; nDif = 0; raiz = n; mostrar(n); }, abrirSub: mostrar, confirmar, fechar, voltar, final, carregar, preparar, get preparando() { return prep; }, get carregando() { return !!gT || prep; }, atual: () => tela, get noFinal() { return !fim.hidden; } };
+  return { guarda, ligar(a) { ac = a; }, abrir(n) { foco = document.activeElement; nDif = 0; raiz = n; mostrar(n); }, abrirSub: mostrar, confirmar, fechar, voltar, final, carregar, preparar, get preparando() { return prep; }, get carregando() { return !!gT || prep; }, atual: () => tela, get noFinal() { return !fim.hidden; } };
 })();

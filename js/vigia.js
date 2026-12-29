@@ -27,7 +27,7 @@ const Vigia = (() => {
   function caixa(titulo, texto, botoes, noMenu) {
     aberto = true; calado = !!noMenu; if (!calado && cb.pausar) cb.pausar(); const foco = document.activeElement;
     el = document.createElement('div'); el.id = 'vigia'; el.setAttribute('role', 'alertdialog'); el.setAttribute('aria-modal', 'true');
-    const cx = document.createElement('div'), b = document.createElement('b'), p = document.createElement('p'); cx.className = 'vcx'; b.textContent = titulo; p.textContent = texto; cx.append(b, p); el.append(cx);
+    const cx = document.createElement('div'), b = document.createElement('b'), p = document.createElement('p'); cx.className = 'vcx'; b.textContent = titulo; p.textContent = texto; cx.append(b, p); el.append(cx); Telas.guarda();
     const l = botoes.map(([rot, fn, sim]) => { const x = document.createElement('button'); x.className = 'tbtn ' + (sim ? 'sim' : 'nao'); x.textContent = rot; x.onclick = () => { fechar(); if (foco && foco.focus) try { foco.focus(); } catch (_) {} fn && fn(); }; cx.append(x); return x; });
     for (const e of ['pointerdown', 'mousedown', 'touchstart', 'click']) el.addEventListener(e, x => x.stopPropagation());
     el.addEventListener('keydown', x => { x.stopPropagation(); if (x.key === 'Escape') { x.preventDefault(); l[l.length - 1].click(); } else if (/^(Arrow(Up|Down)|Tab)$/.test(x.key)) { x.preventDefault(); l[(l.indexOf(document.activeElement) + (x.key === 'ArrowUp' || x.shiftKey ? l.length - 1 : 1)) % l.length].focus(); } });

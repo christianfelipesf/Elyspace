@@ -1240,6 +1240,15 @@ PDF de debug salvo · cena + caixas + relatório|debug PDF saved · scene + boxe
 comece a voar antes de testar|start flying before testing|empieza a volar antes de probar
 Usar WebGPU (em teste)|Use WebGPU (testing)|Usar WebGPU (en prueba)
 o WebGPU parou: o jogo voltou para o WebGL 2|WebGPU stopped: the game went back to WebGL 2|WebGPU se detuvo: el juego volvió a WebGL 2
+Motor de desenho|Drawing engine|Motor de dibujo
+Automático|Automatic|Automático
+Usando WebGL 2. |Using WebGL 2. |Usando WebGL 2. 
+Usando WebGPU. |Using WebGPU. |Usando WebGPU. 
+Este aparelho não tem suporte a WebGPU.|This device does not support WebGPU.|Este dispositivo no es compatible con WebGPU.
+O WebGPU não abriu da última vez.|WebGPU failed to open last time.|WebGPU no abrió la última vez.
+Este navegador não tem WebGPU: use o Chrome ou o Edge atualizado.|This browser has no WebGPU: use an up-to-date Chrome or Edge.|Este navegador no tiene WebGPU: usa Chrome o Edge actualizado.
+WebGPU só funciona em endereço https ou localhost.|WebGPU only works on https or localhost.|WebGPU solo funciona en https o localhost.
+No automático, o Ultra usa WebGL 2 e os outros usam WebGPU.|On automatic, Ultra uses WebGL 2 and the others use WebGPU.|En automático, Ultra usa WebGL 2 y los demás usan WebGPU.
 Voltar para WebGL 2|Back to WebGL 2|Volver a WebGL 2
 Desenhando por WebGPU.|Drawing with WebGPU.|Dibujando con WebGPU.
 Jeito novo de falar com a placa de vídeo. A imagem é a mesma; se não abrir, o jogo volta sozinho.|A new way to talk to the graphics card. The picture is the same; if it fails to open, the game goes back by itself.|Una forma nueva de hablar con la tarjeta gráfica. La imagen es la misma; si no abre, el juego vuelve solo.

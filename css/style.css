@@ -553,3 +553,16 @@ background:radial-gradient(1.5px 1.5px at 12% 22%,#fff9,transparent),radial-grad
 .lugarq{position:fixed;left:0;top:0;z-index:3;font:600 10px system-ui,sans-serif;color:#dfe8f2;opacity:.55;text-shadow:0 0 4px #000,0 0 2px #000;white-space:nowrap;pointer-events:none}.lugarq[hidden]{display:none}#carta .missao i{border-radius:3px;transform:rotate(45deg)}
 /* novo jogo (telas.js): o botão de começar fica sempre à vista */
 #nAviso{color:#ffd27a;font-size:14px;margin:0 0 6px}#nPe{position:sticky;bottom:0;padding:10px 0;background:linear-gradient(180deg,#05091900,#050919 30%)}#pausa #nVai{display:block;width:100%;min-height:50px;border:0;border-radius:4px;background:#ffc64a;color:#1a1305;font:700 17px system-ui,sans-serif;cursor:pointer}
+
+/* MENUS: entrada e saída suaves. Só opacidade e deslocamento, que o navegador anima mesmo com o jogo ocupado. A saída usa display com allow-discrete; em navegador antigo a tela só some na hora, como antes */
+#pausa{transition:opacity .18s ease-out,display .18s allow-discrete}#pausa[style*="none"]{opacity:0;pointer-events:none}
+#carga{transition:opacity .35s ease-out,display .35s allow-discrete}#carga[hidden]{opacity:0;pointer-events:none}
+@starting-style{#pausa,#carga{opacity:0}}
+@keyframes telaIn{from{opacity:0;transform:translateX(-14px)}}@keyframes caixaIn{from{opacity:0;transform:scale(.95)}}
+#pausa :is([data-tela],[data-painel]):not([hidden]){animation:telaIn .22s cubic-bezier(.2,.8,.3,1)}
+#vigia{animation:hudIn .18s ease-out}#vigia .vcx{animation:caixaIn .2s cubic-bezier(.2,.8,.3,1)}
+#menu :is(.mEsq,#mPe){transition:opacity .2s ease-out,visibility .2s}body.pausado #menu :is(.mEsq,#mPe){opacity:0}
+body.voltando>*:not(canvas):not(#menu):not(#pausa):not(#cfg):not(#splash):not(#carta):not(#carga){animation:hudIn .25s ease-out}
+:is(#pausa,#vigia,#menu) button{transition:background-color .12s,border-color .12s,color .12s,transform .1s}:is(#pausa,#vigia,#menu) button:active:not(:disabled){transform:scale(.97)}
+#pausa .pseg button:disabled{color:#8a929c;background:#ffffff08;border-color:#ffffff1a;opacity:.55;cursor:not-allowed}
+@media (prefers-reduced-motion:reduce){#pausa,#carga,#pausa [data-tela],#pausa [data-painel],#vigia,#vigia .vcx,#menu :is(.mEsq,#mPe),:is(#pausa,#vigia,#menu) button,body.voltando>*{animation:none!important;transition:none!important}}
