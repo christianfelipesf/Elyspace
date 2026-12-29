@@ -101,7 +101,7 @@ const Debug = (() => {
   }
   const heap = () => (performance.memory ? performance.memory.usedJSHeapSize / 1048576 : 0);
   const info = () => { const i = ren.info; return { chamadas: i.render.calls, tri: i.render.triangles, pts: i.render.points, lin: i.render.lines, geo: i.memory.geometries, tex: i.memory.textures, prog: (i.programs || []).length }; };
-  const dispositivo = () => ({ ua: navigator.userAgent.slice(0, 110), gpu: (Cena.gpu || '') || '?', dpr: devicePixelRatio, tela: innerWidth + 'x' + innerHeight, nucleos: navigator.hardwareConcurrency, ramGB: navigator.deviceMemory || '?', coarse: !!Cena.coarse, webgl2: !!ren.capabilities.isWebGL2, gpuTimer: !!tq, versao: VER });
+  const dispositivo = () => ({ ua: navigator.userAgent.slice(0, 110), gpu: (Cena.gpu || '') || '?', meiaPrecisao: typeof PlacaGpu !== 'undefined' && PlacaGpu.placa ? !!PlacaGpu.meia : null, dpr: devicePixelRatio, tela: innerWidth + 'x' + innerHeight, nucleos: navigator.hardwareConcurrency, ramGB: navigator.deviceMemory || '?', coarse: !!Cena.coarse, webgl2: !!ren.capabilities.isWebGL2, gpuTimer: !!tq, versao: VER });
   function gameState() { let o = {}; try { o = Debug.estado ? Debug.estado() : {}; } catch (e) { o = { erro: String(e) }; } return Object.assign({}, S, o); }
   const pequeno = () => innerHeight < 560 || innerWidth < 520; // celular: menos linhas por seção, fonte e gráfico menores
   function texto(compact) {

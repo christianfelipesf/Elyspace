@@ -68,7 +68,7 @@ const Teste = (() => {
     let bat = 'o navegador não informa', ua = null;
     try { const b = await n.getBattery(); bat = { nivel: Math.round(b.level * 100), carregando: b.charging }; } catch (_) {}
     try { ua = await n.userAgentData.getHighEntropyValues(['model', 'platform', 'platformVersion', 'architecture', 'fullVersionList']); } catch (_) {}
-    return { ua: n.userAgent, modelo: ua, gpu: Cena.gpu || '', nucleos: n.hardwareConcurrency, ramGB: n.deviceMemory || null, bateria: bat, rede: c.effectiveType || null,
+    return { ua: n.userAgent, modelo: ua, gpu: Cena.gpu || '', meiaPrecisao: typeof PlacaGpu !== 'undefined' && PlacaGpu.placa ? !!PlacaGpu.meia : null, nucleos: n.hardwareConcurrency, ramGB: n.deviceMemory || null, bateria: bat, rede: c.effectiveType || null,
       dpr: devicePixelRatio, janela: innerWidth + 'x' + innerHeight, tela: screen.width + 'x' + screen.height, orientacao: seguro(() => screen.orientation.type), toque: Cena.coarse, telaCheia: !!document.fullscreenElement, menosMovimento: matchMedia('(prefers-reduced-motion:reduce)').matches,
       webgl: seguro(() => ({ versao: P('VERSION'), texturaMax: P('MAX_TEXTURE_SIZE'), precisao: ren.capabilities.precision, canvas: ren.domElement.width + 'x' + ren.domElement.height, atributos: gl.getContextAttributes(), extensoes: gl.getSupportedExtensions() })) };
   }
