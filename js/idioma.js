@@ -1238,6 +1238,23 @@ só depois de decolar|only after takeoff|solo después de despegar
 explode|explodes|explota
 PDF de debug salvo · cena + caixas + relatório|debug PDF saved · scene + boxes + report|PDF de depuración guardado · escena + cajas + informe
 comece a voar antes de testar|start flying before testing|empieza a volar antes de probar
+Cena pesada: |Heavy scene: |Escena pesada: 
+Pousada na mata|Landed in the forest|Posada en el bosque
+Cidade à noite|City at night|Ciudad de noche
+Mar no pôr do sol|Sea at sunset|Mar al atardecer
+Explosões|Explosions|Explosiones
+Tudo junto|Everything at once|Todo junto
+Voltando para comparar as partes…|Going back to compare the parts…|Volviendo para comparar las partes…
+Pior travada|Worst hitch|Peor tirón
+Placa|GPU|Gráfica
+O teste parou com um erro. O arquivo explica.|The test stopped with an error. The file explains it.|La prueba se detuvo con un error. El archivo lo explica.
+Seu aparelho aguenta tudo: nem a pior cena caiu do limite da tela.|Your device handles it all: even the worst scene stayed at the screen limit.|Tu equipo aguanta todo: ni la peor escena bajó del límite de la pantalla.
+Quem segura o FPS é a placa de vídeo.|The graphics card is what limits the FPS.|Lo que limita los FPS es la tarjeta gráfica.
+Quem segura o FPS é o processador: baixar a resolução quase não ajuda.|The processor is what limits the FPS: lowering the resolution barely helps.|Lo que limita los FPS es el procesador: bajar la resolución casi no ayuda.
+O que mais ajuda nos Gráficos avançados:|What helps most in Advanced graphics:|Lo que más ayuda en Gráficos avanzados:
+um nível abaixo|one level lower|un nivel más bajo
+Este navegador não informa o tempo da placa.|This browser doesn't report GPU time.|Este navegador no informa el tiempo de la gráfica.
+O limite de FPS foi desligado só durante o teste.|The FPS limit was turned off only during the test.|El límite de FPS se desactivó solo durante la prueba.
 Medindo o voo normal…|Measuring normal flight…|Midiendo el vuelo normal…
 Medindo o tempo de cada módulo…|Measuring each module's time…|Midiendo el tiempo de cada módulo…
 Testando|Testing|Probando

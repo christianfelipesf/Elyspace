@@ -543,15 +543,21 @@ const Jogo = (() => {
   $('cSom').onchange = e => { cfg.mudo = !e.target.checked; aplicarCfg(); };
   $('cDbg').onchange = e => Debug.ligar(e.target.checked);
   // teste do aparelho (teste.js): o piloto voa sozinho perto da Terra e o tempo da partida fica parado
-  let tstTempo = 0, tstPiloto = false, tstPts = null;
+  let tstTempo = 0, tstPiloto = false, tstPts = null, tstHora = 0, tstClima = '', tstLug = {}; const tstD = V(1, 0, 0);
   $('cMedo').onclick = () => { const vai = () => { fecharPausa(); if (Estranho._.S.vez++ % 4 === 3) Observador.chamar(); else Estranho.chamar(); }; if (started) vai(); else vooLivre(vai); };
   $('cTeste').onclick = () => { if (started) Teste.rodar(); else vooLivre(() => setTimeout(() => Teste.rodar(), 1500)); };
   Telas.confirmar($('cLivre'), 'A partida vai parar de salvar. Tocar de novo', () => vooLivre());
   Debug.controle = {
     pronto: () => started && !cena && Intro.fase() === 'pronto',
-    comecar() { tstP = partidaAgora(); travaSalvar = true; soltarMissoes(); if (Espaco.luz.terra && !terra.morre) soltarNoAr(lugarPesado(), 120); tstTempo = timer; tstPts = { count, best, combo, nivel: Aneis.nivel, fac: Aneis.fac }; fecharPausa(); keys = {}; down = false; tb = 0; tstPiloto = autoPilot; if (!autoPilot) mudarPiloto(); },
+    // CENAS PESADAS: acha o lugar (a busca é sempre a mesma), põe a nave parada nele e acerta a hora e o clima. Parada, todo quadro é o mesmo quadro: dá para comparar
+    cenas: () => Espaco.luz.terra && !terra.morre,
+    levar(nome, hora, clima) { const agua = nome === 'mar', d = tstLug[nome] || (tstLug[nome] = lugarCena(nome)), h = (superf(terra, d) - terra.R) / 1.5, up = Math.asin(d.y) * GR, lo = Math.atan2(d.x, d.z) * GR;
+      const e = TempoTeste.irLocal(terra.nome + ' @ ' + [up.toFixed(7), lo.toFixed(7), (agua ? 0 : h).toFixed(2), agua ? 270 : 40, 0, 0].join(', ') + ' | hora ' + Math.floor(hora) + ':' + String(Math.round(hora % 1 * 60)).padStart(2, '0') + ' | clima ' + clima + ' | ' + (agua ? 'pousada na água' : 'pousada')); if (e) throw new Error(nome + ': ' + e); },
+    vaga(nome) { if (nome !== 'mar') tstLug[nome] = lugarLivre(tstLug[nome]); }, // chamar com o lugar já carregado, e levar de novo
+    falta: () => [Planetas.falta(), Paisagem.falta(), Grama.falta ? Grama.falta() : 0, Pbr.falta()].some(Boolean), frente: (f, l, a) => V().copy(pos).addScaledVector(nose, f).addScaledVector(V().crossVectors(nose, radial), l).addScaledVector(radial, a), parada: () => Pouso.solo,
+    comecar() { tstHora = Espaco.horaEm(tstD); tstClima = TempoTeste.clima(); tstP = partidaAgora(); travaSalvar = true; soltarMissoes(); if (Espaco.luz.terra && !terra.morre) soltarNoAr(lugarPesado(), 120); tstTempo = timer; tstPts = { count, best, combo, nivel: Aneis.nivel, fac: Aneis.fac }; fecharPausa(); keys = {}; down = false; tb = 0; tstPiloto = autoPilot; if (!autoPilot) mudarPiloto(); },
     manter() { timer = tstTempo; autoPegos = 0; autoZonaT = 0; autoTravel = false; },
-    terminar() { timer = Math.max(tstTempo, 10); if (autoPilot && !tstPiloto) desligarPiloto(); if (tstP) { const p = tstP; tstP = null; Missoes.recomecar(); if (areia) { soltarMissoes(); lerPartida({ ...p, missoes: LIVRE }); } else { carregarPartida(p); travaSalvar = false; } } abrirPausa();
+    terminar() { timer = Math.max(tstTempo, 10); TempoTeste.clima(tstClima); Espaco.acertarHora(tstD, tstHora); if (autoPilot && !tstPiloto) desligarPiloto(); if (tstP) { const p = tstP; tstP = null; Missoes.recomecar(); if (areia) { soltarMissoes(); lerPartida({ ...p, missoes: LIVRE }); } else { carregarPartida(p); travaSalvar = false; } } abrirPausa();
       if (tstPts) { ({ count, best, combo } = tstPts); Aneis.nivel = tstPts.nivel; Aneis.fac = tstPts.fac; $('n').textContent = count; $('rec').textContent = best; try { localStorage.setItem('elytraBest', best); } catch (_) {} } }, // os anéis do piloto não contam ponto nem recorde
   };
   Controle.ligar({ sim: () => simOn() && !cena, trem: v => { if (!manP() || Pouso.noChao || Fundo.em || hiper) { if (v) pedirPouso(); gT = 0; } else if (v) gT = performance.now(); else if (gT) mudarTrem(); }, flaps: () => { if (manP()) Simula.flaps(); }, sede: () => sedeOn && !pausadoMenu && !cena, pintar: irPintar, cena: () => !!cena, pular: pularCena, pausa: () => { if (started) abrirPausa(); }, voltar: () => { if (Carta.aberta) Carta.voltar(); else if (Estudio.on) Estudio.fechar(); else if (Telas.atual() && !Telas.voltar()) fecharPausa(); },
@@ -568,6 +574,15 @@ const Jogo = (() => {
     for (let i = 0; i < 2600; i++) { const r = .15 + .75 * Math.sqrt((i + .5) / 2600), g = i * 2.39996; d.copy(s).addScaledVector(a, Math.cos(g) * r).addScaledVector(b, Math.sin(g) * r).normalize(); if (Math.abs(d.y) > .6) continue; const c = M.campo(d.x, d.y, d.z);
       if (c.v < .06 || c.v > .34 || c.lago > -.03) continue; const n = Math.min(c.cid, .5) * 2.2 + (1 - c.u) * 1.2 - Math.abs(c.v - .2); if (n > nota) { nota = n; m.copy(d); } }
     return nota > -1e9 ? m : s; }
+  function lugarCena(nome) { // para o teste de desempenho: um ponto plano e livre, com o máximo de mata, de prédio ou de água em volta
+    const M = Paisagem.chao(null), d = V(), m = V(); let nota = -1e9; if (nome === 'pesado') { m.copy(lugarPesado()); nota = 0; }
+    else for (let i = 0; i < 9000; i++) { const y = (i + .5) / 9000 * 1.1 - .55, g = i * 2.39996, r = Math.sqrt(1 - y * y); d.set(Math.cos(g) * r, y, Math.sin(g) * r); const c = M.campo(d.x, d.y, d.z);
+      const n = nome === 'mar' ? (c.v < -.01 && c.v > -.06 && c.lago < 0 ? 1 - Math.abs(c.v + .025) * 9 : -1e9) : c.v < .06 || c.v > .3 || c.lago > -.05 || c.pista > 0 ? -1e9 : nome === 'cidade' ? c.cid + c.por : c.cid > .02 || c.rio < .12 ? -1e9 : 1 - c.u - Math.abs(c.v - .15) * 2; if (n > nota) { nota = n; m.copy(d); } }
+    return m; }
+  function lugarLivre(m) { // depois que as peças carregaram: ao redor de m, uma vaga onde a nave cabe, com o máximo de coisa perto
+    const M = Paisagem.chao(null), d = V().copy(m), a = V(), b = V(), p = V(); let nota = -1e9; a.set(-m.z, 0, m.x).normalize(); b.crossVectors(m, a); const S = terra.R, tem = (x, y, r) => Paisagem.obstaculo(p.copy(m).addScaledVector(a, x / S).addScaledVector(b, y / S).normalize(), r, S) ? 1 : 0;
+    for (let x = -210; x <= 210; x += 30) for (let y = -210; y <= 210; y += 30) { if (tem(x, y, 9)) continue; let n = 0; for (let k = 0; k < 24; k++) n += tem(x + Math.cos(k * .785) * (18 + 14 * (k >> 3)), y + Math.sin(k * .785) * (18 + 14 * (k >> 3)), 5); p.copy(m).addScaledVector(a, x / S).addScaledVector(b, y / S).normalize(); if (M.campo(p.x, p.y, p.z).v < .02) continue; n -= Paisagem.inclinacao(p.x, p.y, p.z, M) * 40; if (n > nota) { nota = n; d.copy(p); } }
+    return d; }
   function soltarNoAr(d, h) { Pouso.sair(); Pouso.e.trem = Pouso.e.boia = 0; Fundo.sair(); hiper = false; freio = null; dirC.copy(d).normalize(); Planetas.garantir(Espaco.terra, tmp.copy(dirC).applyQuaternion(new THREE.Quaternion().copy(Espaco.terra.quaternion).invert())); radial.copy(dirC);
     pos.copy(CE).addScaledVector(dirC, superf(terra, dirC) + h); tmp.crossVectors(dirC, Ya).normalize(); olhar(tmp, dirC, q); nose.set(0, 0, -1).applyQuaternion(q); camQ.copy(q); fpInit = false; olharLivre = curvaOn = false; speed = 60; vel.copy(nose).multiplyScalar(speed); prev.copy(pos); Pprev = null; manNovo = true; timer = 40; trilhaReset(); Aneis.reiniciar(pos, nose); }
   // HORA DO DIA: a do mundo onde a nave está, pela estrela que o ilumina. No espaço não há hora de lugar nenhum
