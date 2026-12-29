@@ -46,7 +46,7 @@ v=uZs>0.?(m>0.?v/m:1.):1.;gl_FragColor=vec4(a>0.&&a<9.?mix(a,n,uA):n,a>0.&&a<9.?
 x=mix(vec3(y),x,1.-uAj.w*smoothstep(.3,.95,s)*smoothstep(0.,.35,(min(x.r,x.g)-x.b)/max(mx,1e-4)));
 x=mat3(.842479,.0423282,.0423757,.0784336,.8784686,.0784336,.0792237,.0791661,.879143)*x;x=clamp((log2(max(x,1e-10))+12.47393)/16.5,0.,1.);
 vec3 a=x*x,b=a*a;x=15.5*b*a-40.14*b*x+31.96*b-6.868*a*x+.4298*a+.1191*x-.00232;
-x=mat3(1.196879,-.0528969,-.0529716,-.0980209,1.151903,-.0980435,-.0990297,-.0989612,1.1510737)*x;x=pow(max(x,vec3(0.)),vec3(uAj.y));y=dot(x,vec3(.2126,.7152,.0722));return clamp(mix(vec3(y),x,uAj.z),0.,1.);}
+x=mat3(1.196879,-.0528969,-.0529716,-.0980209,1.151903,-.0980435,-.0990297,-.0989612,1.1510737)*x;x=pow(max(x,vec3(0.)),vec3(uAj.y));y=dot(x,vec3(.2126,.7152,.0722));return clamp(mix(vec3(y),x,mix(.95,uAj.z,smoothstep(.02,.3,y))),0.,1.);} // no escuro a cor não é reforçada: sombra cinza virava roxa
 `;
   // NITIDEZ: realça o chão, a nave e os prédios (a estabilização no tempo amacia tudo). Céu e nuvens ficam de fora: ceu = 1
   const NITIDO = `if(uLuz>0.&&uP.w>0.){float zn=uP.z/max(1.-texture2D(tD,uv).r*(1.-uP.z/uP.w),uP.z*1e-6);float cl0=uNv>.5?smoothstep(.05,.4,texture2D(tNv,uv).a):0.,rs=length((uv-uS)*vec2(uAsp,1.));ceu=max(smoothstep(2e4,6e4,zn)*(1.-min(uSf*2.,1.)*smoothstep(.55,.2,rs)),cl0*(1.-min(uSf*2.,1.)*smoothstep(.16,.04,rs)));float g=(1.-max(cl0,smoothstep(2e4,6e4,zn)))*(1.-smoothstep(1500.,6000.,zn))*uLuz;

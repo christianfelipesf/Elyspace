@@ -95,7 +95,8 @@ void cidP(vec2 g,bool vila){vec2 w=g+70.*sin(g.yx*${f(W1)}+vec2(0.,2.))+20.*sin(
   carro=vec3(0.);if(rua>0.&&aw<14.&&tr<.5&&cC<0.){bool lg=cAv>.5&&cW>7.;float nf=lg?floor(clamp((cD-1.)/3.5,0.,1.)):0.,mx=lg?2.8+nf*3.5:cW*.525,hr=fract(sin(cN*17.3+cL*5.1+nf*3.3)*917.3),sv=cL*cS-uT*.001*(cAv>.5?14.+9.*hr:6.+5.*hr)+hr*400.,pa=cAv>.5?21.:30.,cn=floor(sv/pa);uint hc=fH(ivec2(int(cn),int(cN*2.)+int(cL)*7+int(nf)*3),9);float ex=fB(hc,0u),q=(fract(sv/pa)-.5)*pa+(fB(hc,8u)-.5)*7.;
    float quer=cAv>.5?.3:cT==0?.5:pob?.8:.64;if(ex>quer&&(cAv<.5||cW<7.||dist>${f(Campos.PERTO * .6)})){float la=abs(abs(cD-mx)-.62),sg=.2+aw*.55,am=.04/(sg*sg)*(1.+aw*2.4),fa=exp(-(la*la+(q-2.)*(q-2.))/(2.*sg*sg)),lt=exp(-(la*la+(q+2.)*(q+2.))/(2.*sg*sg)),pf=exp(-(q-8.)*(q-8.)/22.-(cD-mx)*(cD-mx)/1.6)*step(2.,q);
     carro=(vec3(1.,.95,.85)*fa*9.+vec3(1.,.04,.02)*lt*9.)*am+vec3(1.,.9,.72)*pf*.4;carro*=smoothstep(9.,4.,aw);
-    float cx=LI(2.1-abs(q))*LI(.85-abs(cD-mx))*(1.-smoothstep(1.,3.,aw)),cz=fB(hc,16u);ru=mix(ru,cz<.35?vec3(.9):cz<.55?vec3(.12,.13,.16):cz<.7?vec3(.7,.12,.1):cz<.85?vec3(.5,.52,.56):vec3(.15,.3,.58),cx);}
+    float cx=LI(2.1-abs(q))*LI(.85-abs(cD-mx))*(1.-smoothstep(1.,3.,aw)),cz=fB(hc,16u);ru=mix(ru,cz<.35?vec3(.9):cz<.55?vec3(.12,.13,.16):cz<.7?vec3(.7,.12,.1):cz<.85?vec3(.5,.52,.56):vec3(.15,.3,.58),cx);
+    float la2=abs(cD-mx);ru=mix(ru,ru*.6,cx*LI(la2-.66));ru=mix(ru,vec3(.07,.09,.12),cx*LI(.62-la2)*max(LI(.3-abs(q-.62)),LI(.24-abs(q+1.18))));} // de perto: lateral mais escura, para-brisa e vidro de trás (era um retângulo chapado)
    vec2 dg=cDi*cL;carro+=(dot(e0*dg.x+e1*dg.y,V)>0.?vec3(1.,.86,.62):vec3(1.,.1,.05))*smoothstep(1.5,6.,aw)*(cAv>.5?1.1:.45*(1.-quer))*(.65+.35*sin(sv*.21));
    carro*=rua*mR*(1.-agua);}
   float mm=1.-w2;vec3 mc=lo*.86;lo=mix(lo,mc,mm);ru=mix(ru,mix(lo,ru,.45),mm);
