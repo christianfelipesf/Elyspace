@@ -85,6 +85,7 @@ c+=(1.-exp(-v/w))*(1.-.6*clamp(dot(c,vec3(.2126,.7152,.0722)),0.,1.));}`;
     'c+=(fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))-.5)/255.;gl_FragColor=vec4(c,1.);}', { uLuz, tLa: { value: null }, uLa: { value: 0 }, uGs: { value: new THREE.Vector4(.965, 1, 1.035, 1.06) }, uGl: { value: new THREE.Vector4(1.025, 1, .965, 0) }, tAo: { value: null }, uAo: { value: 0 }, uNi: { value: .6 }, uVe: { value: new THREE.Vector4(30, 1.1, 6, .1) }, uAj: { value: new THREE.Vector4(1.75, 1.3, 1.52, .33) }, tFx: { value: null }, uFx: { value: 0 }, uFc: { value: new THREE.Color() }, uFs: { value: new THREE.Vector3() }, tD: { value: null }, tX: { value: null }, tNv: Nuvens.imagem || { value: null }, tNz: Nuvens.fundo || { value: null }, uNv: { value: 0 }, uCam: { value: 0 }, uSf: { value: 0 }, uSc: { value: new THREE.Color(1, .957, .878) }, uMv: { value: 0 }, uP: { value: new THREE.Vector4() }, uAnt: { value: new THREE.Matrix4() }, tC: { value: null }, tB: { value: null }, tE: { value: null }, tR: { value: null }, uR: { value: 0 }, uG: { value: 0 }, uS: { value: new THREE.Vector2() }, uK: { value: .5 }, uOnda: { value: 0 }, uT: { value: 0 }, uLc: { value: new THREE.Vector2() }, uLr: { value: 0 }, uLk: { value: 0 }, uAsp: { value: 1 } }); // uL*: lente da bolha de dobra · uOnda: ar tremendo de calor perto do Sol
   const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), claro); quad.frustumCulled = false;
   const cq = new THREE.Scene(); cq.add(quad); const camQ = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+  const direto = (a, b) => typeof PlacaGpu !== 'undefined' && PlacaGpu.borrar(ren, 'brilho', a, b); // WebGPU: as duas voltas numa conta só
   const passo = (m, alvo) => { quad.material = m; ren.setRenderTarget(alvo); ren.render(cq, camQ); };
   function render(scene, cam) {
     Nuvens.preparar(cam); Sombra.direto(scene, cam);
@@ -97,12 +98,12 @@ c+=(1.-exp(-v/w))*(1.-.6*clamp(dot(c,vec3(.2126,.7152,.0722)),0.,1.));}`;
     const temB = !!op.bloom, temR = !!op.raios, borrar = temB || temR && solK > .01 || !pronto;
     if (borrar) { claro.uniforms.t.value = cor; passo(claro, rtB); }
     const bw = rtB.width, bh = rtB.height;
-    if (borrar) for (let k = 0; k < 2; k++) { // duas voltas: halo largo e macio
+    if (borrar && !direto(rtB, rtC)) for (let k = 0; k < 2; k++) { // duas voltas: halo largo e macio
       borra.uniforms.t.value = rtB.texture; borra.uniforms.uD.value.set((1 + k) / bw, 0); passo(borra, rtC);
       borra.uniforms.t.value = rtC.texture; borra.uniforms.uD.value.set(0, (1 + k) / bh); passo(borra, rtB);
     }
     if (temB || !pronto) copia.uniforms.t.value = rtB.texture, passo(copia, rtE); // halo largo: quase de graça em 1/16
-    if (temB || !pronto) for (let k = 0; k < 2; k++) {
+    if ((temB || !pronto) && !direto(rtE, rtF)) for (let k = 0; k < 2; k++) {
       borra.uniforms.t.value = rtE.texture; borra.uniforms.uD.value.set((1 + k) / rtE.width, 0); passo(borra, rtF);
       borra.uniforms.t.value = rtF.texture; borra.uniforms.uD.value.set(0, (1 + k) / rtE.height); passo(borra, rtE);
     }
