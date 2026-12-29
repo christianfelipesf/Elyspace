@@ -21,7 +21,7 @@ const Vigia = (() => {
     Grafico.passe(); gs('elyAviso', motivo || ('gráfico em ' + NOME[alvo] + ' para o jogo não travar')); if (cb.salvar) { const v = cb.salvar(); if (v) gs('elyVolta', JSON.stringify(v)); }
     const u = new URL(location.href); u.searchParams.delete('q'); if (u.href !== location.href) location.replace(u.href); else location.reload();
   }
-  function recarregar(aviso) { if (aviso) gs('elyAviso', aviso); Grafico.passe(); const v = cb.salvar && cb.salvar(); if (v) gs('elyVolta', JSON.stringify(v)); gl('elyBoot', null); const u = new URL(location.href); if (u.searchParams.has('q')) { u.searchParams.delete('q'); location.replace(u.href); } else location.reload(); }
+  function recarregar(aviso) { if (aviso) gs('elyAviso', aviso); Grafico.passe(); const v = cb.salvar && cb.salvar(); if (v) gs('elyVolta', JSON.stringify(v)); gl('elyBoot', null); gl('elyGpuBoot', null); const u = new URL(location.href); if (u.searchParams.has('q')) { u.searchParams.delete('q'); location.replace(u.href); } else location.reload(); }
   function fechar() { aberto = false; clearInterval(relogio); if (el) { el.remove(); el = null; } zerar(); ruins = 0; if (!calado && cb.continuar) cb.continuar(); }
   // AVISO NA TELA: título, texto e botões [rótulo, ação, principal?]. O último botão é sempre o "deixa como está" (Esc)
   function caixa(titulo, texto, botoes, noMenu) {
@@ -46,7 +46,7 @@ const Vigia = (() => {
   // chamada a cada quadro desenhado, com o relógio do navegador (ms)
   function quadro(t, ativo) {
     if (!ini) ini = t; Grafico.quadro(t, !!(cb.jogando && cb.jogando()));
-    if (!bootOk && t - ini > 3000) { bootOk = true; gl('elyBoot', null); } // abriu e desenhou por 3 s: o arranque deu certo
+    if (!bootOk && t - ini > 3000) { bootOk = true; gl('elyBoot', null); gl('elyGpuBoot', null); } // abriu e desenhou por 3 s: o arranque deu certo
     if (Grafico.emProva) { zerar(); return; }
     if (!ativo || aberto || document.hidden || t - ini < 4000 || t < espera) { zerar(); return; } // os primeiros segundos compilam shaders: não contam
     if (!t0) { t0 = t; n = 0; return; } n++;
@@ -60,6 +60,7 @@ const Vigia = (() => {
     if (Cena.modo === 'opcional' || alivio || fps >= RUIM || ruins < 2 && fps >= PESSIMO) return; // gráficos avançados: o jogador escolheu, ninguém mexe
     alivio = true; if (cb.aliviar) cb.aliviar(); Debug.ev('vigia: alívio (' + fps.toFixed(1) + ' FPS)');
   }
+  addEventListener('gpucaiu', () => { if (Grafico.saindo) return; gl('elyGpu', '0'); const u = new URL(location.href); u.searchParams.delete('gpu'); history.replaceState(null, '', u); recarregar('o WebGPU parou: o jogo voltou para o WebGL 2'); }); // guarda o voo e reabre no WebGL 2
   Cena.ren.domElement.addEventListener('webglcontextlost', () => { if (Grafico.saindo) return; /* a página está saindo: não é travamento */ if (Grafico.emProva && !document.hidden) { Grafico.voltarAntes(); recarregar('o gráfico novo travou: voltou o anterior'); return; } if (!document.hidden && Cena.nivel !== Cena.NIVEIS[0]) trocar(abaixo(99), 'a placa de vídeo não aguentou: gráfico reduzido'); });
   return {
     quadro, get aberto() { return aberto; }, get alivio() { return alivio; },

@@ -492,12 +492,15 @@ const Jogo = (() => {
     if (alvo === Cena.nivel && !troca) { grava(); grafInfo(); return; } // já está nele: nada recarrega
     Vigia.confirmar(g, NOME_G[g], alvo, started && !cena, () => { grava(); grafInfo('Aplicando ' + NOME_G[g === 'opcional' ? g : alvo] + '… o jogo vai recarregar.'); setTimeout(() => Vigia.recarregar(), 350); }); // ?q= na URL mandaria no lugar da escolha
   });
+  { // WEBGPU: liga e desliga aqui; vale ao recarregar. Só aparece em navegador que tem
+    const b = $('pGpu'), i = $('pGpuI'), usa = !!ren.getContext().webgpu; if (navigator.gpu) { b.hidden = i.hidden = false; b.textContent = usa ? 'Voltar para WebGL 2' : 'Usar WebGPU (em teste)'; i.textContent = window.gpuCaiu ? 'O WebGPU não abriu da última vez: o jogo voltou para o WebGL 2.' : usa ? 'Desenhando por WebGPU.' : 'Jeito novo de falar com a placa de vídeo. A imagem é a mesma; se não abrir, o jogo volta sozinho.';
+      b.onclick = () => { if (started) guardarPartida(); lsSet('elyGpu', usa ? '0' : '1'); const u = new URL(location.href); u.searchParams.delete('gpu'); history.replaceState(null, '', u); Vigia.recarregar(); }; } }
   const pxM = new Uint8Array(4); // GRÁFICOS AVANÇADOS (grafico.js): o que muda na hora passa por aqui
   Grafico.ligar({
     opcional() { if (!Cena.resFixa) definirRes(maisPerto()); grafInfo(); resInfo(); Espaco.nuvensQ(1); Brilho.religar(); },
     jogando: () => started,
     recarregar() { if (started) guardarPartida(); Vigia.recarregar(); },
-    desenhar() { Brilho.render(scene, cam); const gl = ren.getContext(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pxM); }, // ler um ponto obriga a placa a terminar
+    desenhar() { Brilho.render(scene, cam); const gl = ren.getContext(); if (gl.webgpu) { gl.mostrar(); return gl.dev.queue.onSubmittedWorkDone(); } gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pxM); }, // ler um ponto obriga a placa a terminar
     // o que cada opção desenha: tira() devolve como repor
     partes() {
       const o = Cena.op, r = {}, op0 = k => () => { const a = o[k]; o[k] = 0; return () => { o[k] = a; }; }, some = f => () => { const m = []; scene.traverse(x => { if (!x.isLight && f(x)) { m.push([x, x.layers.mask]); x.layers.mask = 0; } }); return () => { for (const [x, k] of m) x.layers.mask = k; }; }, transp = x => [].concat(x.material || []).some(m => m.transparent), planta = x => x.material && x.material.uniforms && x.material.uniforms.uVN;

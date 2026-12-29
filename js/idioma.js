@@ -1245,6 +1245,12 @@ Mar no pôr do sol|Sea at sunset|Mar al atardecer
 Explosões|Explosions|Explosiones
 Tudo junto|Everything at once|Todo junto
 Voltando para comparar as partes…|Going back to compare the parts…|Volviendo para comparar las partes…
+Usar WebGPU (em teste)|Use WebGPU (testing)|Usar WebGPU (en prueba)
+o WebGPU parou: o jogo voltou para o WebGL 2|WebGPU stopped: the game went back to WebGL 2|WebGPU se detuvo: el juego volvió a WebGL 2
+Voltar para WebGL 2|Back to WebGL 2|Volver a WebGL 2
+Desenhando por WebGPU.|Drawing with WebGPU.|Dibujando con WebGPU.
+Jeito novo de falar com a placa de vídeo. A imagem é a mesma; se não abrir, o jogo volta sozinho.|A new way to talk to the graphics card. The picture is the same; if it fails to open, the game goes back by itself.|Una forma nueva de hablar con la tarjeta gráfica. La imagen es la misma; si no abre, el juego vuelve solo.
+O WebGPU não abriu da última vez: o jogo voltou para o WebGL 2.|WebGPU failed to open last time: the game went back to WebGL 2.|WebGPU no abrió la última vez: el juego volvió a WebGL 2.
 Pior travada|Worst hitch|Peor tirón
 Placa|GPU|Gráfica
 O teste parou com um erro. O arquivo explica.|The test stopped with an error. The file explains it.|La prueba se detuvo con un error. El archivo lo explica.

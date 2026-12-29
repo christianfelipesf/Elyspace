@@ -93,12 +93,12 @@ const Telas = (() => {
     const ver = () => { const agora = performance.now(); Pbr.passo(Math.min(.1, (agora - u) / 1000)); u = agora; const p = Pbr.pct(), er = !!Pbr.erro(); if (p !== v) { v = p; $('gB').value = p; $('gP').textContent = p + '%'; } if (er === $('gO').hidden) { $('gO').hidden = !er; $('gT').textContent = er ? 'As texturas não baixaram' : titulo(); if (er) focar(c); } if (!Pbr.falta()) { Pbr.pronta(); fim(); } };
     $('gDeNovo').onclick = () => { Pbr.tentar(); ver(); }; $('gSem').onclick = () => { Pbr.desistir(); fim(); }; gT = setInterval(ver, 60); ver(); }
   $('tVolta').onclick = () => { if (!voltar()) ac.fechar(); };
-  $('cMater').onclick = () => open('materiais.html?q=' + Cena.nivel, '_blank');
+  $('cMater').onclick = () => open('materiais.html?q=' + Cena.nivel + (Cena.ren.getContext().webgpu ? '&gpu=1' : ''), '_blank');
   for (const [b, t] of [['pMissoes', 'missoes'], ['pSalvos', 'salvos'], ['pConfig', 'config'], ['pConq', 'conquistas'], ['cTestes', 'testes'], ['pAvanc', 'avancado']]) $(b).onclick = () => mostrar(t);
   // setas sobem e descem pela lista; nos controles deslizantes, esquerda e direita mudam o valor
   addEventListener('keydown', e => { if (!tela || !/^Arrow(Up|Down)$/.test(e.code)) return; e.preventDefault(); const l = focaveis(el), i = l.indexOf(document.activeElement), d = e.code === 'ArrowDown' ? 1 : -1; if (l.length) l[(i + d + l.length) % l.length].focus(); });
   // apaga o que foi jogado e deixa as preferências do aparelho (gráficos, som, idioma)
-  const FICA = ['elytraCfg', 'elytraRadio', 'elyLang', 'elyGrafico', 'elyOpc', 'elyAutoNivel', 'elyRes', 'elyResInutil', 'elyCam', 'elyRaios', 'elyDebug', 'elyDebugHit', 'elyBoot'];
+  const FICA = ['elytraCfg', 'elytraRadio', 'elyLang', 'elyGrafico', 'elyOpc', 'elyGpu', 'elyAutoNivel', 'elyRes', 'elyResInutil', 'elyCam', 'elyRaios', 'elyDebug', 'elyDebugHit', 'elyBoot'];
   confirmar($('cApagar'), 'Apaga tudo, sem volta. Tocar de novo', () => { ac.travar(); try { for (const k of Object.keys(localStorage)) if (k.startsWith('ely') && !FICA.includes(k)) localStorage.removeItem(k); } catch (_) {} location.reload(); });
 
   addEventListener('keydown', e => { if (!fim.hidden && $('fOpcoes').hidden && !e.repeat && (e.code === 'Space' || e.code === 'Enter')) { e.preventDefault(); fim.click(); } }); // o texto do final também adianta pelo teclado

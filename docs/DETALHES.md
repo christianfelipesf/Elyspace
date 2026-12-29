@@ -659,6 +659,15 @@ A intensidade segue o ar RELATIVO de cada mundo (some ao subir) e tudo desliga n
 - Na linha de comando: `node ferramentas/foto.js materiais [ultra] [metais,regua,nave,fotos,pecas:carro]`. Uns 20 s, sem abrir o jogo.
 - Achados da primeira passada: a borda suavizada de metal e vidro caía na faixa de alfa da água e ganhava um contorno pontilhado (`traco.js`); a tinta branca passava do ponto ao Sol (`TIPOS.branco`); a luz rebatida por coisa colorida acendia o chão como néon (`traco.js`, `gi`); no Desempenho, carro e ônibus tinham cor negativa (`paisagem.js`, `LUZ`).
 
+## WebGPU (em teste) — `js/webgpu.js`, `js/glwgsl.js`
+- Liga em Configurações → Gráficos → **Usar WebGPU** (só aparece em navegador que tem) ou com `?gpu=1`; `?gpu=0` força o WebGL 2, que continua sendo o padrão.
+- Um código só: o three.js recebe um contexto com as mesmas funções do WebGL 2, mas que desenha por WebGPU (`webgpu.js`). Os shaders continuam em GLSL e são traduzidos para WGSL ao abrir (`glwgsl.js`; cerca de 150 programas em meio segundo).
+- Se a página não chegar a 3 s de desenho (`elyGpuBoot`) ou se a placa cair no meio do voo, o jogo volta sozinho para o WebGL 2; no segundo caso guarda o voo antes.
+- A placa aceita 8 listas de vértices por objeto; quando passa disso, um cálculo na própria placa (compute) junta as listas numa só.
+- `gl.info()` conta passes e falhas; `gl.cronometro(true)` + `await gl.tempos()` dão o tempo da placa por passe, e `cronometro(2)` por desenho. `PlacaGpu.falhas` guarda os erros.
+- Fotos por linha de comando: `GPU=1` antes de `node ferramentas/foto.js abrir`. Sem placa de vídeo, o Ultra em WebGPU fica várias vezes mais lento que o WebGL: o processador percorre também os trechos de shader que seriam pulados. Isso não diz nada sobre o FPS numa placa de verdade.
+- "Procurar defeitos" do inspetor lê a placa na hora, então só funciona no WebGL 2.
+
 ## Gráficos ULTRA (PC forte) — `js/scene.js`, `js/brilho.js`
 Liga sozinho em PC com 8+ núcleos, WebGL2 e placa de vídeo que não seja de software ou integrada básica. Para forçar, use `?q=ultra` no endereço; para desligar, `?q=normal`.
 - **Resolução**: até 2× (supersampling mesmo numa tela comum). A resolução adaptativa continua descendo se o quadro passar de 24 ms. No PC ela sobe em passos de 0,25 enquanto o jogo estiver na taxa da tela (60 Hz incluído) e volta atrás se o passo custar FPS.

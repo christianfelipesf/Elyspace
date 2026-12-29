@@ -78,7 +78,7 @@ const Grafico = (() => {
   // scene.js chama antes de ler as escolhas. true = o gráfico em prova travou e o anterior voltou
   function conferir() { prova = lp(); if (!prova || !Array.isArray(prova.a)) { prova = null; return false; } let passe = 0; try { passe = +sessionStorage.getItem('elyPasse'); sessionStorage.removeItem('elyPasse'); } catch (_) {} if (prova.v && !(Date.now() - passe < 20000)) { voltarAntes(); toque = ler(); return true; } prova.v = document.hidden ? 0 : 1; gp(prova); return false; }
   let lentos = 0; const parado = () => lentos > 2 || performance.now() - quadroT > (quadroT ? 3000 : 12000); // nem um quadro há segundos: travou
-  const despedir = () => { if (parado()) return; if (prova) { prova.v = 0; gp(prova); } try { localStorage.removeItem('elyBoot'); } catch (_) {} };
+  const despedir = () => { if (parado()) return; if (prova) { prova.v = 0; gp(prova); } try { localStorage.removeItem('elyBoot'); localStorage.removeItem('elyGpuBoot'); } catch (_) {} };
   addEventListener('beforeunload', () => { saindo = true; setTimeout(() => { saindo = false; }, 3000); }); addEventListener('pagehide', () => { const nosso = (() => { try { return sessionStorage.getItem('elyPasse'); } catch (_) {} })(); saindo = true; if (!nosso) despedir(); }); addEventListener('pageshow', () => { saindo = false; });
   document.addEventListener('visibilitychange', () => { if (document.hidden) despedir(); else { quadroT = performance.now(); if (prova) { prova.v = 1; gp(prova); } } });
   // a cada quadro desenhado · jogando: dentro do jogo (na pausa também)
@@ -111,9 +111,9 @@ const Grafico = (() => {
   let ms = null, medindo = false;
   async function medir() {
     const B = el.querySelector('.gvMedir'), R = el.querySelector('.gvRes'); if (medindo) return; if (!cb.jogando()) { R.textContent = 'Comece a voar e abra este menu pela pausa para medir.'; return; }
-    medindo = true; ms = {}; B.disabled = true; const P = Object.entries(cb.partes()), um = () => { const a = performance.now(); cb.desenhar(); return performance.now() - a; }, meio = l => l.sort((a, b) => a - b)[l.length >> 1], folego = () => new Promise(r => setTimeout(r, 30)); let todo = 0, i = 0;
-    try { for (let k = 0; k < 3; k++) um(); todo = meio([um(), um(), um(), um(), um()]);
-      for (const [id, tira] of P) { if (!el.offsetParent) break; B.textContent = 'Medindo… ' + Math.round(100 * i++ / P.length) + '%'; await folego(); const n = todo > 120 ? 3 : 7, com = [], sem = []; um(); for (let k = 0; k < n; k++) com.push(um()); const volta = tira(); try { um(); um(); for (let k = 0; k < n; k++) sem.push(um()); } finally { volta(); } um(); for (let k = 0; k < n; k++) com.push(um()); ms[id] = Math.max(0, meio(com) - meio(sem)); }
+    medindo = true; ms = {}; B.disabled = true; const P = Object.entries(cb.partes()), um = async () => { const a = performance.now(); await cb.desenhar(); return performance.now() - a; }, meio = l => l.sort((a, b) => a - b)[l.length >> 1], folego = () => new Promise(r => setTimeout(r, 30)); let todo = 0, i = 0;
+    try { for (let k = 0; k < 3; k++) await um(); todo = meio([await um(), await um(), await um(), await um(), await um()]);
+      for (const [id, tira] of P) { if (!el.offsetParent) break; B.textContent = 'Medindo… ' + Math.round(100 * i++ / P.length) + '%'; await folego(); const n = todo > 120 ? 3 : 7, com = [], sem = []; await um(); for (let k = 0; k < n; k++) com.push(await um()); const volta = tira(); try { await um(); await um(); for (let k = 0; k < n; k++) sem.push(await um()); } finally { volta(); } await um(); for (let k = 0; k < n; k++) com.push(await um()); ms[id] = Math.max(0, meio(com) - meio(sem)); }
       R.textContent = 'Imagem inteira: ' + todo.toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + ' ms por quadro, neste lugar. Menos é melhor: 16,7 ms dão 60 FPS.';
     } finally { medindo = false; quadroT = performance.now(); lentos = 0; B.disabled = false; B.textContent = 'Medir de novo'; pintar(); }
   }
