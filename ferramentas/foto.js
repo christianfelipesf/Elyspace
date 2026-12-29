@@ -40,7 +40,7 @@ const sv=http.createServer((a,r)=>{let t='';a.on('data',d=>t+=d);a.on('end',()=>
 sv.listen(0,'127.0.0.1',()=>fs0.writeFileSync(FICHA,JSON.stringify({porta:sv.address().port,pid:process.pid,q,placa})))}
 async function iniciar(h){const{p,ultra}=h;
 for(let i=0;i<900;i++){if(await p.evaluate(()=>{if(!window.__ok){window.__ok=1;document.getElementById('mComecar').click();document.getElementById('nVai').click();document.getElementById('splash')?.remove()}__passo(document.getElementById('carga').hidden?10:1);return window.__e&&__e.started}))break;await p.waitForTimeout(10)}
-await p.evaluate(ultra=>{Debug.controle.comecar();if(ultra)Traco.ligar(true);const f=Paisagem.atualizar;Paisagem.atualizar=(...a)=>{for(let i=0;i<(window.__pn||30);i++)f(...a)}; // a paisagem se monta em fatias: aqui, 30 por passo
+await p.evaluate(ultra=>{{const gl=Cena.ren.getContext();if(gl.webgpu)gl.semEspera=true}Debug.controle.comecar();if(ultra)Traco.ligar(true);const f=Paisagem.atualizar;Paisagem.atualizar=(...a)=>{for(let i=0;i<(window.__pn||30);i++)f(...a)}; // a paisagem se monta em fatias: aqui, 30 por passo
  window.__cob=null;if(Nuvens.u&&Nuvens.u.uCob){let v=.5;Object.defineProperty(Nuvens.u.uCob,'value',{get:()=>__cob===null?v:__cob,set(x){v=x}})}
  window.__hora=sol=>{const me=Espaco.terra,u=__g.pos.clone().sub(me.position).normalize().applyQuaternion(me.quaternion.clone().invert());for(let hh=12;hh<24;hh+=.05){Espaco.acertarHora(u.clone().applyQuaternion(me.quaternion),hh);if(Espaco.solPos.clone().sub(me.position).normalize().dot(u.clone().applyQuaternion(me.quaternion))<=sol)break}};
  document.querySelectorAll('body>*:not(canvas)').forEach(e=>e.style.visibility='hidden')},ultra);await ceu(h,process.env.CEU||'limpo');
