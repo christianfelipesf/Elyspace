@@ -1399,6 +1399,34 @@ Sombra nos cantos|Corner shadows|Sombra en las esquinas
 Escurece onde as coisas se encontram. Na renderização avançada sem path tracing, também mantém a sombra em prédios, árvores e nave.|Darkens where things meet. In advanced rendering without path tracing, it also keeps shadows on buildings, trees and ships.|Oscurece donde las cosas se encuentran. En el renderizado avanzado sin path tracing, también mantiene la sombra en edificios, árboles y naves.
 Desfoque de fundo|Background blur|Desenfoque de fondo
 Reflexo no metal|Metal reflections|Reflejo en el metal
+Inspetor de materiais|Material inspector|Inspector de materiales
+Abre noutra aba, sem mundo: só os materiais, a luz e os reflexos.|Opens in another tab, with no world: just materials, light and reflections.|Se abre en otra pestaña, sin mundo: solo los materiales, la luz y los reflejos.
+Metais e tintas|Metals and paints|Metales y pinturas
+Régua|Scale|Escala
+Fotos do chão|Ground photos|Fotos del suelo
+Peças do jogo|Game pieces|Piezas del juego
+Altura do Sol|Sun height|Altura del Sol
+Lado do Sol|Sun side|Lado del Sol
+Sol parado|Sun still|Sol quieto
+Sol girando|Sun turning|Sol girando
+Estúdio|Studio|Estudio
+Tudo branco|All white|Todo blanco
+Como no jogo|As in the game|Como en el juego
+Sem efeitos|No effects|Sin efectos
+Só reflexo|Reflection only|Solo reflejo
+Só luz|Light only|Solo luz
+Material escolhido (toque numa amostra)|Chosen material (tap a sample)|Material elegido (toca una muestra)
+Aspereza|Roughness|Rugosidad
+Verniz|Clear coat|Barniz
+Relevo|Bumps|Relieve
+Ver todos|See all|Ver todos
+Desfazer|Undo|Deshacer
+Acabamento da nave|Ship finish|Acabado de la nave
+Chuva e sujeira|Rain and dirt|Lluvia y suciedad
+Molhada|Wet|Mojada
+Sujeira|Dirt|Suciedad
+Procurar defeitos|Look for defects|Buscar defectos
+Nenhum defeito neste grupo.|No defects in this group.|Ningún defecto en este grupo.
 Reflexo plano na água|Planar water reflections|Reflejo plano en el agua
 Mar, lago e pista molhada espelham também o que está fora da tela. Só em voo baixo. É pesado perto da água.|Sea, lakes and wet runways also mirror what is off screen. Low flight only. Heavy near water.|El mar, los lagos y la pista mojada también reflejan lo que está fuera de la pantalla. Solo en vuelo bajo. Pesa cerca del agua.
 Luz no ar|Light in the air|Luz en el aire

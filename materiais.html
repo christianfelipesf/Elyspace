@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Elyspace · Inspetor de materiais</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;background:#10141c;color:#e8edf6;font:13px/1.45 system-ui,sans-serif}canvas{position:fixed;inset:0;display:block;touch-action:none}
+#pn{position:fixed;top:0;right:0;bottom:0;width:300px;padding:14px;overflow:auto;background:#10141cee;z-index:2}#pn h1{font-size:15px;margin:0 0 10px}#pn h2{font-size:12px;margin:16px 0 6px;color:#9fb0cc;font-weight:600}
+.ln{display:flex;flex-wrap:wrap;gap:5px}button,a.b{font:inherit;color:inherit;background:#232b3a;border:0;border-radius:6px;padding:6px 9px;cursor:pointer;text-decoration:none}button:hover,a.b:hover{background:#303b50}button.on{background:#3d6fd8}button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid #8fb4ff}
+label{display:grid;grid-template-columns:96px 1fr 38px;align-items:center;gap:6px;margin:5px 0}input[type=range]{width:100%;min-width:0}output{text-align:right;font-variant-numeric:tabular-nums}label.fora{opacity:.35}
+#res{margin-top:8px}#res p{margin:4px 0;padding:6px 8px;border-radius:6px;background:#1b2230}#res .erro{background:#5a2026}#res .aviso{background:#4d4016}#res .ok{background:#1d4530}#nm{position:fixed;inset:0;pointer-events:none;z-index:1}#nm span{position:absolute;transform:translate(-50%,0);font-size:12px;text-shadow:0 1px 3px #000,0 0 2px #000;white-space:nowrap}#nm .on{color:#9cc0ff;font-weight:700}
+@media(max-width:700px){#pn{top:auto;left:0;width:auto;height:44%}}
+</style></head><body><div id="nm"></div><div id="pn"><h1>Inspetor de materiais</h1><div id="corpo">Abrindo…</div></div>
+<script>
+// Só os módulos de material, luz e pós-processamento do jogo. Nenhum mundo é criado: o que eles perguntariam ao resto do jogo é respondido aqui com valores neutros.
+var __boot = null; try { __boot = localStorage.getItem('elyBoot'); } catch (_) {}
+var V0 = () => new THREE.Vector3(), nada = () => {};
+(async () => {
+  const V = '?v=399', um = f => new Promise((k, x) => { const s = document.createElement('script'); s.src = f + V; s.async = false; s.onload = k; s.onerror = () => x(Error('não abriu ' + f)); document.head.append(s); }), js = l => Promise.all(l.split(' ').map(n => um('js/' + n + '.js')));
+  await Promise.all([um('vendor/three.global.min.js'), js('idioma config utils juntar ancora grafico protege scene')]);
+  try { __boot === null ? localStorage.removeItem('elyBoot') : localStorage.setItem('elyBoot', __boot); } catch (_) {} // scene.js conta esta página como uma abertura do jogo; sem isto, ele acharia que travou
+  Cena.op.nuvens = 'leves'; const Z = { value: 0 }, corpo = new THREE.Object3D(); corpo.position.set(0, -Config.terraR, 0); corpo.updateMatrixWorld();
+  Object.assign(window, {
+    Astros: { atual: { pos: V0(), pot: 1, cor: new THREE.Color(1, .96, .88) } }, Espaco: { terra: corpo, solPos: V0(), forcado: null }, Raios: { u: {}, emissores: nada }, Tormenta: { uAr: Z }, Alturas: { estado: {} }, Furacao: { estado: { k: 0, olho: 0 } }, Meteo: { aqui: 0, fixa: null },
+    Aneis: { lista: [] }, Bots: { bots: [] }, Visita: { emissores: nada }, Debug: { testando: true, er: nada }, Boosts: { mostrar: nada }, Vigia: { alivio: false }, Miudezas: { farolPouso: 0 }, Clima: { nivel: () => ({ chuva: 0, neve: 0 }) }, Fundo: { em: null }, Telas: {}, Simula: { e: { flap: 0 } }, Contempla: { jeito: {} },
+    Absocorp: { marca: () => new THREE.CanvasTexture(document.createElement('canvas')) }, Temporal: { u: { uCh: { value: 0 } }, raio: 0, dir: V0() }, Cabine: { pintar: nada },
+  });
+  await js('sombrau reflexo pbr mundos nuvsprite nuvperto campos cidades planetas sol vento cabanas paisagem veiculos mar heroi emissao sombra movimento traco nuvens feixes espelho luzar pos brilho inspetor');
+})().catch(e => { document.getElementById('corpo').textContent = 'Não abriu: ' + e.message; });
+</script></body></html>

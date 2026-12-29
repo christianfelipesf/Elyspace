@@ -93,6 +93,7 @@ const Telas = (() => {
     const ver = () => { const agora = performance.now(); Pbr.passo(Math.min(.1, (agora - u) / 1000)); u = agora; const p = Pbr.pct(), er = !!Pbr.erro(); if (p !== v) { v = p; $('gB').value = p; $('gP').textContent = p + '%'; } if (er === $('gO').hidden) { $('gO').hidden = !er; $('gT').textContent = er ? 'As texturas não baixaram' : titulo(); if (er) focar(c); } if (!Pbr.falta()) { Pbr.pronta(); fim(); } };
     $('gDeNovo').onclick = () => { Pbr.tentar(); ver(); }; $('gSem').onclick = () => { Pbr.desistir(); fim(); }; gT = setInterval(ver, 60); ver(); }
   $('tVolta').onclick = () => { if (!voltar()) ac.fechar(); };
+  $('cMater').onclick = () => open('materiais.html?q=' + Cena.nivel, '_blank');
   for (const [b, t] of [['pMissoes', 'missoes'], ['pSalvos', 'salvos'], ['pConfig', 'config'], ['pConq', 'conquistas'], ['cTestes', 'testes'], ['pAvanc', 'avancado']]) $(b).onclick = () => mostrar(t);
   // setas sobem e descem pela lista; nos controles deslizantes, esquerda e direita mudam o valor
   addEventListener('keydown', e => { if (!tela || !/^Arrow(Up|Down)$/.test(e.code)) return; e.preventDefault(); const l = focaveis(el), i = l.indexOf(document.activeElement), d = e.code === 'ArrowDown' ? 1 : -1; if (l.length) l[(i + d + l.length) % l.length].focus(); });

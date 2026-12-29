@@ -652,6 +652,13 @@ A intensidade segue o ar RELATIVO de cada mundo (some ao subir) e tudo desliga n
 - **Estação e satélites**: treliça de metal, painéis solares com reflexo forte e folha dourada nos satélites.
 - **Cabine (PC)**: manche, manete e molduras em PBR; quanto mais "brilhante" a peça, mais lisa e metálica. No celular continua leve.
 
+### Inspetor de materiais (`materiais.html`, `js/inspetor.js`)
+- Bancada sem mundo: os materiais de verdade do jogo em esferas, com o mesmo reflexo, luz e pós-processamento. Abre pelo menu Testes (Configurações → Testes) ou direto no navegador (`?q=ultra|medio|desempenho`). Começa só com metais e tintas; nave, fotos do chão e peças (carro, prédio, navio…) entram ao clicar no grupo.
+- Dá para mover o Sol, trocar o fundo (céu, estúdio, espaço, branco), ver só o reflexo ou só a luz, e mexer na aspereza, metal, verniz, reflexo e relevo de cada amostra.
+- **Procurar defeitos** mede cada material sozinho: número inválido, luz negativa, preto ou estourado de dia, brilho no escuro sem ser lâmpada, mais luz devolvida do que recebida, marca de alfa que `traco.js` não conhece.
+- Na linha de comando: `node ferramentas/foto.js materiais [ultra] [metais,regua,nave,fotos,pecas:carro]`. Uns 20 s, sem abrir o jogo.
+- Achados da primeira passada: a borda suavizada de metal e vidro caía na faixa de alfa da água e ganhava um contorno pontilhado (`traco.js`); a tinta branca passava do ponto ao Sol (`TIPOS.branco`); a luz rebatida por coisa colorida acendia o chão como néon (`traco.js`, `gi`); no Desempenho, carro e ônibus tinham cor negativa (`paisagem.js`, `LUZ`).
+
 ## Gráficos ULTRA (PC forte) — `js/scene.js`, `js/brilho.js`
 Liga sozinho em PC com 8+ núcleos, WebGL2 e placa de vídeo que não seja de software ou integrada básica. Para forçar, use `?q=ultra` no endereço; para desligar, `?q=normal`.
 - **Resolução**: até 2× (supersampling mesmo numa tela comum). A resolução adaptativa continua descendo se o quadro passar de 24 ms. No PC ela sobe em passos de 0,25 enquanto o jogo estiver na taxa da tela (60 Hz incluído) e volta atrás se o passo custar FPS.

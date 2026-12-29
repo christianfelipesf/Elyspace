@@ -95,7 +95,9 @@ vec3 ar(vec3 c,vec3 p,float z){if(uLuz<=0.||uHazeK<=0.||uRaio<=0.||z>2e5)return 
  vec3 T=exp(-max(length(p)-60.,0.)*uHazeK*uBr*uLuz),cor=uHaze*mix(vec3(.88,.96,1.02),vec3(1.08,.98,.84),pow(m,3.)*(1.-.6*smoothstep(.3,.8,es)));return mix(c,c*T+cor*(1.-T),.35+.65*dia);}
 void main(){vec4 c0=limpa(tC,vUv);vec3 c=max(c0.rgb,vec3(0.));if(c0.a>1.5){gl_FragColor=vec4(c,1.);return;} /* esfera do portal (fenda.js): já é uma imagem pronta */ float z=zD(vUv);if(z>9000.){if(z<2e5){vec3 l=pos(vUv,z);c=mix(ar(c,l,z),c,uNuv>.5?naFrente(texture2D(tNz,vUv).rgb,texture2D(tNv,vUv).a,length(l)):0.);}gl_FragColor=vec4(c,1.);return;}
 float cob=uNuv>.5?naFrente(texture2D(tNz,vUv).rgb,texture2D(tNv,vUv).a,z*length(vec3((vUv*2.-1.)*uP.xy,1.))):0.; // nuvem na frente deste ponto: o sombreamento do que está atrás não a escurece
-vec3 p=pos(vUv,z),on0=vec3(0.,1.,0.);vec3 base=c;float agua=uRaio>0.&&c0.a>.97?clamp((1.-c0.a)*50.,0.,1.):0.,vid=(c0.a>.6&&c0.a<.78?1.:0.)*(1.-smoothstep(500.,900.,z)),met=uMet>.5&&c0.a>.79&&c0.a<.93?1.-smoothstep(400.,800.,z):0.; // alfa: 1 a .98 = água · .9 = metal com reflexo próprio (reflexo.js) · .82 = chapa (pista.js) · .7 = vidro (paisagem.js, pista.js)
+vec3 p=pos(vUv,z),on0=vec3(0.,1.,0.);vec3 base=c;float agua=uRaio>0.&&c0.a>.97?clamp((1.-c0.a)*50.,0.,1.):0.,vid=(c0.a>.6&&c0.a<.78?1.:0.)*(1.-smoothstep(500.,900.,z)),met=uMet>.5&&c0.a>.79&&c0.a<.93?1.-smoothstep(400.,800.,z):0.;
+if(agua>0.){float mi=1.,ma=0.;for(int i=0;i<4;i++){float a=texture2D(tC,vUv+(i<2?vec2(float(i)*2.-1.,0.):vec2(0.,float(i)*2.-5.))*uPx).a;mi=min(mi,a);ma=max(ma,a);}if(mi<.965&&ma>.9995)agua=0.;} // borda de metal ou vidro na frente do chão: a suavização mistura .9 com 1 e caía na faixa da água (contorno pontilhado, com reflexo de céu)
+// alfa: 1 a .98 = água · .9 = metal com reflexo próprio (reflexo.js) · .82 = chapa (pista.js) · .7 = vidro (paisagem.js, pista.js)
 if(agua<.98){ // meia resolução -> cheia: 4 vizinhos, pesando só os da mesma superfície
  vec4 L=vec4(0.);float S=0.,w=0.;for(int i=0;i<4;i++){vec2 u=vUv+(vec2(float(i&1),float(i>>1))*2.-1.)*uPx;float q=1e-4+max(0.,1.-abs(zD(u)-z)/(z*.02+.05));L+=texture2D(tL,u)*q;S+=texture2D(tS,u).r*q;w+=q;}
  L/=w;S/=w;
@@ -111,7 +113,7 @@ if(agua<.98){ // meia resolução -> cheia: 4 vizinhos, pesando só os da mesma 
  tn*=mix(c,vec3(dot(c,vec3(.333))),.65);c*=mix(vec3(1.),esc,(1.-S)*k);c+=tn*1.5;c*=mix(1.,L.a,.75*k)*mix(1.,uPot,S*k)*(1.-.13*uCb*k);if(uLuz>0.&&z<260.){vec3 m=normal(vUv,p);float oc=0.,r0=clamp(z*.05,.35,5.),j=ru(gl_FragCoord.xy)*6.283; // CANTOS E ENCONTROS: 10 pontos em volta, bem perto. Debaixo da nave, pé de pedra, árvore e parede
   for(int i=0;i<10;i++){float f=(float(i)+.5)/10.,a=j+float(i)*2.39996;vec3 v=P(vUv+vec2(cos(a),sin(a))*r0*sqrt(f)/(z*uP.xy)*.5)-p;float d=length(v);oc+=max(dot(v,m)/max(d,1e-3)-.12,0.)*(1.-smoothstep(r0*.6,r0*1.5,d));}
   c*=mix(vec3(1.),vec3(.4,.43,.5),clamp(oc*.2,0.,1.)*k*uLuz*(1.-smoothstep(150.,260.,z)));}
- c+=max(mix(vec3(dot(L.rgb,vec3(.333))),L.rgb,1.4),0.)*alb*.62*k; /* a cor do que está em volta tinge o vizinho */c=mix(c,base,smoothstep(4500.,8800.,z));} // some aos poucos: cortado de uma vez a 9000 u, deixava um risco reto no chão
+ vec3 gi=max(mix(vec3(dot(L.rgb,vec3(.333))),L.rgb,1.15),0.)*alb*.62*k;c+=gi/(1.+.9*max(gi.r,max(gi.g,gi.b))); /* a cor do que está em volta tinge o vizinho, com teto: o chão ao lado de um carro vermelho acendia como néon */c=mix(c,base,smoothstep(4500.,8800.,z));} // some aos poucos: cortado de uma vez a 9000 u, deixava um risco reto no chão
 if(agua>.02){vec3 V=normalize(p),up=normalize(p-uCen),M=uInv*p+uCl;float pe=1.-smoothstep(150.,1600.,z),tw=uT*.9;
  vec3 on=(vec3(vn(M*.13+tw*.5),vn(M*.13+17.-tw*.4),vn(M*.13+31.+tw*.3))-.5)*.05+(vec3(vn(M*.6+tw),vn(M*.6+13.-tw),vn(M*.6+29.+tw))-.5)*.035*(1.-smoothstep(40.,500.,z));
  vec3 n=normalize(up+on*pe*uInv);on0=n;float nv=max(dot(-V,n),0.);vec3 d=reflect(V,n);if(dot(d,up)<.015)d=normalize(d+up*(.015-dot(d,up)));

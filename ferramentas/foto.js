@@ -10,6 +10,7 @@
 //                                                 (ronda nome [comparar-com] [mar,neve,...]); fotos em gravacoes/ronda, fora do git
 //   node ferramentas/foto.js movimento [parado]   60 quadros seguidos; aponta o que piscou ou surgiu do nada (movimento.jpg). Luz que pisca de propósito também aparece
 //   node ferramentas/foto.js fps                  tempo do quadro na placa de vídeo
+//   node ferramentas/foto.js materiais [ultra] [grupos]   INSPETOR DE MATERIAIS: sem mundo, segundos. Procura defeitos e fotografa (ver materiais.js); na mão: abrir materiais.html
 //   node ferramentas/foto.js recarregar           lê de novo os arquivos editados · fechar
 // lugar:sol:altura:giro — lugar: mata · cid · serra · vale · mar · neve · capim · aberto (terra seca) · ilha · aqui (o último); giro: graus em relação ao Sol (0 = de frente para ele). Atalho que abre, fotografa e fecha:
 //   node ferramentas/foto.js ultra cid:.15:30:-4,mar:.13:14:4
@@ -70,7 +71,7 @@ async function tirar(h,SAI,nome){const volta=()=>h.p.evaluate(()=>{__g.pos.copy(
  for(let i=0;i<(h.ultra?+(process.env.NF||6):2);i++){await volta();await h.p.evaluate(()=>{__foto()})}await volta();const f=require('path').resolve(SAI,nome);await h.foto(f,c[0],c[1],c[2]&&c[2][0]);return f}
 // ---- linha de comando
 (async()=>{const [,,c,...v]=process.argv,NIV=['desempenho','medio','ultra'];
-if(c==='_servir')return simular(v[0]);if(NIV.includes(c)&&v[0])return simular(c,v[0]);
+if(c==='materiais')return process.exit(await require('./materiais.js')(...v)?1:0);if(c==='_servir')return simular(v[0]);if(NIV.includes(c)&&v[0])return simular(c,v[0]);
 const viva=()=>{try{const f=JSON.parse(fs0.readFileSync(FICHA));process.kill(f.pid,0);return f}catch(_){return null}};
 if(c==='abrir'){if(viva())return console.log('já aberta ('+viva().q+')');fs0.rmSync(FICHA,{force:true});const reg=FICHA.replace('.json','.log'),l=(fs0.existsSync(reg)&&fs0.renameSync(reg,reg+'.anterior'),fs0.openSync(reg,'w'));require('child_process').spawn(process.execPath,[__filename,'_servir',v[0]||'ultra'],{detached:true,stdio:['ignore',l,l]}).unref();
  for(let i=0;i<220&&!viva();i++)await new Promise(k=>setTimeout(k,500));return console.log(viva()?'aberta ('+viva().q+') · '+viva().placa+(/swiftshader|llvmpipe/i.test(viva().placa)?' — SEM placa de vídeo: lento':''):'não abriu: veja '+reg)}

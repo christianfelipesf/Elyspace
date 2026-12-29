@@ -49,7 +49,7 @@ const Reflexo = (() => {
     queimado: { metalness: .9, roughness: .5, env: 1 },       // bocal de motor
     ouro: { metalness: 1, roughness: .3, env: 1.2 },          // manta térmica dourada
     pintura: { metalness: .4, roughness: .36, env: 1.1 },     // tinta metálica automotiva
-    branco: { metalness: .05, roughness: .55, env: .9 },      // tinta branca térmica (módulos, radiadores)
+    branco: { metalness: .05, roughness: .55, env: .5 },      // tinta branca térmica (módulos, radiadores)
     escuro: { metalness: .3, roughness: .42, env: 1.1 },      // compósito escuro
     solar: { metalness: .55, roughness: .16, env: 1.5 },      // célula solar: azul sob vidro liso
     vidro: { metalness: 0, roughness: .04, env: 2.4 },

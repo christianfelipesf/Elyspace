@@ -140,7 +140,7 @@ if(vColor.r>1.5)outgoingLight=vColor.rgb*(.42+1.3*uNoM);
   return {
     // LUZ NO AR (luzar.js): o farol da praia gira um facho para cada lado
     fachosPerto(p, por) { if (!luz.visible) return; let q = 0; for (const x of farois) { o.copy(x).add(gr); if (q >= 2 || o.distanceToSquared(p) > 9e6) continue; q++; u.copy(x).normalize(); f.set(0, 1, 0).cross(u).normalize(); l.crossVectors(u, f); const w = Planetas.uT.value * .0006 + x.x; z.copy(f).multiplyScalar(Math.cos(w)).addScaledVector(l, Math.sin(w)); por(o, z, .045, 520, 1, .93, .75, .7); por(o, z.negate(), .045, 520, 1, .93, .75, .7); } },
-    tipos: T, frota: FROTA, golfinhos: gol, baleia: bal,
+    amostra: k => tipo(k).m, tipos: T, frota: FROTA, golfinhos: gol, baleia: bal,
     // camPos e cen em mundo; sol: direção Terra→Sol
     atualizar(dt, t, camPos, cen, sol) {
       cu.copy(camPos).sub(cen); const d = cu.length(); if (d > R + 1500) { esconder(); return; } cu.multiplyScalar(1 / d);
