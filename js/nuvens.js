@@ -116,16 +116,18 @@ oC=cor;oD=min(vec4(dm,ini,fim,1.),vec4(6e4));}` });
   // cópia da profundidade do que já foi desenhado (chão, árvores, nave), tirada no instante em que a folha entra
   const rtP = new THREE.WebGLRenderTarget(1, 1, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }); rtP.depthTexture = new THREE.DepthTexture(1, 1, THREE.FloatType); rtP.depthTexture.minFilter = rtP.depthTexture.magFilter = THREE.NearestFilter;
   const gl = ren.getContext(), fbo = r => { const p = ren.properties.get(r); return p.__webglMultisampledFramebuffer || p.__webglFramebuffer; };
-  const Uf = { tC: { value: null }, tZ: { value: null }, tP: { value: rtP.depthTexture }, uPz: { value: 0 }, uPx: { value: new THREE.Vector2() }, uP: { value: new THREE.Vector4() }, uRel: U.uRel, uAr: Tormenta.uAr };
+  const Uf = { tC: { value: null }, tZ: { value: null }, tP: { value: rtP.depthTexture }, uPz: { value: 0 }, uPx: { value: new THREE.Vector2() }, uP: { value: new THREE.Vector4() }, uRel: U.uRel, uAr: Tormenta.uAr, uVw: { value: new THREE.Matrix3() }, ...Massa.u };
   const folha = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ uniforms: Uf, transparent: true, depthWrite: false, fog: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
     vertexShader: 'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}',
-    fragmentShader: `precision highp float;precision highp sampler2D;varying vec2 vUv;uniform sampler2D tC,tZ,tP;uniform vec2 uPx;uniform vec4 uP,uRel,uAr;uniform float uPz;${VIS}
+    fragmentShader: `precision highp float;precision highp sampler2D;varying vec2 vUv;uniform sampler2D tC,tZ,tP;uniform vec2 uPx;uniform vec4 uP,uRel,uAr;uniform float uPz;uniform mat3 uVw;${VIS}
+${Massa.GLSL}
 ${Relat.COR}
 float dist(ivec2 p){float d=texelFetch(tP,p,0).r;return d>=1.?1e6:uP.z/max(1.-d*(1.-uP.z/uP.w),uP.z*1e-6);}
 void main(){vec4 c=texture2D(tC,vUv)*.6;for(int i=0;i<4;i++){vec2 o=vec2(i<2?float(i)*2.-1.:0.,i<2?0.:float(i)*2.-5.);c+=texture2D(tC,vUv+o*uPx)*.1;}if(c.a<.004)discard;
-vec3 o=texture2D(tZ,vUv).rgb;float cs=1./length(vec3((vUv*2.-1.)*uP.xy,1.)),z=1e6;
-if(uPz>.5){ivec2 p=ivec2(gl_FragCoord.xy),m=textureSize(tP,0)-1;z=max(max(dist(p),dist(min(p+ivec2(1,0),m))),max(dist(max(p-ivec2(1,0),ivec2(0))),max(dist(min(p+ivec2(0,1),m)),dist(max(p-ivec2(0,1),ivec2(0))))));} // o mais distante dos vizinhos: na borda, quem recorta é o teste de profundidade (com antisserrilhado)
+vec3 o=texture2D(tZ,vUv).rgb;float cs=1./length(vec3((vUv*2.-1.)*uP.xy,1.)),z=1e6,zm=1e6;
+if(uPz>.5){ivec2 p=ivec2(gl_FragCoord.xy),m=textureSize(tP,0)-1;float d0=dist(p),d1=dist(min(p+ivec2(1,0),m)),d2=dist(max(p-ivec2(1,0),ivec2(0))),d3=dist(min(p+ivec2(0,1),m)),d4=dist(max(p-ivec2(0,1),ivec2(0)));z=max(max(d0,d1),max(d2,max(d3,d4)));zm=min(min(d0,d1),min(d2,min(d3,d4)));} // o mais distante dos vizinhos: na borda, quem recorta é o teste de profundidade (com antisserrilhado)
 if(z<9e5){float a=naFrente(o,c.a,z/cs);c*=a/max(c.a,1e-4);if(c.a<.004)discard;}
+if(zm<9e5)c.rgb=msCor(c.rgb/c.a,uVw*vec3((vUv*2.-1.)*uP.xy,-1.)*cs*o.x)*c.a; // na frente do céu quem a cobre é o véu (tormenta.js), que não passa na frente do chão: sem isto, dentro da nevasca a nuvem brilhava só onde havia montanha atrás
 c.rgb=mix(c.rgb,uAr.rgb*c.a,uAr.a); // dentro da tempestade a nuvem tem a cor do ar
 gl_FragDepth=clamp(uP.w/(uP.w-uP.z)*(1.-uP.z/max(o.y*cs,uP.z)),0.,1.);
 if(uRel.w>1e-4){float k=dot(vec3((vUv*2.-1.)*uP.xy,-1.)*cs,uRel.xyz);k=(k-uRel.w)/(1.-uRel.w*k);c.rgb=doppler(c.rgb/c.a,(1.+uRel.w*k)*inversesqrt(1.-uRel.w*uRel.w))*c.a;}gl_FragColor=c;}` }));
@@ -147,7 +149,7 @@ if(uRel.w>1e-4){float k=dot(vec3((vUv*2.-1.)*uP.xy,-1.)*cs,uRel.xyz);k=(k-uRel.w
     { const A = Alturas.estado, s = mT ? A.serra : 0; u.uVal.value.set(s, Utils.clamp(A.vale - mundo.k.b, 150, Math.max(150, mundo.k.t - mundo.k.b - 190)), 230, 0); serra = s; } cob += (mundo.k.cob - .34 * serra + .3 * Furacao.estado.k - (mundo.k.cob + .2) * Furacao.estado.olho - cob) * Math.min(1, dt * .5); u.uCob.value = cob; { const f = Espaco.forcado, A = Meteo.aqui; if (!mT) u.uNub.value.set(0, 0, 0, 0); else if (f !== null) u.uNub.value.set(0, 0, 0, Meteo.fixa === null ? f * .8 : Meteo.fixa); else { rel.copy(A.grad).transformDirection(c.matrixWorldInverse).multiplyScalar(A.grad.length()); const n = u.uNub.value; nubG.lerp(rel, Math.min(1, dt)); n.set(nubG.x, nubG.y, nubG.z, n.w + (A.v - n.w) * Math.min(1, dt)); } } u.uVen.value.addScaledVector(Vento.u.uVD.value, -dt * Math.min(50, 1.3 * Vento.vel(Vento.u.uVF.value)) * (1 + .3 * serra)); for (const x of ['x', 'y', 'z']) u.uVen.value[x] %= 6400;
     U.uEsp.value = Utils.suave(500, 1500, c.position.distanceTo(terra.position) - R); U.uAlt.value = Utils.clamp(1.3 - (c.position.distanceTo(terra.position) - R) / 2500, 0, 1); U.uQ.value = (U.uQ.value + 1) % 1024; if (u.uRa.value.w > .03) piscou = 14; U.uMis.value = !ok ? 1 : piscou-- > 0 ? .5 : .1; /* durante o raio a nuvem responde na hora, sem rastro */ U.tH.value = rt[vez].textures[0]; U.tHd.value = rt[vez].textures[1];
     const a = ren.info.autoReset, t0 = ren.getRenderTarget(); ren.info.autoReset = false; ren.setRenderTarget(rt[1 - vez]); ren.render(cq, camQ); ren.setRenderTarget(t0); ren.info.autoReset = a; vez = 1 - vez; ok = true; U.uPA.value.copy(U.uP.value);
-    Uf.tC.value = rt[vez].textures[0]; Uf.tZ.value = rt[vez].textures[1]; Uf.uPx.value.set(1 / w, 1 / h); Uf.uP.value.copy(U.uP.value);
+    Uf.tC.value = rt[vez].textures[0]; Uf.tZ.value = rt[vez].textures[1]; Uf.uPx.value.set(1 / w, 1 / h); Uf.uP.value.copy(U.uP.value); Uf.uVw.value.setFromMatrix4(c.matrixWorld);
   }
   // mundo mais próximo com ar (game.js): { nome, tipo, mesh, R, atmoCor }
   // o mundo da vez é desenhado cedo (chão, ar, nuvens): assim o ar não pinta por cima da nuvem, nem a nuvem por cima das chamas da nave
