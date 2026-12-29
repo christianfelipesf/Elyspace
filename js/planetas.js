@@ -49,6 +49,7 @@ ${Cena.lite ? `float vn(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);vec2 
 float vn(vec3 x){vec3 i=floor(x),f=x-i;f=f*f*(3.-2.*f);ivec3 k=ivec3(i);vec4 m=mix(texelFetch(uNo,(k.xy+cam3(k.z))&255,0),texelFetch(uNo,(k.xy+cam3(k.z+1))&255,0),f.z);vec2 n=mix(m.xz,m.yw,f.x);return mix(n.x,n.y,f.y);}`}
 float gPx2=1.;float vf(vec3 p,float f){float w=clamp(.42/(f*gPx2)-.6,0.,1.);return w<=0.?.5:mix(.5,vn(p),w);}
 float fbm(vec3 p,float px){float a=.5,s=0.,f=1.;for(int i=0;i<OCT;i++){float w=clamp(6.2832*uR/(2.2*f)/px*.4-.5,0.,1.);if(w<=0.){s+=a;break;}s+=a*(w*vn(p*f+uSeed)+(1.-w)*.5);f*=2.03;a*=.5;}return s;}`;
+  const MP = typeof PlacaGpu !== 'undefined' && PlacaGpu.placa ? 'mediump ' : ''; // cores em meia precisão, só no WebGPU (glwgsl.js)
   const fsDe = ALI => `#define ALI ${ALI}
 ` + NZ + (ALI ? CORES_A : CORES_T) + (Pbr.GLSL ? '\n#define PBR 1' + Pbr.GLSL + 'uniform vec3 uPl;' : '') + SombraU.GLSL + `uniform mat3 uMt;uniform vec4 uFo;varying vec4 vBio;varying vec4 vDf;varying vec3 vNd;uniform vec4 uFu,uFg;uniform vec3 uFc,uAnN,uAnR;uniform vec3 uRel;uniform float uTem,uK,uCap,uF,uMg,uVis,uT,uAtmI;uniform vec3 uA,uB,uC,uAtm,uSol,uHaze;uniform float uNit,uHazeK,uLz,uBr,uMol;uniform vec2 uPi;uniform vec3 uXd,uXc;uniform vec4 uBa,uBb;varying vec3 vP,vD,vW,vNm,vQ,vSl;varying float vH,vCid,vA,vHs;uniform vec3 uOm,uOc,uNuC;uniform vec4 uNuv;varying float vDes,vRi;
 #define uDes vDes
@@ -93,7 +94,7 @@ vec3 dX=dFdx(vD),dY=dFdy(vD);
 gVp=V;gPx=.05*uPbr*(1.-smoothstep(28.,95.,length(vW))); // perto: as saliências da foto escondem o que está atrás delas
 #endif
 float dist=length(vW),px=max(.03,dist*.0025);gPx2=px;
-vec3 q=N*2.2,Lt=normalize(L-N*dot(L,N)+1e-4),col=vec3(.5);
+vec3 q=N*2.2,Lt=normalize(L-N*dot(L,N)+1e-4);${MP}vec3 col=vec3(.5);
 float ond=.55,cobre=0.,gel=0.,mar=0.,lat=abs(N.y),sh=1.,spec=0.,em=0.,h=0.,roG=0.,alp=0.,lights=0.,fres=0.,acende=.5;vec3 carro=vec3(0.),bioV=vec3(0.);float noiteC=1.-smoothstep(-.12,.0,dot(N,normalize(vSl)));
 if(uK<.5){
  {Nm=normalize(vNm);h=mix(vH,vHs,smoothstep(${(48 * NB * FAT).toFixed(1)},${(123 * NB * FAT).toFixed(1)},dist));
@@ -106,7 +107,7 @@ if(uK<.5){
 #endif
   mar=agua;
   // a margem e a correnteza saem da inclinação dos campos do relevo: distância em u até a beira (sd dentro d'água, sl em terra) e o rumo do rio
-  float sd=400.,sl=400.,rioA=0.;vec3 fluxo=vec3(0.),wR=AGR,wM=AGR,wF=AGF,wI=CRU==1?CAI:AGI;float wP=1.-smoothstep(1400.,3400.,dist);
+  float sd=400.,sl=400.,rioA=0.;vec3 fluxo=vec3(0.);${MP}vec3 wR=AGR,wM=AGR,wF=AGF,wI=CRU==1?CAI:AGI;float wP=1.-smoothstep(1400.,3400.,dist);
   {vec3 d1=dFdx(vW),d2=dFdy(vW),c1=cross(d2,N),c2=cross(N,d1);float dt_=dot(N,cross(d1,d2));dt_=abs(dt_)<1e-7?1e-7:dt_;
    vec3 gH=(dFdx(vH)*c1+dFdy(vH)*c2)/dt_,gL=(dFdx(vQ.z)*c1+dFdy(vQ.z)*c2)/dt_,gR=(dFdx(vQ.y)*c1+dFdy(vQ.y)*c2)/dt_;float lH=max(length(gH),1e-6),lL=max(length(gL),1e-6),lR=max(length(gR),1e-6);
    if(wP>0.){float a=-vH/lH,b=lL>.02?-400.:vQ.z/lL,c=(.04-abs(vQ.y))/lR;sd=clamp(max(a,max(b,c)),0.,400.);sl=clamp(min(-a,min(-b,-c)),0.,400.);
@@ -118,7 +119,7 @@ if(uK<.5){
    float tro=1.-smoothstep(.28,.5,lat),fri=smoothstep(.55,.78,lat),alg=smoothstep(.52,.72,rg)*(1.-tro)*.6;
    if(h<=0.){wR=mix(mix(vec3(.2,.7,.7),vec3(.28,.84,.79),tro),vec3(.46,.72,.8),fri);wM=mix(mix(vec3(.07,.46,.64),vec3(.05,.58,.76),tro),vec3(.2,.44,.58),fri);wF=mix(mix(vec3(.03,.2,.46),vec3(.02,.27,.68),tro),vec3(.08,.2,.36),fri);
     wR=mix(wR,vec3(.3,.7,.5),alg);wM=mix(wM,vec3(.1,.48,.44),alg);}
-   if(h>0.||doce>0.){vec3 mR=wR,mM=wM,mF=wF;float sc=smoothstep(.42,.62,vQ.x),mt=1.-smoothstep(.22,.36,vQ.x),fr=max(fri,smoothstep(.3,.5,h)),bar=smoothstep(.56,.68,rg2*.6+rg*.4)*(1.-sc*.6);
+   if(h>0.||doce>0.){${MP}vec3 mR=wR,mM=wM,mF=wF;float sc=smoothstep(.42,.62,vQ.x),mt=1.-smoothstep(.22,.36,vQ.x),fr=max(fri,smoothstep(.3,.5,h)),bar=smoothstep(.56,.68,rg2*.6+rg*.4)*(1.-sc*.6);
     wR=mix(vec3(.2,.64,.78),vec3(.3,.56,.4),mt);wR=mix(wR,vec3(.16,.78,.72),sc);wR=mix(wR,vec3(.62,.5,.3),bar*.85);wR=mix(wR,vec3(.5,.86,.88),fr);wR=mix(wR,vec3(.3,.4,.24),vBio.x*.75);wR=mix(wR,vec3(.12,.86,.88),max(vBio.y,vBio.z));wR=mix(wR,vec3(.44,.35,.2),vBio.w*.75);wM=wR*vec3(.62,.76,.84);wF=wR*vec3(.36,.52,.66);if(h<=0.){wR=mix(mR,wR,doce);wM=mix(mM,wM,doce);wF=mix(mF,wF,doce);}}
 #else
    wR=mix(AGB,AGR,.25)*(CRU==1?1.15:1.);wM=AGR*(CRU==1?1.25:1.);wF=AGF*(CRU==1?1.6:1.);{vec3 tn=mix(vec3(1.18,.96,.82),vec3(.82,1.02,1.2),smoothstep(.3,.7,rg*.6+rg2*.4));wR*=tn;wM*=tn;if(h>0.){wR=mix(wR,AGI,.6);wM=wR*.8;wF=wR*.6;}}
@@ -157,9 +158,9 @@ if(uK<.5){
   else{
    float dv=CRU==1?vf(Pw*.011,.011)*.85+.075:vf(Pw*.011,.011)*.55+vf(Pw*.043,.043)*.3+(perto>0.?vf(Pw*.17,.17)*.15*perto:0.);
    float seco=smoothstep(.45,.72,vQ.x),slope=1.-dot(Nm,N);
-   vec3 trop=TROP,temp=TEMP,tai=TAI,tun=TUN,sav=SAV,des=DES;
-   vec3 verde=mix(trop,temp,smoothstep(.12,.42,lat));verde=mix(verde,tai,smoothstep(.5,.64,lat));verde=mix(verde,tun,smoothstep(.66,.78,lat));if(ULT==1&&ALI==0)verde=mix(verde,dot(verde,vec3(.4))*vec3(1.15,1.12,.62),.3);
-   vec3 arido=mix(des,sav,smoothstep(.32,.52,lat));arido=mix(arido,tun,smoothstep(.6,.74,lat));
+   ${MP}vec3 trop=TROP,temp=TEMP,tai=TAI,tun=TUN,sav=SAV,des=DES;
+   ${MP}vec3 verde=mix(trop,temp,smoothstep(.12,.42,lat));verde=mix(verde,tai,smoothstep(.5,.64,lat));verde=mix(verde,tun,smoothstep(.66,.78,lat));if(ULT==1&&ALI==0)verde=mix(verde,dot(verde,vec3(.4))*vec3(1.15,1.12,.62),.3);
+   ${MP}vec3 arido=mix(des,sav,smoothstep(.32,.52,lat));arido=mix(arido,tun,smoothstep(.6,.74,lat));
    // DETALHE DE PERTO (textura procedural em 3D sobre a posição REAL do relevo, sem esticar nas encostas):
    // grama com manchas e grão, rocha com estratos, fendas, tons ocre e líquen; o relevo fino entra na luz.
    float ivK=0.;vec3 Pr=vD;float hr=vA,nearF=CRU==1?0.:1.-smoothstep(120.,1500.,dist); // desempenho: sem o detalhe fino de perto
@@ -195,12 +196,12 @@ if(uK<.5){
    if(jv>.01&&lat>.34&&lat<.66)col=mix(col,mix(vec3(.66,.3,.09),vec3(.74,.55,.13),vf(Pr*.034+2.,.034))*(.8+.35*dv),jv*smoothstep(.34,.42,lat)*(1.-smoothstep(.58,.66,lat))*(CRU==1?smoothstep(.52,.55,vf(Pw*.003+17.,.003)):smoothstep(.46,.66,vf(Pw*.003+17.,.003)))*(CRU==1?.5:.7));
 #endif
    if(jv>.01&&FLO>0.&&lat<.68){float fa=vf(Pr*.006+31.,.006),fp=CRU==1?smoothstep(.64,.66,fa):smoothstep(.6,.72,fa);if(fp>0.){float fb=vf(Pr*.003+8.,.003),pt1=CRU==1?0.:clamp(2.6/px*.25-.5,0.,1.),gr=mix(CRU==1?.62+.4*step(.45,g1):.66,.42+.58*smoothstep(.35,.7,vn(Pr*1.5+3.)*.6+vf(Pr*.3,.3)*.4),pt1);col=mix(col,mix(FL1,FL2,CRU==1?step(.5,fb):smoothstep(.44,.56,fb))*(.82+.36*dv),fp*jv*gr*FLO*(CRU==1&&ALI==0?.6:1.));}}
-   {float mk=(1.-max(vBio.y,vBio.z))*seco*smoothstep(.015,.08,slope)*(1.-smoothstep(2.5,9.,px))*(1.-uDes);if(mk>.01){float bb=hr*.12+vf(Pr*.006+4.,.006)*7.,s1=sin(bb),s2=sin(bb*1.73+1.);if(CRU==1){s1=s1>0.?1.:-1.;s2=s2>.55?1.:0.;}vec3 mi=mix(mix(MIA,MIB,s1*.5+.5),MIC,smoothstep(.45,.9,s2)*.7);col=mix(col,mi*(.85+.3*dv),mk*.62*MIK);}}
+   {float mk=(1.-max(vBio.y,vBio.z))*seco*smoothstep(.015,.08,slope)*(1.-smoothstep(2.5,9.,px))*(1.-uDes);if(mk>.01){float bb=hr*.12+vf(Pr*.006+4.,.006)*7.,s1=sin(bb),s2=sin(bb*1.73+1.);if(CRU==1){s1=s1>0.?1.:-1.;s2=s2>.55?1.:0.;}${MP}vec3 mi=mix(mix(MIA,MIB,s1*.5+.5),MIC,smoothstep(.45,.9,s2)*.7);col=mix(col,mi*(.85+.3*dv),mk*.62*MIK);}}
    col*=1.+(fine-.5)*.35*nearF*liso; // grão
 #if ALI==0
    if(vBio.x+vBio.y+vBio.z+vBio.w>.01){ // biomas (mundos.js): mata fechada, campo alagado, areia dourada das dunas e areia branca dos lençóis
     col=mix(col,mix(vec3(.05,.21,.08),vec3(.14,.36,.11),dv)*(.8+.4*g1),vBio.w*.82*(1.-seco));col=mix(col,mix(vec3(.3,.47,.17),vec3(.56,.6,.28),dv*.6+g1*.4),vBio.x*.75);
-    float du=max(vBio.y,vBio.z);if(du>.01){float on=vf(vec3(dot(Pr,vec3(.78,.35,.52))*.62+vf(Pr*.02,.02)*7.,dot(Pr,vec3(-.52,.1,.78))*.05,1.),.62);vec3 sa=mix(mix(vec3(.9,.6,.32),vec3(.98,.76,.46),g1*.6+dv*.4),vec3(.96,.94,.88),vBio.z/du);col=mix(col,sa*(.9+.2*on),smoothstep(.25,.7,du+(dv-.5)*.3));}}
+    float du=max(vBio.y,vBio.z);if(du>.01){float on=vf(vec3(dot(Pr,vec3(.78,.35,.52))*.62+vf(Pr*.02,.02)*7.,dot(Pr,vec3(-.52,.1,.78))*.05,1.),.62);${MP}vec3 sa=mix(mix(vec3(.9,.6,.32),vec3(.98,.76,.46),g1*.6+dv*.4),vec3(.96,.94,.88),vBio.z/du);col=mix(col,sa*(.9+.2*on),smoothstep(.25,.7,du+(dv-.5)*.3));}}
 #endif
 #if ALI==1
    if(uCra>.05){vec4 k=vec4(0.);float S=200.;for(int i=0;i<8;i++,S*=4.){if(S>uR*.6)break;float w=smoothstep(12.,40.,S/px);if(w>.01)k+=buraco(N,S)*w;} // cada tamanho de cratera aparece quando cabe na tela e NÃO some mais: antes as grandes davam lugar às pequenas na aproximação
@@ -213,7 +214,7 @@ if(uK<.5){
 #else
    const float pa=1.;
 #endif
-   if(h<.1){vec3 arP=CRU==1?PRC:PRA; // só na praia
+   if(h<.1){${MP}vec3 arP=CRU==1?PRC:PRA; // só na praia
 #if ALI==0
    {float ta=vn(N*83.+5.);arP=mix(arP,vec3(1.,.95,.84),(1.-smoothstep(.2,.4,lat))*.6);arP=mix(arP,arP*vec3(.93,.74,.62),smoothstep(.6,.72,ta));arP=mix(arP,vec3(.3,.29,.31),smoothstep(.36,.28,ta)*.85);arP=mix(arP,vec3(.36,.36,.37)*(.8+.4*dv),smoothstep(.56,.64,lat));} // areia branca no trópico, dourada, avermelhada ou vulcânica
 #endif
@@ -225,7 +226,7 @@ if(uK<.5){
    if(rocha>0.){ // ruído de rocha só onde há rocha
    float est=CRU==1?mix(.5,smoothstep(-.12,.12,sin(hr*.13+g1*4.)+.8*sin(hr*.047+g1*2.+2.)),clamp(10./px-.6,0.,1.)*(1.-uDes)*(.12+.36*smoothstep(.1,.34,slope))):mix(.5,sin(hr*.17+vf(Pr*.02,.02)*8.)*.3+sin(hr*.55+vf(Pr*.02,.02)*5.)*.13+.5,clamp(2.4/px-.6,0.,1.)*(1.-uDes)); // estratos: camadas que seguem a altura REAL (não as arestas da malha)
    float rid=CRU==1?.6:1.-abs(2.*vf(Pr*.09+5.,.09)-1.); // fendas
-   vec3 rc=mix(RO1,RO2,clamp(est*.45+dv*.3+fine*.22+.015,0.,1.));
+   ${MP}vec3 rc=mix(RO1,RO2,clamp(est*.45+dv*.3+fine*.22+.015,0.,1.));
    if(CRU==0)rc=mix(rc,RO3,smoothstep(.5,.72,vf(Pr*.03+11.,.03)*.4+vf(Pw*.0043+5.,.0043)*.6)*.5); // veios ocre
    if(CRU==1)rc=mix(RC1,RC2,est); // cartoon: rocha em camadas
    rc*=.86+.2*rid; // blocos de rocha (claro nas cristas, escuro nos sulcos), sem linhas desenhadas
@@ -293,7 +294,7 @@ if(uK<.5){
   // neve soprada pelo vento: dunas baixas (sastrugi) alongadas numa direção, com sombra azulada nos vales
   vec3 du=vec3(Pr.x*.03+Pr.z*.01,Pr.y*.05,Pr.z*.14-Pr.x*.04);float s0=mix(.5,vn(du),clamp(1.8/px-.5,0.,1.)),s1=mix(.5,vn(du*3.1+5.),clamp(.58/px-.5,0.,1.)),man=vf(Pw*.012+3.,.012)*.6+vf(Pw*.047,.047)*.4;
   vec3 gs=(vec3(vn(du+vec3(.25,0.,0.)),0.,vn(du+vec3(0.,0.,.25)))-s0)*vec3(1.,0.,1.8)+(vec3(vn(du*3.1+vec3(5.3,5.,5.)),0.,vn(du*3.1+vec3(5.,5.,5.3)))-s1)*vec3(.35,0.,.6);gs.y=0.;gs-=N*dot(gs,N);
-  vec3 neveC=mix(vec3(.74,.83,.93),vec3(.96,.98,1.),smoothstep(.25,.7,s0*.65+s1*.35))*NVT*(.93+.1*man),Ns=normalize(Nt-gs*.42*pf);
+  ${MP}vec3 neveC=mix(vec3(.74,.83,.93),vec3(.96,.98,1.),smoothstep(.25,.7,s0*.65+s1*.35))*NVT*(.93+.1*man),Ns=normalize(Nt-gs*.42*pf);
   if(uPbr>0.&&pf>0.){pz();vec3 W=pw(Nt),q1=Pr/13.,q2=vec3(Pr.x*.8-Pr.z*.6,Pr.y,Pr.x*.6+Pr.z*.8)/41.,d2x=vec3(dX.x*.8-dX.z*.6,dX.y,dX.x*.6+dX.z*.8)/41.,d2y=vec3(dY.x*.8-dY.z*.6,dY.y,dY.x*.6+dY.z*.8)/41.;pt(6.,q1,W,dX/13.,dY/13.,.55);pt(6.,q2,W,d2x,d2y,.45);
    vec3 gn=gN/gW;gn-=N*dot(gn,N);Ns=normalize(Ns+gn*.3*uPbr*pf);neveC*=mix(1.,.8+.2*dot(gA/gW,vec3(.3333)),uPbr*pf);}
   if(mar<.5){float pedra=smoothstep(.06,.13,1.-dot(Nt,N)+(s1-.5)*.05)*.85;float a=ice*(1.-pedra);col=mix(col,neveC,a);Nm=normalize(mix(Nm,Ns,a));brP=mix(brP,.3,a);rgP=mix(rgP,.45,a);lights*=1.-ice;bioV*=1.-ice;gel=a;}
@@ -369,8 +370,8 @@ vec4 soS=dist<700.?sombraSol(vW,normalize(vNm)):vec4(0.,0.,0.,1.);vec3 soC=soS.r
 dif*=uLz; // uLz: quanto da luz da estrela ainda chega (0 = estrela destruída, ver armas.js)
 float rim=pow(1.-max(dot(N,V),0.),3.)*smoothstep(.04*uR,.4*uR,dist); // brilho da borda: só visto de longe (rente ao chão lavava o terreno de azul)
 float night=mix(1.,1.-smoothstep(-.12,.2,dot(N,L)),uLz); // 0 dia .. 1 noite (pela posição no globo: a encosta na sombra não vira "noite azul")
-float eS=dot(N,L);vec3 ouro=mix(vec3(1.),vec3(1.24,.95,.66),min(uAtmI,1.)*(1.-smoothstep(.05,.45,eS))*smoothstep(-.12,.05,eS)); // Sol baixo: luz dourada
-vec3 c=col*(dif*1.12*ouro+.035)+col*(vec3(.045,.055,.09)+uAtm*.2*uAtmI)*night+uAtm*rim*(dif+night*.35)*uAtmI*.7;
+float eS=dot(N,L);${MP}vec3 ouro=mix(vec3(1.),vec3(1.24,.95,.66),min(uAtmI,1.)*(1.-smoothstep(.05,.45,eS))*smoothstep(-.12,.05,eS)); // Sol baixo: luz dourada
+${MP}vec3 c=col*(dif*1.12*ouro+.035)+col*(vec3(.045,.055,.09)+uAtm*.2*uAtmI)*night+uAtm*rim*(dif+night*.35)*uAtmI*.7;
 c+=col*(vec3(.1,.13,.18)+uHaze*.2)*(1.-night)*min(uAtmI,1.)*clamp(uHazeK*20000.,0.,1.)*(1.-.75*dif)*(.6+.4*max(dot(Nm,N),0.))*(CRU==1?1.3:ULT==1?1.9:1.)*(1.-.5*alp); // a sombra recebe a luz do céu
 if(soS.a<1.&&ULT==1)c+=uLz*(mix(col,vec3(dot(col,vec3(.333))),.65)*soC*1.9+col*vec3(.1,.03,.13)*(1.-soS.a)*(1.-smoothstep(.05,.4,eS))*(1.-night)); // Ultra: luz que passou pela folha ou pelo cristal; com Sol baixo a sombra puxa para o violeta
 c=mix(c,(uAtm*.55+vec3(.25,.3,.35))*(dif*.9+.05),fres*.55); // reflexo do céu na água
@@ -423,7 +424,7 @@ if(wNu>.002){ // visto do alto, as nuvens do mundo inteiro: frentes, espirais e 
   float o=clamp(9000./(uR*F.w),.03,.07),cx=smoothstep(.62,.25,d),f=max(cx,smoothstep(.35,.7,b1*.75+tx*.45)*smoothstep(1.2,.55,d+(tx-.5)*.35))*smoothstep(o*.55,o,d);
   float sm=.8+.34*tx+.14*b1*(1.-cx)-.25*smoothstep(o*2.2,o,d);if(CRU==1)sm=.86+.12*step(.5,tx)+.1*step(.5,b1);nu=mix(nu*smoothstep(.0,1.,max(d,.0)/1.25*step(o,d)),1.,f);cl=mix(cl,sm,f);}
 #endif
- float lu=clamp((dot(N,L)+.08)/1.08,0.,1.);vec3 nc=uNuC*(pow(lu,.6)*1.12*mix(vec3(1.),vec3(1.2,.8,.6),1.-smoothstep(0.,.3,lu))+.02+vec3(.075,.095,.15)*night)*cl; /* de noite, o luar: sem ele as nuvens viravam buracos pretos */cobre=nu*.94*wNu;c=mix(c,nc,cobre);}
+ float lu=clamp((dot(N,L)+.08)/1.08,0.,1.);${MP}vec3 nc=uNuC*(pow(lu,.6)*1.12*mix(vec3(1.),vec3(1.2,.8,.6),1.-smoothstep(0.,.3,lu))+.02+vec3(.075,.095,.15)*night)*cl; /* de noite, o luar: sem ele as nuvens viravam buracos pretos */cobre=nu*.94*wNu;c=mix(c,nc,cobre);}
 float hz=clamp(1.-exp(-dist*uHazeK*(CRU==1?.6:1.)),0.,1.);hz=max(hz,pow(1.-max(dot(N,V),0.),4.)*clamp(uHazeK*16000.,0.,1.)*.85*smoothstep(90.,ULT==1?1000.:1200.,dist)); // névoa do ar; rente ao horizonte o chão se dissolve na bruma
 hz*=1.-.58*smoothstep(140.,1000.,vA); // a bruma mora no vale: o pico sai limpo por cima dela, e é isso que mostra o tamanho da serra
 hz*=1.-.5*smoothstep(1.3,2.2,length(uRel)/uR); // outro mundo visto no céu: entre os dois só há o ar daqui, não bruma por milhões de u; virava um disco de uma cor só
@@ -436,7 +437,7 @@ else{if(ULT==0){float m=max(c.r,max(c.g,c.b));if(m>.7)c*=(.7+.3*(1.-exp((.7-m)/.
 if(ULT==0){float m=max(c.r,max(c.g,c.b));if(m>.7)c*=(.7+.3*(1.-exp((.7-m)/.3)))/m;} // cor clara não estoura em branco
  if(uAtmI>0.){float g=1.-exp(-.05/max(dot(N,V),.012)),e=smoothstep(-.12,.3,dot(N,L));c=mix(c,mix(uAtm,vec3(1.),.25)*.95*e,g*.8*min(uAtmI,1.)*smoothstep(2500.,30000.,dist)*(1.-smoothstep(.5*uR,2.*uR,dist))*(1.-hz)*uLz);}
 #endif
-vec3 hzC=uHaze;hzC+=vec3(1.,.7,.38)*pow(max(dot(-V,L),0.),7.)*.32*smoothstep(-.15,.15,dot(N,L)); // a bruma acende na direção do Sol
+${MP}vec3 hzC=uHaze;hzC+=vec3(1.,.7,.38)*pow(max(dot(-V,L),0.),7.)*.32*smoothstep(-.15,.15,dot(N,L)); // a bruma acende na direção do Sol
 c=mix(c,hzC,hz);
 // DESEMPENHO: o rastro do Sol na água, até o horizonte. Conta a inclinação que a onda precisaria ter para espelhar o Sol em quem olha; os riscos usam o desenho de onda já calculado
 if(CRU==1&&mar>.5&&spec>0.){float gz=min(spec*2.,1.)*(1.-gel)*(1.-cobre)*(1.-.45*hz);
