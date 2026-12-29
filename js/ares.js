@@ -73,7 +73,7 @@ c=mix(c,uHaze,clamp(1.-exp(-length(vW)*uHazeK*.8),0.,1.));gl_FragColor=vec4(c,1.
     if ((r.t -= dt) < 0) { r.t = .6; let m = 0; for (const s of [0, 500, 1100, 1800]) { t2.copy(r.p).addScaledVector(r.d, s / R).normalize(); m = Math.max(m, Planetas.alturaTerra(t2.x, t2.y, t2.z)); } r.q = m + r.alt; } // sobe com folga antes da serra
     r.vh += (Utils.clamp((r.q - r.h) * .06, -r.v * .1, r.v * .22) - r.vh) * Math.min(1, dt * .8); r.h += r.vh * dt; p0.copy(r.p).multiplyScalar(R + r.h); const ds = p0.distanceTo(cam); if (ds > LIM) { nasce(r, i, false); return; }
     if (p0.distanceTo(nave) < 160) r.vh += dt * 30; // desvia por cima
-    d0.copy(r.d).multiplyScalar(r.v).addScaledVector(r.p, r.vh); por(r.tipo, p0, d0, 0, cresce(p0), r.cor, -r.fase);
+    d0.copy(r.d).multiplyScalar(r.v).addScaledVector(r.p, r.vh); (r.pos || (r.pos = V())).copy(p0); por(r.tipo, p0, d0, 0, cresce(p0), r.cor, -r.fase);
     if ((r.tipo === 'jato' || r.tipo === 'jumbo') && r.h > 950 && rastro.k < NR) { up.copy(r.p); ez.copy(r.d); ex.crossVectors(up, ez).multiplyScalar(r.tipo === 'jumbo' ? 26 : 15); mx.makeBasis(ex, up, ez.multiplyScalar(1500)).setPosition(p0.x - E0.x, p0.y - E0.y + 0, p0.z - E0.z); mx.toArray(rastro.instanceMatrix.array, rastro.k++ * 16); } }
   // ---------- balões e dirigíveis: lugares sorteados numa grade do globo, sempre os mesmos
   const H = (a, b, s) => Campos.H(a, b, s), by = Campos.by; let sitios = [], cel = '';

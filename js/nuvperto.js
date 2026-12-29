@@ -13,12 +13,13 @@ const NuvPerto = (() => {
   function nova(pai, un, cab, fim, max) {
     const CAP = (max * 2 + 4) * NB, g = new THREE.InstancedBufferGeometry(), q = [0, 0, 0], ix = []; for (let i = 0; i < 8; i++) { const a = (i + .5) * Math.PI / 4, r = .92 / Math.cos(Math.PI / 8); q.push(Math.cos(a) * r, Math.sin(a) * r, 0); ix.push(0, i + 1, (i + 1) % 8 + 1); } g.setAttribute('position', new THREE.Float32BufferAttribute(q, 3)); g.setIndex(ix); g.instanceCount = 0;
     const A = ['aP', 'aC', 'aS'].map(n => { const b = new THREE.InstancedBufferAttribute(new Float32Array(CAP * 4), 4); b.setUsage(THREE.DynamicDrawUsage); g.setAttribute(n, b); return b; });
-    const u = Object.assign(THREE.UniformsUtils.merge([THREE.UniformsLib.fog]), un, { uFl: { value: NuvSprite.floco }, uLm: { value: 0 } });
+    const u = Object.assign(THREE.UniformsUtils.merge([THREE.UniformsLib.fog]), un, Esteira.mundo, { uFl: { value: NuvSprite.floco }, uLm: { value: 0 } });
     const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: u, fog: true, transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor,
       // aP: bolota e raio · aC: centro da nuvem e tamanho · aS: achatamento, sorteio, altura (px da escultura), chuva + 2·presença
       vertexShader: `attribute vec4 aP,aC,aS;uniform vec3 uUp;uniform float uLm,uEsc;varying vec3 vUb,vUc,vUf,vV;varying vec2 vQ,vT;varying float vA,vEl,vY,vRp,vCg,vAl;
+${Esteira.EMPURRA}
 #include <fog_pars_vertex>
-void main(){vec3 cc=(modelViewMatrix*vec4(aC.xyz,1.)).xyz*mat3(viewMatrix),c=(modelViewMatrix*vec4(aP.xyz,1.)).xyz*mat3(viewMatrix);c=cc+(c-cc)*uEsc;float R=aP.w*uEsc,pr=floor(aS.w*.5);vCg=aS.w-pr*2.;
+void main(){vec3 cc=(modelViewMatrix*vec4(aC.xyz,1.)).xyz*mat3(viewMatrix),c=(modelViewMatrix*vec4(aP.xyz,1.)).xyz*mat3(viewMatrix);c=cc+(c-cc)*uEsc;float R=aP.w*uEsc;if(uEsN>.5)c=abre(c,R);float pr=floor(aS.w*.5);vCg=aS.w-pr*2.;
 vA=pr/100.*(1.-smoothstep(.87,1.,length(cc)/max(uLm,1.)))*smoothstep(1.15,2.5,length(c)/R);if(dot(c,vec3(viewMatrix[0][2],viewMatrix[1][2],viewMatrix[2][2]))>R)vA=0.;vUf=normalize(-c);vEl=dot(vUf,uUp);vec3 rf=normalize(cross(uUp,abs(uUp.y)<.9?vec3(0.,1.,0.):vec3(1.,0.,0.))),ub=cross(uUp,vUf)+rf*.35*smoothstep(.8,.98,abs(vEl));vUb=normalize(ub-vUf*dot(ub,vUf));vUc=cross(vUf,vUb);
 vQ=position.xy;float ch=floor(aS.y*4.);vT=(clamp(position.xy,-.99,.99)*.5+.5+vec2(mod(ch,2.),floor(ch*.5)))*.5;vec3 w=c+(vUb*position.x+vUc*position.y*mix(aS.x,1.,abs(vEl)))*R*1.6;vV=-w;vY=aS.z;vRp=R/(aC.w*uEsc)*192.;vAl=vY+position.y*dot(vUc,uUp)*vRp*1.6;
 vec4 mvPosition=vec4(mat3(viewMatrix)*w,1.);gl_Position=vA<.004?vec4(2.,2.,2.,1.):projectionMatrix*mvPosition;
@@ -33,7 +34,7 @@ float y=vY+vRp*dot(N,uUp),tp=smoothstep(.3,.72,vEl),b=mix(.08+.55*sqrt(clamp((y-
 float cl;vec3 V=normalize(vV),c=nuvemC(clamp(b,0.,1.),a,normalize(N),uSol,uUp,V,tp,cl);${fim}
 #include <fog_fragment>
 }` }));
-    m.frustumCulled = false; m.visible = false; m.renderOrder = 1.05; if (Cena.ultra) m.layers.set(1); pai.add(m);
+    m.frustumCulled = false; m.visible = false; m.renderOrder = 1.05; m.onBeforeRender = (r, s, cam) => { Esteira.camera(cam); m.material.uniformsNeedUpdate = true; }; if (Cena.ultra) m.layers.set(1); pai.add(m);
     const AL = Ancora.nova(), ant = V(), E = V(), N = V(), esc = [], reg = Array.from({ length: CAP }, () => ({ v: new Float64Array(12), d: 0 })), od = []; let lm = 0, nAnt = -1, lmA = 0, somaA = 0;
     // L: cartões à vista { x, y, z (do centro do mundo), T, s1 (sorteio), A, cg, pr (presença 0–1), eixos(E, N) } · p: câmera do centro do mundo · up: para cima. Devolve a distância da troca
     function atualizar(L, p, up, ue = 1, ql = 1) {

@@ -1,0 +1,57 @@
+'use strict';
+/* ============================================================
+   MÓDULO: Orografia — como as montanhas mudam o vento e as nuvens
+   LADO DO VENTO: o ar bate na encosta e sobe; ali a nuvem engrossa e a nave ganha sustentação.
+   CRISTA: o ar aperta para passar por cima e corre mais.
+   ABRIGO: atrás do morro o vento é fraco, o ar desce e a nuvem se desfaz.
+   DESVIO: sem força para subir, o vento contorna o morro pelo lado mais baixo.
+   em(): a conta de um ponto (poeira e nave) · mapa: a mesma ideia em 32×32 quadrados de 440 u, para as nuvens volumétricas da Terra (nuvens.js)
+   ============================================================ */
+const Orografia = (() => {
+  const { suave, clamp } = Utils, V = () => new THREE.Vector3(), a = V(), la = V();
+  // h(direção) = altura do chão · p: ponto no chão, a partir do centro do mundo · w: direção do vento, rente ao chão
+  function em(h, p, w, o) {
+    const h0 = p.length(), up = la.copy(p).multiplyScalar(1 / h0), L = o.lado.crossVectors(up, w), H = (x, y) => h(a.copy(p).addScaledVector(w, x).addScaledVector(L, y).normalize()) - h0;
+    const t2 = H(-250, 0), t7 = H(-700, 0), t15 = H(-1500, 0), f2 = H(250, 0), f7 = H(700, 0);
+    o.abrigo = suave(.14, .5, Math.max(t2 / 250, t7 / 700, t15 / 1500)); o.sobe = suave(.1, .5, (f2 - t2) / 500) * (1 - o.abrigo); o.crista = suave(30, 170, -(t7 + f7) / 2) * (1 - o.abrigo);
+    o.k = clamp(1 - .75 * o.abrigo + .4 * o.crista, .2, 1.4);
+    const barra = suave(.18, .6, Math.max(f2 / 250, f7 / 700)); o.giro = 0; if (barra > .01) { const e = H(350, 450), d = H(350, -450); o.giro = barra * .95 * clamp((d - e) / 160, -1, 1); } // positivo: para o lado L
+    return o;
+  }
+  const novo = () => ({ abrigo: 0, sobe: 0, crista: 0, k: 1, giro: 0, lado: V() });
+  // vira a velocidade v para contornar o morro
+  const desviar = (v, o) => { if (!o.giro) return v; const c = Math.cos(o.giro), s = Math.sin(o.giro), n = v.length(); return v.multiplyScalar(c).addScaledVector(o.lado, s * n); };
+
+  // ---------- MAPA das nuvens: quadrados presos ao chão, então andar com a nave não muda o valor de lugar nenhum
+  const N = 32, M = 5, G = N + M * 2, CEL = 440, LONGE = 40000, dado = new Uint8Array(N * N).fill(128), tex = new THREE.DataTexture(dado, N, N, THREE.RedFormat); tex.magFilter = tex.minFilter = THREE.LinearFilter; tex.unpackAlignment = 1; tex.needsUpdate = true;
+  const u = { tOr: { value: tex }, uOrA: { value: new THREE.Vector4() }, uOrB: { value: new THREE.Vector4() }, uOrK: { value: 0 } };
+  // o mesmo mapa para o que está no chão (árvores e grama): o ponto vem contado da âncora do chão (ancora.js). uOrV: quanto o vento já mudou no lugar da nave, para não contar duas vezes
+  const uV = { tOr: u.tOr, uOrK: u.uOrK, uOrT: { value: new THREE.Vector4() }, uOrS: { value: new THREE.Vector4() }, uOrV: { value: 1 } }; let X = 0, Y = 0;
+  const c0 = V(), e1 = V(), e2 = V(), d = V(), q = V(), alt = new Map(), hs = new Float32Array(G * G); let I = 0, J = 0, tem = false, cheio = false, k = 0, tV = 0, fila = 0, nI = 0, nJ = 0;
+  const altura = (i, j) => { q.copy(c0).addScaledVector(e1, i * CEL / R).addScaledVector(e2, j * CEL / R).normalize(); return Math.max(0, Planetas.alturaTerra(q.x, q.y, q.z)); }, R = Config.terraR;
+  const chave = (i, j) => (i + 2048) * 4096 + j + 2048;
+  function pintar(w) {
+    const wx = w.dot(e1), wy = w.dot(e2), n = Math.hypot(wx, wy) || 1, x = wx / n, y = wy / n, h = (a, b) => { const i = Math.floor(a), j = Math.floor(b), s = a - i, t = b - j, o = j * G + i; return (hs[o] * (1 - s) + hs[o + 1] * s) * (1 - t) + (hs[o + G] * (1 - s) + hs[o + G + 1] * s) * t; };
+    for (let j = 0; j < G; j++) for (let i = 0; i < G; i++) hs[j * G + i] = alt.get(chave(nI - G / 2 + i, nJ - G / 2 + j));
+    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const a = i + M, b = j + M, h0 = h(a, b), A = z => h(a + x * z, b + y * z) - h0; // z em quadrados, contra o vento é negativo
+      const ab = suave(.05, .26, Math.max(-0, A(-1) / CEL, A(-2) / 2 / CEL, A(-3.5) / 3.5 / CEL)), so = suave(.04, .24, (A(1.2) - A(-1.2)) / 2.4 / CEL), cr = suave(20, 120, -(A(-1.6) + A(1.6)) / 2); dado[j * N + i] = Math.round(128 + 127 * clamp(Math.max(so, cr * .8) * (1 - ab) - ab * .8, -1, 1)); }
+    I = nI; J = nJ; tex.needsUpdate = true; cheio = true;
+  }
+  const POR = Cena.lite || Cena.coarse ? 16 : 48; // pontos novos por quadro
+  // l: câmera a partir do centro da Terra · w: vento · A: âncora do chão · mudou: quanto o vento mudou onde a nave está
+  function mapa(dt, l, w, vale, A, mudou) {
+    uV.uOrV.value = 1 / Math.max(.2, mudou); if (!vale) { k = u.uOrK.value = 0; return; } d.copy(l).normalize();
+    if (!tem || d.distanceTo(c0) * R > LONGE) { c0.copy(d); (Math.abs(d.y) > .99 ? e1.set(1, 0, 0) : e1.set(0, 1, 0)).cross(d).normalize(); e2.crossVectors(c0, e1); alt.clear(); tem = true; cheio = false; k = 0; nI = nJ = 0; fila = 0; tV = 0; }
+    const s = R / d.dot(c0), x = d.dot(e1) * s / CEL, y = d.dot(e2) * s / CEL; if (fila >= G * G && Math.max(Math.abs(x - nI), Math.abs(y - nJ)) > 3) { nI = Math.round(x); nJ = Math.round(y); fila = 0; if (alt.size > 12000) alt.clear(); } if (fila < G * G && !cheio && Math.max(Math.abs(x - nI), Math.abs(y - nJ)) > 8) { nI = Math.round(x); nJ = Math.round(y); fila = 0; }
+    if (fila < G * G) { let c = 0; while (fila < G * G && c < POR) { const i = nI - G / 2 + fila % G, j = nJ - G / 2 + (fila / G | 0), z = chave(i, j); if (!alt.has(z)) { alt.set(z, altura(i, j)); c++; } fila++; } if (fila >= G * G) { pintar(w); tV = 3; } } else if ((tV -= dt) <= 0) { tV = 3; pintar(w); } // o vento gira devagar
+    k += ((cheio ? 1 : 0) - k) * Math.min(1, dt * .4); u.uOrK.value = k; X = (x - I + N / 2 + .5) / N; Y = (y - J + N / 2 + .5) / N; const e = 1 / (CEL * N); q.copy(A).sub(l); uV.uOrT.value.set(e1.x * e, e1.y * e, e1.z * e, X + q.dot(e1) * e); uV.uOrS.value.set(e2.x * e, e2.y * e, e2.z * e, Y + q.dot(e2) * e);
+  }
+  // eixos da câmera, para as nuvens: chamada logo antes de desenhá-las
+  function vista(cam) { const e = 1 / (CEL * N); q.copy(e1).transformDirection(cam.matrixWorldInverse); u.uOrA.value.set(q.x * e, q.y * e, q.z * e, X); q.copy(e2).transformDirection(cam.matrixWorldInverse); u.uOrB.value.set(q.x * e, q.y * e, q.z * e, Y); }
+  const CHAO = `uniform sampler2D tOr;uniform vec4 uOrT,uOrS;uniform float uOrK,uOrV;
+float oroV(vec3 P){vec2 q=vec2(dot(uOrT.xyz,P)+uOrT.w,dot(uOrS.xyz,P)+uOrS.w),b=min(q,1.-q);float k=smoothstep(0.,.14,min(b.x,b.y))*uOrK,o=k>0.?(textureLod(tOr,q,0.).r*255.-128.)/127.*k:0.;return clamp((1.+o*(o>0.?.4:.75))*uOrV,.2,2.);}`;
+  // −1 (abrigado: a nuvem se desfaz) … 1 (o ar sobe: a nuvem engrossa); some na borda do mapa
+  const GLSL = `uniform sampler2D tOr;uniform vec4 uOrA,uOrB;uniform float uOrK;
+float oroN(vec3 p){vec2 q=vec2(dot(uOrA.xyz,p)+uOrA.w,dot(uOrB.xyz,p)+uOrB.w),b=min(q,1.-q);float k=smoothstep(0.,.14,min(b.x,b.y))*uOrK;return k>.0?(textureLod(tOr,q,0.).r*255.-128.)/127.*k:0.;}`;
+  return { em, novo, desviar, mapa, vista, u, uV, GLSL, CHAO, dado, _: () => ({ k, cheio, nI, nJ, min: Math.min(...dado), max: Math.max(...dado) }) };
+})();
