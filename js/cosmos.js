@@ -371,7 +371,7 @@ const Cosmos = (() => {
     const pisca = pontoLuz(k % 2 ? texPisca : texLuzBranca, .006);
     g.add(corpo, p1, p2, pisca); grupo.add(g);
     const eixo = new THREE.Vector3(Math.random() - .5, 3, Math.random() - .5).normalize(); // órbitas inclinadas, cada uma num plano
-    satelites.push({ g, pisca, r: Config.terraR - 2400 + (alto ? 7200 + Math.random() * 1800 : 3500 + Math.random() * 600), eixo, ang: Math.random() * 6.283, vel: alto ? .012 : .035 + Math.random() * .015, ph: Math.random() * 6 });
+    satelites.push({ g, pisca, r: Config.terraR + (alto ? 7400 + Math.random() * 1800 : 5900 + Math.random() * 600), eixo, ang: Math.random() * 6.283, vel: alto ? .012 : .035 + Math.random() * .015, ph: Math.random() * 6 });
   }
 
   // Estação espacial no tamanho certo: treliça de ~46 u com 8 asas solares, módulos habitáveis e radiadores
@@ -399,8 +399,9 @@ const Cosmos = (() => {
   }
   let soltos = null; // a Terra sumiu: 1 (colapso) satélites e estação seguem em linha reta; 2 (explosão) foram junto com ela
   const semTerra = (modo, t) => { soltos = { modo, t }; };
-  const estOrb = { linha: 2, r: Config.terraR + 1080, eixo: new THREE.Vector3(.35, 1, .1).normalize(), ang: 2.1, vel: .038 };
-  const telOrb = { linha: 3, r: Config.terraR + 1220, eixo: new THREE.Vector3(-.2, 1, .25).normalize(), ang: 4.4, vel: .034 };
+  // acima do ar (~3000 u) e das serras (2400 u): nos 1080 u de antes a estação passava por dentro da montanha
+  const estOrb = { linha: 2, r: Config.terraR + 5000, eixo: new THREE.Vector3(.35, 1, .1).normalize(), ang: 2.1, vel: .038 };
+  const telOrb = { linha: 3, r: Config.terraR + 5400, eixo: new THREE.Vector3(-.2, 1, .25).normalize(), ang: 4.4, vel: .034 };
   const _orbA = new THREE.Vector3(), _orbB = new THREE.Vector3();
   // Na escala real, uma órbita sorteada no globo inteiro nunca passaria perto de ninguém: estação, telescópio e satélites passam pelo céu
   // do aeroporto de partida (u), e seguem o caminho deles bem devagar

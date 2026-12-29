@@ -95,9 +95,10 @@ vec4 cor=vec4(0.);float dm=0.,w=0.,ini=0.,fim=0.;
   if(t<9000.)dt*=mix(.5,1.,smoothstep(.9,.35,tr)); // a casca, que é o que se vê, em passos curtos
   if(x>.002){vaz=0.;float cb=gCob,s=0.,q=9.*(.7+.7*fract(j*7.13+float(k)*.618034));int nl=tr>.35&&t<2600.?5:t<7000.?3:2;for(int m=0;m<nl;m++){s+=dens(L+uSolC*q,0.)*q*.75;q*=nl==5?1.75:nl==3?2.6:5.;} // raio até o Sol
    float h=clamp(altN(L)/(uCs.z-uCs.y),0.,1.),bs=exp(-s*.02)*.85+exp(-s*.0035)*.5,po=1.-exp(-x*4.-.35); // luz direta + a que se espalha lá dentro
-   float cg=max(uTemp,smoothstep(.62,.8,uNub.w+dot(uNub.xyz,L)))*smoothstep(.5,.95,cb)*smoothstep(.4,.56,texture(tN,(uPl+uGi*L+uVen)/6400.+.37).r+uTemp*.06); // carga: só nas células grandes e cheias; em volta, a nuvem segue clara
+   float ch=max(uTemp*(1.-smoothstep(3000.,9000.,t)),smoothstep(.62,.8,uNub.w+dot(uNub.xyz,L))); /* quanto chove NAQUELE lugar: a nuvem escura fica onde está a tempestade */
+   float cg=ch*smoothstep(.5,.95,cb)*smoothstep(.4,.56,texture(tN,(uPl+uGi*L+uVen)/6400.+.37).r+uTemp*.06); // carga: só nas células grandes e cheias; em volta, a nuvem segue clara
    bs=mix(bs,uSu>0.?bs*.42+.34:bs*bs*bs*.52+.13,uEsp); // vista de cima, do espaço: a luz cheia do Sol estourava tudo num branco só; aqui o topo clareia e os vales escurecem
-   vec3 li=(solC*bs*fase*po*1.15+vec3(.075,.095,.15)*(1.-dia)*h*h*(.35+.65*exp(-s*.012))/* noite: a luz do céu nos topos dá volume */+amb*(.62+.46*h)*mix(1.,.5+.3*h*h,uEsp))*uTom*mix(1.,.27+.6*h*h,cg*smoothstep(0.,.4,x+.2)); // carregada: base cor de chumbo, topo ainda claro
+   vec3 li=(solC*bs*fase*po*1.15+vec3(.075,.095,.15)*(1.-dia)*h*h*(.35+.65*exp(-s*.012))/* noite: a luz do céu nos topos dá volume */+amb*(.62+.46*h)*mix(1.,.5+.3*h*h,uEsp))*uTom*mix(1.,.27+.6*h*h,cg*smoothstep(0.,.4,x+.2))*mix(vec3(1.),vec3(.5,.53,.58)+.42*h*h,ch*.85); // na tempestade a camada inteira é cinza, mais clara só no topo, que pega sol · carregada: base cor de chumbo, topo ainda claro
    {float l=dot(li,vec3(.2126,.7152,.0722)),te=.66+.45*pow(max(mu,0.),10.);if(l>.5)li*=(.5+te*(1.-exp((.5-l)/(te*1.35))))/l;} // topo no sol: encosta no branco sem estourar, e o relevo continua aparecendo
    if(uRa.w>.01){vec3 dr=dl*t-uRaR;float r2=dot(dr,dr);li+=vec3(.7,.8,1.)*uRa.w*(2.6*exp(-r2/9000.)+.75*exp(-r2/90000.))*(.45+.55*po);} // o raio acende a nuvem por dentro
    float a=1.-exp(-x*dt*mix(.045,.07,cg));if(w<=0.)ini=max(t-dt*.5,0.);fim=t+dt*.5;cor.rgb+=tr*a*li;dm+=t*tr*a;w+=tr*a;tr*=1.-a;ant=t;t+=dt;}

@@ -53,7 +53,7 @@ const Adapta = (() => {
   }
   // tempestade: de vez em quando um raio acerta a nave (nunca duas vezes em menos de 50 s)
   function raios(m, dt) {
-    choque = Math.max(0, choque - dt); descarga = Math.max(0, descarga - dt); if (m.solo || m.mar || m.auto || m.hiper || m.rho < .1 || m.alt > 420 || Raios.u.uTemp.value < .45) { Raios.naNave(null); return; } // saiu da tempestade: o raio armado não vai atrás
+    choque = Math.max(0, choque - dt); descarga = Math.max(0, descarga - dt); if (m.solo || m.mar || m.auto || m.hiper || m.rho < .1 || (m.hs === undefined ? m.alt : m.hs) > 420 || Raios.u.uTemp.value < .45) { Raios.naNave(null); return; } // saiu da tempestade: o raio armado não vai atrás
     if ((raioProx -= dt) < 0) { raioProx = 50 + Math.random() * 70; Raios.naNave({ pos: m.pos, f: () => acertou(m) }); }
   }
   function acertou(m) {

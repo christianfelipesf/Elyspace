@@ -98,7 +98,7 @@ gl_FragColor=vec4(c*uA*fim,1.);}`;
       if (corpo) { // destino: só o mundo (e sua atmosfera), sem o céu do lugar de onde se sai; as estrelas são do shader da janela
         for (const o of corpo.parent === scene ? scene.children : [...scene.children, ...corpo.parent.children]) { if (o === corpo.parent) continue; const dele = o.position.distanceToSquared(corpo.position) < 4; if (!dele && !o.isLight) { vis.push([o, o.visible]); o.visible = false; continue; }
           o.traverse(x => { const u = x.material && x.material.uniforms; if (u && u.uVis) { us.push([u.uVis, u.uVis.value]); u.uVis.value = 1; } }); if (o === corpo || (o.material && o.material.uniforms && o.material.uniforms.uEspA)) { vis.push([o, o.visible]); o.visible = o === corpo || o.material.uniforms.uInt.value > 0; } }
-        us.push([Planetas.uHazeK, Planetas.uHazeK.value]); Planetas.uHazeK.value = 0; camF.near = 10; camF.updateProjectionMatrix(); ren.setClearColor(0, 0); scene.background = null; scene.fog = null;
+        us.push([Planetas.uHazeK, Planetas.uHazeK.value]); Planetas.uHazeK.value = 0; us.push([{ set value(v) { Massa.u.uMsB.value.w = v; } }, Massa.u.uMsB.value.w]); Massa.u.uMsB.value.w = 0; camF.near = 10; camF.updateProjectionMatrix(); ren.setClearColor(0, 0); scene.background = null; scene.fog = null;
       }
       Planetas.recortar(Espaco.terra, camF); ren.setRenderTarget(rt); ren.clear(); ren.render(scene, camF);
     } catch (e) { Debug.er && Debug.er('foto do portal: ' + e.message); return null; }

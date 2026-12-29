@@ -24,12 +24,12 @@ const Orografia = (() => {
 
   // CABE: nuvem de cartão (plana, gira para a câmera) perto de morro mais alto que ela aparecia cortada ao meio pela encosta. Ela se afasta do lado alto; não dando, encolhe; não cabendo, não nasce
   // h(direção): altura do chão, medida como 'base' · c: centro (a partir do centro do mundo, alterado aqui) · r: meia largura · devolve quanto sobrou do tamanho (0 = não cabe)
-  const na = V(), le = V(), pt = V(), ida = V(), CIRC = [...Array(8)].map((_, i) => [Math.cos(i * .785), Math.sin(i * .785)]);
+  const na = V(), le = V(), pt = V(), ida = V();
   function cabe(h, c, r, base) {
     const R0 = c.length(); let k = 1;
     for (let t = 0; t < 5; t++) {
       na.copy(c).normalize(); (Math.abs(na.y) > .99 ? le.set(1, 0, 0) : le.set(0, 1, 0)).cross(na).normalize(); const no = pt.crossVectors(na, le).clone(), L = r * k; let pior = h(na) - base, x = 0, y = 0;
-      for (const f of [1, .5]) for (const [a, b] of CIRC) { const e = h(ida.copy(c).addScaledVector(le, a * L * f).addScaledVector(no, b * L * f).normalize()) - base; if (e > 0) { x -= a * e; y -= b * e; } if (e > pior) pior = e; }
+      /* nuvem grande pede mais pontos: com 16 fixos, um pico passava entre eles e cortava a nuvem ao meio */ const np = Math.min(56, Math.max(16, Math.ceil((L / 300) ** 2 * .8))); for (let z = 0; z < np; z++) { const f = Math.sqrt((z + .9) / np), g = z * 2.39996, a = Math.cos(g) , b = Math.sin(g), e = h(ida.copy(c).addScaledVector(le, a * L * f).addScaledVector(no, b * L * f).normalize()) - base; if (e > 0) { x -= a * e; y -= b * e; } if (e > pior) pior = e; }
       if (pior <= 0) return k; const n = Math.hypot(x, y); if (n > 1) c.addScaledVector(le, x / n * L * .55).addScaledVector(no, y / n * L * .55).setLength(R0); k *= .8;
     }
     return 0;

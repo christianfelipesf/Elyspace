@@ -119,7 +119,7 @@ gl_FragColor=vec4(c,al*(1.-smoothstep(-.03,-.3,x)));}` }));
   scene.add(domo, solGlow, solMesh, estrelas, terra, brilho, nuvens);
 
   const solCor0 = solGlow.material.color.clone(), solVerde = new THREE.Color(.25, 1, .45);
-  const olhaV = new THREE.Vector3(), vT = new THREE.Vector3(); let climaF = null, friaF = null, nubF = null; const forcarClima = (v, neva = null, tormenta = null, nublado = null) => { climaF = v; friaF = neva; nubF = v === null ? null : nublado; Tormenta.forcar(v === null ? null : tormenta || ''); };
+  const olhaV = new THREE.Vector3(), vT = new THREE.Vector3(); let climaF = null, friaF = null, nubF = null; const forcarClima = (v, neva = null, tormenta = null, nublado = null) => { climaF = v; friaF = neva; nubF = v === null ? null : nublado; Tormenta.forcar(v === null ? null : tormenta || '', neva ? 0 : v); };
   const sdT2 = new THREE.Vector3(), cExp = new THREE.Color(1, .82, .6), sdT = new THREE.Vector3(), sdcT = new THREE.Vector3();
   // luz do Sol depois das armas: k = quanto ainda chega à câmera, vis/esc = o Sol ainda existe e o tamanho dele, cla = clarão de explosão no céu, terra = false quando ela já não existe
   const luz = { k: 1, vis: true, esc: 1, cla: 0, terra: true };
@@ -135,12 +135,12 @@ gl_FragColor=vec4(c,al*(1.-smoothstep(-.03,-.3,x)));}` }));
   function atualizar(dt, px, pz, pyM, yaw, t, corpo) {
     // a Terra só "gira" (dia/noite) para quem está DENTRO do ar; saindo da atmosfera o céu para (antes ia até ~12 000 m de
     // altitude e todos os planetas escorregavam juntos no HUD, mesmo estando a milhões de km)
-    const fDia = luz.terra ? 1 - Utils.suave(Config.terraR + 500, Config.terraR + 1300, cam.position.distanceTo(CEN)) : 0; // sem a Terra não há dia: o céu fica parado
+    const fDia = luz.terra ? 1 - Utils.suave(Config.terraR + 2600, Config.terraR + 4200, cam.position.distanceTo(CEN)) : 0; /* as serras vão a 2400 u: com o limite antigo (1300), lá em cima o tempo e a hora paravam */ // sem a Terra não há dia: o céu fica parado
     hora += dt * 6.283 / 1500 * fDia; qDia.setFromAxisAngle(EIXO, hora);
     if (climaF !== null) climaA = climaF; // clima forçado pelo teste do aparelho
     // o tempo é de cada LUGAR (meteo.js): dá para entrar na chuva e sair dela
     vT.copy(cam.position).sub(CEN); const mt = !soCeu && luz.terra && fDia > .01 ? Meteo.passo(dt, vT) : null, to = soCeu ? null : Tormenta.passo(dt, vT, corpo && corpo.terra ? mt : null);
-    const alvoT = climaF !== null ? climaF : mt ? Math.max(mt.chu, .9 * Furacao.estado.k) * (1 - Furacao.estado.olho) : 0; nubA += ((climaF !== null ? nubF === null ? climaF : nubF : mt ? mt.nub * .5 * (1 - Furacao.estado.olho) : 0) - nubA) * Math.min(1, (nubF === null ? .4 : 1.6) * dt);
+    const alvoT = climaF !== null ? climaF : mt ? Math.max(mt.chu, .9 * Furacao.estado.k) * (1 - Furacao.estado.olho) * (1 - Utils.suave(1800, 3600, vT.length() - Config.terraR)) : 0; nubA += ((climaF !== null ? nubF === null ? climaF : nubF : mt ? mt.nub * .5 * (1 - Furacao.estado.olho) : 0) - nubA) * Math.min(1, (nubF === null ? .4 : 1.6) * dt);
     climaA += (alvoT - climaA) * Math.min(1, (nubF === null ? .4 : 1.6) * dt);
     const sa = Math.sin(hora), cp = cam.position, sd = sdT.copy(S0).applyQuaternion(qDia);
     solPrev.copy(solPos); solPos.copy(CEN).addScaledVector(sd, DSOL); if (dt > 0) solV.copy(solPos).sub(solPrev).multiplyScalar(1 / dt); solMesh.position.copy(solPos); if (solCoroa) { solCoroa.position.copy(solPos); if (!Cena.ultra) solCoroa.visible = cam.position.distanceTo(solPos) < RSOL * 45; } // fora do ultra: de longe o Sol é um pontinho, a coroa nem é desenhada
@@ -184,7 +184,7 @@ gl_FragColor=vec4(c,al*(1.-smoothstep(-.03,-.3,x)));}` }));
     brilho.position.copy(terra.position); nuvens.position.copy(terra.position); nuvens.rotation.y += dt * 14 / R;
     verNuvens(cp);
     { const fe = corpo && noTerra ? Tormenta.ceu(domo.material.uniforms, dia, scene.background) : 0; if (fe > 0) { solGlow.material.opacity *= 1 - .85 * fe; estrelas.material.opacity *= 1 - fe; domo.material.uniforms.uBn.value *= 1 - fe; } Aurora.atualizar(dt, vT, dia, Math.max(climaA, nubA * 1.4, fe), luz.terra); }
-    const alvoClima = climaA * noTerra * (1 - Utils.suave(250, 700, pyM));
+    const alvoClima = climaA * noTerra * (1 - Utils.suave(250, 700, pyM - (to.chao || 0) / Config.bloco)); /* do chão, não do mar: na serra não chovia */
     const fria = to.frio > .5; // neva onde é frio: perto dos polos e no alto das montanhas
     const cm = to.clima || climaF === null && corpo && corpo.clima; Clima.atualizar(dt, to.clima ? to.nivel : cm ? corpo.climaK : alvoClima, (friaF === null ? fria : friaF) && alvoClima > .02, cp, t, corpo && corpo.up, cm);
     return { espacial, dia, clarão };

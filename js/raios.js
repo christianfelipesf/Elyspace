@@ -30,13 +30,14 @@ vec3 p=aK.x>1.5?b:a,n=normalize(cross(b-a,p)+1e-6);float w=max(aK.z*5.,-p.z*uPx*
   }
   // cp: câmera · c: centro da Terra · frente: direção em que se olha · alt: altura da nuvem
   const alvo = { p: V(), d: 1e4, toca: false }; let naNave = null; // nave no caminho: { pos, f } quando o próximo raio é nela (adapta.js decide)
-  function cair(cp, c, R, frente, trovao) {
+  function cair(cp, c, R, frente, trovao, onde1) { // onde1: direção do lugar carregado (massa.js); sem ela, perto da câmera
     bate = gruda = null;
     cen.copy(c); up.copy(cp).sub(c).normalize(); a1.copy(frente).addScaledVector(up, -frente.dot(up)); if (a1.lengthSq() < .01) a1.set(up.y, -up.x, .01); a1.normalize(); // três em cada quatro à frente de quem olha
     const ang = Math.random() < .75 ? rd(.6, -.6) : rd(3.14, -3.14), alt = Math.max(0, cp.distanceTo(c) - R), d = rd(1500, 260) * (1 + alt / 1400); /* de cima, eles aparecem espalhados pelo horizonte */ a1.applyAxisAngle(up, ang);
     a2.copy(up).multiplyScalar(R).addScaledVector(a1, d).normalize(); // vertical do lugar do raio
-    const nuvem = onde.b + rd(100, 45); toca = Math.random() < .62; ini.copy(a2).multiplyScalar(R + nuvem);
-    if (toca) { fim.copy(a2).addScaledVector(a1, rd(.05, -.05)).normalize(); const h = Math.max(0, onde.altura(fim)); fim.multiplyScalar(R + h); }
+    if (onde1) { a2.copy(onde1); a1.copy(a2).multiplyScalar(R).sub(cp).add(c); a1.addScaledVector(a2, -a1.dot(a2)); if (a1.lengthSq() < 1) a1.copy(frente); a1.normalize(); }
+    const nuvem = onde.b + (onde1 ? Math.max(0, onde.altura(a2)) * .7 : 0) + rd(100, 45); toca = Math.random() < .62; ini.copy(a2).multiplyScalar(R + nuvem);
+    if (toca) { fim.copy(a2).addScaledVector(a1, rd(70, -70) / R).normalize(); /* em ângulo fixo, com o planeta deste tamanho, o raio caía a centenas de km */ const h = Math.max(0, onde.altura(fim)); fim.multiplyScalar(R + h); }
     else fim.copy(ini).addScaledVector(up.crossVectors(a2, a1), rd(420, -420)).addScaledVector(a1, rd(180, -180));
     if (naNave) { fim.copy(naNave.pos).sub(c); a2.copy(fim).normalize(); ini.copy(a2).multiplyScalar(Math.max(R + nuvem, fim.length() + 170)).addScaledVector(a1, rd(90, -90)); toca = true; bate = naNave.f; gruda = naNave.pos; naNave = null; }
     n = 0; bs.copy(ini); const p = caminho(ini, fim, 6, 0, 1, bate ? .3 : toca ? 1.5 : .9);
@@ -44,25 +45,25 @@ vec3 p=aK.x>1.5?b:a,n=normalize(cross(b-a,p)+1e-6);float w=max(aK.z*5.,-p.z*uPx*
     caminho(ini, meio.copy(ini).add(a1.set(rd(160, -160), rd(160, -160), rd(160, -160))), 4, 0, .2, .5); // raiz espalhada dentro da nuvem
     for (const k of ['position', 'aB', 'aK']) geo.attributes[k].needsUpdate = true; geo.setDrawRange(0, n * 6);
     m.position.copy(c).add(bs); t = 0; const r = 2 + (Math.random() * 3 | 0); golpes = []; let x = toca ? .11 : .05; for (let i = 0; i < r; i++) { golpes.push([x, i ? rd(.9, .45) : 1]); x += rd(.13, .05); } dur = x + .35;
-    meio.copy(ini).lerp(fim, toca ? .06 : .4); a1.copy(meio); u.uRa.value.set(...lugar(a1), 0); const D = toca ? fim : ini, dist = Math.hypot(D.x + c.x - cp.x, D.y + c.y - cp.y, D.z + c.z - cp.z), tq = toca, lado = a1.copy(D).add(c).sub(cp).normalize().dot(a2.set(1, 0, 0).applyQuaternion(Cena.cam.quaternion)); alvo.p.copy(D).add(c); alvo.d = dist; alvo.toca = toca;
-    setTimeout(() => trovao(dist, lado, tq), Math.min(9000, dist * 2.9));
+    meio.copy(ini).lerp(fim, toca ? .06 : .4); a1.copy(meio); u.uRa.value.set(...lugar(a1), 0); const D = toca ? fim : ini, dist = Math.hypot(D.x + c.x - cp.x, D.y + c.y - cp.y, D.z + c.z - cp.z), tq = toca, lado = a1.copy(D).add(c).sub(cp).normalize().dot(a2.set(1, 0, 0).applyQuaternion(Cena.cam.quaternion)); alvo.p.copy(D).add(c); alvo.d = dist; alvo.toca = toca; longe = onde1 ? Utils.clamp(1.15 - dist / 5000, .07, 1) : 1; pal = onde1 ? Math.max(.12, Math.sqrt(Massa.passa(a1.copy(D).add(c).sub(cp)))) : 1;
+    if (dist < 11000) setTimeout(() => trovao(dist, lado, tq), dist * 2.9); // o som chega na velocidade dele; muito longe, só se vê
   }
   // onde caem agora: { mesh, R, b (base da nuvem), carga, raio (frequência), altura(x,y,z) }
-  let onde = null; const TERRA = { b: 300 }, MUNDOS = { Terra: TERRA, 'Vênus': { b: 380, carga: .75, raio: 1 }, 'Júpiter': { b: 260, carga: .5, raio: 1.7 }, 'Saturno': { b: 260, carga: .47, raio: .5 }, 'Netuno': { b: 260, carga: .47, raio: .45 } };
+  let onde = null, longe = 1, pal = 1; /* quanto o clarão chega até aqui · quanto do raio atravessa a chuva */ const pR = V(), TERRA = { b: 300 }, MUNDOS = { Terra: TERRA, 'Vênus': { b: 380, carga: .75, raio: 1 }, 'Júpiter': { b: 260, carga: .5, raio: 1.7 }, 'Saturno': { b: 260, carga: .47, raio: .5 }, 'Netuno': { b: 260, carga: .47, raio: .45 } };
   const lugar = p => { const v = p.clone().applyQuaternion(q.copy(onde.mesh.quaternion).invert()); return [v.x, v.y, v.z]; };
   return {
-    u, malha: m, golpe: alvo, get brilho() { return brilho; },
+    u, malha: m, golpe: alvo, get longe() { return longe; }, get brilho() { return brilho; },
     // carga: 0..1 (chuva forte) · devolve o clarão do momento (0..1) para o céu
     // c: { nome, tipo, mesh, R } do mundo com ar mais próximo · altura: relevo naquela direção
     mundo(c, altura) { if (!c) { onde = null; return; } if (onde && onde.mesh === c.mesh) return; const rS = c.mesh.userData && c.mesh.userData.rel && c.mesh.userData.rel.S, k = MUNDOS[c.nome] || (rS && rS.perfil ? { b: 320, carga: rS.raio ? .7 : 0, raio: rS.raio || (rS.clima && rS.clima.nome === 'chuva' ? .8 : 0), chove: rS.clima && rS.clima.nome === 'chuva' } : c.tipo === 'gas' ? { b: 260, carga: .5, raio: .8 } : c.tipo === 'lava' ? { b: 320, carga: .8, raio: 1.4 } : { b: 300, carga: 0, raio: 0 }); onde = { nome: c.nome, mesh: c.mesh, R: c.R, altura, ...k }; t = -1; },
     atualizar(dt, chuva, cp, frente, trovao) {
       const carga = !onde ? 0 : onde.nome === 'Terra' ? chuva : onde.chove ? Math.max(onde.carga, Clima.nivel().chuva * .9) : onde.carga, FU = Furacao.estado;
       u.uTemp.value += (Utils.clamp(carga * 1.5, 0, 1) - u.uTemp.value) * Math.min(1, dt * .5);
-      if (t < 0) { m.visible = false; brilho = 0; u.uRa.value.w = 0; if (carga > .45 && (espera -= dt) < 0) { espera = rd(Cena.ultra ? 6 : 10, 1.6) / ((onde.raio || 1) * (1 + 2 * FU.k)); if (FU.olho < .5) cair(cp, onde.mesh.position, onde.R, frente, trovao); } return 0; }
+      if (t < 0) { m.visible = false; brilho = 0; u.uRa.value.w = 0; const lg = onde && onde.nome === 'Terra' && Espaco.forcado === null ? Massa.carregado() : 0; if (carga > .45 && !lg || lg > .02) espera -= dt * (lg && carga < .45 ? Utils.clamp(.45 + lg * .2, .45, 1.3) : 1); if ((carga > .45 || lg > .02) && espera < 0) { espera = rd(Cena.ultra ? 6 : 10, 1.6) / ((onde.raio || 1) * (1 + 2 * FU.k)); if (FU.olho < .5) cair(cp, onde.mesh.position, onde.R, frente, trovao, lg > .02 && !naNave && Massa.carregado(pR) ? pR : null); } return 0; }
       if (!onde) { t = -1; m.visible = false; return brilho = 0; } t += dt; let f = 0; const t0 = golpes[0][0]; for (const [x, k] of golpes) if (t >= x) f = Math.max(f, k * Math.exp(-(t - x) * 16));
-      const desce = t < t0; if (gruda) m.position.copy(gruda).sub(fim).add(bs); /* o canal acompanha a nave */ if (!desce && bate) { bate(); bate = null; } U.uP.value = desce ? t / t0 : 2; U.uF.value = desce ? .22 : f; brilho = desce ? .06 : f; m.visible = U.uF.value > .02; u.uRa.value.w = brilho;
+      const desce = t < t0; if (gruda) m.position.copy(gruda).sub(fim).add(bs); /* o canal acompanha a nave */ if (!desce && bate) { bate(); bate = null; } U.uP.value = desce ? t / t0 : 2; U.uF.value = desce ? .22 : f; brilho = desce ? .06 : f; U.uF.value *= pal; m.visible = U.uF.value > .02; u.uRa.value.w = brilho;
       const e = Cena.cam.projectionMatrix.elements; U.uPx.value = 1.1 / (e[5] * Math.max(300, Cena.ren.domElement.height)) * 2;
-      if (t > dur) t = -1; return brilho;
+      if (t > dur) t = -1; return brilho * longe;
     },
     cair, // testes
     naNave(a) { naNave = a; }, ja() { espera = -1; }, // ja: o próximo raio cai agora (gravação)
