@@ -172,8 +172,6 @@ html.leve #roda:not(.on),html.leve #rodaFundo:not(.on){visibility:hidden}
 #teste{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 90px);transform:translateX(-50%);z-index:9998;width:min(86vw,320px);box-sizing:border-box;background:#0a1228;border:1px solid #44ddff66;border-radius:12px;padding:10px 12px;color:#fff;font:13px/1.35 system-ui,sans-serif;display:flex;flex-direction:column;gap:8px;text-align:center}
 #teste i{height:4px;border-radius:2px;background:#fff2;overflow:hidden}
 #teste u{display:block;height:100%;width:0;background:#44ddff}
-#teste.fim{bottom:auto;top:50%;transform:translate(-50%,-50%);width:min(92vw,420px);max-height:88vh;overflow:auto}
-#teste table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}#teste th{font-weight:500;opacity:.7}#teste th,#teste td{padding:4px 2px;text-align:right}#teste tr>:first-child{text-align:left}#teste .ruim td:nth-child(2){color:#ff7a7a}#teste .meio td:nth-child(2){color:#ffd36a}#teste p{margin:8px 0 0;text-align:left}#teste .dica{margin:2px 0 0 10px}
 #teste small{opacity:.75;overflow-wrap:anywhere}
 #teste button{padding:8px;border-radius:8px;border:1px solid #ffffff44;background:#ffffff14;font-size:13px}
 

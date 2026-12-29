@@ -11,7 +11,7 @@ const Debug = (() => {
   const lsGet = k => { try { return localStorage.getItem(k); } catch (_) { return null; } }, lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (_) {} };
   const ft = new Float32Array(N), ju = new Float32Array(N), jr = new Float32Array(N), gp = new Float32Array(N); let ci = 0, nn = 0;
   const quedas = [], eventos = [], erros = [], longas = [];
-  let on = false, compacto = false, el, pre, cv, ctx, tAnt = 0, tIni = 0, tM1 = 0, tM2 = 0, tIni0 = performance.now(), tTxt = 0, heapAnt = 0, progAnt = 0, nFr = 0, ultGpu = 0, gpuL = null, copiado = 0;
+  let on = false, compacto = false, el, pre, cv, ctx, tAnt = 0, tIni = 0, tM1 = 0, tM2 = 0, tIni0 = performance.now(), tTxt = 0, heapAnt = 0, progAnt = 0, nFr = 0, ultGpu = 0, copiado = 0;
   const S = { alt: 0, rho: 0, boost: false, planeta: '-', calor: 0, turb: 0, hiper: false, velocidade: 0 }; // o jogo preenche a cada quadro
   const seg = () => ((performance.now() - tIni0) / 1000).toFixed(1);
   const ev = txt => { eventos.push(seg() + 's ' + txt); if (eventos.length > 40) eventos.shift(); };
@@ -25,7 +25,7 @@ const Debug = (() => {
   let gl = null, tq = null, qPend = null; try { gl = ren.getContext(); tq = gl.getExtension('EXT_disjoint_timer_query_webgl2'); } catch (_) {}
   const gpuIni = () => { if (!tq || qPend) return; try { qPend = gl.createQuery(); gl.beginQuery(tq.TIME_ELAPSED_EXT, qPend); } catch (_) { qPend = null; } };
   const gpuFim = () => { if (!tq) return; try { if (qPend && !qPend.fim) { gl.endQuery(tq.TIME_ELAPSED_EXT); qPend.fim = 1; }
-    if (qPend && qPend.fim && gl.getQueryParameter(qPend, gl.QUERY_RESULT_AVAILABLE)) { if (!gl.getParameter(tq.GPU_DISJOINT_EXT)) { ultGpu = gl.getQueryParameter(qPend, gl.QUERY_RESULT) / 1e6; if (gpuL) gpuL.push(ultGpu); } gl.deleteQuery(qPend); qPend = null; } } catch (_) { qPend = null; } };
+    if (qPend && qPend.fim && gl.getQueryParameter(qPend, gl.QUERY_RESULT_AVAILABLE)) { if (!gl.getParameter(tq.GPU_DISJOINT_EXT)) ultGpu = gl.getQueryParameter(qPend, gl.QUERY_RESULT) / 1e6; gl.deleteQuery(qPend); qPend = null; } } catch (_) { qPend = null; } };
 
 
   // —— tempo por módulo: ao ligar, cada Modulo.atualizar/desenhar/render/camera passa a ser cronometrado (desligar restaura) ——
@@ -140,11 +140,9 @@ const Debug = (() => {
   function ini(t) { if (!on) return; tIni = performance.now(); const dt = t - tAnt; tAnt = t; if (dt > 0 && dt < 1500 && nFr++ > 5) { ft[ci] = dt; ju[ci] = 0; jr[ci] = 0; ci = (ci + 1) % N; nn++; ult = (ci - 1 + N) % N; } }
   let ult = 0;
   function m1() { if (on) tM1 = performance.now(); }
-  function m2() { if (on) { if (hitOn) desenharFormas(); tM2 = performance.now(); gpuIni(); } else if (gpuL) gpuIni(); }
-  // o teste de desempenho pede o tempo da placa sem ligar o painel: devolve a lista que vai enchendo (null = o aparelho não mede)
-  const medirGpu = v => { gpuL = v && tq ? [] : null; return gpuL; };
+  function m2() { if (on) { if (hitOn) desenharFormas(); tM2 = performance.now(); gpuIni(); } }
   function fim() {
-    if (!on) { if (gpuL) gpuFim(); return; } const t = performance.now(); gpuFim();
+    if (!on) return; const t = performance.now(); gpuFim();
     ju[ult] = tM1 - tIni; jr[ult] = t - tM2; // este quadro: update e render em JS (o intervalo ft[ult] é o do quadro anterior até este)
     const ms = ft[ult], topM = fechaModulos();
     if (ms > 45 && nn > 10) { const g = gameState(), I = info(), h = heap();
@@ -205,5 +203,5 @@ const Debug = (() => {
   function capturas(render, copiar_) { const r = []; const vis = grupoH ? grupoH.visible : false; esconderFormas(); render(); r.push(copiar_()); desenharFormas(); render(); r.push(copiar_()); if (hitOn) desenharFormas(); else esconderFormas(); render(); return r; }
   function ligar(v) { on = !!v; lsSet('elyDebug', on ? '1' : '0'); if (on) { if (!el) montar(); el.style.display = 'block'; nFr = 0; instrumentar(true); if (lsGet('elyDebugHit') === '1') hit(true); ev('debug ligado'); } else { instrumentar(false); esconderFormas(); if (el) el.style.display = 'none'; } }
   if (lsGet('elyDebug') === '1' || /[?&]debug=1/.test(location.search)) addEventListener('DOMContentLoaded', () => ligar(true)), document.readyState !== 'loading' && ligar(true);
-  return { medirGpu, testando: false, er, ini, m1, m2, fim, ev, ligar, salvarPdf, montarPdf, capturas, hit, formasAtuais, relatorio, copiar, S, get on() { return on; }, estado: null };
+  return { testando: false, er, ini, m1, m2, fim, ev, ligar, salvarPdf, montarPdf, capturas, hit, formasAtuais, relatorio, copiar, S, get on() { return on; }, estado: null };
 })();
