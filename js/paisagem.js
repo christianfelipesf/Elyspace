@@ -206,7 +206,7 @@ ${BRUMA}gl_FragColor=vec4(c,1.${U ? '-.3*step(.5,jan)' + (Pbr.GLSL ? '-(ve*(vP<3
     const m = new THREE.InstancedMesh(geo, m0 || mat, n);
     m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     const cor = new THREE.InstancedBufferAttribute(new Float32Array(n * 3), 3); cor.setUsage(THREE.DynamicDrawUsage);
-    geo.setAttribute('aCor', cor); m.count = 0; m.frustumCulled = false; scene.add(m); m.onBeforeRender = m0 === matP ? (r, sc, cam, g, mt) => { if (mt.uniforms && mt.uniforms.uPin) mt.uniforms.uPin.value = m.userData.pin || 0; relC(r, sc, cam, g, mt); } : relC; return { m, cor, n, k: 0, sm: new Float32Array(n * 16), sc: new Float32Array(n * 3) };
+    geo.setAttribute('aCor', cor); m.count = 0; m.frustumCulled = false; scene.add(m); if (!m0 || m0 === matP) m.userData.muda = ['uCen', 'uBas', 'uPin']; /* o que muda de uma peça para outra: o resto do material é igual, e a placa repete o desenho gravado (webgpu.js) */ m.onBeforeRender = m0 === matP ? (r, sc, cam, g, mt) => { if (mt.uniforms && mt.uniforms.uPin) mt.uniforms.uPin.value = m.userData.pin || 0; relC(r, sc, cam, g, mt); } : relC; return { m, cor, n, k: 0, sm: new Float32Array(n * 16), sc: new Float32Array(n * 3) };
   }
   // SOMBRA PERTO DA NAVE: o mapa cobre só ~380 u, mas desenhava a floresta e a cidade inteiras a cada quadro (milhões de triângulos fora do mapa).
   // Cada tipo ganha uma gêmea (camada 4) só com as peças que podem cair no mapa, escolhidas de novo quando a câmera anda, o Sol gira ou o lote muda. A sombra é a mesma
