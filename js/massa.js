@@ -21,7 +21,7 @@ vec4 msT(float a,float s,float t,float tp){float s0=0.,s1=s;if(tp>0.){if(t*s>tp)
 vec3 msCor(vec3 c,vec3 w){if(uMsB.w<=0.)return c;float z=dot(w,uMsA.xyz);vec3 h=w-uMsA.xyz*z;float s=max(length(h),1.),a=msA(h);vec4 m=msT(a,s,z/s,msTp(a));return mix(c,m.rgb,1.-exp(-m.a));}
 `;
   // ---------- MAPA preso ao chão
-  const c0 = V(), e1 = V(), e2 = V(), d = V(), q = V(), nCel = () => ({ on: false, chu: 0, den: 0, topo: 0, r: 0, g: 0, b: 0, est: 0 }); let mapa = Array.from({ length: N * N }, nCel), tem = false, fila = 0, novas = 0, vivo = 0, soma = 0;
+  const c0 = V(), e1 = V(), e2 = V(), d = V(), q = V(), nCel = () => ({ on: false, chu: 0, den: 0, topo: 0, raso: 0, r: 0, g: 0, b: 0, est: 0 }); let mapa = Array.from({ length: N * N }, nCel), tem = false, fila = 0, novas = 0, vivo = 0, soma = 0;
   const alvo = new Float32Array(LA * LD * 4), at = new Float32Array(LA * LD * 4), tps = new Float32Array(LA), tpA = new Float32Array(LA), am = [0, 0, 0, 0, 0]; let topo = 1000, firme = 0;
   const ordem = Array.from({ length: N * N }, (_, i) => i).sort((a, b) => Math.hypot(a % N - M, (a / N | 0) - M) - Math.hypot(b % N - M, (b / N | 0) - M)); // do centro para fora
   function zerar() { for (const c of mapa) c.on = false; novas = N * N; fila = 0; firme = 0; }
@@ -32,7 +32,7 @@ vec3 msCor(vec3 c,vec3 w){if(uMsB.w<=0.)return c;float z=dot(w,uMsA.xyz);vec3 h=
     const m = []; novas = 0; for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const a = x + i, b = y + j, dentro = a >= 0 && b >= 0 && a < N && b < N; m.push(dentro ? mapa[b * N + a] : nCel()); if (!m[m.length - 1].on) novas++; } mapa = m;
   }
   // medir(direção, saída): densidade, cor de dia e topo do mau tempo naquele ponto
-  const sai = { chu: 0, den: 0, topo: 0, r: 0, g: 0, b: 0 };
+  const sai = { chu: 0, den: 0, topo: 0, raso: 0, r: 0, g: 0, b: 0 };
   function encher(medir) {
     const t0 = performance.now(), max = novas ? 2.5 : .35; let n = 0;
     do { const o = ordem[fila], c = mapa[o]; fila = (fila + 1) % (N * N); if (novas && c.on) { n++; continue; } q.copy(c0).addScaledVector(e1, (o % N - M) * CEL / R).addScaledVector(e2, ((o / N | 0) - M) * CEL / R).normalize(); medir(q, sai); if (!c.on) { c.on = true; novas--; } Object.assign(c, sai); n++; } while (n < N * N && performance.now() - t0 < max);
@@ -40,10 +40,10 @@ vec3 msCor(vec3 c,vec3 w){if(uMsB.w<=0.)return c;float z=dot(w,uMsA.xyz);vec3 h=
   // uma tabela por quadro. fixo: o tempo escolhido no menu de testes vale no planeta inteiro · l: câmera a partir do centro da Terra · dia: 0..1
   function atualizar(dt, l, dia, medir, fixo) {
     const alt = l.length() - R; vivo = 1 - Utils.suave(5000, 9000, alt); if (vivo <= 0) { u.uMsB.value.w = 0; return; }
-    mudar(l); if (!fixo) encher(medir); const s = R / d.dot(c0), X = d.dot(e1) * s / CEL + M, Y = d.dot(e2) * s / CEL + M, luz = .035 + .9 * dia; let maior = 0, sT = 0, sP = 0;
-    const ler = (x, y) => { am.fill(0); if (fixo) { am[0] = fixo.den; am[1] = fixo.r; am[2] = fixo.g; am[3] = fixo.b; am[4] = fixo.topo; return; }
+    mudar(l); if (!fixo) encher(medir); const s = R / d.dot(c0), X = d.dot(e1) * s / CEL + M, Y = d.dot(e2) * s / CEL + M, luz = .035 + .9 * dia, sobre = Utils.suave(550, 900, alt); /* acima das nuvens a massa acaba no topo delas (raso): antes ela subia até 3800 u e acinzentava o céu limpo */ let maior = 0, sT = 0, sP = 0;
+    const ler = (x, y) => { am.fill(0); if (fixo) { am[0] = fixo.den; am[1] = fixo.r; am[2] = fixo.g; am[3] = fixo.b; am[4] = fixo.topo + (fixo.raso - fixo.topo) * sobre; return; }
       x = Math.min(N - 1.001, Math.max(0, x)); y = Math.min(N - 1.001, Math.max(0, y)); const i = x | 0, j = y | 0, fx = x - i, fy = y - j; let p = 0;
-      for (let k = 0; k < 4; k++) { const c = mapa[(j + (k >> 1)) * N + i + (k & 1)], w = (k & 1 ? fx : 1 - fx) * (k >> 1 ? fy : 1 - fy) * c.den; if (w <= 0) continue; am[0] += w; am[1] += w * c.r; am[2] += w * c.g; am[3] += w * c.b; am[4] += w * c.topo; p += w; } if (p > 0) for (let k = 1; k < 5; k++) am[k] /= p; };
+      for (let k = 0; k < 4; k++) { const c = mapa[(j + (k >> 1)) * N + i + (k & 1)], w = (k & 1 ? fx : 1 - fx) * (k >> 1 ? fy : 1 - fy) * c.den; if (w <= 0) continue; am[0] += w; am[1] += w * c.r; am[2] += w * c.g; am[3] += w * c.b; am[4] += w * (c.topo + (c.raso - c.topo) * sobre); p += w; } if (p > 0) for (let k = 1; k < 5; k++) am[k] /= p; };
     for (let a = 0; a < LA; a++) { const g = a / LA * 6.283185, cx = Math.cos(g) / CEL, cy = Math.sin(g) / CEL; let tau = 0, r = 0, v = 0, b = 0, ant = 0, aT = 0, aP = 0;
       for (let k = 0; k < LD; k++) { const ds = P1 * k * k, L = ds - ant, o = (k * LA + a) * 4; if (k) for (let z = 0; z < 2; z++) { const m = ant + L * (.25 + .5 * z); ler(X + cx * m, Y + cy * m); const w = am[0] * L * .5 * CH, vis = (1 - Math.exp(-w)) * Math.exp(-tau); /* a parte de trás da massa quase não aparece */ tau += w; r += vis * am[1]; v += vis * am[2]; b += vis * am[3]; sT += w * am[4]; sP += w; aT += vis * am[4]; aP += vis; } ant = ds; const q1 = r + v + b > 0, pe = Math.max(1e-9, 1 - Math.exp(-tau)); alvo[o] = q1 ? r / pe * luz : -1; alvo[o + 1] = v / pe * luz; alvo[o + 2] = b / pe * luz; alvo[o + 3] = tau; }
       for (let k = LD - 2; k >= 0; k--) { const o = (k * LA + a) * 4; if (alvo[o] < 0) for (let z = 0; z < 3; z++) alvo[o + z] = Math.max(0, alvo[o + LA * 4 + z]); } maior = Math.max(maior, tau); tpA[a] = aP > 1e-4 ? aT / aP : -1; }

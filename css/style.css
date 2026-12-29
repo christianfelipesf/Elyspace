@@ -566,3 +566,5 @@ body.voltando>*:not(canvas):not(#menu):not(#pausa):not(#cfg):not(#splash):not(#c
 :is(#pausa,#vigia,#menu) button{transition:background-color .12s,border-color .12s,color .12s,transform .1s}:is(#pausa,#vigia,#menu) button:active:not(:disabled){transform:scale(.97)}
 #pausa .pseg button:disabled{color:#8a929c;background:#ffffff08;border-color:#ffffff1a;opacity:.55;cursor:not-allowed}
 @media (prefers-reduced-motion:reduce){#pausa,#carga,#pausa [data-tela],#pausa [data-painel],#vigia,#vigia .vcx,#menu :is(.mEsq,#mPe),:is(#pausa,#vigia,#menu) button,body.voltando>*{animation:none!important;transition:none!important}}
+/* o aviso de fenômeno (tempestade solar...) fica abaixo do quadro da missão, não em cima dele */
+@media (pointer:fine){body:not(.clean):has(#missao:not([hidden])) #fen{top:calc(env(safe-area-inset-top,0px) + 168px)}body:not(.clean):has(#missao.aula:not([hidden])) #fen{top:calc(env(safe-area-inset-top,0px) + 192px)}}
