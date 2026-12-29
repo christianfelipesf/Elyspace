@@ -187,6 +187,7 @@ const Jogo = (() => {
     if (!e.repeat && (e.code === 'Digit3' || e.code === 'Numpad3')) { abrirArmas(); return; }
     if (e.code === 'KeyG' && manP() && !Pouso.noChao && !Fundo.em && !hiper) { if (!e.repeat) gT = performance.now(); return; } // toque: trem · segurado: pouso automático
     if (e.code === 'ControlLeft' || e.code === 'ControlRight' || e.code === 'KeyG') { if (e.code !== 'KeyG' && simOn()) { e.preventDefault(); if (!e.repeat) guardarAba(); keys[e.code] = 1; return; } /* simulador: Ctrl baixa a potência */ if (!e.repeat && started) { if (e.code !== 'KeyG') guardarAba(); pedirPouso(); } return; }
+    if ((e.ctrlKey || e.metaKey) && e.code === 'KeyV') return; // colar um local (TempoTeste.irLocal)
     if (e.ctrlKey && started) e.preventDefault(); // Ctrl+S, Ctrl+D... não podem abrir nada do navegador no meio do voo
     keys[e.code] = 1; if (e.code === 'Space') e.preventDefault();
     if (!e.repeat && e.code === 'KeyL' && manP()) Simula.flaps(); if (!e.repeat && e.code === 'KeyY' && Simula.PC && simOn()) { cfg.mir = $('cMir').checked = !cfg.mir; Simula.frente(); salvarCfg(); Boosts.mostrar(cfg.mir ? 'mouse pilota' : 'mouse só olha'); }
@@ -598,20 +599,30 @@ const Jogo = (() => {
     const d = V().copy(pos).sub(P.mesh.position), a = d.length() - P.R, g = giroLocal(P, a).invert(), up = d.normalize().clone(), qr = new THREE.Quaternion(); olhar(nose, up, qr); qr.invert().multiply(q); d.applyQuaternion(g); const f = V().copy(nose).applyQuaternion(g), [n, e] = eixosLocal(d), h = Espaco.relogio, z = v => +v || 0;
     const t = [P.nome + ' @ ' + [(Math.asin(Utils.clamp(d.y, -1, 1)) * GR).toFixed(7), (Math.atan2(d.x, d.z) * GR).toFixed(7), z((a / 1.5).toFixed(1)), Math.round(Math.atan2(f.dot(e), f.dot(n)) * GR + 360) % 360, z((Math.asin(Utils.clamp(f.dot(d), -1, 1)) * GR).toFixed(1)), z((Utils.clamp(((2 * Math.atan2(qr.z, qr.w) * GR + 540) % 360 + 360) % 360 - 180, -180, 180)).toFixed(1))].join(', ')];
     if (h.hora) t.push('hora ' + h.hora); let k = 'clima ' + TempoTeste.clima(); if (P === terra && a < 60000 && TempoTeste.clima() === 'natural') { const [tp, fo, nu, ch] = Tormenta.em(up.x, up.y, up.z), pc = v => Math.round(v * 100) + '%'; k += ' (nuvens ' + pc(nu) + ', chuva ' + pc(ch) + (tp ? ', ' + tp + ' ' + pc(fo) : '') + ')'; } if (P === terra) t.push(k);
-    t.push(Math.round(speed * 2.4) + ' km/h'); if (Pouso.solo) t.push(Pouso.e.agua ? 'pousada na água' : 'pousada'); if (Fundo.em) t.push('dentro da água'); t.push(cfg.fp ? '1ª pessoa' : '3ª pessoa', 'gráfico ' + Cena.nivel, 'resolução ' + (Cena.resFixa ? Math.round(pr / DPR * 100) + '%' : 'dinâmica'), innerWidth + 'x' + innerHeight); { const v = document.querySelector('script[src*="game.js?v="]'); if (v) t.push('v' + v.src.split('?v=')[1]); } return t.join(' | ');
+    t.push(Math.round(speed * 2.4) + ' km/h'); if (Pouso.solo) t.push(Pouso.e.agua ? 'pousada na água' : 'pousada'); if (Fundo.em) t.push('dentro da água'); t.push(cfg.fp ? '1ª pessoa' : '3ª pessoa', cfg.sim ? 'simulador' : 'voo normal', 'gráfico ' + Cena.nivel, 'resolução ' + (Cena.resFixa ? Math.round(pr / DPR * 100) + '%' : 'dinâmica'), innerWidth + 'x' + innerHeight); { const v = document.querySelector('script[src*="game.js?v="]'); if (v) t.push('v' + v.src.split('?v=')[1]); } return t.join(' | ');
   };
-  TempoTeste.irLocal = txt => { // devolve o motivo quando não dá para ir. Só o nome do mundo também serve; o que faltar no texto fica como está
-    if (!started) return 'abra uma partida'; if (cena || Fenomenos.atravessando) return 'espere a viagem acabar';
+  // devolve o motivo quando não dá para ir. Do menu, abre em voo livre (nada é salvo por cima da partida); no meio de uma viagem, espera ela acabar. O jogo nunca recarrega: um local atrás do outro, na mesma sessão
+  let localPend = null, localT = 0; const LOCAL = /^\s*[^@|]{2,40}@\s*-?\d/;
+  TempoTeste.irLocal = txt => {
+    const e = saltar(txt, !started || !!cena || Fenomenos.atravessando); if (e || started && !cena && !Fenomenos.atravessando) return e;
+    if (!started) { if (Intro.fase() !== 'titulo' || Telas.carregando) return 'abra uma partida'; vooLivre(() => saltar(txt)); clearInterval(localT); localT = setInterval(() => { if (started) clearInterval(localT); else Intro.pular(); }, 200); return ''; }
+    localPend = txt; Boosts.mostrar('espere a viagem acabar'); fecharPausa(); clearInterval(localT); localT = setInterval(() => { if (cena || Fenomenos.atravessando) return; clearInterval(localT); const m = saltar(localPend); if (m) Boosts.mostrar(m); }, 200); return '';
+  };
+  // colar as coordenadas em qualquer hora (Ctrl+V), sem abrir menu nenhum
+  document.addEventListener('paste', e => { if (e.target.closest && e.target.closest('input,textarea')) return; const t = e.clipboardData && e.clipboardData.getData('text/plain') || ''; if (!LOCAL.test(t)) return; e.preventDefault(); const m = TempoTeste.irLocal(t); if (m) Boosts.mostrar(m); });
+  function saltar(txt, soVer) { // Só o nome do mundo também serve; o que faltar no texto fica como está. soVer: só confere o texto
     const partes = String(txt).split('|').map(x => x.trim()), [nm, resto] = partes[0].split('@'), nome = nomeSim(nm), P = corpos.find(c => nomeSim(c.nome) === nome), v = resto === undefined ? [0, 0, NaN] : resto.trim().split(/[\s,;]+/).map(Number), acha = r => { for (const x of partes) { const m = r.exec(x); if (m) return m; } return null; };
-    if (!nome || resto !== undefined && (v.length < 3 || !v.every(Number.isFinite) || Math.abs(v[0]) > 90 || Math.abs(v[2]) > 1e13)) return 'local inválido'; if (!P) return 'mundo desconhecido'; if (P.morre || perdido(P.nome)) return 'esse mundo foi destruído';
-    if (Fenomenos.estado.uni) Fenomenos.reiniciar(); Pouso.sair(); Pouso.e.trem = Pouso.e.boia = 0; Fundo.sair(); hiper = travado = false; freio = null; if (autoPilot) desligarPiloto();
+    if (!nome || resto !== undefined && (v.length < 3 || !v.every(Number.isFinite) || Math.abs(v[0]) > 90 || Math.abs(v[2]) > 1e13)) return 'local inválido'; if (!P) return 'mundo desconhecido'; if (P.morre || perdido(P.nome)) return 'esse mundo foi destruído'; if (soVer) return '';
+    boomT = 0; if (Fenomenos.estado.uni) Fenomenos.reiniciar(); Pouso.sair(); Pouso.e.trem = Pouso.e.boia = 0; Fundo.sair(); hiper = travado = false; freio = null; if (autoPilot) desligarPiloto();
     const a = Number.isFinite(v[2]) ? v[2] * 1.5 : P.R * (P.sol ? 3 : .5), la = v[0] / GR, lo = v[1] / GR, g = giroLocal(P, a), d = V(Math.cos(la) * Math.sin(lo), Math.sin(la), Math.cos(la) * Math.cos(lo)), [n, e] = eixosLocal(d), r = (v[3] || 0) / GR, inc = Utils.clamp(v[4] || 0, -90, 90) / GR;
     if (!P.sol && a < P.R) Planetas.garantir(P === terra ? Espaco.terra : P.mesh, tmp.copy(d)); const f = n.multiplyScalar(Math.cos(r)).addScaledVector(e, Math.sin(r)).multiplyScalar(Math.cos(inc)).addScaledVector(d, Math.sin(inc)).applyQuaternion(g).normalize(); d.applyQuaternion(g); radial.copy(d);
     const chao = superf(P, d), pousa = acha(/^pousada/) && !P.sol && Math.abs(P.R + a - chao) < 15, vk = acha(/^(\d+) km\/h$/), ho = acha(/^hora (\d+):(\d+)$/), cl = acha(/^clima ([^(]+)/), pe = acha(/^([13])ª pessoa$/);
     pos.copy(P.mesh.position).addScaledVector(d, pousa || P.R + a > chao + 3 ? P.R + a : Aneis.solo(P, d) + 50); olhar(f, d, q); q.multiply(new THREE.Quaternion().setFromAxisAngle(V(0, 0, 1), (v[5] || 0) / GR)); nose.set(0, 0, -1).applyQuaternion(q); camQ.copy(q); lookQ.identity(); fpInit = olharLivre = curvaOn = false;
     if (pousa) { speed = 0; Pouso.assentar(!!acha(/^pousada na água/)); } else speed = Utils.clamp(vk ? vk[1] / 2.4 : 60, 40, Config.velMaxEspaco); vel.copy(nose).multiplyScalar(speed); prev.copy(pos); Pprev = null; calor = 0; Reentrada.zerar(); manNovo = true; timer = Math.max(timer, 40); trilhaReset(); Aneis.reiniciar(pos, nose);
-    ancora = P === terra ? null : { P, r: pos.clone().sub(P.mesh.position), n: 4, q: q.clone() }; if (cl) TempoTeste.clima(cl[1].trim()); horaPend = null; if (ho) { const h = (+ho[1] + ho[2] / 60) % 24; if (P === terra) Espaco.acertarHora(d, h); else horaPend = { h, t: 3 }; } if (pe && (pe[1] === '1') !== !!cfg.fp) mudarFp(); fecharPausa(); return '';
-  };
+    ancora = P === terra ? null : { P, r: pos.clone().sub(P.mesh.position), n: 4, q: q.clone() }; if (cl) TempoTeste.clima(cl[1].trim()); horaPend = null; if (ho) { const h = (+ho[1] + ho[2] / 60) % 24; if (P === terra) Espaco.acertarHora(d, h); else horaPend = { h, t: 3 }; } if (pe && (pe[1] === '1') !== !!cfg.fp) mudarFp();
+    if (!cfg.sim) { $('cSim').checked = true; $('cSim').onchange({ target: $('cSim') }); } keys = {}; Simula.chegar(speed, P.atmoR && P.R + a < P.atmoR ? Simula.VCRU : Simula.VLIVRE, !!pousa); // sempre no simulador
+    fecharPausa(); return '';
+  }
   function soltarMissoes() { if (cena) { Portal.A.fechar(); Portal.B.fechar(); fimCena(); } Missoes.recomecar(); Missoes.carregar(LIVRE); dificuldade(); }
   function vooLivre(depois) {
     guardarPartida(); travaSalvar = true; Carteira.liberar(); Mapa.liberar(); areia = depois || (() => {});
@@ -697,7 +708,7 @@ const Jogo = (() => {
     if (tudo && !fimVisto) { if (!avisoFim) { avisoFim = true; setTimeout(() => Boosts.mostrar('mapa completo · volte à sede da ABSOCORP'), 3500); } verFinal(); }
   }, 2000);
   Menu.ligar({ comecar: iniciar, tela: t => Telas.abrir(t) });
-  try { if (sessionStorage.getItem('elyCarregar')) { sessionStorage.removeItem('elyCarregar'); const p = Menu.ler(); if (p) iniciar(p); } } catch (_) {}
+  try { if (sessionStorage.getItem('elyCarregar')) { sessionStorage.removeItem('elyCarregar'); const p = Menu.ler(); if (p) iniciar(p); } else if (URLP.get('local')) { const m = TempoTeste.irLocal(URLP.get('local')); if (m) console.warn('?local: ' + m); } } catch (e) { console.warn(e); } // ?local=<texto do Copiar local>: abre direto ali
   // aba em segundo plano / app minimizado: abre a pausa
   const pausar = () => {
     if (!started || pausadoMenu || Intro.fase() !== 'pronto') return; // já no menu de pausa: continua nele (sem a tela de abertura por baixo)

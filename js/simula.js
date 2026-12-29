@@ -54,7 +54,7 @@ const Simula = (() => {
     poe(elM, cam, pos, dM.set(0, 0, -1).applyQuaternion(mQ)); poe(elN, cam, pos, nose);
   }
   return {
-    e, painel, VCRU, PC, comandar, pilotar, marcas, vest, get mirando() { return mira; }, mirar(dx, dy) { dxA += dx; dyA += dy; },
+    e, painel, VCRU, VLIVRE: 320, PC, comandar, pilotar, marcas, vest, get mirando() { return mira; }, mirar(dx, dy) { dxA += dx; dyA += dy; },
     // o que a curva e o que está pendurado na nave custam (u/s²)
     arrasto(v, boost) { const n = Math.max(0, Math.abs(e.g) - 1); return Math.min(55, .38 * n * n * (boost ? 2.2 : 1)) + (e.freio ? 8 + .24 * v : 0) + (Pouso.e.trem * .022 + e.flap * .02) * v; },
     flaps() { e.flap = (e.flap + 1) % 3; Boosts.mostrar(e.flap ? 'flaps ' + e.flap : 'flaps recolhidos'); AudioFX.encaixe(1, true); },
@@ -63,6 +63,8 @@ const Simula = (() => {
       if (chao !== noChao) { if (noChao) { por(0); e.queda = 0; e.estol = false; } else if (e.gas < .6) por(.6); chao = noChao; } // pousou: motor em marcha lenta · decolou (também pelo foguete): segue com força
       if (sobe && !desce) por(e.gas + .42 * dt); if (desce && !sobe) por(Math.min(e.gas, .97) - .5 * dt);
     },
+    // salto para um local (TempoTeste.irLocal): a nave chega voando, com a potência que segura aquela velocidade. teto: o que o motor cheio alcança ali
+    chegar(v, teto, pousada) { chao = pousada; por(pousada ? 0 : Utils.clamp(v / teto, .3, .98)); e.queda = e.flap = 0; e.estol = e.freio = false; e.g = 1; c.r = c.n = c.l = 0; this.frente(); },
     roda(d) { por(e.gas - d * .05); },
     olhar(dx, dy) { yaw -= dx; pit = Utils.clamp(pit - dy, -1.35, 1.2); ocio = 0; if (Math.abs(yaw) > Math.PI) { const v = Math.sign(yaw) * 6.2832; yaw -= v; ys -= v; } },
     por, frente() { yaw = pit = 0; mira = false; },

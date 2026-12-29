@@ -1728,3 +1728,11 @@ Só no PC e com o modo simulador ligado (`Simula.PC`, `simPC` em `game.js`). O v
 - **Ciclo das tempestades** (`meteo.js`, células; só na Terra): nascem onde há umidade, calor da hora (pico às 15h30) e serra empurrando o ar; engrossam, ganham até 2600 u de altura, chovem com raio, sopram vento frio em volta e se desfazem em 5 a 9 min. Metade delas levanta outra na frente. Até 5–6 vivas num raio de 90 km de jogo, andando com o vento a ~40 km/h. Núcleo de 3800 a 8000 u (2,5 a 5 km): menor que o real (10+ km) e bem mais rápido, para caber num voo.
 - **Contorno da massa** (`tormenta.js`): topo por rumo (última linha da tabela) e borda em bolhas; por dentro os vincos somem. Nevasca sob torre fica cinza: um pico nevado dentro da célula virava uma coluna branca.
 - **Nuvens de cartão**: incham e murcham devagar conforme a umidade. O morro embaixo é medido no lugar aonde o vento já levou a nuvem (antes, no lugar de origem: depois de algum tempo elas entravam nas serras), e a medida é refeita a cada 400 u.
+
+## v413: coordenadas abrem direto no simulador, sem recarregar
+
+- **Colar o local** (Ctrl+V) funciona a qualquer hora: no menu, em voo, na pausa. O campo do menu Testes continua igual. No meio de uma viagem o salto espera ela acabar.
+- **`?local=<texto>`** (com `encodeURIComponent`) abre o jogo já no lugar, sem menu nem decolagem. Junta com `?q=` e `?gpu=`.
+- **Sempre no simulador**: o salto liga o modo e `Simula.chegar` acerta a potência para a velocidade pedida (pousada: motor em zero). Limpa estol, flaps, explosão e teclas presas do voo anterior.
+- Aberto pelo menu ou pelo link, é voo livre: nada é gravado por cima da partida salva.
+- O texto copiado diz `simulador` ou `voo normal`, só como informação.
