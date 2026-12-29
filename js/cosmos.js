@@ -35,77 +35,6 @@ const Cosmos = (() => {
     g.putImageData(img, 0, 0);
     return new THREE.CanvasTexture(cv);
   }
-  // Lua com crateras
-  // (céu em textura removido: agora são pontos de luz nítidos, sem borrão)
-  // Planetas: cada tipo tem sua "geologia"
-  function texPlaneta(seed, tipo) {
-    // 512x256: faixas e continentes nítidos até voar rente à superfície.
-    const w = 512, h = 256, cv = document.createElement('canvas');
-    cv.width = w; cv.height = h;
-    const g = cv.getContext('2d'), img = g.createImageData(w, h), d = img.data;
-    for (let y = 0; y < h; y++) {
-      const lat = Math.abs(y / h - .5) * 2;
-      for (let x = 0; x < w; x++) {
-        const a = x / w * Math.PI * 2, ca = Math.cos(a), sa = Math.sin(a);
-        const i = (y * w + x) * 4;
-        let r = 0, gg = 0, b = 0;
-        const det = Utils.vn(ca * 8 + seed * 5, y * .32 + sa * 8); // granulação fina
-        if (tipo === 'gas') {
-          const f = Utils.vn(ca * 1.2 + seed, y * .3 + seed * 2) * .55 + Utils.vn(ca * 3 + seed * 3, y * .8) * .3 + det * .15;
-          const p = Utils.clamp(f, 0, 1);
-          r = 200 - p * 70; gg = 170 - p * 60; b = 140 - p * 50;
-          const sx = x / w - .68, sy = y / h - .62; // mancha como a de Júpiter
-          if (sx * sx + sy * sy < .004) { r = 205; gg = 95; b = 60; }
-        } else if (tipo === 'lava') {
-          const c = Math.abs(Utils.vn(ca * 3 + seed, sa * 3 + y * .09) * 2 - 1);
-          const c2 = Math.abs(Utils.vn(ca * 7 + seed * 3, sa * 7 + y * .22) * 2 - 1);
-          if (c < .09 || c2 < .04) { r = 255; gg = 120 + Math.min(c, c2) * 900; b = 25; }
-          else { r = 32 + c * 55 + det * 20; gg = 11 + det * 8; b = 10; }
-        } else if (lat > .82) { r = 232; gg = 240; b = 247; } // calota polar em rochosos
-        else if (tipo === 'gelo') {
-          const f = Utils.vn(ca * 2 + seed, sa * 2 + y * .07) * .8 + det * .2;
-          r = 200 + f * 55; gg = 222 + f * 33; b = 240;
-        } else if (tipo === 'deserto') {
-          const f = Utils.vn(ca * 2.4 + seed, sa * 2.4 + y * .08) * .8 + det * .2;
-          const cint = 1 - Math.abs(lat - .25) * 1.6; // cinturão quente
-          r = 185 + f * 55 + cint * 15; gg = 145 + f * 40; b = 92 + f * 28 - cint * 10;
-        } else { // oceano: mar + continentes
-          const f = Utils.vn(ca * 1.6 + seed, sa * 1.6 + y * .05) * .55 + Utils.vn(ca * 4 + seed * 2, y * .12) * .3 + det * .15;
-          if (f < .5 - lat * .05) { const p = Utils.clamp((.5 - f) * 3.5, 0, 1); r = 12 + 22 * (1 - p); gg = 62 + 70 * (1 - p); b = 138 + 70 * (1 - p); }
-          else if (lat > .85) { r = 235; gg = 242; b = 248; }
-          else { const s = Utils.vn(ca * 2 + 40 + seed, sa * 2 + y * .06); r = 55 + f * 110 + s * 60; gg = 112 + f * 40 + s * 20; b = 42 + s * 15; }
-        }
-        d[i] = r; d[i + 1] = gg; d[i + 2] = b; d[i + 3] = 255;
-      }
-    }
-    g.putImageData(img, 0, 0);
-    return new THREE.CanvasTexture(cv);
-  }
-
-  // Relevo 3D nos planetas: desloca os vértices da esfera com ruído,
-  // como o terreno da Terra (montanhas, vales, crateras). Dá para voar rente e encostar.
-  function relevoGeo(geo, tam, seed, tipo) {
-    const posA = geo.attributes.position, n = posA.count, cores = new Float32Array(n * 3);
-    const v = new THREE.Vector3();
-    const amp = tipo === 'gas' ? .03 : tipo === 'lava' ? .1 : .08;
-    const mar = tipo === 'oceano';
-    for (let i = 0; i < n; i++) {
-      v.fromBufferAttribute(posA, i).normalize();
-      const f = Utils.vn(v.x * 2.5 + seed, v.y * 2.5 + v.z * 2.2 + seed * .7) * .62
-        + Utils.vn(v.x * 6 + seed * 2, (v.y + v.z) * 6 + seed) * .38;
-      const h = (f - .5) * 2;
-      v.multiplyScalar(tam * (1 + h * amp));
-      posA.setXYZ(i, v.x, v.y, v.z);
-      let r = 1, g = 1, b = 1;
-      if (mar && h < -.12) { r = .72; g = .85; b = 1; } // mar fundo
-      else if (h > .38) { r = 1.12; g = 1.1; b = 1.08; } // picos nevados
-      else if (h < -.3) { r = .85; g = .88; b = .92; } // baixadas
-      cores[i * 3] = r; cores[i * 3 + 1] = g; cores[i * 3 + 2] = b;
-    }
-    posA.needsUpdate = true;
-    geo.setAttribute('color', new THREE.BufferAttribute(cores, 3));
-    geo.computeVertexNormals(); // normais reais: o sol direcional acerta o terminador
-  }
   function visAlvo(dia, prof) { return Math.max(1 - dia, prof); } // astros só à noite; no espaço, sempre
   // Céu real: milhares de estrelas nítidas em 3 camadas de brilho,
   // com metade dos pontos grudados na faixa da Via Láctea (segue a câmera).
@@ -149,7 +78,6 @@ const Cosmos = (() => {
   const texGranulo = telaGranulo();
   // Sistemas estelares (posições determinísticas)
   const NOMES = ['Kepler', 'Trappist', 'Cygnus', 'Lyra', 'Vega', 'Órion', 'Hélios', 'Éridanus'];
-  const COR_ESTRELA = [0x9fc5ff, 0xffe9a8, 0xffb36b, 0xff8a5c, 0xffffff];
   // Sistemas leves: só 3 parâmetros (cor da estrela, nº de planetas, chance de anel nos gigantes).
   const SIS_LEVES = [{ cor: 0x9fc5ff, planetas: 3, aneis: .5 }, { cor: 0xffe9a8, planetas: 2, aneis: 0 }, { cor: 0xff8a5c, planetas: 4, aneis: .7 }, { cor: 0xffffff, planetas: 3, aneis: .3 }, { cor: 0xffb36b, planetas: 2, aneis: 1 }];
   const sistemas = [];
@@ -158,16 +86,6 @@ const Cosmos = (() => {
   // dela, cercando o globo por todos os lados — nunca amontoados em cima.
   const CENTRO = new THREE.Vector3(0, Config.mar * Config.bloco - Config.terraR, 0);
 
-  // LOD geométrico: esfera rica de perto, simples de longe (troca no atualizar).
-  // Uma única malha por planeta (sem troca de LOD): o que se vê de longe é
-  // o mesmo corpo de perto — nada de "virar outro" ao aproximar. O detalhe
-  // acompanha o tamanho do mundo (gigantes têm mais segmentos).
-  function geoPlaneta(tam, seed, tipo) {
-    const w = Math.min(64, Math.max(14, Math.round(tam / 90) + 14));
-    const g = new THREE.SphereGeometry(tam, w, Math.max(10, Math.round(w * 2 / 3)));
-    relevoGeo(g, tam, seed, tipo);
-    return g;
-  }
   function novoPlaneta(tipo, tam, seed, comAnel, atmoCor, nome) {
     const { mesh, casca, fis, solU, S } = Planetas.criar(nome, tipo === 'lua' ? 'lua' : tipo, seed, tam, atmoCor);
     grupo.add(mesh, casca);

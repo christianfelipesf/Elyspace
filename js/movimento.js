@@ -9,7 +9,7 @@
    ============================================================ */
 const Movimento = (() => {
   const { ren, scene } = Cena, LONGE = 1400, SALTO = 7, cV = new THREE.Scene(), u = { tVe: { value: null }, uVe: { value: 0 } }, pecas = new Map(), sz = new THREE.Vector2();
-  cV.matrixWorldAutoUpdate = false; let rt = null, conta = 0, n = 0; const mvA = new THREE.Matrix4(), visA = new THREE.Matrix4(), p = new THREE.Vector3();
+  cV.matrixWorldAutoUpdate = false; let rt = null, conta = 0, n = 0; const visA = new THREE.Matrix4(), p = new THREE.Vector3();
   const mk = inst => new THREE.ShaderMaterial({ side: THREE.DoubleSide, depthTest: false, depthWrite: false, fog: false, blending: THREE.NoBlending,
     uniforms: { uMa: { value: new THREE.Matrix4() }, uAnt: { value: new THREE.Matrix4() }, uPm: { value: new THREE.Vector4() }, uPmA: { value: new THREE.Vector4() }, tD: { value: null } },
     vertexShader: `${inst ? 'attribute vec3 aAnt;' : ''}uniform mat4 uMa,uAnt;varying vec3 vA,vB;varying float vS;void main(){vec3 q=position,a=position;vS=1.;vec4 v;

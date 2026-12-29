@@ -103,7 +103,7 @@ c+=vec3(.55,.75,1.)*(.25+max(dot(N,E),0.)*.4)*uFk*exp(-length(vO-uFa)/70.)*${HDR
 
   // ---------- 2) CASULO: esfera inacabada ----------
   const VS = 'varying vec3 vO,vN,vE;void main(){vO=position;vN=normalMatrix*normal;vec4 m=modelViewMatrix*vec4(position,1.);vE=-m.xyz;gl_Position=projectionMatrix*m;}';
-  const FS_SOL = P + 'uniform float uT,uRo;uniform vec3 uA,uB;varying vec3 vO,vN,vE;' + RUIDO + `void main(){vec3 N=normalize(vO);float m=max(dot(normalize(vN),normalize(vE)),0.),a=vn(N*9.+uT*.05),b=1.-abs(2.*vn(N*26.+a*2.-uT*.08)-1.),d=vn(N*70.+uT*.2);
+  const FS_SOL = P + 'uniform float uT;uniform vec3 uA,uB;varying vec3 vO,vN,vE;' + RUIDO + `void main(){vec3 N=normalize(vO);float m=max(dot(normalize(vN),normalize(vE)),0.),a=vn(N*9.+uT*.05),b=1.-abs(2.*vn(N*26.+a*2.-uT*.08)-1.),d=vn(N*70.+uT*.2);
 vec3 c=mix(uA,uB,smoothstep(.15,1.,a*.5+b*.3+d*.25))*(.55+.75*m);c+=uB*pow(1.-m,4.)*.5;gl_FragColor=vec4(c*${ultra ? '1.9' : '1.05'},1.);}`;
   const cas = (() => {
     const R = 150000, RS = 40000, g = new THREE.Group(), det = cru ? 7 : lite ? 9 : 12, ico = new THREE.IcosahedronGeometry(1, det - 1).attributes.position, tri = [], ps = [], ce = [], h = rng(9091), ruido = (x, y, z) => Math.sin(x * 3.1 + 1.7 * y) + Math.sin(y * 4.3 + z * 2.2 + 1) + Math.sin(z * 3.7 - x * 2.6 + 2);
@@ -124,7 +124,7 @@ float jan=step(.93,h3(vec3(floor(p/62.),vC.w*9.)))*step(.3,fract(p.x/62.))*step(
 vec3 fora=m*.5+vec3(.1,.85,.8)*cir*pul*.55+vec3(.55,1.,.92)*jan*.9+vec3(1.,.55,.18)*bor*.55+m*vec3(1.,.97,.9)*exp(-d/900.)*1.6;
 vec3 den=m*vec3(1.9,1.35,.85)*(1.+.5*q2)*1.7+vec3(1.,.62,.25)*(l1*.18+bor*.5)+vec3(1.,.8,.5)*pow(max(dot(reflect(E,N),N),0.),3.)*.1;
 gl_FragColor=vec4(mix(fora,den,de)*${ultra ? '1.35' : '1.1'},1.);}` }));
-    const sol = new THREE.Mesh(new THREE.SphereGeometry(RS, 48, 32), new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader: FS_SOL, fog: false, uniforms: { uT, uRo: u(0), uA: u(new THREE.Color(1, .5, .14)), uB: u(new THREE.Color(1, .86, .55)) } })), gl = sprite(texBrilho([255, 205, 130]), 0xffffff, RS * 7, .75); g.add(gl, sol, casca); casca.frustumCulled = false;
+    const sol = new THREE.Mesh(new THREE.SphereGeometry(RS, 48, 32), new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader: FS_SOL, fog: false, uniforms: { uT, uA: u(new THREE.Color(1, .5, .14)), uB: u(new THREE.Color(1, .86, .55)) } })), gl = sprite(texBrilho([255, 205, 130]), 0xffffff, RS * 7, .75); g.add(gl, sol, casca); casca.frustumCulled = false;
     const o = novo({ nome: 'Casulo', pos: polar(182, 900, 40), R, chegada: R * 1.9, cor: '#7fe8d8', icone: '⬡', desc: 'esfera alienígena inacabada · as placas têm passagens', g, tipo: 'casulo' }); o.longe = 900; o.freia = R * 1.01; o.quente = p => 1 - (p.distanceTo(o.pos) - RS) / (RS * 1.1);
     return Object.assign(o, { tri, casca, RS, corLuz: [1, .82, .55], luzRef: RS * 60, luzRaio: RS });
   })();
@@ -139,7 +139,7 @@ gl_FragColor=vec4(mix(fora,den,de)*${ultra ? '1.35' : '1.1'},1.);}` }));
   function devora(o, RS, DS, frio, quente, livre) {
     const Rh = o.Rh, g = o.g, TH = Math.PI / 2 - .3;
     const fora = V().copy(o.pos).normalize(), pl = (a, r) => V(Math.cos(a) * r, Math.sin(a) * Math.cos(TH), 0).setY(Math.sin(a) * r * Math.cos(TH)).setZ(Math.sin(a) * r * Math.sin(TH)); let A0 = 0, mel = 9; for (let a = 0; a < 6.28; a += .05) { const k = Math.abs(pl(a, 1).dot(fora)); if (k < mel) { mel = k; A0 = a; } } if (livre !== undefined) { const dl = Math.atan2(Math.sin(livre - A0 - .5), Math.cos(livre - A0 - .5)); if (Math.abs(dl) < 1.3) A0 += Math.PI; } // de quem chega, a estrela fica ao lado
-    o.disco.material.uniforms.uBr.value = A0 + 1.5; const cE = pl(A0, DS), sol = new THREE.Mesh(new THREE.SphereGeometry(RS, cru ? 40 : 64, cru ? 28 : 44), new THREE.ShaderMaterial({ fog: false, uniforms: { uT, uRo: u(0), uA: u(frio), uB: u(quente) },
+    o.disco.material.uniforms.uBr.value = A0 + 1.5; const cE = pl(A0, DS), sol = new THREE.Mesh(new THREE.SphereGeometry(RS, cru ? 40 : 64, cru ? 28 : 44), new THREE.ShaderMaterial({ fog: false, uniforms: { uT, uA: u(frio), uB: u(quente) },
       vertexShader: `varying vec3 vO,vN,vE;void main(){vec3 p=position;float k=max(p.x/${RS.toFixed(1)},0.);p.x+=k*k*k*${(RS * .9).toFixed(1)};p.yz*=1.-.5*k*k*k;vO=position;vN=normalMatrix*normalize(normal-vec3(.3*k*k,0.,0.));vec4 m=modelViewMatrix*vec4(p,1.);vE=-m.xyz;gl_Position=projectionMatrix*m;}`, fragmentShader: FS_SOL })); // gota esticada para o buraco negro
     sol.position.copy(cE); sol.quaternion.setFromUnitVectors(V(1, 0, 0), a1.copy(cE).negate().normalize()); const gl = sprite(texBrilho([255, 160, 70]), 0xffffff, RS * 7, .8); gl.position.copy(cE); g.add(gl, sol);
     // o rio: sai da ponta da gota, atrasa na órbita e enrola até a beira do disco

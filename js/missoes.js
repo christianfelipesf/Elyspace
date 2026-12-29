@@ -256,7 +256,7 @@ const Missoes = (() => {
     Conversa.quadro(s.dt); if ((painelT -= s.dt) <= 0) { painelT = .5; escrever(textoLivre(aqui)); }
   }
   // carga em andamento: a mesma seta, a mesma coluna de luz e o mesmo painel das missões
-  let marcaK = null; const cgP = V();
+  let marcaK = null;
   function entregando(s) {
     if (on() && st.lida < st.i) st.lida = st.i; marco = null; if (Conversa.fase) Conversa.parar(); vl.on = false; const q = cgQ = Cargas.quadro(s); if (!q) { marcaK = null; marcas.visible = false; painelT = 0; return; }
     if (q.d !== marcaK) { marcaK = q.d; if (q.d) { d0.fromArray(q.d); contorno(q.c, V().copy(d0), ac.superf(q.c, d0), q.raio); } }

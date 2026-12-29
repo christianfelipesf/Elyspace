@@ -224,10 +224,10 @@ float t=smoothstep(.5,.56,n(d*2.6)*.65+n(d*6.)*.35),v=.82+.18*sin(gl_FragCoord.y
   fechar();
 
   // ---------- vidro da canopy (volta inteira) e HUD
-  const vU = { tV: { value: texV }, uK: { value: 0 }, uS: { value: V3(0, 1, 0) }, uSC: { value: new THREE.Color(1, 1, 1) }, uR: { value: .5 } };
+  const vU = { tV: { value: texV }, uK: { value: 0 }, uR: { value: .5 } };
   const vidro = new THREE.Mesh(new THREE.SphereGeometry(1.42, 48, 32), new THREE.ShaderMaterial({ uniforms: vU, transparent: true, depthWrite: false, side: THREE.BackSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
     vertexShader: 'varying vec3 vD;void main(){vD=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-    fragmentShader: `uniform sampler2D tV;uniform float uK,uR;uniform vec3 uS,uSC;varying vec3 vD;void main(){vec3 d=normalize(vD);float el=asin(clamp(d.y,-1.,1.)),az=atan(d.x,-d.z);
+    fragmentShader: `uniform sampler2D tV;uniform float uK,uR;varying vec3 vD;void main(){vec3 d=normalize(vD);float el=asin(clamp(d.y,-1.,1.)),az=atan(d.x,-d.z);
 vec4 c=texture2D(tV,vec2(.5+az/2.7925,clamp(.54+el/1.7453,.002,.998)))*uK;
 float ris=sin(az*2.6+el*5.2+.6),fx=smoothstep(.93,1.,ris)*.05+smoothstep(.975,1.,sin(az*2.6+el*5.2+1.2))*.035;c.rgb+=vec3(.75,.88,1.)*fx*uR*smoothstep(-.35,.3,el);gl_FragColor=c;}` })); vidro.renderOrder = 4; raiz.add(vidro);
   // HUD HOLOGRÁFICO: folha curva em volta do piloto (cada ponto anda sobre o próprio raio do olho: a mira e o horizonte continuam no lugar certo), com luz em volta dos traços.

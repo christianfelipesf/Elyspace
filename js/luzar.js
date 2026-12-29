@@ -8,10 +8,10 @@
 const LuzAr = (() => {
   if (!Traco.pode) return { passar: () => null, soltar() {}, info: () => 'desligado' };
   const { ren } = Cena, N = 12, V = () => new THREE.Vector3(), v4 = n => Array.from({ length: n }, () => new THREE.Vector4());
-  const U = { uA: { value: v4(N) }, uD: { value: v4(N) }, uC: { value: v4(N) }, uN: { value: 0 }, uPo: Emissao.u.uPo, uPq: Emissao.u.uPq, uPk: { value: 0 }, uP: { value: new THREE.Vector4() }, tD: { value: null }, uQ: { value: 0 }, t: { value: null }, uPx: { value: new THREE.Vector2() } };
+  const U = { uA: { value: v4(N) }, uD: { value: v4(N) }, uC: { value: v4(N) }, uN: { value: 0 }, uPo: Emissao.u.uPo, uPq: Emissao.u.uPq, uPk: { value: 0 }, uP: { value: new THREE.Vector4() }, tD: { value: null }, t: { value: null }, uPx: { value: new THREE.Vector2() } };
   const alvo = () => new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, format: THREE.RGBAFormat, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthBuffer: false }), rt = [alvo(), alvo()];
   const mk = fs => new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: U, vertexShader: 'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}', fragmentShader: 'precision highp float;varying vec2 vUv;' + fs });
-  const mRaio = mk(`uniform vec4 uA[${N}],uD[${N}],uC[${N}],uPo[12],uP;uniform float uN,uPq,uPk,uQ;uniform sampler2D tD; // A: ponta e alcance · D: rumo e cosseno da borda · C: cor e raio da lâmpada
+  const mRaio = mk(`uniform vec4 uA[${N}],uD[${N}],uC[${N}],uPo[12],uP;uniform float uN,uPq,uPk;uniform sampler2D tD; // A: ponta e alcance · D: rumo e cosseno da borda · C: cor e raio da lâmpada
 void main(){float d0=texture2D(tD,vUv).r,z=uP.z/max(1.-d0*(1.-uP.z/uP.w),uP.z*1e-6);vec3 e=vec3((vUv*2.-1.)*uP.xy,-1.);float l=length(e),fim=min(z*l,3e4),j=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));vec3 d=e/l,s=vec3(0.);
 for(int i=0;i<${N};i++){if(float(i)>=uN)break;vec3 A=uA[i].xyz,D=uD[i].xyz;float al=uA[i].w,c2=uD[i].w*uD[i].w,tc=dot(A,d),h2=dot(A,A)-tc*tc;if(h2>al*al)continue;
  float r=sqrt(al*al-h2),t0=max(tc-r,0.),t1=min(tc+r,fim),dD=dot(d,D),oD=-dot(A,D),a=dD*dD-c2,b=2.*(dD*oD+tc*c2),c=oD*oD-dot(A,A)*c2;

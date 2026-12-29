@@ -214,7 +214,6 @@ vec4 mv=modelViewMatrix*vec4(p,1.);gl_Position=projectionMatrix*mv;float z=s*len
   function morrer(r, quieto) { if (r.fim) return; r.fim = true; soltarOrbitas(r); if (r.modo && !(r.inst && r.velho)) { r.poco = Profundo.abrir({ nome: r.inst ? 'o ponto instável' : 'o buraco negro', pos: r.pos, Rh: r.R0 * (r.inst ? RI : RH) }); if (!r.inst && av.buraco) av.buraco(r); } if (av.sumiu) av.sumiu(r, quieto || (r.rastro && r.tipo !== 'terra')); }
 
   // ---------- por quadro ----------
-  const astroFx = { };
   function luzFx(r) { // entra na lista de quem ilumina a nave (Astros) enquanto brilha
     if (r.luzA) return; const a = { nome: 'fx ' + r.id, fx: r, pos: r.pos, ref: r.R * (r.astro ? 430 : 9), raio: r.R, cor: r.modo ? new THREE.Color(.75, .7, 1) : r.astro ? new THREE.Color(.85, .93, 1) : new THREE.Color(1, .72, .42), veu: .3, f: () => r.brilho, pot: 0, d: 0 };
     r.luzA = a; Astros.lista.push(a);

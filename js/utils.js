@@ -54,7 +54,6 @@ const Mundo_Gen = (() => {
     else if (d < 90) h = Math.max(h, SEA + 6); // pista estendida
     return Math.floor(h);
   }
-  const tcache = new Map();
   function H(x, z) {
     FC = 0;
     return base(x, z);

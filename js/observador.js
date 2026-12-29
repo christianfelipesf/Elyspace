@@ -73,7 +73,7 @@ const Observador = (() => {
   const PE = 5; // tamanho dela pousada (de longe ela é desenhada maior, para a silhueta ser vista)
   function pousar(m, dt) { // vem planando, freia e desce na vertical, como a nave do jogador
     const C = m.P.mesh.position, l = R.p.length(); rn.copy(R.p).divideScalar(l); R.h.addScaledVector(rn, -R.h.dot(rn)).normalize(); rd.crossVectors(R.h, rn).normalize(); const parte = m.speed > 14 || m.hs > 700; if (parte && R.est < 3) { R.est = 3; R.te = 0; }
-    rt.copy(R.p).normalize(); const ch = m.superf(m.P, rt), alto = R.T.length(), alt = l - ch - 1.12 * PE; R.chao = alt; let acel = 0;
+    rt.copy(R.p).normalize(); const ch = m.superf(m.P, rt), alto = R.T.length(), alt = l - ch - 1.12 * PE; R.chao = alt;
     if (R.est === 2) { R.v = R.vs = R.rol = 0; }
     else if (R.est === 1) {
       rt.copy(R.T).sub(R.p); rt.addScaledVector(rn, -rt.dot(rn)); const d = rt.length(), pa = sua(95, 40, R.v), an = Math.atan2(rt.dot(rd), rt.dot(R.h)); if (d > .01) rt.divideScalar(d); else rt.copy(R.h);

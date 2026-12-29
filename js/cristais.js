@@ -8,7 +8,7 @@
 const Cristais = (() => {
   const { scene } = Cena;
   const COR = '#ff3d6e', COR3 = 0xff3d6e, N = Cena.lite ? 80 : 150, RAIO_COLETA = 600, RAIO_IMA = 5200, V_IMA = 190;
-  const VS = 'attribute float aSz;attribute float aPh;uniform float uT,uK,uVh;varying float vA;void main(){vec4 mv=modelViewMatrix*vec4(position,1.);float s=aSz*(.75+.25*sin(uT*2.+aPh*6.28));vA=s;gl_PointSize=clamp(s*uK/max(1.,-mv.z),aSz>0.?3.:0.,64.);gl_Position=projectionMatrix*mv;}';
+  const VS = 'attribute float aSz;attribute float aPh;uniform float uT,uK;varying float vA;void main(){vec4 mv=modelViewMatrix*vec4(position,1.);float s=aSz*(.75+.25*sin(uT*2.+aPh*6.28));vA=s;gl_PointSize=clamp(s*uK/max(1.,-mv.z),aSz>0.?3.:0.,64.);gl_Position=projectionMatrix*mv;}';
   const FS = 'uniform vec3 uC;uniform float uO;varying float vA;void main(){vec2 p=gl_PointCoord-.5;float r=length(p)*2.;float g=pow(max(0.,1.-r),2.2);float cruz=max(0.,1.-abs(p.x)*9.)*max(0.,1.-abs(p.y)*2.2)+max(0.,1.-abs(p.y)*9.)*max(0.,1.-abs(p.x)*2.2);float a=(g+cruz*.45)*uO*step(.01,vA);gl_FragColor=vec4(mix(uC,vec3(1.),g*.6)*a,1.);}';
   const mundos = []; let aviso = new Set(), total = 0;
   function criar(o) {
@@ -16,7 +16,7 @@ const Cristais = (() => {
     for (let i = 0; i < N; i++) M.push({ vivo: true, t: 0, vx: 0, vy: 0, vz: 0 });
     const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(P, 3)); geo.setAttribute('aSz', new THREE.BufferAttribute(S, 1)); geo.setAttribute('aPh', new THREE.BufferAttribute(F, 1));
     const mat = new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader: FS, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false,
-      uniforms: { uC: { value: new THREE.Color(COR3) }, uT: { value: 0 }, uK: { value: 520 * 3 }, uO: { value: 1 }, uVh: { value: 0 } } });
+      uniforms: { uC: { value: new THREE.Color(COR3) }, uT: { value: 0 }, uK: { value: 520 * 3 }, uO: { value: 1 } } });
     const pts = new THREE.Points(geo, mat); pts.frustumCulled = false; pts.renderOrder = 6; pts.visible = false; scene.add(pts);
     const w = { o, P, S, F, M, geo, mat, pts, ang: 0 };
     for (let i = 0; i < N; i++) nasce(w, i, true);

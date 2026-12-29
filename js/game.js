@@ -723,20 +723,6 @@ const Jogo = (() => {
     guardarVolta(); if (Telas.noFinal) return; if (Roda.aberta) Roda.fechar(); else if (Estudio.on) Estudio.fechar(); else if (pausadoMenu) { if (!Telas.voltar()) fecharPausa(); } else abrirPausa(); });
   addEventListener('blur', () => { keys = {}; down = false; mouseR = 0; }); // a janela perdeu o foco: a tecla solta lá fora não avisa, e o foguete ficava preso ligado
 
-  // chamas 3D (propulsor e reentrada) presas à nave
-  const mkCone = (r, l, cor) => { const geo = new THREE.ConeGeometry(r, l, 8, 1, true); geo.rotateX(Math.PI / 2); geo.translate(0, 0, l / 2 + .5);
-    return new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: cor, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false })); };
-  const chamaA = mkCone(.55, 4.5, 0xff7a1a), chamaB = mkCone(.28, 3, 0xffe08a), plasmaA = mkCone(2.4, 15, 0xff4a10), plasmaB = mkCone(1.3, 9, 0xffb040),
-    bolha = new THREE.Mesh(new THREE.IcosahedronGeometry(2.4, 0), new THREE.MeshBasicMaterial({ color: 0xff8a30, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
-  bolha.position.z = -1.2; Terreno.eu.add(chamaA, chamaB, plasmaA, plasmaB, bolha);
-  function fogos(boost) { // as chamas e o plasma agora são do Heroi (shader volumétrico); estes cones antigos ficam desligados
-    chamaA.visible = chamaB.visible = plasmaA.visible = plasmaB.visible = bolha.visible = false; return;
-    const f = .85 + Math.random() * .3;
-    chamaA.visible = chamaB.visible = boost; chamaA.material.opacity = .45; chamaB.material.opacity = .6; chamaA.scale.set(f * .6, f * .6, f * .65); chamaB.scale.set(f * .6, f * .6, f * .7);
-    const on = calor > .03; plasmaA.visible = plasmaB.visible = bolha.visible = on;
-    if (on) { plasmaA.material.opacity = calor * .55; plasmaB.material.opacity = calor * .7; bolha.material.opacity = calor * .5;
-      plasmaA.scale.set(f, f, f * (.6 + calor)); plasmaB.scale.set(f, f, f * (.6 + calor)); bolha.scale.setScalar((.8 + calor * .5) * f); }
-  }
   // Rastros: uma fita em cada ponta de asa (como vórtices). Amostrada em PASSOS DE TEMPO FIXOS com interpolação entre um
   // quadro e outro (o espaçamento não oscila com o FPS), plana no plano das asas (sem virar para a câmera: nada de torcer
   // nem "piscar" em triângulos) e desenhada em coordenadas locais à ponta (sem tremor de precisão longe da origem).
@@ -1950,7 +1936,6 @@ const Jogo = (() => {
       audSt.solo = !pousado && alt < 140 && alt < P.R * 2.5 && speed * nose.dot(radial) < -10;
       AudioFX.atualizar(dt, audSt);
     }
-    fogos(boost);
     if (Debug.on) { const S = Debug.S; S.alt = alt; S.rho = rho; S.boost = boost; S.planeta = P.nome; S.calor = calor; S.turb = typeof turb === 'number' ? turb : 0; if (boost !== wasBoost) Debug.ev(boost ? 'boost ON' : 'boost off'); if (hiper !== !!Debug._h) { Debug._h = hiper; Debug.ev(hiper ? 'dobra ON' : 'dobra off'); } }
     wasBoost = boost;
     // anéis

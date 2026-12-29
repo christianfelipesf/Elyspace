@@ -107,7 +107,6 @@ const Feedback = (() => {
     impacto(f) { flash('#ff8a30', .55 * f); tremer(1.2 * f); },
     boost() { flash('#ffd740', .35); pulso('#ffd740', 3.4, 700, 4); texto('BOOST!', '#ffd740', 36); tremer(.25); },
     tique(urgente) { flash('#ff2a2a', urgente ? .4 : .28); if (urgente) tremer(.08); }, // vinheta junto do "tic-tac"
-    carga() {}, // (antigo: barra fina) — o indicador agora é Feedback.dobra
     dobra,
     seq(n, total, combo) { // bolinhas: quantos anéis faltam para o próximo boost + barra de combo
       const k = n + '/' + total + '/' + combo; if (k === ultSeq) return; ultSeq = k;

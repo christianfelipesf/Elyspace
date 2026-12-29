@@ -1763,3 +1763,9 @@ Com nuvens de volume (`Nuvens.ativa`), quem fecha o céu são elas. O que era da
 - **Brilho e anel do Sol** (`brilho.js`, `miudezas.js`): não sabiam que a nuvem tampa.
 
 E nas nuvens: a barriga ganha forma pela quantidade de nuvem que há em cima de cada ponto (`cima`); céu vazio procura a distância da nuvem que estava ali antes de usar o quadro anterior (era o rastro em alta velocidade, também em `feixes.js`); num salto, a trilha da nave não fura mais a nuvem à frente (`esteira.js`).
+
+## Limpeza do gráfico antigo (v417)
+
+Código de desenho que ninguém mais usava, apagado: os cones de fogo e a bolha de reentrada antigos (`game.js`; eram criados, ligados à nave e ficavam sempre invisíveis, o fogo é do `heroi.js`), a pintura e o relevo antigos dos planetas (`texPlaneta`, `relevoGeo`, `geoPlaneta`, `COR_ESTRELA` em `cosmos.js`; quem desenha é `planetas.js`), a barra fina de carga (`Feedback.carga`), variáveis e parâmetros de shader sem leitor e estilos sem dono. A página `materiais.html` voltou a abrir: faltavam `massa`, `tormenta`, `esteira` e `orografia` na lista.
+
+**Parece velho, mas fica**: nuvens leves e céu cinza são do Médio e do Desempenho; `viagemAntiga` (`game.js`) está guardada de propósito desde a v367. **Cuidado ao procurar sobras**: parâmetro de shader pode ser lido em outro arquivo (`uSl` é do `traco.js` e lido em `emissao.js`).
