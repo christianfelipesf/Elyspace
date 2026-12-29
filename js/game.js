@@ -502,13 +502,13 @@ const Jogo = (() => {
     partes() {
       const o = Cena.op, r = {}, op0 = k => () => { const a = o[k]; o[k] = 0; return () => { o[k] = a; }; }, some = f => () => { const m = []; scene.traverse(x => { if (!x.isLight && f(x)) { m.push([x, x.layers.mask]); x.layers.mask = 0; } }); return () => { for (const [x, k] of m) x.layers.mask = k; }; }, transp = x => [].concat(x.material || []).some(m => m.transparent), planta = x => x.material && x.material.uniforms && x.material.uniforms.uVN;
       if (Brilho.ligado) { if (o.bloom) r.bloom = op0('bloom'); if (o.camera) r.camera = () => Brilho.cam(false); if (o.raios) r.raios = op0('raios'); }
-      if (Traco.ligado) { r.tracado = () => Traco.testar(false); for (const k of ['metal', 'alcance', 'sombraLuz']) if (o[k]) r[k] = op0(k); } if (o.sombra && SombraU.on) r.sombra = op0('sombra');
+      if (Traco.ligado) { r.tracado = () => Traco.testar(false); for (const k of ['metal', 'alcance', 'sombraLuz']) if (o[k]) r[k] = op0(k); } if (o.sombra && SombraU.on) r.sombra = op0('sombra'); if (o.cantos && !Traco.ligado) r.cantos = op0('cantos');
       if (Nuvens.on) r.nuvens = () => Nuvens.testar(false); else if (o.nuvens !== 'nao') { const s = new Set(); for (const g of [Espaco.nuvensTerra, NuvLeve.L.m, NuvLeve.L.bolotas.m]) g.traverse(x => s.add(x)); r.nuvens = some(x => s.has(x)); }
       r.paisagem = some(x => x.isInstancedMesh && !transp(x)); if (o.grama || o.vida) r.grama = some(planta); if (Clima.chuva && Clima.chuva.visible) r.chuva = some(x => x === Clima.chuva); return r;
     },
     pesado() { if (started) guardarPartida(); Vigia.recarregar('gráfico novo pesado demais: voltou o anterior'); },
     vivo(id, v) {
-      if (id === 'camera') Brilho.cam(!!v); else if (id === 'tracado') Traco.ligar(!!v); else if (id === 'nuvens') { Nuvens.desligar(); Nuvens.religar(); } else if (id === 'nuvQual') { if (Nuvens.grauFixo) Nuvens.grauFixo(v); } else if (id === 'nuvQtd') Espaco.nuvensQ(1);
+      if (id === 'cantos') Traco.ativo || Traco.soltar(); else if (id === 'camera') Brilho.cam(!!v); else if (id === 'tracado') Traco.ligar(!!v); else if (id === 'nuvens') { Nuvens.desligar(); Nuvens.religar(); } else if (id === 'nuvQual') { if (Nuvens.grauFixo) Nuvens.grauFixo(v); } else if (id === 'nuvQtd') Espaco.nuvensQ(1);
       if (/^nuv/.test(id)) for (let i = 0; i < 3; i++) Espaco.verNuvens(cam.position); // parado atrás do menu o céu não se refaz sozinho
       ema = emaR = 16.7;
     },
@@ -518,9 +518,9 @@ const Jogo = (() => {
   const DPR = window.devicePixelRatio || 1, RES = DPR >= 1.75 ? [.35, .5, .75, 1] : [.5, .75, 1, 1.5];
   $('pRes').innerHTML = RES.map(r => '<button class="tbtn" data-r="' + r + '">' + Math.round(r * 100) + '%</button>').join('');
   function resInfo() {
-    const f = Cena.resFixa, c = ren.domElement; $('pResDin').style.display = Cena.modo === 'opcional' ? 'none' : ''; /* no Opcional nada se ajusta sozinho */ $('pResDin').textContent = 'Resolução dinâmica: ' + (f ? 'desligada' : 'ligada'); $('pResDin').classList.toggle('on', !f);
+    const f = Cena.resFixa, c = ren.domElement, cD = ren.getDrawingBufferSize(new THREE.Vector2()); $('pResDin').style.display = Cena.modo === 'opcional' ? 'none' : ''; /* no Opcional nada se ajusta sozinho */ $('pResDin').textContent = 'Resolução dinâmica: ' + (f ? 'desligada' : 'ligada'); $('pResDin').classList.toggle('on', !f);
     document.querySelectorAll('#pRes button').forEach(b => b.classList.toggle('on', !!f && Math.abs(b.dataset.r - f) < .01));
-    $('pResInfo').textContent = (f ? 'Fixa em ' + Math.round(f * 100) + '% da tela' : 'O jogo ajusta sozinho para segurar o FPS') + ' · agora ' + c.width + '×' + c.height + (f && f * DPR > Cena.prMax + .3 ? ' · acima do recomendado, pode pesar' : '');
+    $('pResInfo').textContent = (f ? 'Fixa em ' + Math.round(f * 100) + '% da tela' : 'O jogo ajusta sozinho para segurar o FPS') + ' · agora ' + cD.x + '×' + cD.y + (c.width > cD.x ? ', reconstruída para ' + c.width + '×' + c.height : '') + (f && f * DPR > Cena.prMax + .3 ? ' · acima do recomendado, pode pesar' : '');
   }
   function definirRes(f) { // f: fração da tela, ou null para dinâmica
     Cena.resFixa = f; lsSet('elyRes', f || 'dinamica'); antesQ = null; teto = 9; subiu = null; ema = emaR = 16.7; tUp = tAdj = performance.now() + 3000;
@@ -2000,7 +2000,7 @@ const Jogo = (() => {
     { const ctxR = hiper || vacNave ? 'espaco' : P === terra ? 'terra' : (P.sol || P.refl.r > P.refl.b * 1.1) ? 'quente' : 'frio'; // o que o metal reflete aqui
       Reflexo.atualizar(ctxR, cfg.fp ? cam.position : pos, [Heroi.grupo], hiper || (Intro.ativa() && !Telas.preparando) || Vigia.alivio); } // na tela de carregamento o reflexo do lugar já fica pronto
     Feedback.seq(count % Config.aneisParaBoost, Config.aneisParaBoost, combo); rV.set(1, 0, 0).applyQuaternion(cam.quaternion); Feedback.vento(Aneis.ventoF, vtmp.dot(rV));
-    cam.fov += ((hiper ? (cfg.fp ? Math.max(88, fovCab()) : speed < Config.cLuz ? 78 : 100) : cfg.fp ? fovCab() + Math.min(8, Math.max(0, speed - 24) * .05) : cena ? 56 : (Brilho.camera ? 60 : 70) + (Math.min(speed, 200) - 24) * .22 + Fenomenos.fx.esticar * 14) + (cena ? cena.fovAdd || 0 : cfg.fp ? 0 : Altura.fov + Contempla.fov + Gestos.fov + Matizes.fov + Barreira.estado.fov) - cam.fov) * Math.min(1, 3 * dt); cam.updateProjectionMatrix();
+    cam.fov += ((hiper ? (cfg.fp ? Math.max(88, fovCab()) : speed < Config.cLuz ? 78 : 100) : cfg.fp ? fovCab() + Math.min(8, Math.max(0, speed - 24) * .05) : cena ? 56 : (Brilho.camera && Cena.ultra ? 60 : 70) + (Math.min(speed, 200) - 24) * .22 + Fenomenos.fx.esticar * 14) + (cena ? cena.fovAdd || 0 : cfg.fp ? 0 : Altura.fov + Contempla.fov + Gestos.fov + Matizes.fov + Barreira.estado.fov) - cam.fov) * Math.min(1, 3 * dt); cam.updateProjectionMatrix();
     // HUD
     const agoraH = performance.now(), hudQ = !Cena.coarse || agoraH - hudN > 220; if (hudQ) hudN = agoraH;
     if (hudQ) { if (hiper) { // abaixo da luz: fração de c; acima: múltiplos da luz

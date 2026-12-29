@@ -15,7 +15,7 @@ const Frota = (() => {
     m.fragmentShader = m.fragmentShader.replace('uniform vec3 uC1,uC2;', 'uniform vec3 uC1;varying vec3 uC2;'); m.uniforms.uI.value = 1.35; uT = m.uniforms.uT; return fogo = m; }
   // um grupo de naves com a mesma origem. nd: quantas de cada tipo cabem ao longe
   function nova(pai, nd) {
-    const F = {}, inst = (G, m, n) => { const i = new THREE.InstancedMesh(G, m, n); i.frustumCulled = false; i.count = 0; i.visible = false; i.setColorAt(0, cor.set(0xffffff)); if (Cena.ultra) i.layers.set(1); pai.add(i); return i; }, fg = inst(Heroi.fogo.geo, chama(), NF); fg.renderOrder = 6;
+    const F = {}, inst = (G, m, n) => { const i = new THREE.InstancedMesh(G, m, n); i.userData.move = true; i.frustumCulled = false; i.count = 0; i.visible = false; i.setColorAt(0, cor.set(0xffffff)); if (Cena.ultra) i.layers.set(1); pai.add(i); return i; }, fg = inst(Heroi.fogo.geo, chama(), NF); fg.renderOrder = 6;
     const tipo = f => F[f] || (F[f] = (G => ({ G, perto: inst(G.casco, G.mat, NP), nac: inst(G.nac, G.mat, NP * G.c.bocas.length), longe: inst(G.simples, G.mat, nd) }))(geo(f)));
     const todos = fn => { for (const f in F) { fn(F[f].perto); fn(F[f].nac); fn(F[f].longe); } fn(fg); };
     const labareda = (M, x, y, z, ang, R, L, k) => { if (fg.count >= NF) return; mL.compose(b.set(x, y, z), qr.setFromAxisAngle(X, ang), a.set(R, R, L)); fg.setColorAt(fg.count, k); fg.setMatrixAt(fg.count++, mL.premultiply(M)); };

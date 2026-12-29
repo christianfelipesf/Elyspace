@@ -47,7 +47,7 @@ const Mar = (() => {
   };
   const MAXI = { gigante: 3, petroleiro: 3, carga: 5, cruzeiro: 3, pesqueiro: 7, veleiro: 12, lancha: 7, boia: 16, palmeira: 260, guardasol: 130, guarita: 14, pier: 10, farol: 8, golfinho: 6, baleia: 1 };
   const mat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), T = {};
-  function tipo(k) { let t = T[k]; if (t) return t; const n = Math.ceil(MAXI[k] * Math.max(1, QT)), m = new THREE.InstancedMesh(G[k](), mat, n); Ancora.malha(m).frustumCulled = false; m.count = 0; m.visible = false; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); if (ultra) m.layers.set(1); scene.add(m); return T[k] = { m, n, k: 0 }; }
+  function tipo(k) { let t = T[k]; if (t) return t; const n = Math.ceil(MAXI[k] * Math.max(1, QT)), m = new THREE.InstancedMesh(G[k](), mat, n); Ancora.malha(m).frustumCulled = false; m.count = 0; m.userData.move = true; m.visible = false; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); if (ultra) m.layers.set(1); scene.add(m); return T[k] = { m, n, k: 0 }; }
   // esteira branca e clarão dos faróis
   const gE = new THREE.PlaneGeometry(1, 1, 1, 6); gE.rotateX(-Math.PI / 2); gE.translate(0, 0, .5);
   const cE = document.createElement('canvas'); cE.width = 64; cE.height = 128; { const x = cE.getContext('2d'); for (let y = 0; y < 128; y++) { const a = 1 - y / 128, w = 6 + y * .2; for (const s of [-1, 1]) { x.fillStyle = `rgba(255,255,255,${a * .6})`; x.fillRect(32 + s * (3 + y * .19) - 3, y, 6, 1); } x.fillStyle = `rgba(255,255,255,${a * a * .5})`; x.fillRect(32 - w / 2, y, w, 1); } for (let i = 0; i < 220; i++) x.clearRect(Math.random() * 64, Math.random() * 128, 1, 1); }

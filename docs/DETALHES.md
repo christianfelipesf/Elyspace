@@ -1654,3 +1654,13 @@ Só no PC e com o modo simulador ligado (`Simula.PC`, `simPC` em `game.js`). O v
 
 - **Sombra no Ultra** (`brilho.js`, `traco.js`): no escuro a cor não é mais reforçada; a sombra cinza do asfalto virava roxa ou azul forte.
 - **Carros pintados na rua** (`cidades.js`): lateral mais escura, para-brisa e vidro de trás; antes eram um retângulo chapado.
+
+## v397: Médio com luz de filme, Ultra sem path tracing com sombra, reconstrução, vetores de movimento e céu físico
+
+- **Médio** (PC): brilho fraco, câmera realista e **Sombra nos cantos** ligados de fábrica (`grafico.js`: `bloom`, `camera`, `cantos`). A sombra dos cantos é de `pos.js` (`cantos`), em meia resolução, só com a profundidade. Se pesar, ela sai primeiro. O campo de visão do Médio continua 70.
+- **Ultra sem path tracing** (`traco.js`, `leve`): antes tudo de `traco.js` parava e a imagem ficava chapada, com sombra só no chão. Agora só a luz que rebate sai: sombra em prédio, árvore e nave, contato, cantos, bruma, sombra das nuvens, água e estabilização ficam. `Traco.ligado` = path tracing; `Traco.ativo` = path tracing ou modo leve. Desliga com a opção "Sombra nos cantos".
+- **Reconstrução** (`pos.js`, `Cena.reconstruir`): com a resolução abaixo de 100% a cena é desenhada menor e reconstruída no tamanho da tela pelo método do FSR 1 (EASU + RCAS). Só espacial: não usa quadros anteriores. `getDrawingBufferSize` e `getPixelRatio` continuam dizendo o tamanho da CENA; o canvas é maior. O Ultra passa a abrir em 75% para quem nunca escolheu a resolução.
+- **Vetores de movimento** (`movimento.js`, Ultra): veículos, aviões, barcos, naves e a do jogador dizem onde estavam no quadro anterior. Peça nova que se mexe: `o.userData.move = true`.
+- **Céu físico** (`space.js`, `fisico` e `ceuF`; Terra, Médio e Ultra no PC): espalhamento de Rayleigh e Mie, ozônio e sombra da Terra. Nublado, noite, outros mundos, celular e Desempenho seguem com o céu de antes. A conta existe no shader e em JS (cor da bruma): mudar uma exige mudar a outra.
+- **Desfoque de fundo** no Modo foto: botão, desligado de fábrica; o foco é a nave (`Pos.foco`).
+- **Corrigido**: ligar brilho ou câmera fora do Ultra parava o jogo (`Nuvens.ritmo` não existe ali).

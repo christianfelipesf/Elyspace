@@ -36,12 +36,17 @@ const Cena = (() => {
   const prMax = ultra ? Math.min(2, Math.max(dpr, 1.5)) : cru ? Math.min(dpr, .85) : Math.min(dpr, 1.5); // desempenho: abaixo de 1× (imagem um pouco mais macia, bem mais leve) // ultra: até 2× (supersampling numa tela comum)
   // resolução escolhida pelo jogador, em fração da resolução real da tela (null = dinâmica); ver o menu de pausa
   // padrão: resolução fixa (PC em 100%; celular no máximo do nível, porque 100% de uma tela 2,6× são até 9 vezes mais pontos). A dinâmica só para quem ligar.
-  const resLida = parseFloat(ls('elyRes')), resFixa = resLida >= .2 && resLida <= 2 ? resLida : ls('elyRes') === 'dinamica' && modo !== 'opcional' ? null : coarse ? Math.min(1, Math.max(.2, prMax / dpr)) : cru && /intel.*\b(hd graphics|gma)/i.test(gpu) ? .75 : 1; // Intel HD (PC de escritório) no Desempenho: 75%, quase metade dos pontos. A 100% uma HD 4400 fazia 14 a 18 FPS
+  const resLida = parseFloat(ls('elyRes')), resFixa = resLida >= .2 && resLida <= 2 ? resLida : ls('elyRes') === 'dinamica' && modo !== 'opcional' ? null : coarse ? Math.min(1, Math.max(.2, prMax / dpr)) : cru && /intel.*\b(hd graphics|gma)/i.test(gpu) ? .75 : ultra && dpr >= 1 ? .75 /* reconstruída no tamanho da tela (pos.js): quase metade dos pontos */ : 1; // Intel HD (PC de escritório) no Desempenho: 75%, quase metade dos pontos. A 100% uma HD 4400 fazia 14 a 18 FPS
   ren.setPixelRatio(resFixa ? resFixa * dpr : Math.min(prMax, coarse ? 1 : 1.5)); // celular começa leve; a resolução adaptativa sobe se sobrar
   const aniso = Math.min(op.filtro, ren.capabilities.getMaxAnisotropy()); // filtro de textura (nitidez vista de lado)
   const viewport = () => ({ w: Math.round(window.visualViewport?.width || innerWidth), h: Math.round(window.visualViewport?.height || innerHeight) });
   const vp = viewport();
   ren.setSize(vp.w, vp.h);
+  // RECONSTRUÇÃO: enquanto brilho.js estiver ligado, o canvas fica do tamanho da tela mesmo com a cena desenhada menor (pos.js completa a diferença). Para o three o tamanho continua o da cena
+  let recon = false; const poeTam = ren.setSize.bind(ren), poePr = ren.setPixelRatio.bind(ren), c0 = ren.domElement, tela = () => { const s = ren.getSize(new THREE.Vector2()), pr = ren.getPixelRatio(); if (!recon || pr >= dpr - .01) return; const W = Math.floor(s.x * dpr), H = Math.floor(s.y * dpr); c0.width = W; c0.height = H; ren.setViewport(0, 0, W / pr, H / pr); };
+  const normal = () => { const s = ren.getSize(new THREE.Vector2()); ren.setViewport(0, 0, s.x, s.y); };
+  ren.setSize = (w, h, e) => { poeTam(w, h, e); tela(); }; ren.setPixelRatio = v => { poePr(v); normal(); tela(); };
+  const reconstruir = v => { if (v === recon) return; recon = v; ren.setPixelRatio(ren.getPixelRatio()); };
   document.body.prepend(ren.domElement);
   ren.outputColorSpace = THREE.LinearSRGBColorSpace; ren.useLegacyLights = true; // mantém o visual do r128 (cor e luz sem conversão física)
   // DESEMPENHO = visual CARTOON: todo Lambert do jogo (nave, prédios, árvores, navios) recebe a luz em degraus. Custa o mesmo que a luz normal.
@@ -71,5 +76,5 @@ const Cena = (() => {
   scene.add(solReal, solReal.target, amb);
   // celular usa manche; teclado, mouse e controle usam botão: o mesmo aviso, com a palavra certa
   const cmd = t => coarse && !(typeof Controle !== 'undefined' && Controle.meio !== 'toque') ? t.replace('segure o foguete até', 'deixe o manche em cima até').replace('segure o foguete', 'suba o manche').replace('Segure o foguete', 'Suba o manche').replace('solte o foguete', 'baixe o manche') : t;
-  return { cmd, resFixa, get prFixa() { return this.resFixa ? this.resFixa * (window.devicePixelRatio || 1) : 0; }, avisoBoot, gpu, ren, scene, cam, solReal, amb, coarse, prMax, ajustar, ultra, aniso, lite, cru, modo: rebaixou && modo !== 'auto' ? nivel : modo, op, nivel, capaz, NIVEIS };
+  return { cmd, reconstruir, resFixa, get prFixa() { return this.resFixa ? this.resFixa * (window.devicePixelRatio || 1) : 0; }, avisoBoot, gpu, ren, scene, cam, solReal, amb, coarse, prMax, ajustar, ultra, aniso, lite, cru, modo: rebaixou && modo !== 'auto' ? nivel : modo, op, nivel, capaz, NIVEIS };
 })();

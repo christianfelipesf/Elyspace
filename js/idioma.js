@@ -1395,6 +1395,9 @@ Raios do Sol|Sun rays|Rayos del Sol
 Feixes de luz e reflexos de lente.|Light shafts and lens flares.|Haces de luz y reflejos de lente.
 Luz que rebate no chão, reflexos e sombras suaves. É o que mais pesa.|Light bouncing off the ground, reflections and soft shadows. The heaviest one.|Luz que rebota en el suelo, reflejos y sombras suaves. Es lo que más pesa.
 Sombras|Shadows|Sombras
+Sombra nos cantos|Corner shadows|Sombra en las esquinas
+Escurece onde as coisas se encontram. Na renderização avançada sem path tracing, também mantém a sombra em prédios, árvores e nave.|Darkens where things meet. In advanced rendering without path tracing, it also keeps shadows on buildings, trees and ships.|Oscurece donde las cosas se encuentran. En el renderizado avanzado sin path tracing, también mantiene la sombra en edificios, árboles y naves.
+Desfoque de fundo|Background blur|Desenfoque de fondo
 Reflexo no metal|Metal reflections|Reflejo en el metal
 Nave e hangares espelham o que está na tela. Precisa do path tracing.|The ship and hangars mirror what is on screen. Needs path tracing.|La nave y los hangares reflejan lo que está en pantalla. Necesita path tracing.
 Alcance do path tracing|Path tracing range|Alcance del path tracing

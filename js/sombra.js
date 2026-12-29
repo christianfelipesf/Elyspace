@@ -72,12 +72,12 @@ const Sombra = (() => {
   // SEM PATH TRACING: o mapa é feito antes da cena, e o próprio chão o lê
   const S = new THREE.Vector3(), mundo = { mesh: null, R: 0 }, tr = new THREE.Matrix4();
   function direto(cena, jogo) {
-    D.uSmC.value = 0; const c = mundo.mesh; if (!c || !ligada || !Cena.op.sombra || Traco.ligado) return; const p = jogo.position, h = p.distanceTo(c.position) - mundo.R; if (h > 420) return;
+    D.uSmC.value = 0; const c = mundo.mesh; if (!c || !ligada || !Cena.op.sombra || Traco.ativo) return; const p = jogo.position, h = p.distanceTo(c.position) - mundo.R; if (h > 420) return;
     Relat.aberrar(S.copy(Astros.atual.pos), p).sub(p).normalize(); const el = S.dot(W.copy(p).sub(c.position).normalize()); if (el < .02) return; // de noite não há o que desenhar
     cena.updateMatrixWorld(); passar(jogo, S, c.position, true); if (!u.uSmK.value) return;
     const e = jogo.matrixWorld.elements; D.uSMc.value.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse).multiply(tr.makeTranslation(e[12], e[13], e[14])); D.tSMc.value = rt.depthTexture; D.tSCc.value = rt.texture; D.uSmTc.value = 1 / T;
     D.uSmC.value = Utils.suave(.02, .1, el) * (1 - Utils.suave(330, 420, h));
   }
   const soltar = () => { if (rtR) { rtR.dispose(); rtR.depthTexture.dispose(); rtR = null; } u.tSR.value = null; u.uSrK.value = 0; if (rtL) { rtL.dispose(); rtL.depthTexture.dispose(); rtL = null; } u.tSL.value = null; u.uSlK.value = 0; if (rt) { rt.dispose(); rt.depthTexture.dispose(); rt = null; } u.tSM.value = u.tSC.value = D.tSMc.value = D.tSCc.value = null; u.uSmK.value = D.uSmC.value = 0; };
-  return { u, passar, longe, serra, direto, onde(mesh, R) { mundo.mesh = mesh; mundo.R = R; }, soltar, get ativa() { return u.uSmK.value > 0 && (Traco.ligado || D.uSmC.value > .5); }, distante(v) { comLonge = v; }, aliviar() { if (comLonge && rtL) { comLonge = false; rtL.dispose(); rtL.depthTexture.dispose(); rtL = null; u.tSL.value = null; return true; } if (T <= 1024) return false; T = 1024; soltar(); return true; } /* pesou: o mapa encolhe, mas a sombra fica */, testar(v) { const a = ligada; ligada = v; return () => { ligada = a; }; } };
+  return { u, passar, longe, serra, direto, onde(mesh, R) { mundo.mesh = mesh; mundo.R = R; }, soltar, get ativa() { return u.uSmK.value > 0 && (Traco.ativo || D.uSmC.value > .5); }, distante(v) { comLonge = v; }, aliviar() { if (comLonge && rtL) { comLonge = false; rtL.dispose(); rtL.depthTexture.dispose(); rtL = null; u.tSL.value = null; return true; } if (T <= 1024) return false; T = 1024; soltar(); return true; } /* pesou: o mapa encolhe, mas a sombra fica */, testar(v) { const a = ligada; ligada = v; return () => { ligada = a; }; } };
 })();

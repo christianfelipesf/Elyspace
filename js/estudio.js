@@ -12,7 +12,7 @@ const Estudio = (() => {
   const pts = new Map(), f = new THREE.Vector3(), r = new THREE.Vector3(), up = new THREE.Vector3(), d = new THREE.Vector3();
   const bt = (txt, fn, cls) => { const b = document.createElement('button'); b.className = 'tbtn ' + (cls || ''); b.textContent = txt; b.onclick = e => { e.stopPropagation(); fn(b); }; el.appendChild(b); return b; };
   // ---------- CÂMERA LIVRE (só na foto): cp é o lugar dela a partir da nave; ly/lp, para onde olha
-  const ALCANCE = 1500, cp = new THREE.Vector3(), l = new THREE.Vector3(), mv = new THREE.Vector3(), tecla = new Set(); let livre = false, solta = false, ly = 0, lp = 0, vel = 0, fov = 50, eixoX = 0, eixoY = 0;
+  const ALCANCE = 1500, cp = new THREE.Vector3(), l = new THREE.Vector3(), mv = new THREE.Vector3(), tecla = new Set(); let livre = false, solta = false, desf = false, ly = 0, lp = 0, vel = 0, fov = 50, eixoX = 0, eixoY = 0;
   function soltar(b) { livre = !livre; solta = false; vel = 0; fov = 50; tecla.clear(); pts.clear(); b.textContent = livre ? 'Câmera na nave' : 'Câmera livre'; b.blur(); dica.textContent = livre ? Controle.diz('WASD anda · Q e E desce e sobe · Shift corre · arraste para olhar · roda dá zoom', 'dedo na esquerda anda · dedo na direita olha', 'analógico esquerdo anda · direito olha') : ''; }
   let dica = null;
   addEventListener('keydown', e => { if (livre && !e.ctrlKey && !e.metaKey && /^(Key[WASDQE]|Arrow\w+|Shift\w+)$/.test(e.code)) { tecla.add(e.code); e.preventDefault(); } });
@@ -48,11 +48,11 @@ const Estudio = (() => {
   }
   function abrir(m, o) {
     modo = m; yaw = o.yaw; pit = o.pit; dist = dA = o.dist || 14; el.textContent = ''; el.className = m === 'loja' ? 'pintura' : m; pts.clear(); livre = false; eixoX = eixoY = 0;
-    if (m === 'foto') { bt('Salvar foto', b => { ac.foto(); b.textContent = 'Salva ✓'; setTimeout(() => { b.textContent = 'Salvar foto'; }, 1600); }, 'sim'); bt('Câmera livre', soltar); bt('Voltar', () => fechar()); dica = document.createElement('div'); dica.className = 'info'; dica.setAttribute('aria-live', 'polite'); el.prepend(dica); }
+    if (m === 'foto') { bt('Salvar foto', b => { ac.foto(); b.textContent = 'Salva ✓'; setTimeout(() => { b.textContent = 'Salvar foto'; }, 1600); }, 'sim'); bt('Câmera livre', soltar); if (Brilho.ligado && Brilho.foca) { desf = false; bt('Desfoque de fundo', b => { desf = !desf; b.classList.toggle('sim', desf); b.setAttribute('aria-pressed', desf); b.blur(); }).setAttribute('aria-pressed', false); } bt('Voltar', () => fechar()); dica = document.createElement('div'); dica.className = 'info'; dica.setAttribute('aria-live', 'polite'); el.prepend(dica); }
     else montarPintura();
     el.style.display = 'flex'; document.body.classList.add('estudio');
   }
-  function fechar() { if (!modo) return; clearTimeout(gasto); gasto = 0; if (modo !== 'foto') { Heroi.pintar(antes.cor); Heroi.acabar(antes.acab); } modo = ''; livre = false; tecla.clear(); el.style.display = 'none'; document.body.classList.remove('estudio'); ac.fechou(); }
+  function fechar() { if (!modo) return; clearTimeout(gasto); gasto = 0; if (modo !== 'foto') { Heroi.pintar(antes.cor); Heroi.acabar(antes.acab); } modo = ''; livre = false; desf = false; Pos.foco = 0; tecla.clear(); el.style.display = 'none'; document.body.classList.remove('estudio'); ac.fechou(); }
   const naTela = e => modo && !el.contains(e.target);
   addEventListener('pointerdown', e => { if (naTela(e)) pts.set(e.pointerId, [e.clientX, e.clientY, livre && e.pointerType === 'touch' && e.clientX < innerWidth / 2, e.clientX, e.clientY]); });
   addEventListener('pointermove', e => {
@@ -67,7 +67,8 @@ const Estudio = (() => {
   const zoom = k => { if (livre) { fov = Utils.clamp(fov * k, 12, 85); return; } dist = Utils.clamp(dist * k, 6, modo === 'foto' ? 90 : 48); };
   addEventListener('wheel', e => { if (modo) zoom(Math.exp(Utils.dente(e) * .12)); }, { passive: true });
   // pos/nariz da nave e "para cima"; devolve a câmera pronta. chao(p): empurra p para fora do solo
-  function camera(cam, pos, nose, cima, chao, dt) {
+  function camera(cam, pos, nose, cima, chao, dt) { enquadrar(cam, pos, nose, cima, chao, dt); Pos.foco = desf ? Math.max(1, cam.position.distanceTo(pos)) : 0; } // foco na nave
+  function enquadrar(cam, pos, nose, cima, chao, dt) {
     dA += (dist - dA) * Math.min(1, 10 * dt); up.copy(cima); f.copy(nose).addScaledVector(up, -nose.dot(up)); if (f.lengthSq() < 1e-4) f.set(up.y, up.z, up.x).cross(up); f.normalize(); r.crossVectors(f, up);
     if (livre && solta) return voar(cam, pos, chao, dt); if (!livre && cam.fov !== 50) { cam.fov = 50; cam.updateProjectionMatrix(); }
     d.copy(f).multiplyScalar(-Math.cos(yaw)).addScaledVector(r, Math.sin(yaw)).multiplyScalar(Math.cos(pit)).addScaledVector(up, Math.sin(pit));

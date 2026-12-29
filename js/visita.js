@@ -68,7 +68,7 @@ const Visita = (() => {
       s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uPl;varying float vLz;varying vec3 vPo,vNo;').replace('#include <color_fragment>', `#include <color_fragment>
 {vec3 n=abs(vNo);vec2 q=n.y>n.x&&n.y>n.z?vPo.xz:n.x>n.z?vPo.zy:vPo.xy;q*=vec2(.62,.8);q.x+=.5*mod(floor(q.y),2.);vec2 f=abs(fract(q)-.5),w=fwidth(q)*.9+.006;float l=max(smoothstep(.5-w.x,.5,f.x),smoothstep(.5-w.y,.5,f.y))*(1.-smoothstep(.12,.5,max(w.x,w.y)));float h=fract(sin(dot(floor(q),vec2(12.99,78.23)))*43758.5);if(vLz<.01)diffuseColor.rgb*=1.-uPl*(.42*l+.1*(1.-h));}`).replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance+=vColor.rgb*vLz;'); }; return m; };
   // ---------- montagem: só a nave da vez existe
-  const g = new THREE.Group(), qa = new THREE.Quaternion(), m4 = new THREE.Matrix4(); g.visible = false; scene.add(g); let nave = null, tx = null;
+  const g = new THREE.Group(), qa = new THREE.Quaternion(), m4 = new THREE.Matrix4(); g.visible = false; g.userData.move = true; scene.add(g); let nave = null, tx = null;
   const halo = () => { if (tx) return tx; const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), q = x.createRadialGradient(32, 32, 0, 32, 32, 32); q.addColorStop(0, '#fff'); q.addColorStop(.2, 'rgba(255,255,255,.7)'); q.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = q; x.fillRect(0, 0, 64, 64); return tx = new THREE.CanvasTexture(c); };
   const luz = (k, o = 1) => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: halo(), color: k, transparent: true, opacity: o, depthWrite: false, fog: false, blending: THREE.AdditiveBlending })); s.renderOrder = 7; return s; };
   function montar(de) {

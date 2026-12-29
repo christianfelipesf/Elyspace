@@ -82,7 +82,7 @@ const Bots = (() => {
   function iniciar(ctx) {
     C = ctx;
     DEF.forEach(([nome, hab, ousadia, cor, corp], idx) => {
-      const mesh = new THREE.Group(); // com luz do Sol e reflexo (antes: cor chapada); o leve brilho próprio mantém a cor do bot legível no lado noturno
+      const mesh = new THREE.Group(); mesh.userData.move = true; // com luz do Sol e reflexo (antes: cor chapada); o leve brilho próprio mantém a cor do bot legível no lado noturno
       const nv = Visita.rival(cor); mesh.add(new THREE.Mesh(nv.casco, casco = casco || Visita.lataria(1))); const fogo = Heroi.fogo.mat(0, nv.jato[0], cor, 1.5, 0, 3), fogos = nv.fogos.map(([x, y, z, R]) => { const f = new THREE.Mesh(Heroi.fogo.geo, fogo); f.position.set(x, y, z); f.R = R; f.renderOrder = 6; mesh.add(f); return f; }); if (Cena.ultra) mesh.traverse(o => o.layers.set(1)); mesh.scale.setScalar(.8);
       const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, color: cor, transparent: true, opacity: .85, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
       // o anel do bot é um aro FINO e translúcido na cor dele: nunca parece o anel do jogador (que é grosso, ciano/amarelo)

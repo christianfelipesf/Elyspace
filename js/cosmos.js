@@ -678,7 +678,7 @@ const Cosmos = (() => {
     for (const nb of nebulosas) { nb.material.opacity = nb.userData.op * vis; nb.visible = vis > .02; }
     // Estrelas nítidas aparecem à noite e dominam no espaço
     ceuProfundo.position.copy(s.camPos); Cintila.definir(s.hiper ? 0 : Utils.clamp((s.atm || 0) * 1.6, 0, 1), t * .001);
-    for (const camada of camadasEstrelas) camada.material.opacity = vis;
+    for (const camada of camadasEstrelas) camada.material.opacity = vis * (Espaco.crep ?? 1);
     if (s.olho) return;
 
     // Dobra espacial: segurar o foguete no espaço carrega, depois dobra

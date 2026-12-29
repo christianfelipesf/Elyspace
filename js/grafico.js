@@ -29,11 +29,12 @@ const Grafico = (() => {
       ['fps', 'Limite de FPS', 'Limitar esquenta menos o aparelho e gasta menos bateria.', [[30, '30'], [60, '60'], [0, 'Livre']], () => 0, () => 0, { vivo: 1 }],
     ]],
     ['Luz', [
-      ['bloom', 'Bloom', 'Halo em volta do Sol, dos motores e das luzes.', [[0, 'Desligado'], [.5, 'Fraco'], [1, 'Normal'], [1.7, 'Forte']], n => +(n === 2), v => v && 5, { vivo: 'pos' }],
-      ['camera', 'Câmera realista', 'Cores de filme, exposição que se adapta e bordas mais escuras.', LIGA, n => +(n === 2 && lsv('elyCam') !== '0'), v => v * 4, { vivo: 'pos' }],
+      ['bloom', 'Bloom', 'Halo em volta do Sol, dos motores e das luzes.', [[0, 'Desligado'], [.5, 'Fraco'], [1, 'Normal'], [1.7, 'Forte']], n => n === 2 ? 1 : n === 1 && !coarse ? .5 : 0, v => v && 5, { vivo: 'pos' }],
+      ['camera', 'Câmera realista', 'Cores de filme, exposição que se adapta e bordas mais escuras.', LIGA, n => +((n === 2 || n === 1 && !coarse) && lsv('elyCam') !== '0'), v => v * 4, { vivo: 'pos' }],
       ['raios', 'Raios do Sol', 'Feixes de luz e reflexos de lente.', [[0, 'Desligado'], [.5, 'Fraco'], [1, 'Normal'], [1.7, 'Forte']], n => +(n === 2), v => v && 2, { vivo: 1, so: 'ultra' }],
       ['tracado', 'Path tracing', 'Luz que rebate no chão, reflexos e sombras suaves. É o que mais pesa.', LIGA, n => +(n === 2 && lsv('elyRaios') !== '0'), v => v * 26, { vivo: 1, so: 'pc' }],
       ['sombra', 'Sombras', 'Sombra da nave, das árvores e dos prédios no chão. No alto, mais nítida.', [[0, 'Desligado'], [1, 'Médio'], [2, 'Alto']], n => coarse ? 0 : n, v => v * 3.5],
+      ['cantos', 'Sombra nos cantos', 'Escurece onde as coisas se encontram. Na renderização avançada sem path tracing, também mantém a sombra em prédios, árvores e nave.', LIGA, n => +(n > 0 && !coarse), v => v * 3, { vivo: 'pos' }],
       ['metal', 'Reflexo no metal', 'Nave e hangares espelham o que está na tela. Precisa do path tracing.', LIGA, n => +(n === 2), v => v * .5, { vivo: 1, so: 'pc' }],
       ['alcance', 'Alcance do path tracing', 'Até onde vão a luz que rebate e as sombras do relevo.', [[0, 'Normal'], [1, 'Longe']], n => +(n === 2), v => v * .5, { vivo: 1, so: 'pc' }],
       ['sombraLuz', 'Sombra das luzes', 'Postes e motores também fazem sombra. Precisa do path tracing.', LIGA, n => +(n === 2), v => v * .5, { vivo: 1, so: 'pc' }],
@@ -59,7 +60,7 @@ const Grafico = (() => {
   // valores que valem para um estilo + o que o jogador tocou
   function montar(base, t) {
     const n = NIVEIS.indexOf(base), r = {}; for (const o of TODAS) { const [id, , , , pad, , x] = o; let v = t && valido(o, t[id]) ? t[id] : pad(n, t); if (x && !pode(x.so, base)) v = id === 'nuvQual' ? 0 : 0; r[id] = v; }
-    r.motor = +(base === 'ultra'); if (r.nuvens === 'volume' && !pode('pc', base)) r.nuvens = 'leves'; if (!tem2) r.bloom = r.camera = 0; return r;
+    r.motor = +(base === 'ultra'); if (r.nuvens === 'volume' && !pode('pc', base)) r.nuvens = 'leves'; if (!tem2) r.bloom = r.camera = r.cantos = 0; return r;
   }
   // os níveis prontos são três das quatro combinações; Cartoon + Avançada só existe aqui
   const base = () => toque.motor ? 'ultra' : toque.visual === 'cartoon' ? 'desempenho' : 'medio';
@@ -118,7 +119,7 @@ const Grafico = (() => {
     if (!el) criar(); const q = alvo(), B = q.motor ? 'ultra' : 'medio', P = (s, t) => { const e = el.querySelector(s); if (e.textContent !== t) e.textContent = t; }, k = peso(q);
     P('.gvModo', Cena.modo === 'opcional' ? 'Opcional' : 'Mude algo para criar o seu'); P('.gvFps', Cena.modo === 'opcional' ? 'O gráfico fica do seu jeito: nada muda sozinho.' : 'O jogo passa para o modo Opcional e para de se ajustar sozinho.');
     P('.gvPeso b', k < 25 ? 'Leve' : k < 50 ? 'Médio' : k < 78 ? 'Pesado' : 'Muito pesado'); const u = el.querySelector('.gvPeso u'); u.style.width = k + '%'; u.style.background = k < 25 ? '#5fe08a' : k < 50 ? '#44ddff' : k < 78 ? '#ffc64a' : '#ff7a6a';
-    for (const o of TODAS) { const d = el.querySelector('[data-id="' + o[0] + '"]'), x = o[6], ok = pode(x && x.so, B) && vale(o[0], q) && !(/^(bloom|camera)$/.test(o[0]) && !tem2);
+    for (const o of TODAS) { const d = el.querySelector('[data-id="' + o[0] + '"]'), x = o[6], ok = pode(x && x.so, B) && vale(o[0], q) && !(/^(bloom|camera|cantos)$/.test(o[0]) && !tem2);
       const w = pesa(o, q), nb = w ? Math.min(5, Math.ceil(w / 3.5)) : 0, bar = d.querySelector('.gvm'); if (bar) { bar.title = 'Peso'; bar.dataset.n = nb; [...bar.children].forEach((b, i) => b.classList.toggle('on', i < nb)); }
       { const e = d.querySelector('em'), x = ms && ms[o[0]] !== undefined ? ms[o[0]].toLocaleString(Idioma.lang === 'pt' ? 'pt-BR' : Idioma.lang, { maximumFractionDigits: 1, minimumFractionDigits: 1 }) + ' ms' : ''; if (e.textContent !== x) e.textContent = x; }
       d.classList.toggle('fora', !ok); const s = d.querySelector('small'), tx = pode(x && x.so, B) ? o[2] : x.so === 'pc' ? 'Só na renderização avançada, em computador.' : 'Só na renderização avançada.'; if (s.textContent !== tx) s.textContent = tx;

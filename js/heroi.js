@@ -398,6 +398,7 @@ roughnessFactor=mix(roughnessFactor,.96,min(1.,sj*1.5));metalnessFactor*=1.-min(
   const LUZ_AR = C(0xff8a3c), LUZ_VAC = C(0x8fa8ff), corE = C(0);
   const COR_MAR = [[C(0xf2ffff), C(0x9fefff)], [C(0xc9f7ff), C(0x35b4e6)], [C(0x7fdcff), C(0x0c4f86)]], COR_LAVA = [[C(0xfffbe0), C(0xffd27a)], [C(0xffe0a0), C(0xff8a2a)], [C(0xffa040), C(0x8a2404)]], BR_MAR = C(0x8fe6ff); let mar = 0; // debaixo d'água: jato de água, sem fogo
   const corL = C(0); let faseL = 0; const CI = ciano.color.clone(), BR_AR = C(0xffc890), BR_VAC = C(0xa9c2ff);
+  g.userData.move = true; // vetores de movimento (movimento.js)
   if (SombraU.on) g.traverse(o => o.layers.enable(4)); // faz sombra (sombra.js)
   const junta = Cena.ultra ? null : Juntar.nova(g, asas.map(x => x.asa)); // peças paradas num desenho só (juntar.js)
   return { pontas,
@@ -460,7 +461,7 @@ roughnessFactor=mix(roughnessFactor,.96,min(1.,sj*1.5));metalnessFactor*=1.-min(
         m.hidro.visible = mr > .02; if (m.hidro.visible) { m.hidro.scale.setScalar(.35 + .65 * mr); m.pas.rotation.z += (i ? -1 : 1) * dt * (5 + 16 * Math.min(1.3, emp)); const lz2 = .55 + .45 * Math.min(1, emp); if (st && st.lava) m.anelH.material.color.setRGB(lz2, .55 * lz2, .15 * lz2); else m.anelH.material.color.setRGB(.25 * lz2, .8 * lz2, lz2); }
         const im = ik * (1 - .5 * mr); m.nuc.material.uniforms.uI.value = 1.7 * im; m.fora.material.uniforms.uI.value = 1.3 * im; m.halo.material.uniforms.uI.value = .5 * im;
         m.nuc.material.uniforms.uDia.value = emp > .8 && mr < .5 ? 1 : 0;
-        m.brilho.visible = !Traco.ligado; m.brilho.scale.setScalar(.2 + emp * .55); m.brilho.material.opacity = Math.min(.4, emp * .35); // só o calor do jato, sem bola de luz parada
+        m.brilho.visible = !Traco.ativo; m.brilho.scale.setScalar(.2 + emp * .55); m.brilho.material.opacity = Math.min(.4, emp * .35); // só o calor do jato, sem bola de luz parada
         brasa = Math.max(ik * .8, brasa - dt / 36); const ib = Math.max(ik, brasa * brasa); m.miolo.material.color.setRGB(Math.min(1, .08 + ib * .9), Math.min(1, .03 + Math.max(ik * .45, ib * .22) /* contínuo: a troca seca fazia o motor piscar entre laranja e creme */), ik * .12); if (mr > 0) { m.miolo.material.color.lerp(CM[2][1], mr); brasa = Math.max(0, brasa - dt * mr); /* a água esfria o metal na hora */ } // desligado, o metal continua em brasa e esfria devagar
         // câmara aquece com o empuxo
       }
@@ -470,7 +471,7 @@ roughnessFactor=mix(roughnessFactor,.96,min(1.,sj*1.5));metalnessFactor*=1.-min(
       const ct = t % 1.2, flash = jt.pisca > 0 ? t % .3 < .11 : !jt.dorme && (ct < .06 || (ct > .16 && ct < .22)), bt = t % (jt.dorme ? 2.6 : Gestos.pressa ? .5 : 1), // parada há um tempo: o estroboscópio apaga e o farol pulsa devagar
         bk = bt < .12 ? 1 : Math.max(0, 1 - (bt - .12) * 6);
       const noite = jogo ? 1 + .9 * Adapta.forma.noite : 1, some = jogo && Adapta.forma.apaga > .5; // escondida: a nave apaga as próprias luzes
-      const real = Traco.ligado; // Ultra: a lâmpada é um ponto muito claro, o halo sai do bloom (brilho.js) e a luz cai no casco (emissao.js). Sem path tracing, halo desenhado
+      const real = Traco.ativo; // Ultra: a lâmpada é um ponto muito claro, o halo sai do bloom (brilho.js) e a luz cai no casco (emissao.js). Sem path tracing, halo desenhado
       for (const l of luzes) {
         l.cor = l.cor || l.m.material.color.clone(); if (some || jogo && Nuances.luzes < 1 && luzes.indexOf(l) >= Nuances.luzes * luzes.length) { l.m.visible = false; if (l.h) l.h.visible = false; continue; } if (l.tipo !== 'strobe') { l.m.visible = true; if (l.h) l.h.visible = true; }
         if (l.tipo === 'strobe') { l.m.visible = flash; l.h.visible = flash; l.h.scale.setScalar(.9 * noite); }
