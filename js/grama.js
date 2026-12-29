@@ -53,7 +53,7 @@ vec3 ouro=mix(vec3(1.),vec3(1.24,.95,.66),(1.-smoothstep(.05,.45,nlc))*smoothste
 vec3 c=col*(dif*1.12*ouro+.035)+col*vec3(.1,.19,.29)*night+vec3(.5,.16,.05)*exp(-pow((nlc-.03)/.075,2.))*(.25+.75*min(dot(col,vec3(.4)),1.))*.55*mix(.75,1.1,vY);c+=vC*vec3(1.1,1.,.35)*pow(max(dot(-V,L),0.),4.)*.55*vY*smoothstep(-.05,.15,nlc); // luz atravessando a folha
 c+=uHaze*uMol*(.1+.5*vB)*vY*vY*.22*pow(1.-abs(dot(up,V)),1.5); // a água na folha pega a luz do céu, mais quando o vento a vira
 float hz=clamp(1.-exp(-length(vW)*uHazeK),0.,1.);hz=max(hz,pow(1.-max(dot(up,V),0.),4.)*clamp(uHazeK*16000.,0.,1.)*.85*smoothstep(90.,1000.,length(vW)));c=mix(c,uHaze+vec3(1.,.7,.38)*pow(max(dot(-V,L),0.),7.)*.32*smoothstep(-.15,.15,nlc),hz);gl_FragColor=vec4(c,1.25);}` /* alfa 1.25: diz a traco.js que é folha fina, para a sombra usar o chão como referência */ });
-  const malha = new THREE.Mesh(geo, mat); malha.frustumCulled = false; malha.visible = false; malha.layers.set(1); scene.add(malha);
+  const malha = new THREE.Mesh(geo, mat); malha.frustumCulled = false; malha.visible = false; malha.layers.set(1); malha.userData.tufos = { de: 'aP', rel: uRel, anc: Ancora.u.uAnc, longe: RAIO }; /* WebGPU: a placa tira os que não aparecem (webgpu.js) */ scene.add(malha);
   Planetas.relCam(malha, uRel);
   const hsh = (a, b, c, s) => { let n = Math.imul(a | 0, 374761393) + Math.imul(b | 0, 668265263) + Math.imul(c | 0, 1274126177) + Math.imul(s, 362437) | 0; n = Math.imul(n ^ (n >>> 13), 1274126177); return ((n ^ (n >>> 16)) >>> 0) / 4294967296; };
   const vagas = new Map(), livres = [...Array(VAGAS).keys()], EIX = [[0, 1, 2], [1, 2, 0], [2, 0, 1]], p = [0, 0, 0], loc = new THREE.Vector3(); let fila = [], R = 1, ux = 1e9, uy = 0, uz = 0;
