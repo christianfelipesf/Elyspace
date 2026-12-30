@@ -250,7 +250,14 @@ if(uK<.5){
    col=CRU==1?mix(arP,col,smoothstep((.052-.03*uDes)*pa,(.058-.026*uDes)*pa,h+dv*.024*pa)):mix(arP,col,smoothstep((.028-.02*uDes)*pa,(.092-.045*uDes)*pa,h+dv*.024*pa)); // praia
    if(CRU==0){float mo=1.-smoothstep(.004,.018,h+dv*.008);col=mix(col,col*vec3(.66,.62,.56),mo*(1.-smoothstep(.02,.05,h)));} // areia molhada na beira
    }
-   float hA=${ALI ? 'h' : 'h*mix(.42,1.,smoothstep(170.,430.,hr))'},mata_=(1.-smoothstep(.32,.5,hA))*(1.-seco);float rocha=max(smoothstep(.07+.07*mata_,.17+.13*mata_,slope+dv*.03+(fine-.5)*.06+(g1-.5)*.04),smoothstep(.36${ALI ? '-.1*uDes' : ''},.56${ALI ? '+.14*uDes' : ''},hA+(g1-.5)*.08)*ROA)*(1.-max(vBio.y,vBio.z));
+   float lgR=0.,lgD=0.,lgK=0.;
+#if ALI==0
+   // MORRO DE LONGE: as fotos acabam a 1800 u e a malha ali é larga; sobrava cor lisa. Sulcos de erosão em tamanhos fixos (590 u a 9 u), esticados ladeira abaixo; cada um entra quando cabe na tela.
+   // Duas leituras por tamanho: a altura do sulco (cor) e quanto ela muda na direção do Sol (luz e sombra)
+   if(CRU==0){lgK=smoothstep(350.,1500.,dist)*smoothstep(.012,.06,slope)*(1.-max(vBio.y,vBio.z));
+    if(lgK>.01){vec3 Pv=Pr-N*(hr*.72);float fr=.0017,am=1.;for(int i=0;i<${Cena.ultra ? 6 : 4};i++){float w=smoothstep(.9,2.6,1./(fr*px));if(w<=0.)break;vec3 y=Pv*fr+float(i)*17.3;float a=1.-abs(2.*vn(y)-1.),b=1.-abs(2.*vn(y+Lt*.2)-1.);lgR+=(a-.66)*am*w;lgD+=(b-a)*am*w;fr*=2.3;am*=.87;}}}
+#endif
+   float hA=${ALI ? 'h' : 'h*mix(.42,1.,smoothstep(170.,430.,hr))'},mata_=(1.-smoothstep(.32,.5,hA))*(1.-seco);float rocha=max(smoothstep(.07+.07*mata_,.17+.13*mata_,slope+dv*.03+(fine-.5)*.06+(g1-.5)*.04+lgR*.1*lgK),smoothstep(.36${ALI ? '-.1*uDes' : ''},.56${ALI ? '+.14*uDes' : ''},hA+(g1-.5)*.08)*ROA)*(1.-max(vBio.y,vBio.z));
    if(rocha>0.){ // ruído de rocha só onde há rocha
    float est=CRU==1?mix(.5,smoothstep(-.12,.12,sin(hr*.13+g1*4.)+.8*sin(hr*.047+g1*2.+2.)),clamp(10./px-.6,0.,1.)*(1.-uDes)*(.12+.36*smoothstep(.1,.34,slope))):mix(.5,sin(hr*.17+vf(Pr*.02,.02)*8.)*.3+sin(hr*.55+vf(Pr*.02,.02)*5.)*.13+.5,clamp(2.4/px-.6,0.,1.)*(1.-uDes)); // estratos: camadas que seguem a altura REAL (não as arestas da malha)
    float rid=CRU==1?.6:1.-abs(2.*vf(Pr*.09+5.,.09)-1.); // fendas
@@ -260,6 +267,8 @@ if(uK<.5){
    rc*=.86+.2*rid; // blocos de rocha (claro nas cristas, escuro nos sulcos), sem linhas desenhadas
    rc=mix(rc,LIQ,smoothstep(.6,.85,g2)*.2*nearF*(1.-smoothstep(.3,.6,h))); // líquen
    col=mix(col,mix(col*.75+TER,rc,CRU==1?smoothstep(.4,.46,rocha):smoothstep(.35,.7,rocha)),CRU==1?smoothstep(.25,.3,rocha):smoothstep(0.,.35,rocha));} // borda: cascalho/terra
+   if(lgK>.01){float sb=sin(hr*.043+vn(Pw*.0011)*9.)*.6+sin(hr*.117+vn(Pw*.0031+4.)*7.)*.4*clamp(16./px-.4,0.,1.),oc=smoothstep(.42,.7,vn(Pw*.0016+21.)*.7+vn(Pw*.006)*.3);
+    col=mix(col,col*mix(vec3(.86,.92,1.02),vec3(1.2,1.02,.78),oc),lgK*rocha*.7);col*=1.+lgK*(clamp(lgR*.6,-.42,.36)*(.45+.55*rocha)+sb*.13*rocha);Nm=normalize(Nm-Lt*lgD*lgK*(.6+1.*rocha));} // ocre e cinza em regiões, camadas de rocha, fundo do sulco escuro
    float neve=smoothstep(.6,.72,hA+max(0.,hA-.72)*1.6+NVD+dv*.1-slope*.9+(g1-.5)*.06);if(CRU==1)neve=smoothstep(.45,.52,neve);
 #if ALI==0
    if(hA>.5){ // ALTA MONTANHA: a neve não segura na parede; sobra rocha escura em faixas, e o relevo miúdo dá luz e sombra
@@ -306,6 +315,8 @@ if(uK<.5){
     // onde há capim, o chão entre as folhas é capim também: mesma cor, com a luz e sombra da foto (grama.js usa a mesma conta)
     {float gc=(1.-kn)*(1.-kr)*(1.-ks)*(1.-kp)*(1.-cbM)*(1.-smoothstep(90.,420.,dist))${ALI ? '' : '*(1.-.15*cmpK)'};if(gc>.01){float l0=dot(col,vec3(.3333))/max(dot(cap,vec3(.3333)),.03);col=mix(col,cap*vec3(.82,.92,.72)*clamp(l0,.45,1.1)*mix(.92,.7,smoothstep(130.,40.,dist)),gc*.92*fot*uNit);}}
     gn-=N*dot(gn,N);Nm=normalize(Nm+gn*(.8-.25*re)*fot);{vec2 ao=rao();col*=mix(1.,clamp(ao.y,.5,1.2),fot*.6);rgP=mix(1.,ao.x,fot)*mix(.8,.6,cbM);}brP=max(brP,max(cbM*.6,.18))*fot;}
+   ${ALI ? '' : `if(lgK>.01&&fot<.99&&uPbr>0.){vec3 aw=abs(Nm);bool ty=aw.y>aw.x&&aw.y>aw.z,tx=aw.x>aw.z;vec2 p2=ty?Pr.xz:tx?Pr.zy:Pr.xy,x2=ty?dX.xz:tx?dX.zy:dX.xy,y2=ty?dY.xz:tx?dY.zy:dY.xy;float ld=rocha>.4?2.:3.;mat2 A=mat2(.8,.6,-.6,.8);
+    vec4 a=textureGrad(uPa,vec3(p2/75.,ld),x2/75.,y2/75.),b=textureGrad(uPa,vec3(A*p2/310.+.4,ld),A*x2/310.,A*y2/310.);float d=dot(a.rgb,vec3(.6667))*(.55+.9*a.a)*dot(b.rgb,vec3(.6667))*(.55+.9*b.a);col*=mix(1.,clamp(d,.4,1.6),lgK*(1.-fot)*(.32+.4*rocha)*(1.-.6*neve));}`} // a foto da rocha, em tamanho grande, segue até o horizonte
 #else
    ${ALI ? '' : 'float cb=0.;' + Cidades.CHAO + 'if(ivK>0.)col=mix(col,NEV*(.86+.1*dv),ivK*smoothstep(.15,.25,abs(vCid))*(1.-agua)*mix(.78,.22,cAs));'}
 #endif
@@ -673,7 +684,7 @@ gl_FragColor=vec4(max(uMt*c,0.),a*uVis${Cena.cru ? '*mix(.45,1.,smoothstep(.5,1.
   // ---- fábrica de blocos
   const IND = (() => { const n1 = NB + 1, ix = []; for (let j = 0; j < NB; j++) for (let i = 0; i < NB; i++) { const a = j * n1 + i; ix.push(a, a + 1, a + n1 + 1, a, a + n1 + 1, a + n1); } const nv = n1 * n1, ns = 4 * NB, bor = k => { k %= ns; const l = k / NB | 0, t = k % NB; return l === 0 ? t : l === 1 ? t * n1 + NB : l === 2 ? NB * n1 + NB - t : (NB - t) * n1; }; for (let k = 0; k < ns; k++) { const a = bor(k), b = bor(k + 1), c = nv + k, d = nv + (k + 1) % ns; ix.push(a, c, b, b, c, d); } return new THREE.BufferAttribute(new Uint16Array(ix), 1); })();
   let nRel = 0, nPed = 0, usina = null; const NW = Cena.coarse ? 2 : 3, pedidos = new Map(), fila = [];
-  function abrir() { usina = []; try { for (let i = 0; i < NW; i++) { const w = new Worker('js/mundos.js?v=429'); w.sabe = new Set(); w.n = 0; w.onmessage = ({ data: m }) => { w.n--; const q = pedidos.get(m.id); pedidos.delete(m.id); if (q) { q.pede = 0; if (q.solo.vivo) erguer(q, m); } }; w.onerror = () => { usina = []; for (const q of pedidos.values()) q.pede = 0; pedidos.clear(); }; usina.push(w); } } catch (e) { usina = []; } }
+  function abrir() { usina = []; try { for (let i = 0; i < NW; i++) { const w = new Worker('js/mundos.js?v=430'); w.sabe = new Set(); w.n = 0; w.onmessage = ({ data: m }) => { w.n--; const q = pedidos.get(m.id); pedidos.delete(m.id); if (q) { q.pede = 0; if (q.solo.vivo) erguer(q, m); } }; w.onerror = () => { usina = []; for (const q of pedidos.values()) q.pede = 0; pedidos.clear(); }; usina.push(w); } } catch (e) { usina = []; } }
   const encomenda = no => ({ R: no.solo.rel.R, f: no.f, l: no.l, x: no.x, y: no.y, N: NB, L: no.solo.rel.L }), semente = rel => rel.liso ? null : rel.S || 't';
   // MENOS ENVIOS: os blocos do chão usam o mesmo material, e o three reenviava os ~70 ajustes dele a cada bloco. Do segundo bloco em diante, no mesmo desenho, vão só os que mudam.
   // Só vale com o chão sólido: ali os blocos saem em sequência, sem outro material no meio

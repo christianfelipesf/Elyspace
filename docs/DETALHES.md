@@ -1852,3 +1852,9 @@ Médio, Desempenho e Ultra sem o passo final (`Traco.ativo` falso) continuam com
 - **Torres, postes e faróis (`matL`)**: sujeira, ferrugem e brilho do Sol.
 - **Modelos (Médio e Ultra; no Desempenho ficam os simples)**: casa com oitão, beiral, chaminé, porta e janelas; carro, picape, moto, caminhões e ônibus com caixa de roda, aro, colunas, espelho e para-choque; silo, vagão, galpão, posto e barco de rio; aeroporto com nervuras nos hangares, aparelhos no teto e carros de verdade no estacionamento.
 - **Custo**: na cidade, no Ultra, o tempo por quadro ficou igual ao da v428 (cerca de 12 ms na RTX 3050).
+
+## v430 — morros distantes com relevo e pedras na encosta
+
+- **Morro de longe (`planetas.js`, Médio e Ultra)**: as fotos do chão acabavam a 1800 u e dali em diante sobrava cor lisa. Agora há sulcos de erosão em tamanhos fixos (590 u a 9 u), esticados ladeira abaixo (`lgR` altura, `lgD` luz na direção do Sol, `lgK` quanto entra), camadas de rocha, regiões ocre e cinza e divisa recortada entre pasto e pedra. Onde há fotos (Ultra), a da rocha segue em tamanho grande (75 e 310 u) até o horizonte.
+- **Blocos de rocha (Ultra)**: em grupos nas encostas, fora das paredes a pique. Perto: `pedras` de `paisagem.js`, com lascas em volta. Longe: `longe-worker.js`, tipo 3, com a MESMA conta (mudou uma, mude a outra), e maiores no anel de fora. Material com pé escuro e musgo em cima.
+- **Custo**: no Ultra, de 0,3 a 0,7 ms a mais por quadro na RTX 3050 (perto de 13 ms ao todo).

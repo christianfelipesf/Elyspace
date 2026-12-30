@@ -2,7 +2,7 @@
 /* Conta da camada distante (longe.js), fora da linha principal: que árvore, mata e prédio há em cada ladrilho do chão. Usa as MESMAS regras e sorteios de paisagem.js (que cuida do que está perto),
    para a peça de longe estar no lugar em que a de perto vai nascer. Roda o relevo de mundos.js, os campos e as cidades sem desenhar nada. */
 self.Cena = { ultra: false, lite: false, cru: false };
-const V = '?v=429', R = 9556500;
+const V = '?v=430', R = 9556500;
 importScripts('mundos.js' + V);
 let pronto = false, U = false, lite = false, CEL = 34, kq = 1;
 function abrir(d) { U = Cena.ultra = d.ultra; lite = Cena.lite = d.lite; Cena.cru = d.cru; CEL = d.cel; kq = Math.max(1, R / 14400); importScripts('campos.js' + V, 'cidades.js' + V); pronto = true; }
@@ -24,6 +24,8 @@ function verde(d, O) {
   for (let a = 0; a < n; a++) for (let b_ = 0; b_ < n; b_++) {
     const i = (i0 + a) * d.passo, j = (j0 + b_) * d.passo, pb = (i + .1 + .8 * hsh(i, j, s0, 1)) * CEL, pc = (j + .1 + .8 * hsh(i, j, s0, 2)) * CEL, p = ponto(f, pb, pc); if (!p) continue;
     const cp = { ...Mundos.terra(p[0], p[1], p[2]) }, lat = Math.abs(p[1]), cc = cp.vila ? cp.cid > .27 ? 1 : 0 : cp.cid; if (cp.pista > .5 || cc > .08 || cp.v <= .06 || cp.v > .5 || lat > .66 || cp.lago > -.03 || cp.rio < .052 || cp.bd > .45 || cp.bl > .45 || cp.oa > .3 || cp.il && cp.il < 3) continue;
+    if (U) { const s = hsh(i, j, s0, 88), m = vn((p[0] * 211 + p[1] * 60 + 3) * kq, (p[2] * 211 - p[1] * 47 + 8) * kq), dp = (.16 + 1.5 * m * m) * (d.moita ? 1.5 : 1); // blocos de rocha na encosta (a mesma conta de paisagem.js); no anel de fora, maiores
+      if (s < dp) { const ic = inclina(p, cp.h, 14); if (s < dp * Math.max(sst(.03, .1, ic), .7 * sst(.42, .6, cp.v)) * (1 - sst(.13, .24, ic))) { const h = hsh(i, j, s0, 87), e = d.moita ? 5 + h * h * 11 : 2 + h * h * h * 7.5, q = .44 + hsh(i, j, s0, 5) * .2, oc = hsh(i, j, s0, 6); por(p, cp.h - .5 * e, e, e * (.8 + oc * .75), 3, [q * (1.02 + .12 * oc), q, q * (.97 - .16 * oc)], [.8, .8, .78]); continue; } } }
     const seco = cp.u, v = hsh(i, j, s0, 93), sorte = hsh(i, j, s0, 3); let mata = false, dens = 0;
     if (cp.ba > .5) mata = true; else if (cp.bp > .5) { if (vn((p[0] * 131 + 7) * kq, (p[2] * 131 + p[1] * 80) * kq) < .6 || sorte > .5) continue; dens = 1; }
     else if (Campos.floresta(pb, pc) > 0 && Campos.arboriza(cp, lat, 0)) mata = true;
