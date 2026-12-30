@@ -47,7 +47,7 @@ module.exports = {
 | Campo da cena | Valor |
 |---|---|
 | `dur`, `preparo` | duração e espera para o mundo carregar, em segundos (chão no Ultra: 75; espaço: 30; Lua de perto: 45) |
-| `percurso: 'chao'` | `onde`: `u` (ponto da Terra), `rumo` (rad), `vel` (u/s; 170 a 230 fica bom), `alt` (altura acima do relevo; aceita chaves), `avanco` (começa mais à frente). Desvia dos morros sozinho; não desvia de prédio: em cidade, 105 ou mais |
+| `percurso: 'chao'` | `onde`: `u` (ponto da Terra), `rumo` (rad), `vel` (u/s; 170 a 230 fica bom), `alt` (altura acima do relevo; aceita chaves), `avanco` (começa mais à frente), `anda` (distância em cada instante, em chaves: acelera e freia dentro da cena). Desvia dos morros sozinho; não desvia de prédio: em cidade, 105 ou mais |
 | `percurso: 'mundo'` | `onde`: `mundo` ('Terra', 'Lua', 'Marte', 'Júpiter', 'Saturno'…), `dist` (em raios: 1.02 rasante, 2 grande, 3.4 inteiro com anéis), `sol` (0 de frente para a luz, 1.6 anoitecer), `volta` (lado), `mira` (0 nariz no horizonte, 2 nariz no mundo), `aproxima` (raios/s) |
 | `cam`, `olha` | `[direita, cima, atrás]` a partir da nave, em u (a nave tem uns 24 de asa a asa). Em 9:16, até ±6 de lado, senão ela sai do quadro |
 | `fov`, `giroCam`, `perto` | lente em graus, inclinação da câmera, corte próximo |

@@ -94,6 +94,7 @@ gl_FragColor=vec4(c,a*uA);
       for (const o of scene.children) if (o !== cam && o.position.distanceToSquared(cam.position) < 1e-2) { pos.push([o, o.position.clone()]); o.position.copy(b.p); }
       guarda(SombraU.u.uSmC, 0); // o mapa de sombra é da câmera do jogo
       if (longe) { guarda(Planetas.uSbK, 0); if (b.corpo) { const M = G.malha(b.corpo), C = M.position, pai = M.parent; for (const o of [M, pai]) if (o && o !== scene) { vis.push([o, o.visible]); o.visible = o.matrixWorldAutoUpdate = true; } /* abaixo do horizonte daqui o jogo esconde o mundo */ for (const o of pai && pai !== scene ? [...scene.children, ...pai.children] : scene.children) if (o.position.distanceToSquared(C) < 4) if (o.isSprite) { if (!b.corpo.sol) some(o); } /* o farol que marca o mundo de longe */ else o.traverse(x => { const u = x.material && x.material.uniforms; if (u && u.uVis) guarda(u.uVis, 1); }); } }
+      if (longe) guarda({ get value() { return Massa.u.uMsB.value.w; }, set value(x) { Massa.u.uMsB.value.w = x; } }, 0); // a chuva é do lugar da nave: a cortina dela aparecia no outro mundo
       if (longe) { guarda(Cintila.u, ceu ? Utils.clamp((1 - ceu.espacial) * 1.6, 0, 1) : 0); est = Cosmos.estrelas(ceu ? Utils.clamp(1 - ceu.dia, 0, 1) : 1); { const i = G.info(b.corpo, b.p); if (i) Sensacoes.brumaDe(i.mundo, i.alt, (i.sol || Planetas.uSol.value).dot(i.up)); } Planetas.trocar(true); }
       if (longe) for (const o of scene.children) if (o.visible) o.matrixWorldAutoUpdate = true; // o jogo não recalcula o lugar do que está escondido daqui; o quadro refaz essa marca
       scene.updateMatrixWorld(); scene.matrixWorldAutoUpdate = false; ren.setRenderTarget(b.rt, b.face); ren.render(scene, c);
@@ -104,7 +105,7 @@ gl_FragColor=vec4(c,a*uA);
   }
   // antes de Planetas.cuidar: põe as bocas no lugar e pede o chão do outro lado
   function lugar(dt, cam) {
-    let vivo = false; for (const b of bocas) { if (!b.on) continue; if (b.corpo) b.p.copy(b.corpo.mesh.position).add(b.rel); b.k = b.fim ? Math.max(0, b.k - dt * 2.5) : Math.min(1, b.cheio && (!ligadas || bocas[1 - b.i].cheio) ? b.k + dt * 1.1 : 0); if (b.fim && b.k <= 0) { b.on = false; b.malha.visible = false; ligar(); continue; } vivo = true; }
+    chegou = Math.min(1, chegou + dt / 1.4); let vivo = false; for (const b of bocas) { if (!b.on) continue; if (b.corpo) b.p.copy(b.corpo.mesh.position).add(b.rel); b.k = b.fim ? Math.max(0, b.k - dt * 2.5) : Math.min(1, b.cheio && (!ligadas || bocas[1 - b.i].cheio) ? b.k + dt * 1.1 : 0); if (b.fim && b.k <= 0) { b.on = false; b.malha.visible = false; ligar(); continue; } vivo = true; }
     if (!vivo) { Planetas.foco(null); return null; }
     const [a, b] = bocas, n = !b.on || a.on && a.p.distanceToSquared(cam.position) <= b.p.distanceToSquared(cam.position) ? a : b, o = bocas[1 - n.i], d = n.p.distanceTo(cam.position);
     if (ligadas && d < 9000) { olho.position.copy(o.p); olho.updateMatrix(); olho.matrixWorld.copy(olho.matrix); Planetas.foco(o.corpo ? G.malha(o.corpo) : null, olho, d < 900 ? 1 : 1.7); } else Planetas.foco(null);
@@ -121,11 +122,15 @@ gl_FragColor=vec4(c,a*uA);
   // no começo do quadro seguinte, com nave e mundos ainda onde foram desenhados. Devolve { de, para, giro, leva(p) }
   const giro = new THREE.Quaternion(), nE = V(), cA = V(), cB = V(), qn = V();
   function cruzar(cam) {
-    if (!pend) return null; const a = pend, b = bocas[1 - a.i], Q = a.i ? Qb : Qa; pend = null; if (!ligadas) return null; nE.copy(cam.position).sub(a.p).normalize(); giro.setFromRotationMatrix(Q).normalize();
+    if (!pend) return null; const a = pend, b = bocas[1 - a.i], Q = a.i ? Qb : Qa; pend = null; if (!ligadas) return null; chegou = 0; nE.copy(cam.position).sub(a.p).normalize(); giro.setFromRotationMatrix(Q).normalize();
     cA.copy(a.p); cB.copy(b.p); qn.copy(nE).applyMatrix4(Q).multiplyScalar(-2 * a.R); b.arma = false;
     return { de: a, para: b, giro, leva: p => p.sub(cA).applyQuaternion(giro).add(qn).add(cB) };
   }
   // a boca logo à frente do nariz, para a nave ser puxada de leve (game.js); perto dela os anéis deixam de puxar
   const alvoA = V(); function mira(pos, nose) { if (!ligadas) return null; for (const b of bocas) { if (!b.arma || b.k < 1) continue; const d = alvoA.copy(b.p).sub(pos).length(); if (d > b.R * .6 && d < 3200 && alvoA.dot(nose) / d > .93) return alvoA.multiplyScalar(1 / d); } return null; }
-  return { RAIO, bocas, mira, ligar(g) { G = g; }, por, fechar, lugar, quadro, cruzar, get tipo() { return tipo; }, get ligadas() { return ligadas; }, get ativa() { return bocas[0].on || bocas[1].on; } };
+  // quanto do que está longe, na direção s, passa por fora das esferas (1: tudo · 0: escondido atrás de uma)
+  let chegou = 1; // 0 a 1 em 1,4 s depois de atravessar: o que a esfera não mostrava (nuvens, sombras, raios de luz) entra aos poucos
+  const esfera = (u, cam) => { let m = null, dm = 9e3; if (ligadas) for (const b of bocas) { const d = b.p.distanceTo(cam.position); if (b.malha.visible && d < dm) { m = b; dm = d; } } if (m) { v.copy(m.p).applyMatrix4(cam.matrixWorldInverse); u.set(v.x, v.y, v.z, m.arma || pend === m || dm > m.R ? m.R * abre(m.k) : 0); } else u.w = 0; }; // a mais próxima, vista da câmera (brilho.js)
+  const tP = V(); function tapa(p, s) { let k = 1; for (const b of bocas) { if (!b.on || !b.cheio || b.k <= 0) continue; const R = b.R * abre(b.k), l = tP.copy(b.p).sub(p).length(), t = tP.dot(s); if (l <= R * 1.001) { if ((b.arma || pend === b) && b.k >= 1) k = 0; continue; } if (t > 0) k = Math.min(k, Utils.suave(.97, 1.25, Math.sqrt(Math.max(0, l * l - t * t)) / R)); } return k; }
+  return { RAIO, bocas, mira, tapa, ligar(g) { G = g; }, por, fechar, lugar, quadro, cruzar, get tipo() { return tipo; }, esfera, get chegou() { return chegou; }, get ligadas() { return ligadas; }, get ativa() { return bocas[0].on || bocas[1].on; } };
 })();

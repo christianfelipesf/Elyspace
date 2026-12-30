@@ -1829,3 +1829,9 @@ Médio, Desempenho e Ultra sem o passo final (`Traco.ativo` falso) continuam com
 - **Rodovias** (`js/campos.js`): cada eixo do chão tem o seu tamanho de pixel (`rdA`), e a estrada só some quando a largura dela some. Longe demais para ver cada carro, à noite fica o fio de luz do trânsito.
 - **Pássaros** (`js/vida.js`): com o alcance em Longe ou Muito longe, 6 bandos e uma revoada a mais, entre 1.500 e 2.900 u.
 - Custo (RTX 3050, 1500×800), sem e com as matas e os prédios distantes: Ultra cerca de 12 ms nos dois casos, Médio (WebGPU) 8,5 nos dois, Desempenho cerca de 8 nos dois. Não testado em celular.
+
+## Travessia do portal sem emenda (v427)
+
+- **Esfera só mostra o outro lado**: o clarão do Sol (`Fenda.tapa`), os raios de luz (`uEf` em `js/brilho.js`) e a cortina de chuva do lugar da nave apareciam por cima do outro mundo e sumiam de uma vez na passagem.
+- **Depois de atravessar** (`Fenda.chegou`, 0 a 1 em 1,4 s): nuvens, sombras e raios de luz de lá entram aos poucos; a luz do Sol na nave gira da direção antiga para a nova; o reflexo guardado vira junto com a nave (`Reflexo.girar`) até o novo ficar pronto.
+- **Gravador**: `onde.anda` no percurso `chao` dá a distância andada em cada instante (chaves). Perto da esfera o que se vê cresce depressa e do outro lado parecia parar: a cena freia ao entrar e acelera ao sair.

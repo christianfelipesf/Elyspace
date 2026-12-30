@@ -31,12 +31,12 @@ window.Diretor = (() => {
   // ---------- percursos: devolvem t => { p (posição), fw (nariz), up (cima), v } ----------
   const percursos = {
     // rente ao chão da Terra. u: ponto (direção a partir do centro), rumo (rad), vel (u/s), alt: altura acima do ponto mais alto por perto (aceita chaves)
-    chao({ u, rumo = 0, vel = 170, alt = 120, avanco = 0 }, dur) {
+    chao({ u, rumo = 0, vel = 170, alt = 120, avanco = 0, anda /* distância andada em cada instante (chaves), para acelerar e frear dentro da cena */ }, dur) {
       const R = Config.terraR, u0 = V(...u).normalize(), d = perp(u0, rumo), em = s => u0.clone().addScaledVector(d, s / R).normalize(), PA = 50, ANT = 40, H = [];
       for (let i = -ANT; i <= Math.ceil((vel * (dur + 1) + 2400) / PA); i++) { const w = em(i * PA + avanco); H.push(Math.max(0, Planetas.alturaTerra(w.x, w.y, w.z))); }
       const M = H.map((_, i) => Math.max(...H.slice(Math.max(0, i - 4), i + 9))), S = M.map((_, i) => { const w = M.slice(Math.max(0, i - 7), i + 8); return w.reduce((a, b) => a + b) / w.length; }); // teto do relevo, alisado: nunca bate no morro
       const y = s => { const x = Math.min(S.length - 1.01, Math.max(0, s / PA + ANT)), i = Math.floor(x); const f = x - i, g = k => S[Math.min(S.length - 1, Math.max(0, i + k))]; /* curva sem quina: em linha reta entre os pontos, o nariz dava um tranco a cada 50 u */ return ((1 - f) ** 3 * g(-1) + (3 * f ** 3 - 6 * f * f + 4) * g(0) + (-3 * f ** 3 + 3 * f * f + 3 * f + 1) * g(1) + f ** 3 * g(2)) / 6 + valor(alt, s / vel); }, P = s => em(s + avanco).multiplyScalar(R + y(s)).add(Espaco.terra.position);
-      return t => { const s = vel * t, p = P(s); return { p, fw: P(s + 6).sub(p).normalize(), up: em(s + avanco), v: vel }; };
+      return t => { const s = anda ? valor(anda, t) : vel * t, p = P(s); return { p, fw: P(s + 6).sub(p).normalize(), up: em(s + avanco), v: vel }; };
     },
     // no espaço, perto de um mundo. dist: em raios, do centro (1.02 = órbita rasante, 3 = o mundo inteiro) · sol: ângulo até o Sol (0 = de frente para a luz, 1.6 = no anoitecer) · volta: de que lado · mira: 0 = nariz no horizonte, 2 = nariz no mundo · aproxima: raios por segundo
     mundo({ mundo = 'Terra', dist = 2, sol = .7, volta = .4, mira = 1.5, vel = 200, aproxima = 0 }) {

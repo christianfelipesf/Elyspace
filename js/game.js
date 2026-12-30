@@ -1347,8 +1347,8 @@ const Jogo = (() => {
   function fendaCruza() { // começo do quadro: tudo ainda está onde foi desenhado
     const x = !hiper && !cena && Fenda.cruzar(cam); if (!x) { if (Fenda.ativa && Fenda.tipo === 'mundo' && Fenda.bocas.every(b => b.on && b.k >= 1 && b.p.distanceTo(pos) > 6000)) Fenda.fechar(); return; }
     if (x.de.i === 0 && origemN) { origemPortal = origemN; origemN = null; if (marcado && fendaAlvo === marcado.c) { if (Cosmos.fixoAtual() === marcado.d) Cosmos.fixar(null); marcado = null; } } // chegou ao destino do mapa
-    const g = x.giro, c = x.para.corpo; x.leva(pos); prev.copy(pos); for (const k of [q, camQ, lookQ, fpQ]) k.premultiply(g).normalize(); for (const v of [nose, vel, vG, fpW]) v.applyQuaternion(g); x.leva(cam.position); cam.quaternion.premultiply(g).normalize();
-    curvaOn = false; Pprev = null; if (c) radial.copy(pos).sub(c.mesh.position).normalize(); trilhaReset(); Reflexo.renovar(); Aneis.reiniciar(pos, vel); Conquistas.marcar('portal'); AudioFX.portalCruza && AudioFX.portalCruza(); vibra([40, 30, 80]);
+    const g = x.giro, c = x.para.corpo; x.leva(pos); prev.copy(pos); for (const k of [q, camQ, lookQ, fpQ]) k.premultiply(g).normalize(); for (const v of [nose, vel, vG, fpW, luzFd]) v.applyQuaternion(g); x.leva(cam.position); cam.quaternion.premultiply(g).normalize();
+    curvaOn = false; Pprev = null; if (c) radial.copy(pos).sub(c.mesh.position).normalize(); trilhaReset(); Reflexo.girar(g); Reflexo.renovar(); Aneis.reiniciar(pos, vel); Conquistas.marcar('portal'); AudioFX.portalCruza && AudioFX.portalCruza(); vibra([40, 30, 80]);
     if (c && c !== terra && c.nome && !visitados.has(c.nome)) { visitados.add(c.nome); bonus(c.nome + ' · +' + (c.sol ? 10 : 5), c.sol ? 10 : 5); timer = Math.min(40, timer + 8); }
   }
   const TUNEL = 2.6, cP0 = V(), cP1 = V(), cM = new THREE.Matrix4();
@@ -2086,10 +2086,13 @@ const Jogo = (() => {
   Feedback.aoTremer(a => Cabine.tremer(a));
   const vSol = V(), vFr = V(); let luzAmb = .36, luzBase = 1.15;
   const SOL_VELHO = new THREE.Color(1, .36, .14);
+  const luzFd = V(), luzFq = new THREE.Quaternion(), luzFr = new THREE.Quaternion(); // luz de antes do portal (fendaCruza a leva para o outro lado)
   function solNaTela() { // ultra: onde está na tela o astro que ilumina este lugar (raios de luz e clarão); 0 quando está atrás ou fora
     const A = Astros.escolher(cam.position); Astros.acender();
     if (A !== Astros.lista[0]) Cena.solReal.position.copy(A.pos).sub(cam.position).normalize().multiplyScalar(10000).add(cam.position); // em outro sistema a luz na nave vem da estrela de lá (o Sol já é posto por space.js)
     { const k = Armas.fatorLuz(A) * Fundo.luz * (estPint && Estudio.on ? .55 : 1); Cena.solReal.intensity = luzBase * k; Cena.amb.intensity = luzAmb * Utils.clamp(k, .22, 1.8); }
+    if (Fenda.chegou < 1) { const f = Utils.suave(0, 1, Fenda.chegou), d = vSol.copy(Cena.solReal.position).sub(Cena.solReal.target.position).normalize(); if (f < .001) luzFq.setFromUnitVectors(d, luzFd); Cena.solReal.position.copy(d.applyQuaternion(luzFr.identity().slerp(luzFq, 1 - f))).multiplyScalar(10000).add(Cena.solReal.target.position); } // saiu de um portal: a luz na nave gira aos poucos da estrela de lá para a daqui
+    else luzFd.copy(Cena.solReal.position).sub(Cena.solReal.target.position).normalize();
     Cena.solReal.color.copy(A.cor); if (Missoes.fx.velho && A === Astros.lista[0]) Cena.solReal.color.lerp(SOL_VELHO, Missoes.fx.velho * .5); // na campanha o Sol envelhece
     if (estPint && Estudio.on) { // na doca quem ilumina a nave são os refletores: acendem ao abrir a pintura
       luzDoca = Math.min(1, luzDoca + .02); const k = Utils.suave(0, 1, luzDoca); Absocorp.luzes(k); tmp.set(.35, 1, -.25).applyQuaternion(q); Cena.solReal.position.copy(cam.position).sub(pos).normalize().multiplyScalar(.75).add(tmp).multiplyScalar(10000).add(pos); Cena.solReal.target.position.copy(pos); Cena.solReal.color.setRGB(1, .95, .88); Cena.solReal.intensity = luzBase * (.3 + .5 * k); Cena.amb.intensity = luzAmb * (1 + .8 * k); }
@@ -2097,6 +2100,7 @@ const Jogo = (() => {
     if (f < .2) { Brilho.sol(0, 0, 0); return; } // na dobra também: o Sol não apaga porque a nave corre
     let vis = 1; // um mundo na frente apaga o clarão (bem na borda, aos poucos)
     for (const c of corpos) if (!c.sol && c.ativo !== false) { vFr.copy(c.mesh.position).sub(cam.position); const d = vFr.length(); if (d < c.R * 200 && d < A.d) vis = Math.min(vis, Utils.clamp((Math.acos(Utils.clamp(vFr.dot(vSol) / d, -1, 1)) - Math.asin(Math.min(1, c.R / d))) / .012 + .5, 0, 1)); }
+    if (Fenda.ativa) vis *= Fenda.tapa(cam.position, vSol); // atrás da esfera do portal está outro mundo: o Sol daqui não aparece através dela
     Relat.aberrar(vSol.copy(A.pos), cam.position).project(cam); const m = Math.max(Math.abs(vSol.x), Math.abs(vSol.y)), k = vis * Utils.clamp((1.35 - m) / .35, 0, 1) * Math.min(1, A.pot * 3);
     const escuro = A.veu < .5, lp = Utils.clamp((A.d / A.raio - 4) / 8, escuro ? 0 : .12, 1); // de muito perto a câmera fecha e deixa ver a superfície; o centro do buraco negro nunca brilha
     if (cena && cena.fase === 1) { Brilho.sol(.5, .5, 0, 0, 1, A.cor); return; } // no túnel não se vê o Sol

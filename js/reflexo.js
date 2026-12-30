@@ -63,6 +63,10 @@ const Reflexo = (() => {
   function aplicar(tex) { if (tex === atual) return; atual = tex; for (const m of mats) m.envMap = tex; }
   // ctx: 'terra' | 'espaco' | 'quente' | 'frio' · p: onde fica o "olho" do reflexo · esconder: objetos que não podem aparecer no próprio reflexo
   let pressa = 0, urgente = false; const renovar = () => { if (rtC && cheio) { pressa = 6; urgente = true; face = 0; } }; // atravessou um portal: refaz as 6 faces em 3 quadros, senão a nave ficava quase um segundo refletindo o céu de onde veio e mudava de cor de repente
+  // atravessou: o cubo guardado é do lugar de antes; virado junto com a nave, ela continua com a mesma cor até o novo ficar pronto
+  const qGi = new THREE.Quaternion(), eGi = new THREE.Euler(), giro = new THREE.Matrix4();
+  const virar = () => { giro.makeRotationFromQuaternion(qGi); eGi.setFromQuaternion(qGi); for (const m of mats) if (m.envMapRotation) m.envMapRotation.set(-eGi.x, -eGi.y, -eGi.z); };
+  const girar = g => { if (rtC && cheio) { qGi.multiply(g.clone().invert()); virar(); } };
   function atualizar(ctx, p, esconder, congelar) {
     umaFace(ctx, p, esconder, congelar); if (pressa) umaFace(ctx, p, esconder, congelar);
   }
@@ -84,7 +88,7 @@ const Reflexo = (() => {
     const au = scene.matrixWorldAutoUpdate; scene.matrixWorldAutoUpdate = false; // as posições do quadro anterior bastam para um reflexo borrado
     ren.setRenderTarget(rtC, face); pontos(rtC.height, () => ren.render(scene, camC.children[face])); ren.setRenderTarget(rt0); scene.matrixWorldAutoUpdate = au;
     if (esconder) esconder.forEach((o, i) => { o.visible = vis[i]; });
-    const nova = face === 5 && urgente; if (nova) urgente = false; face = (face + 1) % 6; if (face === 0) { if (!cheio || nova || ++voltas % 2 === 0) rtC.texture.needsPMREMUpdate = true; /* sem isto o metal ficava refletindo para sempre o lugar da decolagem */ if (!cheio) { cheio = true; aplicar(rtC.texture); } }
+    const nova = face === 5 && urgente; if (nova) { urgente = false; qGi.identity(); virar(); } face = (face + 1) % 6; if (face === 0) { if (!cheio || nova || ++voltas % 2 === 0) rtC.texture.needsPMREMUpdate = true; /* sem isto o metal ficava refletindo para sempre o lugar da decolagem */ if (!cheio) { cheio = true; aplicar(rtC.texture); } }
   }
-  return { get atual() { return atual || PRONTOS.terra; }, usar, material, chapa, pontos, TIPOS, atualizar, renovar, PRONTOS, get dinamico() { return !!rtC; }, get cubo() { return cheio ? rtC.texture : null; } };
+  return { get atual() { return atual || PRONTOS.terra; }, usar, material, chapa, pontos, TIPOS, atualizar, renovar, girar, giro, PRONTOS, get dinamico() { return !!rtC; }, get cubo() { return cheio ? rtC.texture : null; } };
 })();
