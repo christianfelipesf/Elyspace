@@ -1769,3 +1769,9 @@ E nas nuvens: a barriga ganha forma pela quantidade de nuvem que há em cima de 
 Código de desenho que ninguém mais usava, apagado: os cones de fogo e a bolha de reentrada antigos (`game.js`; eram criados, ligados à nave e ficavam sempre invisíveis, o fogo é do `heroi.js`), a pintura e o relevo antigos dos planetas (`texPlaneta`, `relevoGeo`, `geoPlaneta`, `COR_ESTRELA` em `cosmos.js`; quem desenha é `planetas.js`), a barra fina de carga (`Feedback.carga`), variáveis e parâmetros de shader sem leitor e estilos sem dono. A página `materiais.html` voltou a abrir: faltavam `massa`, `tormenta`, `esteira` e `orografia` na lista.
 
 **Parece velho, mas fica**: nuvens leves e céu cinza são do Médio e do Desempenho; `viagemAntiga` (`game.js`) está guardada de propósito desde a v367. **Cuidado ao procurar sobras**: parâmetro de shader pode ser lido em outro arquivo (`uSl` é do `traco.js` e lido em `emissao.js`).
+
+## Névoa baixa em volume (v418)
+
+**`js/nevoa.js`** (Ultra, Terra): a névoa do amanhecer, do anoitecer e de depois da chuva deixou de ser 14 figuras planas viradas para a câmera. Um mapa de 64×64 quadrados de 120 u, preso ao chão, guarda a altura do fundo do vale em volta e onde cabe névoa (baixada, ou vale fechado até uns 270 u de altitude). O passo final (`traco.js`, `nevoa()`) anda 20 passos pela camada em cada ponto da tela, 48 na foto. Na encosta o fundo do vale fica debaixo da terra, então o morro sai limpo. Tem até 62 u de espessura, anda com o vento, acende do lado do Sol e cobre menos os anéis. Custo medido a 1500×800 (RTX 3050): +0,4 ms por quadro.
+
+Médio, Desempenho e Ultra sem o passo final (`Traco.ativo` falso) continuam com os cartões de `ambiente.js`.

@@ -88,13 +88,13 @@ ${Massa.GLSL}
 __VIS__
 __EMITE__
 __ESPELHO__
-float hs(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
+${Nevoa.GLSL}float hs(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
 float vn(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);
 return mix(mix(mix(hs(i),hs(i+vec3(1,0,0)),f.x),mix(hs(i+vec3(0,1,0)),hs(i+vec3(1,1,0)),f.x),f.y),mix(mix(hs(i+vec3(0,0,1)),hs(i+vec3(1,0,1)),f.x),mix(hs(i+vec3(0,1,1)),hs(i+vec3(1,1,1)),f.x),f.y),f.z);}
 // AR ENTRE A CÂMERA E O QUE ESTÁ LONGE: o azul se espalha antes do vermelho, então a serra distante azula e clareia aos poucos, e do lado do Sol a bruma esquenta
 vec3 ar(vec3 c,vec3 p,float z){if(uLuz<=0.||uHazeK<=0.||uRaio<=0.||z>2e5)return c;vec3 d=normalize(p),up=normalize(-uCen);float m=max(dot(d,uSol),0.),es=dot(up,uSol),dia=smoothstep(-.12,.2,es);
  vec3 T=exp(-max(length(p)-60.,0.)*uHazeK*uBr*uLuz),cor=uHaze*mix(vec3(.88,.96,1.02),vec3(1.08,.98,.84),pow(m,3.)*(1.-.6*smoothstep(.3,.8,es)));return mix(c,c*T+cor*(1.-T),.35+.65*dia);}
-void main(){vec4 c0=limpa(tC,vUv);vec3 c=max(c0.rgb,vec3(0.));if(c0.a>1.5){gl_FragColor=vec4(c,1.);return;} /* esfera do portal (fenda.js): já é uma imagem pronta */ float z=zD(vUv);if(z>9000.){if(z<2e5){vec3 l=pos(vUv,z);c=mix(ar(c,l,z),c,uNuv>.5?naFrente(texture2D(tNz,vUv).rgb,texture2D(tNv,vUv).a,length(l)):0.);}gl_FragColor=vec4(c,1.);return;}
+void main(){vec4 c0=limpa(tC,vUv);vec3 c=max(c0.rgb,vec3(0.));if(c0.a>1.5){gl_FragColor=vec4(c,1.);return;} /* esfera do portal (fenda.js): já é uma imagem pronta */ float z=zD(vUv);if(z>9000.){if(z<2e5){vec3 l=pos(vUv,z);c=mix(ar(c,l,z),c,uNuv>.5?naFrente(texture2D(tNz,vUv).rgb,texture2D(tNv,vUv).a,length(l)):0.);}gl_FragColor=vec4(nevoa(c,z,0.,0.),1.);return;}
 float cob=uNuv>.5?naFrente(texture2D(tNz,vUv).rgb,texture2D(tNv,vUv).a,z*length(vec3((vUv*2.-1.)*uP.xy,1.))):0.; // nuvem na frente deste ponto: o sombreamento do que está atrás não a escurece
 vec3 p=pos(vUv,z),on0=vec3(0.,1.,0.);vec3 base=c;float agua=uRaio>0.&&c0.a>.97?clamp((1.-c0.a)*50.,0.,1.):0.,vid=(c0.a>.6&&c0.a<.78?1.:0.)*(1.-smoothstep(500.,900.,z)),met=uMet>.5&&c0.a>.79&&c0.a<.93?1.-smoothstep(400.,800.,z):0.;
 if(agua>0.){float mi=1.,ma=0.;for(int i=0;i<4;i++){float a=texture2D(tC,vUv+(i<2?vec2(float(i)*2.-1.,0.):vec2(0.,float(i)*2.-5.))*uPx).a;mi=min(mi,a);ma=max(ma,a);}if(mi<.965&&ma>.9995)agua=0.;} // borda de metal ou vidro na frente do chão: a suavização mistura .9 com 1 e caía na faixa da água (contorno pontilhado, com reflexo de céu)
@@ -146,7 +146,7 @@ if(vid+met>.02){vec3 q0=P(vUv),V=normalize(q0),n=normal(vUv,q0);if(met>0.){vec3 
 if(uEn+uEm+uPq>0.&&z<1400.&&c0.a>-.1){float m=max(base.r,max(base.g,base.b));vec3 e=emite(p,agua>.5?normalize(p-uCen):normal(vUv,P(vUv)),agua,on0);
  c+=e*mix(mix(vec3(.3),base/max(m,.02),.65)*clamp(m*2.5+.25,.25,.9),vec3(1.),agua)*(1.-smoothstep(.9,1.6,m));}
 if(uMsB.w>0.){vec3 w=uVw*p;float y=dot(w,uMsA.xyz);vec3 h=w-uMsA.xyz*y;float s=max(length(h),1.),a=msA(h);cob=1.-(1.-cob)*exp(-msT(a,s,y/s,msTp(a)).a);} // a chuva na frente do ponto já veio pintada com ele: sombra, rebote e bruma são do chão, não dela. Por cima, o chão da tempestade ficava azul
-gl_FragColor=vec4(mix(ar(c,p,z),base,cob),1.);}`;
+gl_FragColor=vec4(nevoa(mix(ar(c,p,z),base,cob),z,cob,c0.a<.6?1.:0.),1.);}`;
   // ESTABILIZAÇÃO NO TEMPO: junta o quadro com os anteriores, cada ponto procurado onde estava. A cor antiga só vale dentro do que os vizinhos
   // mostram agora, então nada deixa rastro; folhas, fios e bordas distantes param de cintilar. Sem sacudir a câmera (a imagem nunca treme).
   const mTempo = mk(Movimento.GLSL + `uniform sampler2D t,tV;uniform mat4 uAnt;uniform vec4 uPA;uniform float uA;
@@ -162,7 +162,7 @@ float v=length((u-vUv)/uPx);a=mix(a,.45,smoothstep(6.,60.,v));vec3 h=clamp(max(h
 float wn=a/(1.+max(n.r,max(n.g,n.b))),wh=(1.-a)/(1.+max(h.r,max(h.g,h.b)));gl_FragColor=vec4((n*wn+h*wh)/(wn+wh),zg);if(ruim(gl_FragColor))gl_FragColor=vec4(n,zg);}`), hT = [alvo(), alvo()]; let vT = 0, tVale = false;
   let mFim = null; // montado no primeiro uso: precisa do ruído das nuvens (nuvens.js vem depois)
   const qCl = new THREE.Quaternion();
-  const montar = () => { Object.assign(U, Massa.u, { uVw: { value: new THREE.Matrix3() } }, Emissao.u, Espelho.u, Orografia.u, Esteira.vista, { tN: Nuvens.u.tN, uCob: Nuvens.u.uCob, uSu: Nuvens.u.uSu, uNub: Nuvens.u.uNub, uVen: Nuvens.u.uVen, uGi: Nuvens.u.uGi, uCs: Nuvens.u.uCs, uPl: Nuvens.u.uPl, uHc: Nuvens.u.uHc, tNv: Nuvens.imagem, tNz: Nuvens.fundo, uNuv: { value: 0 }, uPot: { value: 1 } }); mFim = mk(mFimFS.replace('__DENS__', Nuvens.DENS).replace('__VIS__', Nuvens.VIS).replace('__EMITE__', Emissao.GLSL).replace('__ESPELHO__', Espelho.GLSL)); };
+  const montar = () => { Object.assign(U, Massa.u, Nevoa.u, { uVw: { value: new THREE.Matrix3() } }, Emissao.u, Espelho.u, Orografia.u, Esteira.vista, { tN: Nuvens.u.tN, uCob: Nuvens.u.uCob, uSu: Nuvens.u.uSu, uNub: Nuvens.u.uNub, uVen: Nuvens.u.uVen, uGi: Nuvens.u.uGi, uCs: Nuvens.u.uCs, uPl: Nuvens.u.uPl, uHc: Nuvens.u.uHc, tNv: Nuvens.imagem, tNz: Nuvens.fundo, uNuv: { value: 0 }, uPot: { value: 1 } }); mFim = mk(mFimFS.replace('__DENS__', Nuvens.DENS).replace('__VIS__', Nuvens.VIS).replace('__EMITE__', Emissao.GLSL).replace('__ESPELHO__', Espelho.GLSL)); };
   const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mSombra); quad.frustumCulled = false;
   const cq = new THREE.Scene(); cq.add(quad); const camQ = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), m4 = new THREE.Matrix4();
   const passo = (m, a) => { quad.material = m; ren.setRenderTarget(a); ren.render(cq, camQ); };
@@ -190,7 +190,7 @@ float wn=a/(1.+max(n.r,max(n.g,n.b))),wh=(1.-a)/(1.+max(h.r,max(h.g,h.b)));gl_Fr
       U.uQ.value = (U.uQ.value + 1) % 1024; passo(mSombra, rtS); passo(ligado ? mLuz : mCeu, rtL);
       acum(rtL, hL, valido ? (k ? 1 / (k + 1) : .09) : 1, 0); acum(rtS, hS, valido ? (k ? 1 / (k + 1) : .16) : 1, 1); vez = 1 - vez; valido = true; U.uPA.value.copy(U.uP.value); }
     borrar(hS[vez], rtS, rtS2, hw, hh); U.uSo.value = 0; borrar(hL[vez], rtL, rtL2, hw, hh); U.uSo.value = 1;
-    if (!mFim) montar(); U.uVw.value.setFromMatrix4(cam.matrixWorld); U.uPot.value = Utils.clamp(Astros.atual.pot, .72, 1.6); Emissao.juntar(cam, corpo, mundo.ar); U.uNuv.value = Nuvens.ativa && corpo ? 1 : 0; U.tL.value = rtL.texture; U.tS.value = rtS.texture; passo(mFim, rtF);
+    if (!mFim) montar(); U.uVw.value.setFromMatrix4(cam.matrixWorld); Nevoa.vista(cam, corpo && corpo === Espaco.terra ? corpo.position : null, amostras > 1 ? 48 : 20); U.uPot.value = Utils.clamp(Astros.atual.pot, .72, 1.6); Emissao.juntar(cam, corpo, mundo.ar); U.uNuv.value = Nuvens.ativa && corpo ? 1 : 0; U.tL.value = rtL.texture; U.tS.value = rtS.texture; passo(mFim, rtF);
     if (amostras > 1 || !corpo && mundo.parado) { tVale = false; return rtF.texture; } // foto: já tem muitas amostras · dobra: a imagem é deformada, não há o que procurar
     U.uAnt.value.copy(mReproj); U.uPA.value.copy(pReproj); U.t.value = rtF.texture; U.tV.value = hT[vT].texture; U.uA.value = tVale && segue ? .14 : 1; vT = 1 - vT; passo(mTempo, hT[vT]); tVale = true; U.uPA.value.copy(U.uP.value); return hT[vT].texture;
   }
