@@ -62,9 +62,16 @@ vec2 placas(vec2 x){vec2 n=floor(x),f=fract(x),mg=vec2(0.),mr=vec2(0.);float md=
  md=8.;for(int j=-2;j<=2;j++)for(int i=-2;i<=2;i++){vec2 g=mg+vec2(i,j),r=g+h22(n+g)*.9+.05-f,k=r-mr;if(dot(k,k)>1e-4)md=min(md,dot(.5*(mr+r),normalize(k)));}
  return vec2(md,id);}
 #endif
-// cratera pintada: uma por célula de lado S. xyz inclinação do chão · w claro (borda e raios) ou escuro (fundo)
-vec4 buraco(vec3 N,float S){vec3 q=N*(uR/S)+S*.0137,i=floor(q),d=q-i-.5;float ra=hs(i+23.),r=.07+.135*ra*ra,lm=.26+1.7*r;if(dot(d,d)>lm*lm)return vec4(0.);/* longe de qualquer borda possível: sai antes dos sorteios */if(hs(i+17.)<.1)return vec4(0.);d-=vec3(hs(i),hs(i+7.),hs(i+11.))*.3-.15;float x=length(d)/r;if(x>1.7)return vec4(0.);d-=N*dot(d,N);
- float pr=smoothstep(.25,.95,x)*(1.-smoothstep(.95,1.05,x)),fo=smoothstep(.97,1.08,x)*(1.-smoothstep(1.08,1.7,x)),bo=exp(-pow((x-1.02)*7.,2.));return vec4(normalize(d+1e-5)*(fo*.4-pr*.75),bo*.16-.12*(1.-smoothstep(.5,.95,x))+.07*fo);}
+// CRATERA pintada, uma por célula de lado S. Devolve xyz inclinação do chão · w claro (borda, raios) ou escuro (fundo). L: Sol · tE: tangente da altura dele · so: quanto de Sol sobra (a borda faz sombra dentro da bacia)
+// a marca é o corte de uma bola com o chão: fica sempre inteira, redonda e dentro da célula
+vec4 buraco(vec3 N,float S,float o,vec3 L,float tE,float px,inout float so){vec3 q=N*(uR/S)+S*.0137+o,i=floor(q),d=q-i-.5;vec4 hh=fract(mod(i,256.).xyzx*vec4(.1031,.103,.0973,.1099));hh+=dot(hh,hh.wzxy+33.33);hh=fract((hh.xxyz+hh.yzzw)*hh.zywx);/* um sorteio só, de quatro números: eram cinco contas por cratera */float ra=hh.w,r=.1+.1*ra*ra,m=1.7*r;d-=hh.xyz*.3-.15;float a=dot(d,N),b=m*m-a*a;if(b<=.0004)return vec4(0.);
+ float R=sqrt(b)/1.7,w=smoothstep(.8,2.,R*S/px);if(w<=0.)return vec4(0.);d-=N*a;float l=length(d),x=l/R;if(x>1.7)return vec4(0.);vec3 u=d/(l+1e-6);x*=1.+.1*(vn(u*1.7+i)-.5)+.035*(vn(u*5.+i)-.5); // borda irregular
+ float fr=fract(ra*57.31+hh.x*13.7);fr*=fr;float g=smoothstep(8000.,40000.,S*R*8.),dp=mix(.1,.4,fr)*mix(1.,.62,g),in_=1.-smoothstep(.93,1.03,x),fl=mix(1.,smoothstep(.3,.62,x)*1.35,g); // velha e rasa ou nova e funda · as grandes têm fundo plano e um pico no meio
+ float te=mix(1.,.72+.56*smoothstep(.35,.65,fract(x*5.+vn(u*4.+i)*.8)),g*smoothstep(.55,.7,x)); // degraus na parede das grandes
+ float t=-2.*dp*x*fl*te*in_+dp*.8*smoothstep(.98,1.06,x)*(1.-smoothstep(1.06,1.6,x)),pk=g*step(.4,fr)*smoothstep(.17,.09,x)*smoothstep(.0,.04,x);t+=pk*.55;
+ if(x<1.03){vec3 e=d/R;float pl=dot(e,L),c=-pl+sqrt(max(0.,1.02-x*x+pl*pl)),hB=dp*mix(1.-x*x,min(1.,(1.-x*x)*1.5),g)+dp*.14;so*=1.-w*smoothstep(-.03,.09,hB-c*tE)*.93*(1.-pk);}
+ float ray=smoothstep(.8,.95,fr)*smoothstep(1.,1.12,x)*(1.-smoothstep(1.15,1.65,x))*smoothstep(.4,.75,vn(u*6.+i*3.)),bo=exp(-pow((x-1.02)*8.,2.));
+ return vec4(u*t,(bo*.16+ray*.3)*(.35+.65*fr)-.09*(1.-smoothstep(.5,.95,x))*fr)*w;}
 float racha(vec3 q){vec3 w=CRU==1?q+(vn(q*.6)-.5)*vec3(1.4,-1.4,1.):q+(vec3(vn(q*.6),vn(q*.6+9.),vn(q*.6+21.))-.5)*1.4;float a=1.-abs(2.*vn(w*.5)-1.),b=1.-abs(2.*vn(w*1.3+5.)-1.);return max(smoothstep(.9,.97,a),smoothstep(.93,.985,b)*.6);}
 vec2 banco(vec3 q,vec3 o){q+=(vn(q*.31+4.)-.5)*1.6;float a=vn(q*.37+9.)*.4+vn(q)*.38+vn(q*2.9+5.)*.22,b=vn((q+o)*.37+9.)*.4+vn(q+o)*.38+vn((q+o)*2.9+5.)*.22;return vec2(a,a-b);}
 #if ALI==0
@@ -89,6 +96,12 @@ vec3 N=normalize(vP),V=normalize(-vW),L=normalize(vSl),Nm=N; // vW: posição re
 float brP=0.,rgP=.8;
 #ifdef PBR
 vec3 dX=dFdx(vD),dY=dFdy(vD);
+#endif
+#if ALI==1
+// LUA DE VERDADE (img/lua.jpg, medida pela sonda LRO): r, g = inclinação do chão para leste e norte · b = claro/escuro. Fora da Lua uLuaK = 0
+vec3 luA=vec3(0.),luT=vec3(.5);if(uLuaK>0.){vec3 Q=N;float pq=max(.03,length(vW)*.0025),zo=1.-smoothstep(900.,3200.,pq); // zo: 1 = perto, mapa ampliado
+ if(zo>0.){vec3 w=vec3(0.);float S=7000.,k=1.;for(int i=0;i<4;i++,S*=.3,k*=.5){float e=smoothstep(1.5,4.,S/pq);if(e<=0.)break;vec3 y=N*(uR/S)+float(i)*9.1;w+=(vec3(vn(y),vn(y+17.3),vn(y+41.7))-.5)*k*e;}Q=normalize(N+w*zo*(9500./uR));}
+ float a=atan(-Q.z,Q.x)*.15915494+.5,b=fract(a+.5)+.5;luT=texture2D(tLua,vec2(fwidth(a)<=fwidth(b)+1e-4?a:b,asin(clamp(Q.y,-1.,1.))*.31830989+.5)).rgb;vec2 g=luT.rg*2.-1.;g*=abs(g)*.7;vec3 E=normalize(vec3(N.z,0.,-N.x)+1e-6);luA=-(E*g.x+cross(N,E)*g.y);} // na emenda (180°), a volta com a menor diferença
 #endif
 #ifdef OND
 vec3 oX=dFdx(vD),oY=dFdy(vD);float onF=uOn.w;
@@ -175,7 +188,7 @@ if(uK<.5){
    // DETALHE DE PERTO (textura procedural em 3D sobre a posição REAL do relevo, sem esticar nas encostas):
    // grama com manchas e grão, rocha com estratos, fendas, tons ocre e líquen; o relevo fino entra na luz.
    float ivK=0.;vec3 Pr=vD;float hr=vA,nearF=CRU==1?0.:1.-smoothstep(120.,1500.,dist); // desempenho: sem o detalhe fino de perto
-   float g1=vf(Pr*.045+3.,.045),g2=0.,g3=0.;vec3 cra=vec3(0.);
+   float g1=vf(Pr*.045+3.,.045),g2=0.,g3=0.,crW=0.;vec3 cra=vec3(0.);
 #if ALI==1
    {float am=vf(Pw*.0031+8.,.0031);g1=mix(g1,am,.42);} // manchas em regiões, e não uma camuflagem igual em todo lugar
 #endif
@@ -215,8 +228,12 @@ if(uK<.5){
     float du=max(vBio.y,vBio.z);if(du>.01){float on=vf(vec3(dot(Pr,vec3(.78,.35,.52))*.62+vf(Pr*.02,.02)*7.,dot(Pr,vec3(-.52,.1,.78))*.05,1.),.62);${MP}vec3 sa=mix(mix(vec3(.9,.6,.32),vec3(.98,.76,.46),g1*.6+dv*.4),vec3(.96,.94,.88),vBio.z/du);col=mix(col,sa*(.9+.2*on),smoothstep(.25,.7,du+(dv-.5)*.3));}}
 #endif
 #if ALI==1
-   if(uCra>.05){vec4 k=vec4(0.);float S=200.;for(int i=0;i<8;i++,S*=4.){if(S>uR*.6)break;float w=smoothstep(12.,40.,S/px);if(w>.01)k+=buraco(N,S)*w;} // cada tamanho de cratera aparece quando cabe na tela e NÃO some mais: antes as grandes davam lugar às pequenas na aproximação
-    k*=uCra*(1.-uFo.x);cra=k.xyz;col*=1.+k.w*1.5+(CRU==1?clamp(dot(k.xyz,L),-.5,.5)*.75*smoothstep(-.05,.2,dot(N,L)):0.);} // crateras de todos os tamanhos: as que cabem na tela a esta distância
+   if(uCra>.05){vec4 k=vec4(0.);float sE=dot(N,L),tE=max(sE,.02)/sqrt(max(1.-sE*sE,1e-4)),so=1.,S=ULT==1?60.:200.,pl=1.-.7*(uLuaK>0.?smoothstep(.66,.5,luT.b):smoothstep(.62,1.,vQ.x));vec3 Lc=normalize(L-N*sE+1e-5); // pl: as planícies escuras são mais lisas
+    for(int i=0;i<17;i++,S*=2.){if(S>uR*.6)break;if(S/px<4.)continue;float lk=1.-uLuaK*smoothstep(5e4,1.5e5,S);if(lk<=0.)break;/* as grandes já estão no mapa */k+=lk*buraco(N,S,float(i)*7.3,Lc,tE,px,so);if(ULT==1){k+=lk*buraco(N,S*1.5,float(i)*11.9+40.,Lc,tE,px,so);k+=lk*buraco(N,S*1.2,float(i)*5.1+90.,Lc,tE,px,so);}} // cada tamanho de cratera aparece quando cabe na tela e NÃO some mais: antes as grandes davam lugar às pequenas na aproximação
+    k.xyz*=1.15;
+    if(CRU==0){vec3 gr=vec3(0.);float al=0.;S=6.;for(int i=0;i<10;i++,S*=3.1){float e=S/px,z=smoothstep(1.2,3.,e)*(1.-smoothstep(14.,90.,e))*(1.-uLuaK*smoothstep(1e4,5e4,S));if(z<=0.)continue;vec3 y=N*(uR/S)+float(i)*13.7;float v0=vn(y);gr+=(vec3(vn(y+vec3(.3,0,0)),vn(y+vec3(0,.3,0)),vn(y+vec3(0,0,.3)))-v0)*z;al+=(v0-.5)*z;} // chão ondulado e áspero entre as crateras
+     gr-=N*dot(gr,N);k.xyz-=gr*.42*pl;k.w+=al*.12;}
+    k*=uCra*(1.-uFo.x);sh*=mix(1.,so,min(uCra*1.3,1.)*(1.-uFo.x));cra=k.xyz+luA*mix(.55,1.5,smoothstep(1500.,6000.,px))*uLuaK;crW=k.w;col*=1.+k.w*1.5+(CRU==1?clamp(dot(k.xyz,L),-.5,.5)*.75*smoothstep(-.05,.2,dot(N,L)):0.);}
 #endif
    #if ALI==0
    if(uK<.5){float al=smoothstep(2.,12.,px);if(al>0.&&cmpK<.99){float re=vn(N*(uR/9000.))*.45+vn(N*(uR/52000.)+7.)*.55,m=CRU==1?smoothstep(.44,.47,re)*.5+smoothstep(.56,.59,re)*.5:smoothstep(.34,.66,re);col=mix(col,col*mix(vec3(.72,.8,.8),vec3(CRU==1?1.12:1.3,CRU==1?.96:1.1,.78),m),al*.75);}} // do alto: matas escuras e campos claros do tamanho de estados
@@ -254,7 +271,7 @@ if(uK<.5){
 #if ALI==0
    {float iv=ivK=smoothstep(.66,.72,lat+.02*sin(N.x*23.)+.02*sin(N.z*31.+N.y*17.));if(iv>0.)neve=max(neve,iv*(CRU==1?smoothstep(.42,.5,iv*.62+g1*.3-slope*1.5):smoothstep(.3,.62,iv*.62+g1*.22+dv*.16-slope*1.5))*smoothstep(.02,.05,h));} // chão branco do inverno (Mundos.inverno); rua e cidade são pintadas por cima
 #endif
-   col=mix(col,NEV*(.92+.08*fine)*(1.-.14*alp),neve);roG=rocha*(1.-neve);Nm=normalize(Nm+cra);
+   col=mix(col,NEV*(.92+.08*fine)*(1.-.14*alp),neve);roG=rocha*(1.-neve);Nm=normalize(Nm+cra);${ALI ? 'if(uLuaK>0.){float la=luT.b;la=la*la*mix(.72,.95,smoothstep(1500.,6000.,px));col=mix(col,vec3(1.02,1.,.965)*la*(1.+crW*1.2)*(.93+.14*mix(.5,g1,nearF)),uLuaK*(1.-.35*nearF));}' : ''}
    ${ALI ? '' : Campos.ASFALTO}
    if(perto>0.${ALI ? '' : '&&cmpK<.97'}){vec3 dp=Pr*.05;float d0=vn(dp);vec3 g=vec3(vn(dp+vec3(.3,0,0)),vn(dp+vec3(0,.3,0)),vn(dp+vec3(0,0,.3)))-d0;g-=N*dot(g,N);
     float kb=${ALI ? '' : '(1.-cmpK)*'}(.4+.35*rocha)*(1.-smoothstep(250.,1800.,dist));
@@ -525,7 +542,7 @@ gl_FragColor=vec4(ruim(c)?(ULT==1?c:uHaze):max(uMt*c,0.),ULT==1?uVis*(1.-.02*cla
 #define MIB uPal[17]
 #define MIC uPal[8]
 #define MIK uMin
-uniform vec3 uPal[18];uniform float uFlo,uMin,uNeve,uMarT,uBio,uAgL,uCra,uSec;
+uniform vec3 uPal[18];uniform float uFlo,uMin,uNeve,uMarT,uBio,uAgL,uCra,uSec,uLuaK;uniform sampler2D tLua;
 #define TROP uPal[0]
 #define TEMP uPal[1]
 #define TAI uPal[2]
@@ -656,7 +673,7 @@ gl_FragColor=vec4(max(uMt*c,0.),a*uVis${Cena.cru ? '*mix(.45,1.,smoothstep(.5,1.
   // ---- fábrica de blocos
   const IND = (() => { const n1 = NB + 1, ix = []; for (let j = 0; j < NB; j++) for (let i = 0; i < NB; i++) { const a = j * n1 + i; ix.push(a, a + 1, a + n1 + 1, a, a + n1 + 1, a + n1); } const nv = n1 * n1, ns = 4 * NB, bor = k => { k %= ns; const l = k / NB | 0, t = k % NB; return l === 0 ? t : l === 1 ? t * n1 + NB : l === 2 ? NB * n1 + NB - t : (NB - t) * n1; }; for (let k = 0; k < ns; k++) { const a = bor(k), b = bor(k + 1), c = nv + k, d = nv + (k + 1) % ns; ix.push(a, c, b, b, c, d); } return new THREE.BufferAttribute(new Uint16Array(ix), 1); })();
   let nRel = 0, nPed = 0, usina = null; const NW = Cena.coarse ? 2 : 3, pedidos = new Map(), fila = [];
-  function abrir() { usina = []; try { for (let i = 0; i < NW; i++) { const w = new Worker('js/mundos.js?v=424'); w.sabe = new Set(); w.n = 0; w.onmessage = ({ data: m }) => { w.n--; const q = pedidos.get(m.id); pedidos.delete(m.id); if (q) { q.pede = 0; if (q.solo.vivo) erguer(q, m); } }; w.onerror = () => { usina = []; for (const q of pedidos.values()) q.pede = 0; pedidos.clear(); }; usina.push(w); } } catch (e) { usina = []; } }
+  function abrir() { usina = []; try { for (let i = 0; i < NW; i++) { const w = new Worker('js/mundos.js?v=425'); w.sabe = new Set(); w.n = 0; w.onmessage = ({ data: m }) => { w.n--; const q = pedidos.get(m.id); pedidos.delete(m.id); if (q) { q.pede = 0; if (q.solo.vivo) erguer(q, m); } }; w.onerror = () => { usina = []; for (const q of pedidos.values()) q.pede = 0; pedidos.clear(); }; usina.push(w); } } catch (e) { usina = []; } }
   const encomenda = no => ({ R: no.solo.rel.R, f: no.f, l: no.l, x: no.x, y: no.y, N: NB, L: no.solo.rel.L }), semente = rel => rel.liso ? null : rel.S || 't';
   // MENOS ENVIOS: os blocos do chão usam o mesmo material, e o three reenviava os ~70 ajustes dele a cada bloco. Do segundo bloco em diante, no mesmo desenho, vão só os que mudam.
   // Só vale com o chão sólido: ali os blocos saem em sequência, sem outro material no meio
@@ -832,13 +849,17 @@ gl_FragColor.rgb=msCor(gl_FragColor.rgb,-vV);
   // O ar tem a espessura de verdade perto do chão (~850 u). Visto do espaço ele seria um fio invisível: o halo engrossa conforme a câmera sobe, até ~1,8% do raio
   const vA_ = new THREE.Vector3(), vB_ = new THREE.Vector3();
   function vestirAr(casca, cm, R, fis, cam, ren) { const u = cm.uniforms, rt = ren.getRenderTarget(), pj = cam.projectionMatrix.elements; if (rt) u.uPx.value.set(rt.width, rt.height); else ren.getDrawingBufferSize(u.uPx.value); u.uPj.value.set(pj[0], pj[5], pj[8], pj[9]); const e = casca.matrixWorld.getMaxScaleOnAxis(); vA_.setFromMatrixPosition(cam.matrixWorld).sub(vB_.setFromMatrixPosition(casca.matrixWorld)).multiplyScalar(1 / e); const d = vA_.length(), h = d - R, ar = fis.atmoR - R; u.uAlt.value = h; u.uArT.value = ar; u.uEspA.value = Math.max(ar, Math.min(R * .018, h * .4)); u.uCima.value.copy(vA_).multiplyScalar(1 / d); u.uRel.value.setFromMatrixPosition(casca.matrixWorld).sub(vB_.setFromMatrixPosition(cam.matrixWorld)); cm.uniformsNeedUpdate = true; }
+  // mapa real da Lua: chega depois do jogo aberto; até lá (ou sem rede) vale o relevo calculado
+  const vazia = new THREE.DataTexture(new Uint8Array([128, 128, 128, 255]), 1, 1); vazia.needsUpdate = true;
+  function mapaLua(u) { setTimeout(() => new THREE.TextureLoader().load(Cena.ultra ? 'img/lua.jpg' : 'img/lua-2k.jpg', t => { t.wrapS = THREE.RepeatWrapping; t.anisotropy = Cena.lite ? 2 : 8; u.tLua.value = t; u.uLuaK.value = 1; }), 2500); }
   function criar(nome, tipo, seed, R, atmoCor, semAr) {
     const S = nome === 'Terra' ? null : Mundos.sortear(nome, tipo, seed, R), P = S ? { k: 0, cap: S.cap, A: S.pal[7], B: S.pal[S.dens ? 1 : 4], atmI: NOMEADOS[nome] ? NOMEADOS[nome].atmI : 1 } : params(nome, tipo, seed), fis = fisica(nome, tipo, R), _g = S && S.g ? (fis.g *= S.g, fis.GM *= S.g) : 0, solU = nome === 'Terra' ? uSol : { value: new THREE.Vector3(0, 1, 0) };
     const col = (v, d) => v instanceof THREE.Color ? v : (v ? C(v[0], v[1], v[2]) : C(d, d, d));
     const mat = Relat.shader(new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader: fsDe(S ? 1 : 0), transparent: true, uniforms: {
       uNo, uTem, uMol, uPi, uR: { value: R }, uSeed: { value: seed * 1.37 }, uK: { value: P.k }, uCap: { value: P.cap }, uLz: { value: 1 }, uBr: { value: 0 }, uBa: { value: new THREE.Vector4(0, 0, 0, 0) }, uBb: { value: new THREE.Vector4(0, 0, 0, 0) }, uXd: { value: new THREE.Vector3(0, 1, 0) }, uXc: { value: new THREE.Vector3() }, 
       uF: { value: P.F || 10 }, uMt, uFo, uGz: { value: tipo === 'gas' ? 1 : 0 }, uFg: uFgT, uFu: nome === 'Terra' ? uFuT : { value: FURACOES[nome] ? new THREE.Vector4(...new THREE.Vector3(...FURACOES[nome].dir).normalize().toArray(), FURACOES[nome].r) : new THREE.Vector4() }, uFc: { value: new THREE.Vector3(...(FURACOES[nome] ? FURACOES[nome].cor : [0, 0, 0])) }, uAnN: { value: new THREE.Vector3(0, 0, 1) }, uAnR: { value: new THREE.Vector3() }, uMg: { value: nome === 'Urano' || nome === 'Netuno' ? 1 : 0 }, uVis: { value: 1 }, uT, uAtmI: { value: fis.rho0 > 0 ? (P.atmI || 1) : 0 },
-      uA: { value: col(P.A, 0) }, uB: { value: col(P.B, .5) }, uC: { value: col(P.C, .5) }, uAtm: { value: new THREE.Color(atmoCor || 0x4aa8ff) }, uSol: solU, ...uSb, ...SombraU.u, ...(S ? {} : Massa.u), ...Ondas.u, uHaze, uHazeK, uNit, uGeo: { value: nome === 'Terra' || S ? 1 : 0 }, ...Pbr.u, uPl: { value: camadas(nome, tipo, S) }, ...(S ? { uPal: { value: S.pal.map(v => new THREE.Vector3(...v)) }, uFlo: { value: S.flo }, uMin: { value: S.min }, uNeve: { value: S.neve - (S.tipo === 'deserto' && !S.molhado ? .32 : 0) }, uCra: { value: S.cr || 0 }, uSec: { value: S.molhado ? 0 : S.perfil ? 1 : .8 }, uMarT: { value: S.marT }, uBio: { value: S.bio }, uAgL: { value: S.aguaLuz || 0 } } : {}), uRel: { value: new THREE.Vector3() }, uOg: { value: new THREE.Vector3() }, uOm: { value: new THREE.Vector3() }, uOc: { value: new THREE.Vector3() }, uNuv: { value: new THREE.Vector4(seed % 7, seed % 11, seed % 5, 0) }, uNuC: { value: new THREE.Vector3(1, 1, 1) }, uMo: { value: new THREE.Vector4() }, uRi: { value: new THREE.Vector3(1, 1, 0) } } }), nome);
+      uA: { value: col(P.A, 0) }, uB: { value: col(P.B, .5) }, uC: { value: col(P.C, .5) }, uAtm: { value: new THREE.Color(atmoCor || 0x4aa8ff) }, uSol: solU, ...uSb, ...SombraU.u, ...(S ? {} : Massa.u), ...Ondas.u, uHaze, uHazeK, uNit, uGeo: { value: nome === 'Terra' || S ? 1 : 0 }, ...Pbr.u, uPl: { value: camadas(nome, tipo, S) }, ...(S ? { uPal: { value: S.pal.map(v => new THREE.Vector3(...v)) }, uFlo: { value: S.flo }, uMin: { value: S.min }, uNeve: { value: S.neve - (S.tipo === 'deserto' && !S.molhado ? .32 : 0) }, uCra: { value: S.cr || 0 }, uLuaK: { value: 0 }, tLua: { value: vazia }, uSec: { value: S.molhado ? 0 : S.perfil ? 1 : .8 }, uMarT: { value: S.marT }, uBio: { value: S.bio }, uAgL: { value: S.aguaLuz || 0 } } : {}), uRel: { value: new THREE.Vector3() }, uOg: { value: new THREE.Vector3() }, uOm: { value: new THREE.Vector3() }, uOc: { value: new THREE.Vector3() }, uNuv: { value: new THREE.Vector4(seed % 7, seed % 11, seed % 5, 0) }, uNuC: { value: new THREE.Vector3(1, 1, 1) }, uMo: { value: new THREE.Vector4() }, uRi: { value: new THREE.Vector3(1, 1, 0) } } }), nome);
+    if (nome === 'Lua') mapaLua(mat.uniforms);
     const ehTerra = nome === 'Terra', seg = Cena.lite ? 72 : 96; // esfera lisa: o contorno do planeta não pode mostrar facetas
     if (Cena.ultra) { mat.blending = THREE.CustomBlending; mat.blendSrcAlpha = THREE.OneFactor; mat.blendDstAlpha = THREE.ZeroFactor; } // o alfa gravado é o da superfície (marca da água para traco.js)
     const mesh = new THREE.Mesh(new THREE.SphereGeometry(R, seg, Math.round(seg * .67)), mat); // a bola simples vale enquanto o chão não chega e quando o mundo é um ponto

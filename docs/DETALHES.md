@@ -1807,3 +1807,11 @@ Médio, Desempenho e Ultra sem o passo final (`Traco.ativo` falso) continuam com
 - **Feixe de luz**: os feixes de Sol somem quando a tempestade carrega (`js/feixes.js`, `seco`). Antes sobrava uma faixa fraca no céu fechado.
 - **Raio fora da nuvem**: o lugar do raio era sorteado em volta da câmera, sem olhar se havia nuvem. Agora `Nuvens.cheia(p, h)` refaz, para um ponto só, a conta da forma da nuvem (sem o detalhe miúdo e sem o efeito da encosta), e `nasce()` em `js/raios.js` procura uma nuvem por perto e começa o raio dentro dela. Sem nuvem, não há raio. O raio de nuvem para nuvem também fica por dentro. Com nuvens simples (sem volume), continua como era.
 - **Tempestade natural**: uma célula de `Meteo.nascer` fecha o céu, chove e solta raios com as nuvens em tamanho real. Quem muda de lugar de uma vez (nova partida) sempre começa com tempo bom: é regra de `js/meteo.js`.
+
+## Lua de verdade (v425)
+
+- **Mapa real** (`img/lua.jpg`, 4096×2048, no Ultra; `img/lua-2k.jpg` nos outros): vermelho e verde guardam a inclinação do chão para leste e norte (raiz, até 0,7), azul guarda o claro/escuro. Fonte: NASA, CGI Moon Kit (LRO: câmera LROC e altímetro LOLA), uso livre com crédito a "NASA's Scientific Visualization Studio". Chega 2,5 s depois de o jogo abrir; até lá, ou sem rede, vale o relevo calculado.
+- **De perto** cada ponto do mapa cobre 2,7 km e ficava embaçado: a leitura treme em pedaços miúdos (borda recortada em vez de borrão) e entram crateras calculadas de todos os tamanhos abaixo disso, mais o chão granulado.
+- **Crateras** (`buraco` em `js/planetas.js`), em todos os mundos rochosos: sempre inteiras, novas e fundas ou velhas e rasas, borda irregular, fundo plano, degraus e pico nas grandes, e a sombra da borda caindo dentro conforme a altura do Sol.
+- Custo no Ultra (RTX 3050, 1300×700): a 3 km de altura, de 8,6 para 14 ms por quadro; rente ao chão, de 7,8 para 8,7 ms.
+- **Gravador**: o portal volta a abrir perto da nave nas cenas gravadas (desde a v386 a nave não chegava a atravessar). Cena da tempestade guardada em `ferramentas/roteiros/tempestade.js`.

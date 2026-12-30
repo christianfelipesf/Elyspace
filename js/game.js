@@ -1300,7 +1300,7 @@ const Jogo = (() => {
     } });
   function bocaAqui() { // à frente da nave, com tempo de mirar: ~6 s de voo (com o foguete a nave ainda acelera). No chão, depois da corrida de decolagem (~500 u) e na altura da subida
     const P = mundoDe(pos), up = V().copy(radial.lengthSq() > .5 ? radial : upV), noSolo = Pouso.noChao && !Pouso.descendo && !!P && !P.sol, d = nose.clone(); let h = 0;
-    const D = noSolo ? Utils.clamp(P.R * .5, 700, 1700) : Utils.clamp(speed * 6, 1200, 3000);
+    const D = noSolo ? Utils.clamp(P.R * .5, 700, 1700) : window.Diretor ? Utils.clamp(speed * 2.6, 210, 1100) /* cena gravada: a travessia cabe em 2 s */ : Utils.clamp(speed * 6, 1200, 3000);
     if (noSolo) { d.addScaledVector(up, -d.dot(up)); if (d.lengthSq() < .01) d.crossVectors(up, Xa).cross(up); d.normalize(); } else if (P && alt < 3000 && !P.sol) { const s = d.dot(up); if (s < -.05) d.addScaledVector(up, -.05 - s).normalize(); }
     const p = pos.clone().addScaledVector(d, D); if (noSolo) p.addScaledVector(up, D * .17);
     if (P && !P.sol) { const C = P.mesh.position, u = p.clone().sub(C), l0 = u.length(), r0 = pos.distanceTo(C), w = V(); let l = l0; u.multiplyScalar(1 / l0); up.copy(u); const ch = superf(P, u); l = Math.max(l, Aneis.solo(P, u) + Fenda.RAIO + 8);
