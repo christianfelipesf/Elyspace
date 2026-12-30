@@ -1775,3 +1775,9 @@ Código de desenho que ninguém mais usava, apagado: os cones de fogo e a bolha 
 **`js/nevoa.js`** (Ultra, Terra): a névoa do amanhecer, do anoitecer e de depois da chuva deixou de ser 14 figuras planas viradas para a câmera. Um mapa de 64×64 quadrados de 120 u, preso ao chão, guarda a altura do fundo do vale em volta e onde cabe névoa (baixada, ou vale fechado até uns 270 u de altitude). O passo final (`traco.js`, `nevoa()`) anda 20 passos pela camada em cada ponto da tela, 48 na foto. Na encosta o fundo do vale fica debaixo da terra, então o morro sai limpo. Tem até 62 u de espessura, anda com o vento, acende do lado do Sol e cobre menos os anéis. Custo medido a 1500×800 (RTX 3050): +0,4 ms por quadro.
 
 Médio, Desempenho e Ultra sem o passo final (`Traco.ativo` falso) continuam com os cartões de `ambiente.js`.
+
+## Montanhas com erosão e foco da foto (v419)
+
+**Erosão** (`js/mundos.js`, `sulcos`): as serras da Terra e as encostas altas tinham ravinas sorteadas em qualquer direção. Agora mede-se a inclinação da forma grande e os sulcos correm morro abaixo, em quatro tamanhos (de ~800 a ~100 u); cada volta muda a inclinação, então os menores descem pelos lados dos maiores e ramificam. Trocou só o termo `ero` de `formas()`: aeroporto, cidade, estrada, rio e lago ficam onde estavam, e malha, colisão, árvores, neve e minimapa usam a mesma conta. O ponto de relevo ficou ~17% mais caro. A altura exata das montanhas mudou: coordenada antiga rente a uma encosta pode cair um pouco acima ou abaixo do chão.
+
+**Foto** (`estudio.js`, `pos.js`): o desfoque tem três forças, e um toque na imagem escolhe onde focar (o shader lê a distância daquele ponto). Sem toque, foca na nave.

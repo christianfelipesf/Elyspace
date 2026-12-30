@@ -1412,7 +1412,11 @@ Luz que rebate no chão, reflexos e sombras suaves. É o que mais pesa.|Light bo
 Sombras|Shadows|Sombras
 Sombra nos cantos|Corner shadows|Sombra en las esquinas
 Escurece onde as coisas se encontram. Na renderização avançada sem path tracing, também mantém a sombra em prédios, árvores e nave.|Darkens where things meet. In advanced rendering without path tracing, it also keeps shadows on buildings, trees and ships.|Oscurece donde las cosas se encuentran. En el renderizado avanzado sin path tracing, también mantiene la sombra en edificios, árboles y naves.
-Desfoque de fundo|Background blur|Desenfoque de fondo
+Desfoque: não|Blur: off|Desenfoque: no
+Desfoque: leve|Blur: light|Desenfoque: leve
+Desfoque: médio|Blur: medium|Desenfoque: medio
+Desfoque: forte|Blur: strong|Desenfoque: fuerte
+Toque na imagem para escolher onde focar|Tap the image to choose the focus|Toca la imagen para elegir dónde enfocar
 Reflexo no metal|Metal reflections|Reflejo en el metal
 Inspetor de materiais|Material inspector|Inspector de materiales
 Abre noutra aba, sem mundo: só os materiais, a luz e os reflexos.|Opens in another tab, with no world: just materials, light and reflections.|Se abre en otra pestaña, sin mundo: solo los materiales, la luz y los reflejos.

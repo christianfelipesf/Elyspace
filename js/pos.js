@@ -24,11 +24,12 @@ o+=s*(k==0?.25:.17);}gl_FragColor=vec4(clamp(o,0.,1.)*(1.-smoothstep(350.,700.,z
   let rA = null, rB = null; const HF = { type: THREE.HalfFloatType };
   function cantos(passo, cam, prof, w, h) { if (!rA) { rA = alvo(HF); rB = alvo(HF); } const a = Math.max(1, w >> 1), b = Math.max(1, h >> 1); tam(rA, a, b); tam(rB, a, b); lente(cam, prof, w, h); passo(mCanto, rA); if (typeof PlacaGpu !== 'undefined' && PlacaGpu.borrar(Cena.ren, 'canto', rA, rB)) return rA.texture; U.t.value = rA.texture; U.uD.value.set(1 / a, 0); passo(mBorra, rB); U.t.value = rB.texture; U.uD.value.set(0, 1 / b); passo(mBorra, rA); return rA.texture; }
   // FOCO: quanto mais atrás (ou à frente) do ponto em foco, maior o círculo; quem está nítido não vaza para o fundo
-  const mFoco = mk(PROF + `uniform sampler2D tC;uniform float uFo,uAb,uAsp;float co(float z){return clamp((1.-uFo/max(z,.01))*uAb,-1.,1.)*step(uFo*.12,abs(z-uFo));}
-void main(){vec4 c0=limpa(tC,vUv);float z=zD(vUv),r=abs(co(z));vec3 s=min(max(c0.rgb,vec3(0.)),vec3(6.));float w=1.,j=ru(gl_FragCoord.xy)*6.283;
-for(int i=0;i<48;i++){float f=sqrt((float(i)+.5)/48.),a=j+float(i)*2.39996;vec2 q=vUv+vec2(cos(a)/uAsp,sin(a))*f*.016;float zq=zD(q),c=abs(co(zq));if(zq>z)c=min(c,r*1.2);float k=smoothstep(f-.12,f+.04,c);s+=min(max(limpa(tC,q).rgb,vec3(0.)),vec3(6.))*k;w+=k;}gl_FragColor=vec4(s/w,c0.a);}`, U);
-  let rF = null, foco = 0; const pronta = (w, h) => { if (!rF) rF = alvo(HF); tam(rF, w, h); return rF; };
-  function desfocar(passo, cam, prof, para, w, h) { lente(cam, prof, w, h); U.tC.value = rF.texture; U.uFo.value = foco; U.uAsp.value = w / h; passo(mFoco, para); }
+  const mFoco = mk(PROF + `uniform sampler2D tC;uniform float uFo,uAb,uAsp;uniform vec3 uPt;float gF;float co(float z){return clamp((1.-gF/max(z,.01))*uAb,-1.,1.)*step(gF*.12,abs(z-gF));}
+void main(){gF=uFo;if(uPt.x>=0.){gF=zD(uPt.xy);for(int i=0;i<4;i++)gF=min(gF,zD(uPt.xy+vec2(i<2?float(i)*2.-1.:0.,i<2?0.:float(i)*2.-5.)*.004));gF=clamp(gF,1.,2e4);} // o ponto que o jogador tocou na foto
+vec4 c0=limpa(tC,vUv);float z=zD(vUv),r=abs(co(z));vec3 s=min(max(c0.rgb,vec3(0.)),vec3(6.));float w=1.,j=ru(gl_FragCoord.xy)*6.283;
+for(int i=0;i<48;i++){float f=sqrt((float(i)+.5)/48.),a=j+float(i)*2.39996;vec2 q=vUv+vec2(cos(a)/uAsp,sin(a))*f*uPt.z;float zq=zD(q),c=abs(co(zq));if(zq>z)c=min(c,r*1.2);float k=smoothstep(f-.12,f+.04,c);s+=min(max(limpa(tC,q).rgb,vec3(0.)),vec3(6.))*k;w+=k;}gl_FragColor=vec4(s/w,c0.a);}`, U);
+  U.uPt = { value: new THREE.Vector3() }; const ponto = new THREE.Vector3(-1, -1, .016); let rF = null, foco = 0; const pronta = (w, h) => { if (!rF) rF = alvo(HF); tam(rF, w, h); return rF; };
+  function desfocar(passo, cam, prof, para, w, h) { lente(cam, prof, w, h); U.tC.value = rF.texture; U.uFo.value = foco; U.uPt.value.copy(ponto); U.uAsp.value = w / h; passo(mFoco, para); }
   // EASU: 12 vizinhos, com o peso esticado ao longo da borda
   const uE = { t: { value: null } }, mE = mk(`uniform sampler2D t;
 vec3 F(ivec2 p){ivec2 s=textureSize(t,0);return texelFetch(t,clamp(p,ivec2(0),s-1),0).rgb;}float L(vec3 c){return c.b*.5+(c.r*.5+c.g);}
@@ -44,7 +45,7 @@ gl_FragColor=vec4(clamp(a/w,min(min(f,g),min(j,k)),max(max(f,g),max(j,k))),1.);}
 vec3 mi=min(min(b,d),min(f,h)),ma=max(max(b,d),max(f,h)),l3=max(-min(mi,e)/max(4.*ma,vec3(1e-4)),(1.-max(ma,e))/min(4.*mi-4.,vec3(-1e-4)));float l=max(-.1875,min(max(l3.r,max(l3.g,l3.b)),0.))*.8;
 gl_FragColor=vec4((l*(b+d+f+h)+e)/(4.*l+1.)+(fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))-.5)/255.,1.);}`, uN); // com o pontilhado que evita faixas no céu
   let rI = null, rO = null;
-  return { cantos, pronta, desfocar, get foco() { return foco; }, set foco(v) { foco = v; },
+  return { cantos, pronta, desfocar, get foco() { return foco; }, set foco(v) { foco = v; }, ponto, /* x, y na tela (0..1, -1 = foca na nave) · z: tamanho do borrão */
     // alvo da imagem pronta, no tamanho em que a cena foi desenhada; null = direto na tela
     entrada(w, h, W, H) { if (W <= w || H <= h) return null; if (!rI) { rI = alvo({ minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }); rO = alvo({ minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }); } tam(rI, w, h); tam(rO, W, H); return rI; },
     reconstruir(passo) { uE.t.value = rI.texture; passo(mE, rO); uN.t.value = rO.texture; passo(mN, null); },

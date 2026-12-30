@@ -12,7 +12,7 @@ const Estudio = (() => {
   const pts = new Map(), f = new THREE.Vector3(), r = new THREE.Vector3(), up = new THREE.Vector3(), d = new THREE.Vector3();
   const bt = (txt, fn, cls) => { const b = document.createElement('button'); b.className = 'tbtn ' + (cls || ''); b.textContent = txt; b.onclick = e => { e.stopPropagation(); fn(b); }; el.appendChild(b); return b; };
   // ---------- CÂMERA LIVRE (só na foto): cp é o lugar dela a partir da nave; ly/lp, para onde olha
-  const ALCANCE = 1500, cp = new THREE.Vector3(), l = new THREE.Vector3(), mv = new THREE.Vector3(), tecla = new Set(); let livre = false, solta = false, desf = false, ly = 0, lp = 0, vel = 0, fov = 50, eixoX = 0, eixoY = 0;
+  const ALCANCE = 1500, cp = new THREE.Vector3(), l = new THREE.Vector3(), mv = new THREE.Vector3(), tecla = new Set(); let livre = false, solta = false, desf = 0, ly = 0, lp = 0, vel = 0, fov = 50, eixoX = 0, eixoY = 0;
   function soltar(b) { livre = !livre; solta = false; vel = 0; fov = 50; tecla.clear(); pts.clear(); b.textContent = livre ? 'Câmera na nave' : 'Câmera livre'; b.blur(); dica.textContent = livre ? Controle.diz('WASD anda · Q e E desce e sobe · Shift corre · arraste para olhar · roda dá zoom', 'dedo na esquerda anda · dedo na direita olha', 'analógico esquerdo anda · direito olha') : ''; }
   let dica = null;
   addEventListener('keydown', e => { if (livre && !e.ctrlKey && !e.metaKey && /^(Key[WASDQE]|Arrow\w+|Shift\w+)$/.test(e.code)) { tecla.add(e.code); e.preventDefault(); } });
@@ -48,11 +48,11 @@ const Estudio = (() => {
   }
   function abrir(m, o) {
     modo = m; yaw = o.yaw; pit = o.pit; dist = dA = o.dist || 14; el.textContent = ''; el.className = m === 'loja' ? 'pintura' : m; pts.clear(); livre = false; eixoX = eixoY = 0;
-    if (m === 'foto') { bt('Salvar foto', b => { ac.foto(); b.textContent = 'Salva ✓'; setTimeout(() => { b.textContent = 'Salvar foto'; }, 1600); }, 'sim'); bt('Câmera livre', soltar); if (Brilho.ligado && Brilho.foca) { desf = false; bt('Desfoque de fundo', b => { desf = !desf; b.classList.toggle('sim', desf); b.setAttribute('aria-pressed', desf); b.blur(); }).setAttribute('aria-pressed', false); } bt('Voltar', () => fechar()); dica = document.createElement('div'); dica.className = 'info'; dica.setAttribute('aria-live', 'polite'); el.prepend(dica); }
+    if (m === 'foto') { bt('Salvar foto', b => { ac.foto(); b.textContent = 'Salva ✓'; setTimeout(() => { b.textContent = 'Salvar foto'; }, 1600); }, 'sim'); bt('Câmera livre', soltar); if (Brilho.ligado && Brilho.foca) { desf = 0; Pos.ponto.set(-1, -1, .016); bt('Desfoque: não', b => { desf = (desf + 1) % 4; Pos.ponto.z = [.016, .007, .016, .03][desf]; if (!desf) Pos.ponto.x = -1; b.textContent = 'Desfoque: ' + ['não', 'leve', 'médio', 'forte'][desf]; b.classList.toggle('sim', desf > 0); b.setAttribute('aria-pressed', desf > 0); b.blur(); dica.textContent = desf ? 'Toque na imagem para escolher onde focar' : ''; }).setAttribute('aria-pressed', false); } bt('Voltar', () => fechar()); dica = document.createElement('div'); dica.className = 'info'; dica.setAttribute('aria-live', 'polite'); el.prepend(dica); }
     else montarPintura();
     el.style.display = 'flex'; document.body.classList.add('estudio');
   }
-  function fechar() { if (!modo) return; clearTimeout(gasto); gasto = 0; if (modo !== 'foto') { Heroi.pintar(antes.cor); Heroi.acabar(antes.acab); } modo = ''; livre = false; desf = false; Pos.foco = 0; tecla.clear(); el.style.display = 'none'; document.body.classList.remove('estudio'); ac.fechou(); }
+  function fechar() { if (!modo) return; clearTimeout(gasto); gasto = 0; if (modo !== 'foto') { Heroi.pintar(antes.cor); Heroi.acabar(antes.acab); } modo = ''; livre = false; desf = 0; Pos.foco = 0; tecla.clear(); el.style.display = 'none'; document.body.classList.remove('estudio'); ac.fechou(); }
   const naTela = e => modo && !el.contains(e.target);
   addEventListener('pointerdown', e => { if (naTela(e)) pts.set(e.pointerId, [e.clientX, e.clientY, livre && e.pointerType === 'touch' && e.clientX < innerWidth / 2, e.clientX, e.clientY]); });
   addEventListener('pointermove', e => {
@@ -62,7 +62,7 @@ const Estudio = (() => {
     else { yaw -= dx * .006; pit = Utils.clamp(pit + dy * .005, -1.4, 1.4); }
     p[0] = e.clientX; p[1] = e.clientY;
   });
-  for (const n of ['pointerup', 'pointercancel']) addEventListener(n, e => pts.delete(e.pointerId));
+  for (const n of ['pointerup', 'pointercancel']) addEventListener(n, e => { const p = pts.get(e.pointerId); if (n === 'pointerup' && p && desf && naTela(e) && Math.hypot(e.clientX - p[3], e.clientY - p[4]) < 6) { Pos.ponto.x = e.clientX / innerWidth; Pos.ponto.y = 1 - e.clientY / innerHeight; } pts.delete(e.pointerId); }); // toque sem arrastar: foca ali
   const olhar = (x, y) => { ly -= x; lp = Utils.clamp(lp + y, -1.5, 1.5); }; // arrastar puxa a paisagem
   const zoom = k => { if (livre) { fov = Utils.clamp(fov * k, 12, 85); return; } dist = Utils.clamp(dist * k, 6, modo === 'foto' ? 90 : 48); };
   addEventListener('wheel', e => { if (modo) zoom(Math.exp(Utils.dente(e) * .12)); }, { passive: true });

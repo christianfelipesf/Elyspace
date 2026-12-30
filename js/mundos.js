@@ -274,6 +274,20 @@ const Mundos = (() => {
   function portosPerto(x, y, z, n) { faceDe(x, y, z, pf); const [f, a, b] = pf, i = Math.floor((a + 1) / 2 * GP), j = Math.floor((b + 1) / 2 * GP), l = []; for (let p = -n; p <= n; p++) for (let q = -n; q <= n; q++) { const u = i + p, v = j + q; if (u < 0 || v < 0 || u >= GP || v >= GP) continue; const o = porto(f, u, v); if (o) l.push([(o.d[0] - x) ** 2 + (o.d[1] - y) ** 2 + (o.d[2] - z) ** 2, o]); } return l.sort((p, q) => p[0] - q[0]).map(p => p[1]); }
   // crista de uma frequência: 1 no fio, 0 no vale, e a média (.42) quando não cabe na malha
   const crista = (x, y, z, f, a, b, c) => { const p = pesoL(f); if (p <= 0) return .42; const r = 1 - Math.abs(2 * vn3(x * f + a, y * f + b, z * f + c) - 1); return .42 + (r * r - .42) * p; };
+  // EROSÃO: sulcos que correm morro abaixo, como a água os cava. A cada volta o sulco muda a inclinação do lugar, e os menores da volta seguinte descem pelos lados dele: ramificam como galhos.
+  // gx,gy: inclinação da forma grande nos eixos a,b (rentes ao chão) · alvo: 1 no cume, -1 no fundo do vale (onde é plano não há sulco) · fio: 0 bem na crista da serra, onde a descida vira de lado. Devolve de -1 (leito) a 1 (crista)
+  const ES = [[18, .5, 58], [38, .28, 30], [80, .13, 12], [150, .07, 6]]; // frequência, peso, altura em u (para a inclinação)
+  function sulcos(x, y, z, a, b, gx, gy, alvo, fio) {
+    let e = 0; for (let n = 0; n < 4; n++) { const [f0, w, am] = ES[n], f = f0 * KR, ps = pesoL(f); if (ps <= 0) break; const L = Math.hypot(gx, gy), k = sst(.03, .3, L) * fio; let c = 0, d = 0;
+      if (k > 0) { const px = -gy / L, py = gx / L, ax = a[0] * px + b[0] * py, ay = a[1] * px + b[1] * py, az = a[2] * px + b[2] * py, X = x * f + n * 7.3, Y = y * f + n * 3.1, Z = z * f + n * 5.7, ix = Math.floor(X), iy = Math.floor(Y), iz = Math.floor(Z), fx = X - ix, fy = Y - iy, fz = Z - iz, ux = fx * fx * (3 - 2 * fx), uy = fy * fy * (3 - 2 * fy), uz = fz * fz * (3 - 2 * fz);
+        for (let q = 0; q < 8; q++) { const i = q & 1, j = q >> 1 & 1, l = q >> 2, p = (i ? ux : 1 - ux) * (j ? uy : 1 - uy) * (l ? uz : 1 - uz), g = h3(ix + i, iy + j, iz + l), t = 6.2832 * ((fx - i + (g - .5) * .9) * ax + (fy - j + (g * 57 % 1 - .5) * .9) * ay + (fz - l + (g * 131 % 1 - .5) * .9) * az); /* o sorteio move o centro, não a fase: na crista a descida vira de lado e o desenho continua inteiro */ c += p * Math.cos(t); d -= p * Math.sin(t); }
+        c = Math.max(-1, Math.min(1, c * 1.35)); c = 1 - 2 * Math.pow((1 - c) / 2, .75); // crista mais aguda que o leito
+        const m = d * k * am * 6.2832 * f / RT * .8; gx += px * m; gy += py * m; }
+      e += w * ps * (alvo * .25 + (c - alvo * .25) * k); }
+    return e;
+  }
+  const eA = [0, 0, 0], eB = [0, 0, 0]; function eixos(x, y, z) { const p = Math.abs(y) < .98, l = p ? 1 / Math.hypot(x, z) : 1 / Math.hypot(y, z); if (p) { eA[0] = z * l; eA[1] = 0; eA[2] = -x * l; } else { eA[0] = 0; eA[1] = -z * l; eA[2] = y * l; } eB[0] = y * eA[2] - z * eA[1]; eB[1] = z * eA[0] - x * eA[2]; eB[2] = x * eA[1] - y * eA[0]; }
+  const SE = 110; // passo, em u, para medir a inclinação da forma grande
   // FORMAS GRANDES da Terra: serras altas, vulcões, cânions com rio, mesas do deserto e picos de mata que saem do mar. Somam na altura depois de tudo
   // escolhido (aeroporto, cidade, rio e lago não mudam de lugar) e se afastam deles. O que é menor que a malha some aos poucos, como o resto
   const LP = RT * Math.PI / 2 / GP; // lado do quadrado de cada aeroporto
@@ -300,8 +314,12 @@ const Mundos = (() => {
       if (rg > 0) { const mr = sst(0, .16, rg); T.rio = mix(T.rio, .5, mr); T.rs = mix(T.rs, T.rs < 0 ? -.5 : .5, mr) + (T.rs < 0 ? -40 : 40) * sst(.3, .9, mr); /* bem longe de zero: entre um lado e outro da antiga margem a malha passava por 0 e riscava um fio de água na encosta */ T.lago = mix(T.lago, Math.min(T.lago, -.3), mr); if (v < .12) { T.v = T.s = Math.max(T.v, mix(v, .12, mr)); T.h = Math.max(T.h, 14 * mr); } } // o miolo da serra é inteiro: um rio a cada 1200 u a fatiava em blocos de paredes retas. Eles correm nos vales em volta
       const reg = reg0 * sst(.0, .11, T.v); // a serra nasce da praia: sem isto ela chegava à beira do mar com centenas de metros e era cortada a pique
       if (reg * ps > 0 || en > 0) { const ow = .055 / K, wx = x + (vl(x, y, z, 6 * K, 4, 4, 1) - .5) * ow, wy = y + (vl(x, y, z, 6 * K, 9, 2, 6) - .5) * ow, wz = z + (vl(x, y, z, 6 * K, 1, 7, 7) - .5) * ow;
-        const c1 = crista(wx, wy, wz, 18 * K, 2, 7, 4), c2 = crista(wx, wy, wz, 43 * K, 6, 1, 3), c3 = crista(wx, wy, wz, 101 * K, 3, 8, 5), ero = .55 * c1 + .3 * c2 + .15 * c3; let k = 0;
-        if (reg * ps > 0) { const a = Math.max(0, (1 - Math.abs(2 * vl(wx, wy, wz, 3.2 * K, 8, 3, 6) - 1) - .28) / .72), b = crista(wx, wy, wz, 7.7 * K, 5, 1, 9), p = Math.pow(a, 1.45); k = reg * ps * (p * (.5 + .28 * b) + Math.min(1, p * 2) * .22 * ero); }
+        const alta = reg * ps > 0, R2 = 2000 * reg * ps, onda = (X, Y, Z) => { const o = 1 - Math.pow(Math.abs(2 * vl(X, Y, Z, 21 * K, 11, 5, 2) - 1), 1.6); return o * o; }; let k = 0, p = 0, b = 0, a0 = 0;
+        const pico = (X, Y, Z) => { const a = Math.max(0, (1 - Math.abs(2 * vl(X, Y, Z, 3.2 * K, 8, 3, 6) - 1) - .28) / .72); a0 = a; p = Math.pow(a, 1.45); b = crista(X, Y, Z, 7.7 * K, 5, 1, 9); return R2 * p * (.5 + .28 * b); };
+        let ero = .42; if (pesoL(18 * K) > 0) { eixos(x, y, z); const t = SE / RT, bx = eA[0] * t, by = eA[1] * t, bz = eA[2] * t, cx = eB[0] * t, cy = eB[1] * t, cz = eB[2] * t, O2 = AMP * .5 * en, m0 = onda(x, y, z); let gx = O2 * (onda(x + bx, y + by, z + bz) - m0), gy = O2 * (onda(x + cx, y + cy, z + cz) - m0), al = m0 * 2 - 1;
+          if (alta) { const g1 = pico(wx + bx, wy + by, wz + bz), g2 = pico(wx + cx, wy + cy, wz + cz), g0 = pico(wx, wy, wz); gx += g1 - g0; gy += g2 - g0; al = mix(al, sst(.0, .55, p) * 2 - 1, sst(0, .12, p * reg * ps)); }
+          ero = .42 + .56 * sulcos(wx, wy, wz, eA, eB, gx / SE, gy / SE, al, 1 - .6 * sst(.9, 1, a0) * (alta ? 1 : 0)); } else if (alta) pico(wx, wy, wz);
+        if (alta) k = reg * ps * (p * (.5 + .28 * b) + Math.min(1, p * 2) * .22 * ero);
         T.h += k * 2000 + en * (1 - sst(0, .12, k)) * (ero - .4) * 95; m = Math.max(m, k); T.v += k * .85 + (ero - .42) * .3 * Math.max(sst(.06, .3, k), en * .4); } // neve e rocha descem pelas cristas, mata sobe pelas ravinas
     }
     if (v > .02) {
