@@ -1881,3 +1881,8 @@ Médio, Desempenho e Ultra sem o passo final (`Traco.ativo` falso) continuam com
 - Só sobe para a placa a parte usada de cada malha (`addUpdateRange`). Custo na mata fechada, RTX 3050: Ultra de 18,2 para 18,9 ms; Médio igual (8 ms).
 - **Fotos do menu e capa**: refeitas com `ferramentas/capas.js`. O ponto da cidade do `trailer.js` tinha virado pantanal e foi trocado.
 - **[GRAVAR-FACIL.md](GRAVAR-FACIL.md)**: passo a passo de foto e trailer para quem nunca fez, com o modelo `roteiros/simples.js`.
+
+## v434 — barcos, boias e faróis não surgem mais do nada
+
+- **Barcos (`mar.js`)**: nasciam prontos a menos de 1900 u. Agora nascem a até `ALC_N` (6500 u no Ultra, 4500 no Médio, 2400 no Desempenho), abaixo da linha do mar, e vão subindo conforme a nave chega perto, de preferência à frente dela. Ao chegar num lugar (`chega`, 1,5 s), podem nascer perto, crescendo do zero em 1 s. Frota maior, porque a área cresceu.
+- **Boias, faróis, píeres e palmeiras**: crescem com a distância (`uLimM`) e a lista é montada meio segundo à frente da nave.

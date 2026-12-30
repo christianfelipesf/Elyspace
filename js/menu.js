@@ -24,8 +24,8 @@ const Menu = (() => {
   $('mNotas').innerHTML = NOTAS.map((n, i) => `<section><h3>${n.titulo}<span>${i ? 'v' + n.v : 'novo · v' + n.v}</span></h3><ul>${n.itens.map(t => `<li>${t}</li>`).join('')}</ul></section>`).join('');
   let ac = {}, aberto = true, foto = 0, tFoto = 0;
   // troca de fundo a cada 8 s; parada se o sistema pede menos movimento
-  const slides = FOTOS.map((f, i) => { const m = new Image(); m.alt = ''; m.draggable = false; if (!i) m.src = 'img/' + f + '.webp?v=433'; $('mFotos').append(m); return m; }), calmo = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const carregar = i => { if (!slides[i].src) slides[i].src = 'img/' + FOTOS[i] + '.webp?v=433'; };
+  const slides = FOTOS.map((f, i) => { const m = new Image(); m.alt = ''; m.draggable = false; if (!i) m.src = 'img/' + f + '.webp?v=434'; $('mFotos').append(m); return m; }), calmo = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const carregar = i => { if (!slides[i].src) slides[i].src = 'img/' + FOTOS[i] + '.webp?v=434'; };
   function ir(i) { foto = i % FOTOS.length; carregar(foto); slides.forEach((m, k) => m.classList.toggle('on', k === foto)); if (el.classList.contains('pronto')) carregar((foto + 1) % FOTOS.length); clearTimeout(tFoto); if (aberto && !calmo) tFoto = setTimeout(() => ir(foto + 1), 8000); }
   ir(0); { const f = () => { el.classList.add('pronto'); carregar(1); }; if (document.readyState === 'complete') f(); else addEventListener('load', f); } // com WebGPU os scripts entram depois da página
   const botoes = () => [...el.querySelectorAll('nav button')].filter(b => !b.hidden);

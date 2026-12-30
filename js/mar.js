@@ -9,7 +9,8 @@
    ============================================================ */
 const Mar = (() => {
   const { scene, coarse, ultra, cru } = Cena, R = Config.terraR, V = (x, y, z) => new THREE.Vector3(x, y, z), rnd = (a, b) => a + Math.random() * (b - a);
-  const QT = cru ? .5 : coarse ? .7 : ultra ? 1.4 : 1, ALC = cru ? 900 : coarse ? 1200 : 1900, ALC_P = cru ? 380 : coarse ? 520 : ultra ? 900 : 700;
+  const QT = cru ? .5 : coarse ? .7 : ultra ? 1.4 : 1, ALC = cru ? 900 : coarse ? 1200 : 1900, ALC_P = cru ? 380 : coarse ? 520 : ultra ? 900 : 700,
+    ALC_N = cru ? 2400 : coarse ? 3000 : ultra ? 6500 : 4500; // barcos: nascem nessa distância, escondidos atrás do horizonte, e vão subindo ao chegar perto
   // ---------- geometria: peças simples juntadas, com cor por vértice
   function junta(l) {
     const gs = l.map(([g, cor, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0]) => { g = g.index ? g.toNonIndexed() : g; if (rx) g.rotateX(rx); if (ry) g.rotateY(ry); if (rz) g.rotateZ(rz); g.translate(x, y, z); return [g, cor === 0xffeeb0 || cor === 0xfff2a8 ? new THREE.Color(cor).multiplyScalar(2) /* acima de 1: lâmpada (ver mat) */ : new THREE.Color(cor)]; });
@@ -47,12 +48,12 @@ const Mar = (() => {
   };
   const MAXI = { gigante: 3, petroleiro: 3, carga: 5, cruzeiro: 3, pesqueiro: 7, veleiro: 12, lancha: 7, boia: 16, palmeira: 260, guardasol: 130, guarita: 14, pier: 10, farol: 8, golfinho: 6, baleia: 1 };
   // lâmpada do farol e da boia: luz própria. Navios (chapa): casco e contêiner refletem, janela é vidro e, de noite, parte delas acende
-  const uNoM = { value: 0 }, novoMat = nav => { const m = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }); m.onBeforeCompile = s => { s.uniforms.uNoM = uNoM; if (nav) s.vertexShader = 'varying vec3 vPo;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvPo=position;');
+  const uNoM = { value: 0 }, novoMat = (nav, lim) => { const m = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }); m.onBeforeCompile = s => { s.uniforms.uNoM = uNoM; if (lim) { s.uniforms.uLimM = { value: lim }; s.vertexShader = 'uniform float uLimM;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed*=1.-smoothstep(uLimM*.62,uLimM*.82,length((modelViewMatrix*instanceMatrix[3]).xyz));'); /* nada surge de estalo: cresce antes de chegar perto */ } if (nav) s.vertexShader = 'varying vec3 vPo;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvPo=position;');
     s.fragmentShader = 'uniform float uNoM;' + (nav ? 'varying vec3 vPo;' : '') + '\n' + s.fragmentShader.replace('#include <opaque_fragment>', `${nav ? `float jv=step(vColor.r*1.5,vColor.b)*step(vColor.b,.33)*step(vColor.r,.2);if(jv>.5){vec2 jc=vec2(floor(vPo.z/1.3)+floor(vPo.x/1.3)*7.,floor(vPo.y/1.3));vec2 jf=abs(fract(vec2(vPo.z+vPo.x,vPo.y)/1.3)-.5);float ac=step(.45,fract(sin(dot(jc,vec2(12.99,78.23)))*43758.5));outgoingLight+=vec3(1.,.76,.44)*1.35*ac*uNoM*step(max(jf.x,jf.y),.4);}` : ''}
 if(vColor.r>1.5)outgoingLight=vColor.rgb*(.42+1.3*uNoM);
-#include <opaque_fragment>${nav && ultra ? '\ngl_FragColor.a=jv>.5?.7:.82;' : ''}`); }; m.customProgramCacheKey = () => 'mar' + (nav ? 1 : 0); return m; };
-  const mat = Reflexo.rico(novoMat(false), 'geral'), matNav = Reflexo.rico(novoMat(true), 'aco'), matFib = Reflexo.rico(novoMat(true), 'fibra'), FIBRA = /^(veleiro|lancha|pesqueiro)$/, NAVIO = /^(carga|gigante|petroleiro|cruzeiro|pesqueiro|veleiro|lancha)$/, T = {};
-  function tipo(k) { let t = T[k]; if (t) return t; const n = Math.ceil(MAXI[k] * Math.max(1, QT)), m = new THREE.InstancedMesh(G[k](), FIBRA.test(k) ? matFib : NAVIO.test(k) ? matNav : mat, n); Ancora.malha(m).frustumCulled = false; m.count = 0; m.userData.move = true; m.visible = false; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); if (ultra) m.layers.set(1); if (SombraU.on && !/^(golfinho|baleia)$/.test(k)) m.layers.enable(4); /* faz sombra: no convés, na areia e em si mesmo */ scene.add(m); return T[k] = { m, n, k: 0 }; }
+#include <opaque_fragment>${nav && ultra ? '\ngl_FragColor.a=jv>.5?.7:.82;' : ''}`); }; m.customProgramCacheKey = () => 'mar' + (nav ? 1 : 0) + (lim ? 'c' : ''); return m; };
+  const mat = Reflexo.rico(novoMat(false), 'geral'), matNav = Reflexo.rico(novoMat(true), 'aco'), matFib = Reflexo.rico(novoMat(true), 'fibra'), FIBRA = /^(veleiro|lancha|pesqueiro)$/, NAVIO = /^(carga|gigante|petroleiro|cruzeiro|pesqueiro|veleiro|lancha)$/, T = {}, FIXO = /^(palmeira|guardasol|guarita|pier|farol|boia)$/;
+  function tipo(k) { let t = T[k]; if (t) return t; const n = Math.ceil(MAXI[k] * Math.max(1, QT)), m = new THREE.InstancedMesh(G[k](), FIBRA.test(k) ? matFib : NAVIO.test(k) ? matNav : FIXO.test(k) ? Reflexo.rico(novoMat(false, LIM[k] || ALC_F), 'geral') : mat, n); Ancora.malha(m).frustumCulled = false; m.count = 0; m.userData.move = true; m.visible = false; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); if (ultra) m.layers.set(1); if (SombraU.on && !/^(golfinho|baleia)$/.test(k)) m.layers.enable(4); /* faz sombra: no convés, na areia e em si mesmo */ scene.add(m); return T[k] = { m, n, k: 0 }; }
   // esteira branca e clarão dos faróis
   const gE = new THREE.PlaneGeometry(1, 1, 1, 6); gE.rotateX(-Math.PI / 2); gE.translate(0, 0, .5);
   const cE = document.createElement('canvas'); cE.width = 64; cE.height = 128; { const x = cE.getContext('2d'); for (let y = 0; y < 128; y++) { const a = 1 - y / 128, w = 6 + y * .2; for (const s of [-1, 1]) { x.fillStyle = `rgba(255,255,255,${a * .6})`; x.fillRect(32 + s * (3 + y * .19) - 3, y, 6, 1); } x.fillStyle = `rgba(255,255,255,${a * a * .5})`; x.fillRect(32 - w / 2, y, w, 1); } for (let i = 0; i < 220; i++) x.clearRect(Math.random() * 64, Math.random() * 128, 1, 1); }
@@ -105,21 +106,22 @@ if(vColor.r>1.5)outgoingLight=vColor.rgb*(.42+1.3*uNoM);
     for (const k of FIXOS) if (T[k]) { const t = T[k]; t.m.count = t.k; t.m.visible = t.k > 0; t.m.instanceMatrix.needsUpdate = true; }
   }
   // ---------- embarcações: navegam em círculo máximo e viram quando a água à frente fica rasa
-  const FROTA = [['carga', 2.2, .17, 5.5, 74], ['gigante', 2.1, .19, 5.5, 124], ['petroleiro', 2.1, .19, 4.6, 110], ['carga', 2.2, .17, 5, 74], ['cruzeiro', 1.5, .17, 6.5, 84], ['pesqueiro', 1.2, .04, 3.2, 22], ['pesqueiro', 1.2, .04, 0, 0], ['veleiro', 1.25, .035, 3.6, 16], ['veleiro', 1.25, .035, 4.4, 16], ['veleiro', 1.4, .035, 3, 16], ['lancha', 1.1, .03, 15, 34], ['veleiro', 1.2, .035, 4, 16], ['pesqueiro', 1.3, .05, 3, 22], ['carga', 2, .17, 6, 74], ['lancha', 1.1, .03, 17, 34], ['veleiro', 1.3, .035, 3.5, 16]].slice(0, Math.round(12 * QT)).map(([t, e, fd, vel, es]) => ({ t, e, fd, vel, es, d: V(), r: V(), vivo: false, giro: 0, fase: rnd(0, 9), tz: 0 }));
+  const FROTA = [['carga', 2.2, .17, 5.5, 74], ['gigante', 2.1, .19, 5.5, 124], ['petroleiro', 2.1, .19, 4.6, 110], ['carga', 2.2, .17, 5, 74], ['cruzeiro', 1.5, .17, 6.5, 84], ['pesqueiro', 1.2, .04, 3.2, 22], ['pesqueiro', 1.2, .04, 0, 0], ['veleiro', 1.25, .035, 3.6, 16], ['veleiro', 1.25, .035, 4.4, 16], ['veleiro', 1.4, .035, 3, 16], ['lancha', 1.1, .03, 15, 34], ['veleiro', 1.2, .035, 4, 16], ['pesqueiro', 1.3, .05, 3, 22], ['carga', 2, .17, 6, 74], ['lancha', 1.1, .03, 17, 34], ['veleiro', 1.3, .035, 3.5, 16]].flatMap((x, i, l) => ultra ? [x, l[(i + 5) % l.length]] : [x]).slice(0, Math.round((ultra ? 20 : 14) * QT)).map(([t, e, fd, vel, es]) => ({ t, e, fd, vel, es, d: V(), r: V(), vivo: false, giro: 0, fase: rnd(0, 9), tz: 0 }));
   function nascer(b, cu, longe) { // procura água funda o bastante; se não achar, tenta de novo no próximo quadro
-    for (let k = 0; k < 6; k++) { a.set(rnd(-1, 1), rnd(-1, 1), rnd(-1, 1)); a.addScaledVector(cu, -a.dot(cu)).normalize(); const di = (longe ? rnd(.75, .95) : Math.sqrt(rnd(.01, .9))) * ALC; b.d.copy(cu).addScaledVector(a, di / R).normalize(); if (Math.abs(b.d.y) > .8 || prof(b.d) > -b.fd) continue; b.r.set(rnd(-1, 1), rnd(-1, 1), rnd(-1, 1)); b.r.addScaledVector(b.d, -b.r.dot(b.d)).normalize(); let livre = true; for (const s of [-1, 0, 1]) { a.copy(b.d).addScaledVector(b.r, s * 45 / R).normalize(); if (prof(a) > -b.fd * .7) livre = false; } for (const x of FROTA) if (x !== b && x.vivo && x.d.distanceTo(b.d) * R < 60 + (x.es + b.es) * 1.8) livre = false; if (!livre) continue; b.vivo = true; b.giro = 0; b.tz = 0; return; }
+    for (let k = 0; k < 6; k++) { a.set(rnd(-1, 1), rnd(-1, 1), rnd(-1, 1)); a.addScaledVector(cu, -a.dot(cu)).normalize(); if (longe && a.dot(anda) < 0 && Math.random() < .8) a.negate(); /* de preferência à frente da nave */ const di = (longe ? rnd(.9, .99) : rnd(.05, .95)) * ALC_N; b.d.copy(cu).addScaledVector(a, di / R).normalize(); if (Math.abs(b.d.y) > .8 || prof(b.d) > -b.fd) continue; b.r.set(rnd(-1, 1), rnd(-1, 1), rnd(-1, 1)); b.r.addScaledVector(b.d, -b.r.dot(b.d)).normalize(); let livre = true; for (const s of [-1, 0, 1]) { a.copy(b.d).addScaledVector(b.r, s * 45 / R).normalize(); if (prof(a) > -b.fd * .7) livre = false; } for (const x of FROTA) if (x !== b && x.vivo && x.d.distanceTo(b.d) * R < 60 + (x.es + b.es) * 1.8) livre = false; if (!livre) continue; b.vivo = true; b.sc = longe ? 1 : .01; b.giro = 0; b.tz = 0; return; }
   }
-  let nE = 0;
+  let nE = 0; const anda = V(), cuA = V(); // para onde a câmera vai
   function navegar(dt, t, cu, d2) {
     for (const k of ['carga', 'gigante', 'petroleiro', 'cruzeiro', 'pesqueiro', 'veleiro', 'lancha']) if (T[k]) T[k].k = 0; nE = nC = 0; let tenta = 2;
     for (const b of FROTA) {
-      if (b.vivo && b.d.distanceTo(cu) * R > ALC * 1.1) b.vivo = false; if (!b.vivo) { if (tenta-- > 0) nascer(b, cu, d2); if (!b.vivo) continue; }
-      if ((b.tz -= dt) < 0 && b.vel) { b.tz = .4 + Math.random() * .2; const v = w => { a.copy(b.r).applyAxisAngle(b.d, w); return prof(a.multiplyScalar((30 + b.vel * 8 + b.es * .5) / R).add(b.d).normalize()); }; const f0 = v(0); b.giro = f0 < -b.fd ? Math.sin(t * .05 + b.fase) * .01 : (v(.8) < v(-.8) ? 1 : -1) * Math.min(.35, 5 / (b.es || 20) + .05); if (f0 > -.005 && prof(b.d) > -.01) { b.vivo = false; continue; } }
+      if (b.vivo && b.d.distanceTo(cu) * R > ALC_N) b.vivo = false; if (!b.vivo) { if (tenta-- > 0) nascer(b, cu, d2); if (!b.vivo) continue; }
+      if ((b.tz -= dt) < 0 && b.vel) { b.tz = .4 + Math.random() * .2; const v = w => { a.copy(b.r).applyAxisAngle(b.d, w); return prof(a.multiplyScalar((30 + b.vel * 8 + b.es * .5) / R).add(b.d).normalize()); }; const f0 = v(0); b.giro = f0 < -b.fd ? Math.sin(t * .05 + b.fase) * .01 : (v(.8) < v(-.8) ? 1 : -1) * Math.min(.35, 5 / (b.es || 20) + .05); if (f0 > -.005 && prof(b.d) > -.01 && b.d.distanceTo(cu) * R > ALC_N * .85) { b.vivo = false; continue; } }
       if (b.vel) for (const x of FROTA) if (x !== b && x.vivo) { a.copy(x.d).sub(b.d); const di = a.length() * R; if (di < 40 + (x.es + b.es) * 1.1 && a.dot(b.r) > 0) b.giro = (l.crossVectors(b.r, b.d).dot(a) > 0 ? 1 : -1) * Math.min(.35, 6 / b.es + .06); } // outro barco à frente: desvia
       b.r.applyAxisAngle(b.d, b.giro * dt); b.d.addScaledVector(b.r, b.vel * dt / R).normalize(); b.r.addScaledVector(b.d, -b.r.dot(b.d)).normalize();
       const m = b.es > 60 || b.t === 'cruzeiro' ? .012 : .05, on = Math.sin(t * (m > .02 ? 1.1 : .45) + b.fase); l.crossVectors(b.r, b.d);
       u.copy(b.d).addScaledVector(l, on * m - b.giro * .5 + (b.t === 'veleiro' ? .16 : 0)).addScaledVector(b.r, Math.sin(t * .8 + b.fase) * m * .6 - (b.t === 'lancha' ? .09 : 0)).normalize();
-      o.copy(b.d).multiplyScalar(R + on * m * 4); poe(b.t, o, u, b.r, b.e); molhado(b);
+      const k = 1 - Utils.suave(.6, .88, b.d.distanceTo(cu) * R / ALC_N); if (k <= 0) continue; const g = tipo(b.t).m.geometry; if (!g.boundingBox) g.computeBoundingBox(); // atrás do horizonte: só o topo aparece primeiro
+      o.copy(b.d).multiplyScalar(R + on * m * 4 - (1 - k) * (g.boundingBox.max.y + 1) * b.e); b.sc = Math.min(1, b.sc + dt); poe(b.t, o, u, b.r, b.e * b.sc); if (k < 1 || b.sc < 1) continue; molhado(b);
       if (b.vel > 2 && nE < 39) { const L = b.es * b.e * (.5 + b.vel * .04), ha = b.es * b.e * .28; o.copy(b.d).multiplyScalar(R + .22).addScaledVector(b.r, ha * .6); matriz(o, b.d, b.r, 1); M.scale(S.set(b.es * b.e * .42, 1, L * 1.5)); esteira.setMatrixAt(nE++, M); }
     }
     const vz = Veiculos.derrame(); if (vz) { l.crossVectors(vz.n, vz.u); u.copy(vz.u).addScaledVector(l, .2).addScaledVector(vz.n, .07).normalize(); o.copy(vz.p).multiplyScalar(1 - 1.6 / R); poe('petroleiro', o, u, vz.n, 2.1); } // o que vaza: parado e adernado
@@ -141,7 +143,7 @@ if(vColor.r>1.5)outgoingLight=vColor.rgb*(.42+1.3*uNoM);
         const tj = bal.t - 3.6; if (tj > 0 && tj < 3) { jato.visible = true; jato.material.opacity = .5 * (1 - tj / 3) * dia; jato.position.copy(Ancora.mundo.A).add(gr); o.copy(bal.d).multiplyScalar(R + 1.4).addScaledVector(bal.r, 5); for (let i = 0; i < JN; i++) { const k = (i / JN), al = Math.max(0, Math.sin(Math.min(1, (tj + k * .8) / 2.6) * Math.PI)) * 9 * k; p.copy(o).addScaledVector(bal.d, al).addScaledVector(l, Math.sin(i * 7.1) * k * 1.7).addScaledVector(bal.r, Math.cos(i * 4.3) * k * 1.7); p.sub(Ancora.mundo.A).toArray(jP, i * 3); } gJ.attributes.position.needsUpdate = true; } } } }
     for (const k of ['golfinho', 'baleia']) if (T[k]) { const t0 = T[k]; t0.m.count = t0.k; t0.m.visible = t0.k > 0; t0.m.instanceMatrix.needsUpdate = true; }
   }
-  let dia = 1, ativo = false, pronto = 0; const gr = V(), cu = V();
+  let dia = 1, ativo = false, chega = 0; const gr = V(), cu = V();
   function esconder() { if (!ativo) return; ativo = false; for (const k in T) T[k].m.visible = false; esteira.visible = luz.visible = jato.visible = false; if (contato) contato.visible = false; uRef.set(9, 9, 9); obra = null; primeira = true; for (const b of FROTA) b.vivo = false; }
   return {
     // LUZ NO AR (luzar.js): o farol da praia gira um facho para cada lado
@@ -150,10 +152,11 @@ if(vColor.r>1.5)outgoingLight=vColor.rgb*(.42+1.3*uNoM);
     // camPos e cen em mundo; sol: direção Terra→Sol
     atualizar(dt, t, camPos, cen, sol) {
       cu.copy(camPos).sub(cen); const d = cu.length(); if (d > R + 1500) { esconder(); return; } cu.multiplyScalar(1 / d);
-      const novo = ativo; ativo = true; gr.copy(cen); dia = Utils.clamp(cu.dot(sol) * 3 + .4, .12, 1);
-      if (uRef.distanceToSquared(cu) > (90 / R) ** 2) { if (!obra) { uRef.copy(cu); obra = construir(cu.clone()); } }
+      if (!ativo) { chega = 1.5; cuA.copy(cu); } ativo = true; chega -= dt; /* chegou agora: os barcos podem nascer perto, crescendo do zero em 1 s */ gr.copy(cen); dia = Utils.clamp(cu.dot(sol) * 3 + .4, .12, 1);
+      if (dt > 0) { p.copy(cu).sub(cuA).multiplyScalar(R / dt); if (p.lengthSq() < 4e8) anda.lerp(p, .1); else { anda.set(0, 0, 0); chega = 1.5; } cuA.copy(cu); }
+      if (uRef.distanceToSquared(cu) > (90 / R) ** 2) { if (!obra) { uRef.copy(cu); obra = construir(cu.clone().addScaledVector(anda, .5 / R).normalize()); /* meio segundo à frente */ } }
       if (obra) { prazo = performance.now() + (primeira ? 5 : coarse ? .8 : 1.2); if (obra.next().done) { obra = null; primeira = false; } }
-      navegar(dt, t, cu, novo && ++pronto > 40); bichos(dt, t, cu, d - R);
+      navegar(dt, t, cu, chega < 0); bichos(dt, t, cu, d - R);
       for (const k in T) T[k].m.position.copy(cen); esteira.position.copy(cen); if (contato) contato.position.copy(cen);
       const n = 1 - Utils.clamp((cu.dot(sol) + .02) / .2, 0, 1); uNoM.value = n; luz.visible = n > .02 && farois.length > 0; if (luz.visible) { const AN = Ancora.mundo.A; luz.position.copy(cen).add(AN); const A = gL.attributes.position; let q = 0; for (const x of farois) if (q < 24) A.setXYZ(q++, x.x - AN.x, x.y - AN.y, x.z - AN.z); gL.setDrawRange(0, q); A.needsUpdate = true; luz.material.opacity = n * (.25 + .75 * Math.pow(Math.max(0, Math.sin(t * 1.4)), 6)); }
     },
