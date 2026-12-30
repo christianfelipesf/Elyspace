@@ -25,7 +25,7 @@ const Nuvens = (() => {
     if (!k) { const a = new THREE.Color(c.atmoCor || 0xffffff), t = [a.r, a.g, a.b].map(v => .55 + .55 * v); k = c.tipo === 'gas' ? { b: 260, t: 950, cob: .55, tom: t } : c.tipo === 'lava' ? { b: 320, t: 760, cob: .6, tom: [.5, .4, .36] } : c.tipo === 'oceano' ? TERRA : { b: 380, t: 580, cob: .22, tom: t }; }
     return k;
   }
-  if (!Traco.pode) return { camada, esc: () => 1, on: false, ativa: false, preparar() {}, religar() {}, aliviar: () => false, testar: () => null, desligar() { return false; }, u: null };
+  if (!Traco.pode) return { camada, cheia: () => 0, faixa: () => null, esc: () => 1, on: false, ativa: false, preparar() {}, religar() {}, aliviar: () => false, testar: () => null, desligar() { return false; }, u: null };
   let on = Cena.op.nuvens === 'volume', ativa = false, grau = 0, pesa = 0, folga = 0, esp = 0, desceu = 99, firme = 0;
   const por = g => { grau = g; fq = [1, .75, .56, .42][g]; U.uPas.value = [84, 70, 56, 44][g]; esp = 1; pesa = folga = 0; };
   const T = 64;
@@ -162,6 +162,16 @@ if(uRel.w>1e-4){float k=dot(vec3((vUv*2.-1.)*uP.xy,-1.)*cs,uRel.xyz);k=(k-uRel.w
     const a = ren.info.autoReset, t0 = ren.getRenderTarget(); ren.info.autoReset = false; ren.setRenderTarget(rt[1 - vez]); ren.render(cq, camQ); ren.setRenderTarget(t0); ren.info.autoReset = a; vez = 1 - vez; ok = true; U.uPA.value.copy(U.uP.value);
     Uf.tC.value = rt[vez].textures[0]; Uf.tZ.value = rt[vez].textures[1]; Uf.uPx.value.set(1 / w, 1 / h); Uf.uP.value.copy(U.uP.value); Uf.uVw.value.setFromMatrix4(c.matrixWorld);
   }
+  // CHEIA: a mesma conta de cumu(), sem o miúdo, feita aqui para um ponto só: o raio pergunta se ali há nuvem (raios.js). p: a partir do centro do mundo · h: altura dentro da camada, 0..1 · devolve > 0 dentro da nuvem
+  const le3 = (x, y, z, k) => { const D = tex.image.data, w = v => ((v * T - .5) % T + T) % T, X = w(x), Y = w(y), Z = w(z), i = X | 0, j = Y | 0, l = Z | 0, a = X - i, b = Y - j, c = Z - l; let r = 0; for (let n = 0; n < 8; n++) r += D[(((l + (n >> 2)) % T * T + (j + (n >> 1 & 1)) % T) * T + (i + (n & 1)) % T) * 2 + k] * (n & 1 ? a : 1 - a) * (n >> 1 & 1 ? b : 1 - b) * (n >> 2 ? c : 1 - c); return r / 255; };
+  const pC = new THREE.Vector3(), pD = new THREE.Vector3();
+  function cheia(p, h) {
+    if (!mundo) return 0; const S = Utils.suave, E = u.uNvE.value, v = u.uVen.value, mT = mundo.mesh === Espaco.terra; pD.copy(p).normalize(); pC.copy(pD).multiplyScalar(mundo.R / E + mundo.k.b + h * (mundo.k.t - mundo.k.b)).applyQuaternion(qi.copy(mundo.mesh.quaternion).invert()).add(v);
+    const N = (e, o, k) => le3(pC.x / e + o, pC.y / e + o, pC.z / e + o, k); let um = u.uNub.value.w, serra = 0; if (mT && Espaco.forcado === null) { um = Meteo.nuv(pD.x, pD.y, pD.z); } if (mT) { const c = Planetas.campoTerra(pD.x, pD.y, pD.z); serra = S(.4, .8, c.v * (.42 + .58 * S(170, 430, c.h))); }
+    const cob = u.uCob.value - .34 * serra, q = S(.5, .72, um), M = S(.5, .72, N(6400, 0, 0) * .72 + N(1600, .3, 0) * .28 + cob * .3 - .105 + q * .13 + S(.58, .72, um) * .17); if (M <= .01) return 0;
+    const br = N(1280, 0, 0), bg = N(1280, 0, 1), cg = N(426.67, .17, 1), bo = (bg - .42) * .42 + (cg - .42) * .2; let d = M * (.8 + .45 * br) - h ** .85 * (.95 - .25 * q) - .1 - (1 - bg) * q * .12 * (1 - S(0, .3, h)) + (bo > 0 ? bo * S(.02, .42, M - h * .3) : bo);
+    d = Math.min(d, (h - q * .16 * bg - .085 * S(.35, .7, cg)) * 9); const te = .5 + .34 * S(.3, .68, br), k = Utils.clamp((h - te) / (1 - te), 0, 1); return d - k * k * (.35 + .85 * k);
+  }
   // mundo mais próximo com ar (game.js): { nome, tipo, mesh, R, atmoCor }
   // o mundo da vez é desenhado cedo (chão, ar, nuvens): assim o ar não pinta por cima da nuvem, nem a nuvem por cima das chamas da nave
   const ordem = (c, a, b) => { if (c && c.casca) { c.mesh.renderOrder = a; c.casca.renderOrder = b; for (const o of c.mesh.children) if (o.userData.chao) o.renderOrder = a; /* blocos de chão feitos antes de este ser o mundo da vez: eram pintados por cima da nuvem */ } };
@@ -169,7 +179,7 @@ if(uRel.w>1e-4){float k=dot(vec3((vUv*2.-1.)*uP.xy,-1.)*cs,uRel.xyz);k=(k-uRel.w
     if (mundo && c && mundo.mesh === c.mesh) return; if (mundo) ordem(mundo.c, 0, -1); if (!c) { mundo = null; return; } if (c.mesh !== Espaco.terra) ordem(c, -45, -46); const k = camada(c);
     mundo = { c, mesh: c.mesh, R: c.R, k }; cob = k.cob; ok = false;
   }
-  return { folha, mat, camada, esc: () => on ? ESC : 1, /* quantas vezes as nuvens da Terra estão mais altas que a tabela (chuva, raios, céu) */ u, DENS, VIS, imagem: Uf.tC, fundo: Uf.tZ, preparar, onde, religar() { on = Cena.op.nuvens === 'volume'; }, grauFixo(g) { por(g); }, aliviar() { if (!on || grau > 2) return false; por(grau + 1); return true; },
+  return { folha, mat, camada, cheia, faixa: () => mundo ? [mundo.k.b * u.uNvE.value, mundo.k.t * u.uNvE.value] : null, esc: () => on ? ESC : 1, /* quantas vezes as nuvens da Terra estão mais altas que a tabela (chuva, raios, céu) */ u, DENS, VIS, imagem: Uf.tC, fundo: Uf.tZ, preparar, onde, religar() { on = Cena.op.nuvens === 'volume'; }, grauFixo(g) { por(g); }, aliviar() { if (!on || grau > 2) return false; por(grau + 1); return true; },
     // o cálculo das nuvens acompanha o aparelho: dentro da camada ele custa até 15 vezes mais que rente ao chão. Só age em queda forte (32, 40 e 50 ms por quadro, por 1 s; muito lento pula um grau); passou, volta sozinho. A nuvem é a mesma, com menos pontos
     ritmo(dt, ms) { if (!ativa) return; esp -= dt; pesa = ms > [32, 40, 50, 1e9][grau] ? pesa + dt : Math.max(0, pesa - dt * 2); folga = ms < 29 ? folga + dt : 0; if (esp > 0) return; if (pesa > 1) { if (desceu < 25) firme = 60; por(Math.min(3, grau + (ms > 60 ? 2 : 1))); } else if (folga > 6 && grau > 0 && firme <= 0) { por(grau - 1); desceu = 0; } desceu += dt; firme -= dt; },
     get grau() { return grau; }, get on() { return on; }, get ativa() { return ativa; }, testar(v) { const a = on; on = v; return () => { on = a; }; }, desligar() { if (!on) return false; on = false; ativa = folha.visible = false; for (const r of [...rt, rtP]) r.dispose(); w0 = 0; rtP.width = 0; return true; } };

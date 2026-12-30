@@ -53,7 +53,8 @@ oC=vec4(s,g,0.,1.);}`);
   function passar(prof, cam, w, h) {
     const mundo = Nuvens.ativa && Traco.corpo(); if (!on || !mundo || !Cena.op.raios || Relat.beta() > .002) { ok = false; return null; }
     S.copy(N.uSolC.value); up.copy(N.uCen.value).normalize().negate(); const el = S.dot(up), alt = N.uHc.value.x * N.uNvE.value, topo = (N.uCs.value.z - N.uCs.value.x) * N.uNvE.value;
-    const kn = Utils.suave(.02, .16, el) * (1 - Utils.suave(topo * .8, topo * 1.3, alt)) * N.uCs.value.w * (1 - .85 * N.uTemp.value), kl = Sombra.u.uSmK.value || Sombra.u.uSlK.value ? Utils.suave(.0, .08, el) * (1.15 - .75 * Utils.suave(.15, .7, el)) * (1 - Utils.suave(500, 1300, alt)) : 0, kr = FORCA > 0 ? Utils.suave(.0, .06, el) * (1 - Utils.suave(.35, .7, el)) * (1 - Utils.suave(900, 2200, alt)) : 0; if (Math.max(kn, kl, kr) <= .01) { ok = false; return null; }
+    const seco = 1 - Utils.suave(.15, .7, N.uTemp.value); /* na tempestade o Sol não chega: nenhum feixe */ if (seco <= .01) { ok = false; return null; }
+    const kn = Utils.suave(.02, .16, el) * (1 - Utils.suave(topo * .8, topo * 1.3, alt)) * N.uCs.value.w * seco, kl = Sombra.u.uSmK.value || Sombra.u.uSlK.value ? Utils.suave(.0, .08, el) * (1.15 - .75 * Utils.suave(.15, .7, el)) * (1 - Utils.suave(500, 1300, alt))  * seco : 0, kr = FORCA > 0 ? Utils.suave(.0, .06, el) * (1 - Utils.suave(.35, .7, el)) * (1 - Utils.suave(900, 2200, alt)) * seco : 0; if (Math.max(kn, kl, kr) <= .01) { ok = false; return null; }
     const W = Math.max(1, w >> 2), H = Math.max(1, h >> 2); if (W !== w0 || H !== h0) { w0 = W; h0 = H; for (const r of [...rt, rtB, rtF]) r.setSize(W, H); ok = false; }
     // eixos do mapa presos ao mundo (e não à câmera): virar a cabeça não faz a sombra cintilar
     U.uX.value.set(.31, .9, .29).transformDirection(cam.matrixWorldInverse).cross(S).normalize(); U.uY.value.crossVectors(S, U.uX.value);

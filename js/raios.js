@@ -30,16 +30,28 @@ vec3 p=aK.x>1.5?b:a,n=normalize(cross(b-a,p)+1e-6);float w=max(aK.z*5.,-p.z*uPx*
   }
   // cp: câmera · c: centro da Terra · frente: direção em que se olha · alt: altura da nuvem
   const alvo = { p: V(), d: 1e4, toca: false }; let naNave = null; // nave no caminho: { pos, f } quando o próximo raio é nela (adapta.js decide)
+  // NASCE: com nuvem de volume, o raio só sai de onde há nuvem de verdade. Antes o lugar era sorteado em volta da câmera, e ele descia do céu aberto. Procura em volta de 'v' (direção) até 'raio' e devolve a altura, já para dentro da barriga da nuvem; 0: não há nuvem por perto, não há raio
+  const nv = V(), nx = V(), ny = V(), nw = V();
+  function nasce(v, raio, R, acima) {
+    const [b, t] = Nuvens.faixa(); nw.copy(v); (Math.abs(v.y) > .99 ? nx.set(1, 0, 0) : nx.set(0, 1, 0)).cross(v).normalize(); ny.crossVectors(v, nx);
+    for (let i = 0; i < 28; i++) { const g = Math.random() * 6.283, l = i ? raio * Math.sqrt(Math.random()) / R : 0; nv.copy(nw).addScaledVector(nx, Math.cos(g) * l).addScaledVector(ny, Math.sin(g) * l).normalize(); const chao = Math.max(0, onde.altura(nv));
+      for (let h = .06; h < .5; h += .04) { const y = b + (t - b) * h; if (y < Math.max(chao + 200, acima) || Nuvens.cheia(nv, h) < .1) continue; if (Nuvens.cheia(nv, h + .05) < .1) break; v.copy(nv); return y + (t - b) * .05; } }
+    return 0;
+  }
+  const dentro = p => { const [b, t] = Nuvens.faixa(), h = (p.length() - onde.R) / (t - b) - b / (t - b); return h > 0 && h < 1 && Nuvens.cheia(p, h) > .05; };
   function cair(cp, c, R, frente, trovao, onde1) { // onde1: direção do lugar carregado (massa.js); sem ela, perto da câmera
     bate = gruda = null;
     cen.copy(c); up.copy(cp).sub(c).normalize(); a1.copy(frente).addScaledVector(up, -frente.dot(up)); if (a1.lengthSq() < .01) a1.set(up.y, -up.x, .01); a1.normalize(); // três em cada quatro à frente de quem olha
     const ang = Math.random() < .75 ? rd(.6, -.6) : rd(3.14, -3.14), alt = Math.max(0, cp.distanceTo(c) - R), d = rd(1500, 260) * (1 + alt / 1400); /* de cima, eles aparecem espalhados pelo horizonte */ a1.applyAxisAngle(up, ang);
     a2.copy(up).multiplyScalar(R).addScaledVector(a1, d).normalize(); // vertical do lugar do raio
     if (onde1) { a2.copy(onde1); a1.copy(a2).multiplyScalar(R).sub(cp).add(c); a1.addScaledVector(a2, -a1.dot(a2)); if (a1.lengthSq() < 1) a1.copy(frente); a1.normalize(); }
-    const eN = onde.nome === 'Terra' ? Nuvens.esc() : 1, nuvem = onde.b * eN + (onde1 && eN < 2 ? Math.max(0, onde.altura(a2)) * .7 : 0) + rd(100, 45); toca = Math.random() < .62; ini.copy(a2).multiplyScalar(R + nuvem);
+    const eN = onde.nome === 'Terra' ? Nuvens.esc() : 1, vol = Nuvens.ativa && Nuvens.faixa(); let nuvem = onde.b * eN + (onde1 && eN < 2 ? Math.max(0, onde.altura(a2)) * .7 : 0) + rd(100, 45); toca = Math.random() < .62;
+    if (vol) { const nn = naNave && fim.copy(naNave.pos).sub(c); if (nn) a2.copy(nn).normalize(); nuvem = nasce(a2, nn ? 900 : onde1 ? 3500 : 700 * eN, R, nn ? nn.length() - R + 170 : 0); if (!nuvem) { naNave = null; espera = Math.max(espera, 1); return; } }
+    ini.copy(a2).multiplyScalar(R + nuvem);
     if (toca) { fim.copy(a2).addScaledVector(a1, rd(70, -70) / R).normalize(); /* em ângulo fixo, com o planeta deste tamanho, o raio caía a centenas de km */ const h = Math.max(0, onde.altura(fim)); fim.multiplyScalar(R + h); }
     else fim.copy(ini).addScaledVector(up.crossVectors(a2, a1), rd(420, -420)).addScaledVector(a1, rd(180, -180));
-    if (naNave) { fim.copy(naNave.pos).sub(c); a2.copy(fim).normalize(); ini.copy(a2).multiplyScalar(Math.max(R + nuvem, fim.length() + 170)).addScaledVector(a1, rd(90, -90)); toca = true; bate = naNave.f; gruda = naNave.pos; naNave = null; }
+    if (vol && !toca && !naNave) { let k = 0; while (k++ < 8 && !(dentro(fim) && dentro(meio.copy(ini).lerp(fim, .5)))) fim.copy(ini).addScaledVector(up, rd(420, -420)).addScaledVector(a1, rd(420, -420)); if (k > 8) fim.copy(ini).lerp(meio.copy(a2).multiplyScalar(R + nuvem + 120), .8); } // de nuvem para nuvem: por dentro dela
+    if (naNave) { fim.copy(naNave.pos).sub(c); if (!vol) { a2.copy(fim).normalize(); ini.copy(a2).multiplyScalar(Math.max(R + nuvem, fim.length() + 170)).addScaledVector(a1, rd(90, -90)); } toca = true; bate = naNave.f; gruda = naNave.pos; naNave = null; }
     n = 0; bs.copy(ini); const p = caminho(ini, fim, 6, 0, 1, bate ? .3 : toca ? 1.5 : .9);
     for (let i = 0, g = toca ? 6 : 4; i < g; i++) { const j = 4 + (Math.random() * (p.length - 14) | 0), f = j / p.length; meio.copy(fim).sub(ini).normalize().multiplyScalar(rd(130, 45) * (1.2 - f)).add(a1.set(rd(1, -1), rd(1, -1), rd(1, -1)).multiplyScalar(70 * (1.2 - f))).add(p[j]); caminho(p[j], meio, 4, f, Math.min(1, f + .25), bate ? .12 : .42); }
     caminho(ini, meio.copy(ini).add(a1.set(rd(160, -160), rd(160, -160), rd(160, -160))), 4, 0, .2, .5); // raiz espalhada dentro da nuvem

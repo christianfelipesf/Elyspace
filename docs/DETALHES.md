@@ -1801,3 +1801,9 @@ Médio, Desempenho e Ultra sem o passo final (`Traco.ativo` falso) continuam com
 **Terra, nuvens volumétricas** (`js/nuvens.js`, `ESC` = 5): base a 1.500 u (1 km), topo até 5.250 u (3,5 km), cada nuvem 5 vezes mais larga; antes eram 300 e 1.050 u. A conta é a mesma de antes numa escala menor, esticada por `uNvE`: câmera, raio do mundo, vento e raio elétrico entram divididos, as distâncias gravadas saem multiplicadas por quem lê (`uNvZ`), e relevo e rastro da nave usam `p*uNvE`. Duas camadas de ruído miúdo só de perto, para a nuvem esticada não ficar lisa. Nuvem de vale virou nuvem presa na encosta alta (a névoa do vale é de `nevoa.js`).
 
 `Nuvens.esc()` diz a quem depende da altura (chuva, véu, raios, céu, globo) quantas vezes ela subiu. As nuvens do espaço entram entre 15 e 40 mil u. Médio, Desempenho e os outros mundos ficam como eram. RTX 3050, 1500×800: 13,9 ms no chão (era 13,6) e 11,5 ms dentro da nuvem (era 10,5).
+
+## Tempestade com as nuvens novas (v424)
+
+- **Feixe de luz**: os feixes de Sol somem quando a tempestade carrega (`js/feixes.js`, `seco`). Antes sobrava uma faixa fraca no céu fechado.
+- **Raio fora da nuvem**: o lugar do raio era sorteado em volta da câmera, sem olhar se havia nuvem. Agora `Nuvens.cheia(p, h)` refaz, para um ponto só, a conta da forma da nuvem (sem o detalhe miúdo e sem o efeito da encosta), e `nasce()` em `js/raios.js` procura uma nuvem por perto e começa o raio dentro dela. Sem nuvem, não há raio. O raio de nuvem para nuvem também fica por dentro. Com nuvens simples (sem volume), continua como era.
+- **Tempestade natural**: uma célula de `Meteo.nascer` fecha o céu, chove e solta raios com as nuvens em tamanho real. Quem muda de lugar de uma vez (nova partida) sempre começa com tempo bom: é regra de `js/meteo.js`.
