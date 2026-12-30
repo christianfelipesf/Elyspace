@@ -47,20 +47,20 @@ float dia(vec3 p){return uRaio>0.?mix(1.,smoothstep(-.02,.14,dot(normalize(p-uCe
   // MODO LEVE (path tracing desligado, opção "Sombra nos cantos"): tudo continua, menos a luz que rebate; no lugar dela, só quanto do céu cada ponto enxerga. Sem isto o Ultra ficava chapado: a sombra só caía no chão, nunca em parede, telhado ou nave
   const leve = () => !ligado && !caiu && !!Cena.op.cantos;
   const LONGE = 'uLg'; // 1400, ou 4000 com a opção "Alcance"
-  const mSombra = mk(`uniform float uLuz;void main(){float z=zD(vUv);if(z>${LONGE}){gl_FragColor=vec4(1.);return;}
-vec3 p=P(vUv),n=normalE(vUv,p,1.+floor(clamp(-p.z/220.,0.,4.)));z=-p.z;float ca=capim(vUv);if(ca>0.)n=normalize(mix(n,normalize(p-uCen),ca));float nl=dot(n,uSol),k=smoothstep(.01,.085,nl)*dia(p)*(1.-smoothstep(uLg*.5,${LONGE},z));
+  const mSombra = mk(`uniform float uLuz;void main(){float z=zD(vUv),LM=uSlK>0.?max(uLg,4200.):uLg;if(z>LM){gl_FragColor=vec4(1.);return;}
+vec3 p=P(vUv),n=normalE(vUv,p,1.+floor(clamp(-p.z/220.,0.,4.)));z=-p.z;float ca=capim(vUv);if(ca>0.)n=normalize(mix(n,normalize(p-uCen),ca));if(uRaio>0.)n=normalize(mix(n,normalize(p-uCen),smoothstep(500.,1100.,z)*.98));/* de longe a inclinação medida na tela é ruído */float nl=dot(n,uSol),k=smoothstep(.01,.085,nl)*dia(p)*(1.-smoothstep(LM*.8,LM,z));
 if(k<=0.){gl_FragColor=vec4(1.);return;}
 vec3 o=p+n*(.012+z*.0022);float alc=clamp(z*1.3,5.,uLg*.186),np=uPs*4.,j=fract(ru(gl_FragCoord.xy)+uQ*.618034),j2=fract(ru(gl_FragCoord.yx+71.)+uQ*.7548777)*6.28318,luz=1.,ant=0.;
 vec3 sx=normalize(cross(uSol,vec3(.31,.9,.3))),S=normalize(uSol+(sx*cos(j2)+cross(uSol,sx)*sin(j2))*sqrt(fract(j*7.3))*.022); // o Sol tem tamanho: borda da sombra macia ao longe
-for(int i=0;i<60;i++){if(float(i)>=np)break;float f=(float(i)+j)/np,t=alc*f*f+z*.0015;vec3 q=o+S*t;if(q.z>-.6)break;vec2 u=tela(q);if(fora(u))break;
+for(int i=0;i<60;i++){if(float(i)>=np||z>uLg)break;float f=(float(i)+j)/np,t=alc*f*f+z*.0015;vec3 q=o+S*t;if(q.z>-.6)break;vec2 u=tela(q);if(fora(u))break;
  float dz=-q.z-zD(u),passo=t-ant;ant=t;
  if(dz>z*.0012&&dz<passo*1.6+z*.012+.25&&acima(u,p,n)&&!marcador(u)){luz=smoothstep(.3,1.,f);break;}} // sombra mais fraca quanto mais longe está quem a faz
-vec2 b=smoothstep(vec2(0.),vec2(.04),min(vUv,1.-vUv));float per=0.;
+luz=mix(luz,1.,smoothstep(uLg*.5,uLg,z));float per=0.;
 if(uSmK>0.){vec3 s=(uSM*vec4(p+n*(.07+z*.0012),1.)).xyz;float e=max(abs(s.x),abs(s.y)); // mapa de sombra (sombra.js): vale também para o que está fora da tela
  if(e<1.&&abs(s.z)<1.){per=1.-smoothstep(.8,.98,e);s=s*.5+.5;float q=0.;for(int i=0;i<6;i++){float r=sqrt((float(i)+j)/6.)*2.1*uSmT,w=float(i)*2.39996+j2;float dz=s.z-.00016-textureLod(tSM,s.xy+vec2(cos(w),sin(w))*r,0.).r;q+=dz<0.?1.:mix(.5,.3,uLuz)*(1.-smoothstep(.0002,mix(.0042,.0016,uLuz),dz));} // a menos de ~1,5 u de quem faz a sombra ela é mais fraca: a luz entra pela folhagem
   luz=min(luz,mix(1.,q/6.,per));}}
-if(uSlK>0.&&per<1.){vec3 s=(uSL*vec4(p+n*(.7+z*.0003),1.)).xyz;float e=max(abs(s.x),abs(s.y)); // mais longe: o mapa grande (cidade vista do alto)
- if(e<1.&&abs(s.z)<1.){s=s*.5+.5;float q=0.;for(int i=0;i<5;i++){float r=sqrt((float(i)+j)/5.)*1./2048.,w=float(i)*2.39996+j2;q+=step(s.z-.00014,textureLod(tSL,s.xy+vec2(cos(w),sin(w))*r,0.).r);}
+if(uSlK>0.&&per<1.){vec3 s=(uSL*vec4(p+n*(.7+z*.0003)+uSol*z*.0008,1.)).xyz;float e=max(abs(s.x),abs(s.y)); // mais longe: o mapa grande (cidade vista do alto)
+ if(e<1.&&abs(s.z)<1.){s=s*.5+.5;float q=0.;for(int i=0;i<5;i++){float r=sqrt((float(i)+j)/5.)*1.2/float(textureSize(tSL,0).x),w=float(i)*2.39996+j2;q+=step(s.z-.00014,textureLod(tSL,s.xy+vec2(cos(w),sin(w))*r,0.).r);}
   luz=min(luz,mix(1.,q/5.,(1.-per)*(1.-smoothstep(.85,.98,e))));}}
 gl_FragColor=vec4(mix(1.,luz,k));}`);
   // PATH TRACING: 2 caminhos por ponto, cada um com até 3 rebates em direções sorteadas (lei do cosseno). A cor do que o raio
@@ -78,7 +78,7 @@ for(int c=0;c<2;c++){vec3 p=p0,n=n0,tr=vec3(1.);
 float fd=1.-smoothstep(uLg*.43,${LONGE},z);gl_FragColor=vec4(g*.5*fd,mix(1.,ceu*.5,fd));}`, mLuz = mk(Sondas.LE + LUZ), mCeu = mk(Sondas.LE + LUZ.replace('uVk*uVf>0.', 'false').replace('r<3', 'r<1').replace('g*.5*fd', 'vec3(0.)').replace('if(uCb>0.)', 'if(false)').replace('i<15', 'i<8').replace('>=uPs', '>=8.').replace(')/uPs', ')/8.'));
   // ACÚMULO: acha onde este ponto estava no quadro anterior (o planeta gira e a câmera anda) e mistura; se era outra coisa, recomeça
   const mAcum = mk(Movimento.GLSL + `uniform sampler2D t,tH,tZ;uniform mat4 uAnt;uniform vec4 uPA;uniform float uA;
-void main(){vec4 n=texture2D(t,vUv);if(ruim(n))n=vec4(0.,0.,0.,1.);float z=zD(vUv);if(uSo>.5)n.g=min(z,3e4);if(uA>=1.||z>${LONGE}){gl_FragColor=n;return;}
+void main(){vec4 n=texture2D(t,vUv);if(ruim(n))n=vec4(0.,0.,0.,1.);float z=zD(vUv);if(uSo>.5)n.g=min(z,3e4);if(uA>=1.||z>(uSo>.5&&uSlK>0.?max(uLg,4200.):uLg)){gl_FragColor=n;return;}
 vec3 q=(uAnt*vec4(pos(vUv,z),1.)).xyz;vec2 u=q.xy/(-q.z*uPA.xy)*.5+.5;float ok=(q.z<-.5&&!fora(u)&&abs(texture2D(tZ,u).g+q.z)<-q.z*.03+.05)?1.:0.;
 vec4 ve=vel(vUv);if(ve.a>.1){u=vUv+ve.xy;ok=ve.a>.9&&!fora(u)&&abs(texture2D(tZ,u).g-ve.z)<ve.z*.03+.1?1.:0.;}else if(ok<.5){u=vUv;ok=abs(texture2D(tZ,u).g-z)<z*.02?1.:0.;} // a nave acompanha a câmera: mesmo lugar da tela
 vec4 an=texture2D(tH,u);gl_FragColor=ok>.5&&!ruim(an)?mix(an,n,uA):n;if(uSo>.5)gl_FragColor.g=min(z,3e4);}`);

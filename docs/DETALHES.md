@@ -1858,3 +1858,10 @@ Médio, Desempenho e Ultra sem o passo final (`Traco.ativo` falso) continuam com
 - **Morro de longe (`planetas.js`, Médio e Ultra)**: as fotos do chão acabavam a 1800 u e dali em diante sobrava cor lisa. Agora há sulcos de erosão em tamanhos fixos (590 u a 9 u), esticados ladeira abaixo (`lgR` altura, `lgD` luz na direção do Sol, `lgK` quanto entra), camadas de rocha, regiões ocre e cinza e divisa recortada entre pasto e pedra. Onde há fotos (Ultra), a da rocha segue em tamanho grande (75 e 310 u) até o horizonte.
 - **Blocos de rocha (Ultra)**: em grupos nas encostas, fora das paredes a pique. Perto: `pedras` de `paisagem.js`, com lascas em volta. Longe: `longe-worker.js`, tipo 3, com a MESMA conta (mudou uma, mude a outra), e maiores no anel de fora. Material com pé escuro e musgo em cima.
 - **Custo**: no Ultra, de 0,3 a 0,7 ms a mais por quadro na RTX 3050 (perto de 13 ms ao todo).
+
+## v431 — sombra e luz no que está longe
+
+- **Mapa de sombra longe (`sombra.js`)**: cobre todo o lote de `paisagem.js` (Ultra: 4600 de lado, 3072 pontos; Médio: 3000 de lado, 2048 pontos) e vale até 4000 u de altura. Antes ia a 1400 u, só no Ultra, e `traco.js` já o apagava a partir de 700 u. No Médio quem lê é o próprio chão (`sombraLg`, em `sombrau.js`). Se o jogo pesar, o mapa encolhe, mas não some mais.
+- **Depois do mapa (`longe.js`, `chaoS`)**: cada árvore, mata, pedra e prédio distante tem um retângulo no chão, deitado na encosta (a inclinação vem de `longe-worker.js`, `G`) e esticado para longe do Sol. Cada ponto dele confere se a peça (um ovo, ou a caixa do prédio) está na frente do Sol. Só escurece o que já está desenhado, some na bruma, à noite e em encosta de costas para o Sol.
+- **Luz nas copas (`VOLF`, `paisagem.js`)**: a partir de uns 150 a 500 u, o lado do Sol acende e o outro e a barriga escurecem. Antes a copa distante ficava de uma cor só.
+- **Custo**: cerca de 1 ms por quadro na RTX 3050 (Ultra de 9,5 para 10 a 11 ms; Médio de 6 para 7 ms).

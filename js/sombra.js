@@ -6,7 +6,7 @@
    ponto de vista do Sol, e a sombra deles continua mesmo quando eles saem do quadro.
    A câmera do Sol fica no MESMO lugar da câmera do jogo (com alcance para trás e para a frente): os shaders calculam tudo em
    relação à câmera, então nada muda neles. O quadro do mapa anda de texel em texel, preso ao mundo: a borda da sombra não treme.
-   MAPA LONGE (só com path tracing): 2800 de lado, para a cidade vista do alto. Só o que não anda (camada 5: paisagem e aeroporto), refeito a cada ~0,7 s ou quando
+   MAPA LONGE: cobre todo o lote de paisagem.js (4600 de lado no Ultra, 3000 no Médio; o que vem depois tem sombra própria em longe.js). Só o que não anda (camada 5: paisagem e aeroporto), refeito a cada ~0,7 s ou quando
    a câmera anda muito; entre um e outro, a conta leva cada ponto de volta ao lugar onde ele foi desenhado.
    Quem faz sombra: objetos na camada 4 (o.layers.enable(4)). O terreno não entra: o relevo já tem a sombra de traco.js.
    ============================================================ */
@@ -14,7 +14,7 @@ const Sombra = (() => {
   const { ren, scene } = Cena, E = Cena.ultra ? 190 : 150, Z = 460, u = { tSM: { value: null }, tSC: { value: null }, uSM: { value: new THREE.Matrix4() }, uSmK: { value: 0 }, uSmT: { value: 1 / 1024 }, tSL: { value: null }, uSL: { value: new THREE.Matrix4() }, uSlK: { value: 0 }, tSR: { value: null }, uSR: { value: new THREE.Matrix4() }, uSrK: { value: 0 } }, D = SombraU.u; let T = Cena.op.sombra === 1 ? 1024 : 2048;
   if (!SombraU.on) return { u, passar() {}, longe() {}, serra() {}, direto() {}, onde() {}, soltar() {}, aliviar: () => false, testar: () => null, ativa: false };
   const cam = new THREE.OrthographicCamera(-E, E, E, -E, -Z, Z), X = new THREE.Vector3(), Y = new THREE.Vector3(), W = new THREE.Vector3(), O = new THREE.Vector3(), m = new THREE.Matrix4(), c = new THREE.Color(); cam.layers.set(4); cam.matrixAutoUpdate = false;
-  const EL = 1400, ZL = 2600, TL = 2048, camL = cam.clone(), vpL = new THREE.Matrix4(), cenL = new THREE.Vector3(), posL = new THREE.Vector3(), solL = new THREE.Vector3(), mv = new THREE.Matrix4(); camL.layers.set(5); camL.matrixAutoUpdate = false; camL.near = -ZL; camL.far = ZL; let rtL = null, idadeL = 1e9, comLonge = true;
+  const EL = Cena.ultra ? 2300 : 1500, ZL = 4200, camL = cam.clone(), vpL = new THREE.Matrix4(), cenL = new THREE.Vector3(), posL = new THREE.Vector3(), solL = new THREE.Vector3(), mv = new THREE.Matrix4(); camL.layers.set(5); camL.matrixAutoUpdate = false; camL.near = -ZL; camL.far = ZL; let rtL = null, idadeL = 1e9, comLonge = true, TL = Cena.ultra ? 3072 : 2048;
   let rt = null, ligada = true, luzT = 0, quem = [];
   // interessa a profundidade e a cor da luz que atravessa (userData.furo.cor; o resto é preto): cada material ganha um gêmeo com o mesmo vertex shader e um fragment vazio (folha recortada: userData.furo)
   const gemeos = new WeakMap(), lisos = {}, gemeo = m => { if (!m.isShaderMaterial) return lisos[m.side] || (lisos[m.side] = new THREE.MeshBasicMaterial({ side: m.side, color: 0, fog: false }));
@@ -44,10 +44,10 @@ const Sombra = (() => {
   }
   // h: altura da câmera sobre o chão
   function longe(jogo, sol, cen, h) {
-    u.uSlK.value = 0; if (!ligada || !comLonge || !cen || !Cena.op.sombra || h > 1500) return;
+    u.uSlK.value = 0; if (!ligada || !comLonge || !cen || !Cena.op.sombra || h > 4000) return;
     if (!rtL) { rtL = new THREE.WebGLRenderTarget(TL, TL, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, generateMipmaps: false }); rtL.depthTexture = new THREE.DepthTexture(TL, TL, THREE.UnsignedIntType); idadeL = 1e9; }
     W.copy(jogo.position).sub(cen); if (++idadeL > 40 || W.distanceToSquared(posL) > 260 * 260 || sol.dot(solL) < .99999) {
-      if (h > 420) luzT -= 40; if (!quem.length || luzT <= 0) { luzT = 240; juntar(); } idadeL = 0; posL.copy(W); solL.copy(sol); cenL.copy(cen); u.tSL.value = null; pinta(camL, rtL, EL, TL, jogo, sol, cen); vpL.multiplyMatrices(camL.projectionMatrix, camL.matrixWorldInverse); }
+      if (h > 420) luzT -= 40; if (!quem.length || luzT <= 0) { luzT = 240; juntar(); } idadeL = 0; posL.copy(W); solL.copy(sol); cenL.copy(cen); u.tSL.value = D.tSLc.value = null; pinta(camL, rtL, EL, TL, jogo, sol, cen); vpL.multiplyMatrices(camL.projectionMatrix, camL.matrixWorldInverse); }
     u.uSL.value.copy(vpL).multiply(mv.makeTranslation(cenL.x - cen.x, cenL.y - cen.y, cenL.z - cen.z)).multiply(jogo.matrixWorld); u.tSL.value = rtL.depthTexture; u.uSlK.value = 1;
   }
   // MAPA DA SERRA (só para os feixes de luz, feixes.js): o relevo em volta visto do Sol. Os blocos do chão emprestam a malha a peças simples numa cena à parte: nada do material
@@ -72,12 +72,14 @@ const Sombra = (() => {
   // SEM PATH TRACING: o mapa é feito antes da cena, e o próprio chão o lê
   const S = new THREE.Vector3(), mundo = { mesh: null, R: 0 }, tr = new THREE.Matrix4();
   function direto(cena, jogo) {
-    D.uSmC.value = 0; const c = mundo.mesh; if (!c || !ligada || !Cena.op.sombra || Traco.ativo) return; const p = jogo.position, h = p.distanceTo(c.position) - mundo.R; if (h > 420) return;
+    D.uSmC.value = D.uSlC.value = 0; const c = mundo.mesh; if (!c || !ligada || !Cena.op.sombra || Traco.ativo) return; const p = jogo.position, h = p.distanceTo(c.position) - mundo.R; if (h > 4000) return;
     Relat.aberrar(S.copy(Astros.atual.pos), p).sub(p).normalize(); const el = S.dot(W.copy(p).sub(c.position).normalize()); if (el < .02) return; // de noite não há o que desenhar
-    cena.updateMatrixWorld(); passar(jogo, S, c.position, true); if (!u.uSmK.value) return;
-    const e = jogo.matrixWorld.elements; D.uSMc.value.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse).multiply(tr.makeTranslation(e[12], e[13], e[14])); D.tSMc.value = rt.depthTexture; D.tSCc.value = rt.texture; D.uSmTc.value = 1 / T;
+    cena.updateMatrixWorld(); const e = jogo.matrixWorld.elements;
+    if (!Cena.ultra) { longe(jogo, S, c.position, h); if (u.uSlK.value) { D.uSLc.value.copy(vpL).multiply(mv.makeTranslation(cenL.x - c.position.x, cenL.y - c.position.y, cenL.z - c.position.z)).multiply(tr.makeTranslation(e[12], e[13], e[14])); D.tSLc.value = rtL.depthTexture; D.uSlT.value = TL; D.uSlC.value = Utils.suave(.02, .1, el) * (1 - Utils.suave(3000, 4000, h)); } }
+    if (h > 420) return; passar(jogo, S, c.position, true); if (!u.uSmK.value) return;
+    D.uSMc.value.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse).multiply(tr.makeTranslation(e[12], e[13], e[14])); D.tSMc.value = rt.depthTexture; D.tSCc.value = rt.texture; D.uSmTc.value = 1 / T;
     D.uSmC.value = Utils.suave(.02, .1, el) * (1 - Utils.suave(330, 420, h));
   }
-  const soltar = () => { if (rtR) { rtR.dispose(); rtR.depthTexture.dispose(); rtR = null; } u.tSR.value = null; u.uSrK.value = 0; if (rtL) { rtL.dispose(); rtL.depthTexture.dispose(); rtL = null; } u.tSL.value = null; u.uSlK.value = 0; if (rt) { rt.dispose(); rt.depthTexture.dispose(); rt = null; } u.tSM.value = u.tSC.value = D.tSMc.value = D.tSCc.value = null; u.uSmK.value = D.uSmC.value = 0; };
-  return { u, passar, longe, serra, direto, onde(mesh, R) { mundo.mesh = mesh; mundo.R = R; }, soltar, get ativa() { return u.uSmK.value > 0 && (Traco.ativo || D.uSmC.value > .5); }, distante(v) { comLonge = v; }, aliviar() { if (comLonge && rtL) { comLonge = false; rtL.dispose(); rtL.depthTexture.dispose(); rtL = null; u.tSL.value = null; return true; } if (T <= 1024) return false; T = 1024; soltar(); return true; } /* pesou: o mapa encolhe, mas a sombra fica */, testar(v) { const a = ligada; ligada = v; return () => { ligada = a; }; } };
+  const soltar = () => { if (rtR) { rtR.dispose(); rtR.depthTexture.dispose(); rtR = null; } u.tSR.value = null; u.uSrK.value = 0; if (rtL) { rtL.dispose(); rtL.depthTexture.dispose(); rtL = null; } u.tSL.value = D.tSLc.value = null; u.uSlK.value = D.uSlC.value = 0; if (rt) { rt.dispose(); rt.depthTexture.dispose(); rt = null; } u.tSM.value = u.tSC.value = D.tSMc.value = D.tSCc.value = null; u.uSmK.value = D.uSmC.value = 0; };
+  return { u, passar, longe, serra, direto, onde(mesh, R) { mundo.mesh = mesh; mundo.R = R; }, soltar, get ativa() { return u.uSmK.value > 0 && (Traco.ativo || D.uSmC.value > .5); }, distante(v) { comLonge = v; }, aliviar() { if (rtL && TL > 1536) { TL = 1536; rtL.dispose(); rtL.depthTexture.dispose(); rtL = null; u.tSL.value = D.tSLc.value = null; u.uSlK.value = D.uSlC.value = 0; return true; } if (T <= 1024) return false; T = 1024; soltar(); return true; } /* pesou: o mapa encolhe, mas a sombra fica */, testar(v) { const a = ligada; ligada = v; return () => { ligada = a; }; } };
 })();
