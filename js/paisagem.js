@@ -54,7 +54,12 @@ const Paisagem = (() => {
     for (let i = 0; i < p.count; i++) p.setXYZ(i, p.getX(i) * (1 + .25 * Math.sin(i * 1.7)), p.getY(i) * .62, p.getZ(i) * (1 + .2 * Math.cos(i * 2.3)));
     g.translate(0, .45, 0); return junta([[g, U ? 2 : 1]]); })(); // parte 2: pedra (não balança, foto de rocha)
   // prédio: caixa unitária com a base no chão (enterrada um pouco para não flutuar em terreno inclinado)
-  const gPredio = (() => { const g = new THREE.BoxGeometry(1, 1, 1); g.translate(0, .5, 0); return junta([[g, 1]]); })();
+  const gPredio = (() => { const g = new THREE.BoxGeometry(1, 1, 1); g.translate(0, .5, 0); if (!U) return junta([[g, 1]]);
+    // Ultra: mureta no alto. O shader troca y por medida em u: 2 = topo da mureta · 3 = topo, lado de dentro · 4 = laje, lado de dentro
+    const p = [], n = [], quad = (a, b, c, d, m) => { for (const v of [a, b, c, a, c, d]) { p.push(...v); n.push(...m); } }, C = [[-.5, .5], [.5, .5], [.5, -.5], [-.5, -.5]], M = [[0, 0, 1], [1, 0, 0], [0, 0, -1], [-1, 0, 0]];
+    for (let k = 0; k < 4; k++) { const [a, b] = C[k], [c, d] = C[(k + 1) % 4], m = M[k]; quad([a, 0, b], [c, 0, d], [c, 2, d], [a, 2, b], m); quad([a, 2, b], [c, 2, d], [c, 3, d], [a, 3, b], [0, 1, 0]); quad([c, 4, d], [a, 4, b], [a, 3, b], [c, 3, d], m.map(v => -v)); }
+    quad([-.5, 4, .5], [.5, 4, .5], [.5, 4, -.5], [-.5, 4, -.5], [0, 1, 0]);
+    const G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); G.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3)); G.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(p.length / 3 * 2), 2)); G.computeBoundingSphere(); return junta([[G, 1.02]]); })();
   // casa: paredes e telhado de duas águas
   const gCasa = (() => { const g = new THREE.BoxGeometry(1, .66, 1); g.translate(0, .33, 0); const t = new THREE.BufferGeometry(), a = [-.54, .64, -.56], b = [.54, .64, -.56], c = [.54, .64, .56], d = [-.54, .64, .56], e = [0, 1, -.56], f = [0, 1, .56], T = [d, f, e, d, e, a, b, e, f, b, f, c, a, e, b, c, f, d]; t.setAttribute('position', new THREE.Float32BufferAttribute(T.flat(), 3)); t.computeVertexNormals(); t.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(36), 2)); return junta([[g, 1], [t, 2]]); })();
 
@@ -157,7 +162,40 @@ ${BRUMA}gl_FragColor=vec4(c,1.);}` });
   if (U) mat.side = THREE.DoubleSide; // folhas vistas dos dois lados
   // Prédios: fachada com andares e janelas (coordenadas locais em u). De dia, vidro escuro que reflete o céu;
   // à noite, cerca de metade das janelas acende (amarelo quente / branco frio), sorteadas por janela e por prédio.
-  const matP = new THREE.ShaderMaterial({ uniforms: Object.assign(uni(), { uArv: { value: 0 }, uPin: { value: 0 }, uT: Planetas.uT, ...Ancora.u, ...Orografia.uV }, U ? { ...Vento.u, ...Ancora.u, ...Pbr.u } : {}), vertexShader: 'uniform float uT;' + VS.replace('void main(){', 'void main(){vec3 position=position0(),normal=normal0();').replace('attribute float aParte;', 'attribute float aParte;mat2 pas(){float a=uT*.0009+instanceMatrix[3].x;return mat2(cos(a),sin(a),-sin(a),cos(a));}vec3 position0(){vec3 p=position;if(abs(aParte-4.25)<.1)p+=normalize(p-vec3(0.,59.2,0.))*min(length(instanceMatrix[3].xyz+uBas)*.0022,3.);if(abs(aParte-7.)<.4)p.xy=pas()*(p.xy-vec2(0.,9.6))+vec2(0.,9.6);return p;}vec3 normal0(){vec3 n=normal;if(abs(aParte-7.)<.4)n.xy=pas()*n.xy;return n;}'),
+  const FUNDURA = `
+// PEÇAS COM FUNDURA (perto): o raio do olho entra no vão da parede. Janela recuada com lateral e sombra do Sol, sacada com guarda-corpo, aparelho de ar que salta da parede, e um quarto de verdade atrás do vidro
+vec3 rT=vec3(0.),Tg=vec3(1.,0.,0.),Up=vec3(0.,1.,0.),qua=vec3(0.);float fu=0.,somb=0.,cort=0.,luzQ=1.,sacN=0.;
+if((abs(vP-1.02)<.01)){jan*=step((id.y+1.)*(torre?3.4:3.2)+7.2,vH+step(yt,4.)*99.);}
+if(lado>.5&&(abs(vP-1.02)<.01)&&dV<460.&&yt>.3){fu=1.-smoothstep(260.,460.,dV);Up=normalize(vW-uCen);vec3 Nw=normalize(vN);Tg=normalize(cross(Up,Nw))*sign(vNo.z-vNo.x);vec3 rd=normalize(vW),sl=normalize(uSol);
+ rT=vec3(dot(rd,Tg),dot(rd,Up),max(-dot(rd,Nw),.06));vec2 vr=rT.xy/rT.z,vs=vec2(dot(sl,Tg),dot(sl,Up))/max(dot(sl,Nw),.08);
+ vec2 vi=1./(vr+(step(vec2(0.),vr)*2.-1.)*1e-4);bool lj_=yt<4.;vec2 cs=torre?vec2(1.7,3.4):vec2(2.4,3.2),c0=cel;if(lj_){cs=vec2(3.4,3.);c0=vec2(f.x/3.4,yt/3.);}vec2 i0=floor(c0),p0=fract(c0);
+ bool topo=!lj_&&(i0.y+1.)*cs.y+7.2>vH;float col3=mod(i0.x+floor(sd),3.);bool sac=!lj_&&!torre&&est<.44&&col3<.5;vec2 mr=sac?vec2(.05,.06):torre?vec2(.05,.07):est>.3?vec2(.2,.24):vec2(.12,.3);
+ if(!lj_&&!topo){vec2 aa=fwidth(cel)+1e-3,h2_=smoothstep(mr-aa,mr+aa,p0)*smoothstep(mr-aa,mr+aa,1.-p0);float vao=h2_.x*h2_.y,gd=sac?1.-smoothstep(.37-aa.y,.37+aa.y,p0.y):0.;
+  float d=(sac?1.5:torre?.12:.34)*fu;vec2 p=p0+vr*d/cs;
+  if(vao>.01){vec2 fo=step(p,mr)+step(1.-mr,p),lim=mix(mr,1.-mr,step(vec2(0.),vr));vec2 td=(lim-p0)*cs*vi;float prof=min(min(td.x,td.y),d);
+   vec2 pp=p0+vr*prof/cs;vec2 ps=pp+vs*prof/cs;somb=max(step(ps.x,mr.x)+step(1.-mr.x,ps.x)+step(1.-mr.y,ps.y),0.);somb=min(somb,1.);if(dot(sl,Nw)<.02)somb=1.;
+   vec3 par=torre?vec3(.12,.13,.14):col;
+   if(fo.x+fo.y>.5){bool vert=td.y<td.x;N=normalize(mix(N,vert?-Up*sign(vr.y):-Tg*sign(vr.x),fu));col=mix(col,par*(vert?(vr.y<0.?.92:.5):.72)*mix(1.,.6,prof/max(d,.01)*(sac?1.:.4)),vao*fu);jan*=1.-fu;sacN=sac?.6*prof/1.5:0.;}
+   else{float ca=torre?0.:max(1.-smoothstep(.02,.03,abs(p.x-.5)),sac?0.:1.-smoothstep(.018,.03,abs(p.y-(1.-mr.y)+.17)));ca=max(ca,torre?0.:1.-smoothstep(.015,.03,min(min(p.x-mr.x,1.-mr.x-p.x),min(p.y-mr.y,1.-mr.y-p.y))));ca*=1.-smoothstep(.02,.09,max(aa.x,aa.y));
+    vec3 cxl=fract(sd*.291)<.55?vec3(.72,.72,.7):vec3(.16,.15,.14);col=mix(col,cxl*(1.-.35*somb),ca*vao);jan=mix(jan,vao*(1.-ca),fu);sacN=sac?.35:0.;c0=i0+p;}
+   if(gd>0.){float vdr=step(.5,fract(sd*.617));vec3 cg=vdr>.5?mix(col,vec3(.5,.62,.62),.5):col;float bar=vdr>.5?1.:step(.5,fract(p0.x*cs.x*4.));float g=gd*vao*(vdr>.5?.75:fract(sd*.93)<.5?1.:bar);g=max(g,vao*(1.-smoothstep(.0,aa.y+.012,abs(p0.y-.37))));
+    vec3 pg=vdr>.5?vec3(.42,.52,.53):fract(sd*.93)<.5?vC*.92:vec3(.2,.2,.21);col=mix(col,pg,g*fu);jan*=1.-g*fu;somb*=1.-g*fu;sacN*=1.-g*fu;N=normalize(mix(N,Nw,g*fu));}}
+  if(!torre){ // parede: escorrido embaixo da janela, mancha de umidade no alto e aparelho de ar-condicionado
+   float ab=(1.-vao)*fu,dx_=smoothstep(mr.x-.03,mr.x+.03,p0.x)*smoothstep(mr.x-.03,mr.x+.03,1.-p0.x),su=smoothstep(.42,.8,vh(vec2(f.x*5.+sd,i0.y*3.1+f.y*.25)))*dx_*smoothstep(0.,mr.y,p0.y)*step(p0.y,mr.y);
+   float vel=.4+.6*fract(sd*.457);col*=1.-ab*vel*(.34*su+.2*smoothstep(.5,.78,vh(vec2(f.x*.9+sd,f.y*.16)))*smoothstep(vH-9.,vH-.5,f.y));
+   if(!sac&&hs(i0*1.31+sd+floor(vNo.xz*3.+.5))<.2){vec2 ce=vec2(.32+.36*hs(i0+7.+sd),mr.y*.48),ta=vec2(.17,.085);float dA=.42*fu,a1=0.,lA=0.;vec2 q=p0-vr*dA/cs;for(int k=0;k<4;k++){vec2 z=abs(q+vr*dA/cs*float(k)/3.-ce);if(z.x<ta.x&&z.y<ta.y){a1=1.;lA=k==0?1.:.62;break;}}
+    if(a1>.5){vec2 e=(q-ce)*cs;float gr=lA>.9?smoothstep(.17,.14,abs(length(e-vec2(-.1,0.))-.0))*.55*(.7+.3*sin(length(e)*70.)):0.;col=mix(col,vec3(.74,.74,.71)*lA*(1.-gr),fu);somb=0.;jan*=1.-fu;}
+    else{vec2 z=abs(p0+vs*.3/cs-ce);if(z.x<ta.x&&z.y<ta.y)somb=max(somb,.8);col*=1.-.3*fu*smoothstep(.05,.0,abs(p0.x-ce.x))*step(p0.y,ce.y);}}}}
+ // o quarto: caixa atrás do vidro (parede do fundo, laterais, chão e teto)
+ if(jan>.02){vec2 ir=floor(c0),p=fract(c0);float D=lj_?6.:torre?5.:3.6,h1=hs(ir*1.7+sd),h2=hs(ir*2.9+sd+3.);vec2 larg=cs;if(torre){larg.x*=3.;p.x=(p.x+mod(ir.x,3.))/3.;ir.x=floor(ir.x/3.);h1=hs(ir*1.7+sd);h2=hs(ir*2.9+sd+3.);}
+  vec2 tb=(step(vec2(0.),vr)-p)*larg*vi;float t=min(min(tb.x,tb.y),D);vec3 h=vec3(p+vr*t/larg,t/D);vec3 pa_=mix(vec3(.72,.66,.56),vec3(.5,.58,.62),h1);
+  if(t==D){qua=pa_;vec2 e=abs(h.xy-vec2(.3+.4*h2,.55));if(e.x<.14&&e.y<.13)qua=vec3(h2,.35+.3*h1,1.-h2)*.6;if(h.y<.34&&abs(h.x-.5)<.36)qua=mix(vec3(.3,.2,.13),vec3(.35,.38,.45),step(.5,h2));if(lj_&&h.y>.1&&h.y<.8)qua=mix(qua,vec3(hs(floor(h.xy*vec2(14.,6.))+sd),hs(floor(h.xy*vec2(14.,6.))+sd+3.),.4),.6);}
+  else if(tb.y<tb.x)qua=vr.y>0.?vec3(.85)+vec3(1.4)*step(abs(h.x-.5),.12)*step(abs(h.z-.45),.16)*step(.0,h1):vec3(.42,.3,.2)*(.8+.2*step(.5,fract(h.x*6.)));else qua=pa_*.82;
+  luzQ=1./(1.+3.*dot(vec3(h.x-.5,h.y-.95,h.z-.45),vec3(h.x-.5,h.y-.95,h.z-.45)))*1.35;qua*=mix(1.,.28,h.z);
+  if(!torre&&!lj_){float ab=.12+.5*h2,l=h1<.5?step(p.x,mr.x+ab*(1.-2.*mr.x)):h1<.72?step(1.-ab,p.y):0.;cort=l;if(l>0.)qua=mix(vec3(.8,.77,.7),vec3(.55+.3*h2,.5,.45),step(.6,h2))*(.82+.18*sin(p.x*cs.x*26.));}}
+}
+`;
+  const matP = new THREE.ShaderMaterial({ uniforms: Object.assign(uni(), { uArv: { value: 0 }, uPin: { value: 0 }, uT: Planetas.uT, ...Ancora.u, ...Orografia.uV }, U ? { ...Vento.u, ...Ancora.u, ...Pbr.u } : {}), vertexShader: 'uniform float uT;' + VS.replace('void main(){', 'void main(){vec3 position=position0(),normal=normal0();').replace('attribute float aParte;', 'attribute float aParte;mat2 pas(){float a=uT*.0009+instanceMatrix[3].x;return mat2(cos(a),sin(a),-sin(a),cos(a));}vec3 position0(){vec3 p=position;if(abs(aParte-1.02)<.005&&p.y>1.5){float sy=1.1/length(instanceMatrix[1].xyz);if(p.y>2.5)p.xz-=sign(p.xz)*.35/vec2(length(instanceMatrix[0].xyz),length(instanceMatrix[2].xyz));p.y=p.y>3.5?1.:1.+sy;}if(abs(aParte-4.25)<.1)p+=normalize(p-vec3(0.,59.2,0.))*min(length(instanceMatrix[3].xyz+uBas)*.0022,3.);if(abs(aParte-7.)<.4)p.xy=pas()*(p.xy-vec2(0.,9.6))+vec2(0.,9.6);return p;}vec3 normal0(){vec3 n=normal;if(abs(aParte-7.)<.4)n.xy=pas()*n.xy;return n;}'),
     fragmentShader: `precision highp float;${Pbr.GLSL}${Massa.GLSL}uniform vec3 uSol,uHaze,uCen;uniform float uHazeK,uT,uPin;varying vec3 vN,vW,vC,vL,vNo;varying float vP,vH;flat varying float vS; // uPin: 1 veículo (tinta com verniz) · 2 chapa ondulada em pé (galpão, fábrica, hangar) · 3 chapa em anéis (silo, caixa d'água)
 float hs(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);} // hash estável (o de seno chuviscava nas janelas)
 float vh(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hs(i),hs(i+vec2(1,0)),f.x),mix(hs(i+vec2(0,1)),hs(i+vec2(1,1)),f.x),f.y);}
@@ -175,25 +213,26 @@ if(lado>.5){float an=smoothstep(.0,.05,abs(fr.y-.02)-.03);if(!torre)col*=mix(1.,
 col*=1.-.28*smoothstep(7.,0.,yt)*(.5+.5*hs(floor(f*1.5)))*.7;col*=mix(1.,.7+.3*smoothstep(0.,1.,fr.y),jan*0.);col=mix(col,vec3(.13,.13,.14),loja*(1.-jan)*.6);if(torre)col=mix(col,vec3(.2,.22,.25),.6);}
 else{col=mix(vec3(.34,.33,.32),col,.35);vec2 tq=vL.xz/3.1+sd;float tr=hs(floor(tq));vec2 tf=abs(fract(tq)-.5);col*=1.-.22*step(.72,tr)*step(max(tf.x,tf.y),.36)*fN;col=mix(col,vec3(.62,.63,.65),step(.9,tr)*step(max(tf.x,tf.y),.3)*fN*.7);} // telhado: máquinas e remendos
 if(lado>.5&&!torre&&vP<1.04){float kf=fract(sd*.713);vec3 pf=kf<.2?vec3(.80,.72,.60):kf<.38?vec3(.66,.42,.33):kf<.55?vec3(.84,.83,.80):kf<.7?vec3(.55,.58,.62):kf<.85?vec3(.78,.63,.50):vec3(.62,.66,.60);col=mix(col,pf*(dot(col,vec3(.333))/.6),.6);} // cada prédio com a sua pintura` : ''}
+${U && Pbr.GLSL ? FUNDURA : ''}
 bool lamp=abs(vP-4.25)<.1;if(vP>1.04&&vP<1.5){float k=fract(vP*7.3+vS*.37);col=mix(col,k<.3?vec3(.62,.36,.27):k<.5?vec3(.78,.7,.56):k<.65?vec3(.42,.6,.68):k<.8?vec3(.8,.6,.32):vec3(.7,.68,.64),.65);}if(vP>8.5){col=vP>10.5?vec3(1.,.45,.1):vP>9.5?vec3(.55,.05,.04):vec3(.92,.92,.86);jan=0.;}else if(vP>7.5){col=vec3(.24,.52,.2)*(.92+.16*step(.5,fract(vL.x/11.)));vec2 z=abs(vL.xz);float l=min(abs(max(z.x-29.,z.y-18.)),max(z.y-18.,z.x));l=min(l,abs(length(z)-5.));col=mix(col,vec3(.93),step(l,.3)*step(max(z.x-29.3,z.y-18.3),0.));jan=0.;}else if(vP>3.3&&vP<3.5)col=vec3(.2,.42,.62);else if(vP>2.5){col=vP<4.5?vC:vP<5.5||vP>6.5?vec3(.9,.87,.8):vec3(.26,.25,.25);jan=0.;}else if(vP>1.5){col=mix(vec3(.5,.24,.16),vec3(.3,.29,.3),step(.6,fract(vS*3.71)))*(.85+.3*fract(vS*7.7));jan=0.;}
 ${Pbr.GLSL ? `// MATERIAL: aspereza e oclusão da foto, escorridos e manchas na parede, onda e ferrugem na chapa de metal, verniz no carro
 float ro=.74,br=0.,fe=0.,fer=0.,ve=uPin>.5&&uPin<1.5&&vP>3.3&&vP<5.1?1.:0.;{vec3 ex=dFdx(vW),ey=dFdy(vW);vec2 on=uPin>2.5?f.yy:lado>.5?f.xx:vL.xx;float ph=on.x*9.,lp=1.-smoothstep(.5,1.9,fwidth(ph));vec2 df=vec2(dFdx(ph),dFdy(ph));
 if(fN>0.&&uPbr>0.){float mz=vh(f*.33+sd)*.6+vh(f*1.6+sd)*.4,esc=vh(vec2(f.x*1.9+sd,f.y*.13+sd));
 if(uPin>1.5&&abs(vP-4.)<.1){fe=1.;vec3 r1=cross(ey,N),r2=cross(N,ex),g=(df.x*r1+df.y*r2)*sign(dot(ex,r1));N=normalize(N-g/max(length(g),1e-6)*cos(ph)*.42*lp*fN);
 fer=smoothstep(.5,.78,mz*.75+esc*.35+.12*smoothstep(5.,0.,f.y))*fN;col*=1.-.22*(1.-abs(sin(ph*.5)))*lp*fN;col=mix(col,vec3(.36,.2,.12)*(.7+.6*mz),fer*.6);ro=mix(.4,.92,fer);br=mix(1.2,.15,fer);}
-else if(vP<1.6){vec2 rr=mix(vec2(1.),rao(),fN);col*=mix(1.,clamp(rr.y,.5,1.2),.6)*(1.-lado*(1.-jan)*fN*(.3*smoothstep(.42,.75,esc*.7+mz*.4)+.12*smoothstep(.55,.8,mz)));ro=.74*rr.x;br=.4*(1.-jan);}
+else if(vP<1.6){vec2 rr=mix(vec2(1.),rao(),fN);col*=mix(1.,clamp(rr.y,.5,1.2),.6)*(1.-lado*(1.-jan)*fN*(${U ? '.17' : '.3'}*smoothstep(.42,.75,esc*.7+mz*.4)+.12*smoothstep(.55,.8,mz)));ro=.74*rr.x;br=.4*(1.-jan);}
 else if(vP>2.5&&vP<7.){col*=1.-.16*smoothstep(.5,.8,mz)*fN*(1.-ve);br=.35;}}}` : ''}
 {vec3 un=normalize(vW-uCen);float iv=smoothstep(.66,.72,abs(un.y)+.02*sin(un.x*23.)+.02*sin(un.z*31.+un.y*17.));if(iv>0.&&vP<8.4)col=mix(col,vec3(.92,.95,1.),iv*.95*smoothstep(.3,.62,dot(normalize(vN),un)));} // neve do inverno (Mundos.inverno)
 ${LUZ}
-${Pbr.GLSL ? 'c+=col*(.14+.1*dot(N,up))*dia;c+=brilhoPbr(N,V,L,clamp(ro,.08,1.))*br*dif;' : ''}
+${U && Pbr.GLSL ? 'c-=col*dif*1.12*ouro*somb*fu*(1.-jan);c*=1.-sacN*.55;' : ''}${Pbr.GLSL ? 'c+=col*(.14+.1*dot(N,up))*dia;c+=brilhoPbr(N,V,L,clamp(ro,.08,1.))*br*dif;' : ''}
 ${Pbr.GLSL ? `{vec3 Ng=normalize(vN+(hs(id+sd)-.5)*.025),rf=reflect(-V,Ng);float ry=dot(rf,up),fr2=.1+.9*pow(1.-max(dot(V,Ng),0.),4.);
 vec3 ceu=mix(uHaze*1.05,vec3(.2,.42,.75),smoothstep(0.,.6,ry));ceu=mix(uHaze*.45+vec3(.05),ceu,smoothstep(-.06,.03,ry))*(dia*.9+.06);{float es=dot(up,L),cre=smoothstep(-.16,.0,es)*(1.-smoothstep(.12,.34,es));vec3 po=mix(vec3(.95,.52,.34),vec3(.30,.33,.55),smoothstep(-.05,.55,ry))*(.30+.55*pow(max(dot(rf,L)*.5+.5,0.),3.));ceu=mix(ceu,po*mix(.45,1.,smoothstep(-.08,.04,ry)),cre*.85);} // o vidro reflete céu em cima e cidade embaixo · no pôr do sol, o laranja do lado do Sol e o azul do outro
-vec3 den=mix(vec3(.05,.06,.075),vec3(.2,.18,.15),hs(id*1.7+sd)*.6)*(dia*.8+.1);vec3 vd=mix(den,ceu,clamp(fr2+(torre?.42:.12),0.,1.));if(torre){float kt=fract(sd*.377);vd*=kt<.35?vec3(.86,1.,1.12):kt<.6?vec3(.86,1.06,1.):kt<.8?vec3(1.12,1.,.84):vec3(1.);}vd+=vec3(1.,.93,.8)*pow(max(dot(rf,L),0.),220.)*2.*dia;c=mix(c,vd,jan);
+vec3 den=mix(vec3(.05,.06,.075),vec3(.2,.18,.15),hs(id*1.7+sd)*.6)*(dia*.8+.1);${U ? 'if(fu>0.&&jan>.02)den=mix(den,qua*(cort>.5?.2*dia+.55*dif*(1.-somb):.55*dia+.02),fu);' : ''}vec3 vd=mix(den,ceu,clamp(fr2+(torre?.42:.12),0.,1.));if(torre){float kt=fract(sd*.377);vd*=kt<.35?vec3(.86,1.,1.12):kt<.6?vec3(.86,1.06,1.):kt<.8?vec3(1.12,1.,.84):vec3(1.);}vd+=vec3(1.,.93,.8)*pow(max(dot(rf,L),0.),220.)*2.*dia;c=mix(c,vd,jan);
 if(ve+fe>0.){float nv=max(dot(V,normalize(vN)),0.);c+=(ceu*(.05+.95*pow(1.-nv,5.))*.9+vec3(1.,.95,.86)*pow(max(dot(rf,L),0.),700.)*4.*dia)*ve;c=mix(c,ceu*col*1.5,fe*(1.-fer)*(.12+.4*pow(1.-nv,4.)));}}` : `c=mix(c,mix(vec3(.12,.16,.22),vec3(.35,.45,.55)*(dif+.15),.5*dia),jan*.85); // vidro`}
 float fac=abs(nF.z)*7.+nF.x*3.+sd*.37,anda=hs(vec2(id.y+fac,sd)),pa=clamp((.12+.3*fract(sd*.531))*(.35+1.3*anda*anda),0.,.75)*(.45+.55*smoothstep(.5,1.,night)),sj=hs(id+vec2(sd,fac)); // acende por andar: uns cheios, outros quase vazios; no fim da tarde, poucas
 float lj=clamp(1.7-1.7*max(fwidth(cel.x),fwidth(cel.y)),0.,1.),aceso=mix(pa*.6,step(1.-pa,sj)*(.4+.6*hs(id*1.9+sd))*(.72+.4*fr.y),lj)*jan; // de longe vira a média: sem chuvisco
 ${U ? '' : `{vec3 rf=reflect(-L,normalize(vN+(hs(id*1.3+sd)-.5)*.09)),rh=rf-up*dot(rf,up),vh=V-up*dot(V,up);float fl=jan*smoothstep(.95,.995,dot(rh,vh)/max(length(rh)*length(vh),.001))*dif*smoothstep(1.,.35,nlc);c=mix(c,vec3(1.,.8,.3)*1.12,fl);} // o Sol pisca nas janelas (só conta o rumo: visto de cima, a conta exata nunca acenderia)`}
-c+=aceso*mix(vec3(1.,.74,.42),vec3(.86,.92,1.),step(.78,hs(id.yx+sd*1.3+5.)))*1.25*smoothstep(.15,.85,night);
+c+=aceso*mix(vec3(1.,.74,.42),vec3(.86,.92,1.),step(.78,hs(id.yx+sd*1.3+5.)))*1.25*smoothstep(.15,.85,night)${U && Pbr.GLSL ? '*(fu>0.?mix(vec3(1.),qua*luzQ*2.1,fu*.85):vec3(1.))' : ''};
 ${U ? `{float nz=smoothstep(.2,.8,night),n1=hs(vec2(sd,3.1)),tt=uT*.001,alt=f.y,meia=abs(f.x);vec3 cn=.5+.5*cos(6.2832*(n1*3.7+vec3(0.,.33,.67)));cn=mix(cn,vec3(1.,.82,.55),.25);
 ${Pbr.GLSL ? "" : "bool torre=fract(vS*7.31)>.62;"}if(torre&&vH>24.){float fx=smoothstep(.55,.2,abs(alt-vH+1.1))*lado;if(n1>.45)c+=cn*fx*2.6*nz;else if(n1>.25){float sb=lado*smoothstep(.5,.15,abs(fract(alt/11.)-.5)*11.)*step(vH*.55,alt);c+=cn*sb*1.5*nz;}} // friso e anéis de néon no alto das torres
 if(n1<.3&&vH>17.&&nF.x+nF.z>.5){vec2 o=vec2(meia/3.2,(alt-vH*.62)/(vH*.2));float in1=smoothstep(1.,.96,abs(o.x))*smoothstep(1.,.96,abs(o.y));if(in1>0.){float cena=floor(tt*.25+n1*40.);vec3 a1=.5+.5*cos(6.2832*(hs(vec2(cena,sd))+vec3(0.,.35,.62))),a2=.5+.5*cos(6.2832*(hs(vec2(cena+9.,sd))+vec3(.1,.4,.7)));
