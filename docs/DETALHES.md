@@ -1795,3 +1795,9 @@ Médio, Desempenho e Ultra sem o passo final (`Traco.ativo` falso) continuam com
 **`js/sondas.js`** (Ultra com path tracing): o espaço em volta da câmera vira cubinhos presos ao planeta (64³ de 4 u e 64³ de 16 u, numa textura de 1024×512). A cada quadro, cada cubinho que aparece na tela anota a cor da superfície que passa por ele, ou que está vazio. O raio de `traco.js` que sai da tela ou passa do alcance dela continua por dentro dos cubinhos; o que nunca apareceu na tela segue vindo só do cubo de ambiente. Rua ao lado de prédio, com ele fora da tela: +4,5% de luz, igual em WebGL e WebGPU; tempo por quadro sem diferença medida. `Sondas.u.uVf` = 0 desliga a leitura (para comparar).
 
 **Sombra devolve menos luz**: o que o raio acerta agora conta se está na sombra. Antes a árvore na sombra iluminava o chão como se estivesse ao Sol (halo verde).
+
+## Nuvens em tamanho real (v423)
+
+**Terra, nuvens volumétricas** (`js/nuvens.js`, `ESC` = 5): base a 1.500 u (1 km), topo até 5.250 u (3,5 km), cada nuvem 5 vezes mais larga; antes eram 300 e 1.050 u. A conta é a mesma de antes numa escala menor, esticada por `uNvE`: câmera, raio do mundo, vento e raio elétrico entram divididos, as distâncias gravadas saem multiplicadas por quem lê (`uNvZ`), e relevo e rastro da nave usam `p*uNvE`. Duas camadas de ruído miúdo só de perto, para a nuvem esticada não ficar lisa. Nuvem de vale virou nuvem presa na encosta alta (a névoa do vale é de `nevoa.js`).
+
+`Nuvens.esc()` diz a quem depende da altura (chuva, véu, raios, céu, globo) quantas vezes ela subiu. As nuvens do espaço entram entre 15 e 40 mil u. Médio, Desempenho e os outros mundos ficam como eram. RTX 3050, 1500×800: 13,9 ms no chão (era 13,6) e 11,5 ms dentro da nuvem (era 10,5).

@@ -36,7 +36,7 @@ vec3 p=aK.x>1.5?b:a,n=normalize(cross(b-a,p)+1e-6);float w=max(aK.z*5.,-p.z*uPx*
     const ang = Math.random() < .75 ? rd(.6, -.6) : rd(3.14, -3.14), alt = Math.max(0, cp.distanceTo(c) - R), d = rd(1500, 260) * (1 + alt / 1400); /* de cima, eles aparecem espalhados pelo horizonte */ a1.applyAxisAngle(up, ang);
     a2.copy(up).multiplyScalar(R).addScaledVector(a1, d).normalize(); // vertical do lugar do raio
     if (onde1) { a2.copy(onde1); a1.copy(a2).multiplyScalar(R).sub(cp).add(c); a1.addScaledVector(a2, -a1.dot(a2)); if (a1.lengthSq() < 1) a1.copy(frente); a1.normalize(); }
-    const nuvem = onde.b + (onde1 ? Math.max(0, onde.altura(a2)) * .7 : 0) + rd(100, 45); toca = Math.random() < .62; ini.copy(a2).multiplyScalar(R + nuvem);
+    const eN = onde.nome === 'Terra' ? Nuvens.esc() : 1, nuvem = onde.b * eN + (onde1 && eN < 2 ? Math.max(0, onde.altura(a2)) * .7 : 0) + rd(100, 45); toca = Math.random() < .62; ini.copy(a2).multiplyScalar(R + nuvem);
     if (toca) { fim.copy(a2).addScaledVector(a1, rd(70, -70) / R).normalize(); /* em ângulo fixo, com o planeta deste tamanho, o raio caía a centenas de km */ const h = Math.max(0, onde.altura(fim)); fim.multiplyScalar(R + h); }
     else fim.copy(ini).addScaledVector(up.crossVectors(a2, a1), rd(420, -420)).addScaledVector(a1, rd(180, -180));
     if (naNave) { fim.copy(naNave.pos).sub(c); a2.copy(fim).normalize(); ini.copy(a2).multiplyScalar(Math.max(R + nuvem, fim.length() + 170)).addScaledVector(a1, rd(90, -90)); toca = true; bate = naNave.f; gruda = naNave.pos; naNave = null; }

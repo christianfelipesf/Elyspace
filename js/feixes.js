@@ -20,15 +20,15 @@ const Feixes = (() => {
   const U = { ...N, ...Sombra.u, uX: { value: V3() }, uY: { value: V3() }, uP: { value: new THREE.Vector4() }, uPA: { value: new THREE.Vector4() }, uAnt: { value: new THREE.Matrix4() }, uQ: { value: 0 }, uMis: { value: 1 }, uK: { value: 0 }, uKl: { value: 0 }, uKr: { value: 0 }, tM: { value: rtM.texture }, tD: { value: null }, tNv: Nuvens.imagem, tNz: Nuvens.fundo, tH: { value: null }, t: { value: null }, uD: { value: new THREE.Vector2() } };
   const mk = fs => new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, depthTest: false, depthWrite: false, uniforms: U, vertexShader: VS, fragmentShader: 'precision highp float;precision highp sampler2D;out vec4 oC;in vec2 vUv;' + fs });
   const mMapa = mk(`uniform vec3 uCen,uSolC,uX,uY;${Nuvens.DENS}
-void main(){vec2 q=(vUv*2.-1.)*${ALC}.;vec3 p=uX*q.x+uY*q.y,up=-normalize(uCen);float m=max(dot(uSolC,up),.1),t=-altN(p)/m,len=(uCs.z-uCs.y)/m,s=0.;
+void main(){vec2 q=(vUv*2.-1.)*${ALC}.;vec3 p=(uX*q.x+uY*q.y)/uNvE,up=-normalize(uCen);float m=max(dot(uSolC,up),.1),t=-altN(p)/m,len=(uCs.z-uCs.y)/m,s=0.;
 for(int i=0;i<12;i++)s+=dens(p+uSolC*(t+len*(float(i)+.5)/12.),0.);vec3 c=uPl+uGi*(p+uSolC*(t+len*.25))+uVen;float n=texture(tN,c/1900.).r*.65+texture(tN,c/760.+.4).r*.35; // a borda da nuvem é esburacada: é por ali que os feixes escapam
 oC=vec4(vec3(exp(-s*min(len,2500.)/12.*.009*mix(.08,2.6,smoothstep(.32,.62,n)))),1.);}`);
-  const mRaio = mk(`uniform vec3 uCen,uSolC,uX,uY;uniform vec4 uP,uPA,uHc,uCs;uniform mat4 uAnt;uniform sampler2D tM,tD,tNv,tNz,tH;uniform float uQ,uMis,uK,uKl;uniform highp sampler2D tSM,tSL,tSR;uniform mat4 uSM,uSL,uSR;uniform float uSmK,uSlK,uSrK,uKr;
+  const mRaio = mk(`uniform vec3 uCen,uSolC,uX,uY;uniform vec4 uP,uPA,uHc,uCs;uniform mat4 uAnt;uniform sampler2D tM,tD,tNv,tNz,tH;uniform float uQ,uMis,uK,uKl,uNvE;uniform highp sampler2D tSM,tSL,tSR;uniform mat4 uSM,uSL,uSR;uniform float uSmK,uSlK,uSrK,uKr;
 float altN(vec3 p){float s=2.*uHc.w*dot(p,-normalize(uCen))+dot(p,p);return uHc.y+s/(uHc.w+sqrt(max(uHc.w*uHc.w+s,0.)));}
 void main(){float d0=texture(tD,vUv).r,z=d0>=1.?1e6:uP.z/max(1.-d0*(1.-uP.z/uP.w),uP.z*1e-6);vec3 e=vec3((vUv*2.-1.)*uP.xy,-1.);float l=length(e);vec3 d=e/l;
-vec4 nv=texture(tNv,vUv);float fim=min(z*l,${ALC}.);fim=mix(fim,min(fim,texture(tNz,vUv).g),smoothstep(.3,.9,nv.a)); // para onde a nuvem começa
+vec4 nv=texture(tNv,vUv);float fim=min(z*l,${ALC}.);fim=mix(fim,min(fim,texture(tNz,vUv).g*uNvE),smoothstep(.3,.9,nv.a)); // para onde a nuvem começa
 float j=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))+uQ*.618034),alto=uCs.z-uCs.y,base=uCs.y-uCs.x,s=0.,ant=0.,cu=1./alto;
-for(int i=0;i<20;i++){float f=(float(i)+j)/20.,t=fim*f*sqrt(f),dt=t-ant;ant=t;vec3 p=d*t;float h=altN(p);if(h>alto)continue;vec2 q=vec2(dot(p,uX),dot(p,uY))/${ALC}.;
+for(int i=0;i<20;i++){float f=(float(i)+j)/20.,t=fim*f*sqrt(f),dt=t-ant;ant=t;vec3 p=d*t;float h=altN(p/uNvE);if(h>alto)continue;vec2 q=vec2(dot(p,uX),dot(p,uY))/${ALC}.;
  // só o CONTRASTE conta: luz a mais ou a menos que a média em volta. A luz média já está na bruma do jogo; somada de novo, lavava tudo de branco
  float T=texture(tM,q*.5+.5).r-textureLod(tM,q*.5+.5,4.3).r;
  s+=T*(1.-smoothstep(.75,1.,max(abs(q.x),abs(q.y))))*(1.-smoothstep(.1,1.,h*cu))*exp(-max(h+base,0.)*.0007-t*.00018)*dt;} // dentro da camada o feixe nasce aos poucos; o que está longe a bruma já cobre
@@ -52,8 +52,8 @@ oC=vec4(s,g,0.,1.);}`);
   // prof: profundidade da cena · devolve { tex, k, cor, sol } para brilho.js, ou null quando não há o que somar
   function passar(prof, cam, w, h) {
     const mundo = Nuvens.ativa && Traco.corpo(); if (!on || !mundo || !Cena.op.raios || Relat.beta() > .002) { ok = false; return null; }
-    S.copy(N.uSolC.value); up.copy(N.uCen.value).normalize().negate(); const el = S.dot(up), alt = N.uHc.value.x, topo = N.uCs.value.z - N.uCs.value.x;
-    const kn = Utils.suave(.02, .16, el) * (1 - Utils.suave(topo * .8, topo * 1.3, alt)) * N.uCs.value.w, kl = Sombra.u.uSmK.value || Sombra.u.uSlK.value ? Utils.suave(.0, .08, el) * (1.15 - .75 * Utils.suave(.15, .7, el)) * (1 - Utils.suave(500, 1300, alt)) : 0, kr = FORCA > 0 ? Utils.suave(.0, .06, el) * (1 - Utils.suave(.35, .7, el)) * (1 - Utils.suave(900, 2200, alt)) : 0; if (Math.max(kn, kl, kr) <= .01) { ok = false; return null; }
+    S.copy(N.uSolC.value); up.copy(N.uCen.value).normalize().negate(); const el = S.dot(up), alt = N.uHc.value.x * N.uNvE.value, topo = (N.uCs.value.z - N.uCs.value.x) * N.uNvE.value;
+    const kn = Utils.suave(.02, .16, el) * (1 - Utils.suave(topo * .8, topo * 1.3, alt)) * N.uCs.value.w * (1 - .85 * N.uTemp.value), kl = Sombra.u.uSmK.value || Sombra.u.uSlK.value ? Utils.suave(.0, .08, el) * (1.15 - .75 * Utils.suave(.15, .7, el)) * (1 - Utils.suave(500, 1300, alt)) : 0, kr = FORCA > 0 ? Utils.suave(.0, .06, el) * (1 - Utils.suave(.35, .7, el)) * (1 - Utils.suave(900, 2200, alt)) : 0; if (Math.max(kn, kl, kr) <= .01) { ok = false; return null; }
     const W = Math.max(1, w >> 2), H = Math.max(1, h >> 2); if (W !== w0 || H !== h0) { w0 = W; h0 = H; for (const r of [...rt, rtB, rtF]) r.setSize(W, H); ok = false; }
     // eixos do mapa presos ao mundo (e não à câmera): virar a cabeça não faz a sombra cintilar
     U.uX.value.set(.31, .9, .29).transformDirection(cam.matrixWorldInverse).cross(S).normalize(); U.uY.value.crossVectors(S, U.uX.value);
