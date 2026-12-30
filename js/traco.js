@@ -19,7 +19,7 @@ const Traco = (() => {
   const rtL = alvo(), rtL2 = alvo(), rtS = alvo(), rtS2 = alvo(), rtF = alvo(), hL = [alvo(), alvo()], hS = [alvo(), alvo()], w0 = { x: 0, y: 0 };
   const U = { tC: { value: null }, tD: { value: null }, tL: { value: null }, tS: { value: null }, t: { value: null }, uD: { value: new THREE.Vector2() },
     uP: { value: new THREE.Vector4() }, uSol: { value: new THREE.Vector3() }, uCen: { value: new THREE.Vector3() }, uCl: { value: new THREE.Vector3() }, uRaio: { value: 0 }, uAr: { value: 0 }, uPx: { value: new THREE.Vector2() }, uT: { value: 0 }, uInv: { value: new THREE.Matrix3() },
-    uQ: { value: 0 }, uSo: { value: 0 }, uA: { value: 1 }, tH: { value: null }, tZ: { value: null }, uAnt: { value: new THREE.Matrix4() }, uPA: { value: new THREE.Vector4() }, tV: { value: null }, tCb: { value: null }, uCb: { value: 0 }, uLg: { value: 1400 }, uPs: { value: 9 }, uMet: { value: 0 }, uSl: { value: 0 }, uVM: { value: new THREE.Matrix3() }, uLuz: { value: 1 }, uBr: { value: new THREE.Vector3(.2, .4, .75) }, uHaze: Planetas.uHaze, uHazeK: Planetas.uHazeK, ...Sombra.u, ...Movimento.u };
+    uQ: { value: 0 }, uSo: { value: 0 }, uA: { value: 1 }, tH: { value: null }, tZ: { value: null }, uAnt: { value: new THREE.Matrix4() }, uPA: { value: new THREE.Vector4() }, tV: { value: null }, tCb: { value: null }, uCb: { value: 0 }, uLg: { value: 1400 }, uPs: { value: 9 }, uMet: { value: 0 }, uSl: { value: 0 }, uVM: { value: new THREE.Matrix3() }, uLuz: { value: 1 }, uBr: { value: new THREE.Vector3(.2, .4, .75) }, uHaze: Planetas.uHaze, uHazeK: Planetas.uHazeK, ...Sombra.u, ...Movimento.u, ...Sondas.u };
   const VS = 'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}';
   // uP: (1/P00, 1/P11, near, far). Tudo no espaço da câmera (olhando para -z)
   const BASE = `precision highp float;precision highp sampler2D;varying vec2 vUv;
@@ -64,16 +64,17 @@ if(uSlK>0.&&per<1.){vec3 s=(uSL*vec4(p+n*(.7+z*.0003),1.)).xyz;float e=max(abs(s
 gl_FragColor=vec4(mix(1.,luz,k));}`);
   // PATH TRACING: 2 caminhos por ponto, cada um com até 3 rebates em direções sorteadas (lei do cosseno). A cor do que o raio
   // acerta é a luz que aquilo devolve; a cada rebate a luz perde o que a superfície absorve. a = quanto do céu o ponto enxerga.
-  const LUZ = `float sem;float al(){sem=fract(sem*1.618034+.7548777);return fract(sin(sem*913.7+dot(gl_FragCoord.xy,vec2(12.9898,78.233))*.017)*43758.5453);}
+  const LUZ = `uniform sampler2D tS;float sem;float al(){sem=fract(sem*1.618034+.7548777);return fract(sin(sem*913.7+dot(gl_FragCoord.xy,vec2(12.9898,78.233))*.017)*43758.5453);}
 void main(){float z=zD(vUv);if(z>${LONGE}){gl_FragColor=vec4(0.,0.,0.,1.);return;}
 sem=fract(ru(gl_FragCoord.xy)+uQ*.618034);vec3 p0=P(vUv),n0=normal(vUv,p0),g=vec3(0.);float ceu=0.;
 for(int c=0;c<2;c++){vec3 p=p0,n=n0,tr=vec3(1.);
  for(int r=0;r<3;r++){float an=6.28318*al(),x=al(),s=sqrt(x),R=clamp(-p.z*.2,1.,uLg*.043),j=al();
-  vec3 a=normalize(abs(n.y)<.9?cross(n,vec3(0.,1.,0.)):cross(n,vec3(1.,0.,0.))),d=a*cos(an)*s+cross(n,a)*sin(an)*s+n*sqrt(1.-x),o=p+n*(.01-p.z*.002);bool bateu=false;
-  for(int i=0;i<15;i++){if(float(i)>=uPs)break;float f=(float(i)+.3+.7*j)/uPs,t=R*f*f;vec3 q=o+d*t;if(q.z>-.6)break;vec2 u=tela(q);if(fora(u))break;float zq=zD(u),dz=-q.z-zq;
-   if(dz>-q.z*.0012&&dz<R*.4&&acima(u,p,n)&&!marcador(u)){vec3 k=min(max(texture2D(tC,u).rgb,vec3(0.)),vec3(4.));g+=tr*k;tr*=k/max(.3,max(k.r,max(k.g,k.b)))*.8;p=P(u);n=normal(u,p);bateu=true;break;}}
-  if(!bateu){if(r==0)ceu+=1.;if(uCb>0.){vec3 a=textureLod(tCb,uVM*d,4.).rgb;g+=tr*max(mix(vec3(dot(a,vec3(.333))),a,1.7),0.)*.2*uCb;}break;}}} // não bateu em nada: traz a cor do céu, da serra ou do chão daquele lado
-float fd=1.-smoothstep(uLg*.43,${LONGE},z);gl_FragColor=vec4(g*.5*fd,mix(1.,ceu*.5,fd));}`, mLuz = mk(LUZ), mCeu = mk(LUZ.replace('r<3', 'r<1').replace('g*.5*fd', 'vec3(0.)').replace('if(uCb>0.)', 'if(false)').replace('i<15', 'i<8').replace('>=uPs', '>=8.').replace(')/uPs', ')/8.'));
+  vec3 a=normalize(abs(n.y)<.9?cross(n,vec3(0.,1.,0.)):cross(n,vec3(1.,0.,0.))),d=a*cos(an)*s+cross(n,a)*sin(an)*s+n*sqrt(1.-x),o=p+n*(.01-p.z*.002);bool bateu=false;float ate=R;
+  for(int i=0;i<15;i++){if(float(i)>=uPs)break;float f=(float(i)+.3+.7*j)/uPs,t=R*f*f;vec3 q=o+d*t;if(q.z>-.6){ate=t;break;}vec2 u=tela(q);if(fora(u)){ate=t;break;}float zq=zD(u),dz=-q.z-zq;
+   if(dz>-q.z*.0012&&dz<R*.4&&acima(u,p,n)&&!marcador(u)){vec3 k=min(max(texture2D(tC,u).rgb,vec3(0.)),vec3(4.));g+=tr*k*mix(vec3(.35,.38,.45),vec3(1.),texture2D(tS,u).r);tr*=k/max(.3,max(k.r,max(k.g,k.b)))*.8;p=P(u);n=normal(u,p);bateu=true;break;}}
+  bool son=false;if(!bateu&&uVk*uVf>0.&&r<2){vec4 h=sondas(o,d,n,al(),ate);if(h.a>.5){g+=tr*h.rgb;son=true;}} // fora da tela: a luz guardada nos cubinhos (sondas.js)
+  if(!bateu){if(r==0)ceu+=son?.4:1.;if(son)break;if(uCb>0.){vec3 a=textureLod(tCb,uVM*d,4.).rgb;g+=tr*max(mix(vec3(dot(a,vec3(.333))),a,1.7),0.)*.2*uCb;}break;}}} // não bateu em nada: traz a cor do céu, da serra ou do chão daquele lado
+float fd=1.-smoothstep(uLg*.43,${LONGE},z);gl_FragColor=vec4(g*.5*fd,mix(1.,ceu*.5,fd));}`, mLuz = mk(Sondas.LE + LUZ), mCeu = mk(Sondas.LE + LUZ.replace('uVk*uVf>0.', 'false').replace('r<3', 'r<1').replace('g*.5*fd', 'vec3(0.)').replace('if(uCb>0.)', 'if(false)').replace('i<15', 'i<8').replace('>=uPs', '>=8.').replace(')/uPs', ')/8.'));
   // ACÚMULO: acha onde este ponto estava no quadro anterior (o planeta gira e a câmera anda) e mistura; se era outra coisa, recomeça
   const mAcum = mk(Movimento.GLSL + `uniform sampler2D t,tH,tZ;uniform mat4 uAnt;uniform vec4 uPA;uniform float uA;
 void main(){vec4 n=texture2D(t,vUv);if(ruim(n))n=vec4(0.,0.,0.,1.);float z=zD(vUv);if(uSo>.5)n.g=min(z,3e4);if(uA>=1.||z>${LONGE}){gl_FragColor=n;return;}
@@ -187,14 +188,14 @@ float wn=a/(1.+max(n.r,max(n.g,n.b))),wh=(1.-a)/(1.+max(h.r,max(h.g,h.b)));gl_Fr
     if (quemAntes !== corpo) valido = false; quemAntes = corpo;
     U.uAnt.value.copy(mAgora).invert().premultiply(mAntes); mAntes.copy(mAgora); mReproj.copy(U.uAnt.value); pReproj.copy(U.uPA.value); const segue = valido; if (amostras === 1 && corpo) Movimento.passar(cam, rt.depthTexture, w, h, mReproj, U.uP.value, pReproj, segue); else Movimento.u.uVe.value = 0;
     for (let k = 0; k < amostras; k++) { if (k) U.uAnt.value.identity();
-      U.uQ.value = (U.uQ.value + 1) % 1024; passo(mSombra, rtS); passo(ligado ? mLuz : mCeu, rtL);
+      U.uQ.value = (U.uQ.value + 1) % 1024; passo(mSombra, rtS); U.tS.value = rtS.texture; if (ligado && !k) Sondas.gravar(cam, corpo, mk, passo); passo(ligado ? mLuz : mCeu, rtL);
       acum(rtL, hL, valido ? (k ? 1 / (k + 1) : .09) : 1, 0); acum(rtS, hS, valido ? (k ? 1 / (k + 1) : .16) : 1, 1); vez = 1 - vez; valido = true; U.uPA.value.copy(U.uP.value); }
     borrar(hS[vez], rtS, rtS2, hw, hh); U.uSo.value = 0; borrar(hL[vez], rtL, rtL2, hw, hh); U.uSo.value = 1;
     if (!mFim) montar(); U.uVw.value.setFromMatrix4(cam.matrixWorld); Nevoa.vista(cam, corpo && corpo === Espaco.terra ? corpo.position : null, amostras > 1 ? 48 : 20); U.uPot.value = Utils.clamp(Astros.atual.pot, .72, 1.6); Emissao.juntar(cam, corpo, mundo.ar); U.uNuv.value = Nuvens.ativa && corpo ? 1 : 0; U.tL.value = rtL.texture; U.tS.value = rtS.texture; passo(mFim, rtF);
     if (amostras > 1 || !corpo && mundo.parado) { tVale = false; return rtF.texture; } // foto: já tem muitas amostras · dobra: a imagem é deformada, não há o que procurar
     U.uAnt.value.copy(mReproj); U.uPA.value.copy(pReproj); U.t.value = rtF.texture; U.tV.value = hT[vT].texture; U.uA.value = tVale && segue ? .14 : 1; vT = 1 - vT; passo(mTempo, hT[vT]); tVale = true; U.uPA.value.copy(U.uP.value); return hT[vT].texture;
   }
-  const soltar = () => { for (const r of [rtL, rtL2, rtS, rtS2, rtF, ...hL, ...hS, ...hT]) r.dispose(); w0.x = 0; Movimento.soltar(); Sombra.soltar(); };
+  const soltar = () => { for (const r of [rtL, rtL2, rtS, rtS2, rtF, ...hL, ...hS, ...hT]) r.dispose(); w0.x = 0; Movimento.soltar(); Sombra.soltar(); Sondas.soltar(); };
   return {
     pode: true, u: U, mundoNormal: () => !mundo.parado, passar, amostrar(n) { amostras = n; if (n > 1) valido = false; }, // foto: várias amostras de uma vez, sem depender dos quadros anteriores
     soltar, get ligado() { return ligado; }, get ativo() { return ligado || leve(); }, corpo: () => mundo.parado ? undefined : mundo.mesh, raio: () => mundo.R, ar: () => mundo.ar,

@@ -1789,3 +1789,9 @@ Médio, Desempenho e Ultra sem o passo final (`Traco.ativo` falso) continuam com
 ## Prédios com fundura (v421)
 
 **Fachada** (`js/paisagem.js`, `FUNDURA`; Ultra, até ~460 u): o raio do olho entra no vão da parede em vez de ler uma pintura. Janela recuada, com lateral, sombra do Sol e caixilho; parte dos prédios tem colunas de sacadas de 1 m de fundo com guarda-corpo (vidro, alvenaria ou grade); aparelho de ar-condicionado que salta da parede; atrás do vidro há um quarto (parede, piso, teto com luminária, quadro, móvel, cortina), que aparece aceso à noite. Sujeira: escorrido embaixo da janela e umidade no alto. O contorno do prédio continua reto: nada disso é malha. **Mureta** no telhado: esta é malha (`gPredio`, parte 1.02; o shader dá a medida em u). Último andar que não cabe inteiro fica sem janela. RTX 3050, 1500×800, centro de metrópole: +0,1 a +0,4 ms.
+
+## Luz guardada no mundo (v422)
+
+**`js/sondas.js`** (Ultra com path tracing): o espaço em volta da câmera vira cubinhos presos ao planeta (64³ de 4 u e 64³ de 16 u, numa textura de 1024×512). A cada quadro, cada cubinho que aparece na tela anota a cor da superfície que passa por ele, ou que está vazio. O raio de `traco.js` que sai da tela ou passa do alcance dela continua por dentro dos cubinhos; o que nunca apareceu na tela segue vindo só do cubo de ambiente. Rua ao lado de prédio, com ele fora da tela: +4,5% de luz, igual em WebGL e WebGPU; tempo por quadro sem diferença medida. `Sondas.u.uVf` = 0 desliga a leitura (para comparar).
+
+**Sombra devolve menos luz**: o que o raio acerta agora conta se está na sombra. Antes a árvore na sombra iluminava o chão como se estivesse ao Sol (halo verde).

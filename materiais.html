@@ -13,7 +13,7 @@ label{display:grid;grid-template-columns:96px 1fr 38px;align-items:center;gap:6p
 var __boot = null; try { __boot = localStorage.getItem('elyBoot'); } catch (_) {}
 var V0 = () => new THREE.Vector3(), nada = () => {};
 (async () => {
-  const V = '?v=421', um = f => new Promise((k, x) => { const s = document.createElement('script'); s.src = f + V; s.async = false; s.onload = k; s.onerror = () => x(Error('não abriu ' + f)); document.head.append(s); }), js = l => Promise.all(l.split(' ').map(n => um('js/' + n + '.js')));
+  const V = '?v=422', um = f => new Promise((k, x) => { const s = document.createElement('script'); s.src = f + V; s.async = false; s.onload = k; s.onerror = () => x(Error('não abriu ' + f)); document.head.append(s); }), js = l => Promise.all(l.split(' ').map(n => um('js/' + n + '.js')));
   await Promise.all([um('vendor/three.global.min.js'), js('idioma config utils juntar ancora grafico protege' + (/[?&]gpu=1/.test(location.search) ? ' glwgsl webgpu' : ''))]);
   if (window.PlacaGpu || typeof PlacaGpu !== 'undefined') await PlacaGpu.pronto(); await js('scene');
   try { __boot === null ? localStorage.removeItem('elyBoot') : localStorage.setItem('elyBoot', __boot); } catch (_) {} // scene.js conta esta página como uma abertura do jogo; sem isto, ele acharia que travou
@@ -23,6 +23,6 @@ var V0 = () => new THREE.Vector3(), nada = () => {};
     Aneis: { lista: [] }, Bots: { bots: [] }, Visita: { emissores: nada }, Debug: { testando: true, er: nada }, Boosts: { mostrar: nada }, Vigia: { alivio: false }, Miudezas: { farolPouso: 0 }, Clima: { nivel: () => ({ chuva: 0, neve: 0 }) }, Fundo: { em: null }, Telas: {}, Simula: { e: { flap: 0 } }, Contempla: { jeito: {} },
     Absocorp: { marca: () => new THREE.CanvasTexture(document.createElement('canvas')) }, Temporal: { u: { uCh: { value: 0 } }, raio: 0, dir: V0() }, Cabine: { pintar: nada },
   });
-  await js('sombrau reflexo pbr mundos nuvsprite nuvperto campos cidades massa ondas planetas sol tormenta esteira orografia vento cabanas paisagem veiculos mar heroi emissao sombra nevoa movimento traco nuvens feixes espelho luzar pos brilho inspetor');
+  await js('sombrau reflexo pbr mundos nuvsprite nuvperto campos cidades massa ondas planetas sol tormenta esteira orografia vento cabanas paisagem veiculos mar heroi emissao sombra nevoa movimento sondas traco nuvens feixes espelho luzar pos brilho inspetor');
 })().catch(e => { document.getElementById('corpo').textContent = 'Não abriu: ' + e.message; });
 </script></body></html>
