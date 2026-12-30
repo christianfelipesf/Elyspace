@@ -1874,3 +1874,10 @@ Médio, Desempenho e Ultra sem o passo final (`Traco.ativo` falso) continuam com
 - **Médio**: ganhou a grama do Ultra em volta da nave (opção "Perto", `so: 'medio'`) e textura de capim feita por conta no chão.
 - **Margem de rio e lago**: barro molhado, seixos em trechos, faixa de capim viçoso e fundo de barro aparecendo no raso. Espuma branca só no mar e onde o rio cai. A fundura vem direto dos campos do relevo: pela inclinação de cada triângulo, saía em cacos escuros.
 - **Custo**: na RTX 3050, Médio igual (cerca de 6 ms); Ultra perto de 1 ms a mais (cerca de 10 ms).
+
+## v433 — a mata não some mais embaixo da nave; fotos novas; guia simples de gravação
+
+- **O círculo ralo sob a nave** tinha quatro causas. (1) As malhas de `paisagem.js` tinham lugar para menos peças do que o lote pede (Médio: 3000 grupos de copas, para uns 4700): o que não cabia faltava num pedaço do chão. `MAXI` e `matas` agora cabem o lote inteiro; `g.sobra` conta as recusadas e deve ficar em 0. (2) Fora do Ultra, 60% dos grupos eram sorteados fora na metade de fora do lote (regra de quando não havia `longe.js`). Agora são todos, até `RMATA` (860 e 1150 u), e dali em diante os de `longe.js` nascem nos mesmos lugares (`MATA`). (3) No Ultra, os grupos davam lugar às árvores soltas num raio de 345 u mesmo do alto: agora só com a câmera a menos de 70 a 190 u das copas (`cresce()`). (4) O miolo de `longe.js` não ficava carregado, e ao disparar abria um buraco: agora fica pronto e escondido.
+- Só sobe para a placa a parte usada de cada malha (`addUpdateRange`). Custo na mata fechada, RTX 3050: Ultra de 18,2 para 18,9 ms; Médio igual (8 ms).
+- **Fotos do menu e capa**: refeitas com `ferramentas/capas.js`. O ponto da cidade do `trailer.js` tinha virado pantanal e foi trocado.
+- **[GRAVAR-FACIL.md](GRAVAR-FACIL.md)**: passo a passo de foto e trailer para quem nunca fez, com o modelo `roteiros/simples.js`.

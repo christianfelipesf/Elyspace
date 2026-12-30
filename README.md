@@ -2,7 +2,7 @@
 
 **[▶ Jogar agora](https://christianfelipesf.github.io/Elyspace/)** · português, inglês e espanhol · computador e celular
 
-![A nave diante de Saturno](img/capa.jpg)
+![A nave sobre uma cidade](img/capa.jpg)
 
 Jogo de voo 3D no navegador. Decole da pista, voe rente às montanhas, atravesse anéis para ganhar tempo e siga até o Sol, outros planetas e outras estrelas. É para relaxar: sem instalar nada e sem cadastro.
 
@@ -38,6 +38,7 @@ Abra `http://localhost:8000`. É só HTML, CSS e JavaScript; o Three.js já est�
 ## Mais
 
 - [Detalhes de jogo e de código](docs/DETALHES.md)
+- [Fotos e trailer: passo a passo simples](docs/GRAVAR-FACIL.md)
 - [História](HISTORIA.md)
 - [Texto da página no itch.io](docs/itch.md)
 

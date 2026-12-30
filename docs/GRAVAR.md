@@ -1,5 +1,7 @@
 # Gravar trailers e cenas
 
+**Primeira vez? Comece por [GRAVAR-FACIL.md](GRAVAR-FACIL.md)**, um passo a passo para copiar e colar. Aqui está a referência completa.
+
 Guia para pessoas e agentes. O jogo tem um **modo diretor**: a nave segue um percurso escrito num roteiro, a câmera segue chaves, o relógio é simulado e cada quadro é salvo. O vídeo sai liso mesmo numa máquina sem placa de vídeo, e a mesma cena sai igual toda vez.
 
 | Peça | O que faz |
