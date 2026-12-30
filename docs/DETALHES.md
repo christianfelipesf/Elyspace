@@ -1892,3 +1892,11 @@ Médio, Desempenho e Ultra sem o passo final (`Traco.ativo` falso) continuam com
 - **Câmera da 3ª pessoa (`game.js`)**: 8,6 a 10,6 u atrás (era 13 a 21,5) e a lente abre menos com a velocidade.
 - **Configurações → Jogo → Ajustar a distância da câmera** (`cfg.cam`, `cfg.camD`, 60% a 300%): barra e, fora do simulador, roda do mouse.
 - **Sombra própria (`heroi.js`, `propria`)**: mapa só da nave visto do Sol (1024 pontos no Ultra, 768 no Médio), camada 6, lido pelos materiais dela. Segue a opção Sombras.
+
+## v436 — bases espaciais com pista e hangar, pouso rápido, câmera e motor no espaço
+
+- **Bases das missões (`missoes.js`, `moldar`)**: pista de 373 m com setas e bordas acesas, pátio e hangar com campo de energia na boca. Sete modelos, um por missão: posto, colônia, mina, observatório, abrigo polar, depósito e plataforma flutuante (água e gigantes gasosos). A cor de destaque também muda.
+- **Rente ao chão**: o rumo da pista é o do terreno mais plano, o piso fica 0,6 u acima do ponto mais alto embaixo dela e um aterro (`aterrar`) desce até o terreno em toda a volta. Nada nasce dentro da base (`base.limpo`).
+- **Pouso em alta velocidade**: `pega(v)` diz a que distância o pouso automático assume, conforme a velocidade; `pouso.js` freia em proporção a ela, faz a volta se passar do ponto e alinha com a pista.
+- **Câmera (`game.js`, `af*`)**: recuo suave ao decolar, ao deixar o ar e ao entrar na dobra; depois volta.
+- **Motor espacial (`Config.velVacuo`)**: longe do chão e sem ar, o teto do foguete sobe aos poucos de 1050 para 2160 km/h, com mais aceleração.

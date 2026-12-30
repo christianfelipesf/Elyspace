@@ -426,6 +426,7 @@ gl_FragColor=vec4(vC*d*pow(1.-min(vA,1.),1.7)*nz*.34*(1.-uVl*.6*smoothstep(3200.
     if (pin) return lat < .46 ? a < .55 ? 8 : a < .75 ? 6 : 0 : a < .35 ? 0 : a < .72 ? 6 : 7;
     return seco > .4 ? a < .6 ? 1 : a < .82 ? 4 : 5 : a < .28 ? 0 : a < .44 ? 3 : a < .6 ? 5 : a < .73 ? 2 : a < .86 ? 1 : 4; }
   function poe(g, x, y, z, sx, sy, sz, yaw, r, gg, b, afunda) { // true se a peça foi posta
+    if (BAS && Missoes.base.limpo(x, y, z)) return false; // nada nasce no pátio da base da missão
     if (g.k >= g.n) { g.sobra++; return false; }
     up.set(x, y, z); if (sz < 0) { sz = -sz; b1x.negate(); b1z.negate(); } /* virada para o outro lado da rua */ if (yaw === null) qa.setFromRotationMatrix(mB.makeBasis(b1x, up, b1z)); else { qa.setFromUnitVectors(Y, up); qy.setFromAxisAngle(Y, yaw); qa.multiply(qy); }
     if (g.regra && (afunda = cabe(g, x, y, z, sx, sy, sz, afunda)) === -1) return false;
@@ -505,6 +506,7 @@ gl_FragColor=vec4(vC*d*pow(1.-min(vA,1.),1.7)*nz*.34*(1.-uVl*.6*smoothstep(3200.
     if (i >= g.n) return; vC2.copy(A).add(B).multiplyScalar(.5); up.copy(vC2).normalize(); vZ.copy(B).sub(A); vX.crossVectors(up, vZ).normalize().multiplyScalar(sx); const j = i * 16;
     g.sm.set([vX.x, vX.y, vX.z, 0, up.x * sy, up.y * sy, up.z * sy, 0, vZ.x, vZ.y, vZ.z, 0, vC2.x - AO.x, vC2.y - AO.y, vC2.z - AO.z, -Math.round(LI)], j); g.sc[i * 3] = r; g.sc[i * 3 + 1] = gg; g.sc[i * 3 + 2] = b; if (i === g.k) g.k++;
   }
+  let BAS = null; // a base da missão é deste mundo?
   let PIS = []; // aeroportos em volta do lote que está sendo feito (gerar). Não usar a lista de planetas.js: ela segue a nave e, ao nascer numa pista, ainda era a do lugar anterior: a torre caía no meio da pista
   // LINHAS DE ENERGIA: torres e os fios entre elas (só onde as duas torres cabem)
   function energia(ia, ib, ic, sg, c) {
@@ -630,7 +632,7 @@ gl_FragColor=vec4(vC*d*pow(1.-min(vA,1.),1.7)*nz*.34*(1.-uVl*.6*smoothstep(3200.
   // há mar de verdade a uns 130 do ponto? (planície baixa não conta)
   function beiraMar(ia, ib, ic, sg, pb, pc) { let s = false; for (let k = 0; k < 8 && !s; k++) s = noPlano(ia, ib, ic, sg, pb + Math.cos(k * .785) * 130, pc + Math.sin(k * .785) * 130) && M.campo(tmp.x, tmp.y, tmp.z).v < 0; return s; }
   function* gerar(cx, cy, cz) { // (cx,cy,cz): ponto da superfície (relativo ao centro da Terra) sob a câmera
-    topoG = []; for (const g of todas) g.k = g.sobra = 0; AG.copy(Ancora.mundo.A); PF.length = LIMPO.length = 0; OCUP.clear(); URB = 0; cG.set(cx, cy, cz); LI = RAIO; { const l = Math.hypot(cx, cy, cz) || 1; PIS = M.terra ? Mundos.portosPerto(cx / l, cy / l, cz / l, 1) : []; }
+    topoG = []; for (const g of todas) g.k = g.sobra = 0; AG.copy(Ancora.mundo.A); PF.length = LIMPO.length = 0; OCUP.clear(); URB = 0; cG.set(cx, cy, cz); LI = RAIO; { const l = Math.hypot(cx, cy, cz) || 1; PIS = M.terra ? Mundos.portosPerto(cx / l, cy / l, cz / l, 1) : []; const B = Missoes.base; BAS = B.c && !B.pista && (M.terra ? B.c.nome === 'Terra' : B.c.R === R) ? B.d : null; }
     const eixos = [[0, 1, 2], [1, 2, 0], [2, 0, 1]], c = [cx, cy, cz], lim = R / Math.sqrt(3) - RAIO;
     for (const [ia, ib, ic] of eixos) for (const sg of [1, -1]) {
       if (sg * c[ia] < lim) continue; // esta face do cubo não encosta na região

@@ -78,12 +78,12 @@ const Pouso = (() => {
     const { dt, P } = S, cen = centro(S); f.copy(S.nose).addScaledVector(u, -S.nose.dot(u)); if (f.lengthSq() < 1e-4) f.set(0, 1, 0).applyQuaternion(S.q).addScaledVector(u, -a.set(0, 1, 0).applyQuaternion(S.q).dot(u)); f.normalize(); lado.crossVectors(f, u);
     if (S.boost && e.tM > .4) { mudar('subindo'); mostrar('pouso cancelado'); return; }
     // base da missão por perto: vira para ela, segura a altura no caminho e desce em cima da plataforma
-    const bA = Missoes.alvoPouso(S.pos); let dB = 0, piB = 0; if (bA) { a.copy(bA).sub(S.pos); a.addScaledVector(u, -a.dot(u)); dB = a.length(); if (dB > 14) { a.multiplyScalar(1 / dB); if (a.dot(f) < -.8) a.addScaledVector(lado, .8).normalize(); f.lerp(a, .4).normalize(); lado.crossVectors(f, u); } piB = Math.max(0, (dB - 26) * .5); }
+    const bA = Missoes.alvoPouso(S.pos); let dB = 0, piB = 0, fB = 1; if (bA) { a.copy(bA).sub(S.pos); a.addScaledVector(u, -a.dot(u)); dB = a.length(); if (dB > 14) { a.multiplyScalar(1 / dB); fB = Math.max(0, a.dot(f)); if (a.dot(f) < -.8) a.addScaledVector(lado, .8).normalize(); f.lerp(a, S.speed > 130 ? 1 - Math.exp(-2.2 * dt) : .4).normalize(); lado.crossVectors(f, u); } else { a.copy(Missoes.base.eixo); if (!Missoes.base.pista) { if (a.dot(f) < 0) a.negate(); f.lerp(a, 1 - Math.exp(-1.6 * dt)).normalize(); lado.crossVectors(f, u); } } /* em cima da pista: alinha com ela */ piB = Math.min(260, Math.max(0, (dB - 26) * .5)); }
     // lugar ocupado (árvore, prédio, cidade): segura a altura e segue até achar um livre
     if (!bA && (obstT -= dt) < 0) { obstT = .12; const p = S.altS < 140 && !ehAgua(P, d) ? Math.max(P.nome === 'Terra' && (p => p > 19 ? p + 12 : 0)(Planetas.altoPredios(d.x, d.y, d.z)) /* em vilarejo dá para descer entre as casas */, Paisagem.obstaculo(deslocado(S, 5 + S.altS * .5, 0, c), 9 + S.altS * .06, P.R) ? 24 : 0) : 0; obst = e.desiste && p && !(p > 24 && Paisagem.obstaculo(deslocado(S, 2 + S.altS * .3, 0, c), 8, P.R)) ? 0 : p; } // cansou de procurar: serve o vão entre as copas ou a rua entre os prédios. Antes rodava 25 s por cima da mata e hesitava
     if (bA) obst = 0; if (e.procura > (obst > 30 ? 14 : 5)) e.desiste = true; const segura = obst && S.altS < obst + 15 && e.procura < 40; if (segura) e.procura += dt; if (segura && tempo - aviso > 6 && obst > 30) { aviso = tempo; mostrar('procurando um lugar livre'); }
-    const vA = segura ? 36 : bA ? Utils.clamp(6 + dB * .3, 7, 110) : Utils.clamp(7 + S.altS * .5, 7, 95); S.speed += Utils.clamp(vA - S.speed, (bA ? -75 : -42) * dt, 20 * dt);
-    const vs = bA && piB ? Utils.clamp((S.altS - piB) * .7, -26, 130) : segura ? Utils.clamp((S.altS - obst) * .8, -22, 12) : Utils.clamp(S.altS * .5, 1.1, 130); e.vs += (vs - e.vs) * Math.min(1, 2.6 * dt);
+    const vA = segura ? 36 : bA ? Utils.clamp(8 + dB * .4 * fB, 8, 700) : Utils.clamp(7 + S.altS * .5, 7, 95); S.speed += Utils.clamp(vA - S.speed, (bA ? -Math.max(75, S.speed * .9) : -42) * dt, (bA && S.speed > 110 ? 0 : 20) * dt);
+    const vs = bA && piB ? Utils.clamp((S.altS - piB) * .7, -26, 260) : segura ? Utils.clamp((S.altS - obst) * .8, -22, 12) : Utils.clamp(S.altS * .5, 1.1, 130); e.vs += (vs - e.vs) * Math.min(1, 2.6 * dt);
     S.pos.addScaledVector(f, S.speed * dt).addScaledVector(u, -e.vs * dt);
     nivela(S, u, segura ? .03 : S.altS < 20 ? .07 : -.05, Math.min(1, 2.4 * dt));
     d.copy(S.pos).sub(cen); const r = d.length(); d.multiplyScalar(1 / r); e.agua = ehAgua(P, d); const h = r - (e.agua ? S.superf(P, d) : piso(S, d)) - (e.agua ? H_BOIA : H_RODA);
@@ -126,7 +126,7 @@ const Pouso = (() => {
       if (e.modo === 'descendo') { mudar('subindo'); mostrar('pouso cancelado'); return; }
       if (e.modo === 'subindo' && S.altS < 8) return;
       if (S.P.sol) { mostrar('não dá para pousar no Sol'); return; } if (S.hiper) { mostrar('saia da dobra para pousar'); return; }
-      if (S.alt > Math.max(1500, RJ(S.P.R) * .4)) { mostrar('chegue mais perto de um mundo para pousar'); return; }
+      if (S.alt > Math.max(Missoes.alvoPouso(S.pos) ? 5000 : 1500, RJ(S.P.R) * .4)) { mostrar('chegue mais perto de um mundo para pousar'); return; }
       mudar('descendo'); e.auto = false; e.procura = 0; e.vs = Utils.clamp(-S.speed * S.nose.dot(S.radial), -40, 130); mostrar('pousando · ' + Controle.diz('ESPAÇO cancela', 'manche para cima cancela', 'A cancela'));
     },
     passo(S) { // S: pos, q, nose, speed, P, superf, boost, freio, dt... devolve a nova velocidade
