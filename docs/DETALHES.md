@@ -1886,3 +1886,9 @@ Médio, Desempenho e Ultra sem o passo final (`Traco.ativo` falso) continuam com
 
 - **Barcos (`mar.js`)**: nasciam prontos a menos de 1900 u. Agora nascem a até `ALC_N` (6500 u no Ultra, 4500 no Médio, 2400 no Desempenho), abaixo da linha do mar, e vão subindo conforme a nave chega perto, de preferência à frente dela. Ao chegar num lugar (`chega`, 1,5 s), podem nascer perto, crescendo do zero em 1 s. Frota maior, porque a área cresceu.
 - **Boias, faróis, píeres e palmeiras**: crescem com a distância (`uLimM`) e a lista é montada meio segundo à frente da nave.
+
+## v435 — câmera perto, sombra da nave nela mesma, distância ajustável
+
+- **Câmera da 3ª pessoa (`game.js`)**: 8,6 a 10,6 u atrás (era 13 a 21,5) e a lente abre menos com a velocidade.
+- **Configurações → Jogo → Ajustar a distância da câmera** (`cfg.cam`, `cfg.camD`, 60% a 300%): barra e, fora do simulador, roda do mouse.
+- **Sombra própria (`heroi.js`, `propria`)**: mapa só da nave visto do Sol (1024 pontos no Ultra, 768 no Médio), camada 6, lido pelos materiais dela. Segue a opção Sombras.

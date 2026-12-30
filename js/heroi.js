@@ -443,7 +443,31 @@ material.clearcoat=max(material.clearcoat,uCh*.75)*(1.-gSj);material.clearcoatRo
   g.userData.move = true; // vetores de movimento (movimento.js)
   if (SombraU.on) g.traverse(o => o.layers.enable(4)); // faz sombra (sombra.js)
   const junta = Cena.ultra ? null : Juntar.nova(g, asas.map(x => x.asa)); // peças paradas num desenho só (juntar.js)
-  return { pontas,
+  // SOMBRA DA NAVE NELA MESMA: o mapa do mundo (sombra.js) tem pontos de 19 cm, grossos demais para o leme cair na asa. Este é só da nave, visto do Sol, e vale em qualquer lugar
+  const propria = !SombraU.on ? null : (() => {
+    const T = Cena.ultra ? 1024 : 768, uM = { value: new THREE.Matrix4() }, uT = { value: null }, uK = { value: 0 }, L = 6, cs = new THREE.OrthographicCamera(-1, 1, 1, -1, -1, 1), prof = new THREE.MeshBasicMaterial({ color: 0, fog: false, side: THREE.DoubleSide }), local = new THREE.Matrix4(), mI = new THREE.Matrix4(), m = new THREE.Matrix4(), s = new THREE.Vector3(), z0 = new THREE.Vector3(), up = new THREE.Vector3(), cc = new THREE.Color(), feitos = new Set(), pecas = [];
+    cs.layers.set(L); cs.matrixAutoUpdate = cs.matrixWorldAutoUpdate = false; let rt = null;
+    g.updateMatrixWorld(true); const cx = new THREE.Box3(), w = new THREE.Vector3(); let S = 0;
+    g.traverse(o => { if (!o.isMesh) return; const mt = o.material; if (!mt || Array.isArray(mt) || mt.transparent || !(mt.isMeshStandardMaterial || mt.isMeshLambertMaterial)) return; o.layers.enable(L); cx.setFromObject(o); g.worldToLocal(w.copy(cx.min)); S = Math.max(S, w.length()); g.worldToLocal(w.copy(cx.max)); S = Math.max(S, w.length());
+      const a = o.onBeforeRender; o.onBeforeRender = function (r, sc, c, ...x) { a.call(this, r, sc, c, ...x); uM.value.multiplyMatrices(local, mI.copy(g.matrixWorld).invert()).multiply(c.matrixWorld); };
+      if (feitos.has(mt)) return; feitos.add(mt); const b = mt.onBeforeCompile, k = mt.customProgramCacheKey === THREE.Material.prototype.customProgramCacheKey ? b.toString() : mt.customProgramCacheKey();
+      mt.onBeforeCompile = (sh, r) => { b.call(mt, sh, r); sh.uniforms.tSn = uT; sh.uniforms.uSnM = uM; sh.uniforms.uSnK = uK;
+        sh.fragmentShader = `uniform highp sampler2D tSn;uniform highp mat4 uSnM;uniform float uSnK;
+float sombraNave(vec3 v,vec3 n){if(uSnK<=0.)return 1.;highp vec3 s=(uSnM*vec4(v+n*.03,1.)).xyz;if(max(abs(s.x),max(abs(s.y),abs(s.z)))>=.99)return 1.;s=s*.5+.5;highp vec2 p=s.xy*${T}.-.5,i=floor(p);vec2 f=p-i;float l=0.;
+for(int y=-1;y<3;y++)for(int x=-1;x<3;x++){float e=(x<0?1.-f.x:x>1?f.x:1.)*(y<0?1.-f.y:y>1?f.y:1.);highp float z=texelFetch(tSn,ivec2(i)+ivec2(x,y),0).r;l+=e*step(s.z-.004,z);}return mix(1.,l/9.,uSnK);}
+` + sh.fragmentShader.replace('#include <lights_fragment_begin>', '#include <lights_fragment_begin>\nfloat sNv=sombraNave(-vViewPosition,normalize(normal));reflectedLight.directDiffuse*=sNv;reflectedLight.directSpecular*=sNv;'); };
+      mt.customProgramCacheKey = () => k + 'nave'; mt.needsUpdate = true; });
+    S = Math.min(S * 1.05, 14);
+    return () => { const { ren, scene } = Cena, sol = Astros.atual && Astros.atual.pos; if (!g.visible || !sol || !Cena.op.sombra) { uK.value = 0; return; }
+      if (!rt) { rt = new THREE.WebGLRenderTarget(T, T, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, generateMipmaps: false }); rt.depthTexture = new THREE.DepthTexture(T, T, THREE.UnsignedIntType); }
+      g.updateMatrixWorld(true); s.copy(sol).sub(g.position).normalize(); m.lookAt(s, z0, up.set(Math.abs(s.y) < .9 ? 0 : 1, Math.abs(s.y) < .9 ? 1 : 0, 0)); cs.matrix.copy(m).setPosition(g.position); cs.matrixWorld.copy(cs.matrix); cs.matrixWorldInverse.copy(cs.matrix).invert();
+      cs.left = cs.bottom = -S; cs.right = cs.top = S; cs.near = -S; cs.far = S; cs.updateProjectionMatrix(); local.multiplyMatrices(cs.projectionMatrix, cs.matrixWorldInverse).multiply(g.matrixWorld);
+      const alvo = ren.getRenderTarget(), al = ren.getClearAlpha(), au = scene.matrixWorldAutoUpdate, fu = scene.background; ren.getClearColor(cc); scene.matrixWorldAutoUpdate = false; scene.background = null; uT.value = null; uK.value = 0;
+      pecas.length = 0; g.traverse(o => { if (o.isMesh && o.layers.isEnabled(L)) { pecas.push(o); o.__n = o.material; o.material = prof; } }); /* as peças juntas de juntar.js entram aqui */ ren.setRenderTarget(rt); ren.setClearColor(0, 1); ren.clear();
+      try { ren.render(scene, cs); } finally { for (const o of pecas) { o.material = o.__n; o.__n = null; } scene.matrixWorldAutoUpdate = au; scene.background = fu; ren.setClearColor(cc, al); ren.setRenderTarget(alvo); }
+      uT.value = rt.depthTexture; uK.value = .92; };
+  })();
+  return { pontas, sombraPropria() { if (propria) propria(); },
     g, fogo: { geo: gChama, mat: fogoMat },
     // eu: a nave leve do jogo (posição/rotação a copiar) · emp: empuxo 0..2 · t: segundos
     atualizar(eu, emp, t, q, jogo, calor, st) {

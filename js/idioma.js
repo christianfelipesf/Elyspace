@@ -808,6 +808,9 @@ Fixada|Pinned|Fijada
 Fixar|Pin|Fijar
 Volte para os anéis|Return to the rings|Vuelve a los anillos
 Minimapa|Minimap|Minimapa
+Ajustar a distância da câmera|Adjust camera distance|Ajustar la distancia de la cámara
+Distância da câmera|Camera distance|Distancia de la cámara
+Na 3ª pessoa, a roda do mouse aproxima e afasta. No simulador ela é a potência: use esta barra.|In 3rd person, the mouse wheel moves the camera closer or farther. In the simulator it is the throttle: use this bar.|En 3ª persona, la rueda del ratón acerca y aleja la cámara. En el simulador es la potencia: usa esta barra.
 Um toque nele abre o mapa. A tecla J aumenta e diminui.|A tap on it opens the map. The J key makes it bigger or smaller.|Un toque abre el mapa. La tecla J lo agranda y reduce.
 minimapa: abrir o mapa|minimap: open the map|minimapa: abrir el mapa
 Mapa|Map|Mapa
