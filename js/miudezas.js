@@ -20,7 +20,7 @@ const Miudezas = (() => {
   // junta peças simples numa malha só, com cor por vértice: [geometria, cor, x, y, z, rx, ry, rz]
   function junta(l) { const P = [], N = [], C = [], cc = new THREE.Color(); for (let [g, cor, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0] of l) { g = g.index ? g.toNonIndexed() : g; g.rotateX(rx); g.rotateY(ry); g.rotateZ(rz); g.translate(x, y, z); g.computeVertexNormals(); P.push(...g.attributes.position.array); N.push(...g.attributes.normal.array); cc.set(cor); for (let i = g.attributes.position.count; i--;) C.push(cc.r, cc.g, cc.b); }
     const G = new THREE.BufferGeometry(); for (const [k, v] of [['position', P], ['normal', N], ['color', C]]) G.setAttribute(k, new THREE.Float32BufferAttribute(v, 3)); return G; }
-  let matV = null; const mat = () => matV || (matV = new THREE.MeshLambertMaterial({ vertexColors: true, fog: false, side: THREE.DoubleSide })); const cx = (x, y, z) => new THREE.BoxGeometry(x, y, z), ci = (r0, r1, h, n = 10) => new THREE.CylinderGeometry(r0, r1, h, n), es = (r, n = 10) => new THREE.SphereGeometry(r, n, n * .7 | 0);
+  let matV = null; const mat = () => matV || (matV = Reflexo.rico(new THREE.MeshLambertMaterial({ vertexColors: true, fog: false, side: THREE.DoubleSide }), 'geral')); const cx = (x, y, z) => new THREE.BoxGeometry(x, y, z), ci = (r0, r1, h, n = 10) => new THREE.CylinderGeometry(r0, r1, h, n), es = (r, n = 10) => new THREE.SphereGeometry(r, n, n * .7 | 0);
 
   // ---------- MARCAS no chão: 3 lugares guardados; onde há ar o tempo apaga, onde não há elas ficam
   const NM = 180, lugares = []; let lug = null, andou = 0; const antP = V();

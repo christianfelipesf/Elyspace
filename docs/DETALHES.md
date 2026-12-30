@@ -1842,3 +1842,13 @@ Médio, Desempenho e Ultra sem o passo final (`Traco.ativo` falso) continuam com
 - **Tempestade ao longe (`massa.js`)**: a massa vai aparecendo entre 50% e 97% do alcance do mapa, em vez de surgir de estalo, e a borda entre as fatias é misturada pela luz que passa. Antes acabava numa parede reta, de pé no horizonte.
 - **Feixes de luz (`feixes.js`)**: a soma saturava e virava uma placa bege de borda dura que pulava em voo rápido. Agora é comprimida, o mapa é lido mais macio e o feixe em volta da própria nave não conta.
 - **Névoa baixa (`nevoa.js`)**: chega em cerca de meio segundo (some devagar, como antes) e o mapa é refeito mais depressa depois de um salto grande.
+
+## v429 — peças simples com material caprichado
+
+- **Ideia**: a forma continua com poucas faces; quem dá realismo é a superfície, a luz e a sombra (como num filme de brinquedos). Tudo por conta, sem imagem nova para baixar.
+- **`Reflexo.rico(mat, tipo)` (`reflexo.js`, só Ultra)**: veste um material Lambert com cor por vértice. A classe (tinta, madeira, pano, folha, vidro) é adivinhada pela cor. Junta de chapa, ferrugem, veio, verniz, sujeira, linha d'água, relevo, céu e Sol refletidos. `aco`: navio; `fibra`: barco pequeno; `geral`: o resto (píer, praia, aeroporto, base das missões, naves dos habitantes, relíquias, cachorro). `uRico.uUpR` é o "para cima", posto em `game.js`.
+- **Navios (`mar.js`)**: fazem e recebem sombra; mancha escura e anel de espuma em volta do casco (`contato`).
+- **Construções e veículos (`matP`, `paisagem.js`, Ultra)**: telha, tijolo, tábua, reboco, concreto, borracha e poeira na lataria, até uns 300 u. Partes novas: 3.8 vidro que acende à noite, 5.3 metal claro, 5.7 madeira pintada. `uPin` 4 = casa.
+- **Torres, postes e faróis (`matL`)**: sujeira, ferrugem e brilho do Sol.
+- **Modelos (Médio e Ultra; no Desempenho ficam os simples)**: casa com oitão, beiral, chaminé, porta e janelas; carro, picape, moto, caminhões e ônibus com caixa de roda, aro, colunas, espelho e para-choque; silo, vagão, galpão, posto e barco de rio; aeroporto com nervuras nos hangares, aparelhos no teto e carros de verdade no estacionamento.
+- **Custo**: na cidade, no Ultra, o tempo por quadro ficou igual ao da v428 (cerca de 12 ms na RTX 3050).

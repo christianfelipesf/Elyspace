@@ -67,7 +67,7 @@ const Missoes = (() => {
     g.setAttribute('color', new THREE.BufferAttribute(k, 4)); facho = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: .55, side: THREE.DoubleSide, depthWrite: false, fog: false, blending: THREE.AdditiveBlending })); facho.renderOrder = 6; marcas.add(facho);
     const NA = 40, ga = new THREE.BufferGeometry(); ga.setAttribute('position', new THREE.BufferAttribute(new Float32Array(NA * 3), 3)); area = new THREE.Points(ga, new THREE.PointsMaterial({ size: 9, color: 0xffc64a, transparent: true, opacity: .9, depthWrite: false, fog: false })); area.frustumCulled = false; area.renderOrder = 6; marcas.add(area);
     if (SombraU.on && !Cena.ultra) grupo.traverse(o => o.layers.enable(4));
-    if (Cena.ultra) { for (const g of [grupo, marcas]) g.traverse(o => o.layers.set(1)); grupo.traverse(o => o.layers.enable(4)); for (const o of grupo.children) Planetas.molhar(o.material); } }
+    if (Cena.ultra) { for (const g of [grupo, marcas]) g.traverse(o => o.layers.set(1)); grupo.traverse(o => o.layers.enable(4)); for (const o of grupo.children) { Planetas.molhar(o.material); Reflexo.rico(o.material, 'geral'); } } }
   const eixoY = new THREE.Vector3(0, 1, 0), agua = (c, d) => c.nome === 'Terra' ? Planetas.agua(d.x, d.y, d.z) : !!(c.mesh.userData && c.mesh.userData.rel && Planetas.aguaDe(c.mesh.userData.rel, d.x, d.y, d.z));
   const lados = d => { a.set(Math.abs(d.y) < .9 ? 0 : 1, Math.abs(d.y) < .9 ? 1 : 0, 0).cross(d).normalize(); b.crossVectors(d, a); }, volta = (d, r, w, out) => out.copy(d).addScaledVector(a, Math.cos(w) * r).addScaledVector(b, Math.sin(w) * r).normalize();
   function por(c, d) { // monta a base neste ponto do mundo

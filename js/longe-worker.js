@@ -2,7 +2,7 @@
 /* Conta da camada distante (longe.js), fora da linha principal: que árvore, mata e prédio há em cada ladrilho do chão. Usa as MESMAS regras e sorteios de paisagem.js (que cuida do que está perto),
    para a peça de longe estar no lugar em que a de perto vai nascer. Roda o relevo de mundos.js, os campos e as cidades sem desenhar nada. */
 self.Cena = { ultra: false, lite: false, cru: false };
-const V = '?v=428', R = 9556500;
+const V = '?v=429', R = 9556500;
 importScripts('mundos.js' + V);
 let pronto = false, U = false, lite = false, CEL = 34, kq = 1;
 function abrir(d) { U = Cena.ultra = d.ultra; lite = Cena.lite = d.lite; Cena.cru = d.cru; CEL = d.cel; kq = Math.max(1, R / 14400); importScripts('campos.js' + V, 'cidades.js' + V); pronto = true; }
