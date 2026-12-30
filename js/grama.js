@@ -1,11 +1,11 @@
 'use strict';
 /* ============================================================
-   MÓDULO: Grama — tufos em volta da nave, na Terra (ULTRA)
+   MÓDULO: Grama — tufos em volta da nave, na Terra (Ultra e, mais perto, Médio)
    O chão é dividido em quadrados fixos (grade de faces de cubo, como a Paisagem). Cada quadrado perto da nave ocupa uma vaga
    fixa no buffer: ao voar, só os quadrados novos são calculados e enviados. O vento e o sopro da nave são da placa.
    ============================================================ */
 const Grama = (() => {
-  if (!Cena.ultra || Cena.coarse || !Cena.op.grama) return { atualizar() {}, mover() {}, info: () => 0 };
+  if (Cena.lite || Cena.cru || Cena.coarse || !Cena.op.grama) return { atualizar() {}, mover() {}, info: () => 0 };
   const { scene } = Cena, Q = 30, L = 28, POR = L * L, RAIO = Cena.op.grama === 1 ? 95 : 145, VAGAS = Cena.op.grama === 1 ? 56 : 106, N = VAGAS * POR, PLACA = 2.6; // Q: lado do quadrado; PLACA: ms por quadro para gerar
   // tufo: 3 folhas de papel cruzadas e abertas para fora (12 triângulos), com um maço de dezenas de folhas finas recortado em cada uma
   const geo = new THREE.InstancedBufferGeometry(); {
@@ -52,8 +52,8 @@ col=mix(col,col*1.25+vec3(.05,.05,.01),vB*vY*.55);col*=1.-.3*uMol; // pé escuro
 vec3 ouro=mix(vec3(1.),vec3(1.24,.95,.66),(1.-smoothstep(.05,.45,nlc))*smoothstep(-.12,.05,nlc));
 vec3 c=col*(dif*1.12*ouro+.035)+col*vec3(.1,.19,.29)*night+vec3(.5,.16,.05)*exp(-pow((nlc-.03)/.075,2.))*(.25+.75*min(dot(col,vec3(.4)),1.))*.55*mix(.75,1.1,vY);c+=vC*vec3(1.1,1.,.35)*pow(max(dot(-V,L),0.),4.)*.55*vY*smoothstep(-.05,.15,nlc); // luz atravessando a folha
 c+=uHaze*uMol*(.1+.5*vB)*vY*vY*.22*pow(1.-abs(dot(up,V)),1.5); // a água na folha pega a luz do céu, mais quando o vento a vira
-float hz=clamp(1.-exp(-length(vW)*uHazeK),0.,1.);hz=max(hz,pow(1.-max(dot(up,V),0.),4.)*clamp(uHazeK*16000.,0.,1.)*.85*smoothstep(90.,uBrL,length(vW)));c=mix(c,uHaze+vec3(1.,.7,.38)*pow(max(dot(-V,L),0.),7.)*.32*smoothstep(-.15,.15,nlc),hz);c=msCor(c,vW);gl_FragColor=vec4(c,1.25);}` /* alfa 1.25: diz a traco.js que é folha fina, para a sombra usar o chão como referência */ });
-  const malha = new THREE.Mesh(geo, mat); malha.frustumCulled = false; malha.visible = false; malha.layers.set(1); malha.userData.tufos = { de: 'aP', rel: uRel, anc: Ancora.u.uAnc, longe: RAIO }; /* WebGPU: a placa tira os que não aparecem (webgpu.js) */ scene.add(malha);
+float hz=clamp(1.-exp(-length(vW)*uHazeK),0.,1.);hz=max(hz,pow(1.-max(dot(up,V),0.),4.)*clamp(uHazeK*16000.,0.,1.)*.85*smoothstep(90.,uBrL,length(vW)));c=mix(c,uHaze+vec3(1.,.7,.38)*pow(max(dot(-V,L),0.),7.)*.32*smoothstep(-.15,.15,nlc),hz);c=msCor(c,vW);gl_FragColor=vec4(c,${Cena.ultra ? '1.25' : '1.'});}` /* alfa 1.25: diz a traco.js que é folha fina, para a sombra usar o chão como referência */ });
+  const malha = new THREE.Mesh(geo, mat); malha.frustumCulled = false; malha.visible = false; if (Cena.ultra) malha.layers.set(1); malha.userData.tufos = { de: 'aP', rel: uRel, anc: Ancora.u.uAnc, longe: RAIO }; /* WebGPU: a placa tira os que não aparecem (webgpu.js) */ scene.add(malha);
   Planetas.relCam(malha, uRel);
   const hsh = (a, b, c, s) => { let n = Math.imul(a | 0, 374761393) + Math.imul(b | 0, 668265263) + Math.imul(c | 0, 1274126177) + Math.imul(s, 362437) | 0; n = Math.imul(n ^ (n >>> 13), 1274126177); return ((n ^ (n >>> 16)) >>> 0) / 4294967296; };
   const vagas = new Map(), livres = [...Array(VAGAS).keys()], EIX = [[0, 1, 2], [1, 2, 0], [2, 0, 1]], p = [0, 0, 0], loc = new THREE.Vector3(); let fila = [], R = 1, ux = 1e9, uy = 0, uz = 0;
@@ -75,8 +75,8 @@ float hz=clamp(1.-exp(-length(vW)*uHazeK),0.,1.);hz=max(hz,pow(1.-max(dot(up,V),
       const seco = g(1), mancha = Utils.vn((x * 260 + 11) * KQ, (z * 260 + y * 190) * KQ), dens = g(0) * (1 - Paisagem.sst(.55, .8, seco) * .8) * (.85 + mancha); if (h3 > dens || M.terra && Planetas.pavimento(x, y, z)) continue;
       let ca = g(5) > .02 ? Campos.em((i + fa) * Q, (j + fb) * Q) : null; if (ca && g(5) <= .5) { if (ca.on && ca.t >= Campos.ARROZ) continue; ca = null; } /* na borda da lavoura o chão já mostra estufa e tanque */ let alt = 1, tal = null; if (ca ? ca.rod < 12 : M.terra && Paisagem.naRua(x, y, z)) continue; if (ca && ca.on) { // talhão: o capim é o que foi plantado ali
         if (ca.t === Campos.ARADA || ca.t >= Campos.ARROZ || ca.estrada && ca.d < 6 || ca.sitio < 40) continue; if (ca.t === Campos.CANOLA) { tal = [.93, .79, .12]; alt = 1.25; } else if (ca.t === Campos.PALHA) { tal = [.8, .7, .46]; alt = .5; } else if (ca.t === Campos.LAVOURA || ca.t === Campos.PIVO) { tal = [.19, .46, .17]; alt = 1.15; } else if (ca.t === Campos.PASTO) { tal = [.48, .6, .24]; alt = .8; } } else ca = null;
-      const h = R + M.alt(x, y, z), e = (.95 + h1 * .6) * (.8 + mancha * .8) * alt, ch = tal || [g(6), g(7), g(8)], t = .9 + h2 * .2, campoF = Paisagem.sst(.56, .7, Utils.vn((x * 420 + 5) * KQ, (z * 420 + y * 310) * KQ)) * (M.S && !M.S.flo ? 0 : 1), flor = !tal && h3 < .02 + .26 * campoF && seco < .5, fc = !flor ? 0 : M.S && M.S.flo ? (h2 < .75 ? 1 : 2) : 1 + (Math.min(3, Utils.vn(x * 130 * KQ, (z * 130 + y * 90) * KQ) * 6 - 1 | 0) & 3);
-      vivos++; P[n] = x * h - AN.x; P[n + 1] = y * h - AN.y; P[n + 2] = z * h - AN.z; P[n + 3] = e; C[n] = ch[0] * t; C[n + 1] = ch[1] * t; C[n + 2] = ch[2] * t; C[n + 3] = h2 * 6.283 + fc * 10; // a folha tem sempre a cor do lugar; a dezena diz qual é a flor
+      const h = R + M.alt(x, y, z), e = (.95 + h1 * .6) * (.8 + mancha * .8) * alt, cam = tal || !M.terra ? null : Planetas.campina(x * R, y * R, z * R), mC = cam ? (1 - Paisagem.sst(.45, .72, seco)) * (1 - Paisagem.sst(.3, .42, g(3))) : 0, ch = tal || (cam ? Planetas.tinge([g(6), g(7), g(8)], cam, mC) : [g(6), g(7), g(8)]), t = .9 + h2 * .2, campoF = Paisagem.sst(.56, .7, Utils.vn((x * 420 + 5) * KQ, (z * 420 + y * 310) * KQ)) * (M.S && !M.S.flo ? 0 : 1), flor = !tal && h3 < .02 + .26 * campoF && seco < .5, fc = !flor ? 0 : M.S && M.S.flo ? (h2 < .75 ? 1 : 2) : 1 + (Math.min(3, Utils.vn(x * 130 * KQ, (z * 130 + y * 90) * KQ) * 6 - 1 | 0) & 3);
+      vivos++; P[n] = x * h - AN.x; P[n + 1] = y * h - AN.y; P[n + 2] = z * h - AN.z; P[n + 3] = cam ? e * (1 + mC * (.4 * cam.o + .25 * cam.g - .1 * cam.v)) : e; C[n] = ch[0] * t; C[n + 1] = ch[1] * t; C[n + 2] = ch[2] * t; C[n + 3] = h2 * 6.283 + fc * 10; // a folha tem sempre a cor do lugar; a dezena diz qual é a flor
     }
     if (vivos) for (const a of [aP, aC]) { a.addUpdateRange(o * 4, POR * 4); a.needsUpdate = true; } return vivos;
   }

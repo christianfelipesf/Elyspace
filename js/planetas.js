@@ -32,11 +32,12 @@ vec3 forma(vec3 p,float d){vDf=vec4(p,1.);vNd=vec3(0.);float f=smoothstep(.12,.8
   const VS = FORMA + 'attribute float aH,aA;attribute vec2 aC;attribute vec3 aQ;attribute vec4 aB,aBn,aBio;attribute vec3 aBq;varying vec4 vBio;uniform vec4 uMo;uniform vec3 uRi;varying float vDes,vRi;uniform vec3 uRel,uSol,uOg,uOm;varying vec3 vP,vD,vW,vNm,vQ,vSl;varying float vH,vCid,vA,vHs;void main(){vBio=aBio;mat3 M=mat3(modelMatrix);vec3 p0=position;float mo=uMo.y>0.?max(uRi.z,smoothstep(uMo.x,uMo.y,length(M*position+uRel))):0.;vDes=mix(uMo.z,uMo.w,mo);vRi=mix(uRi.x,uRi.y,mo);if(mo>0.)p0+=normalize(uOg+position)*(aB.x-aA)*mo;vHs=mix(aC.y,aB.z,mo);vP=uOg+p0;vD=uOm+p0;vA=mix(aA,aB.x,mo);vH=mix(aH,aB.y,mo);vQ=mix(aQ,aBq,mo);vCid=mix(aC.x,aB.w,mo);vNm=mo>0.?normalize(mix(normal,aBn.xyz,mo)):normal;vW=(M*p0+uRel)*M;vSl=uSol*M;vec3 pD=uFo.x+uFo.y+uFo.z<.004?p0:p0+forma(vP,length(M*p0+uRel))-vP;\n#define position pD\nvW=(M*position+uRel)*M;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}'; // vW e vSl (rumo do Sol) nos eixos do próprio mundo: Urano gira deitado
   // RUÍDO EM TEXTURA (leve): o mesmo ruído de valor, periódico em 256, guardado em 256 × 256. A camada z+1 é a camada z deslocada (37, 17) e mora no canal G: uma leitura filtrada
   // faz o serviço de oito sorteios. O chão usa de 5 a 15 ruídos por ponto da tela, e era isso que segurava o celular (medido num Galaxy A17)
+  let TAB = null; // a tabela do ruído, para o JS fazer a MESMA conta do chão (campina)
   const uNo = { value: null }; if (Cena.lite) { const n = 256, a = new Uint8Array(n * n), d = new Uint8Array(n * n * 2); let s = 7919; for (let i = 0; i < a.length; i++) { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; a[i] = s >>> 24; } for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const i = (y * n + x) * 2; d[i] = a[y * n + x]; d[i + 1] = a[(y + 17 & 255) * n + (x + 37 & 255)]; }
     const t = uNo.value = new THREE.DataTexture(d, n, n, THREE.RGFormat); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = t.magFilter = THREE.LinearFilter; t.unpackAlignment = 1; t.needsUpdate = true; }
   // No ULTRA a mesma ideia, sem perder nada: cada ponto da tabela já traz os quatro cantos da célula e a mistura é feita em conta exata (o filtro da placa daria degraus de perto).
   // Duas leituras no lugar de oito sorteios. Cada camada é deslocada por um passo que muda com ela: o desenho não se repete antes de 256 células
-  else { const n = 256, a = new Uint8Array(n * n), d = new Uint8Array(n * n * 4); let s = 7919; for (let i = 0; i < a.length; i++) { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; a[i] = s >>> 24; } for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const i = (y * n + x) * 4, X = x + 1 & 255, Y = (y + 1 & 255) * n; d[i] = a[y * n + x]; d[i + 1] = a[y * n + X]; d[i + 2] = a[Y + x]; d[i + 3] = a[Y + X]; }
+  else { const n = 256, a = new Uint8Array(n * n), d = new Uint8Array(n * n * 4); let s = 7919; for (let i = 0; i < a.length; i++) { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; a[i] = s >>> 24; } TAB = a; for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const i = (y * n + x) * 4, X = x + 1 & 255, Y = (y + 1 & 255) * n; d[i] = a[y * n + x]; d[i + 1] = a[y * n + X]; d[i + 2] = a[Y + x]; d[i + 3] = a[Y + X]; }
     const t = uNo.value = new THREE.DataTexture(d, n, n, THREE.RGBAFormat); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = t.magFilter = THREE.NearestFilter; t.unpackAlignment = 1; t.needsUpdate = true; }
   const NZ = `precision highp float;
 #define OCT ${Cena.cru ? 4 : Cena.lite ? 5 : 8}
@@ -142,10 +143,13 @@ if(uK<.5){
 #else
    wR=mix(AGB,AGR,.25)*(CRU==1?1.15:1.);wM=AGR*(CRU==1?1.25:1.);wF=AGF*(CRU==1?1.6:1.);{vec3 tn=mix(vec3(1.18,.96,.82),vec3(.82,1.02,1.2),smoothstep(.3,.7,rg*.6+rg2*.4));wR*=tn;wM*=tn;if(h>0.){wR=mix(wR,AGI,.6);wM=wR*.8;wF=wR*.6;}}
 #endif
-   if(CRU==0){wR=wR*wR*.9+.04*wR;wM=wM*wM*.9;wF=wF*wF*.8;}wI=wR;}
+   if(CRU==0){wR=wR*wR*.9+.04*wR;wM=wM*wM*.9;wF=wF*wF*.8;}wI=wR;if(ALI==0&&CRU==0&&h>0.)wI=mix(wR,vec3(.17,.155,.085),.7*wP);}
   if(agua>.999){ // mar, lagos e rios
    float dep=clamp(-h*1.6,0.,1.),raso=1.-smoothstep(0.,.11,-h);
-   float fd=h<=0.?mix(-h*1000.,440.,doce*(1.-wP)):mix(440.,max(sd*1.1,clamp(vQ.z*900.,0.,260.)),wP); /* de longe o lago é escuro: chega lá aos poucos */col=mix(mix(wR,wM,smoothstep(8.,75.,fd)),wF,smoothstep(70.,430.,fd));
+   float fd=h<=0.?mix(-h*1000.,440.,doce*(1.-wP)):mix(440.,clamp(max(vQ.z*900.,(.04-abs(vQ.y))*1900.),0.,440.),wP); /* direto dos campos do relevo: medida pela inclinação de cada triângulo (sd), a fundura saía em cacos escuros */ /* de longe o lago é escuro: chega lá aos poucos */col=mix(mix(wR,wM,smoothstep(8.,75.,fd)),wF,smoothstep(70.,430.,fd));
+#if ALI==0
+   if(CRU==0&&(h>0.||doce>.02)&&wP>0.){float ra=(h>0.?1.:doce)*(1.-smoothstep(0.,24.,fd+(vf(Pw*.09+3.,.09)-.5)*16.))*wP;col=mix(col,vec3(.2,.185,.1)*(.65+.7*vf(Pw*.55,.55)),ra*.72);} // na beira do rio e do lago a água é rasa: aparece o fundo de barro
+#endif
    spec=1.;fres=pow(1.-max(dot(N,V),0.),5.);
 #if ALI==1
    if(uMarT>.5){float k1=clamp(18./px*.25-.5,0.,1.),k2=clamp(60./px*.25-.5,0.,1.),g=vf(Pw*.002+5.,.002),a=mix(.5,vn(Pw*.014+vec3(uT*.00004,0.,uT*.00003)),k2),b=mix(.5,vn(Pw*.05-vec3(0.,uT*.00006,0.)),k1),cr=smoothstep(.36,.52,g*.25+a*.35+b*.4); // crosta escura com brasa por baixo
@@ -161,11 +165,11 @@ if(uK<.5){
    if(wP>0.){ // ONDAS, ESPUMA, CORRENTEZA E CACHOEIRA
     float nn=vn(Pw*.035),af=1.-smoothstep(2.,9.,px),es=0.,bz=CRU==1?.04:.1;
     if(rioA<.5){float t=uT*.0011,ar=h<=0.?1.:.35; // ondas que chegam e quebram na praia; no lago, só a marola
-     float o1=sin(sd*.1+t+nn*4.),q1=(1.-smoothstep(45.,130.,sd))*smoothstep(.3,.46,vn(Pw*.021+vec3(t*.05)));es=smoothstep(.8-bz,.86+bz*.3,o1)*q1*ar;es=max(es,1.-smoothstep(2.+5.*ar+3.*ar*sin(t+nn*4.),4.+8.*ar+3.*ar*sin(t+nn*4.),sd));
+     float o1=sin(sd*.1+t+nn*4.),q1=(1.-smoothstep(45.,130.,sd))*smoothstep(.3,.46,vn(Pw*.021+vec3(t*.05)));float sal=CRU==1?1.:h<=0.?1.-doce:0.;es=smoothstep(.8-bz,.86+bz*.3,o1)*q1*ar*sal;es=max(es,(1.-smoothstep(2.+5.*ar+3.*ar*sin(t+nn*4.),4.+8.*ar+3.*ar*sin(t+nn*4.),sd))*mix(.1,1.,sal));
      if(h<=0.&&onF<=0.){vec3 vt=normalize(cross(N,vec3(.31,.9,.29)));float o2=dot(Pw,vt)*.075-uT*.0012+nn*7.;col=mix(col,mix(wR,wM,.35),smoothstep(.55-bz,.62+bz,sin(o2))*.4*smoothstep(60.,140.,sd)*(1.-smoothstep(900.,2600.,dist)));es=max(es,smoothstep(.93,.97,sin(o2))*smoothstep(.6,.68,vn(Pw*.06-vt*uT*.0009))*smoothstep(80.,160.,sd)*(1.-smoothstep(700.,1700.,dist)));}} // mar aberto: vagas longas com crista branca aqui e ali
     else{float inc=1.-dot(normalize(vNm),N),que=smoothstep(.03,.13,inc),p1=fract(uT*.00042),p2=fract(uT*.00042+.5),w=abs(2.*p1-1.),am=38.+60.*que; // rio: o desenho anda com a corrente, em duas fases que se revezam
      vec3 f1=Pw-fluxo*(p1-.5)*am,f2=Pw-fluxo*(p2-.5)*am+17.;float r1=mix(vn(f1*.13)*.65+vn(f1*.31)*.35,vn(f2*.13)*.65+vn(f2*.31)*.35,w),ris=sin(vQ.y*620.+r1*7.);
-     col=mix(col,mix(wR,vec3(1.),.4),smoothstep(.6-bz,.7+bz,ris*.5+r1*.6)*.55*(1.-smoothstep(700.,2000.,dist)));es=max(smoothstep(.6-bz*.5,.64+bz*.5,r1)*.8,1.-smoothstep(1.5,4.5,sd+r1*3.-1.5));es*=1.-smoothstep(900.,2400.,dist)*(1.-que);
+     col=mix(col,mix(wR,vec3(1.),.4),smoothstep(.6-bz,.7+bz,ris*.5+r1*.6)*.55*(1.-smoothstep(700.,2000.,dist)));es=max(smoothstep(.6-bz*.5,.64+bz*.5,r1)*(CRU==1?.8:mix(.28,.8,que)),(1.-smoothstep(1.5,4.5,sd+r1*3.-1.5))*(CRU==1?1.:mix(.14,1.,que)));/* espuma branca só onde a água cai */es*=1.-smoothstep(900.,2400.,dist)*(1.-que);
      if(que>0.){float cy=vA*.045+uT*.0032,de=vn(Pw*.17+N*cy),d3=vn(Pw*.07+N*(cy*.6)+7.);es=max(es,que*(.55+.45*smoothstep(.36,.46,de*.6+d3*.4)));}} // queda: véus brancos descendo
     col=mix(col,vec3(.95,.99,1.)*(CRU==1?1.:.82),clamp(es,0.,1.)*(CRU==1?1.:mix(.3,.82,max(rioA,1.-smoothstep(12.,34.,sd))))*mix(af,1.,rioA*.6)*wP);spec*=1.-.8*es;}
    if(CRU==0&&(onF<=0.||rioA>.5)){vec3 wv=Pw*.025+uT*.0003;Nm=normalize(N+.07*(vec3(vn(wv),vn(wv+9.),vn(wv+19.))-.5)*(1.-smoothstep(300.,3000.,dist)));}
@@ -178,7 +182,7 @@ if(uK<.5){
      Nm=normalize(N-o.xyz);float al=clamp(o.w*2.6,-.6,1.);col*=1.+al*.6;col+=wR*max(al,0.)*.16*(.4+.6*pow(max(dot(-V,L),0.),3.)); // vale escuro, crista fina que deixa passar a luz
      float q=clamp(ef*4.5*smoothstep(.5,1.15,ma),0.,1.),qb=mix(.62,smoothstep(.25,.75,vn(Pw*.45+vec3(tw*.3))*.5+vn(Pw*1.6-vec3(tw*.4))*.3+vn(Pw*4.7+vec3(tw*.6))*.2)*1.15,1.-smoothstep(150.,900.,dist));q=smoothstep(.2,.6,q*qb*1.4);col=mix(col,vec3(.8,.86,.88),q*.85);spec*=1.-.7*q;} // crista que quebrou
 #endif
-    float esp=(1.-smoothstep(5.,34.,sd))*(1.-rioA)*pe*wP;if(esp>0.)col=mix(col,vec3(.93,.97,1.),esp*smoothstep(.42,.68,vn(Pw*.16+vec3(0.,tw*.25,0.))*.6+vn(Pw*.5-tw*.3)*.4));}}}
+    float esp=(1.-smoothstep(5.,34.,sd))*(1.-rioA)*pe*wP*(h<=0.?1.-doce*.92:.08);if(esp>0.)col=mix(col,vec3(.93,.97,1.),esp*smoothstep(.42,.68,vn(Pw*.16+vec3(0.,tw*.25,0.))*.6+vn(Pw*.5-tw*.3)*.4));}}}
   else{
    float dv=CRU==1?vf(Pw*.011,.011)*.85+.075:vf(Pw*.011,.011)*.55+vf(Pw*.043,.043)*.3+(perto>0.?vf(Pw*.17,.17)*.15*perto:0.);
    float seco=smoothstep(.45,.72,vQ.x),slope=1.-dot(Nm,N);
@@ -226,6 +230,17 @@ if(uK<.5){
    if(vBio.x+vBio.y+vBio.z+vBio.w>.01){ // biomas (mundos.js): mata fechada, campo alagado, areia dourada das dunas e areia branca dos lençóis
     col=mix(col,mix(vec3(.05,.21,.08),vec3(.14,.36,.11),dv)*(.8+.4*g1),vBio.w*.82*(1.-seco));col=mix(col,mix(vec3(.3,.47,.17),vec3(.56,.6,.28),dv*.6+g1*.4),vBio.x*.75);
     float du=max(vBio.y,vBio.z);if(du>.01){float on=vf(vec3(dot(Pr,vec3(.78,.35,.52))*.62+vf(Pr*.02,.02)*7.,dot(Pr,vec3(-.52,.1,.78))*.05,1.),.62);${MP}vec3 sa=mix(mix(vec3(.9,.6,.32),vec3(.98,.76,.46),g1*.6+dv*.4),vec3(.96,.94,.88),vBio.z/du);col=mix(col,sa*(.9+.2*on),smoothstep(.25,.7,du+(dv-.5)*.3));}}
+#endif
+#if ALI==0
+   if(CRU==0){float cv=(1.-cmpK)*(1.-seco)*(1.-smoothstep(.05,.15,slope))*(1.-smoothstep(.3,.42,h))*(1.-smoothstep(.6,.68,lat));if(cv>.01){ // CAMPINAS: manchas de capim dourado, viçoso e avermelhado, até o horizonte. Frequências em milésimos (o ruído se repete em PER); a mesma conta em campina(), que veste a grama e as touceiras
+    float c3=vf(Pr*.027+71.,.027),qC=vf(Pr*.008+51.,.008)*.55+vf(Pr*.002+63.,.002)*.3+c3*.15,go=smoothstep(.58,.68,vf(Pr*.005+83.,.005)*.75+c3*.25);
+    col=mix(col,col*vec3(.5,.78,.5),smoothstep(.46,.36,qC)*cv);col=mix(col,vec3(.64,.55,.25)*(.72+.45*dv),smoothstep(.53,.63,qC)*cv*.78);col=mix(col,vec3(.5,.34,.25)*(.72+.45*dv),go*cv*.62);
+#ifndef PBR
+    // SEM AS FOTOS DO CHÃO (Médio): o capim é feito aqui. Tufos em quatro tamanhos, falhas de terra e pé escuro; cada tamanho some quando fica menor que um ponto
+    {float a1=vf(Pr*1.9+5.,1.9),a2=vf(Pr*.62+15.,.62),a3=vf(Pr*.19+25.,.19),a4=vf(Pr*.061+35.,.061),tu=(a1-.5)*.75+(a2-.5)*.85+(a3-.5)*.7+(a4-.5)*.55;col*=(1.+clamp(tu*.8,-.45,.45)*cv)*mix(vec3(1.),vec3(.84,.93,.76),cv);col=mix(col,col*vec3(1.2,1.1,.72),smoothstep(.58,.8,a2*.5+a3*.5)*.4*cv);
+     float te=smoothstep(.66,.8,a4*.55+a3*.45);col=mix(col,vec3(.42,.33,.21)*(.75+.5*a2),te*.6*cv);}
+#endif
+    }}
 #endif
 #if ALI==1
    if(uCra>.05){vec4 k=vec4(0.);float sE=dot(N,L),tE=max(sE,.02)/sqrt(max(1.-sE*sE,1e-4)),so=1.,S=ULT==1?60.:200.,pl=1.-.7*(uLuaK>0.?smoothstep(.66,.5,luT.b):smoothstep(.62,1.,vQ.x));vec3 Lc=normalize(L-N*sE+1e-5); // pl: as planícies escuras são mais lisas
@@ -319,6 +334,13 @@ if(uK<.5){
     vec4 a=textureGrad(uPa,vec3(p2/75.,ld),x2/75.,y2/75.),b=textureGrad(uPa,vec3(A*p2/310.+.4,ld),A*x2/310.,A*y2/310.);float d=dot(a.rgb,vec3(.6667))*(.55+.9*a.a)*dot(b.rgb,vec3(.6667))*(.55+.9*b.a);col*=mix(1.,clamp(d,.4,1.6),lgK*(1.-fot)*(.32+.4*rocha)*(1.-.6*neve));}`} // a foto da rocha, em tamanho grande, segue até o horizonte
 #else
    ${ALI ? '' : 'float cb=0.;' + Cidades.CHAO + 'if(ivK>0.)col=mix(col,NEV*(.86+.1*dv),ivK*smoothstep(.15,.25,abs(vCid))*(1.-agua)*mix(.78,.22,cAs));'}
+#endif
+#if ALI==0
+   if(CRU==0&&wP>0.&&sl<60.&&h>.028){ // MARGEM de rio e lago: barro molhado, seixos em trechos e uma faixa de capim viçoso, de largura irregular
+    float rg=(vf(Pr*.11+41.,.11)-.5)*14.+(vf(Pr*.43+11.,.43)-.5)*7.,x=sl+rg,g=vf(Pr*1.3+3.,1.3),k=smoothstep(.028,.042,h)*wP*(1.-cmpK)*(1.-neve)*max(1.-smoothstep(.052,.085,abs(vQ.y)),smoothstep(-.1,-.05,vQ.z))/* só colado na água: junto do aeroporto o campo do rio dá um salto e enganava a distância */;
+    col=mix(col,col*vec3(.5,.8,.46),(1.-smoothstep(16.,48.,x))*k*.7);
+    col=mix(col,mix(vec3(.36,.31,.22),vec3(.56,.52,.44),smoothstep(.45,.6,g))*(.75+.4*dv),(1.-smoothstep(6.,13.,x))*smoothstep(.42,.6,vf(Pr*.021+9.,.021))*k*.8);
+    col=mix(col,vec3(.17,.135,.085)*(.75+.5*g),(1.-smoothstep(1.5,7.,x))*k*.85);}
 #endif
    col=mix(col,wI,agua);brP*=1.-agua;if(agua>.5){spec=agua;fres=pow(1.-max(dot(N,V),0.),5.)*agua;}
 #if ALI==1
@@ -684,7 +706,7 @@ gl_FragColor=vec4(max(uMt*c,0.),a*uVis${Cena.cru ? '*mix(.45,1.,smoothstep(.5,1.
   // ---- fábrica de blocos
   const IND = (() => { const n1 = NB + 1, ix = []; for (let j = 0; j < NB; j++) for (let i = 0; i < NB; i++) { const a = j * n1 + i; ix.push(a, a + 1, a + n1 + 1, a, a + n1 + 1, a + n1); } const nv = n1 * n1, ns = 4 * NB, bor = k => { k %= ns; const l = k / NB | 0, t = k % NB; return l === 0 ? t : l === 1 ? t * n1 + NB : l === 2 ? NB * n1 + NB - t : (NB - t) * n1; }; for (let k = 0; k < ns; k++) { const a = bor(k), b = bor(k + 1), c = nv + k, d = nv + (k + 1) % ns; ix.push(a, c, b, b, c, d); } return new THREE.BufferAttribute(new Uint16Array(ix), 1); })();
   let nRel = 0, nPed = 0, usina = null; const NW = Cena.coarse ? 2 : 3, pedidos = new Map(), fila = [];
-  function abrir() { usina = []; try { for (let i = 0; i < NW; i++) { const w = new Worker('js/mundos.js?v=431'); w.sabe = new Set(); w.n = 0; w.onmessage = ({ data: m }) => { w.n--; const q = pedidos.get(m.id); pedidos.delete(m.id); if (q) { q.pede = 0; if (q.solo.vivo) erguer(q, m); } }; w.onerror = () => { usina = []; for (const q of pedidos.values()) q.pede = 0; pedidos.clear(); }; usina.push(w); } } catch (e) { usina = []; } }
+  function abrir() { usina = []; try { for (let i = 0; i < NW; i++) { const w = new Worker('js/mundos.js?v=432'); w.sabe = new Set(); w.n = 0; w.onmessage = ({ data: m }) => { w.n--; const q = pedidos.get(m.id); pedidos.delete(m.id); if (q) { q.pede = 0; if (q.solo.vivo) erguer(q, m); } }; w.onerror = () => { usina = []; for (const q of pedidos.values()) q.pede = 0; pedidos.clear(); }; usina.push(w); } } catch (e) { usina = []; } }
   const encomenda = no => ({ R: no.solo.rel.R, f: no.f, l: no.l, x: no.x, y: no.y, N: NB, L: no.solo.rel.L }), semente = rel => rel.liso ? null : rel.S || 't';
   // MENOS ENVIOS: os blocos do chão usam o mesmo material, e o three reenviava os ~70 ajustes dele a cada bloco. Do segundo bloco em diante, no mesmo desenho, vão só os que mudam.
   // Só vale com o chão sólido: ali os blocos saem em sequência, sem outro material no meio
@@ -888,5 +910,9 @@ gl_FragColor.rgb=msCor(gl_FragColor.rgb,-vV);
     const nuvens = nome === 'Terra' ? nuvens3D(R, Cena.lite) : null;
     return { mesh, casca, fis, nuvens, solU, S };
   }
-  return { relCam, uLua, uTem, uMol, uPi, molhar, uMt, uFo, uFuT, uFgT, FURACOES, uSol, uT, uHaze, uHazeK, uBrL, uNit, falta: () => deve, params, fisica, criar, alturaTerra, alturaMalha, campoTerra, recortar, cuidar, foco, trocar, uSbK: uSb.uSbK, garantir, simples, alturaDe, campoDe, aguaDe, fundoDe, solos, portoPerto, praias, portosPerto: Mundos.portosPerto, AMP, PISTAS, pavimento, agua, fundoMar, cidade, altoPredios };
+  // que capim cresce aqui (x, y, z medidos do centro da Terra): o dourado · v viçoso · g avermelhado. A mesma conta do chão, acima
+  const ruido = (x, y, z) => { const i = Math.floor(x), j = Math.floor(y), k = Math.floor(z), s = t => t * t * (3 - 2 * t), f = s(x - i), g = s(y - j), h = s(z - k), c = q => { q = (q % 256 + 256) % 256; const X = i + q * (q * 113 + 37), Y = j + q * (q * 71 + 17), a = (u, v) => TAB[(Y + v & 255) * 256 + (X + u & 255)] / 255; return (a(0, 0) * (1 - f) + a(1, 0) * f) * (1 - g) + (a(0, 1) * (1 - f) + a(1, 1) * f) * g; }; return c(k) * (1 - h) + c(k + 1) * h; };
+  const campina = (x, y, z) => { if (!TAB) return { o: 0, v: 0, g: 0 }; const n = (f, d) => ruido(x * f + d, y * f + d, z * f + d), s = Utils.suave, c3 = n(.027, 71), q = n(.008, 51) * .55 + n(.002, 63) * .3 + c3 * .15; return { o: s(.53, .63, q), v: s(-.46, -.36, -q), g: s(.58, .68, n(.005, 83) * .75 + c3 * .25) }; };
+  const tinge = (c, k, m = 1) => { const mi = (a, b, t) => a + (b - a) * t, V = [.5, .78, .5], O = [.61, .52, .24], G = [.47, .32, .24]; return c.map((a, i) => mi(mi(mi(a, a * V[i], k.v * m), O[i], k.o * .78 * m), G[i], k.g * .62 * m)); };
+  return { campina, tinge, relCam, uLua, uTem, uMol, uPi, molhar, uMt, uFo, uFuT, uFgT, FURACOES, uSol, uT, uHaze, uHazeK, uBrL, uNit, falta: () => deve, params, fisica, criar, alturaTerra, alturaMalha, campoTerra, recortar, cuidar, foco, trocar, uSbK: uSb.uSbK, garantir, simples, alturaDe, campoDe, aguaDe, fundoDe, solos, portoPerto, praias, portosPerto: Mundos.portosPerto, AMP, PISTAS, pavimento, agua, fundoMar, cidade, altoPredios };
 })();

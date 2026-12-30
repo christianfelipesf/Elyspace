@@ -2,7 +2,7 @@
 /* Conta da camada distante (longe.js), fora da linha principal: que árvore, mata e prédio há em cada ladrilho do chão. Usa as MESMAS regras e sorteios de paisagem.js (que cuida do que está perto),
    para a peça de longe estar no lugar em que a de perto vai nascer. Roda o relevo de mundos.js, os campos e as cidades sem desenhar nada. */
 self.Cena = { ultra: false, lite: false, cru: false };
-const V = '?v=431', R = 9556500;
+const V = '?v=432', R = 9556500;
 importScripts('mundos.js' + V);
 let pronto = false, U = false, lite = false, CEL = 34, kq = 1;
 function abrir(d) { U = Cena.ultra = d.ultra; lite = Cena.lite = d.lite; Cena.cru = d.cru; CEL = d.cel; kq = Math.max(1, R / 14400); importScripts('campos.js' + V, 'cidades.js' + V); pronto = true; }
@@ -18,10 +18,16 @@ let gI = [0, 0]; // quanto o chão sobe em cada eixo (para deitar a sombra na en
 function inclina(p, h0, passo) { const [x, y, z] = p; let tx = y, ty = -x, tz = 0; if (tx * tx + ty * ty < 1e-6) { tx = 0; ty = z; tz = -y; } const l = Math.hypot(tx, ty, tz); tx /= l; ty /= l; tz /= l; const e = passo / R, bx = y * tz - z * ty, by = z * tx - x * tz, bz = x * ty - y * tx, ha = alt([x + tx * e, y + ty * e, z + tz * e]) - h0, hb = alt([x + bx * e, y + by * e, z + bz * e]) - h0; gI = [ha / passo, hb / passo]; return 1 - 1 / Math.sqrt(1 + (ha * ha + hb * hb) / (passo * passo)); }
 // eixos usados pelas faces (os mesmos de paisagem.js): ia, ib, ic
 const FACES = []; for (let ia = 0; ia < 3; ia++) for (const sg of [1, -1]) FACES.push({ ia, ib: (ia + 1) % 3, ic: (ia + 2) % 3, sg });
+const IPES = [[1.25, .86, .14], [1.18, .5, .8], [.78, .46, 1.1]];
+// o feitio da árvore: a MESMA conta de paisagem.js
+function especie(i, j, s0, x, y, z, pin, seco, lat) { // grupos do mesmo feitio, com intrusas no meio
+    const m = Math.min(.999, Math.max(0, (vn((x * 95 + y * 40 + 21) * kq, (z * 95 - y * 33 + 14) * kq) - .5) * 1.7 + .5)), a = hsh(i, j, s0, 31) < .55 ? m : hsh(i, j, s0, 32);
+    if (pin) return lat < .46 ? a < .55 ? 8 : a < .75 ? 6 : 0 : a < .35 ? 0 : a < .72 ? 6 : 7;
+    return seco > .4 ? a < .6 ? 1 : a < .82 ? 4 : 5 : a < .28 ? 0 : a < .44 ? 3 : a < .6 ? 5 : a < .73 ? 2 : a < .86 ? 1 : 4; }
 // VERDE: d.passo: quantas casas da grade de paisagem.js cada peça cobre · d.moita: peças grandes do anel de fora
 function verde(d, O) {
   const f = FACES[d.f], P = [], C = [], G = [], cel = CEL * d.passo, n = Math.round(d.lado / cel), i0 = Math.round(d.b / cel), j0 = Math.round(d.c / cel), s0 = (f.ia * 2 + (f.sg > 0 ? 0 : 1)) * 7919;
-  const por = (p, h, e, sy, tipo, c, k) => { const r = R + h; P.push(p[0] * r - O[0], p[1] * r - O[1], p[2] * r - O[2], e, sy, tipo); G.push(gI[0], gI[1]); for (let q = 0; q < 3; q++) C.push(Math.max(0, Math.min(255, c[q] * k[q] * 255))); };
+  const por = (p, h, e, sy, tipo, c, k, esp = 0) => { const r = R + h; P.push(p[0] * r - O[0], p[1] * r - O[1], p[2] * r - O[2], e, sy, tipo); G.push(gI[0], gI[1], esp); for (let q = 0; q < 3; q++) C.push(Math.max(0, Math.min(255, c[q] * k[q] * 255))); };
   for (let a = 0; a < n; a++) for (let b_ = 0; b_ < n; b_++) { gI = [0, 0];
     const i = (i0 + a) * d.passo, j = (j0 + b_) * d.passo, pb = (i + .1 + .8 * hsh(i, j, s0, 1)) * CEL, pc = (j + .1 + .8 * hsh(i, j, s0, 2)) * CEL, p = ponto(f, pb, pc); if (!p) continue;
     const cp = { ...Mundos.terra(p[0], p[1], p[2]) }, lat = Math.abs(p[1]), cc = cp.vila ? cp.cid > .27 ? 1 : 0 : cp.cid; if (cp.pista > .5 || cc > .08 || cp.v <= .06 || cp.v > .5 || lat > .66 || cp.lago > -.03 || cp.rio < .052 || cp.bd > .45 || cp.bl > .45 || cp.oa > .3 || cp.il && cp.il < 3) continue;
@@ -34,10 +40,11 @@ function verde(d, O) {
       if (!mata) { const m = vn((p[0] * 61 + p[1] * 17 + 40) * kq, (p[2] * 61 - p[1] * 23 + 9) * kq); dens = (U ? .38 + 1.1 * m * m : lite ? .28 + .87 * m : .42 + .95 * m) * (1 - sst(.45, .72, seco) * .9) * (1 - sst(.3, .42, cp.v)); if (sorte > dens * (d.moita ? .8 : 1)) continue; } }
     const inc = inclina(p, cp.h, d.moita ? 40 : 14); if (inc > .13) { if (inc > .2 || sst(.07, .17, inc) > .9) continue; mata = false; }
     const c = corChao(lat, seco), k = .44 + v * .16, frio = sst(.42, .55, lat), pin = lat > .5 || cp.v > .26 || lat > .35 && hsh(i, j, s0, 8) < .5; let cor = [c[0] * k * .85, c[1] * k, c[2] * k * (.8 + .3 * frio)], um = [1, 1, 1];
-    const mf = vn((p[0] * 150 + 7) * kq, (p[2] * 150 + p[1] * 90) * kq), out = lat > .33 && lat < .56 && !pin && hsh(i, j, s0, 11) < sst(.42, .64, mf) * .85; if (out && !d.moita) { const q = OUTONO[hsh(i, j, s0, 13) * 3 | 0]; cor = [q[0] * .3 + .04, q[1] * .3 + .04, q[2] * .3 + .04]; } else if (out) { const q = OUTONO[v * 3 | 0]; cor = mix(cor, [q[0] * .3, q[1] * .3, q[2] * .3], .35); }
+    const mf = vn((p[0] * 150 + 7) * kq, (p[2] * 150 + p[1] * 90) * kq), out = lat > .33 && lat < .56 && !pin && hsh(i, j, s0, 11) < sst(.42, .64, mf) * .85; if (out && !d.moita) { const q = OUTONO[hsh(i, j, s0, 13) * 3 | 0]; cor = [q[0] * .24 + .04, q[1] * .36 + .04, q[2] * .3 + .04]; } else if (out) { const q = OUTONO[v * 3 | 0]; cor = mix(cor, [q[0] * .3, q[1] * .3, q[2] * .3], .35); }
+    else if (!pin && !mata && lat <= .33 && seco < .56 && hsh(i, j, s0, 11) < sst(.6, .76, mf) * .7 + .025) { const q = IPES[hsh(i, j, s0, 13) * 3 | 0]; cor = [q[0] * .24 + .04, q[1] * .36 + .04, q[2] * .3 + .04]; }
     if (d.moita) { const e = cel / 46 * (.8 + v * .35) * (mata ? 1.05 : .72); por(p, cp.h - 2, e, mata ? 1.15 + v * .5 + frio * .2 : .95 + v * .3, 2, cor, um); }
     else if (mata) por(p, cp.h - 1, cel / 46 * (.98 + v * .2), .9 + v * .35 + frio * .2, 2, cor, um);
-    else { const e = (.9 + hsh(i, j, s0, 7) * 1.3) * (cp.ba > .5 ? 1.25 : 1), sy = e * (.85 + .3 * hsh(i, j, s0, 9)); por(p, cp.h - .6 * e, e, sy, pin ? 1 : 0, cor, um); }
+    else { const e = (.9 + hsh(i, j, s0, 7) * 1.3) * (cp.ba > .5 ? 1.25 : 1), sy = e * (.85 + .3 * hsh(i, j, s0, 9)); por(p, cp.h - .6 * e, e, sy, pin ? 1 : 0, cor, um, especie(i, j, s0, p[0], p[1], p[2], pin, seco, lat)); }
   }
   return { P: new Float32Array(P), C: new Uint8Array(C), G: new Float32Array(G) };
 }
@@ -52,7 +59,7 @@ function predios(d, O) {
     const cubo = (u, v, m, a, alt_, b, cor, s) => { const q = Z.local(D, u, v), x = q[0], y = q[1]; if (Z.folga(D, x, y) < m) return; const g = Z.lugar(ci, cj, x, y), b0 = g[0], c0 = g[1], p = ponto(f, b0, c0); if (!p) return;
       const X = b0 + 70 * Math.sin(c0 * .000546364) + 20 * Math.sin(c0 * .002731819 + 1), Y = c0 + 70 * Math.sin(b0 * .000546364 + 2) + 20 * Math.sin(b0 * .002731819), e = Campos.ROD; if (Math.min(Math.abs(Campos.mod(X + e / 2, e) - e / 2), Math.abs(Campos.mod(Y, e) - e / 2)) < 13 + m || Math.abs(Campos.mod(X, e) - e / 2) < 9 + m) return;
       const t = Mundos.terra(...p); if (molha && (t.v <= .012 || t.rio < .046 || t.lago > -.012)) return; const H = R + t.h - 3, q2 = Z.local(D, u + 3, v), g2 = Z.lugar(ci, cj, q2[0], q2[1]), e1 = [0, 0, 0]; e1[f.ib] = g2[0] - b0; e1[f.ic] = g2[1] - c0; const pr = e1[0] * p[0] + e1[1] * p[1] + e1[2] * p[2]; for (let k = 0; k < 3; k++) e1[k] -= pr * p[k]; const L = Math.hypot(...e1) || 1;
-      P.push(p[0] * H - O[0], p[1] * H - O[1], p[2] * H - O[2], a, alt_ + 3, b, e1[0] / L, e1[1] / L, e1[2] / L); G.push(gI[0], gI[1]); for (let k = 0; k < 3; k++) C.push(Math.min(255, cor[k] * s * 255)); };
+      P.push(p[0] * H - O[0], p[1] * H - O[1], p[2] * H - O[2], a, alt_ + 3, b, e1[0] / L, e1[1] / L, e1[2] / L); G.push(gI[0], gI[1], 0); for (let k = 0; k < 3; k++) C.push(Math.min(255, cor[k] * s * 255)); };
     if (tp !== 4 && h1 < Z.PRACA || (tp === 1 || tp === 3) && h1 < Z.CAMPO) continue;
     if (tp === 4) { const cor = GALP[h(3) * 4 | 0]; if (!pequena && h2 < .42) { cubo(um, vm, 30, 78, 12, 46, cor, 1); cubo(um + 30, vm + 16, 4, 4, 40, 4, [.8, .8, .8], 1); } else for (let k = 0; k < 2; k++) if (h(20 + k * 9) < .7) cubo(B.x0 + (k + .5) * w / 2, vm, 20, w * .36, 8 + h(24 + k) * 7, dd * .62, GALP[h(23 + k) * 5 | 0], 1); continue; }
     if (tp === 3) { for (let k = 0; k < 2; k++) cubo(um, k ? B.y1 - 6.2 : B.y0 + 6.2, 9, w * .9, 5 + h(22 + k) * 3, 9, [.62, .5, .42], .95); continue; }

@@ -1865,3 +1865,12 @@ Médio, Desempenho e Ultra sem o passo final (`Traco.ativo` falso) continuam com
 - **Depois do mapa (`longe.js`, `chaoS`)**: cada árvore, mata, pedra e prédio distante tem um retângulo no chão, deitado na encosta (a inclinação vem de `longe-worker.js`, `G`) e esticado para longe do Sol. Cada ponto dele confere se a peça (um ovo, ou a caixa do prédio) está na frente do Sol. Só escurece o que já está desenhado, some na bruma, à noite e em encosta de costas para o Sol.
 - **Luz nas copas (`VOLF`, `paisagem.js`)**: a partir de uns 150 a 500 u, o lado do Sol acende e o outro e a barriga escurecem. Antes a copa distante ficava de uma cor só.
 - **Custo**: cerca de 1 ms por quadro na RTX 3050 (Ultra de 9,5 para 10 a 11 ms; Médio de 6 para 7 ms).
+
+## v432 — variedade de árvores e capins, grama no Médio, margem de rio
+
+- **Feitios de árvore (`MOLDE`, `especie()`, `paisagem.js`)**: a mesma malha, deformada na placa, vira oito formas (guarda-chuva, álamo, ovo, arbusto, inclinada, pinheiro fino, largo e araucária). O número vai somado ×4 ao azul da cor (perto) e no 4º byte da cor (longe). O sorteio é o MESMO em `longe-worker.js`: mudou um, mude o outro. Na mata em grupo, cada copa tem tom e altura próprios. Ipês também ao longe. Outono menos berrante no Médio e no Ultra.
+- **Campinas (`planetas.js`)**: manchas de capim dourado, viçoso e avermelhado até o horizonte. `Planetas.campina()` faz a mesma conta em JS e dá a cor à grama (`grama.js`) e às touceiras. As frequências são em milésimos: o ruído do chão se repete a cada 256000 u.
+- **Touceiras (`capins`, `paisagem.js`)**: capim alto de verdade até 640 u (Ultra) e 560 u (Médio); na beira da água, taboas.
+- **Médio**: ganhou a grama do Ultra em volta da nave (opção "Perto", `so: 'medio'`) e textura de capim feita por conta no chão.
+- **Margem de rio e lago**: barro molhado, seixos em trechos, faixa de capim viçoso e fundo de barro aparecendo no raso. Espuma branca só no mar e onde o rio cai. A fundura vem direto dos campos do relevo: pela inclinação de cada triângulo, saía em cacos escuros.
+- **Custo**: na RTX 3050, Médio igual (cerca de 6 ms); Ultra perto de 1 ms a mais (cerca de 10 ms).

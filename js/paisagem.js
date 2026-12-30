@@ -151,16 +151,29 @@ hz=max(hz,pow(1.-max(dot(up,V),0.),4.)*clamp(uHazeK*16000.,0.,1.)*.85*smoothstep
 vec3 o=instanceMatrix[3].xyz+uBas,n=normalize(uCen);o-=n*dot(o,n);float d=length(o),L=dt?D:max(D-uOff,1.),h=fract(dot(instanceMatrix[0].xyz,vec3(17.3,31.7,11.9))),e=L*(.9+.1*h);
 float k=abs(D-${DET}.)<.5?step(d,L):1.-smoothstep(e*.84,e,d);if(mn>.5){float S=max(mn-uOff,1.);/* nunca negativo: em voo rápido a conta se invertia e a mata inteira sumia */k*=abs(mn-${DET}.)<.5?step(S,d):smoothstep(S*.8,S*1.15,d);}return k;}`;
   const uni = () => ({ ...Massa.u, uSol: Planetas.uSol, uHaze: Planetas.uHaze, uHazeK: Planetas.uHazeK, uBrL: Planetas.uBrL, uCen: { value: V() }, uBas: { value: V() }, uAncP: { value: AN }, uOff });
+  // FEITIOS: a mesma árvore, esticada na placa, vira várias. 0 comum · folhosas: 1 guarda-chuva, 2 álamo, 3 ovo, 4 arbusto, 5 inclinada e larga · pinheiros: 6 fino, 7 largo, 8 araucária.
+  // O número vai somado (×4) ao azul da cor; quem sorteia é especie(), igual aqui e em longe-worker.js
+  const MOLDE = `vec3 molde(vec3 p,float e,bool tr){if(e<.5)return p;float y=p.y;
+if(e<1.5){if(tr)p.y*=1.35;else{p.y=6.9+(y-6.2)*.55;p.xz*=1.32;}}
+else if(e<2.5){if(!tr){p.y=2.2+(y-2.6)*1.5;p.xz*=.56;}}
+else if(e<3.5){if(!tr){p.xz*=mix(1.22,.58,smoothstep(4.,10.,y));p.y=y*1.12;}}
+else if(e<4.5){if(tr)p.y*=.3;else{p.y=(y-3.)*.82+.2;p.xz*=.95;}}
+else if(e<5.5){p.x+=max(y-1.5,0.)*.26;if(!tr)p.xz*=1.2;}
+else if(e<6.5){p.y*=1.25;if(!tr)p.xz*=.6;}
+else if(e<7.5){p.y*=.84;if(!tr)p.xz*=1.4;}
+else{if(tr)p.y=min(y*2.7,9.5);else{float t=clamp((y-1.5)/9.5,0.,1.);p.y=8.+t*1.9;p.xz*=mix(1.1,3.3,t);}}return p;}
+vec3 tomCopa(vec3 c,float q){return q>.965?mix(c,vec3(.5,.36,.07),.7):c*mix(vec3(1.24,1.08,.7),vec3(.7,.9,1.04),q/.965);}
+`;
   const VS = `uniform vec3 uCen,uBas,uAncP,uAnc;${U ? Vento.GLSL + 'uniform float uArv;uniform vec4 uVN;attribute vec2 aUv;varying vec2 vF;' : Orografia.CHAO + 'uniform float uVT,uVF,uVA,uArv;uniform vec3 uVD;'}attribute float aParte;attribute vec3 aCor;varying vec3 vN,vW,vC,vL,vNo;varying float vP,vH;flat varying float vS;
-${CRESCE}
-void main(){bool fio;float kc=cresce(fio);if(kc<.004){gl_Position=vec4(2.,2.,2.,1.);return;}vec3 qc=position*(fio?vec3(kc,kc,1.):vec3(kc));vec4 w=instanceMatrix*vec4(qc,1.);w.w=1.;vN=normalize(mat3(instanceMatrix)*normal);vW=w.xyz;vC=aCor;vP=aParte;
+${CRESCE}${MOLDE}
+void main(){bool fio;float kc=cresce(fio);if(kc<.004){gl_Position=vec4(2.,2.,2.,1.);return;}float es=floor(aCor.b*.25);vec3 cor=vec3(aCor.rg,aCor.b-es*4.),pm=molde(position,es,aParte<.5);if(aParte>.5&&aParte<1.42&&abs(aParte-1.)>.004){float q=fract(sin(aParte*917.+dot(instanceMatrix[0].xyz,vec3(17.3,31.7,11.9)))*4375.5);cor=tomCopa(cor,q);if(pm.y>0.)pm.y*=.78+.55*fract(q*7.3);}/* mata em grupo: cada copa com o seu tom e a sua altura */vec3 qc=pm*(fio?vec3(kc,kc,1.):vec3(kc));vec4 w=instanceMatrix*vec4(qc,1.);w.w=1.;vN=normalize(mat3(instanceMatrix)*normal);vW=w.xyz;vC=cor;vP=aParte;
 vL=qc*vec3(length(instanceMatrix[0].xyz),length(instanceMatrix[1].xyz),length(instanceMatrix[2].xyz));vNo=normal;${U ? 'vF=aUv;if(uArv>.5&&(aParte<1.5||aParte>2.5)&&vL.y>1.){vec3 o=instanceMatrix[3].xyz,up=normalize(o+uAncP);float k=min(vL.y*vL.y*.0105*(1.+.7*smoothstep(1.,1.7,uVF)),vL.y*.1);vec3 oa=o+uAncP-uAnc,v=vento(oa,up),dn=oa-uVN.xyz;float al=-dot(dn,up)-vL.y;dn+=up*(al+vL.y);float r=length(dn)+.01;v+=dn/r*uVN.w*exp(-r*.05)*smoothstep(70.,12.,al)*(1.1+.5*sin(uVT*15.-r*.8));vW+=v*k+min(aParte,1.6)*k*.35*uVF*vec3(sin(uVT*7.+vL.x*2.+o.x),sin(uVT*6.3+vL.z*2.+o.y),sin(uVT*7.7+vL.y+o.z))*.5;w.xyz=vW;}' : /* fora do Ultra: onda simples que atravessa a mata, sem ruído */ 'if(uArv>.5&&aParte<1.5&&vL.y>1.){vec3 up=normalize(uCen);float vf=uVF*oroV(instanceMatrix[3].xyz+uAncP-uAnc),f=uVA*.047-dot(w.xyz,vec3(.031,.023,.027));vec3 dv=uVD-up*dot(uVD,up);w.xyz+=dv/max(length(dv),.05)*(min(vL.y*vL.y*.011,2.4)*(.35+.45*sin(f)+.2*sin(f*2.7+vL.x))*vf+min(vL.y*vL.y*.012,3.)*smoothstep(.9,1.6,vf)*(.4+.55*sin(f*1.9+instanceMatrix[3].x)+.3*sin(uVT*4.3+instanceMatrix[3].z)));}'}vW=w.xyz+uBas;vH=length(instanceMatrix[1].xyz);vS=fract(instanceMatrix[3].x*.137+instanceMatrix[3].z*.071);
 gl_Position=projectionMatrix*modelViewMatrix*w;}`; // vW e uCen: relativos à câmera
   const mat = new THREE.ShaderMaterial({ uniforms: Object.assign(uni(), { ...Pbr.u, uFol: { value: texFol }, uTr: { value: new THREE.Color(.24, .17, .11) }, uArv: { value: 1 }, ...Vento.u, ...Ancora.u }), vertexShader: VS,
     fragmentShader: `precision highp float;${Pbr.GLSL}${U ? 'uniform sampler2D uFol;varying vec2 vF;' : ''}${Massa.GLSL}uniform vec3 uSol,uHaze,uCen,uTr;uniform float uHazeK,uBrL;varying vec3 vN,vW,vC,vL,vNo;varying float vP;flat varying float vS;
 ${VOLF}${U ? 'float hf(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}float nf(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(hf(i),hf(i+vec3(1,0,0)),f.x),mix(hf(i+vec3(0,1,0)),hf(i+vec3(1,1,0)),f.x),f.y),mix(mix(hf(i+vec3(0,0,1)),hf(i+vec3(1,0,1)),f.x),mix(hf(i+vec3(0,1,1)),hf(i+vec3(1,1,1)),f.x),f.y),f.z);}' : ''}
 void main(){vec3 N=normalize(vN),col=mix(uTr,vC,step(.5,vP));if(vP>.5&&vP<1.5&&abs(vP-1.)>.004)col*=(1.+(vP-1.)*1.1)*mix(vec3(.5,.56,.6),vec3(1.14,1.12,.95),smoothstep(-1.,11.,vL.y));${U ? `float pd=1.-smoothstep(120.,420.,length(-vW));if(vP>1.5&&vP<2.5&&vC.b<=vC.r){float bl=dot(normalize(vN),normalize(vW-uCen)),r1=nf(vL*.7+vS*9.),r2=nf(vL*2.3);col*=mix(.5,1.,smoothstep(-.8,2.4,vL.y))*(.72+.36*r1+.24*r2);col=mix(col,vec3(.2,.25,.11),smoothstep(.35,.85,bl)*smoothstep(.42,.62,r1*.6+r2*.4)*.7);}if(vP>2.5){vec4 t=texture2D(uFol,vF);if(t.a<.42)discard;col*=(.75+2.1*t.r)*(.8+.4*nf(vL*.9+vS*9.))*vec3(1.08,1.,.85);pd=0.;}else if(vP>.5&&vP<1.5)col*=mix(1.,.72,pd);if(pd>0.){float a=nf(vL*2.6),b=nf(vL*6.5+3.);col*=mix(1.25,.85+a*.75+b*.55,pd);N=normalize(N+(vec3(a,b,nf(vL*4.+9.))-.5)*.9*pd);
-if(vP>.5&&vP<1.5){float bo=abs(dot(normalize(vN),normalize(-vW)));if(nf(vL*4.3+vS*7.)*.6+nf(vL*9.+3.)*.4<mix(.6,.12,smoothstep(.0,.62,bo))*pd)discard;}}` : ''}
+if(vP>.5&&vP<1.4){float bo=abs(dot(normalize(vN),normalize(-vW)));if(nf(vL*4.3+vS*7.)*.6+nf(vL*9.+3.)*.4<mix(.6,.12,smoothstep(.0,.62,bo))*pd)discard;}}` : ''}
 ${Pbr.GLSL ? `if(uPbr>0.&&pd>0.){vec3 q=vL*(vP>.5?.3:.55),dx=dFdx(q),dy=dFdy(q),gg=normalize(vNo+1e-5);pz();if(vP>1.5&&vP<2.5)pt(2.,vL*.3,pw(gg),dx,dy,1.);else if(vP>.5)pt(0.,q,pw(gg),dx,dy,1.);else pt(13.,q,normalize(vec3(abs(gg.x),0.,abs(gg.z))+1e-4),dx,dy,1.);vec3 ra=gA/max(gW,.01);col*=mix(vec3(1.),vP>.5&&vP<1.5?ra*ra*1.2+.25:ra*1.15,uPbr*pd);N=normalize(N+gN/max(gW,.01)*.7*uPbr*pd);}` : ''}
 {vec3 un=normalize(vW-uCen);float iv=smoothstep(.66,.72,abs(un.y)+.02*sin(un.x*23.)+.02*sin(un.z*31.+un.y*17.));if(iv>0.&&vP>.5)col=mix(col,vec3(.92,.95,1.),iv*.8*smoothstep(.3,.62,dot(normalize(vN),un)));} // neve do inverno (Mundos.inverno)
 ${LUZ}
@@ -307,6 +320,8 @@ ${BRUMA}gl_FragColor=vec4(c,1.${U ? '-.3*step(.5,jan)' + (Pbr.GLSL ? '-(ve*(vP<3
   const gNevado = () => { let s = 37; const rd = () => (s = s * 16807 % 2147483647) / 2147483647, p = [[tronco(.36, 12.4), 0]]; for (let k = 0; k < (U ? 26 : 15); k++) { const f = k / (U ? 26 : 15), y = 2.6 + f * 9.6, w = k * 2.4 + rd(), l = (4.8 - f * 3.7) * (.6 + rd() * .6), g = new THREE.ConeGeometry(.8 + l * .24, l, 5); g.scale(1, 1, .4); g.rotateX(Math.PI / 2); g.rotateX(.12 + rd() * .3); g.translate(0, 0, l * .5); g.rotateY(w); g.translate(0, y, 0); p.push([g, 1]); } const g = new THREE.ConeGeometry(.55, 2, 5); g.translate(.1, 12.6, 0); p.push([g, 1]); return junta(p); };
   const nevados = malha(gNevado(), Math.round(MAXI * .4));
   const simples = (r, h, y, c) => junta(c ? [[tronco(.42, 4.6), 0], [bola(3.3, 6.5, 1, .95), 1]] : [[tronco(.32, 3), 0], [(() => { const g = new THREE.ConeGeometry(r, h, 6, 1, true); g.translate(0, y + h / 2, 0); return g; })(), 1]]);
+  // TOUCEIRA: folhas finas de três lados, abertas para fora
+  const LICAP = lite ? 0 : U ? 640 : 560, capins = malha((() => { const p = [], F = U ? 20 : 14; for (let k = 0; k < F; k++) { const f = k / F, a = k * 2.4, r = .1 + f * .75, h = 2.1 - f * .9 + (k * 7 % 5) * .09, g = new THREE.ConeGeometry(.095, h, 3, 1, true); g.translate(0, h / 2, 0); g.rotateX(.06 + f * .55); g.rotateY(a); g.translate(Math.sin(a) * r, 0, Math.cos(a) * r); p.push([g, 1.45]); } return junta(p); })(), lite ? 1 : U ? 8000 : 4600);
   const pinhosL = U ? malha(simples(2.5, 10, 1.7, false), MAXI) : pinhos, copasL = U ? malha(simples(0, 0, 0, true), MAXI) : copas;
   // ---------- ultra: luzes da noite — postes, torres de TV, faróis na costa, antenas e holofotes ----------
   const tubo = (r0, r1, h, x, y, z, n = 5) => { const g = new THREE.CylinderGeometry(r1, r0, h, n, 1, true); g.translate(x, y + h / 2, z); return g; }, cubo = (x, y, z, a, b, c) => { const g = new THREE.BoxGeometry(a, b, c); g.translate(x, y, z); return g; };
@@ -342,7 +357,7 @@ gl_FragColor=vec4(vC*d*pow(1.-min(vA,1.),1.7)*nz*.34*(1.-uVl*.6*smoothstep(3200.
   const feixes = U && malha(cone2(1, 420, 17), 160, matF), holofotes = U && malha(cone2(2, 380, 13), 60, matF); if (U) feixes.m.renderOrder = holofotes.m.renderOrder = 4;
   const todas = U ? [pinhos, copas, pedras, predios, casas, pinhosL, copasL, postes, torresTV, antenas, farois, feixes, holofotes, igrejas, moinhos, caixas, silos, eolicas, galpoes, pontesT, torresP, pontesF, barragens, postesE, fios, barcos, matas, escadas, filas, fabricas, estadios, piscinas] : [pinhos, copas, pedras, predios, casas, igrejas, moinhos, caixas, silos, eolicas, galpoes, pontesT, torresP, pontesF, barragens, postesE, fios, barcos, matas, escadas, filas, fabricas, estadios, piscinas];
   barcos.m.userData.pin = 1; if (!lite) casas.m.userData.pin = 4; // casco pintado com verniz: reflete a água e o céu
-  todas.push(postesR, postesR2, clarP, nevados, palmas, gelos, cebolas, ...VIAS); for (const g of todas) { if (U) g.m.layers.set(1); if (SombraU.on && g !== feixes && g !== holofotes) fazSombra(g); } // o reflexo da nave (câmera cúbica) não precisa redesenhar a floresta
+  todas.push(postesR, postesR2, clarP, nevados, palmas, gelos, cebolas, capins, ...VIAS); for (const g of todas) { if (U) g.m.layers.set(1); if (SombraU.on && g !== feixes && g !== holofotes && g !== capins) fazSombra(g); } // o reflexo da nave (câmera cúbica) não precisa redesenhar a floresta
 
   // sorteio determinístico por célula
   const hsh = (a, b, c, s) => { let n = Math.imul(a | 0, 374761393) + Math.imul(b | 0, 668265263) + Math.imul(c | 0, 1274126177) + Math.imul(s, 362437) | 0; n = Math.imul(n ^ (n >>> 13), 1274126177); return ((n ^ (n >>> 16)) >>> 0) / 4294967296; };
@@ -401,18 +416,22 @@ gl_FragColor=vec4(vC*d*pow(1.-min(vA,1.),1.7)*nz*.34*(1.-uVl*.6*smoothstep(3200.
   }
   // árvore e pedra não nascem dentro de construção: passe final, para não depender de quem foi posto primeiro
   function* limpaMato() {
-    for (const g of new Set([copas, pinhos, copasL, pinhosL, nevados, palmas, pedras])) { let n = 0; for (let i = 0; i < g.k; i++) { if (!(i & 255) && performance.now() > prazo) { yield; prazo = performance.now() + (Telas.preparando ? 22 : BUD); }
+    for (const g of new Set([copas, pinhos, copasL, pinhosL, nevados, palmas, pedras, capins])) { let n = 0; for (let i = 0; i < g.k; i++) { if (!(i & 255) && performance.now() > prazo) { yield; prazo = performance.now() + (Telas.preparando ? 22 : BUD); }
       const j = i * 16; cn.set(g.sm[j + 12] + AG.x, g.sm[j + 13] + AG.y, g.sm[j + 14] + AG.z).setLength(R); /* OCUP é medido no nível do mar */ const x = cn.x, y = cn.y, z = cn.z, l = OCUP.get(chO(Math.floor(x / TO), Math.floor(y / TO), Math.floor(z / TO))); let fora = false;
       if (l) for (const q of l) { const a = x - q.x, b = y - q.y, c = z - q.z; if (Math.abs(a * q.xx + b * q.xy + c * q.xz) < q.a + 1.2 && Math.abs(a * q.zx + b * q.zy + c * q.zz) < q.c + 1.2) { fora = true; break; } }
       if (fora) continue; if (n !== i) { g.sm.copyWithin(n * 16, j, j + 16); g.sc.copyWithin(n * 3, i * 3, i * 3 + 3); } n++; } g.k = n; }
   }
+  let ESPC = 0; function especie(i, j, s0, x, y, z, pin, seco, lat) { // grupos do mesmo feitio, com intrusas no meio
+    const m = Math.min(.999, Math.max(0, (Utils.vn((x * 95 + y * 40 + 21) * KQ, (z * 95 - y * 33 + 14) * KQ) - .5) * 1.7 + .5)), a = hsh(i, j, s0, 31) < .55 ? m : hsh(i, j, s0, 32);
+    if (pin) return lat < .46 ? a < .55 ? 8 : a < .75 ? 6 : 0 : a < .35 ? 0 : a < .72 ? 6 : 7;
+    return seco > .4 ? a < .6 ? 1 : a < .82 ? 4 : 5 : a < .28 ? 0 : a < .44 ? 3 : a < .6 ? 5 : a < .73 ? 2 : a < .86 ? 1 : 4; }
   function poe(g, x, y, z, sx, sy, sz, yaw, r, gg, b, afunda) { // true se a peça foi posta
     if (g.k >= g.n) return false;
     up.set(x, y, z); if (sz < 0) { sz = -sz; b1x.negate(); b1z.negate(); } /* virada para o outro lado da rua */ if (yaw === null) qa.setFromRotationMatrix(mB.makeBasis(b1x, up, b1z)); else { qa.setFromUnitVectors(Y, up); qy.setFromAxisAngle(Y, yaw); qa.multiply(qy); }
     if (g.regra && (afunda = cabe(g, x, y, z, sx, sy, sz, afunda)) === -1) return false;
     const h = R + M.alt(x, y, z) - afunda;
     o3.position.set(x * h - AG.x, y * h - AG.y, z * h - AG.z); o3.quaternion.copy(qa); o3.scale.set(sx, sy, sz); o3.updateMatrix();
-    o3.matrix.toArray(g.sm, g.k * 16); g.sm[g.k * 16 + 15] = Math.round(LI); g.sc[g.k * 3] = r; g.sc[g.k * 3 + 1] = gg; g.sc[g.k * 3 + 2] = b; g.k++; return true; // grava no rascunho: só vai para a malha visível no fim
+    o3.matrix.toArray(g.sm, g.k * 16); g.sm[g.k * 16 + 15] = Math.round(LI); g.sc[g.k * 3] = r; g.sc[g.k * 3 + 1] = gg; g.sc[g.k * 3 + 2] = ESPC && (g === copas || g === copasL || g === pinhos || g === pinhosL) ? Math.min(b, 3.9) + 4 * ESPC : b; g.k++; return true; // grava no rascunho: só vai para a malha visível no fim
   }
   // árvore: perto a detalhada, longe a simples (no Ultra); as duas existem na faixa em que a troca pode cair
   function par(g, gL, dist, ...p) { if (g === gL || LI < RAIO) return poe(g, ...p); if (dist < DET) { LI = DET; poe(g, ...p); } if (dist > DET - 2 * FOLGA) { LI = RAIO + 4096 * DET; poe(gL, ...p); } LI = RAIO; }
@@ -632,7 +651,7 @@ gl_FragColor=vec4(vC*d*pow(1.-min(vA,1.),1.7)*nz*.34*(1.-uVl*.6*smoothstep(3200.
         const pa = sg * Math.sqrt(r2);
         if (Math.abs(pa) < Math.abs(pb) || Math.abs(pa) < Math.abs(pc)) continue; // o ponto pertence a outra face
         const p = [0, 0, 0]; p[ia] = pa; p[ib] = pb; p[ic] = pc;
-        const dx = p[0] - cx, dy = p[1] - cy, dz = p[2] - cz; if (dx * dx + dy * dy + dz * dz > RAIO * RAIO) continue; const dist = Math.sqrt(dx * dx + dy * dy + dz * dz); LI = RAIO;
+        const dx = p[0] - cx, dy = p[1] - cy, dz = p[2] - cz; if (dx * dx + dy * dy + dz * dz > RAIO * RAIO) continue; const dist = Math.sqrt(dx * dx + dy * dy + dz * dz); LI = RAIO; ESPC = 0;
         let nx = p[0] / R, ny = p[1] / R, nz = p[2] / R; const cp = M.campo(nx, ny, nz); if (cp.pista > .5 || M.terra && (Ambiente.clareira(nx, ny, nz) || Colossos.clareira(nx, ny, nz))) continue; // aeroporto e cenas de ambiente.js: campo aberto
         const cc = cp.vila ? cp.cid > .27 ? 1 : 0 : cp.cid; if (cc > .16) continue; // cidade: os quarteirões vêm depois. O mato chega até a beira do vilarejo
         if (!M.terra) { planta(i, j, s0, nx, ny, nz, cp, dist); continue; }
@@ -646,6 +665,8 @@ gl_FragColor=vec4(vC*d*pow(1.-min(vA,1.),1.7)*nz*.34*(1.-uVl*.6*smoothstep(3200.
         if (cp.oa > .3 && cp.lago < .0 || cp.il && cp.il < 5 && cp.v < .3) { // palmeiras: beira do oásis e ilhas quentes
           const s = hsh(i, j, s0, 3), beira = cp.oa ? cp.lago > -.35 && cp.lago < -.01 : true, d = cp.oa ? beira ? .95 : 0 : cp.il < 3 ? .5 : cp.v < .11 ? .75 : 0; if (d && cp.v > .032) { if (s < d) { const e = .8 + hsh(i, j, s0, 7) * .6, k = .7 + hsh(i, j, s0, 8) * .4; poe(palmas, nx, ny, nz, e, e * (.85 + .4 * hsh(i, j, s0, 9)), e, hsh(i, j, s0, 4) * 6.283, .2 * k, .42 * k, .13 * k, .3); } continue; } if (cp.oa || cp.il < 3) continue; }
         if (cp.bd > .45 || cp.bl > .45) continue; // dunas: nada cresce
+        if (dist < LICAP && cp.v > .035 && cp.v < .4 && cp.ba < 2 && cc < .08 && Math.abs(ny) < .62 && (cp.rio > .02 && cp.rio < .075 || cp.lago > -.09 && cp.lago < .04)) { // TABOAS: capim alto na beira da água
+          LI = LICAP; for (let q = 0; q < 8; q++) { if (!noPlano(ia, ib, ic, sg, pb + (hsh(i, j, s0, 180 + q) - .5) * CEL * 1.4, pc + (hsh(i, j, s0, 190 + q) - .5) * CEL * 1.4)) continue; const x = tmp.x, y = tmp.y, z = tmp.z, w = M.campo(x, y, z), rio = w.rio, lago = w.lago; if (!(rio > .0395 && rio < .05 && lago < .002 || lago > -.022 && lago < .002 && rio > .0395) || w.pista > .02 || naPista(x, y, z) || Campos.o.rod < 20) continue; const h = hsh(i, j, s0, 200 + q), e = 1 + h * .8, k = 1.3 + h * .7; poe(capins, x, y, z, e * .95, e * 1.55, e * .95, h * 51, .2 * k, .3 * k, .09 * k, .3); } LI = RAIO; M.campo(nx, ny, nz); }
         if (cp.v <= .06 || cp.lago > -.03 || cp.rio < .052) continue; // mar, praia, lago, rio (com margem)
         const hN = cp.v, lat = Math.abs(ny), seco = cp.u, yaw = hsh(i, j, s0, 4) * 6.283; let sorte = hsh(i, j, s0, 3), mata = false, menor = 1;
         if (LIMPO.length && LIMPO.some(q => (q[0] - nx) ** 2 + (q[1] - ny) ** 2 + (q[2] - nz) ** 2 < (q[3] / R) ** 2)) continue; // posto, obra, subestação
@@ -654,6 +675,8 @@ gl_FragColor=vec4(vC*d*pow(1.-min(vA,1.),1.7)*nz*.34*(1.-uVl*.6*smoothstep(3200.
           const gr = !(i & 1 || j & 1), s = hsh(i, j, s0, 88), m = Utils.vn((nx * 211 + ny * 60 + 3) * KQ, (nz * 211 - ny * 47 + 8) * KQ);
           if (s < (.16 + 1.5 * m * m) * Math.max(sst(.03, .1, incl), .7 * sst(.42, .6, hN)) * (1 - sst(.13, .24, incl))) { const h = hsh(i, j, s0, 87), e = gr ? 2 + h * h * h * 7.5 : .8 + h * 1.5, v = .44 + hsh(i, j, s0, 5) * .2, oc = hsh(i, j, s0, 6); if (!gr) LI = 850; const rg = v * (1.02 + .12 * oc), bz = v * (.97 - .16 * oc); poe(pedras, nx, ny, nz, e * (.75 + s * 9 % 1 * .6), e * (.8 + oc * .75), e * (.75 + s * 23 % 1 * .5), yaw, rg, v, bz, .5 * e);
             if (gr) { LI = 850; for (let k = 0; k < 3; k++) { const w = yaw + k * 1.9, d = e * (1.7 + hsh(i, j, s0, 60 + k) * 2), f = e * (.14 + .3 * hsh(i, j, s0, 64 + k)); if (noPlano(ia, ib, ic, sg, pb + Math.cos(w) * d, pc + Math.sin(w) * d)) poe(pedras, tmp.x, tmp.y, tmp.z, f * 1.2, f, f, w * 3, rg * .95, v * .95, bz * .95, .4 * f); } } LI = RAIO; continue; } } // lascas em volta da grande
+        if (!roca && cp.ba < .5 && cc <= .08 && dist < LICAP && incl < .09 && hN < .34 && seco < .66 && lat < .62) { // TOUCEIRAS de capim alto: a mesma mancha que pinta o chão (campina, planetas.js) diz a cor
+          const c = Planetas.campina(nx * R, ny * R, nz * R), f = Math.max(c.o, c.g), n = 5; LI = LICAP; for (let q = 0; q < n; q++) { if (hsh(i, j, s0, 140 + q) > .34 + .55 * f || !noPlano(ia, ib, ic, sg, pb + (hsh(i, j, s0, 150 + q) - .5) * CEL * 1.1, pc + (hsh(i, j, s0, 160 + q) - .5) * CEL * 1.1)) continue; const x = tmp.x, y = tmp.y, z = tmp.z; if (naPista(x, y, z)) continue; const h = hsh(i, j, s0, 170 + q), e = .75 + h * .9, k = 1.45 + h * .5, g = Planetas.tinge(corChao(lat, seco).map(v => v * .8), c); poe(capins, x, y, z, e * 1.25, e * (1 + .5 * f), e * 1.25, h * 44, g[0] * k, g[1] * k, g[2] * k, .15); } LI = RAIO; }
         if (roca) { // chão cultivado: mata na beira do rio e no talhão dela, cerca viva nas divisas, fardos na palha; no resto, quase nada
           if (ca.sitio < 62) continue; const s1 = hsh(i, j, s0, 21);
           if (cp.rio < .083 || ca.t === Campos.MATA && !(ca.estrada && ca.d < 9)) mata = true;
@@ -681,12 +704,12 @@ gl_FragColor=vec4(vC*d*pow(1.-min(vA,1.),1.7)*nz*.34*(1.-uVl*.6*smoothstep(3200.
         const mancha = mata ? .72 : roca ? 0 : Utils.vn((nx * 61 + ny * 17 + 40) * KQ, (nz * 61 - ny * 23 + 9) * KQ);
         const dens = (U ? .38 + 1.1 * mancha * mancha : (lite ? .28 + .87 * mancha : .42 + .95 * mancha)) * (mata ? 1 : (1 - sst(.45, .72, seco) * .9) * (1 - sst(.3, .42, hN))) /* na mata, as árvores nascem onde havia grupo: senão ela sumia ao chegar perto */ * (1 - sst(.68, .78, lat));
         if (sorte > dens) continue;
-        const e = (.9 + hsh(i, j, s0, 7) * 1.3) * menor, var1 = hsh(i, j, s0, 8), alt = e * (.85 + .3 * hsh(i, j, s0, 9)), ch = corChao(lat, seco);
+        const e = (.9 + hsh(i, j, s0, 7) * 1.3) * menor, var1 = hsh(i, j, s0, 8), alt = e * (.85 + .3 * hsh(i, j, s0, 9)), ch = corChao(lat, seco), pinh = lat > .5 || hN > .26 || lat > .35 && var1 < .5; if (menor === 1) ESPC = especie(i, j, s0, nx, ny, nz, pinh, seco, lat);
         if (menor !== .5 && (lat > .5 || hN > .26 || (lat > .35 && var1 < .5))) /* .5: pomar, só folhosas */ { // conífera: verde-escuro azulado do mesmo bioma
           const k = .5 + var1 * .18; moita(i, j, s0, nx, ny, nz, mancha, true, e, 1, ch, k, dist); par(pinhos, pinhosL, dist, nx, ny, nz, e, alt, e, yaw, ch[0] * k * .8, ch[1] * k, ch[2] * k * 1.05, .6 * e);
         } else { // folhosa: o verde do chão, mais escuro e saturado (na savana, árvore baixa e esparsa)
           const k = .62 + var1 * .22, mf = Utils.vn((nx * 150 + 7) * KQ, (nz * 150 + ny * 90) * KQ), hf = hsh(i, j, s0, 11), sv = (seco > .55 ? .6 : 1) * (cp.ba > .5 && !cp.il ? (hsh(i, j, s0, 12) > .9 ? 2.3 : 1.25) : (hsh(i, j, s0, 12) > .975 ? 1.7 : 1)); // Amazônia: copas altas e, por cima delas, as gigantes · fora dela, de vez em quando, uma gigante
-          if (lat > .33 ? hf < sst(.42, .64, mf) * .85 : seco < .56 && hf < sst(.6, .76, mf) * .7 + .025) { const q = (lat > .33 ? OUTONO : IPES)[hsh(i, j, s0, 13) * 3 | 0]; const b = U ? .46 : 1, z = U ? .07 : 0; ch[0] = q[0] * b + z; ch[1] = q[1] * b + z; ch[2] = q[2] * b + z; } /* outono nas matas frias; ipês e jacarandás nas quentes */ par(copas, copasL, dist, nx, ny, nz, e * sv, alt * sv, e * sv, yaw, ch[0] * k * .85, ch[1] * k, ch[2] * k * .8, .6 * e);
+          if (lat > .33 ? hf < sst(.42, .64, mf) * .85 : seco < .56 && hf < sst(.6, .76, mf) * .7 + .025) { const q = (lat > .33 ? OUTONO : IPES)[hsh(i, j, s0, 13) * 3 | 0]; const b = lite ? 1 : U ? .46 : .5, z = lite ? 0 : .07; ch[0] = q[0] * b * (lite ? 1 : .8) + z; ch[1] = q[1] * b * (lite ? 1 : 1.2) + z; ch[2] = q[2] * b + z; } /* outono nas matas frias; ipês e jacarandás nas quentes */ par(copas, copasL, dist, nx, ny, nz, e * sv, alt * sv, e * sv, yaw, ch[0] * k * .85, ch[1] * k, ch[2] * k * .8, .6 * e);
           if (seco < .56) moita(i, j, s0, nx, ny, nz, mancha, false, e, 1, ch, k, dist);
         }
       }
@@ -718,7 +741,7 @@ gl_FragColor=vec4(vC*d*pow(1.-min(vA,1.),1.7)*nz*.34*(1.-uVl*.6*smoothstep(3200.
     trem(cLocal); Veiculos.atualizar(cen, cLocal, M.terra && tremOk && alt < 2800, R, olhoV);
   }
   // folhosas a menos de r da câmera (o: relativo ao centro da Terra), para as folhas soltas (vida.js)
-  function copasPerto(o, r) { const A = copas.m.instanceMatrix.array, C = copas.cor.array, l = []; for (let i = 0; i < copas.m.count && l.length < 160; i++) { const j = i * 16, x = A[j + 12] + AN.x, y = A[j + 13] + AN.y, z = A[j + 14] + AN.z; if ((x - o.x) ** 2 + (y - o.y) ** 2 + (z - o.z) ** 2 < r * r) l.push({ x, y, z, e: Math.hypot(A[j], A[j + 1], A[j + 2]), r: C[i * 3], g: C[i * 3 + 1], b: C[i * 3 + 2] }); } return l; }
+  function copasPerto(o, r) { const A = copas.m.instanceMatrix.array, C = copas.cor.array, l = []; for (let i = 0; i < copas.m.count && l.length < 160; i++) { const j = i * 16, x = A[j + 12] + AN.x, y = A[j + 13] + AN.y, z = A[j + 14] + AN.z; if ((x - o.x) ** 2 + (y - o.y) ** 2 + (z - o.z) ** 2 < r * r) l.push({ x, y, z, e: Math.hypot(A[j], A[j + 1], A[j + 2]), r: C[i * 3], g: C[i * 3 + 1], b: C[i * 3 + 2] % 4 }); } return l; }
   // há árvore, prédio ou torre a menos de r do ponto (direção unitária u, no chão)? Usado pelo pouso
   function obstaculo(u, r, Rt) {
     const ax = u.x * Rt, ay = u.y * Rt, az = u.z * Rt; if (!ativo) return false; for (const g of todas) { if (g === pedras) continue; const A = g.m.instanceMatrix.array; for (let i = 0; i < g.m.count; i++) { const j = i * 16, x = A[j + 12] + AN.x, y = A[j + 13] + AN.y, z = A[j + 14] + AN.z, l = Rt / (Math.hypot(x, y, z) || 1), rr = r + (g.cx ? Math.hypot(A[j], A[j + 1], A[j + 2]) * .7 * g.cx[0] : 0);
@@ -756,5 +779,5 @@ gl_FragColor=vec4(vC*d*pow(1.-min(vA,1.),1.7)*nz*.34*(1.-uVl*.6*smoothstep(3200.
         fcP.set(e[o + 12] + e[o + 4] * h, e[o + 13] + e[o + 5] * h, e[o + 14] + e[o + 6] * h).applyMatrix4(m.matrixWorld); fcD.set(e[o] * x + e[o + 4] * y + e[o + 8] * z, e[o + 1] * x + e[o + 5] * y + e[o + 9] * z, e[o + 2] * x + e[o + 6] * y + e[o + 10] * z).transformDirection(m.matrixWorld);
         por(fcP, fcD, .045, 520, 1, .93, .8, .7 * k); if (tp === 1) por(fcP, fcD.negate(), .045, 520, 1, .93, .8, .7 * k); } }
   }
-  return { fachosPerto, sombrear, kit: { get PECAS() { return { pinhos, copas, pedras, predios, casas, torresTV, antenas, farois, igrejas, moinhos, caixas, silos, eolicas, galpoes, barragens, postesE, barcos, matas, escadas, filas, fabricas, estadios, piscinas, postes, postesR, postesR2, nevados, palmas, gelos, cebolas, placas, porticos, radares, portais, postosG, pedagios, subest, usinas, obrasP }; } /* para a auditoria (ferramentas) */, junta, malha, matP, cx_, cil, AN, uOff, RAIO, CEL, LUZ, BRUMA, VOLF, get ativo() { return ativo && cMos.x < 1e8; }, get TOPO() { return topo; } }, naPista, naRua, tremPerto, postesPerto, atualizar, falta: () => ativo && (tarefa || centro.x > 1e8) ? 1 : 0, chao, obstaculo, noCaminho, bater, copasPerto, sst, corChao, inclinacao, info: () => todas.map(g => g.k), conta: k => ({ palmas, gelos, cebolas, copas })[k].m.count };
+  return { fachosPerto, sombrear, kit: { get PECAS() { return { pinhos, copas, pedras, predios, casas, torresTV, antenas, farois, igrejas, moinhos, caixas, silos, eolicas, galpoes, barragens, postesE, barcos, matas, capins, escadas, filas, fabricas, estadios, piscinas, postes, postesR, postesR2, nevados, palmas, gelos, cebolas, placas, porticos, radares, portais, postosG, pedagios, subest, usinas, obrasP }; } /* para a auditoria (ferramentas) */, junta, malha, matP, cx_, cil, AN, uOff, RAIO, CEL, LUZ, BRUMA, VOLF, MOLDE, get ativo() { return ativo && cMos.x < 1e8; }, get TOPO() { return topo; } }, naPista, naRua, tremPerto, postesPerto, atualizar, falta: () => ativo && (tarefa || centro.x > 1e8) ? 1 : 0, chao, obstaculo, noCaminho, bater, copasPerto, sst, corChao, inclinacao, info: () => todas.map(g => g.k), conta: k => ({ palmas, gelos, cebolas, copas })[k].m.count };
 })();
