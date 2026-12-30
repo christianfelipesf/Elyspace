@@ -17,7 +17,7 @@ const Temporal = (() => {
   function golpe(s) { // o raio acendeu
     const g = Raios.golpe; if (!g) return; a.copy(g.p).sub(Cena.cam.position); o.dist = g.d; o.dir.copy(a).normalize(); const perto = clamp(1 - g.d / 1500, 0, 1);
     if (s.fp) AudioFX.estatica(.4 + .6 * perto); // o rádio estala NA HORA; o trovão só chega depois
-    olha = R() < .75 ? 2.2 : 0; if (g.toca && g.d < 620) { choqT = g.d * .0029; choqF = 1 - g.d / 900; } if (perto > .25) o.aperto = Math.max(o.aperto, perto);
+    olha = R() < .75 ? 2.2 : 0; if (g.toca && g.d < 620) { choqT = g.d / 510; choqF = 1 - g.d / 900; } if (perto > .25) o.aperto = Math.max(o.aperto, perto);
   }
   function atualizar(s) {
     const dt = s.dt; if (!(dt > 0)) return; const ar = clamp(s.rho * 2, 0, 1) * (s.hiper || s.mar ? 0 : 1), ch = s.neve ? 0 : s.chuva * ar; o.chuva = ch; o.nuvem += ((s.terra ? Math.min(1, ch * 1.4) : 0) - o.nuvem) * Math.min(1, dt * .4); // nuvem: quanto do céu está fechado (esconde as estrelas)

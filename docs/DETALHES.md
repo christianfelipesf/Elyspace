@@ -1815,3 +1815,17 @@ Médio, Desempenho e Ultra sem o passo final (`Traco.ativo` falso) continuam com
 - **Crateras** (`buraco` em `js/planetas.js`), em todos os mundos rochosos: sempre inteiras, novas e fundas ou velhas e rasas, borda irregular, fundo plano, degraus e pico nas grandes, e a sombra da borda caindo dentro conforme a altura do Sol.
 - Custo no Ultra (RTX 3050, 1300×700): a 3 km de altura, de 8,6 para 14 ms por quadro; rente ao chão, de 7,8 para 8,7 ms.
 - **Gravador**: o portal volta a abrir perto da nave nas cenas gravadas (desde a v386 a nave não chegava a atravessar). Cena da tempestade guardada em `ferramentas/roteiros/tempestade.js`.
+
+## Tempestade de verdade: raio, clarão e trovão (v426)
+
+- **Raio** (`js/raios.js`): miolo fino e muito forte com halo, mais dobras e galhos que se dividem de novo. O clarão bate no chão, na chuva (`uMsR`, em `js/massa.js`), por dentro da nuvem e no céu, e apaga em duas etapas.
+- **Trovão** (`ondaTrovao` em `js/audio.js`): calculado pelo formato do raio. Cada trecho do canal manda um estalo, que chega na hora da sua distância; ecos, e o agudo se perde com a distância. Som a 510 u/s. A conta roda fora da linha principal.
+- **Chuva**: a serra distante não brilha mais em azul através da tempestade, e a névoa baixa diminui na chuva.
+
+## Cenário muito distante (v426)
+
+- **Matas e prédios** (`js/longe.js`, `js/longe-worker.js`): além do raio dos objetos de perto, as mesmas árvores e prédios (mesmas regras e sorteios) viram peças simples, montadas em ladrilhos fora da linha principal. Uma chamada de desenho por ladrilho, e só dos que estão na tela.
+- **Alcance** (opção "Alcance do cenário"): Ultra, matas até 20.000 u (13 km) e cidades até 16.000 u; Médio no PC, 9.500 e 9.000 u; Desempenho, 3,6 e 3 vezes o raio de perto. A bruma rasante recuou junto (`uBrL`).
+- **Rodovias** (`js/campos.js`): cada eixo do chão tem o seu tamanho de pixel (`rdA`), e a estrada só some quando a largura dela some. Longe demais para ver cada carro, à noite fica o fio de luz do trânsito.
+- **Pássaros** (`js/vida.js`): com o alcance em Longe ou Muito longe, 6 bandos e uma revoada a mais, entre 1.500 e 2.900 u.
+- Custo (RTX 3050, 1500×800), sem e com as matas e os prédios distantes: Ultra cerca de 12 ms nos dois casos, Médio (WebGPU) 8,5 nos dois, Desempenho cerca de 8 nos dois. Não testado em celular.

@@ -95,7 +95,7 @@ c+=uCrep*tw*pow(s,3.)*.8*pow(1.-abs(h),2.);c+=vec3(1.,.85,.6)*${Cena.ultra ? 'po
 ${Cena.cru ? 'c=mix(c,vec3(1.,.97,.8),uDay*(.3*pow(max(s,0.),260.)+.7*smoothstep(.9993,.9997,s)));' : ''} // cartoon: um disco pequeno e um clarão macio (os anéis chapados pareciam uma bola enorme no céu)
 ${FISICO ? 'if(uFis>.004){vec3 cf=fisico(sin(max(x,0.)),dot(uUp,uSun),dot(d,uSun))+vec3(1.,.85,.6)*pow(s,24.)*.25*uDay;c=mix(c,cf,uFis*(1.-.35*exp(-max(x,0.)/.05)));}' : ''}
 c+=vec3(.05,.16,.08)*${Cena.ultra ? '.4' : '.8'}*uAg*exp(-pow((x-.14)/.05,2.))+vec3(.55,.6,.9)*uRl.w*pow(max(dot(d,uRl.xyz),0.),18.)*exp(-abs(x)/.16); // brilho verde da noite · relâmpago de calor
-if(uRc.w>.01)c+=vec3(.5,.6,1.)*uRc.w*(1.-.75*uDay)*(.1+.75*pow(max(dot(d,uRc.xyz),0.),5.))*exp(-max(x,0.)/.55); // o céu acende do lado em que o raio caiu
+if(uRc.w>.01)c+=vec3(.5,.6,1.)*uRc.w*(1.-.5*uDay)*(.18+.9*pow(max(dot(d,uRc.xyz),0.),5.))*exp(-max(x,0.)/.55); // o céu acende do lado em que o raio caiu
 float al=uA;if(uMa>.01){float m=uMa*exp(-pow(dot(uUp,uSun)/.2,2.))*(.6*pow(s,3.5)+.4*pow(s,30.))*exp(-max(x,0.)/.45);c=mix(c,mix(vec3(.3,.55,1.),vec3(.85,.94,1.),pow(s,40.)),min(1.,m*2.5));al=max(al,min(.95,m*1.5));} // Marte: a poeira fina deixa o poente azul
 if(uLi>.01){float w=.05+.13*uA,b=uLi*exp(-max(x,0.)/w);if(uLc.w>.5){c=mix(c,uLc.rgb*(.55+.45*exp(-max(x,0.)/(w*.5))),b);al=max(al,b);}else c=mix(c,mix(vec3(.22,.48,.95),vec3(.64,.82,.99),exp(-max(x,0.)/(w*.5)))*mix(vec3(1.),vec3(1.02,.68,.62),tn),b*(1.-.35*uA)*(1.-.4*tn));al=max(al,b*.95);} // subindo: o ar vira uma faixa azul luminosa colada no horizonte, com o preto por cima
 float mx=max(c.r,max(c.g,c.b));if(mx>1.)c=mix(c,c/mx,.8*tn); // o clarão do poente satura em laranja, não em branco

@@ -10,15 +10,15 @@ const Massa = (() => {
   const R = Config.terraR, V = () => new THREE.Vector3(), LA = 48, LD = 16, LONGE = 14000, P1 = LONGE / (LD - 1) ** 2, CEL = 1400, N = 21, M = N >> 1, CH = Cena.cru ? .6 : 1; // CH: no Desempenho a névoa é mais rala, como a bruma
   const meio = THREE.DataUtils.toHalfFloat, dado = new Uint16Array(LA * (LD + 1) * 4), /* a linha a mais guarda o topo da massa em cada rumo */ tex = new THREE.DataTexture(dado, LA, LD + 1, THREE.RGBAFormat, THREE.HalfFloatType); tex.magFilter = tex.minFilter = THREE.LinearFilter; tex.wrapS = THREE.RepeatWrapping; tex.needsUpdate = true;
   // uMsA: para cima (xyz) e altitude da câmera (w) · uMsB: rumo da fatia zero (xyz) e quanto vale (w)
-  const u = { tMs: { value: tex }, uMsA: { value: new THREE.Vector4(0, 1, 0, 0) }, uMsB: { value: new THREE.Vector4(1, 0, 0, 0) } };
-  const f = v => v.toFixed(4), GLSL = `uniform highp sampler2D tMs;uniform highp vec4 uMsA,uMsB;
+  const u = { tMs: { value: tex }, uMsA: { value: new THREE.Vector4(0, 1, 0, 0) }, uMsB: { value: new THREE.Vector4(1, 0, 0, 0) }, uMsR: { value: new THREE.Vector4(0, 1, 0, 0) } }; // uMsR: rumo do raio e força do clarão
+  const f = v => v.toFixed(4), GLSL = `uniform highp sampler2D tMs;uniform highp vec4 uMsA,uMsB,uMsR;
 vec4 msL(float a,float d){vec4 m=textureLod(tMs,vec2(a,(sqrt(clamp(d,${f(P1)},${f(LONGE)})/${f(P1)})+.5)/${LD + 1}.),0.);m.a*=min(d/${f(P1)},1.);return m;}
 float msA(vec3 h){return atan(dot(h,cross(uMsA.xyz,uMsB.xyz)),dot(h,uMsB.xyz))*.15915494+${f(.5 / LA)};}
 float msTp(float a){return textureLod(tMs,vec2(a,${f((LD + .5) / (LD + 1))}),0.).r-uMsA.w;} // topo naquele rumo, acima da câmera
 // trecho do caminho que passa por dentro da massa: a: fatia · s: distância rente ao chão · t: subida por u andado · tp: topo acima da câmera
 vec4 msT(float a,float s,float t,float tp){float s0=0.,s1=s;if(tp>0.){if(t*s>tp)s1=tp/t;}else{if(t*s>=tp)return vec4(0.);s0=tp/t;}vec4 m=msL(a,s1);if(s0>0.)m.a=max(m.a-msL(a,s0).a,0.);m.a*=sqrt(1.+t*t)*uMsB.w;return m;}
 // cor c de um ponto do mundo em w (a partir da câmera), vista através da massa
-vec3 msCor(vec3 c,vec3 w){if(uMsB.w<=0.)return c;float z=dot(w,uMsA.xyz);vec3 h=w-uMsA.xyz*z;float s=max(length(h),1.),a=msA(h);vec4 m=msT(a,s,z/s,msTp(a));return mix(c,m.rgb,1.-exp(-m.a));}
+vec3 msCor(vec3 c,vec3 w){if(uMsB.w<=0.)return c;float z=dot(w,uMsA.xyz);vec3 h=w-uMsA.xyz*z;float s=max(length(h),1.),a=msA(h);vec4 m=msT(a,s,z/s,msTp(a));if(uMsR.w>.01){c*=1.+vec3(1.,1.12,1.35)*uMsR.w*(.35+.9*exp(-s*s*4e-8));m.rgb+=vec3(.55,.66,1.)*uMsR.w*(.13+.5*pow(max(dot(w,uMsR.xyz)/max(length(w),1.),0.),6.));}return mix(c,m.rgb,1.-exp(-m.a));}
 `;
   // ---------- MAPA preso ao chão
   const c0 = V(), e1 = V(), e2 = V(), d = V(), q = V(), nCel = () => ({ on: false, chu: 0, den: 0, topo: 0, raso: 0, r: 0, g: 0, b: 0, est: 0 }); let mapa = Array.from({ length: N * N }, nCel), tem = false, fila = 0, novas = 0, vivo = 0, soma = 0;

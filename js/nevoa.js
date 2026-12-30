@@ -35,7 +35,7 @@ const Nevoa = (() => {
   // logo antes do passo final: centro da Terra (ou null, quando a nave não está nela) e quantos passos dar
   function vista(cam, cen, passos) {
     if (!cen || !pronto || k < .01) { u.uNe.value.z = 0; return; } l.copy(cam.position).sub(cen); const r = l.length(), s = R / d.copy(l).normalize().dot(c0), e = 1 / (CEL * N);
-    u.uNe.value.set(r - R, topo, k, passos); q.copy(e1).transformDirection(cam.matrixWorldInverse); u.uNeA.value.set(q.x * e, q.y * e, q.z * e, (d.dot(e1) * s / CEL - I + N / 2 + .5) / N); q.copy(e2).transformDirection(cam.matrixWorldInverse); u.uNeB.value.set(q.x * e, q.y * e, q.z * e, (d.dot(e2) * s / CEL - J + N / 2 + .5) / N);
+    u.uNe.value.set(r - R, topo, k * (1 - .9 * Raios.u.uTemp.value), passos); /* a chuva forte lava a névoa baixa */ q.copy(e1).transformDirection(cam.matrixWorldInverse); u.uNeA.value.set(q.x * e, q.y * e, q.z * e, (d.dot(e1) * s / CEL - I + N / 2 + .5) / N); q.copy(e2).transformDirection(cam.matrixWorldInverse); u.uNeB.value.set(q.x * e, q.y * e, q.z * e, (d.dot(e2) * s / CEL - J + N / 2 + .5) / N);
     u.uNeO.value.set(mod((I - N / 2 - .5) * CEL), mod((J - N / 2 - .5) * CEL), wx, wy);
   }
   const L = (CEL * N).toFixed(1);

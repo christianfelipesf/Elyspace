@@ -389,7 +389,7 @@ const AudioFX = (() => {
     // furacão e tempestades
     lufada(e, t, k) { const f = rnd(260, 520); sopro(e, t, B.rosa, 2.8, f, f * 2, 3.5, .4 * k, 'bandpass', 1.1); sopro(e, t + .2, B.marrom, 2.4, 170, 90, .6, .35 * k, 'lowpass', .8); },
     destroco(e, t, k) { const f = rnd(420, 1300); sopro(e, t, B.branco, .07, f * 2, f, 2, .3 * k, 'bandpass', .001); for (const h of [1, 1.47, 2.09]) pip(e, t, f * h, f * h * .98, .4, .025 * k, 'triangle', .002); }, // chapa e galho batendo
-    trovoada(e, t, k) { let q = t; for (let i = 0; i < 5; i++) { sopro(e, q, B.marrom, rnd(1.4, 2.8), rnd(130, 240), 48, .6, .55 * k * (1 - i * .15), 'lowpass', .12); q += rnd(.25, .8); } }, // temporal rolando ao longe
+    trovoada(e, t, k) { tocaTrovao(rnd(2600, 5200), false, s => ligar(s, G(.5 * k), e)); }, // temporal rolando ao longe
     // nave
     trem(e, t, k) { pip(e, t, 210, 330, .62, .035 * k, 'sawtooth', .05); pip(e, t, 640, 900, .62, .012 * k, 'triangle', .05); sopro(e, t, B.branco, .6, 2400, 1500, 1, .05 * k, 'bandpass', .04); pip(e, t + .64, 170, 62, .16, .13 * k, 'sine', .002); sopro(e, t + .64, B.branco, .05, 1900, 900, 2, .13 * k, 'bandpass', .001); },
     desliga(e, t, k) { pip(e, t, 620, 60, 3.6, .035 * k, 'triangle', .05); pip(e, t, 1240, 120, 3.2, .012 * k, 'sine', .05); sopro(e, t, B.rosa, 3.4, 1500, 160, .8, .12 * k, 'bandpass', .05); },
@@ -449,13 +449,34 @@ const AudioFX = (() => {
     if (!pronto) return;
     if (tipo === 'rad') { bip(1100, .1, .04, busCab, 0, 'square'); bip(780, .1, .04, busCab, .14, 'square'); } else if (tipo === 'solo') { bip(620, .2, .035, busCab, 0, 'sine'); } else { bip(900, .12, .03, busCab, 0, 'sine'); }
   }
-  // d: distância do raio · p: lado (-1..1) · toca: foi ao chão. Perto rasga e estoura; longe só rola, grave e comprido, indo de um lado para o outro
+  // TROVÃO: o canal inteiro estoura ao mesmo tempo, e cada pedaço dele chega na hora da sua distância. É daí que vêm o estalo (pedaços perto, todos juntos), o ronco comprido (os de longe, dentro da nuvem) e as pancadas no meio (trechos de lado para quem ouve).
+  // Aqui é essa conta: um canal torto de centenas de pedaços, cada um com a sua onda de choque (sobe, desce, volta), somados por ouvido; depois o ar come os agudos conforme a distância e o relevo devolve ecos.
+  // m: distância em metros · toca: foi ao chão
+  function ondaTrovao(m, toca) {
+    const sr = 24000, C = 340, D = Math.min(9, 4.6 + m / 900), n = Math.floor(sr * D), buf = [new Float32Array(n), new Float32Array(n)], rn = () => Math.random() * 2 - 1, pts = [];
+    const galho = (x, y, z, dx, dy, dz, L, passo, f) => { for (let s = 0; s < L; s += passo) { const l = Math.hypot(dx, dy, dz) || 1, ux = dx / l + rn() * .75, uy = dy / l + rn() * .75, uz = dz / l + rn() * .75, k = passo / Math.hypot(ux, uy, uz); pts.push([x += ux * k, y = Math.max(0, y + uy * k), z += uz * k, ux * k / passo, uy * k / passo, uz * k / passo, f]); } return [x, y, z]; };
+    const alt = 1100, t = toca ? galho(m, 0, 0, rn() * .3, 1, rn() * .3, alt, 5, 1) : [m, alt, 0]; if (toca) for (let i = 0; i < 5; i++) galho(m + rn() * 60, 200 + Math.random() * 700, rn() * 60, rn(), -.6, rn(), 220, 6, .4);
+    for (let i = 0; i < 3; i++) galho(...t, rn() + .3, rn() * .25, rn(), 900 + Math.random() * 1300, 9, m < 600 ? .3 : .7); // dentro da nuvem o canal corre deitado por quilômetros
+    let perto = 1e9; for (const p of pts) perto = Math.min(perto, Math.hypot(p[0], p[1], p[2]));
+    for (let c = 0; c < 2; c++) { const d = buf[c], oz = c ? 9 : -9;
+      for (const [x, y, z, ux, uy, uz, f] of pts) { const r = Math.hypot(x, y, z - oz), cs = Math.abs(ux * x + uy * y + uz * (z - oz)) / r, dur = (.0035 + .011 * Math.sqrt(r / 1500)) * (1 + 1.2 * cs), N = dur * sr | 0, i0 = (r - perto) / C * sr | 0, a = f * (1.15 - cs) * perto / r * (.6 + .8 * Math.random()); if (i0 + N >= n) continue; for (let i = 0; i < N; i++) { const q = i / N; d[i0 + i] += a * (1 - 2 * q) * Math.min(1, q * 14, (1 - q) * 14); } }
+      const eco = Float32Array.from(d); for (let k = 0; k < 7; k++) { const at = (.35 + k * .42 + Math.random() * .35) * sr | 0, g = .42 * Math.exp(-k * .33) * (Math.random() < .5 ? -1 : 1), q = .12 / (1 + k * .5); let l = 0; for (let i = 0; i + at < n; i++) { l += (eco[i] - l) * q; d[i + at] += l * g * 1.6; } } // encostas e nuvens devolvem, cada vez mais abafado
+      const fc = Math.max(170, 9000 * Math.exp(-m / 420)), q = 1 - Math.exp(-6.283 * fc / sr); let l1 = 0, l2 = 0, g = 0; for (let i = 0; i < n; i++) { l1 += (d[i] - l1) * q; l2 += (l1 - l2) * q; g += (l2 - g) * .0045; d[i] = l2 - g; } }
+    // volume: comprime como o ouvido faz com um estouro (o ronco continua audível depois do estalo) e apaga no fim
+    let e = 0; const [A, Z] = buf, sobe = 1 - Math.exp(-1 / (sr * .004)), cai = 1 - Math.exp(-1 / (sr * .35)); let pico = 1e-6; for (let i = 0; i < n; i++) { const v = Math.max(Math.abs(A[i]), Math.abs(Z[i])); e += (v - e) * (v > e ? sobe : cai); const k = Math.min(1, (n - i) / (sr * 1.6)) * Math.min(1, .15 + i / (sr * (.02 + m / 5000))) / Math.pow(e + 1e-4, m < 600 ? .2 : m < 1800 ? .4 : .55); A[i] *= k; Z[i] *= k; pico = Math.max(pico, Math.abs(A[i]), Math.abs(Z[i])); }
+    for (const d of [A, Z]) for (let i = 0; i < n; i++) d[i] = Math.tanh(d[i] / pico * 2.2) / .976; return buf;
+  }
+  // a conta leva uns 30 ms (mais no celular): vai para outra linha de trabalho e o jogo não engasga. Gravando a trilha (tempo parado), sai na hora
+  let oficina = null; const esperam = new Map(); let pedido = 0;
+  function tocaTrovao(m, toca, f) {
+    const pronta = o => { const b = ctx.createBuffer(2, o[0].length, 24000); b.copyToChannel(o[0], 0); b.copyToChannel(o[1], 1); const s = ctx.createBufferSource(); s.buffer = b; f(s); s.start(ctx.currentTime + .005); };
+    if (oficina === null) try { oficina = window.OfflineAudioContext && ctx instanceof OfflineAudioContext ? false : new Worker(URL.createObjectURL(new Blob([ondaTrovao + ';onmessage=e=>{const [i,m,t]=e.data,o=ondaTrovao(m,t);postMessage([i,o],[o[0].buffer,o[1].buffer])}'], { type: 'text/javascript' }))); if (oficina) { oficina.onmessage = e => { const g = esperam.get(e.data[0]); esperam.delete(e.data[0]); if (g) g(e.data[1]); }; oficina.onerror = () => { oficina = false; }; } } catch (_) { oficina = false; }
+    if (oficina) { esperam.set(++pedido, pronta); oficina.postMessage([pedido, m, toca]); } else pronta(ondaTrovao(m, toca));
+  }
+  // d: distância do raio (u) · p: lado (-1..1) · toca: foi ao chão
   function trovao(d = 800, p = 0, toca = true) {
-    if (!pronto && !pronta()) return; const t = ctx.currentTime + .01, k = clamp(1 - d / 1700, 0, 1), lado = clamp(p * .8, -.8, .8);
-    if (toca && k > .45) { const n = 3 + Math.floor(k * 5); for (let i = 0; i < n; i++) sopro(busExt, t + i * rnd(.02, .055), B.branco, rnd(.03, .08), rnd(1800, 4200), 500, .7, (.2 + .4 * k) * rnd(.5, 1), 'highpass', .001, lado); } // o ar rasgando
-    sopro(busExt, t + .06 + (1 - k) * .3, B.marrom, 1.6 + 1.6 * (1 - k), 160 + 460 * k, 60, .4, .4 + .6 * k, 'lowpass', .03 + .5 * (1 - k), lado * .7);
-    let q = .5, v = .55 + .15 * k, l = lado; const n = 3 + Math.floor(Math.random() * 3); for (let i = 0; i < n; i++) { q += rnd(.45, 1.5); v *= rnd(.6, .92); l = clamp(l + rnd(-.7, .7), -.9, .9); sopro(busExt, t + q, B.marrom, rnd(1.4, 3), rnd(130, 210) + 190 * k, 50, .4, v, 'lowpass', rnd(.15, .6), l); } // o eco volta de vários lugares
-    if (k > .5) { pip(busExt, t + .05, 74, 27, 1.1, .3 * k, 'sine', .01); if (fp) pip(busCab, t + .02, 90, 32, .7, .2 * k, 'sine', .01); }
+    if (!pronto && !pronta()) return; const m = Math.max(60, d / 1.5), t = ctx.currentTime + .01, k = clamp(1 - d / 1700, 0, 1); tocaTrovao(m, toca, s => ligar(s, pan(clamp(p * .6, -.6, .6)), G(.95 / (1 + m / 1500)), busExt));
+    if (k > .4) { pip(busExt, t + .02, 62, 24, 1.3, .3 * k, 'sine', .012); if (fp) pip(busCab, t + .02, 80, 30, .7, .18 * k, 'sine', .01); } // o peito sente
   }
 
   // ---------- ATUALIZAÇÃO POR QUADRO ----------

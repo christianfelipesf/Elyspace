@@ -2188,7 +2188,7 @@ const Jogo = (() => {
     if (!pausadoMenu) Mergulho.balanco(cam, t * .001, cfg.fp);
     { const m = merS; m.dt = pausadoMenu ? 0 : dt; m.c = Pprev; m.fora = !started || hiper || !!cena || Intro.ativa(); m.chao = Pouso.noChao; m.speed = speed; Mergulho.atualizar(m, cam); }
     Fundo.atualizar(pausadoMenu ? 0 : dt, t * .001, cam, pos, Astros.atual.pos, corpos); if (Fundo.sub) Clima.esconder();
-    Paisagem.atualizar(cam.position, mV ? mV.mesh.position : cenTerra(), mV ? mV.R : terra.R, mV); // árvores e rochas perto da câmera
+    Paisagem.atualizar(cam.position, mV ? mV.mesh.position : cenTerra(), mV ? mV.R : terra.R, mV); Longe.atualizar(cam.position, cenTerra(), !mV); // árvores e rochas perto da câmera; matas e prédios até o horizonte
     if (!pausadoMenu) Armas.passo(dt, cam, pos, q, started && !hiper && !cena);
     Cosmos.ceuNaCamara(cam.position); Espaco.ceuNaCamara(cam.position); // estrelas centradas onde a câmera está AGORA (em dobra ela anda ~200 mil u por quadro)
     Brilho.forca = .5 * (1 - .6 * espDia); if (!started || pausadoMenu || Intro.ativa()) tVoo = t; const medindo = t - tVoo > 4000; /* só mede em voo: o menu desenha a 4 FPS de propósito, e isso desligava as nuvens e os reflexos antes de a partida começar */ if (medindo && !hiper && !(boostSeg > 0 && boostSeg < 4)) Brilho.quadro(dt, ema); /* carregando e em dobra nada troca de qualidade na frente do jogador */ // ultra: halo das luzes (mais fraco de dia: o céu claro já é brilhante)

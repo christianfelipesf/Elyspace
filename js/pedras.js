@@ -13,7 +13,7 @@ const Pedras = (() => {
   const aP = new THREE.InstancedBufferAttribute(new Float32Array(N * 4), 4), aC = new THREE.InstancedBufferAttribute(new Float32Array(N * 4), 4);
   for (const a of [aP, aC]) a.setUsage(THREE.DynamicDrawUsage); geo.setAttribute('aP', aP); geo.setAttribute('aC', aC); geo.instanceCount = N;
   const AP = Ancora.nova(), uRel = { value: new THREE.Vector3() }, c3 = () => ({ value: new THREE.Color() });
-  const mat = new THREE.ShaderMaterial({ uniforms: { ...Pbr.u, ...Massa.u, uRel, uAnc: { value: AP.A }, uSol: { value: new THREE.Vector3(0, 1, 0) }, uHaze: Planetas.uHaze, uHazeK: Planetas.uHazeK, uAtm: c3(), uAtmI: { value: 0 }, uLy: { value: Pbr.C.ROCHA || 0 }, uGeo: { value: 1 } },
+  const mat = new THREE.ShaderMaterial({ uniforms: { ...Pbr.u, ...Massa.u, uRel, uAnc: { value: AP.A }, uSol: { value: new THREE.Vector3(0, 1, 0) }, uHaze: Planetas.uHaze, uHazeK: Planetas.uHazeK, uBrL: Planetas.uBrL, uAtm: c3(), uAtmI: { value: 0 }, uLy: { value: Pbr.C.ROCHA || 0 }, uGeo: { value: 1 } },
     vertexShader: `attribute vec4 aP,aC;uniform vec3 uRel,uAnc;varying vec3 vW,vN,vC,vL,vU;varying float vY;
 // pedra: esfera cortada por planos sorteados (faces chatas e quinas gastas), deformada e achatada
 vec3 pl(float s,float i){vec3 v=fract(sin(vec3(s*12.9+i*78.2,s*39.3+i*11.1,s*73.1+i*37.7))*43758.5)*2.-1.;return normalize(v+.001);}
@@ -24,7 +24,7 @@ if(k<.004*d){gl_Position=vec4(2.,2.,2.,1.);return;}
 float s=aC.w;vec3 q=normalize(position),t=normalize(cross(q,abs(q.y)<.9?vec3(0.,1.,0.):vec3(1.,0.,0.))),b=cross(q,t),f=forma(q,s),n=normalize(cross(forma(normalize(q+t*.07),s)-f,forma(normalize(q+b*.07),s)-f));
 vec3 a=normalize(cross(up,abs(up.y)<.9?vec3(0.,1.,0.):vec3(1.,0.,0.))),c=cross(up,a);float g=s*6.283,cs=cos(g),sn=sin(g);mat3 M=mat3(a*cs+c*sn,up,a*sn-c*cs);
 vL=f*k;vY=f.y;vC=aC.rgb;vU=mat3(modelMatrix)*up;vN=mat3(modelMatrix)*(M*n);vW=W0+mat3(modelMatrix)*(M*(f*k)+up*k*.22);gl_Position=projectionMatrix*vec4(mat3(viewMatrix)*vW,1.);}`,
-    fragmentShader: `precision highp float;${Pbr.GLSL}${Massa.GLSL}uniform vec3 uSol,uHaze,uAtm;uniform float uHazeK,uAtmI,uLy,uGeo;varying vec3 vW,vN,vC,vL,vU;varying float vY;
+    fragmentShader: `precision highp float;${Pbr.GLSL}${Massa.GLSL}uniform vec3 uSol,uHaze,uAtm;uniform float uHazeK,uBrL,uAtmI,uLy,uGeo;varying vec3 vW,vN,vC,vL,vU;varying float vY;
 void main(){vec3 L=normalize(uSol),up=normalize(vU),V=normalize(-vW),N=normalize(vN),col=vC;float ru=.75;vec3 p=vL*.33,dx=dFdx(p),dy=dFdy(p);
 if(uPbr>0.){pz();vec3 w=pw(normalize(cross(dFdx(vL),dFdy(vL))+1e-6));pt(uLy,p,w,dx,dy,1.);vec3 g=gA/gW;col*=mix(vec3(1.),g*g*mix(1.,.85,uGeo),uPbr);N=normalize(N+(gN/gW-N*dot(gN/gW,N))*.9*uPbr);}
 col=mix(col,col*vec3(.78,.86,.55),uGeo*step(vC.b,.7)*smoothstep(.55,.95,dot(N,up))*.4);col=mix(col,vec3(.9,.94,1.),uGeo*step(.7,vC.b)*smoothstep(.1,.5,dot(N,up))); // musgo em cima, na Terra
@@ -32,7 +32,7 @@ col*=mix(.42,1.,smoothstep(-.25,.3,vY)); // pé da pedra: sujo e na sombra
 float nlc=dot(up,L),night=1.-smoothstep(-.12,.2,nlc),dif=clamp((dot(N,L)+.08)/1.08,0.,1.)*smoothstep(-.15,.1,nlc);
 vec3 c=col*(dif*1.12+.035)+col*(vec3(.045,.055,.09)+uAtm*.2*uAtmI)*night+col*(.05+.15*uAtmI)*(1.-night)*(.5+.5*dot(N,up));c+=brilhoS(N,V,L,ru)*dif;
 float ter=exp(-pow((nlc-.03)/.075,2.))*uAtmI;c+=vec3(.5,.16,.05)*ter*(.25+.75*min(dot(col,vec3(.4)),1.))*.55;
-float hz=clamp(1.-exp(-length(vW)*uHazeK),0.,1.);hz=max(hz,pow(1.-max(dot(up,V),0.),4.)*clamp(uHazeK*16000.,0.,1.)*.85*smoothstep(90.,1000.,length(vW)));
+float hz=clamp(1.-exp(-length(vW)*uHazeK),0.,1.);hz=max(hz,pow(1.-max(dot(up,V),0.),4.)*clamp(uHazeK*16000.,0.,1.)*.85*smoothstep(90.,uBrL,length(vW)));
 c=mix(c,uHaze+vec3(1.,.7,.38)*pow(max(dot(-V,L),0.),7.)*.32*smoothstep(-.15,.15,nlc),hz);c=msCor(c,vW);gl_FragColor=vec4(c,1.);}`.replace('brilhoS(N,V,L,ru)', Pbr.GLSL ? 'brilhoPbr(N,V,L,ru)' : '0.') });
   if (!Pbr.GLSL) return { atualizar() {}, info: () => 0 };
   const malha = new THREE.Mesh(geo, mat); malha.frustumCulled = false; malha.visible = false; malha.layers.set(1); malha.layers.enable(4); malha.userData.tufos = { de: 'aP', rel: uRel, anc: mat.uniforms.uAnc, longe: RAIO }; scene.add(malha); Planetas.relCam(malha, uRel);

@@ -1482,6 +1482,9 @@ Quantidade e distância em que aparecem.|How many, and how far away they appear.
 Poucos|Few|Pocos
 Muitos|Many|Muchos
 Grama e pedras soltas|Grass and loose rocks|Hierba y piedras sueltas
+Alcance do cenário|Scenery range|Alcance del paisaje
+Até onde existem matas e prédios de verdade, antes de o chão ser só pintura.|How far real forests and buildings go before the ground is just painted.|Hasta dónde hay bosques y edificios de verdad antes de que el suelo sea solo pintura.
+Muito longe|Very far|Muy lejos
 Pássaros e folhas|Birds and leaves|Pájaros y hojas
 Poeira no vento|Windblown dust|Polvo en el viento
 Areia e terra levantadas pelo vento. O vento continua empurrando a nave.|Sand and soil lifted by the wind. The wind still pushes the ship.|Arena y tierra levantadas por el viento. El viento sigue empujando la nave.
