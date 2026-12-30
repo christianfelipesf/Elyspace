@@ -1835,3 +1835,10 @@ Médio, Desempenho e Ultra sem o passo final (`Traco.ativo` falso) continuam com
 - **Esfera só mostra o outro lado**: o clarão do Sol (`Fenda.tapa`), os raios de luz (`uEf` em `js/brilho.js`) e a cortina de chuva do lugar da nave apareciam por cima do outro mundo e sumiam de uma vez na passagem.
 - **Depois de atravessar** (`Fenda.chegou`, 0 a 1 em 1,4 s): nuvens, sombras e raios de luz de lá entram aos poucos; a luz do Sol na nave gira da direção antiga para a nova; o reflexo guardado vira junto com a nave (`Reflexo.girar`) até o novo ficar pronto.
 - **Gravador**: `onde.anda` no percurso `chao` dá a distância andada em cada instante (chaves). Perto da esfera o que se vê cresce depressa e do outro lado parecia parar: a cena freia ao entrar e acelera ao sair.
+
+## v428 — mata que sumia em voo rápido, tempestade no horizonte, feixes e névoa
+
+- **Mata (`paisagem.js`)**: acima de uns 1000 km/h a nave se afastava tanto do meio do lote que o limite entre grupos e árvores (`S = mn - uOff`) ficava negativo, e todos os grupos sumiam de uma vez. Agora ele nunca passa de 1 para baixo. O lote novo mira onde a nave estará na metade da vida dele, então `uOff` quase não oscila (era 440 a 800, ficou perto de 350 a 500 na mesma rota). Na mata, as árvores nascem onde havia grupo, mesmo em lugar seco ou alto.
+- **Tempestade ao longe (`massa.js`)**: a massa vai aparecendo entre 50% e 97% do alcance do mapa, em vez de surgir de estalo, e a borda entre as fatias é misturada pela luz que passa. Antes acabava numa parede reta, de pé no horizonte.
+- **Feixes de luz (`feixes.js`)**: a soma saturava e virava uma placa bege de borda dura que pulava em voo rápido. Agora é comprimida, o mapa é lido mais macio e o feixe em volta da própria nave não conta.
+- **Névoa baixa (`nevoa.js`)**: chega em cerca de meio segundo (some devagar, como antes) e o mapa é refeito mais depressa depois de um salto grande.

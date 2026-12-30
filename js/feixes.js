@@ -30,9 +30,9 @@ vec4 nv=texture(tNv,vUv);float fim=min(z*l,${ALC}.);fim=mix(fim,min(fim,texture(
 float j=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))+uQ*.618034),alto=uCs.z-uCs.y,base=uCs.y-uCs.x,s=0.,ant=0.,cu=1./alto;
 for(int i=0;i<20;i++){float f=(float(i)+j)/20.,t=fim*f*sqrt(f),dt=t-ant;ant=t;vec3 p=d*t;float h=altN(p/uNvE);if(h>alto)continue;vec2 q=vec2(dot(p,uX),dot(p,uY))/${ALC}.;
  // só o CONTRASTE conta: luz a mais ou a menos que a média em volta. A luz média já está na bruma do jogo; somada de novo, lavava tudo de branco
- float T=texture(tM,q*.5+.5).r-textureLod(tM,q*.5+.5,4.3).r;
- s+=T*(1.-smoothstep(.75,1.,max(abs(q.x),abs(q.y))))*(1.-smoothstep(.1,1.,h*cu))*exp(-max(h+base,0.)*.0007-t*.00018)*dt;} // dentro da camada o feixe nasce aos poucos; o que está longe a bruma já cobre
-s*=.0045*uK;
+ float T=textureLod(tM,q*.5+.5,1.3).r-textureLod(tM,q*.5+.5,4.3).r;
+ s+=T*(1.-smoothstep(.75,1.,max(abs(q.x),abs(q.y))))*(1.-smoothstep(.1,1.,h*cu))*exp(-max(h+base,0.)*.0007-t*.00018)*smoothstep(60.,1300.,t)*dt;} // o feixe em que a própria nave está não se vê: ele cobria a tela inteira // dentro da camada o feixe nasce aos poucos; o que está longe a bruma já cobre
+s*=.0026*uK;s/=1.+abs(s)*1.7; // comprimido: a soma estourava e o feixe virava uma placa bege de borda dura, que pulava em voo rápido
 if(uKl>0.){float al=min(fim,uSlK>0.?1100.:170.),v=0.;ant=0.;for(int i=0;i<24;i++){float f=(float(i)+j)/24.,t=al*f*f,dt=t-ant;ant=t;vec4 p=vec4(d*t,1.);float lu=1.,pe=0.; // passos curtos perto, onde os troncos são finos
  if(uSmK>0.){vec3 q=(uSM*p).xyz;float e=max(abs(q.x),abs(q.y));if(e<1.&&abs(q.z)<1.){q=q*.5+.5;pe=1.-smoothstep(.8,.98,e);lu=mix(1.,step(q.z-.0002,textureLod(tSM,q.xy,0.).r),pe);}}
  if(uSlK>0.&&pe<1.){vec3 q=(uSL*p).xyz;if(max(abs(q.x),abs(q.y))<1.&&abs(q.z)<1.){q=q*.5+.5;lu=min(lu,mix(step(q.z-.0002,textureLod(tSL,q.xy,0.).r),1.,pe));}}

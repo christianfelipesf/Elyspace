@@ -26,10 +26,10 @@ const Nevoa = (() => {
     if (v > .01 || k > .01) {
       d.copy(l).normalize(); if (!tem || d.distanceTo(c0) * R > 40000) { c0.copy(d); (Math.abs(d.y) > .99 ? e1.set(1, 0, 0) : e1.set(0, 1, 0)).cross(d).normalize(); e2.crossVectors(c0, e1); alt.clear(); tem = true; pronto = false; k = fila = nI = nJ = 0; }
       const s = R / d.dot(c0), x = Math.round(d.dot(e1) * s / CEL), y = Math.round(d.dot(e2) * s / CEL), longe = Math.max(Math.abs(x - nI), Math.abs(y - nJ)); if (fila >= G * G && longe > 3 || longe > 20) { nI = x; nJ = y; fila = 0; if (alt.size > 24000) alt.clear(); }
-      if (fila < G * G) { const t0 = performance.now(), max = pronto ? .5 : 2; do { const i = nI - G / 2 + fila % G, j = nJ - G / 2 + (fila / G | 0), z = chave(i, j); if (!alt.has(z)) { q.copy(c0).addScaledVector(e1, i * CEL / R).addScaledVector(e2, j * CEL / R).normalize(); alt.set(z, Math.max(0, Planetas.alturaTerra(q.x, q.y, q.z))); } fila++; } while (fila < G * G && performance.now() - t0 < max); if (fila >= G * G) pintar(); }
+      if (fila < G * G) { const t0 = performance.now(), max = pronto && longe < 12 ? .5 : 3; do { const i = nI - G / 2 + fila % G, j = nJ - G / 2 + (fila / G | 0), z = chave(i, j); if (!alt.has(z)) { q.copy(c0).addScaledVector(e1, i * CEL / R).addScaledVector(e2, j * CEL / R).normalize(); alt.set(z, Math.max(0, Planetas.alturaTerra(q.x, q.y, q.z))); } fila++; } while (fila < G * G && performance.now() - t0 < max); if (fila >= G * G) pintar(); }
       wx = (wx + w.dot(e1) * dt * 2.4) % P; wy = (wy + w.dot(e2) * dt * 2.4) % P;
     }
-    k += ((pronto ? v : 0) - k) * Math.min(1, dt * .5);
+    k += ((pronto ? v : 0) - k) * Math.min(1, dt * (v > k ? 1.6 : .5)); /* chega logo, vai embora devagar */
   }
   const l = V(), mod = v => ((v % P) + P) % P;
   // logo antes do passo final: centro da Terra (ou null, quando a nave não está nela) e quantos passos dar
