@@ -21,17 +21,19 @@ else c=vec3(1.);
 gl_FragColor=vec4(c,1.);}` })); ceu.frustumCulled = false; ceu.renderOrder = -9; scene.add(ceu);
   const cq = document.createElement('canvas'); cq.width = cq.height = 128; { const x = cq.getContext('2d'); x.fillStyle = '#8b8f96'; x.fillRect(0, 0, 128, 128); x.fillStyle = '#5f636b'; x.fillRect(0, 0, 64, 64); x.fillRect(64, 64, 64, 64); }
   // CONTATO: quanto cada amostra tapa do céu no piso, por conta exata (esfera) ou aproximada (base retangular da peça). Sem traço de raios (Médio, Desempenho) também sai daqui a sombra do Sol.
-  // uPe: esfera = (x, z, raio, -1) · peça = (x, z, meia largura, meia profundidade) · raio 0 = vazio
-  const NP = 16, uPiso = { uPe: { value: Array.from({ length: NP }, () => new THREE.Vector4()) }, uPs: { value: V(0, 1, 0) }, uPk: { value: 0 } };
-  const PISO = `uniform vec4 uPe[${NP}];uniform vec3 uPs;uniform float uPk;
-vec2 contato(vec3 p){float ao=1.,so=1.;for(int i=0;i<${NP};i++){vec4 e=uPe[i];if(e.z<=0.)continue;vec2 h=p.xz-e.xy;if(e.w<0.){float d2=dot(h,h)+e.z*e.z;ao*=1.-.92*e.z*e.z*e.z/(d2*sqrt(d2));vec3 c=vec3(-h.x,e.z,-h.y);float b=dot(c,uPs),d=sqrt(max(dot(c,c)-b*b,0.)),w=e.z*.04+b*.035;so*=mix(1.,smoothstep(e.z-w,e.z+w,d),step(0.,b));}
-else{vec2 q=max(abs(h)-e.zw*.9,vec2(0.));ao*=1.-.6*exp(-dot(q,q)*3.);}}return vec2(ao,mix(1.,so,uPk));}
+  // uPh.x: altura da peça · uPe: esfera = (x, z, raio, -1) · peça = (x, z, meia largura, meia profundidade) · raio 0 = vazio
+  const NP = 16, uPiso = { uPh: { value: Array.from({ length: NP }, () => new THREE.Vector4()) }, uPe: { value: Array.from({ length: NP }, () => new THREE.Vector4()) }, uPs: { value: V(0, 1, 0) }, uPk: { value: 0 } };
+  const PISO = `uniform vec4 uPe[${NP}],uPh[${NP}];uniform vec3 uPs;uniform float uPk;
+vec2 contato(vec3 p){float ao=1.,so=1.;for(int i=0;i<${NP};i++){vec4 e=uPe[i];if(e.z<=0.)continue;vec2 h=p.xz-e.xy;if(e.w<0.){float d2=dot(h,h)+e.z*e.z;ao*=(1.-.94*e.z*e.z*e.z/(d2*sqrt(d2)))*(1.-.6*exp(-dot(h,h)/(e.z*e.z)*2.2));vec3 c=vec3(-h.x,e.z,-h.y);float b=dot(c,uPs),d=sqrt(max(dot(c,c)-b*b,0.)),w=e.z*.04+b*.035;so*=mix(1.,smoothstep(e.z-w,e.z+w,d),step(0.,b));}
+else{vec2 q=max(abs(h)-e.zw*.9,vec2(0.));ao*=(1.-.45*exp(-dot(q,q)*1.2))*(1.-.5*exp(-dot(q,q)*14.));vec3 l=uPs+vec3(1e-4),b=vec3(e.z,uPh[i].x*.5,e.w),o=vec3(h.x,-b.y,h.y),m=-o/l,w=abs(b/l),n=m-w,f=m+w;float t=min(f.x,min(f.y,f.z))-max(n.x,max(n.y,n.z));so*=1.-smoothstep(0.,.12+b.y*.08,t)*step(0.,uPs.y);}}return vec2(ao,mix(1.,so,uPk));}
 `;
-  function pisar(m) { m.onBeforeCompile = s => { Object.assign(s.uniforms, uPiso); s.vertexShader = 'varying vec3 vPw;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvPw=(modelMatrix*vec4(position,1.)).xyz;'); s.fragmentShader = 'varying vec3 vPw;\n' + PISO + s.fragmentShader.replace('#include <opaque_fragment>', '{vec2 k=contato(vPw);outgoingLight=(reflectedLight.directDiffuse*mix(1.,k.x,.55)*k.y+reflectedLight.indirectDiffuse*k.x);}\n#include <opaque_fragment>'); }; m.customProgramCacheKey = () => 'piso'; }
+  function pisar(m) { m.onBeforeCompile = s => { Object.assign(s.uniforms, uPiso); s.vertexShader = 'varying vec3 vPw;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvPw=(modelMatrix*vec4(position,1.)).xyz;'); s.fragmentShader = 'varying vec3 vPw;\n' + PISO + s.fragmentShader.replace('#include <opaque_fragment>', '{vec2 k=contato(vPw);outgoingLight=(reflectedLight.directDiffuse*mix(1.,k.x,.85)*k.y+reflectedLight.indirectDiffuse*k.x);}\n#include <opaque_fragment>'); }; m.customProgramCacheKey = () => 'piso'; }
   const tq = new THREE.CanvasTexture(cq); tq.wrapS = tq.wrapT = THREE.RepeatWrapping; tq.repeat.set(20, 20); tq.anisotropy = Cena.aniso; const piso = new THREE.Mesh(new THREE.PlaneGeometry(120, 120), new THREE.MeshLambertMaterial({ map: tq, fog: false })); pisar(piso.material); piso.rotation.x = -Math.PI / 2; scene.add(piso);
   const mostra = new THREE.Group(); scene.add(mostra);
   // ---------- AMOSTRAS
   const esf = new THREE.SphereGeometry(2, 96, 64); let lista = [], sel = null, grupo = '';
+  // painel solar: cubo de cantos redondos, porque célula é plana (numa esfera a grade belisca onde as faces se encontram). 4 células por lado
+  function cubo() { const g = new THREE.BoxGeometry(3.4, 3.4, 3.4, 24, 24, 24), p = g.attributes.position, n = g.attributes.normal, a = V(), b = V(), m = 1.7 - .4; for (let i = 0; i < p.count; i++) { a.fromBufferAttribute(p, i); b.copy(a).clampScalar(-m, m); a.sub(b).normalize(); n.setXYZ(i, a.x, a.y, a.z); b.addScaledVector(a, .4); p.setXYZ(i, b.x, b.y, b.z); } return g; }
   const am = (nome, mat, x) => Object.assign({ nome, mat, geo: esf }, x);
   // VIDRO MACIÇO: a luz entra, dobra (1,5), atravessa a esfera, dobra de novo e sai: por isso o fundo aparece de cabeça para baixo. O piso é achado por conta; o céu vem do reflexo.
   // É só da bancada: a cúpula da nave (heroi.js) é vidro fino e transparente, que não dobra a luz
@@ -60,9 +62,9 @@ vec3 tr=exp(-vec3(.05,.018,.022)*co);float nv=max(-dot(vd,n1),0.),F=.04+.96*pow(
     if (m0.material.isShaderMaterial) m.onBeforeRender = (r, s, cm, g, mt) => { if (!mt.uniforms) return; const u = mt.uniforms; if (u.uPin) u.uPin.value = m.userData.pin || 0; pt.setFromMatrixPosition(cm.matrixWorld); u.uCen.value.set(0, -RT, 0).sub(pt).divideScalar(k); u.uBas.value.setFromMatrixPosition(m.matrixWorld).sub(pt).divideScalar(k); mt.uniformsNeedUpdate = true; };
     return { nome, mat: mt0, obj: m, base, tam: t.set(t.x * lg, t.y * e, t.z * lg).multiplyScalar(k), emite: o.emite };
   }
-  const P = () => Paisagem.kit.PECAS, CL = { metal: 0xc8ced8, queimado: 0x5b5048, ouro: 0xe0a83c, pintura: 0x48628a, branco: 0xe9ecf0, escuro: 0x1a2030, solar: 0x18243f };
+  const P = () => Paisagem.kit.PECAS, CL = { metal: 0xc8ced8, queimado: 0x5b5048, ouro: 0xf2b046, pintura: 0x48628a, branco: 0xe9ecf0, escuro: 0x1a2030, solar: 0x18243f };
   const GRUPOS = {
-    metais: ['Metais e tintas', () => [...Object.keys(Reflexo.TIPOS).map(t => am(t, t === 'vidro' ? vidro() : Reflexo.material(t, CL[t] || 0xaaaaaa, t === 'solar' ? { celula: Math.PI / 5, bola: true } : undefined), { vidro: t === 'vidro' })), am('chapa pintada', Reflexo.chapa(new THREE.MeshLambertMaterial({ color: 0xb9c0c8, fog: false }))), am('parede fosca', new THREE.MeshLambertMaterial({ color: 0xb0aca4, fog: false }))]],
+    metais: ['Metais e tintas', () => [...Object.keys(Reflexo.TIPOS).map(t => am(t, t === 'vidro' ? vidro() : Reflexo.material(t, CL[t] || 0xaaaaaa, t === 'solar' ? { celula: .85 } : undefined), t === 'solar' ? { geo: cubo(), tam: V(3.4, 3.4, 3.4) } : { vidro: t === 'vidro' })), am('chapa pintada', Reflexo.chapa(new THREE.MeshLambertMaterial({ color: 0xb9c0c8, fog: false }))), am('parede fosca', new THREE.MeshLambertMaterial({ color: 0xb0aca4, fog: false }))]],
     regua: ['Régua', () => { const l = []; for (const m of [0, 1]) for (let i = 0; i < 5; i++) l.push(am((m ? 'metal ' : 'tinta ') + (i * .25).toFixed(2), Reflexo.usar(new THREE.MeshStandardMaterial({ color: m ? 0xd8dce2 : 0xa03028, metalness: m, roughness: Math.max(.03, i * .25), fog: false }), 1))); return l; }],
     nave: ['Nave', () => ['casco', 'asa', 'deriva', 'motor'].map((n, i) => am(n, Heroi.pintadas[i], { nave: 1 }))],
     fotos: ['Fotos do chão', () => Object.entries(Pbr.C).map(([n, l]) => am(n.toLowerCase(), foto(l)))],
@@ -72,7 +74,7 @@ vec3 tr=exp(-vec3(.05,.018,.022)*co);float nv=max(-dot(vd,n1),0.),F=.04+.96*pow(
     for (const a of lista) { mostra.remove(a.obj); if (a.obj.geometry !== esf) a.obj.geometry.dispose(); } grupo = id; const fora = id === 'fotos' && !Pbr.GLSL; lista = fora ? [] : GRUPOS[id][1](); sel = null; Object.assign(vista, { y: .5, x: .4 });
     const n = lista.length, col = n > 10 ? 6 : n > 5 ? Math.ceil(n / 2) : n, pecas = id === 'pecas', L = 5.4;
     for (const e of uPiso.uPe.value) e.set(0, 0, 0, 0);
-    lista.forEach((a, i) => { const x = (i % col - (col - 1) / 2) * L, z = -Math.floor(i / col) * L; if (!a.obj) a.obj = new THREE.Mesh(a.geo, a.mat); if (pecas) { a.obj.position.set(x, 0, z).add(a.base); a.meio = V(x, a.tam.y / 2, z); } else { a.obj.position.set(x, 2, z); a.meio = V(x, 2, z); } if (a.vidro) a.obj.onBeforeRender = luzVidro(a.obj); const e = uPiso.uPe.value[i]; if (e) if (pecas) e.set(x, z, a.tam.x / 2, a.tam.z / 2); else e.set(x, z, 2, -1); a.raio = pecas ? a.tam.length() / 2 : 2; a.obj.layers.enable(5); mostra.add(a.obj); a.ini = guarda(a.mat); });
+    lista.forEach((a, i) => { const x = (i % col - (col - 1) / 2) * L, z = -Math.floor(i / col) * L; if (!a.obj) a.obj = new THREE.Mesh(a.geo, a.mat); if (pecas) { a.obj.position.set(x, 0, z).add(a.base); a.meio = V(x, a.tam.y / 2, z); } else { const y = a.tam ? a.tam.y / 2 : 2; a.obj.position.set(x, y, z); a.meio = V(x, y, z); } if (a.vidro) a.obj.onBeforeRender = luzVidro(a.obj); const e = uPiso.uPe.value[i]; if (e) if (a.tam) { e.set(x, z, a.tam.x / 2, a.tam.z / 2); uPiso.uPh.value[i].x = a.tam.y; } else e.set(x, z, 2, -1); a.z = z; a.raio = pecas ? a.tam.length() / 2 : 2; a.obj.layers.enable(5); mostra.add(a.obj); a.ini = guarda(a.mat); });
     cam.fov = 40; cam.updateProjectionMatrix(); limpa = 2; vista.lar = () => [V(0, 1.8, -(Math.ceil(n / col) - 1) * L / 2), (col * L / 2) / (.364 * (innerWidth > 700 ? (innerWidth - 300) / innerHeight : cam.aspect)) + L]; olhar(null); if (id === 'fotos' && !fora) quer = true;
     $('nm').replaceChildren(...lista.map(a => { const s = document.createElement('span'); s.textContent = a.nome; return a.et = s; })); $('res').replaceChildren(fora ? linha('aviso', 'As fotos só existem no nível Ultra.') : ''); renova(); pinta();
   }
@@ -84,7 +86,7 @@ vec3 tr=exp(-vec3(.05,.018,.022)*co);float nv=max(-dot(vd,n1),0.),F=.04+.96*pow(
   addEventListener('resize', () => { if (!sel && vista.lar) olhar(null); });
   let refaz = 0; const renova = () => { refaz = 14; Reflexo.renovar(); };
   function iluminar() {
-    const e = luz.el * Math.PI / 180, a = luz.az * Math.PI / 180; sol.set(Math.cos(e) * Math.cos(a), Math.sin(e), Math.cos(e) * Math.sin(a)); const dia = luz.fundo === 0 ? Utils.suave(-.12, .2, sol.y) : 1; uF.uS.value.copy(sol); uF.uM.value = luz.fundo; uF.uD.value = dia; uPiso.uPs.value.copy(sol); uPiso.uPk.value = Traco.ativo && luz.modo !== 'cru' && Brilho.pode ? 0 : 1; Planetas.uSol.value.copy(sol); Astros.atual.pos.copy(sol).multiplyScalar(1.5e9); Espaco.solPos.copy(Astros.atual.pos);
+    const e = luz.el * Math.PI / 180, a = luz.az * Math.PI / 180; sol.set(Math.cos(e) * Math.cos(a), Math.sin(e), Math.cos(e) * Math.sin(a)); const dia = luz.fundo === 0 ? Utils.suave(-.12, .2, sol.y) : 1; uF.uS.value.copy(sol); uF.uM.value = luz.fundo; uF.uD.value = dia; uPiso.uPs.value.copy(sol); uPiso.uPk.value = Traco.ativo && luz.modo !== 'cru' && Brilho.pode ? .6 : 1; Planetas.uSol.value.copy(sol); Astros.atual.pos.copy(sol).multiplyScalar(1.5e9); Espaco.solPos.copy(Astros.atual.pos);
     const soR = luz.modo === 'reflexo'; solReal.position.copy(sol).multiplyScalar(500); solReal.intensity = soR ? 0 : 1.15 * (luz.fundo === 0 ? Utils.suave(-.05, .08, sol.y) : luz.fundo === 1 ? .25 : 1); amb.intensity = soR ? 0 : luz.fundo === 2 ? .05 : .36 * (.35 + .65 * dia);
     Planetas.uHaze.value.setRGB(.75, .86, .95).multiplyScalar(dia); piso.visible = luz.fundo !== 2;
   }
@@ -100,11 +102,11 @@ vec3 tr=exp(-vec3(.05,.018,.022)*co);float nv=max(-dot(vd,n1),0.),F=.04+.96*pow(
     if (e0) lista.forEach((a, i) => { if (e0[i] !== undefined) a.mat.envMapIntensity = e0[i]; });
     nomes();
   }
-  // NOMES: embaixo da amostra; se ali tem outra amostra na frente, em cima dela; se os dois lados estão tapados, some (girar a câmera mostra)
+  // NOMES: a fileira da frente em baixo, as de trás em cima, para ficarem alinhados; se ali tem outra amostra na frente, em cima dela; se os dois lados estão tapados, some (girar a câmera mostra)
   function nomes() {
-    const naTela = (x, y, z) => { const p = alvoN.set(x, y, z).project(cam); return [(p.x * .5 + .5) * innerWidth, (.5 - p.y * .5) * innerHeight, p.z]; }, f = innerHeight / 2 / Math.tan(cam.fov * Math.PI / 360);
+    const naTela = (x, y, z) => { const p = alvoN.set(x, y, z).project(cam); return [(p.x * .5 + .5) * innerWidth, (.5 - p.y * .5) * innerHeight, p.z]; }, lado = Math.cos(vista.y) < 0 ? -1 : 1, frente = Math.max(...lista.map(a => a.z * lado)), f = innerHeight / 2 / Math.tan(cam.fov * Math.PI / 360);
     const l = lista.map(a => { const c = naTela(a.meio.x, a.meio.y, a.meio.z), d = cam.position.distanceTo(a.meio), alto = a.tam ? a.tam.y / 2 : 2, rx = f * (a.tam ? Math.max(a.tam.x, a.tam.z) / 2 : 2) / d, ry = f * (a.tam ? alto * Math.cos(vista.x) + Math.hypot(a.tam.x, a.tam.z) / 2 * Math.abs(Math.sin(vista.x)) : 2) / d; return { a, c, d, rx, ry, w: (a.larg = a.larg || a.et.offsetWidth || 60) / 2 }; });
-    for (const o of l) { const { a, c } = o, livre = y => !l.some(b => b !== o && b.d < o.d && (!sel || b.a.obj.visible) && ((Math.max(0, Math.abs(c[0] - b.c[0]) - o.w)) / (b.rx + 2)) ** 2 + ((y + 9 - b.c[1]) / (b.ry + 8)) ** 2 < 1), baixo = c[1] + o.ry + 7, cima = c[1] - o.ry - 24, y = livre(baixo) ? baixo : livre(cima) ? cima : null;
+    for (const o of l) { const { a, c } = o, livre = y => !l.some(b => b !== o && b.d < o.d && (!sel || b.a.obj.visible) && ((Math.max(0, Math.abs(c[0] - b.c[0]) - o.w)) / (b.rx + 2)) ** 2 + ((y + 9 - b.c[1]) / (b.ry + 8)) ** 2 < 1), baixo = c[1] + o.ry + 7, cima = c[1] - o.ry - 24, ordem = !sel && a.z * lado < frente - .1 ? [cima, baixo] : [baixo, cima], y = ordem.find(livre) ?? null;
       a.et.hidden = c[2] > 1 || !!sel && sel !== a || y === null; a.et.style.left = c[0] + 'px'; a.et.style.top = (y || 0) + 'px'; a.et.className = a === sel ? 'on' : ''; }
   }
   const alvoN = V(); let giraT = 0, erroQ = 0;

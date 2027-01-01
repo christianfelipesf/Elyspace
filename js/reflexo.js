@@ -55,21 +55,29 @@ const Reflexo = (() => {
     vidro: { metalness: 0, roughness: .04, env: 2.4 },
   };
   function material(tipo, cor, extra) {
-    const { env, ...t } = TIPOS[tipo], e = Object.assign({ color: cor, fog: false }, t, extra), k = e.envMapIntensity === undefined ? env : e.envMapIntensity, cel = e.celula || .8, bola = e.bola, fis = Cena.ultra && e.clearcoat > 0; delete e.celula; delete e.bola;
+    const { env, ...t } = TIPOS[tipo], e = Object.assign({ color: cor, fog: false }, t, extra), k = e.envMapIntensity === undefined ? env : e.envMapIntensity, cel = e.celula || .8, fis = Cena.ultra && e.clearcoat > 0; delete e.celula;
     if (!fis) { delete e.clearcoat; delete e.clearcoatRoughness; }
-    const m = usar(new THREE[fis ? 'MeshPhysicalMaterial' : 'MeshStandardMaterial'](e), k); return tipo === 'solar' ? celulas(m, cel, bola) : m;
+    const m = usar(new THREE[fis ? 'MeshPhysicalMaterial' : 'MeshStandardMaterial'](e), k); return tipo === 'solar' ? celulas(m, cel) : tipo === 'ouro' ? dourar(m) : m;
+  }
+  // OURO: céu azul vezes amarelo dá verde-oliva. O reflexo do ambiente perde parte da cor antes de ser tingido pelo metal, e o ouro continua dourado debaixo do céu
+  function dourar(mat) {
+    if (!mat.isMeshStandardMaterial) return mat; const a = mat.onBeforeCompile, k = mat.customProgramCacheKey.call(mat);
+    mat.onBeforeCompile = (s, r) => { a.call(mat, s, r); s.fragmentShader = s.fragmentShader.replace('#include <lights_fragment_maps>', `#include <lights_fragment_maps>
+#if defined(USE_ENVMAP)&&defined(RE_IndirectSpecular)
+radiance=mix(vec3(dot(radiance,vec3(.3,.5,.2))),radiance,.1);
+#endif`); }; mat.customProgramCacheKey = () => k + 'ouro'; return mat;
   }
   // GRADE DO PAINEL SOLAR: células de cantos cortados, cada uma com o seu tom, filetes de prata e o vão claro entre elas. tam: lado da célula, na medida da peça. De longe vira a cor média, sem cintilar
-  function celulas(mat, tam, bola) { // bola: a peça é uma esfera (bancada): a grade acompanha a curva em vez de esticar
+  function celulas(mat, tam) {
     if (!mat.isMeshStandardMaterial) return mat; const a = mat.onBeforeCompile, k = mat.customProgramCacheKey.call(mat);
     mat.onBeforeCompile = (s, r) => { a.call(mat, s, r);
       s.vertexShader = 'varying vec3 vCp,vCn;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvCp=position;vCn=normal;');
       s.fragmentShader = 'varying vec3 vCp,vCn;\n' + s.fragmentShader.replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>
-{vec3 cn=abs(vCn);vec2 cq=(cn.y>=cn.x&&cn.y>=cn.z?vCp.xz:cn.x>cn.z?vCp.zy:vCp.xy)${bola ? '' : '/' + tam.toFixed(4)};${bola ? `cq=atan(cq/max(abs(cn.y>=cn.x&&cn.y>=cn.z?vCp.y:cn.x>cn.z?vCp.x:vCp.z),.01))*length(vCp)/${tam.toFixed(4)};` : ''}vec2 ci=floor(cq),cf=abs(fract(cq)-.5);vec3 cw=fwidth(vCp)/${tam.toFixed(4)};float cx=max(max(cw.x,max(cw.y,cw.z)),.0005),cl=1.-smoothstep(.12,.5,cx);
+{vec3 cn=abs(vCn);vec2 cq=(cn.y>=cn.x&&cn.y>=cn.z?vCp.xz:cn.x>cn.z?vCp.zy:vCp.xy)/${tam.toFixed(4)};vec2 ci=floor(cq),cf=abs(fract(cq)-.5);vec3 cw=fwidth(vCp)/${tam.toFixed(4)};float cx=max(max(cw.x,max(cw.y,cw.z)),.0005),cl=1.-smoothstep(.12,.5,cx);
 float vao=max(smoothstep(.475-cx,.475+cx,max(cf.x,cf.y)),smoothstep(.87-cx*1.4,.87+cx*1.4,cf.x+cf.y)),fio=(1.-smoothstep(.008,.008+cx,abs(cf.x-.17)))*.8,fin=(1.-smoothstep(.1,.3,cx*12.))*(.5+.5*cos(cq.y*150.8))*.12;
 float tom=fract(sin(dot(ci,vec2(12.9898,78.233)))*43758.5453),pr=mix(.16,max(vao,max(fio,fin)),cl);
 diffuseColor.rgb=mix(diffuseColor.rgb*mix(1.,.72+.56*tom,cl),vec3(.5,.54,.6),pr*.75);roughnessFactor=mix(roughnessFactor+.1*tom*cl,.5,pr);metalnessFactor=mix(metalnessFactor,.25,pr);}`); };
-    mat.customProgramCacheKey = () => k + 'cel' + tam + !!bola; return mat;
+    mat.customProgramCacheKey = () => k + 'cel' + tam; return mat;
   }
   // CHAPA PINTADA sem luz própria de reflexo (Lambert: navios, abrigo, navinhas): no Ultra o alfa .82 pede a traco.js o reflexo do ambiente e do que está na tela, como nos hangares
   function chapa(mat) { if (!Cena.ultra) return mat; const a = mat.onBeforeCompile, k = mat.customProgramCacheKey.call(mat); mat.onBeforeCompile = (s, r) => { a.call(mat, s, r); s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', '#include <opaque_fragment>\ngl_FragColor.a=.82;'); }; mat.customProgramCacheKey = () => k + 'chapa'; return mat; }

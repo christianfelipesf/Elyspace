@@ -1908,3 +1908,10 @@ Médio, Desempenho e Ultra sem o passo final (`Traco.ativo` falso) continuam com
 - **Solar (`Reflexo.celulas`)**: grade de células com filetes, na medida da peça (`celula`: lado da célula). De longe vira a cor média.
 - **Chapa (alfa .82, `traco.js`)**: reflexo mais fraco e borrado. Vale para navios, hangares e abrigos.
 - **Bancada**: os nomes desviam das amostras (embaixo, em cima ou somem) e o piso escurece no contato; sem traço de raios, a sombra do Sol também sai do piso.
+
+## v438 — ouro sem verde, painel solar em cubo, nomes alinhados e contato mais firme
+
+- **Ouro (`Reflexo.dourar`)**: o reflexo do ambiente perde quase toda a cor antes de ser tingido, senão céu azul vezes amarelo dava verde-oliva. Vale para a manta dos satélites.
+- **Solar na bancada**: cubo de cantos redondos, com 4 células por lado.
+- **Nomes**: fileira da frente embaixo, as de trás em cima.
+- **Contato**: mais escuro junto da base, e as peças retangulares também têm sombra do Sol no piso.
