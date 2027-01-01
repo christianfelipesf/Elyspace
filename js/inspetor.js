@@ -20,11 +20,33 @@ else if(uM<2.5)c=vec3(.004,.005,.01)+vec3(1.,.97,.92)*smoothstep(.9994,.9998,s)*
 else c=vec3(1.);
 gl_FragColor=vec4(c,1.);}` })); ceu.frustumCulled = false; ceu.renderOrder = -9; scene.add(ceu);
   const cq = document.createElement('canvas'); cq.width = cq.height = 128; { const x = cq.getContext('2d'); x.fillStyle = '#8b8f96'; x.fillRect(0, 0, 128, 128); x.fillStyle = '#5f636b'; x.fillRect(0, 0, 64, 64); x.fillRect(64, 64, 64, 64); }
-  const tq = new THREE.CanvasTexture(cq); tq.wrapS = tq.wrapT = THREE.RepeatWrapping; tq.repeat.set(20, 20); tq.anisotropy = Cena.aniso; const piso = new THREE.Mesh(new THREE.PlaneGeometry(120, 120), new THREE.MeshLambertMaterial({ map: tq, fog: false })); piso.rotation.x = -Math.PI / 2; scene.add(piso);
+  // CONTATO: quanto cada amostra tapa do céu no piso, por conta exata (esfera) ou aproximada (base retangular da peça). Sem traço de raios (Médio, Desempenho) também sai daqui a sombra do Sol.
+  // uPe: esfera = (x, z, raio, -1) · peça = (x, z, meia largura, meia profundidade) · raio 0 = vazio
+  const NP = 16, uPiso = { uPe: { value: Array.from({ length: NP }, () => new THREE.Vector4()) }, uPs: { value: V(0, 1, 0) }, uPk: { value: 0 } };
+  const PISO = `uniform vec4 uPe[${NP}];uniform vec3 uPs;uniform float uPk;
+vec2 contato(vec3 p){float ao=1.,so=1.;for(int i=0;i<${NP};i++){vec4 e=uPe[i];if(e.z<=0.)continue;vec2 h=p.xz-e.xy;if(e.w<0.){float d2=dot(h,h)+e.z*e.z;ao*=1.-.92*e.z*e.z*e.z/(d2*sqrt(d2));vec3 c=vec3(-h.x,e.z,-h.y);float b=dot(c,uPs),d=sqrt(max(dot(c,c)-b*b,0.)),w=e.z*.04+b*.035;so*=mix(1.,smoothstep(e.z-w,e.z+w,d),step(0.,b));}
+else{vec2 q=max(abs(h)-e.zw*.9,vec2(0.));ao*=1.-.6*exp(-dot(q,q)*3.);}}return vec2(ao,mix(1.,so,uPk));}
+`;
+  function pisar(m) { m.onBeforeCompile = s => { Object.assign(s.uniforms, uPiso); s.vertexShader = 'varying vec3 vPw;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvPw=(modelMatrix*vec4(position,1.)).xyz;'); s.fragmentShader = 'varying vec3 vPw;\n' + PISO + s.fragmentShader.replace('#include <opaque_fragment>', '{vec2 k=contato(vPw);outgoingLight=(reflectedLight.directDiffuse*mix(1.,k.x,.55)*k.y+reflectedLight.indirectDiffuse*k.x);}\n#include <opaque_fragment>'); }; m.customProgramCacheKey = () => 'piso'; }
+  const tq = new THREE.CanvasTexture(cq); tq.wrapS = tq.wrapT = THREE.RepeatWrapping; tq.repeat.set(20, 20); tq.anisotropy = Cena.aniso; const piso = new THREE.Mesh(new THREE.PlaneGeometry(120, 120), new THREE.MeshLambertMaterial({ map: tq, fog: false })); pisar(piso.material); piso.rotation.x = -Math.PI / 2; scene.add(piso);
   const mostra = new THREE.Group(); scene.add(mostra);
   // ---------- AMOSTRAS
   const esf = new THREE.SphereGeometry(2, 96, 64); let lista = [], sel = null, grupo = '';
   const am = (nome, mat, x) => Object.assign({ nome, mat, geo: esf }, x);
+  // VIDRO MACIÇO: a luz entra, dobra (1,5), atravessa a esfera, dobra de novo e sai: por isso o fundo aparece de cabeça para baixo. O piso é achado por conta; o céu vem do reflexo.
+  // É só da bancada: a cúpula da nave (heroi.js) é vidro fino e transparente, que não dobra a luz
+  const uV = { tPi: { value: tq }, uVc: { value: V() }, uVl: { value: 0 } };
+  function vidro() {
+    const m = Reflexo.material('vidro', 0xf4fbfa, { envMapIntensity: 1 }); if (!m.isMeshStandardMaterial) { m.transparent = true; m.opacity = .3; return m; }
+    m.onBeforeCompile = s => { Object.assign(s.uniforms, uPiso, uV); s.vertexShader = 'varying vec3 vVw;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvVw=(modelMatrix*vec4(position,1.)).xyz;');
+      s.fragmentShader = 'varying vec3 vVw;uniform sampler2D tPi;uniform vec3 uVc;uniform float uVl;\n' + PISO + s.fragmentShader.replace('#include <opaque_fragment>', `#ifdef ENVMAP_TYPE_CUBE_UV
+{vec3 vd=normalize(vVw-cameraPosition),n1=normalize(vVw-uVc),di=refract(vd,n1,1./1.5);float R=length(vVw-uVc),co=-2.*dot(di,n1)*R;vec3 sa=vVw+di*co,n2=normalize(sa-uVc),dd=refract(di,-n2,1.5);if(dot(dd,dd)<.01)dd=reflect(di,-n2);
+vec3 fu=textureCubeUV(envMap,envMapRotation*dd,roughnessFactor).rgb;if(dd.y<-.001&&uVl>0.){vec3 pp=sa-dd*(sa.y/dd.y);vec2 uu=vec2(pp.x+60.,60.-pp.z)/6.;float di2=length(pp-sa);if(max(abs(pp.x),abs(pp.z))<60.)fu=texture2D(tPi,uu).rgb*uVl*contato(pp).x;}
+vec3 tr=exp(-vec3(.05,.018,.022)*co);float nv=max(-dot(vd,n1),0.),F=.04+.96*pow(1.-nv,5.);outgoingLight=reflectedLight.directSpecular+(textureCubeUV(envMap,envMapRotation*reflect(vd,n1),roughnessFactor).rgb*F+fu*tr*diffuse*(1.-F))*envMapIntensity;}
+#endif
+#include <opaque_fragment>`); }; m.customProgramCacheKey = () => 'vidroM'; return m;
+  }
+  const luzVidro = o => () => { uV.uVc.value.copy(o.position); uV.uVl.value = piso.visible ? amb.intensity + solReal.intensity * Math.max(0, solReal.position.y / 500) : 0; };
   function foto(l) { // a mesma conta do chão e das paredes: cor, relevo, aspereza e oclusão da foto
     return new THREE.ShaderMaterial({ uniforms: { ...Pbr.u, uSol: Planetas.uSol, uDia: uF.uD, uL: { value: l } }, vertexShader: 'varying vec3 p,n,w;void main(){p=position;n=normal;vec4 q=modelMatrix*vec4(position,1.);w=q.xyz-cameraPosition;gl_Position=projectionMatrix*viewMatrix*q;}',
       fragmentShader: `precision highp float;${Pbr.GLSL}uniform vec3 uSol;uniform float uL,uDia;varying vec3 p,n,w;void main(){vec3 q=p*.45,N=normalize(n),V=normalize(-w),dx=dFdx(q),dy=dFdy(q);pz();pt(uL,q,pw(N),dx,dy,1.);vec3 c=vec3(.42)*gA/max(gW,.01);N=normalize(N+gN/max(gW,.01)*.7);vec2 r=rao();c*=clamp(r.y,.5,1.2);float d=max(dot(N,uSol),0.)*uDia;gl_FragColor=vec4(c*(d*1.12+.25*uDia+.02)+brilhoPbr(N,V,uSol,clamp(.74*r.x,.08,1.))*d,1.);}` });
@@ -38,18 +60,19 @@ gl_FragColor=vec4(c,1.);}` })); ceu.frustumCulled = false; ceu.renderOrder = -9;
     if (m0.material.isShaderMaterial) m.onBeforeRender = (r, s, cm, g, mt) => { if (!mt.uniforms) return; const u = mt.uniforms; if (u.uPin) u.uPin.value = m.userData.pin || 0; pt.setFromMatrixPosition(cm.matrixWorld); u.uCen.value.set(0, -RT, 0).sub(pt).divideScalar(k); u.uBas.value.setFromMatrixPosition(m.matrixWorld).sub(pt).divideScalar(k); mt.uniformsNeedUpdate = true; };
     return { nome, mat: mt0, obj: m, base, tam: t.set(t.x * lg, t.y * e, t.z * lg).multiplyScalar(k), emite: o.emite };
   }
-  const P = () => Paisagem.kit.PECAS, CL = { metal: 0xc8ced8, queimado: 0x5b5048, ouro: 0xe0a83c, pintura: 0x2f6cd0, branco: 0xe9ecf0, escuro: 0x1a2030, solar: 0x2a4378, vidro: 0x20303c };
+  const P = () => Paisagem.kit.PECAS, CL = { metal: 0xc8ced8, queimado: 0x5b5048, ouro: 0xe0a83c, pintura: 0x48628a, branco: 0xe9ecf0, escuro: 0x1a2030, solar: 0x18243f };
   const GRUPOS = {
-    metais: ['Metais e tintas', () => [...Object.keys(Reflexo.TIPOS).map(t => am(t, Reflexo.material(t, CL[t] || 0xaaaaaa))), am('chapa pintada', Reflexo.chapa(new THREE.MeshLambertMaterial({ color: 0xb9c0c8, fog: false }))), am('parede fosca', new THREE.MeshLambertMaterial({ color: 0xb0aca4, fog: false }))]],
+    metais: ['Metais e tintas', () => [...Object.keys(Reflexo.TIPOS).map(t => am(t, t === 'vidro' ? vidro() : Reflexo.material(t, CL[t] || 0xaaaaaa, t === 'solar' ? { celula: Math.PI / 5, bola: true } : undefined), { vidro: t === 'vidro' })), am('chapa pintada', Reflexo.chapa(new THREE.MeshLambertMaterial({ color: 0xb9c0c8, fog: false }))), am('parede fosca', new THREE.MeshLambertMaterial({ color: 0xb0aca4, fog: false }))]],
     regua: ['Régua', () => { const l = []; for (const m of [0, 1]) for (let i = 0; i < 5; i++) l.push(am((m ? 'metal ' : 'tinta ') + (i * .25).toFixed(2), Reflexo.usar(new THREE.MeshStandardMaterial({ color: m ? 0xd8dce2 : 0xa03028, metalness: m, roughness: Math.max(.03, i * .25), fog: false }), 1))); return l; }],
     nave: ['Nave', () => ['casco', 'asa', 'deriva', 'motor'].map((n, i) => am(n, Heroi.pintadas[i], { nave: 1 }))],
     fotos: ['Fotos do chão', () => Object.entries(Pbr.C).map(([n, l]) => am(n.toLowerCase(), foto(l)))],
     pecas: ['Peças do jogo', () => { const p = P(), g = Veiculos.G; return [peca('carro', g.carro.m, { cor: [.75, .08, .06], emite: 1 }), peca('ônibus', g.onibus.m, { cor: [.9, .7, .1], emite: 1 }), peca('navio', Mar.amostra('cruzeiro'), { emite: 1 }), peca('silo', p.silos.m, { emite: 1 }), peca('prédio', p.predios.m, { alto: 34, larg: 16, emite: 1 }), peca('casa', p.casas.m, { emite: 1 }), peca('galpão', p.galpoes.m, { emite: 1 }), peca('farol', Mar.amostra('farol'), { emite: 1 })]; }],
   };
   function abrir(id) { 
-    for (const a of lista) { mostra.remove(a.obj); if (a.obj.geometry !== esf) a.obj.geometry.dispose(); } grupo = id; const fora = id === 'fotos' && !Pbr.GLSL; lista = fora ? [] : GRUPOS[id][1](); sel = null; Object.assign(vista, { y: .5, x: .3 });
+    for (const a of lista) { mostra.remove(a.obj); if (a.obj.geometry !== esf) a.obj.geometry.dispose(); } grupo = id; const fora = id === 'fotos' && !Pbr.GLSL; lista = fora ? [] : GRUPOS[id][1](); sel = null; Object.assign(vista, { y: .5, x: .4 });
     const n = lista.length, col = n > 10 ? 6 : n > 5 ? Math.ceil(n / 2) : n, pecas = id === 'pecas', L = 5.4;
-    lista.forEach((a, i) => { const x = (i % col - (col - 1) / 2) * L, z = -Math.floor(i / col) * L; if (!a.obj) a.obj = new THREE.Mesh(a.geo, a.mat); if (pecas) { a.obj.position.set(x, 0, z).add(a.base); a.meio = V(x, a.tam.y / 2, z); } else { a.obj.position.set(x, 2.05, z); a.meio = V(x, 2.05, z); } a.raio = pecas ? a.tam.length() / 2 : 2; a.obj.layers.enable(5); mostra.add(a.obj); a.ini = guarda(a.mat); });
+    for (const e of uPiso.uPe.value) e.set(0, 0, 0, 0);
+    lista.forEach((a, i) => { const x = (i % col - (col - 1) / 2) * L, z = -Math.floor(i / col) * L; if (!a.obj) a.obj = new THREE.Mesh(a.geo, a.mat); if (pecas) { a.obj.position.set(x, 0, z).add(a.base); a.meio = V(x, a.tam.y / 2, z); } else { a.obj.position.set(x, 2, z); a.meio = V(x, 2, z); } if (a.vidro) a.obj.onBeforeRender = luzVidro(a.obj); const e = uPiso.uPe.value[i]; if (e) if (pecas) e.set(x, z, a.tam.x / 2, a.tam.z / 2); else e.set(x, z, 2, -1); a.raio = pecas ? a.tam.length() / 2 : 2; a.obj.layers.enable(5); mostra.add(a.obj); a.ini = guarda(a.mat); });
     cam.fov = 40; cam.updateProjectionMatrix(); limpa = 2; vista.lar = () => [V(0, 1.8, -(Math.ceil(n / col) - 1) * L / 2), (col * L / 2) / (.364 * (innerWidth > 700 ? (innerWidth - 300) / innerHeight : cam.aspect)) + L]; olhar(null); if (id === 'fotos' && !fora) quer = true;
     $('nm').replaceChildren(...lista.map(a => { const s = document.createElement('span'); s.textContent = a.nome; return a.et = s; })); $('res').replaceChildren(fora ? linha('aviso', 'As fotos só existem no nível Ultra.') : ''); renova(); pinta();
   }
@@ -61,7 +84,7 @@ gl_FragColor=vec4(c,1.);}` })); ceu.frustumCulled = false; ceu.renderOrder = -9;
   addEventListener('resize', () => { if (!sel && vista.lar) olhar(null); });
   let refaz = 0; const renova = () => { refaz = 14; Reflexo.renovar(); };
   function iluminar() {
-    const e = luz.el * Math.PI / 180, a = luz.az * Math.PI / 180; sol.set(Math.cos(e) * Math.cos(a), Math.sin(e), Math.cos(e) * Math.sin(a)); const dia = luz.fundo === 0 ? Utils.suave(-.12, .2, sol.y) : 1; uF.uS.value.copy(sol); uF.uM.value = luz.fundo; uF.uD.value = dia; Planetas.uSol.value.copy(sol); Astros.atual.pos.copy(sol).multiplyScalar(1.5e9); Espaco.solPos.copy(Astros.atual.pos);
+    const e = luz.el * Math.PI / 180, a = luz.az * Math.PI / 180; sol.set(Math.cos(e) * Math.cos(a), Math.sin(e), Math.cos(e) * Math.sin(a)); const dia = luz.fundo === 0 ? Utils.suave(-.12, .2, sol.y) : 1; uF.uS.value.copy(sol); uF.uM.value = luz.fundo; uF.uD.value = dia; uPiso.uPs.value.copy(sol); uPiso.uPk.value = Traco.ativo && luz.modo !== 'cru' && Brilho.pode ? 0 : 1; Planetas.uSol.value.copy(sol); Astros.atual.pos.copy(sol).multiplyScalar(1.5e9); Espaco.solPos.copy(Astros.atual.pos);
     const soR = luz.modo === 'reflexo'; solReal.position.copy(sol).multiplyScalar(500); solReal.intensity = soR ? 0 : 1.15 * (luz.fundo === 0 ? Utils.suave(-.05, .08, sol.y) : luz.fundo === 1 ? .25 : 1); amb.intensity = soR ? 0 : luz.fundo === 2 ? .05 : .36 * (.35 + .65 * dia);
     Planetas.uHaze.value.setRGB(.75, .86, .95).multiplyScalar(dia); piso.visible = luz.fundo !== 2;
   }
@@ -75,7 +98,14 @@ gl_FragColor=vec4(c,1.);}` })); ceu.frustumCulled = false; ceu.renderOrder = -9;
     const e0 = luz.modo === 'luz' ? lista.map(a => { const v = a.mat.envMapIntensity; if (v !== undefined) a.mat.envMapIntensity = 0; return v; }) : null;
     if (luz.modo === 'cru' || !Brilho.pode) { ren.setRenderTarget(null); ren.render(scene, cam); } else { Brilho.tom(dt, luz.fundo === 2 ? 'espaco' : 'terra', sol.y, 0); Brilho.render(scene, cam); }
     if (e0) lista.forEach((a, i) => { if (e0[i] !== undefined) a.mat.envMapIntensity = e0[i]; });
-    for (const a of lista) { const p = alvoN.set(a.meio.x, 0, a.meio.z).project(cam); a.et.hidden = p.z > 1 || !!sel && sel !== a; a.et.style.left = (p.x * .5 + .5) * innerWidth + 'px'; a.et.style.top = (.5 - p.y * .5) * innerHeight + 8 + 'px'; a.et.className = a === sel ? 'on' : ''; }
+    nomes();
+  }
+  // NOMES: embaixo da amostra; se ali tem outra amostra na frente, em cima dela; se os dois lados estão tapados, some (girar a câmera mostra)
+  function nomes() {
+    const naTela = (x, y, z) => { const p = alvoN.set(x, y, z).project(cam); return [(p.x * .5 + .5) * innerWidth, (.5 - p.y * .5) * innerHeight, p.z]; }, f = innerHeight / 2 / Math.tan(cam.fov * Math.PI / 360);
+    const l = lista.map(a => { const c = naTela(a.meio.x, a.meio.y, a.meio.z), d = cam.position.distanceTo(a.meio), alto = a.tam ? a.tam.y / 2 : 2, rx = f * (a.tam ? Math.max(a.tam.x, a.tam.z) / 2 : 2) / d, ry = f * (a.tam ? alto * Math.cos(vista.x) + Math.hypot(a.tam.x, a.tam.z) / 2 * Math.abs(Math.sin(vista.x)) : 2) / d; return { a, c, d, rx, ry, w: (a.larg = a.larg || a.et.offsetWidth || 60) / 2 }; });
+    for (const o of l) { const { a, c } = o, livre = y => !l.some(b => b !== o && b.d < o.d && (!sel || b.a.obj.visible) && ((Math.max(0, Math.abs(c[0] - b.c[0]) - o.w)) / (b.rx + 2)) ** 2 + ((y + 9 - b.c[1]) / (b.ry + 8)) ** 2 < 1), baixo = c[1] + o.ry + 7, cima = c[1] - o.ry - 24, y = livre(baixo) ? baixo : livre(cima) ? cima : null;
+      a.et.hidden = c[2] > 1 || !!sel && sel !== a || y === null; a.et.style.left = c[0] + 'px'; a.et.style.top = (y || 0) + 'px'; a.et.className = a === sel ? 'on' : ''; }
   }
   const alvoN = V(); let giraT = 0, erroQ = 0;
   function laco() { requestAnimationFrame(laco); if (window.__parado || erroQ > 3) return; try { quadro(); erroQ = 0; } catch (e) { erroQ++; $('res').replaceChildren(linha('erro', 'O desenho parou: ' + e.message)); console.error('GL ERROR inspetor', e.stack); } }

@@ -35,7 +35,7 @@ const Absocorp = (() => {
   // Na ponta voltada para a Terra há uma cúpula de observação: é ela que acompanha a nave
   const g = new THREE.Group(), roda = new THREE.Group(), RAIO = 170, mats = [];
   const mt = m => { mats.push(m); return m; }, por = (geo, m, x, y, z, pai = g) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); pai.add(o); return o; };
-  const casco = mt(Reflexo.material('branco', 0xb9bec9, { transparent: true })), escuro = mt(Reflexo.material('metal', 0x3a3f4c, { transparent: true })), solar = mt(Reflexo.material('solar', 0x2f3563, { transparent: true })), luz = mt(new THREE.MeshBasicMaterial({ color: 0xffe2b0, transparent: true, fog: false }));
+  const casco = mt(Reflexo.material('branco', 0xb9bec9, { transparent: true })), escuro = mt(Reflexo.material('metal', 0x3a3f4c, { transparent: true })), solar = mt(Reflexo.material('solar', 0x2f3563, { transparent: true, celula: 4 })), luz = mt(new THREE.MeshBasicMaterial({ color: 0xffe2b0, transparent: true, fog: false }));
   const cil = (r0, r1, h, n = 24) => new THREE.CylinderGeometry(r0, r1, h, n);
   por(cil(17, 17, 150), casco, 0, 0, 0); por(cil(21, 21, 26), escuro, 0, 0, 0); por(cil(9, 17, 22), casco, 0, 86, 0); por(cil(4, 9, 40), escuro, 0, 116, 0); por(cil(17, 11, 18), escuro, 0, -84, 0); // torre
   for (const y of [-52, -30, 32, 54]) por(cil(18.2, 18.2, 3), escuro, 0, y, 0);

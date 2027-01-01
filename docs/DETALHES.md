@@ -1900,3 +1900,11 @@ Médio, Desempenho e Ultra sem o passo final (`Traco.ativo` falso) continuam com
 - **Pouso em alta velocidade**: `pega(v)` diz a que distância o pouso automático assume, conforme a velocidade; `pouso.js` freia em proporção a ela, faz a volta se passar do ponto e alinha com a pista.
 - **Câmera (`game.js`, `af*`)**: recuo suave ao decolar, ao deixar o ar e ao entrar na dobra; depois volta.
 - **Motor espacial (`Config.velVacuo`)**: longe do chão e sem ar, o teto do foguete sobe aos poucos de 1050 para 2160 km/h, com mais aceleração.
+
+## v437 — inspetor: vidro, tinta, chapa, painel solar, nomes e contato
+
+- **Vidro (`inspetor.js`, `vidro`)**: esfera maciça que refrata de verdade (índice 1,5, entrada e saída), com o piso achado por conta e o céu vindo do reflexo. É só da bancada: a cúpula da nave continua sendo vidro fino transparente. As outras amostras não aparecem através dele.
+- **Pintura (`Reflexo.TIPOS`)**: menos metal e mais áspera; no Ultra ganha um verniz leve (`MeshPhysicalMaterial`).
+- **Solar (`Reflexo.celulas`)**: grade de células com filetes, na medida da peça (`celula`: lado da célula). De longe vira a cor média.
+- **Chapa (alfa .82, `traco.js`)**: reflexo mais fraco e borrado. Vale para navios, hangares e abrigos.
+- **Bancada**: os nomes desviam das amostras (embaixo, em cima ou somem) e o piso escurece no contato; sem traço de raios, a sombra do Sol também sai do piso.

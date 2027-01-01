@@ -278,7 +278,7 @@ const Cosmos = (() => {
   // De longe aparecem como pontinhos piscando que andam no céu, como os de verdade.
   const satelites = [];
   const geoCorpoSat = new THREE.BoxGeometry(1.6, 1.6, 2.6), geoPainelSat = new THREE.BoxGeometry(3.4, .08, 1.5),
-    matCorpoSat = Reflexo.material('ouro', 0xd6c48a, { transparent: true }), matPainelSat = Reflexo.material('solar', 0x2747a8, { transparent: true }); // folha dourada e células solares: brilham no Sol
+    matCorpoSat = Reflexo.material('ouro', 0xd6c48a, { transparent: true }), matPainelSat = Reflexo.material('solar', 0x2747a8, { transparent: true, celula: .5 }); // folha dourada e células solares: brilham no Sol
   const texPisca = telaRadial('rgba(255,90,90,.95)'), texLuzBranca = telaRadial('rgba(235,245,255,.95)');
   const pontoLuz = (tex, s) => { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, fog: false, depthWrite: false, sizeAttenuation: false })); sp.scale.set(s, s, 1); return sp; };
   const NSAT = 22;
